@@ -1,0 +1,83 @@
+import { apiClient, createPaginationParams, getPaginatedContent } from "@tms/shared";
+
+
+export const getVehicle = async (id) => {
+    try {
+        const response = await apiClient.get(`/vehicles/${id}`);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching vehicle:', error);
+        throw error;
+    }
+};
+
+export const getAllVehicles = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+        const response = await apiClient.get('/vehicles', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all vehicles:', error);
+        throw error;
+    }
+};
+
+export const createVehicle = async (vehicleData) => {
+    try {
+        const response = await apiClient.post('/vehicles', vehicleData);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating vehicle:', error);
+        throw error;
+    }
+};
+
+export const createBulkVehicles = async (vehiclesData) => {
+    try {
+        const response = await apiClient.post('/vehicles/bulk', vehiclesData);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating bulk vehicles:', error);
+        throw error;
+    }
+};
+
+export const updateVehicle = async (id, vehicleData) => {
+    try {
+        const response = await apiClient.put(`/vehicles/${id}`, vehicleData);
+        return response.data;
+    } catch (error) {
+        console.error('Error updating vehicle:', error);
+        throw error;
+    }
+};
+
+export const patchVehicle = async (id, vehicleData) => {
+    try {
+        const response = await apiClient.patch(`/vehicles/${id}`, vehicleData);
+        return response.data;
+    } catch (error) {
+        console.error('Error patching vehicle:', error);
+        throw error;
+    }
+};
+
+export const deleteVehicle = async (id) => {
+    try {
+        const response = await apiClient.delete(`/vehicles/${id}`);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting vehicle:', error);
+        throw error;
+    }
+};
+
+export const searchVehicles = async (query) => {
+    try {
+        const response = await apiClient.get('/vehicles/search', { params: { q: query } });
+        return response.data;
+    } catch (error) {
+        console.error('Error searching vehicles:', error);
+        throw error;
+    }
+};

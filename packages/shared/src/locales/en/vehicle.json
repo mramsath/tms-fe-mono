@@ -1,0 +1,31 @@
+{
+    "vehicle": "Vehicle",
+    "vehicles": "Vehicles",
+
+    "selectManufacturer": "Select Manufacturer",
+    "selectModel": "Select Model",
+    "chassisNumber": "Chassis Number",
+
+    "vehicleInformation": "Vehicle Information",
+    "vehicleNumber": "Vehicle Number",
+    "vehicleChassisNumber": "Vehicle Chassis Number",
+    "vehicleModelName": "Vehicle Model Name",
+    "vehicleModelYear": "Vehicle Model Year",
+    "selectModelYear": "Select Model Year",
+    "vehicleCategory": "Vehicle Category",
+    "selectCategory": "Select Category",
+    "licenseAndInsuranceInformation": "License and Insurance Information",
+    "revenueLicenseNumber": "Revenue License Number",
+    "revenueLicenseValidity": "Revenue License Validity",
+    "insuranceCompanyName": "Insurance Company Name",
+    "insuranceValidity": "Insurance Validity",
+    "duty": "Duty",
+
+    "addVehicle": "Add Vehicle",
+    "noVehiclesFound": "No vehicles found",
+
+    "editVehicle": "Edit Vehicle",
+    "edit": "Edit",
+    "delete": "Delete",
+    "update": "Update"
+}

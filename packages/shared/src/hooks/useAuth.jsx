@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from "react";
+import Keycloak from "keycloak-js";
+import { jwtDecode } from "jwt-decode";
+
+const useAuth = ({kcUrl, kcRealm, kcClientId}) => {
+  const isRun = useRef(false);
+  const [token, setToken] = useState(null);
+  const [isLoggedin, setIsLoggedin] = useState(false);
+  const [keycloak, setKeycloak] = useState(null);
+  const [userInfo, setUserInfo] = useState({ email: "", username: "" });
+
+  //kc configs
+  // const kcUrl = import.meta.env.VITE_KC_URL;
+  // const kcRealm = import.meta.env.VITE_KC_REALM;
+  // const kcClientId = import.meta.env.VITE_KC_CLIENTID;
+
+  useEffect(() => {
+    if (isRun.current) return;
+    isRun.current = true;
+
+    // Initialize Keycloak with your server, realm, and clientId.
+    const kc = new Keycloak({
+      url: kcUrl, // Change to your Keycloak URL
+      realm: kcRealm, // Change to your realm
+      clientId: kcClientId, // Change to your client ID
+    });
+
+    const initKeycloak = async () => {
+      try {
+        // Using check-sso to silently check for an existing session
+        const authenticated = await kc.init({
+          onLoad: "login-required", //'check-sso',
+          checkLoginIframe: true, // Enable iframe check for token refresh
+        });
+
+        setKeycloak(kc);
+
+        if (authenticated) {
+          setIsLoggedin(true);
+          setToken(kc.token);
+
+          localStorage.setItem("authToken", kc.token);
+          localStorage.setItem("tenentId", kc.idTokenParsed.tenet_id);
+          localStorage.setItem("userId", kc.idTokenParsed.sub);
+          // Decode token to extract user info
+          const decodedToken = jwtDecode(kc.token);
+          setUserInfo({
+            // @ts-ignore
+            email: decodedToken.email,
+            // @ts-ignore
+            username: decodedToken.preferred_username,
+          });
+
+          // Schedule token refresh every minute.
+          const refreshInterval = setInterval(() => {
+            // console.log("Attempting token refresh...");
+            // Only refresh if token's remaining validity is less than 30 seconds
+            kc.updateToken(30)
+              .then((refreshed) => {
+                if (refreshed) {
+                  console.log("Token refreshed:", kc.token);
+                  setToken(kc.token);
+                  localStorage.setItem("authToken", kc.token);
+                  localStorage.setItem("tenentId", kc.idTokenParsed.tenet_id);
+                  localStorage.setItem("userId", kc.idTokenParsed.sub);
+                  const decoded = jwtDecode(kc.token);
+                  setUserInfo({
+                    // @ts-ignore
+                    email: decoded.email,
+                    // @ts-ignore
+                    username: decoded.preferred_username,
+                  });
+                } else {
+                  // console.log("Token is still valid; no refresh needed.");
+                }
+              })
+              .catch((error) => {
+                console.error("Failed to refresh token:", error);
+              });
+          }, 60000); // Run every 60 seconds
+
+          // Clear the interval when component unmounts
+          return () => clearInterval(refreshInterval);
+        }
+      } catch (error) {
+        console.error("Keycloak initialization error:", error);
+      }
+    };
+
+    initKeycloak();
+  }, []);
+
+  return { isLoggedin, token, keycloak, userInfo };
+};
+
+export default useAuth;

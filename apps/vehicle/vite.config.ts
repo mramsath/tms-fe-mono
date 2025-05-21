@@ -1,0 +1,44 @@
+/// <reference types='vitest' />
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import federation from '@originjs/vite-plugin-federation';
+
+export default defineConfig(() => ({
+  root: __dirname,
+  cacheDir: '../../node_modules/.vite/apps/vehicle',
+  server: {
+    port: 4174,
+    host: 'localhost',
+  },
+  preview: {
+    port: 4174,
+    host: 'localhost',
+  },
+  plugins: [
+    react(),
+    federation({
+      name: 'vehicleApp',
+      filename: 'remoteEntry.js',
+      exposes: {
+        './VehiclePage': './src/components/Vehicle/VehiclePageV2.jsx', // Replace with your actual component path
+      },
+      remotes: {
+        // Example: 'hostApp': 'http://localhost:5173/remoteEntry.js'
+      },
+      shared: ['react', 'react-dom'], // Shared dependencies
+    }),
+  ],
+  // Uncomment this if you are using workers.
+  // worker: {
+  //  plugins: [ nxViteTsPaths() ],
+  // },
+  build: {
+    outDir: './dist',
+    emptyOutDir: true,
+    reportCompressedSize: true,
+    commonjsOptions: {
+      transformMixedEsModules: true,
+    },
+    target: 'esnext',
+  },
+}));
