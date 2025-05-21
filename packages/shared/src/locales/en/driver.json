@@ -1,0 +1,29 @@
+{
+    "driver": "Driver",
+    "drivers": "Drivers",
+    
+    "driverInformation": "Driver Information",
+    "addDriver": "Add Driver",
+    "firstName": "First Name",
+    "lastName": "Last Name",
+    "dateOfBirth": "Date of Birth",
+    "nationalIdNumber": "National ID Number",
+    "gender": "Gender",
+    "bloodGroup": "Blood Group",
+
+    "contactInformation": "Contact Information",
+    "primaryPhoneNumber": "Primary Phone Number",
+    "secondaryPhoneNumber": "Secondary Phone Number",
+    "emailAddress": "Email Address",
+    "address": "Address",
+
+    "licenseAndEmploymentInformation": "License and Employment Information",
+    "licenseNumber": "License Number",
+    "vehicleCategory": "Vehicle Category",
+    "licenseValidity": "License Validity",
+    "licenseType": "License Type",
+    "vehicleCategoriesEligible": "Vehicle Categories Eligible",
+    "hireDate": "Hire Date",
+    "healthCondition": "Health Condition",
+    "activeOrinactive": "Active / Inactive"
+}

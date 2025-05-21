@@ -1,0 +1,20 @@
+{
+    "vehicle": "වාහනය",
+    "vehicles": "වාහන",
+
+    "vehicleInformation": "වාහන තොරතුරු",
+    "plateNumber": "ලියාපදිංචි අංකය",
+    "chassisNumber": "චැසි අංකය",
+    "model": "මාදිලිය",
+    "modelYear": "මාදිලි අවුරුද්ද",
+    "category": "ප්‍රවර්ගය",
+    "licenseAndInsuranceInformation": "බලපත්‍ර සහ රක්ෂණ තොරතුරු",
+    "revenueLicenseNumber": "ආදායම් බලපත්‍ර අංකය",
+    "revenueLicenseValidity": "ආදායම් බලපත්‍ර වලංගු කාලය",
+    "insuranceCompanyName": "රක්ෂණ සමාගමේ නම",
+    "insuranceValidity": "රක්ෂණ වලංගු කාලය",
+    "duty": "කාර්යභාරය",
+
+    "addVehicle": "වාහනය එක් කරන්න",
+    "noVehiclesFound": "වාහන කිසිවක් හමු නොවීය"
+}

@@ -1,0 +1,108 @@
+{
+  "orders": {
+    "transportOrders": "Transport Orders",
+    "newOrder": "New Order",
+    "orderId": "Order ID",
+    "client": "Client",
+    "productQuantity": "Product Qty",
+    "dropLocation": "Drop Location",
+    "pickupLocation": "Pickup Location",
+    "createdAt": "Created Date & Time",
+    "customer": "Customer",
+    "statuses": {
+      "all": "All",
+      "pending": "Pending",
+      "inProgress": "In Progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "orderName": "Order Name",
+    "addProducts": "Add Products",
+    "productCategory": "Product Category",
+    "product": "Product",
+    "qty": "Qty",
+    "uom": "UOM",
+    
+    "selectCustomer": "Select Customer",
+    "generalInfo": "General Information",
+    "addressInfo": "Address Information",
+    "contactInfo": "Contact Information",
+    "deliveryDetails": "Delivery Details",
+    "generalPickupAddress": "General Pickup Address",
+    "generalDropAddress": "General Drop Address",
+
+    "selectCategory": "Select product Category",
+    "selectProduct": "Select Product",
+    "enterQuantity": "Enter Quantity",
+    "selectAProduct1st": "Select a product 1st",
+    "productList": "Product List",
+
+    "edit": "Edit",
+    "delete": "Delete",
+    "update": "Update"
+
+  },
+
+  "jobs": {
+    "transportJobs": "Transport Jobs",
+    "newTransportJob": "Make Transport Job",
+    "jobId": "Job ID",
+    "orderId": "Order ID",
+    "vehicle": "Vehicle",
+    "driver": "Driver",
+
+    "edit": "Edit",
+    "delete": "Delete",
+    "update": "Update"
+  
+  },
+  "products": {
+    "product": "Product",
+    "products": "Products",
+    "productDetails": "Product Details",
+    "itemCode": "Item Code",
+    "category": "Category",
+    "unitOfMeasure": "Unit of Measure",
+    "enterProductName": "Enter Product Name",
+    "enterItemCode": "Enter Item Code",
+    "selectCategory": "Select Category",
+    "selectUnitOfMeasure": "Select Unit of Measure",
+    "productName": "Product Name",
+    "productId": "Product ID",
+    "createdAt": "Created At",
+    "newProduct": "New Product",
+    "name": "Name",
+
+    "edit": "Edit",
+    "delete": "Delete",
+    "update": "Update",
+
+    "transportInformation": "Transport Information",
+    "transportableVehicleCategory": "Transportable Vehicle Category",
+    "productDimensionInformation": "Product Dimension Information",
+    "productItemHeight": "Product Item Height",
+    "productItemWeight": "Product Item Weight",
+    "productItemVolume": "Product Item Volume",
+    "insuranceValidity": "Insurance Validity"
+  
+  },
+
+  "categories": {
+    "category": "Category",
+    "categories": "Categories",
+    "categoryDetails": "Category Details",
+    "enterCategoryName": "Enter Category Name",
+    "categoryName": "Category Name",
+    "categoryId": "Category ID",
+    "createdAt": "Created At",
+    "newCategory": "New Category",
+    "name": "Name",
+    "description": "Description",
+
+    "addCategory": "Add Category",
+    "editCategory": "Edit Category",
+    "edit": "Edit",
+    "delete": "Delete",
+    "update": "Update"
+  }
+}
