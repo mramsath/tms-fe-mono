@@ -7,11 +7,11 @@ FROM base AS deps
 # mfe s and host dependency install
 WORKDIR /app
 RUN mkdir -p driver customer vehicle transport host
-COPY ["./mfe driver/package.json", "./mfe driver/package-lock.json", "./driver"]
-COPY ["./mfe customer/package.json", "./mfe customer/package-lock.json", "./customer"]
-COPY ["./mfe vehicle/package.json", "./mfe vehicle/package-lock.json", "./vehicle"]
-COPY ["./mfe transport order/package.json", "./mfe transport order/package-lock.json", "./transport"]
-COPY ["./host/package.json", "./host/package-lock.json", "./host"]
+COPY ["./package.json", "./package-lock.json", "./driver"]
+COPY ["./package.json", "./package-lock.json", "./customer"]
+COPY ["./package.json", "./package-lock.json", "./vehicle"]
+COPY ["./package.json", "./package-lock.json", "./transport"]
+COPY ["./package.json", "./package-lock.json", "./host"]
 
 #npm i
 RUN npm --prefix /app/driver ci && \
@@ -34,10 +34,10 @@ COPY --from=deps /app/transport/node_modules ./transport/node_modules
 COPY --from=deps /app/host/node_modules ./host/node_modules
 
 #copy all contents from driver
-COPY ["./mfe driver", "./driver"]
-COPY ["./mfe customer", "./customer"]
-COPY ["./mfe vehicle", "./vehicle"]
-COPY ["./mfe transport order", "./transport"]
+COPY ["./apps/driver", "./driver"]
+COPY ["./apps/customer", "./customer"]
+COPY ["./apps/vehicle", "./vehicle"]
+COPY ["./apps/transport-order", "./transport"]
 COPY ["./host", "./host"]
 
 
