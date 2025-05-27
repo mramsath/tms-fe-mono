@@ -14,7 +14,7 @@ env:
   ECR_REGISTRY: 211125312868.dkr.ecr.ap-south-1.amazonaws.com
   ECR_REPOSITORY: tms/dev-frontend
   IMAGE_TAG: latest
-  EC2_HOST: ${{ secrets.EC2_HOST }}
+  EC2_HOST: 13.202.110.144
   EC2_USER: ubuntu
   CONTAINER_NAME: tms-dev-frontend
   AWS_ROLE_ARN : arn:aws:iam::211125312868:role/Github_Actions_Role
