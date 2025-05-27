@@ -17,14 +17,15 @@ RUN npm install -g nx@latest
 # Set build mode as an argument
 ARG BUILD_MODE=production
 
-# Build based on the mode
-# RUN if [ "$BUILD_MODE" = "uat" ]; then \
-#     echo "Running UAT build logic"; \
-#     nx build host --configuration=uat; \
-#   else \
-#     echo "Running Production build"; \
-#     nx build host --configuration=production; \
-#   fi
+RUN if [ "$BUILD_MODE" = "uat" ]; then \
+      echo "Build for UAT" && \
+      rm -f apps/host/.env && \
+      mv apps/host/.env.uat apps/host/.env; \
+    else \
+      echo "Build for Production" && \
+      rm -f apps/host/.env && \
+      mv apps/host/.env.production apps/host/.env; \
+    fi
 
 RUN nx run-many --target=build --all --verbose
 
