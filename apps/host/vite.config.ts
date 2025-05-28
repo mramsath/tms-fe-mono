@@ -40,7 +40,7 @@ export default defineConfig(() => ({
         mfe_transport_order: mfeTransportOrderUrl, // Replace with the actual remote URL
         mfe_vehicle: mfeVehicleUrl, // Replace with the actual remote URL
       },
-      shared: ['react', 'react-dom'], // Shared dependencies
+      shared: ['react', 'react-dom', "react-i18next", "i18next"], // Shared dependencies
     }),
   ],
   // Uncomment this if you are using workers.

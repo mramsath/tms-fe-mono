@@ -11,25 +11,11 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
   const theme = useTheme();
   const { firstName, lastName, id, active, primaryPhoneNumber, licenseValidity, healthCondition, vehicleCategories, licenseNumber } = driver;
 
-  // // Media queries for responsive width
-  // const isSmallScreen = useMediaQuery('(max-width: 616px)');
-  // const isMediumScreen = useMediaQuery('(max-width: 1050px)');
-  // const isLargeScreen = useMediaQuery('(max-width: 1320px)');
-  // const isExtraLargeScreen = useMediaQuery('(max-width: 1580px)');
-
   // Media queries using MUI's default breakpoints
   const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm")); // xs and below
   const isMediumScreen = useMediaQuery(theme.breakpoints.down("md")); // sm and below
   const isLargeScreen = useMediaQuery(theme.breakpoints.down("lg")); // md and below
   const isExtraLargeScreen = useMediaQuery(theme.breakpoints.down("xl")); // lg and below
-
-  // const getWidth = () => {
-  //     if (isSmallScreen || isClicked && isMediumScreen) return '100%';
-  //     if (isMediumScreen || isClicked && isLargeScreen) return '48.7%';
-  //     if (isLargeScreen || isClicked && isExtraLargeScreen) return '31.8%';
-  //     if (isExtraLargeScreen || isClicked) return '23.8%';
-  //     return '19%';
-  // };
 
   const getWidth = () => {
     if (isSmallScreen) return "100%";
@@ -39,8 +25,8 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
   };
 
   const menuOptions = [
-    { label: "Update", action: () => onUpdate(driver), icon: <EditIcon fontSize="small" /> },
-    { label: "Delete", action: () => onDelete(driver.id), icon: <DeleteIcon fontSize="small" />, disabled: false },
+    { label: t("actions.update"), action: () => onUpdate(driver), icon: <EditIcon fontSize="small" /> },
+    { label: t("actions.delete"), action: () => onDelete(driver.id), icon: <DeleteIcon fontSize="small" /> },
   ];
 
   return (
@@ -57,7 +43,6 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
         gap: "8px",
         fontFamily: "Lato, sans-serif",
       }}
-      // onClick={onClick}
     >
       {/* Driver Name and Status */}
       <Box display="flex" justifyContent="space-between" alignItems="center">
@@ -84,7 +69,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
           </Typography>
         </Box>
         <Chip
-          label={active ? "Active" : "Inactive"}
+          label={active ? t("status.active") : t("status.inactive")}
           sx={{
             backgroundColor: active === true ? "#006355" : "#CACACA",
             color: active === true ? "#EBFFF8" : "#F7F7F7",
@@ -106,7 +91,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
             fontSize: "12px",
           }}
         >
-          {t("primaryPhoneNumber")}
+          {t("contact.primaryPhone")}
         </Typography>
         <Typography
           variant="body1"
@@ -131,7 +116,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
               fontSize: "12px",
             }}
           >
-            {t("vehicleCategory")}
+            {t("license.vehicleCategories")}
           </Typography>
           <Chip
             label={vehicleCategories[0]}
@@ -145,7 +130,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
           />
         </Box>
         <Chip
-          label={healthCondition}
+          label={t(`status.${healthCondition}`)}
           sx={{
             backgroundColor: healthCondition === "healthy" ? "#CBFFDE" : "#FFD4D1",
             color: healthCondition === "healthy" ? "#00732A" : "#8B322C",
@@ -165,7 +150,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
             fontSize: "12px",
           }}
         >
-          {t("licenseValidity")}
+          {t("license.validity")}
         </Typography>
         <Typography
           variant="body1"
@@ -190,7 +175,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
               fontSize: "12px",
             }}
           >
-            {t("licenseNumber")}
+            {t("license.number")}
           </Typography>
           <Typography
             variant="body1"
@@ -205,17 +190,6 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
         </Box>
         {/* Three Dots Menu */}
         <ThreeDotMenu options={menuOptions} />
-        {/* Three Dots Icon */}
-        {/* <IconButton
-          sx={{
-            color: "#555555",
-            padding: 0, // Removes extra padding
-            width: "fit-content",
-            height: "fit-content",
-          }}
-        >
-          <MoreVertIcon />
-        </IconButton> */}
       </Box>
     </Box>
   );

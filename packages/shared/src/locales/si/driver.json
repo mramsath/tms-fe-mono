@@ -1,0 +1,64 @@
+{
+  "driver": "රියදුරු",
+  "drivers": "රියදුරන්",
+  "addDriver": "රියදුරු එක් කරන්න",
+  "updateDriver": "රියදුරු යාවත්කාලීන කරන්න",
+  "driverDetails": "රියදුරු විස්තර",
+  "licenseAndEmployment": "බලපත්‍ර සහ සේවක තොරතුරු",
+  "contactInformation": "සම්බන්ධතා තොරතුරු",
+
+  "personalInfo": {
+    "firstName": "මුල් නම",
+    "lastName": "අවසාන නම",
+    "dateOfBirth": "උපන් දිනය",
+    "gender": "ස්ත්‍රී පුරුෂ භාවය",
+    "nationalId": "ජාතික හැඳුනුම්පත් අංකය",
+    "bloodGroup": "රුධිර ගණය",
+    "address": "ලිපිනය"
+  },
+
+  "contact": {
+    "primaryPhone": "ප්‍රධාන දුරකථන අංකය",
+    "secondaryPhone": "ද්විතීයික දුරකථන අංකය",
+    "email": "විද්‍යුත් තැපෑල"
+  },
+
+  "license": {
+    "number": "බලපත්‍ර අංකය",
+    "validity": "බලපත්‍ර වලංගු කාලය",
+    "type": "බලපත්‍ර වර්ගය",
+    "vehicleCategories": "වාහන ප්‍රවර්ග සුදුසුකම්"
+  },
+
+  "employment": {
+    "hireDate": "බඳවා ගත් දිනය",
+    "status": "තත්ත්වය",
+    "healthCondition": "සෞඛ්‍ය තත්ත්වය"
+  },
+
+  "status": {
+    "all": "සියල්ල",
+    "active": "සක්‍රිය",
+    "inactive": "අක්‍රිය",
+    "healthy": "නීරෝගී",
+    "unhealthy": "අසනීප"
+  },
+
+  "messages": {
+    "deleteConfirm": "මෙම රියදුරු මකා දැමීමට අවශ්‍ය ද?",
+    "deleteSuccess": "රියදුරු සාර්ථකව මකා දමන ලදී",
+    "updateSuccess": "රියදුරු සාර්ථකව යාවත්කාලීන කරන ලදී",
+    "addSuccess": "රියදුරු සාර්ථකව එක් කරන ලදී",
+    "error": "දෝෂයක් ඇති විය"
+  },
+
+  "actions": {
+    "add": "එක් කරන්න",
+    "edit": "සංස්කරණය කරන්න",
+    "update": "යාවත්කාලීන කරන්න",
+    "delete": "මකන්න",
+    "cancel": "අවලංගු කරන්න",
+    "clear": "හිස් කරන්න",
+    "save": "සුරකින්න"
+  }
+}

@@ -1,20 +1,72 @@
 {
-    "vehicle": "වාහනය",
-    "vehicles": "වාහන",
+  "vehicle": "වාහනය",
+  "vehicles": "වාහන",
 
-    "vehicleInformation": "වාහන තොරතුරු",
-    "plateNumber": "ලියාපදිංචි අංකය",
-    "chassisNumber": "චැසි අංකය",
-    "model": "මාදිලිය",
-    "modelYear": "මාදිලි අවුරුද්ද",
-    "category": "ප්‍රවර්ගය",
-    "licenseAndInsuranceInformation": "බලපත්‍ර සහ රක්ෂණ තොරතුරු",
-    "revenueLicenseNumber": "ආදායම් බලපත්‍ර අංකය",
-    "revenueLicenseValidity": "ආදායම් බලපත්‍ර වලංගු කාලය",
-    "insuranceCompanyName": "රක්ෂණ සමාගමේ නම",
-    "insuranceValidity": "රක්ෂණ වලංගු කාලය",
-    "duty": "කාර්යභාරය",
+  "selectManufacturer": "නිෂ්පාදකයා තෝරන්න",
+  "selectModel": "මාදිලිය තෝරන්න",
+  "chassisNumber": "චැසි අංකය",
 
-    "addVehicle": "වාහනය එක් කරන්න",
-    "noVehiclesFound": "වාහන කිසිවක් හමු නොවීය"
+  "vehicleInformation": "වාහන තොරතුරු",
+  "vehicleNumber": "වාහන අංකය",
+  "vehicleChassisNumber": "වාහන චැසි අංකය",
+  "vehicleModelName": "වාහන මාදිලි නම",
+  "vehicleModelYear": "වාහන මාදිලි අවුරුද්ද",
+  "selectModelYear": "මාදිලි අවුරුද්ද තෝරන්න",
+  "vehicleCategory": "වාහන ප්‍රවර්ගය",
+  "selectCategory": "ප්‍රවර්ගය තෝරන්න",
+  "licenseAndInsuranceInformation": "බලපත්‍ර සහ රක්ෂණ තොරතුරු",
+  "revenueLicenseNumber": "ආදායම් බලපත්‍ර අංකය",
+  "revenueLicenseValidity": "ආදායම් බලපත්‍ර වලංගු කාලය",
+  "insuranceCompanyName": "රක්ෂණ සමාගමේ නම",
+  "insuranceValidity": "රක්ෂණ වලංගු කාලය",
+  "duty": "කාර්යභාරය",
+
+  "addVehicle": "වාහනය එක් කරන්න",
+  "noVehiclesFound": "වාහන කිසිවක් හමු නොවීය",
+
+  "editVehicle": "වාහනය සංස්කරණය කරන්න",
+  "edit": "සංස්කරණය කරන්න",
+  "delete": "මකන්න",
+  "update": "යාවත්කාලීන කරන්න",
+
+  "manufacturer": "නිෂ්පාදකයා",
+  "model": "මාදිලිය",
+  "category": "ප්‍රවර්ගය",
+  "searchVehicles": "වාහන සොයන්න...",
+
+  "confirmDeleteTitle": "මකා දැමීමේ තහවුරුව",
+  "confirmDeleteMessage": "ඔබට මෙම වාහනය මකා දැමීමට අවශ්‍ය ද?",
+
+  "vehiclesFetched": "වාහන සාර්ථකව ලබා ගන්නා ලදී",
+  "vehicleDeleted": "වාහනය සාර්ථකව මකා දමන ලදී",
+  "errorFetchingVehicles": "වාහන ලබා ගැනීමේ දෝෂයකි",
+  "errorDeletingVehicle": "වාහනය මකා දැමීමේ දෝෂයකි: {{message}}",
+
+  "duty": {
+    "all": "සියල්ල",
+    "lightDuty": "සැහැල්ලු කාර්යභාරය",
+    "mediumDuty": "මධ්‍යම කාර්යභාරය",
+    "heavyDuty": "බර කාර්යභාරය"
+  },
+
+  "validation": {
+    "vehicleNumberRequired": "වාහන අංකය අවශ්‍ය වේ",
+    "chassisNumberRequired": "වාහන චැසි අංකය අවශ්‍ය වේ",
+    "modelNameRequired": "වාහන මාදිලි නම අවශ්‍ය වේ",
+    "modelYearRequired": "වාහන මාදිලි අවුරුද්ද අවශ්‍ය වේ",
+    "categoryRequired": "වාහන ප්‍රවර්ගය අවශ්‍ය වේ",
+    "revenueLicenseNumberRequired": "ආදායම් බලපත්‍ර අංකය අවශ්‍ය වේ",
+    "revenueLicenseValidityRequired": "ආදායම් බලපත්‍ර වලංගු කාලය අවශ්‍ය වේ",
+    "insuranceCompanyNameRequired": "රක්ෂණ සමාගමේ නම අවශ්‍ය වේ",
+    "insuranceValidityRequired": "රක්ෂණ වලංගු කාලය අවශ්‍ය වේ"
+  },
+
+  "status": {
+    "notAvailable": "නැත",
+    "active": "සක්‍රිය",
+    "inactive": "අක්‍රිය",
+    "expired": "කල් ඉකුත් වී ඇත",
+    "needService": "සේවාව අවශ්‍යයි",
+    "serviceNear": "සේවාව ළඟයි"
+  }
 }

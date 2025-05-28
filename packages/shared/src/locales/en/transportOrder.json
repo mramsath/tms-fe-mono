@@ -4,10 +4,10 @@
     "newOrder": "New Order",
     "orderId": "Order ID",
     "client": "Client",
-    "productQuantity": "Product Qty",
+    "productQuantity": "Product Quantity",
     "dropLocation": "Drop Location",
     "pickupLocation": "Pickup Location",
-    "createdAt": "Created Date & Time",
+    "createdAt": "Created At",
     "customer": "Customer",
     "statuses": {
       "all": "All",
@@ -22,7 +22,6 @@
     "product": "Product",
     "qty": "Qty",
     "uom": "UOM",
-    
     "selectCustomer": "Select Customer",
     "generalInfo": "General Information",
     "addressInfo": "Address Information",
@@ -30,17 +29,24 @@
     "deliveryDetails": "Delivery Details",
     "generalPickupAddress": "General Pickup Address",
     "generalDropAddress": "General Drop Address",
-
     "selectCategory": "Select product Category",
     "selectProduct": "Select Product",
     "enterQuantity": "Enter Quantity",
     "selectAProduct1st": "Select a product 1st",
     "productList": "Product List",
-
     "edit": "Edit",
     "delete": "Delete",
-    "update": "Update"
-
+    "update": "Update",
+    "status": {
+      "pending": "Pending",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "priority": {
+      "urgent": "Urgent",
+      "normal": "Normal",
+      "low": "Low"
+    }
   },
 
   "jobs": {
@@ -50,12 +56,11 @@
     "orderId": "Order ID",
     "vehicle": "Vehicle",
     "driver": "Driver",
-
     "edit": "Edit",
     "delete": "Delete",
     "update": "Update"
-  
   },
+
   "products": {
     "product": "Product",
     "products": "Products",
@@ -72,11 +77,9 @@
     "createdAt": "Created At",
     "newProduct": "New Product",
     "name": "Name",
-
     "edit": "Edit",
     "delete": "Delete",
     "update": "Update",
-
     "transportInformation": "Transport Information",
     "transportableVehicleCategory": "Transportable Vehicle Category",
     "productDimensionInformation": "Product Dimension Information",
@@ -84,7 +87,6 @@
     "productItemWeight": "Product Item Weight",
     "productItemVolume": "Product Item Volume",
     "insuranceValidity": "Insurance Validity"
-  
   },
 
   "categories": {
@@ -98,11 +100,25 @@
     "newCategory": "New Category",
     "name": "Name",
     "description": "Description",
-
     "addCategory": "Add Category",
     "editCategory": "Edit Category",
     "edit": "Edit",
     "delete": "Delete",
     "update": "Update"
+  },
+
+  "actions": {
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+
+  "messages": {
+    "deleteConfirm": "Do you really want to delete this order?",
+    "deleteSuccess": "Order deleted successfully",
+    "updateSuccess": "Order updated successfully",
+    "error": "An error occurred"
   }
 }

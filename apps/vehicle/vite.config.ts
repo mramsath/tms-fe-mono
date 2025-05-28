@@ -25,7 +25,7 @@ export default defineConfig(() => ({
       remotes: {
         // Example: 'hostApp': 'http://localhost:5173/remoteEntry.js'
       },
-      shared: ['react', 'react-dom'], // Shared dependencies
+      shared: ['react', 'react-dom', "react-i18next", "i18next"], // Shared dependencies
     }),
   ],
   // Uncomment this if you are using workers.

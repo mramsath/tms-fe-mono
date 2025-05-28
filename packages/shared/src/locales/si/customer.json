@@ -1,0 +1,83 @@
+{
+  "customer": "ගනුදෙනුකරු",
+  "customers": "ගනුදෙනුකරුවන්",
+  "addCustomer": "ගනුදෙනුකරු එක් කරන්න",
+  "updateCustomer": "ගනුදෙනුකරු යාවත්කාලීන කරන්න",
+  "customerDetails": "ගනුදෙනුකරු විස්තර",
+  "customerName": "ගනුදෙනුකරුගේ නම",
+  "customerBranch": "ගනුදෙනුකරු ශාඛාව",
+  "phoneNumber": "දුරකථන අංකය",
+  "alternativePhone": "විකල්ප දුරකථන අංකය",
+  "email": "විද්‍යුත් තැපෑල",
+
+  "primaryContactDetails": "ප්‍රධාන සම්බන්ධතා විස්තර",
+  "contactPersonName": "සම්බන්ධතා පුද්ගලයාගේ නම",
+  "contactPersonPhone": "දුරකථන අංකය",
+  "contactPersonEmail": "විද්‍යුත් තැපෑල",
+
+  "addressDetails": "ලිපින විස්තර",
+  "pickupAddress": "භාණ්ඩ ගැනීමේ ලිපිනය",
+  "deliveryAddress": "භාණ්ඩ බෙදාහැරීමේ ලිපිනය",
+  "billingAddress": "බිල්පත් ලිපිනය",
+  "warehouseAddress": "ගබඩා ලිපිනය",
+  "sameAsWarehouse": "භාණ්ඩ ගැනීමේ ලිපිනය ගබඩා ලිපිනය සමඟ සමානයි",
+  "selectFromMap": "සිතියමෙන් ස්ථානය තෝරන්න",
+  "enterManually": "අතින් ඇතුළත් කරන්න",
+
+  "addressLine1": "ලිපින පේළිය 1",
+  "addressLine2": "ලිපින පේළිය 2",
+  "country": "රට",
+  "province": "පළාත",
+  "city": "නගරය",
+  "zipCode": "තැපැල් කේතය",
+  "geofence": "භූගෝලීය මායිම",
+  "location": "ස්ථානය",
+
+  "status": {
+    "active": "සක්‍රිය",
+    "inactive": "අක්‍රිය",
+    "all": "සියල්ල",
+    "notAvailable": "නැත"
+  },
+
+  "actions": {
+    "add": "එක් කරන්න",
+    "edit": "සංස්කරණය කරන්න",
+    "update": "යාවත්කාලීන කරන්න",
+    "delete": "මකන්න",
+    "cancel": "අවලංගු කරන්න",
+    "clear": "හිස් කරන්න",
+    "save": "සුරකින්න"
+  },
+
+  "validation": {
+    "required": {
+      "customerName": "ගනුදෙනුකරුගේ නම අවශ්‍යයි",
+      "customerBranch": "ගනුදෙනුකරු ශාඛාව අවශ්‍යයි",
+      "phone": "දුරකථන අංකය අවශ්‍යයි",
+      "email": "විද්‍යුත් තැපෑල අවශ්‍යයි",
+      "contactPersonName": "සම්බන්ධතා පුද්ගලයාගේ නම අවශ්‍යයි",
+      "contactPersonPhone": "සම්බන්ධතා පුද්ගලයාගේ දුරකථන අංකය අවශ්‍යයි",
+      "contactPersonEmail": "සම්බන්ධතා පුද්ගලයාගේ විද්‍යුත් තැපෑල අවශ්‍යයි",
+      "addressLine1": "ලිපින පේළිය 1 අවශ්‍යයි",
+      "addressLine2": "ලිපින පේළිය 2 අවශ්‍යයි",
+      "country": "රට අවශ්‍යයි",
+      "province": "පළාත අවශ්‍යයි",
+      "city": "නගරය අවශ්‍යයි",
+      "zipCode": "තැපැල් කේතය අවශ්‍යයි"
+    },
+    "invalid": {
+      "email": "වලංගු නොවන විද්‍යුත් තැපැල් ආකෘතිය",
+      "phone": "වලංගු නොවන දුරකථන අංකය",
+      "altPhone": "වලංගු නොවන විකල්ප දුරකථන අංකය"
+    }
+  },
+
+  "messages": {
+    "addSuccess": "ගනුදෙනුකරු සාර්ථකව එක් කරන ලදී!",
+    "updateSuccess": "ගනුදෙනුකරු සාර්ථකව යාවත්කාලීන කරන ලදී!",
+    "deleteSuccess": "ගනුදෙනුකරු සාර්ථකව මකා දමන ලදී",
+    "error": "දෝෂයක් සිදු විය",
+    "deleteConfirm": "ඔබට මෙම ගනුදෙනුකරු මකා දැමීමට අවශ්‍ය ද?"
+  }
+}

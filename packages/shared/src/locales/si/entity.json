@@ -1,0 +1,27 @@
+{
+  "selectType": "වර්ගය තෝරන්න",
+  "type": "වර්ගය",
+  "searchEntities": "ආයතන සොයන්න...",
+  "addNewEntity": "නව ආයතනයක් එක් කරන්න",
+  "noEntitiesFound": "ආයතන හමු නොවීය",
+  "branches": "ශාඛා {{count}}",
+  "viewBranches": "ශාඛා බලන්න",
+  "entityName": "ආයතනයේ නම",
+  "branchName": "ශාඛාවේ නම",
+
+  "messages": {
+    "deleteConfirm": "ඔබට මෙම ආයතනය මකා දැමීමට අවශ්‍යද?",
+    "deleteSuccess": "ආයතනය සාර්ථකව මකා දමන ලදී",
+    "updateSuccess": "ආයතනය සාර්ථකව යාවත්කාලීන කරන ලදී",
+    "error": "දෝෂයක් සිදු විය"
+  },
+
+  "actions": {
+    "add": "එක් කරන්න",
+    "edit": "සංස්කරණය කරන්න",
+    "update": "යාවත්කාලීන කරන්න",
+    "delete": "මකන්න",
+    "cancel": "අවලංගු කරන්න",
+    "save": "සුරකින්න"
+  }
+}

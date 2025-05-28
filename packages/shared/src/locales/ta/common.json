@@ -1,0 +1,14 @@
+{
+  "menu": {
+    "dashboard": "டாஷ்போர்டு",
+    "entities": "நிறுவனங்கள்",
+    "customers": "வாடிக்கையாளர்கள்",
+    "vehicles": "வாகனங்கள்",
+    "drivers": "ஓட்டுநர்கள்",
+    "transportOrders": "போக்குவரத்து ஆர்டர்கள்",
+    "categories": "வகைகள்",
+    "items": "பொருட்கள்",
+    "warehouses": "கிடங்குகள்",
+    "logout": "வெளியேறு"
+  }
+}

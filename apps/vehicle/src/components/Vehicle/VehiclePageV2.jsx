@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Box, Button, MenuItem, Select, Typography, useMediaQuery } from '@mui/material';
+import { useState, useEffect } from 'react';
+import { Box, Typography, useMediaQuery } from '@mui/material';
 
 import VehicleCard from './VehicleCard';
 import VehicleForm from './VehicleForm';
@@ -48,11 +48,11 @@ const VehiclePageV2 = () => {
             setVehicles(response.content);
             setTotalItems(response.totalElements);
             setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
-            setSnackbar({
-                open: true,
-                message: 'Vehicles fetched successfully',
-                severity: 'success',
-            });
+            // setSnackbar({
+            //     open: true,
+            //     message: 'Vehicles fetched successfully',
+            //     severity: 'success',
+            // });
         } catch (error) {
             console.error('Error fetching vehicles: ', error);
             setSnackbar({
