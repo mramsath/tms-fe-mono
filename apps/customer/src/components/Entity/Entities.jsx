@@ -22,7 +22,7 @@ const dummyEntities = [
 ];
 
 const Entities = () => {
-  const { t } = useTranslation("customer");
+  const { t } = useTranslation("entity");
   const [entities, setEntities] = useState([]);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [statuses, setStatuses] = useState(dummyStatuses);
