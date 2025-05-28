@@ -25,7 +25,7 @@ export default defineConfig(() => ({
         './CategoryPage': './src/components/Category/CategoryPageV2.jsx',
         './WarehousePage': './src/components/Warehouse/WarehousePage.jsx',
       },
-      shared: ['react', 'react-dom'], 
+      shared: ['react', 'react-dom',  "react-i18next", "i18next"], 
     }),
   ],
   // Uncomment this if you are using workers.
