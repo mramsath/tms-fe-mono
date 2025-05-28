@@ -1,29 +1,64 @@
 {
-    "driver": "Driver",
-    "drivers": "Drivers",
-    
-    "driverInformation": "Driver Information",
-    "addDriver": "Add Driver",
+  "driver": "Driver",
+  "drivers": "Drivers",
+  "addDriver": "Add Driver",
+  "updateDriver": "Update Driver",
+  "driverDetails": "Driver Details",
+  "licenseAndEmployment": "License and Employment Details",
+  "contactInformation": "Contact Information",
+
+  "personalInfo": {
     "firstName": "First Name",
     "lastName": "Last Name",
     "dateOfBirth": "Date of Birth",
-    "nationalIdNumber": "National ID Number",
     "gender": "Gender",
+    "nationalId": "National ID Number",
     "bloodGroup": "Blood Group",
+    "address": "Address"
+  },
 
-    "contactInformation": "Contact Information",
-    "primaryPhoneNumber": "Primary Phone Number",
-    "secondaryPhoneNumber": "Secondary Phone Number",
-    "emailAddress": "Email Address",
-    "address": "Address",
+  "contact": {
+    "primaryPhone": "Primary Phone Number",
+    "secondaryPhone": "Secondary Phone Number",
+    "email": "Email Address"
+  },
 
-    "licenseAndEmploymentInformation": "License and Employment Information",
-    "licenseNumber": "License Number",
-    "vehicleCategory": "Vehicle Category",
-    "licenseValidity": "License Validity",
-    "licenseType": "License Type",
-    "vehicleCategoriesEligible": "Vehicle Categories Eligible",
+  "license": {
+    "number": "License Number",
+    "validity": "License Validity",
+    "type": "License Type",
+    "vehicleCategories": "Vehicle Categories Eligible"
+  },
+
+  "employment": {
     "hireDate": "Hire Date",
-    "healthCondition": "Health Condition",
-    "activeOrinactive": "Active / Inactive"
+    "status": "Active/Inactive",
+    "healthCondition": "Health Condition"
+  },
+
+  "status": {
+    "all": "All",
+    "active": "Active",
+    "inactive": "Inactive",
+    "healthy": "Healthy",
+    "unhealthy": "Unhealthy"
+  },
+
+  "messages": {
+    "deleteConfirm": "Do you really want to delete this driver?",
+    "deleteSuccess": "Driver deleted successfully",
+    "updateSuccess": "Driver updated successfully",
+    "addSuccess": "Driver added successfully",
+    "error": "An error occurred"
+  },
+
+  "actions": {
+    "add": "Add",
+    "edit": "Edit",
+    "update": "Update",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "save": "Save"
+  }
 }

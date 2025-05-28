@@ -5,9 +5,9 @@
     "orderId": "ஆர்டர் ஐடி",
     "client": "வாடிக்கையாளர்",
     "productQuantity": "பொருள் அளவு",
-    "dropLocation": "இறக்குமிடம்",
+    "dropLocation": "டெலிவரி இடம்",
     "pickupLocation": "பிக்அப் இடம்",
-    "createdAt": "உருவாக்கிய தேதி மற்றும் நேரம்",
+    "createdAt": "உருவாக்கப்பட்ட நேரம்",
     "customer": "வாடிக்கையாளர்",
     "statuses": {
       "all": "அனைத்தும்",
@@ -15,6 +15,16 @@
       "inProgress": "செயல்பாட்டில்",
       "completed": "முடிந்தது",
       "cancelled": "ரத்து செய்யப்பட்டது"
+    },
+    "status": {
+      "pending": "நிலுவையில்",
+      "completed": "முடிந்தது",
+      "cancelled": "ரத்து செய்யப்பட்டது"
+    },
+    "priority": {
+      "urgent": "அவசரம்",
+      "normal": "சாதாரண",
+      "low": "குறைந்த"
     },
     "orderName": "ஆர்டர் பெயர்",
     "addProducts": "பொருட்களை சேர்க்கவும்",
@@ -57,7 +67,9 @@
     "productName": "பொருள் பெயர்",
     "productId": "பொருள் ஐடி",
     "createdAt": "உருவாக்கிய தேதி",
-    "newProduct": "புதிய பொருள்"
+    "newProduct": "புதிய பொருள்",
+    "update": "புதுப்பிக்க",
+    "delete": "நீக்க"
   },
   "categories": {
     "category": "வகை",
@@ -70,5 +82,18 @@
     "newCategory": "புதிய வகை",
     "name": "பெயர்",
     "description": "விளக்கம்"
+  },
+  "actions": {
+    "add": "சேர்க்க",
+    "edit": "திருத்த",
+    "delete": "நீக்க",
+    "cancel": "ரத்து செய்",
+    "save": "சேமி"
+  },
+  "messages": {
+    "deleteConfirm": "இந்த ஆர்டரை நீக்க விரும்புகிறீர்களா?",
+    "deleteSuccess": "ஆர்டர் வெற்றிகரமாக நீக்கப்பட்டது",
+    "updateSuccess": "ஆர்டர் வெற்றிகரமாக புதுப்பிக்கப்பட்டது",
+    "error": "பிழை ஏற்பட்டது"
   }
 }

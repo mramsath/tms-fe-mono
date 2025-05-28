@@ -14,7 +14,7 @@ env:
   ECR_REGISTRY: 211125312868.dkr.ecr.ap-south-1.amazonaws.com
   ECR_REPOSITORY: tms/dev-frontend
   IMAGE_TAG: latest
-  EC2_HOST: ${{ secrets.EC2_HOST }}
+  EC2_HOST: 13.202.110.144
   EC2_USER: ubuntu
   CONTAINER_NAME: tms-dev-frontend
   AWS_ROLE_ARN : arn:aws:iam::211125312868:role/Github_Actions_Role
@@ -49,7 +49,33 @@ jobs:
 
       - name: Deploy on EC2
         run: |
-          echo "${{ secrets.EC2_SSH_KEY }}" > my-key
+          echo "-----BEGIN RSA PRIVATE KEY----- 
+          MIIEpAIBAAKCAQEAxH2R1tUicB/YrUfEibqmWXrbZp/H6XJ3J9P0/LTPNydy6xBs
+          JCGZ/6SfKJyRlCE9Qse0v3VzKC9vdipjRetukgTRN/7ZEfoNLvvCxuZna7AV6BoL
+          GSCBXAeJzbbZLkoMf8jeMC5qTqMmhcHdOzH9ZqolS4IceSGEKWMOA4anjKzQF3ap
+          2Ubj0CV6+W2uheoY0bUueg9g/grQOciTgiWX0uXtf1RcmOXbhrYMQ6ZV8rpsDn3X
+          0j/648br9Re8lfRp2nUNTsMszkovc3X9Htueh14LmBjNwxgR1dH+JbAykTnSUnVB
+          WbW6LS3U8zxgcv2Hz3njdjxG3gT73i7BbwBb0QIDAQABAoIBAQCCfrbNy+08NBpO
+          Mry3j+uMv8hYpsM5KlkybVVmQ5rfEWcD8Hsxn9NL8gP2D82raEvsPv+urA0X4jEP
+          dGVL+WkMtwBQRQPbKYt56aBZQonq/h3+cNVwEaN4AFWn9sjUMj+M2lWeACWAJmCe
+          Mrt/5dpaRaPROw8372d7qRqUguhhxvUdZbey//6Km2Q7uX4J37/YxkxXvCI9n4Xu
+          w6U7wOIRU+MSXBnpRUb+YZY5n3dOwSB6V04VSeX2G06pCug0rDGy2d2ZsR16I9Cu
+          BU07RHNb2FSv9DH+g9pk0RZOg8f7LfM6VOKj6u6AshUe+VGvVnsYTXDvV+5/dr31
+          nuDLu5qFAoGBAPDqRxVtQQlUo/LEv9vAsDEhXIQR5JQaNooDD9VXkzPBM6SNk5G6
+          g7Tnc0mbSqW2D6fP61q3cnzIKj39M4dfVJCVM3FHvGYSSFZtrefaLyTps+PHZKFd
+          NHesRJhqmWwFFK7fI6WmUXP1jmYti0C4vvaUc7h5bcXC6Eb9s6qyjH0zAoGBANDL
+          MTVbqu/q6UYl4d8mMVlNWFjsBRNOjDhv6uVag0CkfdjxqfJJFnI9LK1P0rXgT3bE
+          qfpE6OTU0Y6ldlexub5Zjnf1LWBzVl5Wb+dLMUeXKU7xwm/SRYndupLmB9PLD9Ck
+          AzSjJKTSA2wbhUctjb/xsa6e6A4lbVwIMeIM5NrrAoGATYq6knT15/DsTClzr2GX
+          1FhulLvFnL3LLCTMJdjoMlJPMvm2s8MavVF51Ak9v5SX+WV81VgSa4NpxUYIHdxb
+          NaYwRpfWVewwiFEJFoUtg24NTpVRGHcNei9ibMRy2UfRXm/H43ti4DX7PXwPRCey
+          n18s2AWNhYe0h5UFDT4m5e0CgYAfM958vOBEznRiGVMyCAEj+V0UnOD9S6XE4WTX
+          NbmbtXlhLGxbWvTRybadh+pTZ9w4QZetYRL076EJkkynOlYpzjRuVOOdIF9t5bj/
+          dcs9iaeQtqx6DZB60/oH7fyJeDU61ufru93EC+abB1nZk0M1xibpk7HWO12mfUsH
+          HyosVQKBgQCNesOdQjWq9lHmHqg/SetLPLJJau/GOd+jB4c8TtYr5dioS66vveFl
+          V7aJPdd5aWUzRa/gTNSFDS4L7HvS43kv6epeOE+TxiLyeE8s4djOfDZiFv7zlGJq
+          /XZ9YOw1oFtInpOSFKF8584Y+4VmEh9pCASQus8L7+L7/Dpb/vIwkA== 
+          -----END RSA PRIVATE KEY-----" > my-key
           chmod 600 my-key
           
           ssh -i my-key -o StrictHostKeyChecking=no ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << EOF

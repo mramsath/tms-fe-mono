@@ -3,7 +3,7 @@ import ProductCard from './ProductCard';
 import { getAllProducts, deleteProduct } from '../../services/ProductService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
-import ProductForm from './ProductForm';
+import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
 import AddIcon from '@mui/icons-material/Add';
 import { ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent } from '@tms/shared';
@@ -38,11 +38,11 @@ const ProductPageV2 = () => {
             setProducts(response.content);
             setTotalItems(response.totalElements);
             setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
-            setSnackbar({
-                open: true,
-                message: 'Products fetched successfully',
-                severity: 'success',
-            });
+            // setSnackbar({
+            //     open: true,
+            //     message: 'Products fetched successfully',
+            //     severity: 'success',
+            // });
         } catch (error) {
             console.error('Error fetching products:', error);
             setSnackbar({

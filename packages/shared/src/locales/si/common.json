@@ -1,0 +1,14 @@
+{
+  "menu": {
+    "dashboard": "උපකරණ පුවරුව",
+    "entities": "ආයතන",
+    "customers": "පාරිභෝගිකයන්",
+    "vehicles": "වාහන",
+    "drivers": "රියදුරන්",
+    "transportOrders": "ප්‍රවාහන ඇණවුම්",
+    "categories": "කාණ්ඩ",
+    "items": "භාණ්ඩ",
+    "warehouses": "ගබඩා",
+    "logout": "පිටවීම"
+  }
+}

@@ -1,31 +1,72 @@
 {
-    "vehicle": "Vehicle",
-    "vehicles": "Vehicles",
+  "vehicle": "Vehicle",
+  "vehicles": "Vehicles",
 
-    "selectManufacturer": "Select Manufacturer",
-    "selectModel": "Select Model",
-    "chassisNumber": "Chassis Number",
+  "selectManufacturer": "Select Manufacturer",
+  "selectModel": "Select Model",
+  "chassisNumber": "Chassis Number",
 
-    "vehicleInformation": "Vehicle Information",
-    "vehicleNumber": "Vehicle Number",
-    "vehicleChassisNumber": "Vehicle Chassis Number",
-    "vehicleModelName": "Vehicle Model Name",
-    "vehicleModelYear": "Vehicle Model Year",
-    "selectModelYear": "Select Model Year",
-    "vehicleCategory": "Vehicle Category",
-    "selectCategory": "Select Category",
-    "licenseAndInsuranceInformation": "License and Insurance Information",
-    "revenueLicenseNumber": "Revenue License Number",
-    "revenueLicenseValidity": "Revenue License Validity",
-    "insuranceCompanyName": "Insurance Company Name",
-    "insuranceValidity": "Insurance Validity",
-    "duty": "Duty",
+  "vehicleInformation": "Vehicle Information",
+  "vehicleNumber": "Vehicle Number",
+  "vehicleChassisNumber": "Vehicle Chassis Number",
+  "vehicleModelName": "Vehicle Model Name",
+  "vehicleModelYear": "Vehicle Model Year",
+  "selectModelYear": "Select Model Year",
+  "vehicleCategory": "Vehicle Category",
+  "selectCategory": "Select Category",
+  "licenseAndInsuranceInformation": "License and Insurance Information",
+  "revenueLicenseNumber": "Revenue License Number",
+  "revenueLicenseValidity": "Revenue License Validity",
+  "insuranceCompanyName": "Insurance Company Name",
+  "insuranceValidity": "Insurance Validity",
+  "duty": "Duty",
 
-    "addVehicle": "Add Vehicle",
-    "noVehiclesFound": "No vehicles found",
+  "addVehicle": "Add Vehicle",
+  "noVehiclesFound": "No vehicles found",
 
-    "editVehicle": "Edit Vehicle",
-    "edit": "Edit",
-    "delete": "Delete",
-    "update": "Update"
+  "editVehicle": "Edit Vehicle",
+  "edit": "Edit",
+  "delete": "Delete",
+  "update": "Update",
+
+  "manufacturer": "Manufacturer",
+  "model": "Model",
+  "category": "Category",
+  "searchVehicles": "Search vehicles...",
+
+  "confirmDeleteTitle": "Delete Confirmation",
+  "confirmDeleteMessage": "Do you really want to delete this vehicle?",
+
+  "vehiclesFetched": "Vehicles fetched successfully",
+  "vehicleDeleted": "Vehicle deleted successfully",
+  "errorFetchingVehicles": "Error fetching vehicles",
+  "errorDeletingVehicle": "Error deleting vehicle: {{message}}",
+
+  "duty": {
+    "all": "All",
+    "lightDuty": "Light Duty",
+    "mediumDuty": "Medium Duty",
+    "heavyDuty": "Heavy Duty"
+  },
+
+  "status": {
+    "notAvailable": "N/A",
+    "active": "Active",
+    "inactive": "Inactive",
+    "expired": "Expired",
+    "needService": "Need Service",
+    "serviceNear": "Service is Near"
+  },
+
+  "validation": {
+    "vehicleNumberRequired": "Vehicle Number is required",
+    "chassisNumberRequired": "Vehicle Chassis Number is required",
+    "modelNameRequired": "Vehicle Model Name is required",
+    "modelYearRequired": "Vehicle Model Year is required",
+    "categoryRequired": "Vehicle Category is required",
+    "revenueLicenseNumberRequired": "Revenue License Number is required",
+    "revenueLicenseValidityRequired": "Revenue License Validity is required",
+    "insuranceCompanyNameRequired": "Insurance Company Name is required",
+    "insuranceValidityRequired": "Insurance Validity is required"
+  }
 }

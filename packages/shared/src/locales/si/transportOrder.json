@@ -3,18 +3,23 @@
     "transportOrders": "ප්‍රවාහන ඇණවුම්",
     "newTransportOrder": "නව ඇණවුම",
     "orderId": "ඇණවුම් අංකය",
-    "client": "සේවාලාභියා",
+    "client": "සේවාදායකයා",
     "productQuantity": "නිෂ්පාදන ප්‍රමාණය",
-    "dropLocation": "අවසන් ස්ථානය",
+    "dropLocation": "භාර දෙන ස්ථානය",
     "pickupLocation": "අරඹුම් ස්ථානය",
-    "createdAt": "නිර්මාණය කළ දිනය සහ වේලාව",
+    "createdAt": "නිර්මාණය කළ දිනය",
     "customer": "පාරිභෝගිකයා",
     "statuses": {
       "all": "සියලුම",
-      "pending": "බැලීමේදී",
+      "pending": "සකසමින් පවතී",
       "inProgress": "ප්‍රගතියේදී",
       "completed": "සම්පූර්ණයි",
       "cancelled": "අවලංගු කරන ලදී"
+    },
+    "priority": {
+      "urgent": "හදිසි",
+      "normal": "සාමාන්‍ය",
+      "low": "අඩු"
     },
     "orderName": "ඇණවුම් නම",
     "addProducts": "නිෂ්පාදන එක් කරන්න",
@@ -57,7 +62,9 @@
     "productName": "නිෂ්පාදන නම",
     "productId": "නිෂ්පාදන අංකය",
     "createdAt": "නිර්මාණය කළ දිනය",
-    "newProduct": "නව නිෂ්පාදනය"
+    "newProduct": "නව නිෂ්පාදනය",
+    "update": "යාවත්කාලීන කරන්න",
+    "delete": "මකන්න"
   },
   "categories": {
     "category": "කාණ්ඩය",
@@ -70,5 +77,18 @@
     "newCategory": "නව කාණ්ඩය",
     "name": "නම",
     "description": "විස්තරය"
+  },
+  "actions": {
+    "add": "එක් කරන්න",
+    "edit": "සංස්කරණය කරන්න",
+    "delete": "මකන්න",
+    "cancel": "අවලංගු කරන්න",
+    "save": "සුරකින්න"
+  },
+  "messages": {
+    "deleteConfirm": "ඔබට මෙම ඇණවුම මකා දැමීමට අවශ්‍ය ද?",
+    "deleteSuccess": "ඇණවුම සාර්ථකව මකා දමන ලදී",
+    "updateSuccess": "ඇණවුම සාර්ථකව යාවත්කාලීන කරන ලදී",
+    "error": "දෝෂයක් ඇති විය"
   }
 }

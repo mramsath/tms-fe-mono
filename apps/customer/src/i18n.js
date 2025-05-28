@@ -2,23 +2,8 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 // 🔁 Import all namespaces statically
-import en_translation from './locales/en/translation.json';
-import en_customer from './locales/en/customer.json';
-import en_vehicle from './locales/en/vehicle.json';
-import en_driver from './locales/en/driver.json'
-import en_transportOrder from './locales/en/transportOrder.json'
+import { en_customer, en_translation, en_transportOrder, en_vehicle, si_customer, si_translation, si_transportOrder, si_vehicle, ta_customer, ta_translation, ta_transportOrder, ta_vehicle } from '@tms/shared';
 
-
-import si_translation from './locales/si/translation.json';
-// import si_customer from './locales/si/customer.json';
-import si_vehicle from './locales/si/vehicle.json';
-import si_transportOrder from './locales/si/transportOrder.json'
-
-
-import ta_translation from './locales/ta/translation.json';
-// import ta_customer from './locales/ta/customer.json';
-import ta_vehicle from './locales/ta/vehicle.json';
-import ta_transportOrder from './locales/ta/transportOrder.json'
 
 
 i18n
@@ -33,13 +18,13 @@ i18n
       },
       si: {
         translation: si_translation,
-        // customer: si_customer,
+        customer: si_customer,
         vehicle: si_vehicle,
         transportOrder: si_transportOrder
       },
       ta: {
         translation: ta_translation,
-        // customer: ta_customer,
+        customer: ta_customer,
         vehicle: ta_vehicle,
         transportOrder: ta_transportOrder
       },
@@ -49,7 +34,7 @@ i18n
     supportedLngs: ['en', 'si', 'ta'],
     ns: ['translation', 'customer', 'vehicle', 'transportOrder'], // ✅ Define namespaces
     defaultNS: 'translation',
-    debug: false,
+    debug: true,
     interpolation: {
       escapeValue: false,
     },

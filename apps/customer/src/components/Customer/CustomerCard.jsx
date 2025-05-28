@@ -4,9 +4,12 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { ThreeDotMenu } from "@tms/shared";
+import { useTranslation } from "react-i18next";
 
 const CustomerCard = ({ customer, onDelete, onUpdate }) => {
-  const showValue = (value) => (value ? value : "N/A");
+  const { t } = useTranslation("customer");
+
+  const showValue = (value) => (value ? value : t("status.notAvailable"));
 
   // Media queries for responsive width
   const isSmallScreen = useMediaQuery("(max-width: 616px)");
@@ -29,8 +32,8 @@ const CustomerCard = ({ customer, onDelete, onUpdate }) => {
   };
 
   const menuOptions = [
-    { label: "Update", action: () => onUpdate(customer), icon: <EditIcon fontSize="small" /> }, // Pass the entire category object
-    { label: "Delete", action: () => onDelete(customer.customerId), icon: <DeleteIcon fontSize="small" /> },
+    { label: t("actions.update"), action: () => onUpdate(customer), icon: <EditIcon fontSize="small" /> },
+    { label: t("actions.delete"), action: () => onDelete(customer.customerId), icon: <DeleteIcon fontSize="small" /> },
   ];
 
   return (
@@ -73,22 +76,22 @@ const CustomerCard = ({ customer, onDelete, onUpdate }) => {
             height: "fit-content",
           }}
         >
-          {customer.isActive ? "Active" : "Inactive"}
+          {customer.isActive ? t("status.active") : t("status.inactive")}
         </Typography>
       </Box>
 
       <Box>
         <Typography variant="body2" sx={{ fontWeight: "400", color: "#4A4A4A", fontSize: "12px" }}>
-          Location
+          {t("location")}
         </Typography>
         <Typography variant="body1" sx={{ fontWeight: "500", color: "#1F1E1E", fontSize: "12px" }}>
-          {customer?.deliveryLocations?.length > 0 ? formatLocation(customer.deliveryLocations[0]) : "N/A"}
+          {customer?.deliveryLocations?.length > 0 ? formatLocation(customer.deliveryLocations[0]) : t("status.notAvailable")}
         </Typography>
       </Box>
 
       <Box>
         <Typography variant="body2" sx={{ fontWeight: "400", color: "#4A4A4A", fontSize: "12px" }}>
-          Phone Number
+          {t("phoneNumber")}
         </Typography>
         <Typography variant="body1" sx={{ fontWeight: "500", color: "#1F1E1E", fontSize: "12px" }}>
           {showValue(customer.contactInfo)}
@@ -97,7 +100,7 @@ const CustomerCard = ({ customer, onDelete, onUpdate }) => {
 
       <Box>
         <Typography variant="body2" sx={{ fontWeight: "400", color: "#4A4A4A", fontSize: "12px" }}>
-          Email
+          {t("email")}
         </Typography>
         <Typography variant="body1" sx={{ fontWeight: "500", color: "#1F1E1E", fontSize: "12px" }}>
           {showValue(customer.emailAddress)}
@@ -107,7 +110,7 @@ const CustomerCard = ({ customer, onDelete, onUpdate }) => {
       <Box display={"flex"} justifyContent={"space-between"} alignItems={"end"}>
         <Box>
           <Typography variant="body2" sx={{ fontWeight: "400", color: "#4A4A4A", fontSize: "12px" }}>
-            Primary Contact Person
+            {t("primaryContactDetails")}
           </Typography>
           <Typography variant="body1" sx={{ fontWeight: "500", color: "#1F1E1E", fontSize: "12px" }}>
             {showValue(customer.contactPersonName)}

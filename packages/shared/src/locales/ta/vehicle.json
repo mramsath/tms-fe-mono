@@ -1,20 +1,75 @@
 {
-    "vehicle": "வாகனம்",
-    "vehicles": "வாகனங்கள்",
+  "vehicle": "வாகனம்",
+  "vehicles": "வாகனங்கள்",
 
-    "vehicleInformation": "வாகன தகவல்",
-    "plateNumber": "பதிவு எண்",
-    "chassisNumber": "சாசி எண்",
-    "model": "மாதிரி",
-    "modelYear": "மாதிரி ஆண்டு",
-    "category": "வகை",
-    "licenseAndInsuranceInformation": "உரிமம் மற்றும் காப்பீட்டு தகவல்",
-    "revenueLicenseNumber": "வருமான உரிமம் எண்",
-    "revenueLicenseValidity": "வருமான உரிமம் செல்லுபடியாகும் காலம்",
-    "insuranceCompanyName": "காப்பீட்டு நிறுவனம் பெயர்",
-    "insuranceValidity": "காப்பீடு செல்லுபடியாகும் காலம்",
-    "duty": "கடமை",
+  "vehicleInformation": "வாகன தகவல்",
+  "plateNumber": "பதிவு எண்",
+  "chassisNumber": "சாசி எண்",
+  "model": "மாதிரி",
+  "modelYear": "மாதிரி ஆண்டு",
+  "category": "வகை",
+  "licenseAndInsuranceInformation": "உரிமம் மற்றும் காப்பீட்டு தகவல்",
+  "revenueLicenseNumber": "வருமான உரிமம் எண்",
+  "revenueLicenseValidity": "வருமான உரிமம் செல்லுபடியாகும் காலம்",
+  "insuranceCompanyName": "காப்பீட்டு நிறுவனம் பெயர்",
+  "insuranceValidity": "காப்பீடு செல்லுபடியாகும் காலம்",
+  "duty": "கடமை",
 
-    "addVehicle": "வாகனம் சேர்க்கவும்",
-    "noVehiclesFound": "வாகனங்கள் எதுவும் கிடைக்கவில்லை"
+  "addVehicle": "வாகனம் சேர்க்கவும்",
+  "noVehiclesFound": "வாகனங்கள் எதுவும் கிடைக்கவில்லை",
+
+  "selectManufacturer": "உற்பத்தியாளரைத் தேர்ந்தெடுக்கவும்",
+  "selectModel": "மாதிரியைத் தேர்ந்தெடுக்கவும்",
+
+  "vehicleNumber": "வாகன எண்",
+  "vehicleChassisNumber": "வாகன சாசி எண்",
+  "vehicleModelName": "வாகன மாதிரி பெயர்",
+  "vehicleModelYear": "வாகன மாதிரி ஆண்டு",
+  "selectModelYear": "மாதிரி ஆண்டைத் தேர்ந்தெடுக்கவும்",
+  "vehicleCategory": "வாகன வகை",
+  "selectCategory": "வகையைத் தேர்ந்தெடுக்கவும்",
+
+  "editVehicle": "வாகனத்தைத் திருத்து",
+  "edit": "திருத்து",
+  "delete": "அழி",
+  "update": "புதுப்பி",
+
+  "manufacturer": "உற்பத்தியாளர்",
+  "searchVehicles": "வாகனங்களைத் தேடு...",
+
+  "confirmDeleteTitle": "அழிப்பதை உறுதிப்படுத்து",
+  "confirmDeleteMessage": "இந்த வாகனத்தை நிச்சயமாக அழிக்க வேண்டுமா?",
+
+  "vehiclesFetched": "வாகனங்கள் வெற்றிகரமாக பெறப்பட்டன",
+  "vehicleDeleted": "வாகனம் வெற்றிகரமாக அழிக்கப்பட்டது",
+  "errorFetchingVehicles": "வாகனங்களைப் பெறுவதில் பிழை",
+  "errorDeletingVehicle": "வாகனத்தை அழிப்பதில் பிழை: {{message}}",
+
+  "duty": {
+    "all": "அனைத்தும்",
+    "lightDuty": "இலகு கடமை",
+    "mediumDuty": "நடுத்தர கடமை",
+    "heavyDuty": "கனரக கடமை"
+  },
+
+  "validation": {
+    "vehicleNumberRequired": "வாகன எண் தேவை",
+    "chassisNumberRequired": "வாகன சாசி எண் தேவை",
+    "modelNameRequired": "வாகன மாதிரி பெயர் தேவை",
+    "modelYearRequired": "வாகன மாதிரி ஆண்டு தேவை",
+    "categoryRequired": "வாகன வகை தேவை",
+    "revenueLicenseNumberRequired": "வருமான உரிம எண் தேவை",
+    "revenueLicenseValidityRequired": "வருமான உரிம செல்லுபடி காலம் தேவை",
+    "insuranceCompanyNameRequired": "காப்பீட்டு நிறுவனத்தின் பெயர் தேவை",
+    "insuranceValidityRequired": "காப்பீடு செல்லுபடி காலம் தேவை"
+  },
+
+  "status": {
+    "notAvailable": "இல்லை",
+    "active": "செயலில்",
+    "inactive": "செயலற்றது",
+    "expired": "காலாவதியானது",
+    "needService": "சேவை தேவை",
+    "serviceNear": "சேவை அருகில்"
+  }
 }

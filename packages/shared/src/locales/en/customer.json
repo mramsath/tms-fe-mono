@@ -1,1 +1,98 @@
-{}
+{
+  "customer": "Customer",
+  "customers": "Customers",
+  "addCustomer": "Add Customer",
+  "updateCustomer": "Update Customer",
+  "customerDetails": "Customer Details",
+  "customerName": "Customer Name",
+  "customerBranch": "Customer Branch",
+  "phoneNumber": "Phone Number",
+  "alternativePhone": "Alternative Phone",
+  "email": "Email",
+
+  "primaryContactDetails": "Primary Contact Details",
+  "contactPersonName": "Contact Person Name",
+  "contactPersonPhone": "Phone Number",
+  "contactPersonEmail": "Email",
+
+  "addressDetails": "Address Details",
+  "pickupAddress": "Pickup Address",
+  "deliveryAddress": "Delivery Address",
+  "billingAddress": "Billing Address",
+  "warehouseAddress": "Warehouse Address",
+  "sameAsWarehouse": "Pickup address same as Warehouse Address",
+  "selectFromMap": "Select location from map",
+  "enterManually": "Enter Manually",
+
+  "addressLine1": "Address Line 1",
+  "addressLine2": "Address Line 2",
+  "country": "Country",
+  "province": "Province",
+  "city": "City",
+  "zipCode": "Zip Code",
+  "geofence": "Geofence",
+  "location": "Location",
+
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "all": "All",
+    "notAvailable": "N/A"
+  },
+
+  "actions": {
+    "add": "Add",
+    "edit": "Edit",
+    "update": "Update",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "save": "Save"
+  },
+
+  "validation": {
+    "required": {
+      "customerName": "Customer name is required",
+      "customerBranch": "Customer branch is required",
+      "phone": "Phone number is required",
+      "email": "Email is required",
+      "contactPersonName": "Contact person name is required",
+      "contactPersonPhone": "Contact person phone is required",
+      "contactPersonEmail": "Contact person email is required",
+      "addressLine1": "Address line 1 is required",
+      "addressLine2": "Address line 2 is required",
+      "country": "Country is required",
+      "province": "Province is required",
+      "city": "City is required",
+      "zipCode": "Zip code is required"
+    },
+    "invalid": {
+      "email": "Invalid email format",
+      "phone": "Invalid phone number",
+      "altPhone": "Invalid alternative phone number"
+    }
+  },
+
+  "messages": {
+    "addSuccess": "Customer added successfully!",
+    "updateSuccess": "Customer updated successfully!",
+    "deleteSuccess": "Customer deleted successfully",
+    "error": "An error occurred",
+    "deleteConfirm": "Do you really want to delete this customer?"
+  },
+
+  "view": {
+    "grid": "Grid",
+    "list": "List"
+  },
+
+  "address": {
+    "pickup": "Pickup",
+    "dropoff": "Drop-off",
+    "billing": "Billing"
+  },
+
+  "search": {
+    "placeholder": "Search customers..."
+  }
+}
