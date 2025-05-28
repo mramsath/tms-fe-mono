@@ -72,11 +72,11 @@ const TransportOrderAllTabs = () => {
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
       setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
-      setSnackbar({
-        open: true,
-        message: 'Transport orders fetched successfully',
-        severity: 'success',
-      });
+      // setSnackbar({
+      //   open: true,
+      //   message: 'Transport orders fetched successfully',
+      //   severity: 'success',
+      // });
     } catch (error) {
       console.error('Error fetching transport orders:', error);
       setSnackbar({

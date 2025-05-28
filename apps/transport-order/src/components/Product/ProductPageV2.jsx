@@ -38,11 +38,11 @@ const ProductPageV2 = () => {
             setProducts(response.content);
             setTotalItems(response.totalElements);
             setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
-            setSnackbar({
-                open: true,
-                message: 'Products fetched successfully',
-                severity: 'success',
-            });
+            // setSnackbar({
+            //     open: true,
+            //     message: 'Products fetched successfully',
+            //     severity: 'success',
+            // });
         } catch (error) {
             console.error('Error fetching products:', error);
             setSnackbar({

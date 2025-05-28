@@ -44,7 +44,7 @@ const RemoteVehiclePage = React.lazy(() =>
 );
 
 const RemoteItemPage = React.lazy(() =>
-  import("mfe_transport_order/ItemPage").catch(() => {
+  import("mfe_transport_order/ProductPage").catch(() => {
     return { default: () => <div>Item Page not found, please try again.</div> };
   })
 );
@@ -66,7 +66,7 @@ const RemoteWarehousePage = React.lazy(() =>
 );
 
 const RemoteTransportOrderPage = React.lazy(() =>
-  import("mfe_transport_order/TransportOrderAllTabs").catch(() => {
+  import("mfe_transport_order/TransportOrderPage").catch(() => {
     return {
       default: () => (
         <div>Transport Order Page not found, please try again.</div>
