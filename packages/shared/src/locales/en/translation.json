@@ -1,5 +1,4 @@
 {
-  
   "logout": "Log out",
   "customer": {
     "addCustomer": "Add Customer",
@@ -21,5 +20,16 @@
   "createOrder": "Create Order",
   "status": "Status",
   "eta": "ETA",
-  "notifications": "Notifications"
+  "notifications": "Notifications",
+  "menu": {
+    "dashboard": "Dashboard",
+    "entities": "Entities",
+    "customers": "Customers",
+    "vehicles": "Vehicles",
+    "drivers": "Drivers",
+    "transportorders": "Transport Orders",
+    "categories": "Categories",
+    "items": "Items",
+    "warehouses": "Warehouses"
+  }
 }

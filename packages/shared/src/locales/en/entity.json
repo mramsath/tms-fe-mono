@@ -1,0 +1,36 @@
+{
+  "selectType": "Select Type",
+  "type": "Type",
+  "searchEntities": "Search entities...",
+  "addNewEntity": "Add New Entity",
+  "noEntitiesFound": "No entities found",
+  "branches": "{{count}} branches",
+  "viewBranches": "View Branches",
+  "entityName": "Entity Name",
+  "branchName": "Branch Name",
+  "editEntity": "Edit Entity",
+  "entityDetails": "Entity Details",
+  "clear": "Clear",
+
+  "messages": {
+    "deleteConfirm": "Do you really want to delete this entity?",
+    "deleteSuccess": "Entity deleted successfully",
+    "updateSuccess": "Entity updated successfully",
+    "error": "An error occurred",
+    "createSuccess": "Entity created successfully"
+  },
+
+  "actions": {
+    "add": "Add",
+    "edit": "Edit",
+    "update": "Update",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+
+  "validation": {
+    "required": "This field is required",
+    "invalidEmail": "Invalid email format"
+  }
+}

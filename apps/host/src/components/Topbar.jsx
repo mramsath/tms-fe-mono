@@ -25,6 +25,7 @@ import Notifications from './main_content/Notifications';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
+import { logo } from '@tms/shared';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const [anchorEl, setAnchorEl] = useState(null);
@@ -85,7 +86,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
         {/* Logo */}
         <Box
           component="img"
-          src="/logo.png"
+          src={logo}
           alt="Logo"
           sx={{ height: '46px', width: '121.83px', marginRight: 2 }}
         />

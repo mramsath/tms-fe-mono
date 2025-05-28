@@ -30,7 +30,7 @@ const statusOptions = [
 ];
 
 const CustomerPage = () => {
-  const { t } = useTranslation();
+  const { t } = useTranslation("customer");
   const [customerData, setCustomerData] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -52,19 +52,17 @@ const CustomerPage = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const formFields = [
-    { name: "customerName", label: "Customer Name", required: true },
-    { name: "billingAddress", label: "Billing Address", required: true },
-    { name: "shippingAddress", label: "Shipping Address", required: true },
-    { name: "contactInfo", label: "Contact Info", required: true },
-    // { name: 'tenantId', label: 'Tenant', required: true, type: 'autocomplete', options: tenantOptions },
-    { name: "geofence", label: "Geofence", required: true, type: "autocomplete", options: geofenceOptions },
-    // { name: 'status', label: 'Status', required: true, type: 'autocomplete', options: statusOptions },
+    { name: "customerName", label: t("customerName"), required: true },
+    { name: "billingAddress", label: t("billingAddress"), required: true },
+    { name: "shippingAddress", label: t("deliveryAddress"), required: true },
+    { name: "contactInfo", label: t("phoneNumber"), required: true },
+    { name: "geofence", label: t("geofence"), required: true, type: "autocomplete", options: geofenceOptions },
   ];
 
   const listColumns = [
     {
       key: "customerName",
-      label: "Entity",
+      label: t("customerName"),
       align: "left",
     },
     {
@@ -165,7 +163,7 @@ const CustomerPage = () => {
       await deleteCustomerService(id); // Call the delete service
       setSnackbar({
         open: true,
-        message: "Customer deleted successfully",
+        message: t("messages.deleteSuccess"),
         severity: "success",
       });
       getAllCustomersData();
@@ -173,7 +171,7 @@ const CustomerPage = () => {
       console.error("Error deleting customer:", error);
       setSnackbar({
         open: true,
-        message: "Error deleting customer",
+        message: t("messages.error"),
         severity: "error",
       });
     }
@@ -193,7 +191,7 @@ const CustomerPage = () => {
       setIsCustomerLoading(true);
       const response = await getAllCustomers({
         page: currentPage - 1, // Convert to 0-based for API
-        size: pageSize
+        size: pageSize,
       });
       setCustomerData(response.content);
       setFilteredData(response.content);
@@ -201,8 +199,8 @@ const CustomerPage = () => {
       setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
       setStatusCounts({
         All: response.totalElements,
-        Active: response.content.filter(c => c.isActive).length,
-        Inactive: response.content.filter(c => !c.isActive).length,
+        Active: response.content.filter((c) => c.isActive).length,
+        Inactive: response.content.filter((c) => !c.isActive).length,
       });
     } catch (error) {
       console.error("Error fetching customers:", error);
@@ -251,15 +249,17 @@ const CustomerPage = () => {
   }
   return (
     <React.Fragment>
-      <div style={{
-        height: '82vh',
-        position: 'relative',
-        padding: '0px',
-        backgroundColor: '#F7F7F7',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '16px'
-      }}>
+      <div
+        style={{
+          height: "82vh",
+          position: "relative",
+          padding: "0px",
+          backgroundColor: "#F7F7F7",
+          display: "flex",
+          flexDirection: "column",
+          gap: "16px",
+        }}
+      >
         <Box display={"flex"} flexDirection={{ xs: "column", md: "row" }} justifyContent={"space-between"} my={2}>
           <Box mb={{ xs: 2, md: 0 }}>
             <CountChips customerData={filteredData} activeChip={activeChip} setActiveChip={setActiveChip} />
@@ -286,7 +286,7 @@ const CustomerPage = () => {
                 boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
               }}
             >
-              {isMobile ? <AddIcon /> : "Add Customer"}
+              {isMobile ? <AddIcon /> : t("addCustomer")}
             </Button>
           </Box>
         </Box>
@@ -325,16 +325,11 @@ const CustomerPage = () => {
         />
 
         <SnackbarComponent open={snackbar.open} handleClose={() => setSnackbar({ ...snackbar, open: false })} message={snackbar.message} severity={snackbar.severity} />
-        <ConfirmationDialog
-          visible={showConfirm}
-          onAccept={() => handleDelete(selectedId)}
-          onReject={() => setShowConfirm(false)}
-          message="Do you really want to delete this item?"
-          header="Delete Confirmation"
-        />
+        <ConfirmationDialog visible={showConfirm} onAccept={() => handleDelete(selectedId)} onReject={() => setShowConfirm(false)} message={t("messages.deleteConfirm")} header={t("actions.delete")} />
       </div>
     </React.Fragment>
   );
 };
 
 export default CustomerPage;
+

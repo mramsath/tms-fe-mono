@@ -2,8 +2,9 @@ import { StrictMode } from 'react';
 import * as ReactDOM from 'react-dom/client';
 import App from './app/app';
 
-import { i18n } from '@tms/shared';
+// import { i18n } from '@tms/shared';
 
+import './i18n';
 
 // PrimeReact CSS imports
 import 'primereact/resources/themes/saga-blue/theme.css';  // Theme
