@@ -138,7 +138,7 @@ const VehicleForm = ({ vehicle }) => {
         <GenericHeader
           title={vehicle ? t("editVehicle") : t("addVehicle")}
           onBackClick={() => setShowVehiclePage(true)}
-          dateTime={{ date: "2025-01-20", time: "09:30 AM" }}
+          // dateTime={{ date: "2025-01-20", time: "09:30 AM" }}
         />
 
         <FormControl component="fieldset" sx={{ my: 2, bgcolor: "#F7F7F7", borderRadius: 2, width: "100%", p: 1 }}>
