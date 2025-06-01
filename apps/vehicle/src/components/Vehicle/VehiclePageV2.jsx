@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Box, Typography, useMediaQuery } from '@mui/material';
 
 import VehicleCard from './VehicleCard';
-import VehicleForm from './VehicleForm';
+import VehicleForm from './VehicleFormV2';
 import { useTranslation } from 'react-i18next';
 import { getAllVehicles, deleteVehicle, updateVehicle } from '../../services/VehicleService';
 import AddIcon from '@mui/icons-material/Add';
