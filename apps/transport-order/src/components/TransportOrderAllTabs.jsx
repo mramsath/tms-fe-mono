@@ -78,12 +78,12 @@ const TransportOrderAllTabs = () => {
       //   severity: 'success',
       // });
     } catch (error) {
-      console.error('Error fetching transport orders:', error);
-      setSnackbar({
-        open: true,
-        message: 'Error fetching transport orders',
-        severity: 'error',
-      });
+      // console.error('Error fetching transport orders:', error);
+      // setSnackbar({
+      //   open: true,
+      //   message: 'Error fetching transport orders',
+      //   severity: 'error',
+      // });
     }
   };
 

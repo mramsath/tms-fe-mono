@@ -50,11 +50,11 @@ const Entities = () => {
       setEntities(response);
     } catch (error) {
       setEntities(dummyEntities);
-      setSnackbar({
-        open: true,
-        message: 'Error fetching entities. Showing dummy data.',
-        severity: 'error',
-      });
+      // setSnackbar({
+      //   open: true,
+      //   message: 'Error fetching entities. Showing dummy data.',
+      //   severity: 'error',
+      // });
     }
   };
 
@@ -64,11 +64,11 @@ const Entities = () => {
       setEntities(response);
     } catch (error) {
       setEntities(dummyEntities);
-      setSnackbar({
-        open: true,
-        message: 'Error fetching Wialon customers. Showing dummy data.',
-        severity: 'error',
-      });
+      // setSnackbar({
+      //   open: true,
+      //   message: 'Error fetching Wialon customers. Showing dummy data.',
+      //   severity: 'error',
+      // });
     }
   };
 
