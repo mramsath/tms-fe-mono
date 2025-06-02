@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getAllDrivers, deleteDriver } from "../../services/DriverService";
-import { Box, Button, Typography, useMediaQuery } from "@mui/material";
+import { Box, Button, useMediaQuery } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import DriverCard from "./DriverCard";
-import DriverForm from "./DriverForm";
-import { Calendar } from "primereact/calendar";
+import DriverForm from "./DriverFormV2";
 import { ConfirmationDialog, GenericSearch, PaginationComponent, SnackbarComponent, StatusIndicators } from "@tms/shared";
 
 
@@ -232,7 +231,7 @@ const DriverPageV2 = () => {
   };
 
   if (showNewDriverPage) {
-    return <DriverForm onCancelClick={handleCancelClick} snackbar={snackbar} setSnackbar={setSnackbar} getAllDriversData={fetchDrivers} selectedDriver={selectedDriver} />; // Replace with actual NewDriverPage component
+    return <DriverForm getAllDriversData={fetchDrivers} selectedDriver={selectedDriver} />; // Replace with actual NewDriverPage component
   }
 
   return (

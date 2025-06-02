@@ -7,29 +7,118 @@ import { useTranslation } from "react-i18next";
 import { createVehicle, updateVehicle } from "../../services/VehicleService";
 import { ActionButtons, AutocompleteField, CustomTabs, DateInputField, GenericHeader, InputField, SnackbarComponent } from "@tms/shared";
 
-const validationSchema = Yup.object({
-  plateNumber: Yup.string().required("Vehicle Number is required"),
-  chassisNumber: Yup.string().required("Vehicle Chassis Number is required"),
-  model: Yup.string().required("Vehicle Model Name is required"),
-  modelYear: Yup.string().required("Vehicle Model Year is required"),
-  category: Yup.string().required("Vehicle Category is required"),
-  revenueLicenseNumber: Yup.string().required("Revenue License Number is required"),
-  revenueLicenseValidity: Yup.string().required("Revenue License Validity is required"),
-  insuranceCompanyName: Yup.string().required("Insurance Company Name is required"),
-  insuranceValidity: Yup.string().required("Insurance Validity is required"),
-});
+// Options arrays for all autocomplete fields
+const unitTypeOptions = [
+  { label: 'Vehicle', value: 'vehicle' },
+  { label: 'Person', value: 'person' },
+  { label: 'Asset', value: 'asset' },
+  { label: 'Container', value: 'container' },
+];
 
-const categoryOptions = [
+const deviceTypeOptions = [
+  { label: 'GPS Tracker', value: 'gps_tracker' },
+  { label: 'OBD Device', value: 'obd_device' },
+  { label: 'Fuel Sensor', value: 'fuel_sensor' },
+  { label: 'Temperature Sensor', value: 'temperature_sensor' },
+  { label: 'Camera', value: 'camera' },
+];
+
+const vehicleTypeOptions = [
   { label: 'Car', value: 'car' },
+  { label: 'Truck', value: 'truck' },
   { label: 'Van', value: 'van' },
-  { label: 'Lorry', value: 'lorry' },
+  { label: 'Bus', value: 'bus' },
+  { label: 'Motorcycle', value: 'motorcycle' },
+  { label: 'Bicycle', value: 'bicycle' },
+  { label: 'Boat', value: 'boat' },
+  { label: 'Plane', value: 'plane' },
 ];
 
-const modelYearOptions = [
-  { label: '2000', value: '2000' },
-  { label: '2010', value: '2010' },
-  { label: '1990', value: '1990' },
+const brandOptions = [
+  { label: 'Toyota', value: 'toyota' },
+  { label: 'Honda', value: 'honda' },
+  { label: 'Ford', value: 'ford' },
+  { label: 'Chevrolet', value: 'chevrolet' },
+  { label: 'BMW', value: 'bmw' },
+  { label: 'Mercedes-Benz', value: 'mercedes_benz' },
+  { label: 'Audi', value: 'audi' },
+  { label: 'Volkswagen', value: 'volkswagen' },
+  { label: 'Nissan', value: 'nissan' },
+  { label: 'Hyundai', value: 'hyundai' },
+  { label: 'Kia', value: 'kia' },
+  { label: 'Mazda', value: 'mazda' },
+  { label: 'Subaru', value: 'subaru' },
+  { label: 'Volvo', value: 'volvo' },
+  { label: 'Peugeot', value: 'peugeot' },
+  { label: 'Renault', value: 'renault' },
+  { label: 'Fiat', value: 'fiat' },
+  { label: 'Suzuki', value: 'suzuki' },
+  { label: 'Mitsubishi', value: 'mitsubishi' },
+  { label: 'Isuzu', value: 'isuzu' },
+  { label: 'Tata', value: 'tata' },
+  { label: 'Mahindra', value: 'mahindra' },
+  { label: 'Ashok Leyland', value: 'ashok_leyland' },
 ];
+
+const modelOptions = [
+  // Toyota Models
+  { label: 'Corolla', value: 'corolla', brand: 'toyota' },
+  { label: 'Camry', value: 'camry', brand: 'toyota' },
+  { label: 'Prius', value: 'prius', brand: 'toyota' },
+  { label: 'RAV4', value: 'rav4', brand: 'toyota' },
+  { label: 'Highlander', value: 'highlander', brand: 'toyota' },
+  { label: 'Hiace', value: 'hiace', brand: 'toyota' },
+  { label: 'Land Cruiser', value: 'land_cruiser', brand: 'toyota' },
+  
+  // Honda Models
+  { label: 'Civic', value: 'civic', brand: 'honda' },
+  { label: 'Accord', value: 'accord', brand: 'honda' },
+  { label: 'CR-V', value: 'cr_v', brand: 'honda' },
+  { label: 'Pilot', value: 'pilot', brand: 'honda' },
+  { label: 'Odyssey', value: 'odyssey', brand: 'honda' },
+  
+  // Add more models as needed
+  { label: 'F-150', value: 'f_150', brand: 'ford' },
+  { label: 'Transit', value: 'transit', brand: 'ford' },
+  { label: 'Mustang', value: 'mustang', brand: 'ford' },
+  { label: 'Explorer', value: 'explorer', brand: 'ford' },
+];
+
+const fuelTypeOptions = [
+  { label: 'Petrol', value: 'petrol' },
+  { label: 'Diesel', value: 'diesel' },
+  { label: 'Electric', value: 'electric' },
+  { label: 'Hybrid', value: 'hybrid' },
+  { label: 'LPG', value: 'lpg' },
+  { label: 'CNG', value: 'cng' },
+  { label: 'Ethanol', value: 'ethanol' },
+  { label: 'Hydrogen', value: 'hydrogen' },
+];
+
+const cargoTypeOptions = [
+  { label: 'General Cargo', value: 'general_cargo' },
+  { label: 'Refrigerated', value: 'refrigerated' },
+  { label: 'Hazardous Materials', value: 'hazardous_materials' },
+  { label: 'Liquid', value: 'liquid' },
+  { label: 'Bulk', value: 'bulk' },
+  { label: 'Container', value: 'container' },
+  { label: 'Livestock', value: 'livestock' },
+  { label: 'Automotive', value: 'automotive' },
+  { label: 'Construction Materials', value: 'construction_materials' },
+  { label: 'Food & Beverages', value: 'food_beverages' },
+  { label: 'Electronics', value: 'electronics' },
+  { label: 'Textiles', value: 'textiles' },
+];
+
+const validationSchema = Yup.object({
+  name: Yup.string().required("Vehicle name is required"),
+  unitType: Yup.string().required("Unit type is required"),
+  deviceType: Yup.string().required("Device type is required"),
+  uniqueId: Yup.string().required("Unique ID is required"),
+  phoneNumber: Yup.string().required("Phone number is required"),
+  registrationPlate: Yup.string().required("Registration plate is required"),
+  // Add other validations as needed
+});
 
 const VehicleForm = ({ vehicle }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
@@ -46,20 +135,28 @@ const VehicleForm = ({ vehicle }) => {
 
   const formik = useFormik({
     initialValues: {
-      plateNumber: vehicle?.plateNumber || "",
-      chassisNumber: vehicle?.chassisNumber || "",
-      model: vehicle?.model || "",
-      modelYear: vehicle?.modelYear || "",
-      category: vehicle?.category || "",
-      revenueLicenseNumber: vehicle?.revenueLicenseNumber || "",
-      revenueLicenseValidity: vehicle?.revenueLicenseValidity
-        ? new Date(vehicle.revenueLicenseValidity) // Convert to Date object
-        : null,
-      insuranceCompanyName: vehicle?.insuranceCompanyName || "",
-      insuranceValidity: vehicle?.insuranceValidity
-        ? new Date(vehicle.insuranceValidity) // Convert to Date object
-        : null,
-      vehicleType: vehicle?.vehicleType || "vehicle", // Add to form values
+      name: vehicle?.name || "",
+      unitType: vehicle?.unitType || null,
+      deviceType: vehicle?.deviceType || null,
+      uniqueId: vehicle?.uniqueId || "",
+      phoneNumber: vehicle?.phoneNumber || "",
+      registrationPlate: vehicle?.registrationPlate || "",
+      vnCode: vehicle?.vnCode || "",
+      vehicleType: vehicle?.vehicleType || null,
+      brand: vehicle?.brand || null,
+      model: vehicle?.model || null,
+      yeareOfManufacture: vehicle?.yeareOfManufacture ? new Date(vehicle.yeareOfManufacture) : null,
+      color: vehicle?.color || "",
+      engineModel: vehicle?.engineModel || "",
+      enginePower: vehicle?.enginePower || "",
+      engineDisplacement: vehicle?.engineDisplacement || "",
+      fuelType: vehicle?.fuelType || null,
+      cargoType: vehicle?.cargoType || null,
+      averageCO2Emission: vehicle?.averageCO2Emission || "",
+      mileageCounterValue: vehicle?.mileageCounterValue || "",
+      engineHoursCounterValue: vehicle?.engineHoursCounterValue || "",
+      gprsTrafficCounter: vehicle?.gprsTrafficCounter || "",
+      vehicleCat: vehicle?.vehicleCat || "pickup",
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
@@ -93,10 +190,6 @@ const VehicleForm = ({ vehicle }) => {
     },
   });
 
-  const handleTabChange = (event, newValue) => {
-    setTabIndex(newValue);
-  };
-
   const handleVehicleTypeChange = (event) => {
     const value = event.target.value;
     setVehicleType(value);
@@ -115,6 +208,18 @@ const VehicleForm = ({ vehicle }) => {
     { label: t('technicalInformation') },
     { label: t('vehicleTypeCategories') },
   ];
+
+  const handleTabChange = (event, newValue) => {
+    setTabIndex(newValue);
+  };
+
+  const handleNext = () => {
+    if (tabIndex < tabs.length - 1) {
+      setTabIndex(tabIndex + 1);
+    }
+  };
+
+  const isLastTab = tabIndex === tabs.length - 1;
 
   if (showVehiclePage) {
     return <VehiclePageV2 />;
@@ -138,7 +243,7 @@ const VehicleForm = ({ vehicle }) => {
         <GenericHeader
           title={vehicle ? t("editVehicle") : t("addVehicle")}
           onBackClick={() => setShowVehiclePage(true)}
-          dateTime={{ date: "2025-01-20", time: "09:30 AM" }}
+        // dateTime={{ date: "2025-01-20", time: "09:30 AM" }}
         />
 
         <FormControl component="fieldset" sx={{ my: 2, bgcolor: "#F7F7F7", borderRadius: 2, width: "100%", p: 1 }}>
@@ -164,7 +269,6 @@ const VehicleForm = ({ vehicle }) => {
         <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
 
         {tabIndex === 0 && (
-
           <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
             <InputField
               label={t("name")}
@@ -178,6 +282,7 @@ const VehicleForm = ({ vehicle }) => {
             <AutocompleteField
               label={t("unitType")}
               name="unitType"
+              options={unitTypeOptions}
               value={formik.values.unitType}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
@@ -187,6 +292,7 @@ const VehicleForm = ({ vehicle }) => {
             <AutocompleteField
               label={t("deviceType")}
               name="deviceType"
+              options={deviceTypeOptions}
               value={formik.values.deviceType}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
@@ -224,7 +330,6 @@ const VehicleForm = ({ vehicle }) => {
         )}
 
         {tabIndex === 1 && (
-
           <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
             <InputField
               label={t("vnCode")}
@@ -237,6 +342,7 @@ const VehicleForm = ({ vehicle }) => {
             <AutocompleteField
               label={t("vehicleType")}
               name="vehicleType"
+              options={vehicleTypeOptions}
               value={formik.values.vehicleType}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
@@ -245,6 +351,7 @@ const VehicleForm = ({ vehicle }) => {
             <AutocompleteField
               label={t("brand")}
               name="brand"
+              options={brandOptions}
               value={formik.values.brand}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
@@ -253,6 +360,7 @@ const VehicleForm = ({ vehicle }) => {
             <AutocompleteField
               label={t("model")}
               name="model"
+              options={modelOptions}
               value={formik.values.model}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
@@ -301,6 +409,7 @@ const VehicleForm = ({ vehicle }) => {
             <AutocompleteField
               label={t("fuelType")}
               name="fuelType"
+              options={fuelTypeOptions}
               value={formik.values.fuelType}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
@@ -309,6 +418,7 @@ const VehicleForm = ({ vehicle }) => {
             <AutocompleteField
               label={t("cargoType")}
               name="cargoType"
+              options={cargoTypeOptions}
               value={formik.values.cargoType}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
@@ -325,9 +435,7 @@ const VehicleForm = ({ vehicle }) => {
           </Box>
         )}
 
-
         {tabIndex === 2 && (
-
           <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
             <InputField
               label={t("mileageCounterValue")}
@@ -356,20 +464,19 @@ const VehicleForm = ({ vehicle }) => {
           </Box>
         )}
 
-
         {tabIndex === 3 && (
-
           <Box display={"grid"} gridTemplateColumns={"1fr"} gap={2} p={2}>
             <AutocompleteField
               label={t("vehicleType")}
               name="vehicleType"
+              options={vehicleTypeOptions}
               value={formik.values.vehicleType}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.vehicleType && Boolean(formik.errors.vehicleType)}
             />
 
-            <FormControl component="fieldset" sx={{  width: "100%", p: 1 }}>
+            <FormControl component="fieldset" sx={{ width: "100%", p: 1 }}>
               <RadioGroup
                 row
                 value={vehicleCat}
@@ -406,12 +513,12 @@ const VehicleForm = ({ vehicle }) => {
           </Box>
         )}
 
-
-
         <ActionButtons
           onCancel={() => setShowVehiclePage(true)}
           onClear={() => formik.resetForm()}
           onSave={formik.handleSubmit}
+          onNext={handleNext}
+          isLastTab={isLastTab}
         />
         <SnackbarComponent
           open={snackbar.open}
