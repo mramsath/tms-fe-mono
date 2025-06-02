@@ -54,12 +54,12 @@ const VehiclePageV2 = () => {
             //     severity: 'success',
             // });
         } catch (error) {
-            console.error('Error fetching vehicles: ', error);
-            setSnackbar({
-                open: true,
-                message: 'Error fetching vehicles',
-                severity: 'error',
-            });
+            // console.error('Error fetching vehicles: ', error);
+            // setSnackbar({
+            //     open: true,
+            //     message: 'Error fetching vehicles',
+            //     severity: 'error',
+            // });
         }
     };
 

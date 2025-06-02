@@ -137,12 +137,12 @@ const DriverPageV2 = () => {
       setTotalItems(response.totalElements);
       setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
     } catch (error) {
-      console.error("Error fetching drivers:", error);
-      setSnackbar({
-        open: true,
-        message: "Error fetching drivers",
-        severity: "error",
-      });
+      // console.error("Error fetching drivers:", error);
+      // setSnackbar({
+      //   open: true,
+      //   message: "Error fetching drivers",
+      //   severity: "error",
+      // });
     }
   };
 
