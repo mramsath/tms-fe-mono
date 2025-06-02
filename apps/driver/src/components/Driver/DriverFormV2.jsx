@@ -7,7 +7,7 @@ import { PhoneNumberUtil } from "google-libphonenumber";
 import DriverPageV2 from "./DriverPageV2";
 import { useTranslation } from "react-i18next";
 import { createDriver, updateDriver } from "../../services/DriverService";
-import { ActionButtons, AutocompleteField, CustomTabs, DateInputField, GenericHeader, InputDateField, InputField, InputSelectField, InputTextField, InputTextLabel, SnackbarComponent } from "@tms/shared";
+import { ActionButtons, AutocompleteField, CustomTabs, DateInputField, GenericHeader, InputField, SnackbarComponent } from "@tms/shared";
 
 const phoneUtil = PhoneNumberUtil.getInstance();
 const isPhoneValid = (phone) => {
@@ -43,7 +43,6 @@ const validationSchema = Yup.object({
   license_validity: Yup.date().required("License validity is required"),
   license_type: Yup.string().required("License type is required"),
   vehicle_categories_eligible: Yup.array().min(1, "At least one vehicle category must be selected").required("Vehicle category is required"),
-
   hire_date: Yup.date().nullable().required("Hire date is required"),
   status: Yup.string().required("Status is required"),
   health_condition: Yup.string().required("Health condition is required"),
@@ -111,6 +110,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
   const handleFormikBlur = (formik, name) => () => {
     formik.setFieldTouched(name, true);
   };
+
 
   const formik = useFormik({
     initialValues: {
@@ -191,17 +191,24 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
     },
   });
 
-
   const handleTabChange = (event, newValue) => {
     setTabIndex(newValue);
   };
 
   const tabs = [
-    { label: t('driverInformation') },
-    { label: t('contactInformation') },
-    { label: t('licenceInformation') },
-    { label: t('employmentInformation') },
+    { label: t("driverInformation") },
+    { label: t("contactInformation") },
+    { label: t("licenceInformation") },
+    { label: t("employmentInformation") },
   ];
+
+  const handleNext = () => {
+    if (tabIndex < tabs.length - 1) {
+      setTabIndex(tabIndex + 1);
+    }
+  };
+
+  const isLastTab = tabIndex === tabs.length - 1;
 
   if (showDriverPage) {
     return <DriverPageV2 />;
@@ -218,7 +225,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
         <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
 
         {tabIndex === 0 && (
-
           <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
             <InputField
               label={t("firstName")}
@@ -250,9 +256,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           </Box>
         )}
 
-
         {tabIndex === 1 && (
-
           <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
             <InputField
               label={t("primaryPhoneNumber")}
@@ -294,7 +298,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
         )}
 
         {tabIndex === 2 && (
-
           <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
             <InputField
               label={t("licenseNumber")}
@@ -327,10 +330,56 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           </Box>
         )}
 
+        {tabIndex === 3 && (
+          <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
+            <AutocompleteField
+              label={t("vehicleCategoriesEligible")}
+              name="vehicle_categories_eligible"
+              options={eligibleVehicles}
+              value={formik.values.vehicle_categories_eligible}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.nic && Boolean(formik.errors.vehicle_categories_eligible)}
+              required={true}
+            />
+            <DateInputField
+              label={t("hireDate")}
+              name="hire_date"
+              value={formik.values.hire_date}
+              onChange={(date) => formik.setFieldValue("hire_date", date)}
+              onBlur={formik.handleBlur}
+              error={formik.touched.hire_date && Boolean(formik.errors.hire_date)}
+              required={true}
+            />
+            <AutocompleteField
+              label={t("healthCondition")}
+              name="health_condition"
+              options={healthConditions}
+              value={formik.values.health_condition}
+              onChange={handleFormikChange(formik, "health_condition")}
+              onBlur={handleFormikBlur(formik, "health_condition")}
+              error={formik.touched.health_condition && Boolean(formik.errors.health_condition)}
+              required={true}
+            />
+            <AutocompleteField
+              label={t("activeOrInactive")}
+              name="status"
+              options={statusList}
+              value={formik.values.status}
+              onChange={handleFormikChange(formik, "status")}
+              onBlur={handleFormikBlur(formik, "status")}
+              error={formik.touched.status && Boolean(formik.errors.status)}
+              required={true}
+            />
+          </Box>
+        )}
+
         <ActionButtons
           onCancel={() => setShowDriverPage(true)}
           onClear={() => formik.resetForm()}
           onSave={formik.handleSubmit}
+          onNext={handleNext}
+          isLastTab={isLastTab}
         />
         <SnackbarComponent
           open={snackbar.open}
@@ -338,7 +387,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           message={snackbar.message}
           severity={snackbar.severity}
         />
-
       </form>
     </Box>
   );

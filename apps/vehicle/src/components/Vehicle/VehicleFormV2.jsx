@@ -109,6 +109,14 @@ const VehicleForm = ({ vehicle }) => {
     formik.setFieldValue('vehicleCat', value);
   }
 
+  const handleNext = () => {
+    if (tabIndex < tabs.length - 1) {
+      setTabIndex(tabIndex + 1);
+    }
+  };
+
+  const isLastTab = tabIndex === tabs.length - 1;
+
   const tabs = [
     { label: t('vehicleBasicInformation') },
     { label: t('vehicleProfile') },
@@ -412,6 +420,8 @@ const VehicleForm = ({ vehicle }) => {
           onCancel={() => setShowVehiclePage(true)}
           onClear={() => formik.resetForm()}
           onSave={formik.handleSubmit}
+          onNext={handleNext}
+          isLastTab={isLastTab}
         />
         <SnackbarComponent
           open={snackbar.open}
