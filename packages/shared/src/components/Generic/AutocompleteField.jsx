@@ -1,5 +1,5 @@
 import React from "react";
-import { Autocomplete, TextField, Typography, Chip, Box } from "@mui/material";
+import { Autocomplete, TextField, Typography } from "@mui/material";
 
 const AutocompleteField = ({
   label,
@@ -7,18 +7,61 @@ const AutocompleteField = ({
   value,
   onChange,
   onBlur,
-  getOptionLabel = (option) => option.name || "",
-  renderOption = (props, option) => (
-    <li {...props} key={option.id}>
-      {option.name}
-    </li>
-  ),
+  name,
   placeholder = "",
   error = false,
   required = false,
   disabled = false,
-  showChipInBox = false, // Prop to control chip rendering
 }) => {
+  // Auto-detect the best property to use for display text
+  const getDisplayText = (option) => {
+    if (!option) return "";
+    if (typeof option === 'string') return option;
+    if (typeof option === 'number') return String(option);
+    
+    return option.label || 
+           option.name || 
+           option.title || 
+           option.text || 
+           option.displayName ||
+           option.description ||
+           String(option.value) || 
+           String(option);
+  };
+
+  // Auto-generate unique key for each option
+  const getOptionKey = (option) => {
+    if (typeof option === 'string' || typeof option === 'number') return option;
+    
+    return option.value || 
+           option.id || 
+           option.key || 
+           option.code ||
+           getDisplayText(option);
+  };
+
+  // Handle onChange to work with Formik
+  const handleAutocompleteChange = (event, newValue) => {
+    const syntheticEvent = {
+      target: {
+        name: name,
+        value: newValue
+      }
+    };
+    onChange(syntheticEvent);
+  };
+
+  // Function to check if two options are equal
+  const isOptionEqualToValue = (option, value) => {
+    if (!option || !value) return option === value;
+    
+    if (typeof option === 'string' || typeof option === 'number') {
+      return option === value;
+    }
+    
+    return option.value === value.value || option === value;
+  };
+
   return (
     <div>
       <Typography variant="body2">
@@ -26,15 +69,21 @@ const AutocompleteField = ({
       </Typography>
       <Autocomplete
         options={options}
-        getOptionLabel={getOptionLabel}
-        value={value}
-        onChange={onChange}
+        getOptionLabel={getDisplayText}
+        value={value || null}
+        onChange={handleAutocompleteChange}
         onBlur={onBlur}
-        renderOption={renderOption}
+        isOptionEqualToValue={isOptionEqualToValue}
+        renderOption={(props, option) => (
+          <li {...props} key={getOptionKey(option)}>
+            {getDisplayText(option)}
+          </li>
+        )}
         renderInput={(params) => (
           <TextField
             {...params}
-            placeholder={!showChipInBox || !value ? placeholder : ""} // Hide placeholder when chip is displayed
+            name={name}
+            placeholder={placeholder}
             size="small"
             fullWidth
             error={error}
@@ -43,26 +92,7 @@ const AutocompleteField = ({
               "& .MuiInputBase-input": {
                 backgroundColor: "#fff",
                 borderRadius: "4px",
-                display: "flex",
-                alignItems: "center",
               },
-            }}
-            InputProps={{
-              ...params.InputProps,
-              startAdornment: showChipInBox && value ? (
-                <Box display="flex" alignItems="center" gap={1}>
-                  <Chip
-                    label={getOptionLabel(value)}
-                    color="primary"
-                    onDelete={!disabled ? () => onChange(null, null) : undefined} // Add delete functionality
-                  />
-                </Box>
-              ) : null,
-              readOnly: showChipInBox && value ? true : false, // Prevent text input when chip is displayed
-            }}
-            inputProps={{
-              ...params.inputProps,
-              value: showChipInBox && value ? "" : params.inputProps.value, // Clear plain text when chip is displayed
             }}
           />
         )}

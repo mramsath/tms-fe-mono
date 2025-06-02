@@ -7,7 +7,7 @@ import { PhoneNumberUtil } from "google-libphonenumber";
 import DriverPageV2 from "./DriverPageV2";
 import { useTranslation } from "react-i18next";
 import { createDriver, updateDriver } from "../../services/DriverService";
-import { ActionButtons, AutocompleteField, CustomTabs, DateInputField, GenericHeader, InputField, SnackbarComponent } from "@tms/shared";
+import { ActionButtons, AutocompleteField, AutocompleteMultiple, CustomTabs, DateInputField, GenericHeader, InputField, SnackbarComponent } from "@tms/shared";
 
 const phoneUtil = PhoneNumberUtil.getInstance();
 const isPhoneValid = (phone) => {
@@ -322,8 +322,8 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               name="license_type"
               options={drivingLicenseTypes}
               value={formik.values.license_type}
-              onChange={handleFormikChange(formik, "license_type")}
-              onBlur={handleFormikBlur(formik, "license_type")}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
               error={formik.touched.license_type && Boolean(formik.errors.license_type)}
               required={true}
             />
@@ -332,14 +332,14 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
 
         {tabIndex === 3 && (
           <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
-            <AutocompleteField
+            <AutocompleteMultiple
               label={t("vehicleCategoriesEligible")}
               name="vehicle_categories_eligible"
               options={eligibleVehicles}
               value={formik.values.vehicle_categories_eligible}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.nic && Boolean(formik.errors.vehicle_categories_eligible)}
+              error={formik.touched.vehicle_categories_eligible && Boolean(formik.errors.vehicle_categories_eligible)}
               required={true}
             />
             <DateInputField
@@ -356,8 +356,8 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               name="health_condition"
               options={healthConditions}
               value={formik.values.health_condition}
-              onChange={handleFormikChange(formik, "health_condition")}
-              onBlur={handleFormikBlur(formik, "health_condition")}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
               error={formik.touched.health_condition && Boolean(formik.errors.health_condition)}
               required={true}
             />
@@ -366,8 +366,8 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               name="status"
               options={statusList}
               value={formik.values.status}
-              onChange={handleFormikChange(formik, "status")}
-              onBlur={handleFormikBlur(formik, "status")}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
               error={formik.touched.status && Boolean(formik.errors.status)}
               required={true}
             />
