@@ -1,106 +1,73 @@
-import React from "react";
-import { Autocomplete, TextField, Typography } from "@mui/material";
+import React from 'react';
+import { Autocomplete, TextField, Typography } from '@mui/material';
 
 const AutocompleteField = ({
-  label,
-  options = [],
-  value,
-  onChange,
-  onBlur,
-  name,
-  placeholder = "",
-  error = false,
-  required = false,
-  disabled = false,
+    label,
+    name,
+    options = [],
+    value,
+    onChange,
+    onBlur,
+    error,
+    helperText,
+    required = false,
+    placeholder,
+    size = 'small',
+    fullWidth = true,
+    getOptionLabel,
+    renderOption,
+    labelKey = 'label',
+    valueKey = 'value',
+    ...props
 }) => {
-  // Auto-detect the best property to use for display text
-  const getDisplayText = (option) => {
-    if (!option) return "";
-    if (typeof option === 'string') return option;
-    if (typeof option === 'number') return String(option);
-    
-    return option.label || 
-           option.name || 
-           option.title || 
-           option.text || 
-           option.displayName ||
-           option.description ||
-           String(option.value) || 
-           String(option);
-  };
-
-  // Auto-generate unique key for each option
-  const getOptionKey = (option) => {
-    if (typeof option === 'string' || typeof option === 'number') return option;
-    
-    return option.value || 
-           option.id || 
-           option.key || 
-           option.code ||
-           getDisplayText(option);
-  };
-
-  // Handle onChange to work with Formik
-  const handleAutocompleteChange = (event, newValue) => {
-    const syntheticEvent = {
-      target: {
-        name: name,
-        value: newValue
-      }
+    // Default getOptionLabel function that uses the labelKey
+    const defaultGetOptionLabel = (option) => {
+        if (typeof option === 'string') return option;
+        return option[labelKey] || '';
     };
-    onChange(syntheticEvent);
-  };
 
-  // Function to check if two options are equal
-  const isOptionEqualToValue = (option, value) => {
-    if (!option || !value) return option === value;
-    
-    if (typeof option === 'string' || typeof option === 'number') {
-      return option === value;
-    }
-    
-    return option.value === value.value || option === value;
-  };
+    const finalGetOptionLabel = getOptionLabel || defaultGetOptionLabel;
 
-  return (
-    <div>
-      <Typography variant="body2">
-        {label} {required && <span style={{ color: "red" }}>(Required)</span>}
-      </Typography>
-      <Autocomplete
-        options={options}
-        getOptionLabel={getDisplayText}
-        value={value || null}
-        onChange={handleAutocompleteChange}
-        onBlur={onBlur}
-        isOptionEqualToValue={isOptionEqualToValue}
-        renderOption={(props, option) => (
-          <li {...props} key={getOptionKey(option)}>
-            {getDisplayText(option)}
-          </li>
-        )}
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            name={name}
-            placeholder={placeholder}
-            size="small"
-            fullWidth
-            error={error}
-            disabled={disabled}
-            sx={{
-              "& .MuiInputBase-input": {
-                backgroundColor: "#fff",
-                borderRadius: "4px",
-              },
-            }}
-          />
-        )}
-        disabled={disabled}
-        sx={{ bgcolor: "#FFFFFF" }}
-      />
-    </div>
-  );
+    return (
+        <div>
+            <Typography variant="subtitle2">
+                {label} {required && <span style={{ color: "red" }}>*</span>}
+            </Typography>
+            <Autocomplete
+                options={options}
+                getOptionLabel={finalGetOptionLabel}
+                value={options.find(option => {
+                    if (typeof option === 'string') return option === value;
+                    return option[valueKey] === value;
+                }) || null}
+                onChange={(event, newValue) => {
+                    if (onChange) {
+                        if (!newValue) {
+                            onChange(event, '');
+                        } else if (typeof newValue === 'string') {
+                            onChange(event, newValue);
+                        } else {
+                            onChange(event, newValue[valueKey]);
+                        }
+                    }
+                }}
+                onBlur={onBlur}
+                renderOption={renderOption}
+                renderInput={(params) => (
+                    <TextField
+                        {...params}
+                        name={name}
+                        placeholder={placeholder}
+                        size={size}
+                        fullWidth={fullWidth}
+                        error={error}
+                        helperText={helperText}
+                    />
+                )}
+                {...props}
+            />
+        </div>
+    );
 };
 
 export default AutocompleteField;

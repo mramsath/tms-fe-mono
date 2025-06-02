@@ -317,12 +317,13 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
             <Box display={"grid"} gridTemplateColumns={"1fr"} gap={2}>
               <AutocompleteField
                 label={t("gender")}
-                name={'gender'}
+                name="gender"
                 options={genderList}
                 value={formik.values.gender}
-                onChange={formik.handleChange}
+                onChange={(event, value) => formik.setFieldValue('gender', value)}
                 onBlur={formik.handleBlur}
                 error={formik.touched.gender && Boolean(formik.errors.gender)}
+                // helperText={formik.touched.gender && formik.errors.gender}
                 required={true}
               />
               <AutocompleteField
@@ -330,9 +331,10 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                 name="blood_group"
                 options={bloodGroups}
                 value={formik.values.blood_group}
-                onChange={formik.handleChange}
+                onChange={(event, value) => formik.setFieldValue('blood_group', value)}
                 onBlur={formik.handleBlur}
                 error={formik.touched.blood_group && Boolean(formik.errors.blood_group)}
+                // helperText={formik.touched.blood_group && formik.errors.blood_group}
                 required={true}
               />
             </Box>
@@ -415,9 +417,10 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               name="license_type"
               options={drivingLicenseTypes}
               value={formik.values.license_type}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('license_type', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.license_type && Boolean(formik.errors.license_type)}
+              // helperText={formik.touched.license_type && formik.errors.license_type}
               required={true}
             />
           </Box>
@@ -430,10 +433,13 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               name="vehicle_categories_eligible"
               options={eligibleVehicles}
               value={formik.values.vehicle_categories_eligible}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('vehicle_categories_eligible', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.vehicle_categories_eligible && Boolean(formik.errors.vehicle_categories_eligible)}
+              // helperText={formik.touched.vehicle_categories_eligible && formik.errors.vehicle_categories_eligible}
               required={true}
+              placeholder={t("selectVehicleCategories")}
+              limitTags={2}
             />
             <DateInputField
               label={t("hireDate")}
@@ -449,9 +455,10 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               name="health_condition"
               options={healthConditions}
               value={formik.values.health_condition}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('health_condition', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.health_condition && Boolean(formik.errors.health_condition)}
+              // helperText={formik.touched.health_condition && formik.errors.health_condition}
               required={true}
             />
             <AutocompleteField
@@ -459,9 +466,10 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               name="status"
               options={statusList}
               value={formik.values.status}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('status', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.status && Boolean(formik.errors.status)}
+              // helperText={formik.touched.status && formik.errors.status}
               required={true}
             />
           </Box>

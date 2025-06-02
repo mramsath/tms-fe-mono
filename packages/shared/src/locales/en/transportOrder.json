@@ -86,7 +86,16 @@
     "productItemHeight": "Product Item Height",
     "productItemWeight": "Product Item Weight",
     "productItemVolume": "Product Item Volume",
-    "insuranceValidity": "Insurance Validity"
+    "insuranceValidity": "Insurance Validity",
+    "editProduct": "Edit Product",
+    "productInformation": "Product Information",
+    "baseUnitOfMeasure": "Base Unit of Measure",
+    "selectBaseUnitOfMeasure": "Select Base Unit of Measure",
+    "perishableProduct": "Perishable Product",
+    "expiryDate": "Expiry Date",
+    "erpReference": "ERP Reference",
+    "enterExpiryDate": "Enter Expiry Date",
+    "enterErpReference": "Enter ERP Reference"
   },
 
   "categories": {
