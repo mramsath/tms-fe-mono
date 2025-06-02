@@ -107,6 +107,7 @@ const CategoryForm = ({ category }) => {
                 onCancel={() => setShowCategoryPage(true)}
                 onClear={() => formik.resetForm()}
                 onSave={formik.handleSubmit}
+                isLastTab={true}
             />
             <SnackbarComponent
                 open={snackbar.open}

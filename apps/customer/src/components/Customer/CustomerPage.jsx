@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { getAllCustomers, createCustomer, updateCustomer, deleteCustomer as deleteCustomerService } from "../../services/CustomerService";
-import formatDate from "../../services/formatDate";
 import { useTranslation } from "react-i18next";
 import { Box, Button, Typography, useMediaQuery } from "@mui/material";
 import SearchBox from "../SearchBox";
@@ -203,12 +202,12 @@ const CustomerPage = () => {
         Inactive: response.content.filter((c) => !c.isActive).length,
       });
     } catch (error) {
-      console.error("Error fetching customers:", error);
-      setSnackbar({
-        open: true,
-        message: "Error fetching customers",
-        severity: "error",
-      });
+      // console.error("Error fetching customers:", error);
+      // setSnackbar({
+      //   open: true,
+      //   message: "Error fetching customers",
+      //   severity: "error",
+      // });
     } finally {
       setIsCustomerLoading(false);
     }
@@ -248,86 +247,84 @@ const CustomerPage = () => {
     return <CustomerForm onCancelClick={handleCancelClick} snackbar={snackbar} setSnackbar={setSnackbar} getAllCustomersData={getAllCustomersData} selectedCustomer={selectedCustomer} />;
   }
   return (
-    <React.Fragment>
-      <div
-        style={{
-          height: "82vh",
-          position: "relative",
-          padding: "0px",
-          backgroundColor: "#F7F7F7",
-          display: "flex",
-          flexDirection: "column",
-          gap: "16px",
-        }}
-      >
-        <Box display={"flex"} flexDirection={{ xs: "column", md: "row" }} justifyContent={"space-between"} my={2}>
-          <Box mb={{ xs: 2, md: 0 }}>
-            <CountChips customerData={filteredData} activeChip={activeChip} setActiveChip={setActiveChip} />
-          </Box>
-          {isMobile && <SearchBox data={customerData} isMobile={isMobile} onSearch={handleSearch} listColumns={listColumns} />}
-
-          <Box display={"flex"} gap={4} justifyContent={{ xs: "space-between", md: "flex-start" }} mt={{ xs: 2, md: 0 }}>
-            {!isMobile && <SearchBox data={customerData} isMobile={isMobile} onSearch={handleSearch} listColumns={listColumns} />}
-            <Button
-              variant="contained"
-              endIcon={!isMobile && <AddIcon />}
-              onClick={onAdd}
-              sx={{
-                float: "right",
-                backgroundColor: "#313131",
-                color: "white",
-                borderRadius: "4px",
-                py: 1,
-                px: 2,
-                fontWeight: 600,
-                textTransform: "none",
-                letterSpacing: "0.5px",
-                minWidth: isMobile ? "auto" : "64px",
-                boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
-              }}
-            >
-              {isMobile ? <AddIcon /> : t("addCustomer")}
-            </Button>
-          </Box>
+    <div
+      style={{
+        height: "82vh",
+        position: "relative",
+        padding: "0px",
+        backgroundColor: "#F7F7F7",
+        display: "flex",
+        flexDirection: "column",
+        gap: "16px",
+      }}
+    >
+      <Box display={"flex"} flexDirection={{ xs: "column", md: "row" }} justifyContent={"space-between"} my={2}>
+        <Box mb={{ xs: 2, md: 0 }}>
+          <CountChips customerData={filteredData} activeChip={activeChip} setActiveChip={setActiveChip} />
         </Box>
-        {isCustomerLoading ? (
-          <ContentLoader />
-        ) : (
-          <Box sx={{ display: "flex", gap: "16px", flexWrap: "wrap", overflow: "auto", flex: 1 }}>
-            {filteredCustomers.length === 0 ? (
-              <Box sx={{ 
-                width: "100%", 
-                display: "flex", 
-                justifyContent: "center", 
-                alignItems: "center",
-                color: "#666",
-                fontSize: "1.1rem"
-              }}>
-                No customers found
-              </Box>
-            ) : (
-              filteredCustomers.map((customer, index) => (
-                <CustomerCard key={index} customer={customer} onDelete={openConfirmation} onUpdate={handleUpdate} />
-              ))
-            )}
-          </Box>
-        )}
+        {isMobile && <SearchBox data={customerData} isMobile={isMobile} onSearch={handleSearch} listColumns={listColumns} />}
 
-        <PaginationComponent
-          totalItems={totalItems}
-          pageSize={pageSize}
-          currentPage={currentPage}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-          first={currentPage === 1}
-          last={currentPage >= Math.ceil(totalItems / pageSize)}
-          empty={totalItems === 0}
-        />
+        <Box display={"flex"} gap={4} justifyContent={{ xs: "space-between", md: "flex-start" }} mt={{ xs: 2, md: 0 }}>
+          {!isMobile && <SearchBox data={customerData} isMobile={isMobile} onSearch={handleSearch} listColumns={listColumns} />}
+          <Button
+            variant="contained"
+            endIcon={!isMobile && <AddIcon />}
+            onClick={onAdd}
+            sx={{
+              float: "right",
+              backgroundColor: "#313131",
+              color: "white",
+              borderRadius: "4px",
+              py: 1,
+              px: 2,
+              fontWeight: 600,
+              textTransform: "none",
+              letterSpacing: "0.5px",
+              minWidth: isMobile ? "auto" : "64px",
+              boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
+            }}
+          >
+            {isMobile ? <AddIcon /> : t("addCustomer")}
+          </Button>
+        </Box>
+      </Box>
+      {isCustomerLoading ? (
+        <ContentLoader />
+      ) : (
+        <Box sx={{ display: "flex", gap: "16px", flexWrap: "wrap", overflow: "auto", flex: 1 }}>
+          {filteredCustomers.length === 0 ? (
+            <Box sx={{
+              width: "100%",
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              color: "#666",
+              fontSize: "1.1rem"
+            }}>
+              No customers found
+            </Box>
+          ) : (
+            filteredCustomers.map((customer, index) => (
+              <CustomerCard key={index} customer={customer} onDelete={openConfirmation} onUpdate={handleUpdate} />
+            ))
+          )}
+        </Box>
+      )}
 
-        <SnackbarComponent open={snackbar.open} handleClose={() => setSnackbar({ ...snackbar, open: false })} message={snackbar.message} severity={snackbar.severity} />
-        <ConfirmationDialog visible={showConfirm} onAccept={() => handleDelete(selectedId)} onReject={() => setShowConfirm(false)} message={t("messages.deleteConfirm")} header={t("actions.delete")} />
-      </div>
-    </React.Fragment>
+      <PaginationComponent
+        totalItems={totalItems}
+        pageSize={pageSize}
+        currentPage={currentPage}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+        first={currentPage === 1}
+        last={currentPage >= Math.ceil(totalItems / pageSize)}
+        empty={totalItems === 0}
+      />
+
+      <SnackbarComponent open={snackbar.open} handleClose={() => setSnackbar({ ...snackbar, open: false })} message={snackbar.message} severity={snackbar.severity} />
+      <ConfirmationDialog visible={showConfirm} onAccept={() => handleDelete(selectedId)} onReject={() => setShowConfirm(false)} message={t("messages.deleteConfirm")} header={t("actions.delete")} />
+    </div>
   );
 };
 

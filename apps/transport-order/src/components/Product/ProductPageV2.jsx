@@ -44,12 +44,12 @@ const ProductPageV2 = () => {
             //     severity: 'success',
             // });
         } catch (error) {
-            console.error('Error fetching products:', error);
-            setSnackbar({
-                open: true,
-                message: 'Error fetching products',
-                severity: 'error',
-            });
+            // console.error('Error fetching products:', error);
+            // setSnackbar({
+            //     open: true,
+            //     message: 'Error fetching products',
+            //     severity: 'error',
+            // });
         }
     };
 
