@@ -1,107 +1,92 @@
-import React from "react";
-import { Autocomplete, TextField, Typography } from "@mui/material";
+import React from 'react';
+import { Autocomplete, TextField, Typography, Chip } from '@mui/material';
 
 const AutocompleteMultiple = ({
-  label,
-  options = [],
-  value,
-  onChange,
-  onBlur,
-  name,
-  placeholder = "",
-  error = false,
-  required = false,
-  disabled = false,
+    label,
+    name,
+    options = [],
+    value = [],
+    onChange,
+    onBlur,
+    error,
+    helperText,
+    required = false,
+    placeholder,
+    size = 'small',
+    fullWidth = true,
+    getOptionLabel,
+    renderOption,
+    labelKey = 'label',
+    valueKey = 'value',
+    limitTags = 3,
+    ...props
 }) => {
-  // Auto-detect the best property to use for display text
-  const getDisplayText = (option) => {
-    if (!option) return "";
-    if (typeof option === 'string') return option;
-    if (typeof option === 'number') return String(option);
-    
-    return option.label || 
-           option.name || 
-           option.title || 
-           option.text || 
-           option.displayName ||
-           option.description ||
-           String(option.value) || 
-           String(option);
-  };
-
-  // Auto-generate unique key for each option
-  const getOptionKey = (option) => {
-    if (typeof option === 'string' || typeof option === 'number') return option;
-    
-    return option.value || 
-           option.id || 
-           option.key || 
-           option.code ||
-           getDisplayText(option);
-  };
-
-  // Handle onChange to work with Formik
-  const handleAutocompleteChange = (event, newValue) => {
-    const syntheticEvent = {
-      target: {
-        name: name,
-        value: newValue
-      }
+    // Default getOptionLabel function that uses the labelKey
+    const defaultGetOptionLabel = (option) => {
+        if (typeof option === 'string') return option;
+        return option[labelKey] || '';
     };
-    onChange(syntheticEvent);
-  };
 
-  // Function to check if two options are equal
-  const isOptionEqualToValue = (option, value) => {
-    if (!option || !value) return option === value;
-    
-    if (typeof option === 'string' || typeof option === 'number') {
-      return option === value;
-    }
-    
-    return option.value === value.value || option === value;
-  };
+    const finalGetOptionLabel = getOptionLabel || defaultGetOptionLabel;
 
-  return (
-    <div>
-      <Typography variant="body2">
-        {label} {required && <span style={{ color: "red" }}>(Required)</span>}
-      </Typography>
-      <Autocomplete
-        multiple
-        options={options}
-        getOptionLabel={getDisplayText}
-        value={value || []}
-        onChange={handleAutocompleteChange}
-        onBlur={onBlur}
-        isOptionEqualToValue={isOptionEqualToValue}
-        renderOption={(props, option) => (
-          <li {...props} key={getOptionKey(option)}>
-            {getDisplayText(option)}
-          </li>
-        )}
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            name={name}
-            placeholder={placeholder}
-            size="small"
-            fullWidth
-            error={error}
-            disabled={disabled}
-            sx={{
-              "& .MuiInputBase-input": {
-                backgroundColor: "#fff",
-                borderRadius: "4px",
-              },
-            }}
-          />
-        )}
-        disabled={disabled}
-        sx={{ bgcolor: "#FFFFFF" }}
-      />
-    </div>
-  );
+    // Convert value array to selected options
+    const selectedOptions = value.map(val => {
+        if (typeof val === 'string') {
+            return options.find(option => 
+                typeof option === 'string' ? option === val : option[valueKey] === val
+            ) || val;
+        }
+        return options.find(option => option[valueKey] === val) || val;
+    }).filter(Boolean);
+
+    return (
+        <div>
+            <Typography variant="subtitle2">
+                {label} {required && <span style={{ color: "red" }}>*</span>}
+            </Typography>
+            <Autocomplete
+                multiple
+                options={options}
+                getOptionLabel={finalGetOptionLabel}
+                value={selectedOptions}
+                onChange={(event, newValue) => {
+                    if (onChange) {
+                        const values = newValue.map(item => {
+                            if (typeof item === 'string') return item;
+                            return item[valueKey];
+                        });
+                        onChange(event, values);
+                    }
+                }}
+                onBlur={onBlur}
+                renderOption={renderOption}
+                renderTags={(tagValue, getTagProps) =>
+                    tagValue.map((option, index) => (
+                        <Chip
+                            variant="outlined"
+                            label={finalGetOptionLabel(option)}
+                            size="small"
+                            {...getTagProps({ index })}
+                            key={index}
+                        />
+                    ))
+                }
+                limitTags={limitTags}
+                renderInput={(params) => (
+                    <TextField
+                        {...params}
+                        name={name}
+                        placeholder={placeholder}
+                        size={size}
+                        fullWidth={fullWidth}
+                        error={error}
+                        helperText={helperText}
+                    />
+                )}
+                {...props}
+            />
+        </div>
+    );
 };
 
 export default AutocompleteMultiple;

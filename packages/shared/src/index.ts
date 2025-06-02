@@ -53,7 +53,6 @@ export { default as StatusIndicators } from './components/Generic/StatusIndicato
 export { default as OpenFormButton } from './components/Generic/OpenFormButton.jsx';
 export { default as AutocompleteField } from './components/Generic/AutocompleteField.jsx';
 export { default as AutocompleteMultiple } from './components/Generic/AutocompleteMultiple.jsx';
-export { default as AutocompleteChips } from './components/Generic/AutocompleteChips.jsx';
 
 export { default as PaginationComponent } from './components/Generic/Pagination.jsx';
 export { default as GenericSearch } from './components/Generic/GenericSearch.jsx';

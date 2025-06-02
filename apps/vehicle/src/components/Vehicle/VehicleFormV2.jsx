@@ -284,9 +284,10 @@ const VehicleForm = ({ vehicle }) => {
               name="unitType"
               options={unitTypeOptions}
               value={formik.values.unitType}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('unitType', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.unitType && Boolean(formik.errors.unitType)}
+              // helperText={formik.touched.unitType && formik.errors.unitType}
               required={true}
             />
             <AutocompleteField
@@ -294,9 +295,10 @@ const VehicleForm = ({ vehicle }) => {
               name="deviceType"
               options={deviceTypeOptions}
               value={formik.values.deviceType}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('deviceType', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.deviceType && Boolean(formik.errors.deviceType)}
+              // helperText={formik.touched.deviceType && formik.errors.deviceType}
               required={true}
             />
             <InputField
@@ -344,27 +346,30 @@ const VehicleForm = ({ vehicle }) => {
               name="vehicleType"
               options={vehicleTypeOptions}
               value={formik.values.vehicleType}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('vehicleType', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.vehicleType && Boolean(formik.errors.vehicleType)}
+              // helperText={formik.touched.vehicleType && formik.errors.vehicleType}
             />
             <AutocompleteField
               label={t("brand")}
               name="brand"
               options={brandOptions}
               value={formik.values.brand}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('brand', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.brand && Boolean(formik.errors.brand)}
+              // helperText={formik.touched.brand && formik.errors.brand}
             />
             <AutocompleteField
               label={t("model")}
               name="model"
               options={modelOptions}
               value={formik.values.model}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('model', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.model && Boolean(formik.errors.model)}
+              // helperText={formik.touched.model && formik.errors.model}
             />
             <DateInputField
               label={t("yeareOfManufacture")}
@@ -411,18 +416,20 @@ const VehicleForm = ({ vehicle }) => {
               name="fuelType"
               options={fuelTypeOptions}
               value={formik.values.fuelType}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('fuelType', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.fuelType && Boolean(formik.errors.fuelType)}
+              // helperText={formik.touched.fuelType && formik.errors.fuelType}
             />
             <AutocompleteField
               label={t("cargoType")}
               name="cargoType"
               options={cargoTypeOptions}
               value={formik.values.cargoType}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('cargoType', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.cargoType && Boolean(formik.errors.cargoType)}
+              // helperText={formik.touched.cargoType && formik.errors.cargoType}
             />
             <InputField
               label={t("averageCO2Emission")}
@@ -471,9 +478,10 @@ const VehicleForm = ({ vehicle }) => {
               name="vehicleType"
               options={vehicleTypeOptions}
               value={formik.values.vehicleType}
-              onChange={formik.handleChange}
+              onChange={(event, value) => formik.setFieldValue('vehicleType', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.vehicleType && Boolean(formik.errors.vehicleType)}
+              // helperText={formik.touched.vehicleType && formik.errors.vehicleType}
             />
 
             <FormControl component="fieldset" sx={{ width: "100%", p: 1 }}>

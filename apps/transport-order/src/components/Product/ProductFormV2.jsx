@@ -67,12 +67,25 @@ const ProductForm = ({ product }) => {
         { label: 'Bike', value: 'Bike' },
     ]
 
+    const baseUomOptions = [
+        { label: 'Piece', value: 'piece' },
+        { label: 'Box', value: 'box' },
+        { label: 'Pallet', value: 'pallet' },
+        { label: 'Bundle', value: 'bundle' },
+        { label: 'Set', value: 'set' },
+    ]
+
     const formik = useFormik({
         initialValues: {
             name: product?.name || '',
             itemCode: product?.itemCode || '',
             categoryId: product?.categoryId || 0,
             uom: product?.uom || '',
+            baseUom: product?.baseUom || '',
+            transportableVehicleCategory: product?.transportableVehicleCategory || '',
+            isPerishable: product?.isPerishable || false,
+            expiryDate: product?.expiryDate || '',
+            erpReference: product?.erpReference || '',
         },
         validationSchema: validationSchema,
         onSubmit: async (values) => {
@@ -103,9 +116,6 @@ const ProductForm = ({ product }) => {
         },
     });
 
-    const handleTabChange = (event, newValue) => {
-        setTabIndex(newValue);
-    };
 
     const tabs = [
         { label: t('products.productInformation') },
@@ -113,6 +123,18 @@ const ProductForm = ({ product }) => {
         { label: t('products.productDimensionInformation') },
         { label: t('products.transportInformation') },
     ];
+
+    const handleTabChange = (event, newValue) => {
+        setTabIndex(newValue);
+    };
+
+    const handleNext = () => {
+        if (tabIndex < tabs.length - 1) {
+            setTabIndex(tabIndex + 1);
+        }
+    };
+
+    const isLastTab = tabIndex === tabs.length - 1;
 
     if (showProductPage) {
         return <ProductPageV2 />;
@@ -130,22 +152,19 @@ const ProductForm = ({ product }) => {
 
             {tabIndex === 0 && (
                 <>
-                    <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2}  borderRadius={2} p={2}>
+                    <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} borderRadius={2} p={2}>
                         {/* Category Field */}
                         <AutocompleteField
                             label={t('products.category')}
                             name="categoryId"
                             options={categoryOptions}
-                            getOptionLabel={(option) => option.label || ''}
-                            renderOption={(props, option) => (
-                                <li {...props} key={option.label}>
-                                    {option.label}
-                                </li>
-                            )}
-                            value={categoryOptions.find(option => option.value === formik.values.categoryId) || null}
-                            onChange={(event, value) => formik.setFieldValue('categoryId', value ? value.value : '')}
+                            value={formik.values.categoryId}
+                            onChange={(event, value) => formik.setFieldValue('categoryId', value)}
+                            onBlur={formik.handleBlur}
                             error={formik.touched.categoryId && Boolean(formik.errors.categoryId)}
                             required={true}
+                            labelKey='name'
+                            valueKey='id'
                             placeholder={t('products.selectCategory')}
                         />
                         {/* Product Name Field */}
@@ -186,7 +205,7 @@ const ProductForm = ({ product }) => {
                         />
                     </Box>
 
-                    <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2}  borderRadius={2} p={2}>
+                    <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} borderRadius={2} p={2}>
                         {/* Product Name Field */}
                         <InputField
                             label={t('products.expiryDate')}
@@ -216,28 +235,23 @@ const ProductForm = ({ product }) => {
 
             {tabIndex === 1 && (
                 <Box display={"grid"} gridTemplateColumns={"0.3fr"} gap={2} borderRadius={2} p={2} height={"100%"}>
-                    {/* Category Field */}
                     <AutocompleteField
-                        label={t('products.transportableVehicleCategory')}
-                        name="categoryId"
-                        options={transportableVehicleCategoryOptions}
-                        getOptionLabel={(option) => option.label || ''}
-                        renderOption={(props, option) => (
-                            <li {...props} key={option.label}>
-                                {option.label}
-                            </li>
-                        )}
-                        // value={categoryOptions.find(option => option.value === formik.values.categoryId) || null}
-                        // onChange={(event, value) => formik.setFieldValue('categoryId', value ? value.value : '')}
-                        // error={formik.touched.categoryId && Boolean(formik.errors.categoryId)}
-                        // required={true}
-                        placeholder={t('products.selectCategory')}
+                        label={t('products.baseUnitOfMeasure')}
+                        name="baseUom"
+                        options={baseUomOptions}
+                        value={formik.values.baseUom}
+                        onChange={(event, value) => formik.setFieldValue('baseUom', value)}
+                        onBlur={formik.handleBlur}
+                        error={formik.touched.baseUom && Boolean(formik.errors.baseUom)}
+                        helperText={formik.touched.baseUom && formik.errors.baseUom}
+                        required={true}
+                        placeholder={t('products.selectBaseUnitOfMeasure')}
                     />
                 </Box>
             )}
 
             {tabIndex === 2 && (
-                <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2}  borderRadius={2} p={2}>
+                <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} borderRadius={2} p={2}>
                     {/* Category Field */}
                     <UnitInput units={['cm', 'm', 'ft', 'inch']} label="height" required />
 
@@ -246,36 +260,20 @@ const ProductForm = ({ product }) => {
 
                     {/* Category Field */}
                     <UnitInput units={['m^3', 'cm^3']} label="volume" required />
-
-                    {/* Category Field */}
-                    {/* <DateInputField
-                        label={t("revenueLicenseValidity")}
-                        // name="revenueLicenseValidity"
-                        // value={formik.values.revenueLicenseValidity}
-                        // onChange={(name, value) => formik.setFieldValue(name, value)}
-                        // error={formik.touched.revenueLicenseValidity && formik.errors.revenueLicenseValidity}
-                        required={true}
-                    /> */}
                 </Box>
             )}
 
             {tabIndex === 3 && (
-                <Box display={"grid"} gridTemplateColumns={"0.3fr"} gap={2}  borderRadius={2} p={2} height={"100%"}>
-                    {/* Category Field */}
+                <Box display={"grid"} gridTemplateColumns={"0.3fr"} gap={2} borderRadius={2} p={2} height={"100%"}>
                     <AutocompleteField
                         label={t('products.transportableVehicleCategory')}
                         name="categoryId"
                         options={transportableVehicleCategoryOptions}
-                        getOptionLabel={(option) => option.label || ''}
-                        renderOption={(props, option) => (
-                            <li {...props} key={option.label}>
-                                {option.label}
-                            </li>
-                        )}
-                        // value={categoryOptions.find(option => option.value === formik.values.categoryId) || null}
-                        // onChange={(event, value) => formik.setFieldValue('categoryId', value ? value.value : '')}
-                        // error={formik.touched.categoryId && Boolean(formik.errors.categoryId)}
-                        // required={true}
+                        value={formik.values.transportableVehicleCategory}
+                        onChange={(event, value) => formik.setFieldValue('transportableVehicleCategory', value)}
+                        onBlur={formik.handleBlur}
+                        error={formik.touched.transportableVehicleCategory && Boolean(formik.errors.transportableVehicleCategory)}
+                        required={true}
                         placeholder={t('products.selectCategory')}
                     />
                 </Box>
@@ -285,6 +283,8 @@ const ProductForm = ({ product }) => {
                 onCancel={() => setShowProductPage(true)}
                 onClear={() => formik.resetForm()}
                 onSave={formik.handleSubmit}
+                isLastTab={isLastTab}
+                onNext={handleNext}
             />
 
             <SnackbarComponent
