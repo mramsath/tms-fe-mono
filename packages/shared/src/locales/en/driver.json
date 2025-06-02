@@ -7,6 +7,25 @@
   "licenseAndEmployment": "License and Employment Details",
   "contactInformation": "Contact Information",
 
+  "driverInformation": "Driver Information",
+  "licenceInformation": "License Information",
+  "employmentInformation": "Employment Information",
+
+  "firstName": "First Name",
+  "lastName": "Last Name",
+  "dateOfBirth": "Date of Birth",
+  "primaryPhoneNumber": "Primary Phone Number",
+  "secondaryPhoneNumber": "Secondary Phone Number",
+  "emailAddress": "Email Address",
+  "address": "Address",
+  "licenseNumber": "License Number",
+  "licenseValidity": "License Validity",
+  "licenseType": "License Type",
+  "vehicleCategoriesEligible": "Vehicle Categories Eligible",
+  "hireDate": "Hire Date",
+  "healthCondition": "Health Condition",
+  "activeOrInactive": "Active/Inactive",
+
   "personalInfo": {
     "firstName": "First Name",
     "lastName": "Last Name",
