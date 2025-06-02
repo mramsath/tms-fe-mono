@@ -1,34 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { Box, Typography, Tabs, Tab, useMediaQuery, useTheme, Checkbox, FormControlLabel } from '@mui/material';
+import { Box, useMediaQuery, useTheme, Checkbox, FormControlLabel } from '@mui/material';
 import ProductPageV2 from './ProductPageV2';
 import { createProduct, updateProduct } from '../../services/ProductService';
 import { getAllCategories } from '../../services/CategoryService';
 import { useTranslation } from 'react-i18next';
-import { CheckBox } from '@mui/icons-material';
-import CustomTabs from './CustomTabs';
-import { ActionButtons, AutocompleteField, GenericHeader, InputField, SnackbarComponent, UnitInput } from '@tms/shared';
+import { ActionButtons, AutocompleteField, CustomTabs, GenericHeader, InputField, SnackbarComponent, UnitInput } from '@tms/shared';
 
-// Reusable Circle Component
-const TabCircle = ({ number, isSelected }) => (
-    <Box
-        sx={{
-            width: 24,
-            height: 24,
-            borderRadius: '50%',
-            backgroundColor: isSelected ? 'primary.main' : '#E0E0E0',
-            color: isSelected ? '#FFFFFF' : '#000000',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '14px',
-            fontWeight: 'bold',
-        }}
-    >
-        {number}
-    </Box>
-);
 
 export const validationSchema = Yup.object({
     name: Yup.string().required('Category name is required'),

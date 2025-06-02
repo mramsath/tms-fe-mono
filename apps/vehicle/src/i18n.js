@@ -34,7 +34,7 @@ i18n
     supportedLngs: ['en', 'si', 'ta'],
     ns: ['translation', 'customer', 'vehicle', 'transportOrder'], // ✅ Define namespaces
     defaultNS: 'translation',
-    debug: false,
+    debug: true,
     interpolation: {
       escapeValue: false,
     },

@@ -1,0 +1,534 @@
+import React, { useState, useEffect } from "react";
+import { Box, Typography, Radio, RadioGroup, FormControlLabel, FormControl, FormLabel } from "@mui/material";
+import { useFormik } from "formik";
+import * as Yup from "yup";
+import VehiclePageV2 from "./VehiclePageV2";
+import { useTranslation } from "react-i18next";
+import { createVehicle, updateVehicle } from "../../services/VehicleService";
+import { ActionButtons, AutocompleteField, CustomTabs, DateInputField, GenericHeader, InputField, SnackbarComponent } from "@tms/shared";
+
+// Options arrays for all autocomplete fields
+const unitTypeOptions = [
+  { label: 'Vehicle', value: 'vehicle' },
+  { label: 'Person', value: 'person' },
+  { label: 'Asset', value: 'asset' },
+  { label: 'Container', value: 'container' },
+];
+
+const deviceTypeOptions = [
+  { label: 'GPS Tracker', value: 'gps_tracker' },
+  { label: 'OBD Device', value: 'obd_device' },
+  { label: 'Fuel Sensor', value: 'fuel_sensor' },
+  { label: 'Temperature Sensor', value: 'temperature_sensor' },
+  { label: 'Camera', value: 'camera' },
+];
+
+const vehicleTypeOptions = [
+  { label: 'Car', value: 'car' },
+  { label: 'Truck', value: 'truck' },
+  { label: 'Van', value: 'van' },
+  { label: 'Bus', value: 'bus' },
+  { label: 'Motorcycle', value: 'motorcycle' },
+  { label: 'Bicycle', value: 'bicycle' },
+  { label: 'Boat', value: 'boat' },
+  { label: 'Plane', value: 'plane' },
+];
+
+const brandOptions = [
+  { label: 'Toyota', value: 'toyota' },
+  { label: 'Honda', value: 'honda' },
+  { label: 'Ford', value: 'ford' },
+  { label: 'Chevrolet', value: 'chevrolet' },
+  { label: 'BMW', value: 'bmw' },
+  { label: 'Mercedes-Benz', value: 'mercedes_benz' },
+  { label: 'Audi', value: 'audi' },
+  { label: 'Volkswagen', value: 'volkswagen' },
+  { label: 'Nissan', value: 'nissan' },
+  { label: 'Hyundai', value: 'hyundai' },
+  { label: 'Kia', value: 'kia' },
+  { label: 'Mazda', value: 'mazda' },
+  { label: 'Subaru', value: 'subaru' },
+  { label: 'Volvo', value: 'volvo' },
+  { label: 'Peugeot', value: 'peugeot' },
+  { label: 'Renault', value: 'renault' },
+  { label: 'Fiat', value: 'fiat' },
+  { label: 'Suzuki', value: 'suzuki' },
+  { label: 'Mitsubishi', value: 'mitsubishi' },
+  { label: 'Isuzu', value: 'isuzu' },
+  { label: 'Tata', value: 'tata' },
+  { label: 'Mahindra', value: 'mahindra' },
+  { label: 'Ashok Leyland', value: 'ashok_leyland' },
+];
+
+const modelOptions = [
+  // Toyota Models
+  { label: 'Corolla', value: 'corolla', brand: 'toyota' },
+  { label: 'Camry', value: 'camry', brand: 'toyota' },
+  { label: 'Prius', value: 'prius', brand: 'toyota' },
+  { label: 'RAV4', value: 'rav4', brand: 'toyota' },
+  { label: 'Highlander', value: 'highlander', brand: 'toyota' },
+  { label: 'Hiace', value: 'hiace', brand: 'toyota' },
+  { label: 'Land Cruiser', value: 'land_cruiser', brand: 'toyota' },
+  
+  // Honda Models
+  { label: 'Civic', value: 'civic', brand: 'honda' },
+  { label: 'Accord', value: 'accord', brand: 'honda' },
+  { label: 'CR-V', value: 'cr_v', brand: 'honda' },
+  { label: 'Pilot', value: 'pilot', brand: 'honda' },
+  { label: 'Odyssey', value: 'odyssey', brand: 'honda' },
+  
+  // Add more models as needed
+  { label: 'F-150', value: 'f_150', brand: 'ford' },
+  { label: 'Transit', value: 'transit', brand: 'ford' },
+  { label: 'Mustang', value: 'mustang', brand: 'ford' },
+  { label: 'Explorer', value: 'explorer', brand: 'ford' },
+];
+
+const fuelTypeOptions = [
+  { label: 'Petrol', value: 'petrol' },
+  { label: 'Diesel', value: 'diesel' },
+  { label: 'Electric', value: 'electric' },
+  { label: 'Hybrid', value: 'hybrid' },
+  { label: 'LPG', value: 'lpg' },
+  { label: 'CNG', value: 'cng' },
+  { label: 'Ethanol', value: 'ethanol' },
+  { label: 'Hydrogen', value: 'hydrogen' },
+];
+
+const cargoTypeOptions = [
+  { label: 'General Cargo', value: 'general_cargo' },
+  { label: 'Refrigerated', value: 'refrigerated' },
+  { label: 'Hazardous Materials', value: 'hazardous_materials' },
+  { label: 'Liquid', value: 'liquid' },
+  { label: 'Bulk', value: 'bulk' },
+  { label: 'Container', value: 'container' },
+  { label: 'Livestock', value: 'livestock' },
+  { label: 'Automotive', value: 'automotive' },
+  { label: 'Construction Materials', value: 'construction_materials' },
+  { label: 'Food & Beverages', value: 'food_beverages' },
+  { label: 'Electronics', value: 'electronics' },
+  { label: 'Textiles', value: 'textiles' },
+];
+
+const validationSchema = Yup.object({
+  name: Yup.string().required("Vehicle name is required"),
+  unitType: Yup.string().required("Unit type is required"),
+  deviceType: Yup.string().required("Device type is required"),
+  uniqueId: Yup.string().required("Unique ID is required"),
+  phoneNumber: Yup.string().required("Phone number is required"),
+  registrationPlate: Yup.string().required("Registration plate is required"),
+  // Add other validations as needed
+});
+
+const VehicleForm = ({ vehicle }) => {
+  const [tabIndex, setTabIndex] = useState(0); // State for active tab
+  const [showVehiclePage, setShowVehiclePage] = useState(false);
+  const [vehicleType, setVehicleType] = useState("vehicle"); // Add state for radio buttons
+  const [vehicleCat, setVehicleCat] = useState("pickup"); // State for vehicle category radio buttons
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: "",
+    severity: "success",
+  });
+
+  const { t } = useTranslation("vehicle");
+
+  const formik = useFormik({
+    initialValues: {
+      name: vehicle?.name || "",
+      unitType: vehicle?.unitType || null,
+      deviceType: vehicle?.deviceType || null,
+      uniqueId: vehicle?.uniqueId || "",
+      phoneNumber: vehicle?.phoneNumber || "",
+      registrationPlate: vehicle?.registrationPlate || "",
+      vnCode: vehicle?.vnCode || "",
+      vehicleType: vehicle?.vehicleType || null,
+      brand: vehicle?.brand || null,
+      model: vehicle?.model || null,
+      yeareOfManufacture: vehicle?.yeareOfManufacture ? new Date(vehicle.yeareOfManufacture) : null,
+      color: vehicle?.color || "",
+      engineModel: vehicle?.engineModel || "",
+      enginePower: vehicle?.enginePower || "",
+      engineDisplacement: vehicle?.engineDisplacement || "",
+      fuelType: vehicle?.fuelType || null,
+      cargoType: vehicle?.cargoType || null,
+      averageCO2Emission: vehicle?.averageCO2Emission || "",
+      mileageCounterValue: vehicle?.mileageCounterValue || "",
+      engineHoursCounterValue: vehicle?.engineHoursCounterValue || "",
+      gprsTrafficCounter: vehicle?.gprsTrafficCounter || "",
+      vehicleCat: vehicle?.vehicleCat || "pickup",
+    },
+    validationSchema: validationSchema,
+    onSubmit: async (values) => {
+      try {
+        if (vehicle) {
+          // Update existing vehicle
+          await updateVehicle(vehicle.id, values);
+          setSnackbar({
+            open: true,
+            message: "Vehicle updated successfully!",
+            severity: "success",
+          });
+        } else {
+          // Create new vehicle
+          await createVehicle(values);
+          setSnackbar({
+            open: true,
+            message: "Vehicle created successfully!",
+            severity: "success",
+          });
+        }
+        // setShowVehiclePage(true);
+      } catch (error) {
+        console.error("Error saving vehicle:", error);
+        setSnackbar({
+          open: true,
+          message: "Error saving vehicle. Please try again.",
+          severity: "error",
+        });
+      }
+    },
+  });
+
+  const handleVehicleTypeChange = (event) => {
+    const value = event.target.value;
+    setVehicleType(value);
+    formik.setFieldValue('vehicleType', value);
+  };
+
+  const handleVehicleCatChange = (event) => {
+    const value = event.target.value;
+    setVehicleCat(value);
+    formik.setFieldValue('vehicleCat', value);
+  }
+
+  const tabs = [
+    { label: t('vehicleBasicInformation') },
+    { label: t('vehicleProfile') },
+    { label: t('technicalInformation') },
+    { label: t('vehicleTypeCategories') },
+  ];
+
+  const handleTabChange = (event, newValue) => {
+    setTabIndex(newValue);
+  };
+
+  const handleNext = () => {
+    if (tabIndex < tabs.length - 1) {
+      setTabIndex(tabIndex + 1);
+    }
+  };
+
+  const isLastTab = tabIndex === tabs.length - 1;
+
+  if (showVehiclePage) {
+    return <VehiclePageV2 />;
+  }
+
+  return (
+    <Box bgcolor={"#FFFFFF"} m={{ xs: 0, md: 2 }} p={2} borderRadius={2} height={{ xs: '79vh', md: '83.5vh' }} overflow={"auto"}>
+      <style>
+        {`
+          .my-calendar .p-datepicker-trigger {
+            background-color: transparent !important;
+            border: none !important;
+          }
+
+          .my-calendar > button:nth-child(2) > svg:nth-child(1){
+            color: #276CB9 !important;
+          }
+        `}
+      </style>
+      <form onSubmit={formik.handleSubmit}>
+        <GenericHeader
+          title={vehicle ? t("editVehicle") : t("addVehicle")}
+          onBackClick={() => setShowVehiclePage(true)}
+        // dateTime={{ date: "2025-01-20", time: "09:30 AM" }}
+        />
+
+        <FormControl component="fieldset" sx={{ my: 2, bgcolor: "#F7F7F7", borderRadius: 2, width: "100%", p: 1 }}>
+          <RadioGroup
+            row
+            value={vehicleType}
+            onChange={handleVehicleTypeChange}
+            name="vehicleType"
+          >
+            <FormControlLabel
+              value="vehicle"
+              control={<Radio />}
+              label={t('vehicle')}
+            />
+            <FormControlLabel
+              value="trailer"
+              control={<Radio />}
+              label={t('trailer')}
+            />
+          </RadioGroup>
+        </FormControl>
+
+        <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
+
+        {tabIndex === 0 && (
+          <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
+            <InputField
+              label={t("name")}
+              name="name"
+              value={formik.values.name}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.name && Boolean(formik.errors.name)}
+              required={true}
+            />
+            <AutocompleteField
+              label={t("unitType")}
+              name="unitType"
+              options={unitTypeOptions}
+              value={formik.values.unitType}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.unitType && Boolean(formik.errors.unitType)}
+              required={true}
+            />
+            <AutocompleteField
+              label={t("deviceType")}
+              name="deviceType"
+              options={deviceTypeOptions}
+              value={formik.values.deviceType}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.deviceType && Boolean(formik.errors.deviceType)}
+              required={true}
+            />
+            <InputField
+              label={t("uniqueId")}
+              name="uniqueId"
+              value={formik.values.uniqueId}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.uniqueId && Boolean(formik.errors.uniqueId)}
+              required={true}
+            />
+            <InputField
+              label={t("phoneNumber")}
+              name="phoneNumber"
+              value={formik.values.phoneNumber}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.phoneNumber && Boolean(formik.errors.phoneNumber)}
+              required={true}
+            />
+            <InputField
+              label={t("registrationPlate")}
+              name="registrationPlate"
+              value={formik.values.registrationPlate}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.registrationPlate && Boolean(formik.errors.registrationPlate)}
+              required={true}
+            />
+          </Box>
+        )}
+
+        {tabIndex === 1 && (
+          <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
+            <InputField
+              label={t("vnCode")}
+              name="vnCode"
+              value={formik.values.vnCode}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.vnCode && Boolean(formik.errors.vnCode)}
+            />
+            <AutocompleteField
+              label={t("vehicleType")}
+              name="vehicleType"
+              options={vehicleTypeOptions}
+              value={formik.values.vehicleType}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.vehicleType && Boolean(formik.errors.vehicleType)}
+            />
+            <AutocompleteField
+              label={t("brand")}
+              name="brand"
+              options={brandOptions}
+              value={formik.values.brand}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.brand && Boolean(formik.errors.brand)}
+            />
+            <AutocompleteField
+              label={t("model")}
+              name="model"
+              options={modelOptions}
+              value={formik.values.model}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.model && Boolean(formik.errors.model)}
+            />
+            <DateInputField
+              label={t("yeareOfManufacture")}
+              name="yeareOfManufacture"
+              value={formik.values.yeareOfManufacture}
+              onChange={(date) => formik.setFieldValue("yeareOfManufacture", date)}
+              onBlur={formik.handleBlur}
+              error={formik.touched.yeareOfManufacture && Boolean(formik.errors.yeareOfManufacture)}
+            />
+            <InputField
+              label={t("color")}
+              name="color"
+              value={formik.values.color}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.color && Boolean(formik.errors.color)}
+            />
+            <InputField
+              label={t("engineModel")}
+              name="engineModel"
+              value={formik.values.engineModel}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.engineModel && Boolean(formik.errors.engineModel)}
+            />
+            <InputField
+              label={t("enginePower")}
+              name="enginePower"
+              value={formik.values.enginePower}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.enginePower && Boolean(formik.errors.enginePower)}
+            />
+            <InputField
+              label={t("engineDisplacement")}
+              name="engineDisplacement"
+              value={formik.values.engineDisplacement}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.engineDisplacement && Boolean(formik.errors.engineDisplacement)}
+            />
+            <AutocompleteField
+              label={t("fuelType")}
+              name="fuelType"
+              options={fuelTypeOptions}
+              value={formik.values.fuelType}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.fuelType && Boolean(formik.errors.fuelType)}
+            />
+            <AutocompleteField
+              label={t("cargoType")}
+              name="cargoType"
+              options={cargoTypeOptions}
+              value={formik.values.cargoType}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.cargoType && Boolean(formik.errors.cargoType)}
+            />
+            <InputField
+              label={t("averageCO2Emission")}
+              name="averageCO2Emission"
+              value={formik.values.averageCO2Emission}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.averageCO2Emission && Boolean(formik.errors.averageCO2Emission)}
+            />
+          </Box>
+        )}
+
+        {tabIndex === 2 && (
+          <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
+            <InputField
+              label={t("mileageCounterValue")}
+              name="mileageCounterValue"
+              value={formik.values.mileageCounterValue}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.mileageCounterValue && Boolean(formik.errors.mileageCounterValue)}
+            />
+            <InputField
+              label={t("engineHoursCounterValue")}
+              name="engineHoursCounterValue"
+              value={formik.values.engineHoursCounterValue}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.engineHoursCounterValue && Boolean(formik.errors.engineHoursCounterValue)}
+            />
+            <InputField
+              label={t("gprsTrafficCounter")}
+              name="gprsTrafficCounter"
+              value={formik.values.gprsTrafficCounter}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.gprsTrafficCounter && Boolean(formik.errors.gprsTrafficCounter)}
+            />
+          </Box>
+        )}
+
+        {tabIndex === 3 && (
+          <Box display={"grid"} gridTemplateColumns={"1fr"} gap={2} p={2}>
+            <AutocompleteField
+              label={t("vehicleType")}
+              name="vehicleType"
+              options={vehicleTypeOptions}
+              value={formik.values.vehicleType}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.vehicleType && Boolean(formik.errors.vehicleType)}
+            />
+
+            <FormControl component="fieldset" sx={{ width: "100%", p: 1 }}>
+              <RadioGroup
+                row
+                value={vehicleCat}
+                onChange={handleVehicleCatChange}
+                name="vehicleCat"
+              >
+                <FormControlLabel
+                  value="pickup"
+                  control={<Radio />}
+                  label={t('pickup')}
+                />
+                <FormControlLabel
+                  value="van"
+                  control={<Radio />}
+                  label={t('van')}
+                />
+                <FormControlLabel
+                  value="truck"
+                  control={<Radio />}
+                  label={t('truck')}
+                />
+                <FormControlLabel
+                  value="heavyTruck"
+                  control={<Radio />}
+                  label={t('heavyTruck')}
+                />
+                <FormControlLabel
+                  value="dumpTruck"
+                  control={<Radio />}
+                  label={t('dumpTruck')}
+                />
+              </RadioGroup>
+            </FormControl>
+          </Box>
+        )}
+
+        <ActionButtons
+          onCancel={() => setShowVehiclePage(true)}
+          onClear={() => formik.resetForm()}
+          onSave={formik.handleSubmit}
+          onNext={handleNext}
+          isLastTab={isLastTab}
+        />
+        <SnackbarComponent
+          open={snackbar.open}
+          handleClose={() => setSnackbar({ ...snackbar, open: false })}
+          message={snackbar.message}
+          severity={snackbar.severity}
+        />
+      </form>
+    </Box>
+  );
+};
+
+export default VehicleForm;

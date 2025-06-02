@@ -7,6 +7,7 @@ import Branches from './Branches';
 import SyncIcon from '@mui/icons-material/Sync'; // Import the Sync icon
 import { getEntities, getWialonCustomers } from '../../services/CustomerService';
 import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
+import EntityAddForm from './EntityAddForm';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -134,17 +135,7 @@ const Entities = () => {
   };
 
   if (showEntityForm) {
-    // TODO: Replace with actual EntityForm component
-    return (
-      <Box>
-        Not yet implemented
-        <Button variant='contained' onClick={() => setShowEntityForm(false)}>go Back</Button>
-        {/* <EntityForm
-                    entity={selectedEntity}
-                    onSaveComplete={handleSaveComplete}
-                /> */}
-      </Box>
-    );
+    return <EntityAddForm entity={selectedEntity} onSaveComplete={handleSaveComplete} />;
   }
 
   if (showBranchesPage) {

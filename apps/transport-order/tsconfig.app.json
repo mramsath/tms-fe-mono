@@ -30,7 +30,7 @@
     "eslint.config.cjs",
     "eslint.config.mjs"
   ],
-  "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
+  "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx", "../../packages/shared/src/components/Generic/CustomTabs.jsx"],
   "references": [
     {
       "path": "../../packages/shared/tsconfig.lib.json"

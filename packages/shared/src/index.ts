@@ -52,6 +52,9 @@ export { default as StatusDropdown } from './components/Generic/StatusDropdown.j
 export { default as StatusIndicators } from './components/Generic/StatusIndicators.jsx';
 export { default as OpenFormButton } from './components/Generic/OpenFormButton.jsx';
 export { default as AutocompleteField } from './components/Generic/AutocompleteField.jsx';
+export { default as AutocompleteMultiple } from './components/Generic/AutocompleteMultiple.jsx';
+export { default as AutocompleteChips } from './components/Generic/AutocompleteChips.jsx';
+
 export { default as PaginationComponent } from './components/Generic/Pagination.jsx';
 export { default as GenericSearch } from './components/Generic/GenericSearch.jsx';
 export { default as ContentLoader } from './components/Generic/ContentLoader.jsx';
@@ -60,6 +63,10 @@ export { default as DateInputField } from './components/Generic/DateInputField.j
 export { default as ActionButtons } from './components/Generic/ActionButtons.jsx';
 
 export { default as UnitInput } from './components/Generic/UnitInput.jsx';
+
+export { default as CustomTabs } from './components/Generic/CustomTabs.jsx';
+
+export { default as ImageField } from './components/Generic/ImageField.jsx';
 
 export * from './services/locationService.js';
 
