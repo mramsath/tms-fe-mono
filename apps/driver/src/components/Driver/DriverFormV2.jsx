@@ -103,6 +103,17 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
     { label: "Unhealthy", value: "unhealthy" },
   ];
 
+  const bloodGroups = [
+    { label: "A+", value: "A+" },
+    { label: "A-", value: "A-" },
+    { label: "B+", value: "B+" },
+    { label: "B-", value: "B-" },
+    { label: "AB+", value: "AB+" },
+    { label: "AB-", value: "AB-" },
+    { label: "O+", value: "O+" },
+    { label: "O-", value: "O-" },
+  ];
+
   const handleFormikChange = (formik, name) => (newValue) => {
     formik.setFieldValue(name, newValue);
   };
@@ -131,6 +142,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
       status: selectedDriver?.active || "",
       hire_date: selectedDriver?.hireDate ? new Date(selectedDriver.hireDate) : null,
       health_condition: selectedDriver?.healthCondition || "",
+      profile_image: null,
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
@@ -153,6 +165,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           hireDate: values.hire_date, // format if needed
           healthCondition: values.health_condition,
           active: values.status === "active" || values.status === true, // adjust based on input
+          profileImage: values.profile_image, // handle image upload if needed
         };
         if (selectedDriver) {
           const response = await updateDriver(selectedDriver.id, payload);
@@ -251,6 +264,86 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.date_of_birth && Boolean(formik.errors.date_of_birth)}
+              required={true}
+            />
+
+            <Box>
+              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                {t("profileImage")}
+              </Typography>
+              <Box
+                sx={{
+                  border: '1px dashed #ccc',
+                  borderRadius: 1,
+                  height: '118px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 1,
+                  backgroundColor: '#fafafa'
+                }}
+              >
+                <input
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  id="profile-image-upload"
+                  type="file"
+                  onChange={(event) => {
+                    const file = event.target.files[0];
+                    if (file) {
+                      formik.setFieldValue('profile_image', file);
+                    }
+                  }}
+                />
+                <label htmlFor="profile-image-upload">
+                  <Button
+                    variant="outlined"
+                    component="span"
+                    size="small"
+                    sx={{ textTransform: 'none' }}
+                  >
+                    {formik.values.profile_image ? 'Change Photo' : 'Upload Photo'}
+                  </Button>
+                </label>
+                {formik.values.profile_image && (
+                  <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', px: 1 }}>
+                    {formik.values.profile_image.name}
+                  </Typography>
+                )}
+              </Box>
+            </Box>
+
+            <Box display={"grid"} gridTemplateColumns={"1fr"} gap={2}>
+              <AutocompleteField
+                label={t("gender")}
+                name={'gender'}
+                options={genderList}
+                value={formik.values.gender}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={formik.touched.gender && Boolean(formik.errors.gender)}
+                required={true}
+              />
+              <AutocompleteField
+                label={t("bloodGroup")}
+                name="blood_group"
+                options={bloodGroups}
+                value={formik.values.blood_group}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={formik.touched.blood_group && Boolean(formik.errors.blood_group)}
+                required={true}
+              />
+            </Box>
+
+            <InputField
+              label={t("nic")}
+              name="nic"
+              value={formik.values.nic}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.nic && Boolean(formik.errors.nic)}
               required={true}
             />
           </Box>

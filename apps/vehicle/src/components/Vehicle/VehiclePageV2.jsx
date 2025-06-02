@@ -131,7 +131,7 @@ const VehiclePageV2 = () => {
         <div style={{ height: '82vh', padding: 0, backgroundColor: '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
             {/* <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2}> */}
-            <Box display={"grid"} gridTemplateColumns={"repeat(3, 1fr)"} gap={2}>
+            {/* <Box display={"grid"} gridTemplateColumns={"repeat(3, 1fr)"} gap={2}>
                 <AutocompleteField
                     label={t('selectManufacturer')}
                     options={[]}
@@ -147,7 +147,7 @@ const VehiclePageV2 = () => {
                     options={[]}
                     placeholder={t('model')}
                 />
-            </Box>
+            </Box> */}
 
             <Box display="flex" justifyContent="space-between" alignItems="center" gap={2}>
                 {isStatusDropdown ? (
