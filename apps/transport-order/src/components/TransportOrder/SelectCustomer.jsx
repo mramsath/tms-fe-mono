@@ -52,7 +52,7 @@ const SelectCustomer = ({ formik, customers }) => {
 
     return (
         <Box flex={1} p={2} borderRadius="8px" boxShadow={1} sx={{ border: '1px solid #E0E0E0' }}>
-            {/* <Typography variant="subtitle1" gutterBottom>
+            <Typography variant="subtitle1" gutterBottom>
                 {t('orders.customer')}{' '}
                 {formik.errors.customerId && (
                     <span style={{ color: 'red' }}>(Required)</span>
@@ -82,9 +82,9 @@ const SelectCustomer = ({ formik, customers }) => {
                         style={{ backgroundColor: '#FFFFFF', borderRadius: '8px' }}
                     />
                 )}
-            /> */}
+            />
 
-            <AutocompleteField
+            {/* <AutocompleteField
                 label={t('orders.customer')}
                 options={customers}
                 value={customers.find((c) => c.customerId === formik.values.customerId) || null}
@@ -101,7 +101,7 @@ const SelectCustomer = ({ formik, customers }) => {
                 placeholder={t('orders.selectCustomer')}
                 error={formik.touched.customerId && Boolean(formik.errors.customerId)}
                 required
-            />
+            /> */}
 
             {selectedCustomerData && (
                 <>

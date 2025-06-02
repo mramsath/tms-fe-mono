@@ -1,6 +1,6 @@
 // import apiClient from 'mfe_host/apiClient'; // Import the apiClient from the host
 
-import { createPaginationParams, getPaginatedContent } from '@tms/shared';
+import { createPaginationParams, getPaginatedContent, apiClient as adminApiClient } from '@tms/shared';
 import apiClient from './apiClient';
 
 
@@ -62,6 +62,39 @@ export const searchTransportOrders = async (query) => {
         return response.data;
     } catch (error) {
         console.error('Error searching transport orders:', error);
+        throw error;
+    }
+};
+
+export const getAllCustomers = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+        const response = await adminApiClient.get('/customers', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all customers:', error);
+        throw error;
+    }
+};
+
+export const getAllDrivers = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+        const response = await adminApiClient.get('/drivers', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all drivers:', error);
+        throw error;
+    }
+};
+
+export const getAllVehicles = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+        const response = await adminApiClient.get('/vehicles', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all vehicles:', error);
         throw error;
     }
 };
