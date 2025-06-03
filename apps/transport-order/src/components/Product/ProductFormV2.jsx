@@ -3,6 +3,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { Box, useMediaQuery, useTheme, Checkbox, FormControlLabel } from '@mui/material';
 import ProductPageV2 from './ProductPageV2';
+import UomTable from './UomTable';
 import { createProduct, updateProduct } from '../../services/ProductService';
 import { getAllCategories } from '../../services/CategoryService';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,7 @@ const ProductForm = ({ product }) => {
         message: '',
         severity: 'success',
     });
+    const [uomData, setUomData] = useState([]);
 
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -134,6 +136,10 @@ const ProductForm = ({ product }) => {
 
     const isLastTab = tabIndex === tabs.length - 1;
 
+    const handleUomDataChange = (newUomData) => {
+        setUomData(newUomData);
+    };
+
     if (showProductPage) {
         return <ProductPageV2 />;
     }
@@ -232,7 +238,7 @@ const ProductForm = ({ product }) => {
             )}
 
             {tabIndex === 1 && (
-                <Box display={"grid"} gridTemplateColumns={"0.3fr"} gap={2} borderRadius={2} p={2} height={"100%"}>
+                <Box display={"grid"} gridTemplateColumns={"1fr"} gap={2} borderRadius={2} p={2} height={"100%"}>
                     <AutocompleteField
                         label={t('products.baseUnitOfMeasure')}
                         name="baseUom"
@@ -241,9 +247,14 @@ const ProductForm = ({ product }) => {
                         onChange={(event, value) => formik.setFieldValue('baseUom', value)}
                         onBlur={formik.handleBlur}
                         error={formik.touched.baseUom && Boolean(formik.errors.baseUom)}
-                        // helperText={formik.touched.baseUom && formik.errors.baseUom}
                         required={true}
                         placeholder={t('products.selectBaseUnitOfMeasure')}
+                    />
+                    
+                    <UomTable 
+                        initialData={uomData}
+                        onChange={handleUomDataChange}
+                        baseUom={formik.values.baseUom}
                     />
                 </Box>
             )}
