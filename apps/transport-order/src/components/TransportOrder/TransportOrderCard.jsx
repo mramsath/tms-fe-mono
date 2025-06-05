@@ -128,6 +128,7 @@ const TransportOrderCard = ({ orderId, client, productCount, createdDateTime, st
                         fontWeight: '500',
                         color: '#1F1E1E',
                         fontSize: '12px',
+                        whiteSpace: 'nowrap',
                     }}
                 >
                     {client}

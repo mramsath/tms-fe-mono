@@ -211,6 +211,7 @@ const OrderForm = ({ customers, order }) => {
                         onCancel={() => setShowTransportOrderTabs(true)}
                         onClear={() => { formik.resetForm(); setEditingProductIndex(null); setProductCategoryId(null); setDateRange(null) }}
                         onSave={formik.handleSubmit}
+                        isLastTab={true}
                     />
                 </Box>
             </Box>

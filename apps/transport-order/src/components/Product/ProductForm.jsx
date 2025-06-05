@@ -32,7 +32,8 @@ const ProductForm = ({ product }) => {
     useEffect(() => {
         const fetchCategories = async () => {
             try {
-                const categories = await getAllCategories();
+                const res = await getAllCategories();
+                const categories = res.content;
                 const options = categories.map((category) => ({
                     label: category.name,
                     value: category.id,
@@ -148,7 +149,7 @@ const ProductForm = ({ product }) => {
                         />
 
                         {/* Category Field */}
-                        <AutocompleteField
+                        {/* <AutocompleteField
                             label={t('products.category')}
                             name="categoryId"
                             options={categoryOptions}
@@ -163,6 +164,19 @@ const ProductForm = ({ product }) => {
                             error={formik.touched.categoryId && Boolean(formik.errors.categoryId)}
                             required={true}
                             placeholder={t('products.selectCategory')}
+                        /> */}
+                        <AutocompleteField
+                            label={t('products.category')}
+                            name="categoryId"
+                            options={categoryOptions}
+                            value={formik.values.categoryId}
+                            onChange={(event, value) => formik.setFieldValue('categoryId', value)}
+                            onBlur={formik.handleBlur}
+                            error={formik.touched.categoryId && Boolean(formik.errors.categoryId)}
+                            required={true}
+                            placeholder={t('products.selectCategory')}
+                            labelKey="label"
+                            valueKey="value"
                         />
 
                         {/* Unit of Measure Field */}
@@ -170,27 +184,25 @@ const ProductForm = ({ product }) => {
                             label={t('products.unitOfMeasure')}
                             name="uom"
                             options={uomOptions}
-                            getOptionLabel={(option) => option.label || ''}
-                            renderOption={(props, option) => (
-                                <li {...props} key={option.label}>
-                                    {option.label}
-                                </li>
-                            )}
-                            value={uomOptions.find(option => option.value === formik.values.uom) || null}
-                            onChange={(event, value) => formik.setFieldValue('uom', value ? value.value : '')}
+                            value={formik.values.uom}
+                            onChange={(event, value) => formik.setFieldValue('uom', value)}
+                            onBlur={formik.handleBlur}
                             error={formik.touched.uom && Boolean(formik.errors.uom)}
+                            helperText={formik.touched.uom && formik.errors.uom}
                             required={true}
                             placeholder={t('products.selectUnitOfMeasure')}
+                            labelKey="label"
+                            valueKey="value"
                         />
                     </Box>
                 </Box>
                 <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
-                    <Typography variant="subtitle1" gutterBottom>
+                    {/* <Typography variant="subtitle1" gutterBottom>
                         {t('products.transportInformation')}
-                    </Typography>
-                    <Box display={"grid"} gridTemplateColumns={"1fr"} gap={2} bgcolor={"#F7F7F7"} borderRadius={2} p={2} height={"100%"}>
+                    </Typography> */}
+                    {/* <Box display={"grid"} gridTemplateColumns={"1fr"} gap={2} bgcolor={"#F7F7F7"} borderRadius={2} p={2} height={"100%"}> */}
                         {/* Category Field */}
-                        <AutocompleteField
+                        {/* <AutocompleteField
                             label={t('products.transportableVehicleCategory')}
                             name="categoryId"
                             options={transportableVehicleCategoryOptions}
@@ -205,35 +217,35 @@ const ProductForm = ({ product }) => {
                             // error={formik.touched.categoryId && Boolean(formik.errors.categoryId)}
                             // required={true}
                             placeholder={t('products.selectCategory')}
-                        />
-                    </Box>
+                        /> */}
+                    {/* </Box> */}
 
                 </Box>
                 <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
-                    <Typography variant="subtitle1" gutterBottom>
+                    {/* <Typography variant="subtitle1" gutterBottom>
                         {t('products.productDimensionInformation')}
-                    </Typography>
+                    </Typography> */}
 
-                    <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(2, 1fr)" }} gap={2} bgcolor={"#F7F7F7"} borderRadius={2} p={2}>
+                    {/* <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(2, 1fr)" }} gap={2} bgcolor={"#F7F7F7"} borderRadius={2} p={2}> */}
                         {/* Category Field */}
-                        <UnitInput units={['cm', 'm', 'ft', 'inch']} label="height" required />
-
-                        {/* Category Field */}
-                        <UnitInput units={['kg', 'g', 'mg']} label="Weight" required />
+                        {/* <UnitInput units={['cm', 'm', 'ft', 'inch']} label="height"  /> */}
 
                         {/* Category Field */}
-                        <UnitInput units={['m^3', 'cm^3']} label="volume" required />
+                        {/* <UnitInput units={['kg', 'g', 'mg']} label="Weight"  /> */}
 
                         {/* Category Field */}
-                        <DateInputField
+                        {/* <UnitInput units={['m^3', 'cm^3']} label="volume"  /> */}
+
+                        {/* Category Field */}
+                        {/* <DateInputField
                             label={t("revenueLicenseValidity")}
                             // name="revenueLicenseValidity"
                             // value={formik.values.revenueLicenseValidity}
                             // onChange={(name, value) => formik.setFieldValue(name, value)}
                             // error={formik.touched.revenueLicenseValidity && formik.errors.revenueLicenseValidity}
-                            required={true}
-                        />
-                    </Box>
+                            // required={true}
+                        /> */}
+                    {/* </Box> */}
                 </Box>
             </Box>
 
@@ -244,6 +256,7 @@ const ProductForm = ({ product }) => {
                 onCancel={() => setShowProductPage(true)}
                 onClear={() => formik.resetForm()}
                 onSave={formik.handleSubmit}
+                isLastTab={true}
             />
 
             <SnackbarComponent

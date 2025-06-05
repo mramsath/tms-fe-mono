@@ -154,34 +154,29 @@ const VehicleForm = ({ vehicle }) => {
                 label={t('vehicleModelYear')}
                 name="modelYear"
                 options={modelYearOptions}
-                getOptionLabel={(option) => option.label || ''}
-                renderOption={(props, option) => (
-                  <li {...props} key={option.label}>
-                    {option.label}
-                  </li>
-                )}
-                value={modelYearOptions.find(option => option.value === formik.values.modelYear) || null}
-                onChange={(event, value) => formik.setFieldValue('modelYear', value ? value.value : '')}
+                value={formik.values.modelYear}
+                onChange={(event, value) => formik.setFieldValue('modelYear', value)}
+                onBlur={formik.handleBlur}
                 error={formik.touched.modelYear && Boolean(formik.errors.modelYear)}
+                helperText={formik.touched.modelYear && formik.errors.modelYear}
                 required={true}
                 placeholder={t('selectModelYear')}
+                labelKey="label"
+                valueKey="value"
               />
-
               <AutocompleteField
                 label={t('vehicleCategory')}
                 name="category"
                 options={categoryOptions}
-                getOptionLabel={(option) => option.label || ''}
-                renderOption={(props, option) => (
-                  <li {...props} key={option.label}>
-                    {option.label}
-                  </li>
-                )}
-                value={categoryOptions.find(option => option.value === formik.values.category) || null}
-                onChange={(event, value) => formik.setFieldValue('category', value ? value.value : '')}
+                value={formik.values.category}
+                onChange={(event, value) => formik.setFieldValue('category', value)}
+                onBlur={formik.handleBlur}
                 error={formik.touched.category && Boolean(formik.errors.category)}
+                helperText={formik.touched.category && formik.errors.category}
                 required={true}
                 placeholder={t('selectCategory')}
+                labelKey="label"
+                valueKey="value"
               />
             </Box>
           </Box>
@@ -232,6 +227,7 @@ const VehicleForm = ({ vehicle }) => {
           onCancel={() => setShowVehiclePage(true)}
           onClear={() => formik.resetForm()}
           onSave={formik.handleSubmit}
+          isLastTab={true}
         />
         <SnackbarComponent
           open={snackbar.open}

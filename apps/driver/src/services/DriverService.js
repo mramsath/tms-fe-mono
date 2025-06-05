@@ -22,6 +22,17 @@ export const getAllDrivers = async (params = {}) => {
     }
 };
 
+export const getAllWialonDrivers = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+        const response = await apiClient.get('/drivers/wiolon-drivers', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all wialon drivers:', error);
+        throw error;
+    }
+};
+
 export const createDriver = async (driverData) => {
     try {
         const response = await apiClient.post('/drivers', driverData);
