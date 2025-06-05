@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react';
-import { Box, Typography, useMediaQuery } from '@mui/material';
+import { Box, Button, Typography, useMediaQuery } from '@mui/material';
 
 import VehicleCard from './VehicleCard';
 import VehicleForm from './VehicleFormV2';
 import { useTranslation } from 'react-i18next';
-import { getAllVehicles, deleteVehicle, updateVehicle } from '../../services/VehicleService';
+import { getAllVehicles, deleteVehicle, updateVehicle, getAllWialonVehicles } from '../../services/VehicleService';
 import AddIcon from '@mui/icons-material/Add';
 import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
+import SyncIcon from "@mui/icons-material/Sync"; // Import the Sync icon
+import WialonCard from './WialonCard';
+
 
 
 const dummyStatuses = [
@@ -20,6 +23,8 @@ const VehiclePageV2 = () => {
     const { t } = useTranslation("vehicle");
 
     const [vehicles, setVehicles] = useState([]);
+    const [wialonVehicles, setWialonVehicles] = useState([]);
+    const [loading, setLoading] = useState(false); // Add loading state
     const [selectedStatus, setSelectedStatus] = useState('All');
     const [statuses, setStatuses] = useState(dummyStatuses);
     const [viewType, setViewType] = useState('grid');
@@ -37,6 +42,8 @@ const VehiclePageV2 = () => {
     const [showConfirm, setShowConfirm] = useState(false);
     const [selectedId, setSelectedId] = useState(null);
     const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
+
+    const [isSynced, setIsSynced] = useState(false); // State to manage sync status
 
     // Fetch vehicles from the API
     const fetchVehicles = async () => {
@@ -64,10 +71,44 @@ const VehiclePageV2 = () => {
     };
 
 
+    const fetchWialonVehicles = async () => {
+        setLoading(true); // Set loading to true before API call
+        try {
+            const response = await getAllWialonVehicles({
+                page: currentPage - 1, // Convert to 0-based for API
+                size: pageSize,
+            });
+            setWialonVehicles(response.content);
+            setTotalItems(response.totalElements);
+            setSnackbar({
+                open: true,
+                message: t("vehiclesFetched"),
+                severity: "success",
+            });
+        } catch (error) {
+            console.error("Error fetching wialon vehicles: ", error);
+            setSnackbar({
+                open: true,
+                message: t("errorFetchingWialonVehicles"),
+                severity: "error",
+            });
+        } finally {
+            setLoading(false); // Set loading to false after API call
+        }
+    };
+
+    const handleSyncToggle = () => {
+        setIsSynced((prev) => !prev);
+    };
+
     // Fetch vehicles on component mount
     useEffect(() => {
-        fetchVehicles();
-    }, [currentPage, pageSize]);
+        if (!isSynced) {
+            fetchVehicles();
+        } else {
+            fetchWialonVehicles();
+        }
+    }, [currentPage, pageSize, isSynced]);
 
     const handleStatusClick = (status) => {
         setSelectedStatus(status);
@@ -165,6 +206,16 @@ const VehiclePageV2 = () => {
                 )}
 
                 <Box display="flex" gap={2}>
+                    <Button
+                        variant="contained"
+                        color={isSynced ? "error" : "success"} // Change color based on state
+                        sx={{ whiteSpace: "nowrap", width: "fit-content" }}
+                        endIcon={<SyncIcon />}
+                        onClick={handleSyncToggle} // Handle button click
+                    >
+                        {isSynced ? "Unsync wialon" : "Sync wialon"}{" "}
+                        {/* Change text based on state */}
+                    </Button>
                     <Box flex={1}>
                         <GenericSearch
                             data={vehicles}
@@ -185,23 +236,67 @@ const VehiclePageV2 = () => {
                 </Box>
             </Box>
 
-            {vehicles.length === 0 ? (
-                <Box display="flex" justifyContent="center" alignItems="center" height="100%" padding={2}>
+            {loading ? ( // Show loading message or spinner
+                <Box
+                    display="flex"
+                    justifyContent="center"
+                    alignItems="center"
+                    height="100%"
+                >
                     <Typography variant="h6" color="textSecondary">
-                        {t('noVehiclesFound')}
+                        {t("loading")}...
+                    </Typography>
+                </Box>
+            ) : vehicles.length === 0 ? (
+                <Box
+                    display="flex"
+                    justifyContent="center"
+                    alignItems="center"
+                    height="100%"
+                    padding={2}
+                >
+                    <Typography variant="h6" color="textSecondary">
+                        {t("noVehiclesFound")}
                     </Typography>
                 </Box>
             ) : (
-                <Box display="flex" flexWrap="wrap" gap={2} overflow={'auto'} padding={2} flex={1}>
-                    {vehicles.map((vehicle) => (
-                        <VehicleCard
-                            key={vehicle.id}
-                            vehicle={vehicle}
-                            onDelete={openConfirmation}
-                            onUpdate={handleUpdate}
-                        />
-                    ))}
+                <Box
+                    display="flex"
+                    flexWrap="wrap"
+                    gap={2}
+                    overflow={"auto"}
+                    padding={2}
+                    flex={1}
+                >
+                    {!isSynced
+                        ? vehicles.map((vehicle) => (
+                            <VehicleCard
+                                key={vehicle.id}
+                                vehicle={vehicle}
+                                onDelete={openConfirmation}
+                                onUpdate={handleUpdate} // Pass the update handler
+                            />
+                        ))
+                        : // <pre style={{ whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
+                        //   {JSON.stringify(vehicles, null, 2)}
+                        // </pre>
+
+                        // <Box>
+                        //   {wialonVehicles.map((vehicle, index) => (
+                        //     <React.Fragment key={vehicle.id}>
+                        //       <Typography variant="body2" style={{ whiteSpace: "pre-wrap" }}>
+                        //         {JSON.stringify(vehicle, null, 2)}
+                        //       </Typography>
+                        //       {index < wialonVehicles.length - 1 && <hr color="blue" />}
+                        //     </React.Fragment>
+                        //   ))}
+                        // </Box>
+                        wialonVehicles.map((vehicle) => (
+                            <WialonCard key={vehicle.id} data={vehicle} />
+                        ))}
                 </Box>
+
+
             )}
 
             <PaginationComponent

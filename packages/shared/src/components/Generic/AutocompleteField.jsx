@@ -31,7 +31,7 @@ const AutocompleteField = ({
     return (
         <div>
             <Typography variant="subtitle2">
-                {label} {required && <span style={{ color: "red" }}>*</span>}
+                {label} {required && <span style={{ color: "red" }}>(Required)</span>}
             </Typography>
             <Autocomplete
                 options={options}

@@ -104,25 +104,27 @@ const AddProduct = ({
                         <AutocompleteField
                             label={t("orders.productCategory")}
                             options={categories}
-                            value={categories.find((cat) => cat.id === productCategoryId) || null}
-                            onChange={(event, newValue) => setProductCategoryId(newValue ? newValue.id : null)}
+                            value={productCategoryId}
+                            onChange={(event, value) => setProductCategoryId(value)}
                             placeholder={t("orders.selectCategory")}
                             error={!!errors.productCategory}
                             required
-                            showChipInBox
+                            labelKey="name"
+                            valueKey="id"
                         />
                     </Box>
                     <Box flex={1}>
                         <AutocompleteField
                             label={t("orders.product")}
                             options={products || []}
-                            value={(products || []).find((prod) => prod.id === productId) || null}
-                            onChange={(event, newValue) => setProductId(newValue ? newValue.id : "")}
+                            value={productId}
+                            onChange={(event, value) => setProductId(value || "")}
                             placeholder={t("orders.selectProduct")}
                             error={!!errors.productId}
                             required
                             disabled={!productCategoryId}
-                            showChipInBox={true}
+                            labelKey="name"
+                            valueKey="id"
                         />
                     </Box>
                 </Box>
