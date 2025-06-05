@@ -1,18 +1,18 @@
 {
   "selectType": "වර්ගය තෝරන්න",
   "type": "වර්ගය",
-  "searchEntities": "ආයතන සොයන්න...",
-  "addNewEntity": "නව ආයතනයක් එක් කරන්න",
-  "noEntitiesFound": "ආයතන හමු නොවීය",
+  "searchEntities": "පාරිභෝගිකයින් සොයන්න...",
+  "addNewEntity": "නව පාරිභෝගිකයෙකු එක් කරන්න",
+  "noEntitiesFound": "පාරිභෝගිකයින් හමු නොවීය",
   "branches": "ශාඛා {{count}}",
   "viewBranches": "ශාඛා බලන්න",
-  "entityName": "ආයතනයේ නම",
+  "entityName": "පාරිභෝගික නම",
   "branchName": "ශාඛාවේ නම",
 
   "messages": {
-    "deleteConfirm": "ඔබට මෙම ආයතනය මකා දැමීමට අවශ්‍යද?",
-    "deleteSuccess": "ආයතනය සාර්ථකව මකා දමන ලදී",
-    "updateSuccess": "ආයතනය සාර්ථකව යාවත්කාලීන කරන ලදී",
+    "deleteConfirm": "ඔබට මෙම පාරිභෝගිකයා මකා දැමීමට අවශ්‍යද?",
+    "deleteSuccess": "පාරිභෝගිකයා සාර්ථකව මකා දමන ලදී",
+    "updateSuccess": "පාරිභෝගිකයා සාර්ථකව යාවත්කාලීන කරන ලදී",
     "error": "දෝෂයක් සිදු විය"
   },
 
@@ -23,5 +23,23 @@
     "delete": "මකන්න",
     "cancel": "අවලංගු කරන්න",
     "save": "සුරකින්න"
-  }
+  },
+
+  "addCustomer": "පාරිභෝගිකයෙකු එක් කරන්න",
+  "entityInformation": "පාරිභෝගික තොරතුරු",
+  "addressInformation": "ලිපින තොරතුරු",
+  "primaryContactInformation": "ප්‍රධාන සම්බන්ධතා තොරතුරු",
+  "enterManually": "අතින් ඇතුළත් කරන්න",
+  "selectFromMap": "සිතියමෙන් තෝරන්න",
+  "addressLine1": "ලිපින පේළිය 1",
+  "addressLine2": "ලිපින පේළිය 2",
+  "city": "නගරය",
+  "province": "පළාත",
+  "zipCode": "තැපැල් කේතය",
+  "contactPersonName": "සම්බන්ධතා පුද්ගලයාගේ නම",
+  "contactPhone": "සම්බන්ධතා දුරකථන",
+  "contactEmail": "සම්බන්ධතා විද්‍යුත් තැපෑල",
+  "phone": "දුරකථන",
+  "email": "විද්‍යුත් තැපෑල",
+  "geofence": "භූගෝලීය මායිම"
 }

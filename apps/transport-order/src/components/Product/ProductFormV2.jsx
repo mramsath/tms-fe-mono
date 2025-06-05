@@ -35,11 +35,8 @@ const ProductForm = ({ product }) => {
         const fetchCategories = async () => {
             try {
                 const categories = await getAllCategories();
-                const options = categories.map((category) => ({
-                    label: category.name,
-                    value: category.id,
-                }));
-                setCategoryOptions(options);
+                console.log('Fetched categories:', categories.content);
+                setCategoryOptions(categories.content);
             } catch (error) {
                 console.error('Error fetching categories:', error);
             }
@@ -90,6 +87,7 @@ const ProductForm = ({ product }) => {
         },
         validationSchema: validationSchema,
         onSubmit: async (values) => {
+            console.log('Form values:', values);
             try {
                 if (product) {
                     await updateProduct(product.id, values);

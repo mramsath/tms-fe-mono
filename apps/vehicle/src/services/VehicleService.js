@@ -22,6 +22,17 @@ export const getAllVehicles = async (params = {}) => {
     }
 };
 
+export const getAllWialonVehicles = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+        const response = await apiClient.get('/vehicles/wiolon-vehicles', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all wialon vehicles:', error);
+        throw error;
+    }
+};
+
 export const createVehicle = async (vehicleData) => {
     try {
         const response = await apiClient.post('/vehicles', vehicleData);

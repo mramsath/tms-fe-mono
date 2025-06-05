@@ -2,7 +2,7 @@
   "menu": {
     "dashboard": "Dashboard",
     "entities": "Customers",
-    "customers": "Customer Branches",
+    "customers": "Branches",
     "vehicles": "Vehicles",
     "drivers": "Drivers",
     "transportOrders": "Transport Orders",
