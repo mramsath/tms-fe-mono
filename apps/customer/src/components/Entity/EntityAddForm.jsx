@@ -11,6 +11,8 @@ import {
   MapComponent,
   CustomTabs,
 } from '@tms/shared';
+import BranchInfoList from './BranchInfoList';
+
 const phoneUtil = PhoneNumberUtil.getInstance();
 const isPhoneValid = (phone) => {
   try {
@@ -50,6 +52,12 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
   const [query, setQuery] = useState('');
   const [activeStep, setActiveStep] = useState(0);
   const [locations, setLocations] = useState([]); // <-- Add this line
+  const [branchIsShowMap, setBranchIsShowMap] = useState(false);
+  const [branchSelectedLocation, setBranchSelectedLocation] = useState(null);
+  const [branchQuery, setBranchQuery] = useState('');
+  const [branchLocations, setBranchLocations] = useState([]);
+  const [branchList, setBranchList] = useState([]);
+  const [branchNameError, setBranchNameError] = useState('');
 
   const formik = useFormik({
     initialValues: {
@@ -66,7 +74,13 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
       firstName: entity?.firstName || '',
       lastName: entity?.lastName || '',
       branchName: entity?.branchName || '',
-      country: entity?.country || '',
+      branchAddressLine1: entity?.branchAddressLine1 || '',
+      branchAddressLine2: entity?.branchAddressLine2 || '',
+      branchCountry: entity?.branchCountry || '',
+      branchCity: entity?.branchCity || '',
+      branchProvince: entity?.branchProvince || '',
+      branchZipCode: entity?.branchZipCode || '',
+      branchGeofence: entity?.branchGeofence || '',
     },
     validationSchema,
     onSubmit: async (values) => {
@@ -81,14 +95,93 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
 
   useEffect(() => {
     if (selectedLocation) {
-      formik.setFieldValue('addressLine1', selectedLocation.area || '');
-      formik.setFieldValue('addressLine2', selectedLocation.street || '');
+      formik.setFieldValue('addressLine1', selectedLocation.address || '');
+      formik.setFieldValue('addressLine2', selectedLocation.area || '');
+      formik.setFieldValue('country', selectedLocation.country || '');
       formik.setFieldValue('city', selectedLocation.city || '');
       formik.setFieldValue('province', selectedLocation.province || '');
       formik.setFieldValue('zipCode', selectedLocation.postalCode || '');
       formik.setFieldValue('geofence', selectedLocation.geofence || ''); // <-- Add this line
     }
   }, [selectedLocation]);
+
+  useEffect(() => {
+    if (branchSelectedLocation) {
+      formik.setFieldValue(
+        'branchAddressLine1',
+        branchSelectedLocation.address || ''
+      );
+      formik.setFieldValue(
+        'branchAddressLine2',
+        branchSelectedLocation.area || ''
+      );
+      formik.setFieldValue(
+        'branchCountry',
+        branchSelectedLocation.country || ''
+      );
+      formik.setFieldValue('branchCity', branchSelectedLocation.city || '');
+      formik.setFieldValue(
+        'branchProvince',
+        branchSelectedLocation.province || ''
+      );
+      formik.setFieldValue(
+        'branchZipCode',
+        branchSelectedLocation.postalCode || ''
+      );
+      formik.setFieldValue(
+        'branchGeofence',
+        branchSelectedLocation.geofence || ''
+      );
+    }
+  }, [branchSelectedLocation]);
+
+  // Helper to clear branch fields
+  const clearBranchFields = () => {
+    formik.setFieldValue('branchName', '');
+    formik.setFieldValue('branchAddressLine1', '');
+    formik.setFieldValue('branchAddressLine2', '');
+    formik.setFieldValue('branchCountry', '');
+    formik.setFieldValue('branchCity', '');
+    formik.setFieldValue('branchProvince', '');
+    formik.setFieldValue('branchZipCode', '');
+    formik.setFieldValue('branchGeofence', '');
+    formik.setFieldValue('branchFirstName', '');
+    formik.setFieldValue('branchLastName', '');
+    formik.setFieldValue('branchEmail', '');
+    formik.setFieldValue('branchPhone', '');
+    formik.setFieldValue('branchAltPhone', '');
+  };
+
+  // Add branch info to list
+  const handleAddBranch = () => {
+    if (!formik.values.branchName || formik.values.branchName.trim() === '') {
+      setBranchNameError('Branch name is required');
+      return; // Don't add if branch name is empty
+    }
+    setBranchNameError('');
+    const branchInfo = {
+      branchName: formik.values.branchName,
+      branchAddressLine1: formik.values.branchAddressLine1,
+      branchAddressLine2: formik.values.branchAddressLine2,
+      branchCountry: formik.values.branchCountry,
+      branchCity: formik.values.branchCity,
+      branchProvince: formik.values.branchProvince,
+      branchZipCode: formik.values.branchZipCode,
+      branchGeofence: formik.values.branchGeofence,
+      branchFirstName: formik.values.branchFirstName,
+      branchLastName: formik.values.branchLastName,
+      branchEmail: formik.values.branchEmail,
+      branchPhone: formik.values.branchPhone,
+      branchAltPhone: formik.values.branchAltPhone,
+    };
+    setBranchList([...branchList, branchInfo]);
+    clearBranchFields();
+  };
+
+  // Delete branch info from list
+  const handleDeleteBranch = (idx) => {
+    setBranchList(branchList.filter((_, i) => i !== idx));
+  };
 
   const handleNext = () => {
     if (activeStep === steps.length - 1) {
@@ -156,7 +249,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
         {activeStep === 1 && (
           <Box>
             <Box bgcolor="#F7F7F7" p={2} borderRadius={2} height="100%">
-              <Box display="flex" justifyContent="flex-end" mb={2}>
+              <Box display="flex" justifyContent="flex-start" mb={2}>
                 {/* Added clickable text for map/manual toggle */}
                 <Typography
                   variant="subtitle2"
@@ -169,7 +262,9 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                     fontSize: '14px',
                   }}
                 >
-                  {isShowMap ? 'Enter Manually' : '(Select location from map)'}
+                  {isShowMap
+                    ? '(Enter Manually)'
+                    : '(Select location from map)'}
                 </Typography>
               </Box>
               {isShowMap ? (
@@ -179,19 +274,10 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                   gap={2}
                   minHeight={400} // Ensure the map area has enough height
                 >
-                  <Box flex={1} minHeight={400}>
-                    <MapComponent
-                      locations={locations}
-                      setLocations={setLocations}
-                      selectedLocation={selectedLocation}
-                      setSelectedLocation={setSelectedLocation}
-                      query={query}
-                      setQuery={setQuery}
-                    />
-                  </Box>
+                  {/* Details on the left */}
                   <Box flex={1} display="flex" flexDirection="column" gap={2}>
                     <InputField
-                      label={t('address')}
+                      label={t('Address')}
                       value={selectedLocation?.address || ''}
                       disabled={true}
                     />
@@ -209,6 +295,17 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                       label={t('geofence')}
                       value={selectedLocation?.geofence || ''}
                       disabled={true}
+                    />
+                  </Box>
+                  {/* Map on the right */}
+                  <Box flex={1} minHeight={400}>
+                    <MapComponent
+                      locations={locations}
+                      setLocations={setLocations}
+                      selectedLocation={selectedLocation}
+                      setSelectedLocation={setSelectedLocation}
+                      query={query}
+                      setQuery={setQuery}
                     />
                   </Box>
                 </Box>
@@ -271,7 +368,6 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
                   />
-
                   <InputField
                     label={t('geofence')}
                     name="geofence"
@@ -356,16 +452,235 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
             flexDirection={{ xs: 'column', md: 'row' }}
             gap={2}
           >
-            <Box bgcolor="#F7F7F7" p={2} borderRadius={2} height="100%">
-              <InputField
-                label="Branch Name"
-                name="branchName"
-                value={formik.values.branchName || ''}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                // error/required logic as needed
+            <Box
+              bgcolor="#F7F7F7"
+              p={2}
+              borderRadius={2}
+              height="100%"
+              flex={1}
+              mb={2}
+            >
+              <Box mb={2} mt={2}>
+                <InputField
+                  label="Branch Name"
+                  name="branchName"
+                  value={formik.values.branchName || ''}
+                  onChange={(e) => {
+                    formik.handleChange(e);
+                    setBranchNameError('');
+                  }}
+                  onBlur={formik.handleBlur}
+                />
+                {branchNameError && (
+                  <Typography
+                    color="error"
+                    variant="caption"
+                    sx={{ ml: 1, mt: 1, mb: 1, display: 'block' }}
+                  >
+                    {branchNameError}
+                  </Typography>
+                )}
+              </Box>
+              {/* Branch address toggle and fields */}
+              <Typography fontWeight="bold" variant="h7">
+                Address Details
+              </Typography>
+              <Box display="flex" justifyContent="flex-start" mb={2} mt={2}>
+                <Typography
+                  variant="subtitle2"
+                  onClick={() => setBranchIsShowMap(!branchIsShowMap)}
+                  sx={{
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    color: 'primary.main',
+                    fontWeight: 600,
+                    fontSize: '14px',
+                  }}
+                >
+                  {branchIsShowMap
+                    ? '(Enter Manually)'
+                    : '(Select location from map)'}
+                </Typography>
+              </Box>
+
+              {branchIsShowMap ? (
+                <Box
+                  display="flex"
+                  flexDirection={{ xs: 'column', md: 'row' }}
+                  gap={2}
+                  minHeight={400}
+                  mb={2}
+                >
+                  {/* Branch details on the left */}
+                  <Box flex={1} display="flex" flexDirection="column" gap={2}>
+                    <InputField
+                      label={t('Address')}
+                      value={branchSelectedLocation?.address || ''}
+                      disabled={true}
+                    />
+                    <InputField
+                      label={t('province')}
+                      value={branchSelectedLocation?.province || ''}
+                      disabled={true}
+                    />
+                    <InputField
+                      label={t('city')}
+                      value={branchSelectedLocation?.city || ''}
+                      disabled={true}
+                    />
+                    <InputField
+                      label={t('geofence')}
+                      value={branchSelectedLocation?.geofence || ''}
+                      disabled={true}
+                    />
+                  </Box>
+                  {/* Branch map on the right */}
+                  <Box flex={1} minHeight={400}>
+                    <MapComponent
+                      locations={branchLocations}
+                      setLocations={setBranchLocations}
+                      selectedLocation={branchSelectedLocation}
+                      setSelectedLocation={setBranchSelectedLocation}
+                      query={branchQuery}
+                      setQuery={setBranchQuery}
+                    />
+                  </Box>
+                </Box>
+              ) : (
+                <Box
+                  display="grid"
+                  gridTemplateColumns={{ xs: '1fr', sm: 'repeat(3,1fr)' }}
+                  gap={2}
+                  mb={2}
+                >
+                  <InputField
+                    label={t('addressLine1')}
+                    name="branchAddressLine1"
+                    value={formik.values.branchAddressLine1}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                  />
+                  <InputField
+                    label={t('addressLine2')}
+                    name="branchAddressLine2"
+                    value={formik.values.branchAddressLine2}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                  />
+                  <InputField
+                    label={t('country', { defaultValue: 'Country' })}
+                    name="branchCountry"
+                    value={formik.values.branchCountry || ''}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                  />
+                  <InputField
+                    label={t('city')}
+                    name="branchCity"
+                    value={formik.values.branchCity}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                  />
+                  <InputField
+                    label={t('province')}
+                    name="branchProvince"
+                    value={formik.values.branchProvince}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                  />
+                  <InputField
+                    label={t('zipCode')}
+                    name="branchZipCode"
+                    value={formik.values.branchZipCode}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                  />
+                  <InputField
+                    label={t('geofence')}
+                    name="branchGeofence"
+                    value={formik.values.branchGeofence}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                  />
+                </Box>
+              )}
+              {/* Branch Contact Information */}
+              <Typography fontWeight="bold" variant="h7">
+                Primary Contact Information
+              </Typography>
+              <Box
+                display="grid"
+                gridTemplateColumns={{ xs: '1fr', sm: 'repeat(3,1fr)' }}
+                gap={2}
+                mt={2}
+              >
+                <InputField
+                  label={t('First Name')}
+                  name="branchFirstName"
+                  value={formik.values.branchFirstName || ''}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                />
+                <InputField
+                  label={t('Last Name')}
+                  name="branchLastName"
+                  value={formik.values.branchLastName || ''}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                />
+                <InputField
+                  label={t('email')}
+                  name="branchEmail"
+                  value={formik.values.branchEmail || ''}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                />
+                <InputField
+                  label={t('phone')}
+                  name="branchPhone"
+                  value={formik.values.branchPhone || ''}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                />
+                <InputField
+                  label={t('Alternate Phone Number')}
+                  name="branchAltPhone"
+                  value={formik.values.branchAltPhone || ''}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                />
+              </Box>
+              {/* Add/Clear buttons */}
+              <Box
+                display="flex"
+                justifyContent="flex-end"
+                gap={2}
+                mt={2}
+                mb={2}
+              >
+                <Button
+                  variant="outlined"
+                  color="secondary"
+                  onClick={clearBranchFields}
+                >
+                  Clear
+                </Button>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  onClick={handleAddBranch}
+                >
+                  Add
+                </Button>
+              </Box>
+              {/* List of added branches */}
+              <Typography fontWeight="bold" variant="h7">
+                Branches List
+              </Typography>
+              <BranchInfoList
+                branches={branchList}
+                onDelete={handleDeleteBranch}
               />
-              {/* Add more branch fields as required */}
             </Box>
           </Box>
         )}
