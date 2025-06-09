@@ -143,24 +143,23 @@ const GoogleMapComponent = ({
 
   return (
     <div style={{ position: 'relative', ...style }}>
-      <input
-        ref={inputRef}
-        type="text"
-        placeholder="Search location"
-        value={query || ''}
-        onChange={(e) => setQuery && setQuery(e.target.value)}
-        style={{
-          position: 'absolute',
-          top: 10,
-          left: 10,
-          zIndex: 2,
-          width: '320px',
-          padding: '8px 12px',
-          borderRadius: '4px',
-          border: '1px solid #ccc',
-          background: '#fff',
-        }}
-      />
+      {/* Move input outside of the map container */}
+      <div style={{ marginBottom: '12px' }}>
+        <input
+          ref={inputRef}
+          type="text"
+          placeholder="Search location"
+          value={query || ''}
+          onChange={(e) => setQuery && setQuery(e.target.value)}
+          style={{
+            width: '320px',
+            padding: '8px 12px',
+            borderRadius: '4px',
+            border: '1px solid #ccc',
+            background: '#fff',
+          }}
+        />
+      </div>
       <div
         ref={mapRef}
         style={{ width: '100%', height: '400px', borderRadius: '8px' }}

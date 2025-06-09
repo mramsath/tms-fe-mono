@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import CategoryCard from './CategoryCard';
 import { getAllCategories, deleteCategory, updateCategory } from '../../services/CategoryService';
-import { Box, Button, InputAdornment, TextField, useMediaQuery } from '@mui/material';
+import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
-import SearchIcon from '@mui/icons-material/Search';
 import { useTranslation } from 'react-i18next';
 import CategoryForm from './CategoryForm';
 import AddIcon from '@mui/icons-material/Add';
@@ -17,6 +16,7 @@ const CategoryPageV2 = () => {
     const [dateRange, setDateRange] = useState(null);
     const [showCategoryForm, setShowCategoryForm] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
     const [snackbar, setSnackbar] = useState({
         open: false,
         message: '',
@@ -27,31 +27,72 @@ const CategoryPageV2 = () => {
     const [selectedId, setSelectedId] = useState(null);
 
     const isMobile = useMediaQuery('(max-width: 885px)');
-
     const { t } = useTranslation('transportOrder');
+
+    // Helper function to format date
+    const formatDate = (date) => {
+        if (!date) return null;
+        return date.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+    };
 
     const fetchCategories = async () => {
         try {
-            const response = await getAllCategories({
-                page: currentPage - 1,
+            const params = {
+                page: currentPage - 1, // Convert to 0-based for API
                 size: pageSize
-            });
+            };
+
+            // Add search query
+            if (searchQuery.trim()) {
+                params.search = searchQuery.trim();
+            }
+
+            // Add date range filter
+            if (dateRange && dateRange.length === 2) {
+                params.startDate = formatDate(dateRange[0]);
+                params.endDate = formatDate(dateRange[1]);
+            }
+
+            const response = await getAllCategories(params);
             setCategories(response.content);
             setTotalItems(response.totalElements);
-            setCurrentPage(response.currentPage + 1);
+            // Don't update currentPage here to avoid loops
         } catch (error) {
-            console.error('Error fetching categories: ', error);
-            setSnackbar({
-                open: true,
-                message: 'Error fetching categories',
-                severity: 'error',
-            });
+            console.error('Error fetching categories:', error);
+            // setSnackbar({
+            //     open: true,
+            //     message: 'Error fetching categories',
+            //     severity: 'error',
+            // });
         }
     };
 
+    // Main effect - fetch categories when page or pageSize changes
     useEffect(() => {
         fetchCategories();
     }, [currentPage, pageSize]);
+
+    // Debounced search effect
+    useEffect(() => {
+        const delayedSearch = setTimeout(() => {
+            if (currentPage !== 1) {
+                setCurrentPage(1); // This will trigger fetchCategories via the main effect
+            } else {
+                fetchCategories(); // If already on page 1, fetch directly
+            }
+        }, 500);
+
+        return () => clearTimeout(delayedSearch);
+    }, [searchQuery]);
+
+    // Date range effect
+    useEffect(() => {
+        if (currentPage !== 1) {
+            setCurrentPage(1); // This will trigger fetchCategories via the main effect
+        } else {
+            fetchCategories(); // If already on page 1, fetch directly
+        }
+    }, [dateRange]);
 
     const handlePageChange = (newPage) => {
         setCurrentPage(newPage);
@@ -59,7 +100,7 @@ const CategoryPageV2 = () => {
 
     const handlePageSizeChange = (newSize) => {
         setPageSize(newSize);
-        setCurrentPage(0); // Reset to first page when changing page size
+        setCurrentPage(1); // Reset to first page when changing page size
     };
 
     const openConfirmation = (id) => {
@@ -69,7 +110,7 @@ const CategoryPageV2 = () => {
 
     const handleDelete = async (id) => {
         try {
-            await deleteCategory(id); // Call the delete service
+            await deleteCategory(id);
             setSnackbar({
                 open: true,
                 message: 'Category deleted successfully',
@@ -87,13 +128,22 @@ const CategoryPageV2 = () => {
     };
 
     const handleUpdate = (category) => {
-        setSelectedCategory(category); // Set the vehicle to be edited
-        setShowCategoryForm(true); // Show the form
-        fetchCategories();
+        setSelectedCategory(category);
+        setShowCategoryForm(true);
     };
 
-    const handleSearch = (filteredData) => {
-        // setFilteredCategories(filteredData);
+    const handleSearch = (query) => {
+        setSearchQuery(query);
+    };
+
+    const handleDateRangeChange = (e) => {
+        setDateRange(e.value);
+    };
+
+    const clearAllFilters = () => {
+        setSearchQuery('');
+        setDateRange(null);
+        setCurrentPage(1);
     };
 
     if (showCategoryForm) {
@@ -108,7 +158,7 @@ const CategoryPageV2 = () => {
                 <Box display="flex" alignItems="center" width={isMobile ? '100%' : 'auto'} gap={isMobile ? 1 : '16px'}>
                     <Calendar
                         value={dateRange}
-                        onChange={(e) => setDateRange(e.value)}
+                        onChange={handleDateRangeChange}
                         selectionMode="range"
                         placeholder="Select Date Range"
                         showIcon
@@ -122,14 +172,25 @@ const CategoryPageV2 = () => {
                     />
 
                     <GenericSearch
-                        data={categories}
                         onSearch={handleSearch}
                         placeholder="Search Categories"
                         isMobile={isMobile}
+                        value={searchQuery}
                     />
+
+                    {/* Clear Filters Button */}
+                    {(searchQuery || dateRange) && (
+                        <Button 
+                            variant="outlined" 
+                            onClick={clearAllFilters}
+                            size="small"
+                            sx={{ whiteSpace: 'nowrap' }}
+                        >
+                            Clear Filters
+                        </Button>
+                    )}
                 </Box>
 
-                {/* New Order Button */}
                 <OpenFormButton
                     label={t('categories.newCategory')}
                     onClick={() => setShowCategoryForm(true)}
@@ -151,7 +212,10 @@ const CategoryPageV2 = () => {
                         color: "#666",
                         fontSize: "1.1rem"
                     }}>
-                        No categories found
+                        {searchQuery || dateRange 
+                            ? "No categories found matching your criteria" 
+                            : "No categories found"
+                        }
                     </Box>
                 ) : (
                     categories.map((category) => (
@@ -171,8 +235,8 @@ const CategoryPageV2 = () => {
                 currentPage={currentPage}
                 onPageChange={handlePageChange}
                 onPageSizeChange={handlePageSizeChange}
-                first={currentPage === 0}
-                last={currentPage >= Math.ceil(totalItems / pageSize) - 1}
+                first={currentPage === 1}
+                last={currentPage >= Math.ceil(totalItems / pageSize)}
                 empty={totalItems === 0}
             />
 

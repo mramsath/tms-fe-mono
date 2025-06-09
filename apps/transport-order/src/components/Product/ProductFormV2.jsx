@@ -10,10 +10,18 @@ import { useTranslation } from 'react-i18next';
 import { ActionButtons, AutocompleteField, CustomTabs, GenericHeader, InputField, SnackbarComponent, UnitInput } from '@tms/shared';
 
 export const validationSchema = Yup.object({
-    name: Yup.string().required('Category name is required'),
-    itemCode: Yup.string().required('Description is required'),
-    categoryId: Yup.number().required('Category ID is required'),
-    uom: Yup.string().required('Unit of Measure is required'),
+    name: Yup.string().required('Product name is required'),
+    itemCode: Yup.string().required('Item code is required'),
+    categoryId: Yup.number().min(1, 'Category is required').required('Category is required'),
+    baseUom: Yup.string().required('Base unit of measure is required'),
+    uomData: Yup.array().min(1, 'At least one unit of measure is required'),
+    transportableVehicleCategory: Yup.string().required('Transportable vehicle category is required'),
+    expiryDate: Yup.string().when('isPerishable', {
+        is: true,
+        then: (schema) => schema.required('Expiry date is required for perishable products'),
+        otherwise: (schema) => schema
+    }),
+    erpReference: Yup.string().required('ERP reference is required'),
 });
 
 const ProductForm = ({ product }) => {
@@ -26,7 +34,6 @@ const ProductForm = ({ product }) => {
         message: '',
         severity: 'success',
     });
-    const [uomData, setUomData] = useState([]);
 
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -78,7 +85,7 @@ const ProductForm = ({ product }) => {
             name: product?.name || '',
             itemCode: product?.itemCode || '',
             categoryId: product?.categoryId || 0,
-            uom: product?.uom || '',
+            uomData: product?.uomData || [],
             baseUom: product?.baseUom || '',
             transportableVehicleCategory: product?.transportableVehicleCategory || '',
             isPerishable: product?.isPerishable || false,
@@ -86,9 +93,11 @@ const ProductForm = ({ product }) => {
             erpReference: product?.erpReference || '',
         },
         validationSchema: validationSchema,
-        onSubmit: async (values) => {
+        onSubmit: async (values, { setSubmitting }) => {
             console.log('Form values:', values);
             try {
+                setSubmitting(true);
+                
                 if (product) {
                     await updateProduct(product.id, values);
                     setSnackbar({
@@ -108,12 +117,56 @@ const ProductForm = ({ product }) => {
                 console.error('Error saving product:', error);
                 setSnackbar({
                     open: true,
-                    message: 'Error saving product. Please try again.',
+                    message: error.response?.data?.message || 'Error saving product. Please try again.',
                     severity: 'error',
                 });
+            } finally {
+                setSubmitting(false);
             }
         },
     });
+
+    const handleSaveWithValidation = async () => {
+        // Trigger validation manually
+        const errors = await formik.validateForm();
+        formik.setTouched({
+            name: true,
+            itemCode: true,
+            categoryId: true,
+            baseUom: true,
+            uomData: true,
+            transportableVehicleCategory: true,
+            isPerishable: true,
+            expiryDate: true,
+            erpReference: true,
+        });
+
+        if (Object.keys(errors).length > 0) {
+            // Get the first error message
+            const firstErrorKey = Object.keys(errors)[0];
+            const errorMessage = errors[firstErrorKey];
+            
+            setSnackbar({
+                open: true,
+                message: `Validation Error: ${errorMessage}`,
+                severity: 'error',
+            });
+            
+            // Optional: Navigate to the tab with the error
+            if (['name', 'itemCode', 'categoryId', 'isPerishable', 'expiryDate', 'erpReference'].includes(firstErrorKey)) {
+                setTabIndex(0); // Product Information tab
+            } else if (['baseUom', 'uomData'].includes(firstErrorKey)) {
+                setTabIndex(1); // Unit of Measure tab
+            } else if (firstErrorKey === 'transportableVehicleCategory') {
+                setTabIndex(3); // Transport Information tab
+            }
+            
+            return;
+        }
+
+        // If validation passes, submit the form
+        formik.handleSubmit();
+    };
 
     const tabs = [
         { label: t('products.productInformation') },
@@ -135,7 +188,7 @@ const ProductForm = ({ product }) => {
     const isLastTab = tabIndex === tabs.length - 1;
 
     const handleUomDataChange = (newUomData) => {
-        setUomData(newUomData);
+        formik.setFieldValue('uomData', newUomData);
     };
 
     if (showProductPage) {
@@ -245,12 +298,15 @@ const ProductForm = ({ product }) => {
                         onChange={(event, value) => formik.setFieldValue('baseUom', value)}
                         onBlur={formik.handleBlur}
                         error={formik.touched.baseUom && Boolean(formik.errors.baseUom)}
+                        helperText={formik.touched.baseUom && formik.errors.baseUom}
                         required={true}
                         placeholder={t('products.selectBaseUnitOfMeasure')}
+                        labelKey="label"
+                        valueKey="value"
                     />
                     
                     <UomTable 
-                        initialData={uomData}
+                        initialData={formik.values.uomData}
                         onChange={handleUomDataChange}
                         baseUom={formik.values.baseUom}
                     />
@@ -280,18 +336,20 @@ const ProductForm = ({ product }) => {
                         onChange={(event, value) => formik.setFieldValue('transportableVehicleCategory', value)}
                         onBlur={formik.handleBlur}
                         error={formik.touched.transportableVehicleCategory && Boolean(formik.errors.transportableVehicleCategory)}
+                        helperText={formik.touched.transportableVehicleCategory && formik.errors.transportableVehicleCategory}
                         required={true}
                         placeholder={t('products.selectCategory')}
-                    />
+                                            />
                 </Box>
             )}
 
             <ActionButtons
                 onCancel={() => setShowProductPage(true)}
                 onClear={() => formik.resetForm()}
-                onSave={formik.handleSubmit}
+                onSave={handleSaveWithValidation}
                 isLastTab={isLastTab}
                 onNext={handleNext}
+                loading={formik.isSubmitting}
             />
 
             <SnackbarComponent
