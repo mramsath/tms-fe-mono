@@ -1,11 +1,14 @@
 import axios from "axios";
 
 const apiClient = axios.create({
-  // baseURL: 'http://localhost:4123/admin/api',
-  // baseURL: 'http://localhost:8084/admin/api',
-  // baseURL: 'https://tms-admin.com/admin/api',
+
   baseURL: "https://api.core.tms.evxtest.monster/api",
+  
   // baseURL: '/api',
+
+  // baseURL: 'http://localhost:3000/api/everestx/tms',
+  // baseURL: 'https://backend-api-nu-three.vercel.app/api/everestx/tms',
+
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",

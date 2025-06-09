@@ -14,6 +14,21 @@ export const getProduct = async (id) => {
 export const getAllProducts = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
+        
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+        
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
+        
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+        
         const response = await apiClient.get('/products/all', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
