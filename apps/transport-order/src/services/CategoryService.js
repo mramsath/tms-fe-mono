@@ -14,6 +14,21 @@ export const getCategory = async (id) => {
 export const getAllCategories = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
+        
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+        
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
+        
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+        
         const response = await apiClient.get('/categories', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
@@ -34,6 +49,7 @@ export const createCategory = async (categoryData) => {
 
 export const updateCategory = async (id, categoryData) => {
     try {
+        console.log('id:', id);
         const response = await apiClient.put(`/categories/${id}`, categoryData);
         return response.data;
     } catch (error) {
@@ -44,6 +60,7 @@ export const updateCategory = async (id, categoryData) => {
 
 export const deleteCategory = async (id) => {
     try {
+        console.log('Deleting category with id:', id);
         const response = await apiClient.delete(`/categories/${id}`);
         return response.data;
     } catch (error) {

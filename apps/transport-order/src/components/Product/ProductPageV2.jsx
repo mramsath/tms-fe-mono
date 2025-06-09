@@ -3,7 +3,7 @@ import ProductCard from './ProductCard';
 import { getAllProducts, deleteProduct } from '../../services/ProductService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
-import ProductForm from './ProductForm';
+import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
 import AddIcon from '@mui/icons-material/Add';
 import { ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent } from '@tms/shared';
@@ -16,6 +16,7 @@ const ProductPageV2 = () => {
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [dateRange, setDateRange] = useState(null);
     const [showProductForm, setShowProductForm] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
     const [snackbar, setSnackbar] = useState({
         open: false,
         message: '',
@@ -25,26 +26,39 @@ const ProductPageV2 = () => {
     const [showConfirm, setShowConfirm] = useState(false);
     const [selectedId, setSelectedId] = useState(null);
 
-    const isMobile = useMediaQuery('(max-width: 885px)'); // Check if the screen width is 850px or less
-
+    const isMobile = useMediaQuery('(max-width: 885px)');
     const { t } = useTranslation('transportOrder');
+
+    // Helper function to format date
+    const formatDate = (date) => {
+        if (!date) return null;
+        return date.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+    };
 
     const fetchProducts = async () => {
         try {
-            const response = await getAllProducts({
+            const params = {
                 page: currentPage - 1, // Convert to 0-based for API
                 size: pageSize
-            });
+            };
+
+            // Add search query
+            if (searchQuery.trim()) {
+                params.search = searchQuery.trim();
+            }
+
+            // Add date range filter
+            if (dateRange && dateRange.length === 2) {
+                params.startDate = formatDate(dateRange[0]);
+                params.endDate = formatDate(dateRange[1]);
+            }
+
+            const response = await getAllProducts(params);
             setProducts(response.content);
             setTotalItems(response.totalElements);
             setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
-            // setSnackbar({
-            //     open: true,
-            //     message: 'Products fetched successfully',
-            //     severity: 'success',
-            // });
         } catch (error) {
-            // console.error('Error fetching products:', error);
+            console.error('Error fetching products:', error);
             // setSnackbar({
             //     open: true,
             //     message: 'Error fetching products',
@@ -53,9 +67,28 @@ const ProductPageV2 = () => {
         }
     };
 
+    // Fetch products when filters change
     useEffect(() => {
         fetchProducts();
-    }, [currentPage, pageSize]);
+    }, [currentPage, pageSize, searchQuery, dateRange]);
+
+    // Debounced search - reset to first page when searching
+    useEffect(() => {
+        const delayedSearch = setTimeout(() => {
+            if (currentPage !== 1 && searchQuery) {
+                setCurrentPage(1);
+            }
+        }, 500);
+
+        return () => clearTimeout(delayedSearch);
+    }, [searchQuery]);
+
+    // Reset to first page when date range changes
+    useEffect(() => {
+        if (dateRange && currentPage !== 1) {
+            setCurrentPage(1);
+        }
+    }, [dateRange]);
 
     const handlePageChange = (newPage) => {
         setCurrentPage(newPage);
@@ -63,7 +96,7 @@ const ProductPageV2 = () => {
 
     const handlePageSizeChange = (newSize) => {
         setPageSize(newSize);
-        setCurrentPage(1); // Reset to first page (1-based) when changing page size
+        setCurrentPage(1);
     };
 
     const openConfirmation = (id) => {
@@ -73,7 +106,7 @@ const ProductPageV2 = () => {
 
     const handleDelete = async (id) => {
         try {
-            await deleteProduct(id); // Call the delete service
+            await deleteProduct(id);
             setSnackbar({
                 open: true,
                 message: 'Product deleted successfully',
@@ -91,13 +124,22 @@ const ProductPageV2 = () => {
     };
 
     const handleUpdate = (product) => {
-        setSelectedProduct(product); // Set the vehicle to be edited
-        setShowProductForm(true); // Show the form
-        fetchCategories();
+        setSelectedProduct(product);
+        setShowProductForm(true);
     };
 
-    const handleSearch = (filteredData) => {
-        // setFilteredProducts(filteredData);
+    const handleSearch = (query) => {
+        setSearchQuery(query);
+    };
+
+    const handleDateRangeChange = (e) => {
+        setDateRange(e.value);
+    };
+
+    const clearAllFilters = () => {
+        setSearchQuery('');
+        setDateRange(null);
+        setCurrentPage(1);
     };
 
     if (showProductForm) {
@@ -112,7 +154,7 @@ const ProductPageV2 = () => {
                 <Box display="flex" alignItems="center" width={isMobile ? '100%' : 'auto'} gap={isMobile ? 1 : '16px'}>
                     <Calendar
                         value={dateRange}
-                        onChange={(e) => setDateRange(e.value)}
+                        onChange={handleDateRangeChange}
                         selectionMode="range"
                         placeholder="Select Date Range"
                         showIcon
@@ -126,11 +168,23 @@ const ProductPageV2 = () => {
                     />
 
                     <GenericSearch
-                        data={products}
                         onSearch={handleSearch}
                         placeholder="Search Products"
                         isMobile={isMobile}
+                        value={searchQuery}
                     />
+                    
+                    {/* Clear Filters Button */}
+                    {(searchQuery || dateRange) && (
+                        <Button 
+                            variant="outlined" 
+                            onClick={clearAllFilters}
+                            size="small"
+                            sx={{ whiteSpace: 'nowrap' }}
+                        >
+                            Clear Filters
+                        </Button>
+                    )}
                 </Box>
 
                 <OpenFormButton
@@ -154,7 +208,10 @@ const ProductPageV2 = () => {
                         color: "#666",
                         fontSize: "1.1rem"
                     }}>
-                        No products found
+                        {searchQuery || dateRange 
+                            ? "No products found matching your criteria" 
+                            : "No products found"
+                        }
                     </Box>
                 ) : (
                     products.map((product) => (
