@@ -369,6 +369,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.phoneNumber && Boolean(formik.errors.phoneNumber)
               }
               required={true}
+              allowPhoneOnly={true}
             />
             <InputField
               label={t('registrationPlate')}

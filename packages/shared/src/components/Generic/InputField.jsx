@@ -1,11 +1,32 @@
-import React from "react";
-import { Box, TextField, Typography } from "@mui/material";
+import React from 'react';
+import { Box, TextField, Typography } from '@mui/material';
 
-const InputField = ({ label, name, value, onChange, onBlur, error, required = false, disabled=false, placeholder }) => {
+const InputField = ({
+  label,
+  name,
+  value,
+  onChange,
+  onBlur,
+  error,
+  required = false,
+  allowPhoneOnly = false,
+  disabled = false,
+  placeholder,
+}) => {
+  const allowOnlyPhoneCharacters = (e) => {
+    const allowedChars = /^[0-9+]+$/;
+    if (
+      e.key.length === 1 && // skip control keys like Backspace
+      !allowedChars.test(e.key)
+    ) {
+      e.preventDefault();
+    }
+  };
+
   return (
     <Box>
       <Typography variant="subtitle2">
-        {label} {required && <span style={{ color: "red" }}>(Required)</span>}
+        {label} {required && <span style={{ color: 'red' }}>(Required)</span>}
       </Typography>
       <TextField
         name={name}
@@ -16,10 +37,15 @@ const InputField = ({ label, name, value, onChange, onBlur, error, required = fa
         size="small"
         fullWidth
         sx={{
-          "& .MuiInputBase-input": {
-            backgroundColor: "#fff",
-            borderRadius: "4px",
+          '& .MuiInputBase-input': {
+            backgroundColor: '#fff',
+            borderRadius: '4px',
           },
+        }}
+        onKeyDown={allowPhoneOnly ? allowOnlyPhoneCharacters : undefined}
+        inputProps={{
+          inputMode: allowPhoneOnly ? 'tel' : undefined,
+          pattern: allowPhoneOnly ? '[0-9+]*' : undefined,
         }}
         placeholder={placeholder}
         disabled={disabled}
