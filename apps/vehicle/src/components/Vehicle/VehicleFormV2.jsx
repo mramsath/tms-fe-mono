@@ -1,11 +1,28 @@
-import React, { useState, useEffect } from "react";
-import { Box, Typography, Radio, RadioGroup, FormControlLabel, FormControl, FormLabel } from "@mui/material";
-import { useFormik } from "formik";
-import * as Yup from "yup";
-import VehiclePageV2 from "./VehiclePageV2";
-import { useTranslation } from "react-i18next";
-import { createVehicle, updateVehicle } from "../../services/VehicleService";
-import { ActionButtons, AutocompleteField, CustomTabs, DateInputField, GenericHeader, InputField, SnackbarComponent } from "@tms/shared";
+import React, { useState, useEffect } from 'react';
+import {
+  Box,
+  Typography,
+  Radio,
+  RadioGroup,
+  FormControlLabel,
+  FormControl,
+  FormLabel,
+} from '@mui/material';
+import { useFormik } from 'formik';
+import * as Yup from 'yup';
+import VehiclePageV2 from './VehiclePageV2';
+import { useTranslation } from 'react-i18next';
+import { createVehicle, updateVehicle } from '../../services/VehicleService';
+import {
+  ActionButtons,
+  AutocompleteField,
+  CustomTabs,
+  DateInputField,
+  GenericHeader,
+  InputField,
+  SnackbarComponent,
+} from '@tms/shared';
+import { PhoneNumberUtil } from 'google-libphonenumber';
 
 // Options arrays for all autocomplete fields
 const unitTypeOptions = [
@@ -69,14 +86,14 @@ const modelOptions = [
   { label: 'Highlander', value: 'highlander', brand: 'toyota' },
   { label: 'Hiace', value: 'hiace', brand: 'toyota' },
   { label: 'Land Cruiser', value: 'land_cruiser', brand: 'toyota' },
-  
+
   // Honda Models
   { label: 'Civic', value: 'civic', brand: 'honda' },
   { label: 'Accord', value: 'accord', brand: 'honda' },
   { label: 'CR-V', value: 'cr_v', brand: 'honda' },
   { label: 'Pilot', value: 'pilot', brand: 'honda' },
   { label: 'Odyssey', value: 'odyssey', brand: 'honda' },
-  
+
   // Add more models as needed
   { label: 'F-150', value: 'f_150', brand: 'ford' },
   { label: 'Transit', value: 'transit', brand: 'ford' },
@@ -110,53 +127,70 @@ const cargoTypeOptions = [
   { label: 'Textiles', value: 'textiles' },
 ];
 
+const phoneUtil = PhoneNumberUtil.getInstance();
+const isPhoneValid = (phone) => {
+  try {
+    const phoneNumber = phoneUtil.parseAndKeepRawInput(phone);
+    return phoneUtil.isValidNumber(phoneNumber);
+  } catch (error) {
+    return false;
+  }
+};
+
 const validationSchema = Yup.object({
-  name: Yup.string().required("Vehicle name is required"),
-  unitType: Yup.string().required("Unit type is required"),
-  deviceType: Yup.string().required("Device type is required"),
-  uniqueId: Yup.string().required("Unique ID is required"),
-  phoneNumber: Yup.string().required("Phone number is required"),
-  registrationPlate: Yup.string().required("Registration plate is required"),
+  name: Yup.string().required('Vehicle name is required'),
+  unitType: Yup.string().required('Unit type is required'),
+  deviceType: Yup.string().required('Device type is required'),
+  uniqueId: Yup.string().required('Unique ID is required'),
+  // phoneNumber: Yup.string().required('Phone number is required'),
+  phoneNumber: Yup.string()
+    .required('Contact person phone is required')
+    .test('is-valid-phone', 'Invalid phone number', (value) =>
+      isPhoneValid(value)
+    ),
+  registrationPlate: Yup.string().required('Registration plate is required'),
   // Add other validations as needed
 });
 
 const VehicleForm = ({ vehicle }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showVehiclePage, setShowVehiclePage] = useState(false);
-  const [vehicleType, setVehicleType] = useState("vehicle"); // Add state for radio buttons
-  const [vehicleCat, setVehicleCat] = useState("pickup"); // State for vehicle category radio buttons
+  const [vehicleType, setVehicleType] = useState('vehicle'); // Add state for radio buttons
+  const [vehicleCat, setVehicleCat] = useState('pickup'); // State for vehicle category radio buttons
   const [snackbar, setSnackbar] = useState({
     open: false,
-    message: "",
-    severity: "success",
+    message: '',
+    severity: 'success',
   });
 
-  const { t } = useTranslation("vehicle");
+  const { t } = useTranslation('vehicle');
 
   const formik = useFormik({
     initialValues: {
-      name: vehicle?.name || "",
+      name: vehicle?.name || '',
       unitType: vehicle?.unitType || null,
       deviceType: vehicle?.deviceType || null,
-      uniqueId: vehicle?.uniqueId || "",
-      phoneNumber: vehicle?.phoneNumber || "",
-      registrationPlate: vehicle?.registrationPlate || "",
-      vnCode: vehicle?.vnCode || "",
+      uniqueId: vehicle?.uniqueId || '',
+      phoneNumber: vehicle?.phoneNumber || '',
+      registrationPlate: vehicle?.registrationPlate || '',
+      vnCode: vehicle?.vnCode || '',
       vehicleType: vehicle?.vehicleType || null,
       brand: vehicle?.brand || null,
       model: vehicle?.model || null,
-      yeareOfManufacture: vehicle?.yeareOfManufacture ? new Date(vehicle.yeareOfManufacture) : null,
-      color: vehicle?.color || "",
-      engineModel: vehicle?.engineModel || "",
-      enginePower: vehicle?.enginePower || "",
-      engineDisplacement: vehicle?.engineDisplacement || "",
+      yeareOfManufacture: vehicle?.yeareOfManufacture
+        ? new Date(vehicle.yeareOfManufacture)
+        : null,
+      color: vehicle?.color || '',
+      engineModel: vehicle?.engineModel || '',
+      enginePower: vehicle?.enginePower || '',
+      engineDisplacement: vehicle?.engineDisplacement || '',
       fuelType: vehicle?.fuelType || null,
       cargoType: vehicle?.cargoType || null,
-      averageCO2Emission: vehicle?.averageCO2Emission || "",
-      mileageCounterValue: vehicle?.mileageCounterValue || "",
-      engineHoursCounterValue: vehicle?.engineHoursCounterValue || "",
-      gprsTrafficCounter: vehicle?.gprsTrafficCounter || "",
-      vehicleCat: vehicle?.vehicleCat || "pickup",
+      averageCO2Emission: vehicle?.averageCO2Emission || '',
+      mileageCounterValue: vehicle?.mileageCounterValue || '',
+      engineHoursCounterValue: vehicle?.engineHoursCounterValue || '',
+      gprsTrafficCounter: vehicle?.gprsTrafficCounter || '',
+      vehicleCategory: vehicle?.vehicleCategory || 'pickup',
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
@@ -166,25 +200,25 @@ const VehicleForm = ({ vehicle }) => {
           await updateVehicle(vehicle.id, values);
           setSnackbar({
             open: true,
-            message: "Vehicle updated successfully!",
-            severity: "success",
+            message: 'Vehicle updated successfully!',
+            severity: 'success',
           });
         } else {
           // Create new vehicle
           await createVehicle(values);
           setSnackbar({
             open: true,
-            message: "Vehicle created successfully!",
-            severity: "success",
+            message: 'Vehicle created successfully!',
+            severity: 'success',
           });
         }
         // setShowVehiclePage(true);
       } catch (error) {
-        console.error("Error saving vehicle:", error);
+        console.error('Error saving vehicle:', error);
         setSnackbar({
           open: true,
-          message: "Error saving vehicle. Please try again.",
-          severity: "error",
+          message: 'Error saving vehicle. Please try again.',
+          severity: 'error',
         });
       }
     },
@@ -199,8 +233,8 @@ const VehicleForm = ({ vehicle }) => {
   const handleVehicleCatChange = (event) => {
     const value = event.target.value;
     setVehicleCat(value);
-    formik.setFieldValue('vehicleCat', value);
-  }
+    formik.setFieldValue('vehicleCategory', value);
+  };
 
   const tabs = [
     { label: t('vehicleBasicInformation') },
@@ -209,12 +243,67 @@ const VehicleForm = ({ vehicle }) => {
     { label: t('vehicleTypeCategories') },
   ];
 
-  const handleTabChange = (event, newValue) => {
-    setTabIndex(newValue);
+  const handleTabChange = async (event, newValue) => {
+    // Only allow moving forward if current step is valid
+    if (newValue > tabIndex) {
+      const fieldsToValidate = stepFields[tabIndex];
+      await formik.setTouched(
+        fieldsToValidate.reduce(
+          (acc, field) => ({ ...acc, [field]: true }),
+          {}
+        ),
+        true
+      );
+      const errors = await formik.validateForm();
+      const hasStepErrors = fieldsToValidate.some((field) => errors[field]);
+      if (!hasStepErrors) {
+        setTabIndex(newValue);
+      }
+      // else do nothing, stay on current tab
+    } else {
+      // Allow moving back freely
+      setTabIndex(newValue);
+    }
   };
 
-  const handleNext = () => {
-    if (tabIndex < tabs.length - 1) {
+  // Define which fields belong to each tab
+  const stepFields = [
+    [
+      'name',
+      'unitType',
+      'deviceType',
+      'uniqueId',
+      'phoneNumber',
+      'registrationPlate',
+    ], // Tab 0
+    [
+      'vnCode',
+      'vehicleType',
+      'brand',
+      'model',
+      'yeareOfManufacture',
+      'color',
+      'engineModel',
+      'enginePower',
+      'engineDisplacement',
+      'fuelType',
+      'cargoType',
+      'averageCO2Emission',
+    ], // Tab 1
+    ['mileageCounterValue', 'engineHoursCounterValue', 'gprsTrafficCounter'], // Tab 2
+    ['vehicleType', 'vehicleCategory'], // Tab 3
+  ];
+
+  const handleNext = async () => {
+    // Validate only the fields in the current step
+    const fieldsToValidate = stepFields[tabIndex];
+    await formik.setTouched(
+      fieldsToValidate.reduce((acc, field) => ({ ...acc, [field]: true }), {}),
+      true
+    );
+    const errors = await formik.validateForm();
+    const hasStepErrors = fieldsToValidate.some((field) => errors[field]);
+    if (!hasStepErrors && tabIndex < tabs.length - 1) {
       setTabIndex(tabIndex + 1);
     }
   };
@@ -226,7 +315,14 @@ const VehicleForm = ({ vehicle }) => {
   }
 
   return (
-    <Box bgcolor={"#FFFFFF"} m={{ xs: 0, md: 2 }} p={2} borderRadius={2} height={{ xs: '79vh', md: '83.5vh' }} overflow={"auto"}>
+    <Box
+      bgcolor={'#FFFFFF'}
+      m={{ xs: 0, md: 2 }}
+      p={2}
+      borderRadius={2}
+      height={{ xs: '79vh', md: '83.5vh' }}
+      overflow={'auto'}
+    >
       <style>
         {`
           .my-calendar .p-datepicker-trigger {
@@ -241,12 +337,21 @@ const VehicleForm = ({ vehicle }) => {
       </style>
       <form onSubmit={formik.handleSubmit}>
         <GenericHeader
-          title={vehicle ? t("editVehicle") : t("addVehicle")}
+          title={vehicle ? t('editVehicle') : t('addVehicle')}
           onBackClick={() => setShowVehiclePage(true)}
-        // dateTime={{ date: "2025-01-20", time: "09:30 AM" }}
+          // dateTime={{ date: "2025-01-20", time: "09:30 AM" }}
         />
 
-        <FormControl component="fieldset" sx={{ my: 2, bgcolor: "#F7F7F7", borderRadius: 2, width: "100%", p: 1 }}>
+        <FormControl
+          component="fieldset"
+          sx={{
+            my: 2,
+            bgcolor: '#F7F7F7',
+            borderRadius: 2,
+            width: '100%',
+            p: 1,
+          }}
+        >
           <RadioGroup
             row
             value={vehicleType}
@@ -269,72 +374,111 @@ const VehicleForm = ({ vehicle }) => {
         <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
 
         {tabIndex === 0 && (
-          <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
+          <Box
+            display={'grid'}
+            gridTemplateColumns={{
+              xs: '1fr',
+              sm: 'repeat(2,1fr)',
+              md: 'repeat(3, 1fr)',
+            }}
+            gap={2}
+            p={2}
+          >
             <InputField
-              label={t("name")}
+              label={t('name')}
               name="name"
               value={formik.values.name}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.name && Boolean(formik.errors.name)}
               required={true}
+              helperText={formik.touched.name && formik.errors.name}
             />
             <AutocompleteField
-              label={t("unitType")}
+              label={t('unitType')}
               name="unitType"
               options={unitTypeOptions}
               value={formik.values.unitType}
-              onChange={(event, value) => formik.setFieldValue('unitType', value)}
+              onChange={(event, value) =>
+                formik.setFieldValue('unitType', value)
+              }
               onBlur={formik.handleBlur}
               error={formik.touched.unitType && Boolean(formik.errors.unitType)}
-              // helperText={formik.touched.unitType && formik.errors.unitType}
+              helperText={formik.touched.unitType && formik.errors.unitType}
               required={true}
             />
             <AutocompleteField
-              label={t("deviceType")}
+              label={t('deviceType')}
               name="deviceType"
               options={deviceTypeOptions}
               value={formik.values.deviceType}
-              onChange={(event, value) => formik.setFieldValue('deviceType', value)}
+              onChange={(event, value) =>
+                formik.setFieldValue('deviceType', value)
+              }
               onBlur={formik.handleBlur}
-              error={formik.touched.deviceType && Boolean(formik.errors.deviceType)}
-              // helperText={formik.touched.deviceType && formik.errors.deviceType}
+              error={
+                formik.touched.deviceType && Boolean(formik.errors.deviceType)
+              }
+              helperText={formik.touched.deviceType && formik.errors.deviceType}
               required={true}
             />
             <InputField
-              label={t("uniqueId")}
+              label={t('uniqueId')}
               name="uniqueId"
               value={formik.values.uniqueId}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.uniqueId && Boolean(formik.errors.uniqueId)}
               required={true}
+              helperText={formik.touched.uniqueId && formik.errors.uniqueId}
             />
             <InputField
-              label={t("phoneNumber")}
+              label={t('phoneNumber')}
               name="phoneNumber"
               value={formik.values.phoneNumber}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.phoneNumber && Boolean(formik.errors.phoneNumber)}
+              error={
+                formik.touched.phoneNumber && Boolean(formik.errors.phoneNumber)
+              }
               required={true}
+              allowPhoneOnly={true}
+              helperText={
+                formik.touched.phoneNumber && formik.errors.phoneNumber
+              }
             />
             <InputField
-              label={t("registrationPlate")}
+              label={t('registrationPlate')}
               name="registrationPlate"
               value={formik.values.registrationPlate}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.registrationPlate && Boolean(formik.errors.registrationPlate)}
+              error={
+                formik.touched.registrationPlate &&
+                Boolean(formik.errors.registrationPlate)
+              }
               required={true}
+              helperText={
+                formik.touched.registrationPlate &&
+                formik.errors.registrationPlate
+              }
             />
           </Box>
         )}
 
         {tabIndex === 1 && (
-          <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
+          <Box
+            display={'grid'}
+            gridTemplateColumns={{
+              xs: '1fr',
+              sm: 'repeat(2,1fr)',
+              md: 'repeat(3, 1fr)',
+            }}
+            gap={2}
+            p={2}
+          >
             <InputField
-              label={t("vnCode")}
+              label={t('vnCode')}
               name="vnCode"
               value={formik.values.vnCode}
               onChange={formik.handleChange}
@@ -342,17 +486,21 @@ const VehicleForm = ({ vehicle }) => {
               error={formik.touched.vnCode && Boolean(formik.errors.vnCode)}
             />
             <AutocompleteField
-              label={t("vehicleType")}
+              label={t('vehicleType')}
               name="vehicleType"
               options={vehicleTypeOptions}
               value={formik.values.vehicleType}
-              onChange={(event, value) => formik.setFieldValue('vehicleType', value)}
+              onChange={(event, value) =>
+                formik.setFieldValue('vehicleType', value)
+              }
               onBlur={formik.handleBlur}
-              error={formik.touched.vehicleType && Boolean(formik.errors.vehicleType)}
+              error={
+                formik.touched.vehicleType && Boolean(formik.errors.vehicleType)
+              }
               // helperText={formik.touched.vehicleType && formik.errors.vehicleType}
             />
             <AutocompleteField
-              label={t("brand")}
+              label={t('brand')}
               name="brand"
               options={brandOptions}
               value={formik.values.brand}
@@ -362,7 +510,7 @@ const VehicleForm = ({ vehicle }) => {
               // helperText={formik.touched.brand && formik.errors.brand}
             />
             <AutocompleteField
-              label={t("model")}
+              label={t('model')}
               name="model"
               options={modelOptions}
               value={formik.values.model}
@@ -372,15 +520,20 @@ const VehicleForm = ({ vehicle }) => {
               // helperText={formik.touched.model && formik.errors.model}
             />
             <DateInputField
-              label={t("yeareOfManufacture")}
+              label={t('yeareOfManufacture')}
               name="yeareOfManufacture"
               value={formik.values.yeareOfManufacture}
-              onChange={(date) => formik.setFieldValue("yeareOfManufacture", date)}
+              onChange={(date) =>
+                formik.setFieldValue('yeareOfManufacture', date)
+              }
               onBlur={formik.handleBlur}
-              error={formik.touched.yeareOfManufacture && Boolean(formik.errors.yeareOfManufacture)}
+              error={
+                formik.touched.yeareOfManufacture &&
+                Boolean(formik.errors.yeareOfManufacture)
+              }
             />
             <InputField
-              label={t("color")}
+              label={t('color')}
               name="color"
               value={formik.values.color}
               onChange={formik.handleChange}
@@ -388,108 +541,146 @@ const VehicleForm = ({ vehicle }) => {
               error={formik.touched.color && Boolean(formik.errors.color)}
             />
             <InputField
-              label={t("engineModel")}
+              label={t('engineModel')}
               name="engineModel"
               value={formik.values.engineModel}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.engineModel && Boolean(formik.errors.engineModel)}
+              error={
+                formik.touched.engineModel && Boolean(formik.errors.engineModel)
+              }
             />
             <InputField
-              label={t("enginePower")}
+              label={t('enginePower')}
               name="enginePower"
               value={formik.values.enginePower}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.enginePower && Boolean(formik.errors.enginePower)}
+              error={
+                formik.touched.enginePower && Boolean(formik.errors.enginePower)
+              }
             />
             <InputField
-              label={t("engineDisplacement")}
+              label={t('engineDisplacement')}
               name="engineDisplacement"
               value={formik.values.engineDisplacement}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.engineDisplacement && Boolean(formik.errors.engineDisplacement)}
+              error={
+                formik.touched.engineDisplacement &&
+                Boolean(formik.errors.engineDisplacement)
+              }
             />
             <AutocompleteField
-              label={t("fuelType")}
+              label={t('fuelType')}
               name="fuelType"
               options={fuelTypeOptions}
               value={formik.values.fuelType}
-              onChange={(event, value) => formik.setFieldValue('fuelType', value)}
+              onChange={(event, value) =>
+                formik.setFieldValue('fuelType', value)
+              }
               onBlur={formik.handleBlur}
               error={formik.touched.fuelType && Boolean(formik.errors.fuelType)}
               // helperText={formik.touched.fuelType && formik.errors.fuelType}
             />
             <AutocompleteField
-              label={t("cargoType")}
+              label={t('cargoType')}
               name="cargoType"
               options={cargoTypeOptions}
               value={formik.values.cargoType}
-              onChange={(event, value) => formik.setFieldValue('cargoType', value)}
+              onChange={(event, value) =>
+                formik.setFieldValue('cargoType', value)
+              }
               onBlur={formik.handleBlur}
-              error={formik.touched.cargoType && Boolean(formik.errors.cargoType)}
+              error={
+                formik.touched.cargoType && Boolean(formik.errors.cargoType)
+              }
               // helperText={formik.touched.cargoType && formik.errors.cargoType}
             />
             <InputField
-              label={t("averageCO2Emission")}
+              label={t('averageCO2Emission')}
               name="averageCO2Emission"
               value={formik.values.averageCO2Emission}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.averageCO2Emission && Boolean(formik.errors.averageCO2Emission)}
+              error={
+                formik.touched.averageCO2Emission &&
+                Boolean(formik.errors.averageCO2Emission)
+              }
             />
           </Box>
         )}
 
         {tabIndex === 2 && (
-          <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} p={2}>
+          <Box
+            display={'grid'}
+            gridTemplateColumns={{
+              xs: '1fr',
+              sm: 'repeat(2,1fr)',
+              md: 'repeat(3, 1fr)',
+            }}
+            gap={2}
+            p={2}
+          >
             <InputField
-              label={t("mileageCounterValue")}
+              label={t('mileageCounterValue')}
               name="mileageCounterValue"
               value={formik.values.mileageCounterValue}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.mileageCounterValue && Boolean(formik.errors.mileageCounterValue)}
+              error={
+                formik.touched.mileageCounterValue &&
+                Boolean(formik.errors.mileageCounterValue)
+              }
             />
             <InputField
-              label={t("engineHoursCounterValue")}
+              label={t('engineHoursCounterValue')}
               name="engineHoursCounterValue"
               value={formik.values.engineHoursCounterValue}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.engineHoursCounterValue && Boolean(formik.errors.engineHoursCounterValue)}
+              error={
+                formik.touched.engineHoursCounterValue &&
+                Boolean(formik.errors.engineHoursCounterValue)
+              }
             />
             <InputField
-              label={t("gprsTrafficCounter")}
+              label={t('gprsTrafficCounter')}
               name="gprsTrafficCounter"
               value={formik.values.gprsTrafficCounter}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.gprsTrafficCounter && Boolean(formik.errors.gprsTrafficCounter)}
+              error={
+                formik.touched.gprsTrafficCounter &&
+                Boolean(formik.errors.gprsTrafficCounter)
+              }
             />
           </Box>
         )}
 
         {tabIndex === 3 && (
-          <Box display={"grid"} gridTemplateColumns={"1fr"} gap={2} p={2}>
+          <Box display={'grid'} gridTemplateColumns={'1fr'} gap={2} p={2}>
             <AutocompleteField
-              label={t("vehicleType")}
+              label={t('vehicleType')}
               name="vehicleType"
               options={vehicleTypeOptions}
               value={formik.values.vehicleType}
-              onChange={(event, value) => formik.setFieldValue('vehicleType', value)}
+              onChange={(event, value) =>
+                formik.setFieldValue('vehicleType', value)
+              }
               onBlur={formik.handleBlur}
-              error={formik.touched.vehicleType && Boolean(formik.errors.vehicleType)}
+              error={
+                formik.touched.vehicleType && Boolean(formik.errors.vehicleType)
+              }
               // helperText={formik.touched.vehicleType && formik.errors.vehicleType}
             />
 
-            <FormControl component="fieldset" sx={{ width: "100%", p: 1 }}>
+            <FormControl component="fieldset" sx={{ width: '100%', p: 1 }}>
               <RadioGroup
                 row
-                value={vehicleCat}
+                value={formik.values.vehicleCategory}
                 onChange={handleVehicleCatChange}
-                name="vehicleCat"
+                name="vehicleCategory"
               >
                 <FormControlLabel
                   value="pickup"

@@ -2,6 +2,44 @@
 
 <a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
 
+## Setup Guide
+
+### Step 1: Install Dependencies
+Always stay in the root directory when using the terminal.
+Do not use any cd (change directory) commands to navigate into individual apps.
+
+Run the following command once in the root directory to install all dependencies:
+
+```sh
+npm install
+```
+✅ No need to run npm install separately in each app — running it once in the root is sufficient.
+
+### Step 2: Run Applications with HMR (Hot Module Replacement)
+Open a separate terminal for each of the following commands and run them from the root directory:
+
+```sh
+
+nx serve host
+nx serve customer
+nx serve transport-order
+nx serve vehicle
+nx serve driver
+```
+
+### Step 3: Building and Previewing Micro Frontends (MFEs)
+If you need to load any MFE in the host, you must build and run both the host and the respective MFE.
+
+Use the following commands to build and preview the apps:
+
+```sh
+nx preview host
+nx preview customer
+nx serve transport-order
+nx serve vehicle
+nx serve driver
+```
+
 ✨ Your new, shiny [Nx workspace](https://nx.dev) is almost ready ✨.
 
 [Learn more about this workspace setup and its capabilities](https://nx.dev/nx-api/js?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
