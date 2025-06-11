@@ -22,6 +22,7 @@ import {
   InputField,
   SnackbarComponent,
 } from '@tms/shared';
+import { PhoneNumberUtil } from 'google-libphonenumber';
 
 // Options arrays for all autocomplete fields
 const unitTypeOptions = [
@@ -126,12 +127,27 @@ const cargoTypeOptions = [
   { label: 'Textiles', value: 'textiles' },
 ];
 
+const phoneUtil = PhoneNumberUtil.getInstance();
+const isPhoneValid = (phone) => {
+  try {
+    const phoneNumber = phoneUtil.parseAndKeepRawInput(phone);
+    return phoneUtil.isValidNumber(phoneNumber);
+  } catch (error) {
+    return false;
+  }
+};
+
 const validationSchema = Yup.object({
   name: Yup.string().required('Vehicle name is required'),
   unitType: Yup.string().required('Unit type is required'),
   deviceType: Yup.string().required('Device type is required'),
   uniqueId: Yup.string().required('Unique ID is required'),
-  phoneNumber: Yup.string().required('Phone number is required'),
+  // phoneNumber: Yup.string().required('Phone number is required'),
+  phoneNumber: Yup.string()
+    .required('Contact person phone is required')
+    .test('is-valid-phone', 'Invalid phone number', (value) =>
+      isPhoneValid(value)
+    ),
   registrationPlate: Yup.string().required('Registration plate is required'),
   // Add other validations as needed
 });
@@ -227,12 +243,67 @@ const VehicleForm = ({ vehicle }) => {
     { label: t('vehicleTypeCategories') },
   ];
 
-  const handleTabChange = (event, newValue) => {
-    setTabIndex(newValue);
+  const handleTabChange = async (event, newValue) => {
+    // Only allow moving forward if current step is valid
+    if (newValue > tabIndex) {
+      const fieldsToValidate = stepFields[tabIndex];
+      await formik.setTouched(
+        fieldsToValidate.reduce(
+          (acc, field) => ({ ...acc, [field]: true }),
+          {}
+        ),
+        true
+      );
+      const errors = await formik.validateForm();
+      const hasStepErrors = fieldsToValidate.some((field) => errors[field]);
+      if (!hasStepErrors) {
+        setTabIndex(newValue);
+      }
+      // else do nothing, stay on current tab
+    } else {
+      // Allow moving back freely
+      setTabIndex(newValue);
+    }
   };
 
-  const handleNext = () => {
-    if (tabIndex < tabs.length - 1) {
+  // Define which fields belong to each tab
+  const stepFields = [
+    [
+      'name',
+      'unitType',
+      'deviceType',
+      'uniqueId',
+      'phoneNumber',
+      'registrationPlate',
+    ], // Tab 0
+    [
+      'vnCode',
+      'vehicleType',
+      'brand',
+      'model',
+      'yeareOfManufacture',
+      'color',
+      'engineModel',
+      'enginePower',
+      'engineDisplacement',
+      'fuelType',
+      'cargoType',
+      'averageCO2Emission',
+    ], // Tab 1
+    ['mileageCounterValue', 'engineHoursCounterValue', 'gprsTrafficCounter'], // Tab 2
+    ['vehicleType', 'vehicleCategory'], // Tab 3
+  ];
+
+  const handleNext = async () => {
+    // Validate only the fields in the current step
+    const fieldsToValidate = stepFields[tabIndex];
+    await formik.setTouched(
+      fieldsToValidate.reduce((acc, field) => ({ ...acc, [field]: true }), {}),
+      true
+    );
+    const errors = await formik.validateForm();
+    const hasStepErrors = fieldsToValidate.some((field) => errors[field]);
+    if (!hasStepErrors && tabIndex < tabs.length - 1) {
       setTabIndex(tabIndex + 1);
     }
   };
@@ -321,6 +392,7 @@ const VehicleForm = ({ vehicle }) => {
               onBlur={formik.handleBlur}
               error={formik.touched.name && Boolean(formik.errors.name)}
               required={true}
+              helperText={formik.touched.name && formik.errors.name}
             />
             <AutocompleteField
               label={t('unitType')}
@@ -332,7 +404,7 @@ const VehicleForm = ({ vehicle }) => {
               }
               onBlur={formik.handleBlur}
               error={formik.touched.unitType && Boolean(formik.errors.unitType)}
-              // helperText={formik.touched.unitType && formik.errors.unitType}
+              helperText={formik.touched.unitType && formik.errors.unitType}
               required={true}
             />
             <AutocompleteField
@@ -347,7 +419,7 @@ const VehicleForm = ({ vehicle }) => {
               error={
                 formik.touched.deviceType && Boolean(formik.errors.deviceType)
               }
-              // helperText={formik.touched.deviceType && formik.errors.deviceType}
+              helperText={formik.touched.deviceType && formik.errors.deviceType}
               required={true}
             />
             <InputField
@@ -358,6 +430,7 @@ const VehicleForm = ({ vehicle }) => {
               onBlur={formik.handleBlur}
               error={formik.touched.uniqueId && Boolean(formik.errors.uniqueId)}
               required={true}
+              helperText={formik.touched.uniqueId && formik.errors.uniqueId}
             />
             <InputField
               label={t('phoneNumber')}
@@ -370,6 +443,9 @@ const VehicleForm = ({ vehicle }) => {
               }
               required={true}
               allowPhoneOnly={true}
+              helperText={
+                formik.touched.phoneNumber && formik.errors.phoneNumber
+              }
             />
             <InputField
               label={t('registrationPlate')}
@@ -382,6 +458,10 @@ const VehicleForm = ({ vehicle }) => {
                 Boolean(formik.errors.registrationPlate)
               }
               required={true}
+              helperText={
+                formik.touched.registrationPlate &&
+                formik.errors.registrationPlate
+              }
             />
           </Box>
         )}
