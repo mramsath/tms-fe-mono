@@ -12,6 +12,7 @@ const InputField = ({
   allowPhoneOnly = false,
   disabled = false,
   placeholder,
+  helperText,
 }) => {
   const allowOnlyPhoneCharacters = (e) => {
     const allowedChars = /^[0-9+]+$/;
@@ -34,6 +35,7 @@ const InputField = ({
         onChange={onChange}
         onBlur={onBlur}
         error={error}
+        helperText={helperText}
         size="small"
         fullWidth
         sx={{
