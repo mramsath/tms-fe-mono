@@ -6,10 +6,10 @@ import { ThreeDotMenu } from '@tms/shared';
 const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
     const {
         id,
-        plateNumber = 'N/A',
+        registrationPlate = 'N/A',
         model = 'N/A',
         duty = 'N/A',
-        category = 'N/A',
+        vehicleCategory = 'N/A',
         chassisNumber = 'N/A',
         modelYear = 'N/A',
         status = 'N/A',
@@ -110,7 +110,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
                         fontSize: '12px',
                     }}
                 >
-                    {plateNumber || 'N/A'}
+                    {registrationPlate || 'N/A'}
                 </Typography>
             </Box>
 
@@ -128,7 +128,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
                         {t('vehicleCategory')}
                     </Typography>
                     <Chip
-                        label={category}
+                        label={vehicleCategory}
                         sx={{
                             backgroundColor: '#DDEDFF',
                             color: '#053E7F',

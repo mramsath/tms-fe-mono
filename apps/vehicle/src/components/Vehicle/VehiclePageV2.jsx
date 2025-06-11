@@ -7,14 +7,12 @@ import { useTranslation } from 'react-i18next';
 import { getAllVehicles, deleteVehicle, updateVehicle, getAllWialonVehicles } from '../../services/VehicleService';
 import AddIcon from '@mui/icons-material/Add';
 import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
-import SyncIcon from "@mui/icons-material/Sync"; // Import the Sync icon
+import SyncIcon from "@mui/icons-material/Sync";
 import WialonCard from './WialonCard';
-
-
 
 const dummyStatuses = [
     { status: 'All', count: 10 },
-    { status: 'Ligth Duty', count: 5 },
+    { status: 'Light Duty', count: 5 },
     { status: 'Medium Duty', count: 3 },
     { status: 'Heavy Duty', count: 2 },
 ];
@@ -24,15 +22,19 @@ const VehiclePageV2 = () => {
 
     const [vehicles, setVehicles] = useState([]);
     const [wialonVehicles, setWialonVehicles] = useState([]);
-    const [loading, setLoading] = useState(false); // Add loading state
+    const [loading, setLoading] = useState(false);
     const [selectedStatus, setSelectedStatus] = useState('All');
     const [statuses, setStatuses] = useState(dummyStatuses);
     const [viewType, setViewType] = useState('grid');
-    const [selectedVehicle, setSelectedVehicle] = useState(null); // For editing
+    const [selectedVehicle, setSelectedVehicle] = useState(null);
     const [showVehicleForm, setShowVehicleForm] = useState(false);
     const [totalItems, setTotalItems] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    
+    // Add search state
+    const [searchQuery, setSearchQuery] = useState('');
+    
     const isMobile = useMediaQuery('(max-width: 415px)');
     const [snackbar, setSnackbar] = useState({
         open: false,
@@ -43,25 +45,32 @@ const VehiclePageV2 = () => {
     const [selectedId, setSelectedId] = useState(null);
     const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
 
-    const [isSynced, setIsSynced] = useState(false); // State to manage sync status
+    const [isSynced, setIsSynced] = useState(false);
 
     // Fetch vehicles from the API
     const fetchVehicles = async () => {
         try {
-            const response = await getAllVehicles({
+            const params = {
                 page: currentPage - 1, // Convert to 0-based for API
                 size: pageSize
-            });
+            };
+
+            // Add search query
+            if (searchQuery.trim()) {
+                params.search = searchQuery.trim();
+            }
+
+            // Add status filter
+            if (selectedStatus && selectedStatus !== 'All') {
+                params.status = selectedStatus;
+            }
+
+            const response = await getAllVehicles(params);
             setVehicles(response.content);
             setTotalItems(response.totalElements);
-            setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
-            // setSnackbar({
-            //     open: true,
-            //     message: 'Vehicles fetched successfully',
-            //     severity: 'success',
-            // });
+            // Don't update currentPage here to avoid loops
         } catch (error) {
-            // console.error('Error fetching vehicles: ', error);
+            console.error('Error fetching vehicles: ', error);
             // setSnackbar({
             //     open: true,
             //     message: 'Error fetching vehicles',
@@ -70,14 +79,20 @@ const VehiclePageV2 = () => {
         }
     };
 
-
     const fetchWialonVehicles = async () => {
-        setLoading(true); // Set loading to true before API call
+        setLoading(true);
         try {
-            const response = await getAllWialonVehicles({
-                page: currentPage - 1, // Convert to 0-based for API
+            const params = {
+                page: currentPage - 1,
                 size: pageSize,
-            });
+            };
+
+            // Add search query for Wialon vehicles too
+            if (searchQuery.trim()) {
+                params.search = searchQuery.trim();
+            }
+
+            const response = await getAllWialonVehicles(params);
             setWialonVehicles(response.content);
             setTotalItems(response.totalElements);
             setSnackbar({
@@ -93,15 +108,18 @@ const VehiclePageV2 = () => {
                 severity: "error",
             });
         } finally {
-            setLoading(false); // Set loading to false after API call
+            setLoading(false);
         }
     };
 
     const handleSyncToggle = () => {
         setIsSynced((prev) => !prev);
+        // Clear search when switching sync modes
+        setSearchQuery('');
+        setCurrentPage(1);
     };
 
-    // Fetch vehicles on component mount
+    // Main effect - fetch data when page, pageSize, or isSynced changes
     useEffect(() => {
         if (!isSynced) {
             fetchVehicles();
@@ -110,8 +128,48 @@ const VehiclePageV2 = () => {
         }
     }, [currentPage, pageSize, isSynced]);
 
+    // Debounced search effect
+    useEffect(() => {
+        const delayedSearch = setTimeout(() => {
+            if (currentPage !== 1) {
+                setCurrentPage(1);
+            } else {
+                if (!isSynced) {
+                    fetchVehicles();
+                } else {
+                    fetchWialonVehicles();
+                }
+            }
+        }, 500);
+
+        return () => clearTimeout(delayedSearch);
+    }, [searchQuery]);
+
+    // Status effect
+    useEffect(() => {
+        if (currentPage !== 1) {
+            setCurrentPage(1);
+        } else {
+            if (!isSynced) {
+                fetchVehicles();
+            } else {
+                fetchWialonVehicles();
+            }
+        }
+    }, [selectedStatus]);
+
     const handleStatusClick = (status) => {
         setSelectedStatus(status);
+    };
+
+    const handleSearch = (query) => {
+        setSearchQuery(query);
+    };
+
+    const clearAllFilters = () => {
+        setSearchQuery('');
+        setSelectedStatus('All');
+        setCurrentPage(1);
     };
 
     const openConfirmation = (id) => {
@@ -139,13 +197,11 @@ const VehiclePageV2 = () => {
     };
 
     const handleUpdate = (vehicle) => {
-        setSelectedVehicle(vehicle); // Set the vehicle to be edited
-        setShowVehicleForm(true); // Show the form
-        fetchVehicles();
+        setSelectedVehicle(vehicle);
+        setShowVehicleForm(true);
     };
 
     const handleSaveComplete = () => {
-        // setShowVehicleForm(false);
         setSelectedVehicle(null);
         fetchVehicles();
     };
@@ -156,7 +212,7 @@ const VehiclePageV2 = () => {
 
     const handlePageSizeChange = (newSize) => {
         setPageSize(newSize);
-        setCurrentPage(1); // Reset to first page when changing page size
+        setCurrentPage(1);
     };
 
     if (showVehicleForm) {
@@ -170,26 +226,6 @@ const VehiclePageV2 = () => {
 
     return (
         <div style={{ height: '82vh', padding: 0, backgroundColor: '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-
-            {/* <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2}> */}
-            {/* <Box display={"grid"} gridTemplateColumns={"repeat(3, 1fr)"} gap={2}>
-                <AutocompleteField
-                    label={t('selectManufacturer')}
-                    options={[]}
-                    placeholder={t('manufacturer')}
-                />
-                <AutocompleteField
-                    label={t('selectCategory')}
-                    options={[]}
-                    placeholder={t('category')}
-                />
-                <AutocompleteField
-                    label={t('selectModel')}
-                    options={[]}
-                    placeholder={t('model')}
-                />
-            </Box> */}
-
             <Box display="flex" justifyContent="space-between" alignItems="center" gap={2}>
                 {isStatusDropdown ? (
                     <StatusDropdown
@@ -205,25 +241,38 @@ const VehiclePageV2 = () => {
                     />
                 )}
 
-                <Box display="flex" gap={2}>
+                <Box display="flex" gap={2} alignItems="center">
                     <Button
                         variant="contained"
-                        color={isSynced ? "error" : "success"} // Change color based on state
+                        color={isSynced ? "error" : "success"}
                         sx={{ whiteSpace: "nowrap", width: "fit-content" }}
                         endIcon={<SyncIcon />}
-                        onClick={handleSyncToggle} // Handle button click
+                        onClick={handleSyncToggle}
                     >
-                        {isSynced ? "Unsync wialon" : "Sync wialon"}{" "}
-                        {/* Change text based on state */}
+                        {isSynced ? "Unsync wialon" : "Sync wialon"}
                     </Button>
-                    <Box flex={1}>
+                    
+                    <Box flex={1} sx={{ minWidth: '300px' }}>
                         <GenericSearch
-                            data={vehicles}
-                            onSearch={(data) => setFilteredVehicles(data)}
-                            placeholder="Search vehicles..."
+                            onSearch={handleSearch}
+                            placeholder={`Search ${isSynced ? 'Wialon ' : ''}vehicles...`}
                             isMobile={isMobile}
+                            value={searchQuery}
                         />
                     </Box>
+
+                    {/* Clear Filters Button */}
+                    {(searchQuery || selectedStatus !== 'All') && (
+                        <Button 
+                            variant="outlined" 
+                            onClick={clearAllFilters}
+                            size="small"
+                            sx={{ whiteSpace: 'nowrap' }}
+                        >
+                            Clear Filters
+                        </Button>
+                    )}
+                    
                     <OpenFormButton
                         label={t('addVehicle')}
                         onClick={() => setShowVehicleForm(true)}
@@ -236,7 +285,7 @@ const VehiclePageV2 = () => {
                 </Box>
             </Box>
 
-            {loading ? ( // Show loading message or spinner
+            {loading ? (
                 <Box
                     display="flex"
                     justifyContent="center"
@@ -247,7 +296,7 @@ const VehiclePageV2 = () => {
                         {t("loading")}...
                     </Typography>
                 </Box>
-            ) : vehicles.length === 0 ? (
+            ) : (vehicles.length === 0 && wialonVehicles.length === 0) ? (
                 <Box
                     display="flex"
                     justifyContent="center"
@@ -256,7 +305,10 @@ const VehiclePageV2 = () => {
                     padding={2}
                 >
                     <Typography variant="h6" color="textSecondary">
-                        {t("noVehiclesFound")}
+                        {searchQuery || selectedStatus !== 'All'
+                            ? "No vehicles found matching your criteria"
+                            : t("noVehiclesFound")
+                        }
                     </Typography>
                 </Box>
             ) : (
@@ -274,29 +326,14 @@ const VehiclePageV2 = () => {
                                 key={vehicle.id}
                                 vehicle={vehicle}
                                 onDelete={openConfirmation}
-                                onUpdate={handleUpdate} // Pass the update handler
+                                onUpdate={handleUpdate}
                             />
                         ))
-                        : // <pre style={{ whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
-                        //   {JSON.stringify(vehicles, null, 2)}
-                        // </pre>
-
-                        // <Box>
-                        //   {wialonVehicles.map((vehicle, index) => (
-                        //     <React.Fragment key={vehicle.id}>
-                        //       <Typography variant="body2" style={{ whiteSpace: "pre-wrap" }}>
-                        //         {JSON.stringify(vehicle, null, 2)}
-                        //       </Typography>
-                        //       {index < wialonVehicles.length - 1 && <hr color="blue" />}
-                        //     </React.Fragment>
-                        //   ))}
-                        // </Box>
-                        wialonVehicles.map((vehicle) => (
+                        : wialonVehicles.map((vehicle) => (
                             <WialonCard key={vehicle.id} data={vehicle} />
-                        ))}
+                        ))
+                    }
                 </Box>
-
-
             )}
 
             <PaginationComponent
@@ -316,6 +353,7 @@ const VehiclePageV2 = () => {
                 message={snackbar.message}
                 severity={snackbar.severity}
             />
+            
             <ConfirmationDialog
                 visible={showConfirm}
                 onAccept={() => handleDelete(selectedId)}
