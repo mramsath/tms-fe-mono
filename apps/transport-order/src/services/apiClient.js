@@ -2,11 +2,11 @@ import axios from "axios";
 
 const apiClient = axios.create({
 
-  baseURL: "https://api.core.tms.evxtest.monster/api",
+  // baseURL: "https://api.core.tms.evxtest.monster/api",
   
   // baseURL: '/api',
 
-  // baseURL: 'http://localhost:3000/api/everestx/tms',
+  baseURL: 'http://localhost:3000/api/everestx/tms',
   // baseURL: 'https://backend-api-nu-three.vercel.app/api/everestx/tms',
 
   headers: {

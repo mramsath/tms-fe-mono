@@ -18,24 +18,24 @@ import { Delete, Edit, Add, Save, Cancel } from '@mui/icons-material';
 
 const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
     const [uomData, setUomData] = useState(initialData.length > 0 ? initialData : [
-        {
-            id: 1,
-            uomCode: 'KG',
-            uomName: 'Kilogram',
-            type: ['Sales', 'Purchase'],
-            factor: 1,
-            preview: '1 KG = 1 Piece',
-            isEditing: false
-        },
-        {
-            id: 2,
-            uomCode: 'G',
-            uomName: 'Gram',
-            type: ['Sales'],
-            factor: 150,
-            preview: '1000 G = 1 Piece',
-            isEditing: false
-        }
+        // {
+        //     id: 1,
+        //     uomCode: 'KG',
+        //     uomName: 'Kilogram',
+        //     type: ['Sales', 'Purchase'],
+        //     factor: 1,
+        //     preview: '1 KG = 1 Piece',
+        //     isEditing: false
+        // },
+        // {
+        //     id: 2,
+        //     uomCode: 'G',
+        //     uomName: 'Gram',
+        //     type: ['Sales'],
+        //     factor: 150,
+        //     preview: '1000 G = 1 Piece',
+        //     isEditing: false
+        // }
     ]);
 
     const [editingRow, setEditingRow] = useState(null);

@@ -16,12 +16,18 @@ export const validationSchema = Yup.object({
     baseUom: Yup.string().required('Base unit of measure is required'),
     uomData: Yup.array().min(1, 'At least one unit of measure is required'),
     transportableVehicleCategory: Yup.string().required('Transportable vehicle category is required'),
+    height: Yup.number().positive('Height must be positive').required('Height is required'),
+    heightUnit: Yup.string().required('Height unit is required'),
+    weight: Yup.number().positive('Weight must be positive').required('Weight is required'),
+    weightUnit: Yup.string().required('Weight unit is required'),
+    volume: Yup.number().positive('Volume must be positive').required('Volume is required'),
+    volumeUnit: Yup.string().required('Volume unit is required'),
     expiryDate: Yup.string().when('isPerishable', {
         is: true,
         then: (schema) => schema.required('Expiry date is required for perishable products'),
         otherwise: (schema) => schema
     }),
-    erpReference: Yup.string().required('ERP reference is required'),
+    // erpReference: Yup.string().required('ERP reference is required'),
 });
 
 const ProductForm = ({ product }) => {
@@ -91,13 +97,19 @@ const ProductForm = ({ product }) => {
             isPerishable: product?.isPerishable || false,
             expiryDate: product?.expiryDate || '',
             erpReference: product?.erpReference || '',
+            height: product?.height || '',
+            heightUnit: product?.heightUnit || '',
+            weight: product?.weight || '',
+            weightUnit: product?.weightUnit || '',
+            volume: product?.volume || '',
+            volumeUnit: product?.volumeUnit || '',
         },
         validationSchema: validationSchema,
         onSubmit: async (values, { setSubmitting }) => {
             console.log('Form values:', values);
             try {
                 setSubmitting(true);
-                
+
                 if (product) {
                     await updateProduct(product.id, values);
                     setSnackbar({
@@ -139,28 +151,36 @@ const ProductForm = ({ product }) => {
             isPerishable: true,
             expiryDate: true,
             erpReference: true,
+            height: true,
+            heightUnit: true,
+            weight: true,
+            weightUnit: true,
+            volume: true,
+            volumeUnit: true,
         });
 
         if (Object.keys(errors).length > 0) {
             // Get the first error message
             const firstErrorKey = Object.keys(errors)[0];
             const errorMessage = errors[firstErrorKey];
-            
+
             setSnackbar({
                 open: true,
                 message: `Validation Error: ${errorMessage}`,
                 severity: 'error',
             });
-            
+
             // Optional: Navigate to the tab with the error
             if (['name', 'itemCode', 'categoryId', 'isPerishable', 'expiryDate', 'erpReference'].includes(firstErrorKey)) {
                 setTabIndex(0); // Product Information tab
+            } else if (['height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit'].includes(firstErrorKey)) {
+                setTabIndex(1); // Product Dimension Information tab
             } else if (['baseUom', 'uomData'].includes(firstErrorKey)) {
-                setTabIndex(1); // Unit of Measure tab
+                setTabIndex(2); // Unit of Measure tab
             } else if (firstErrorKey === 'transportableVehicleCategory') {
                 setTabIndex(3); // Transport Information tab
             }
-            
+
             return;
         }
 
@@ -170,8 +190,8 @@ const ProductForm = ({ product }) => {
 
     const tabs = [
         { label: t('products.productInformation') },
-        { label: t('products.unitOfMeasure') },
         { label: t('products.productDimensionInformation') },
+        { label: t('products.unitOfMeasure') },
         { label: t('products.transportInformation') },
     ];
 
@@ -217,6 +237,7 @@ const ProductForm = ({ product }) => {
                             onChange={(event, value) => formik.setFieldValue('categoryId', value)}
                             onBlur={formik.handleBlur}
                             error={formik.touched.categoryId && Boolean(formik.errors.categoryId)}
+                            helperText={formik.touched.categoryId && formik.errors.categoryId}
                             required={true}
                             labelKey='name'
                             valueKey='id'
@@ -230,6 +251,7 @@ const ProductForm = ({ product }) => {
                             onChange={formik.handleChange}
                             onBlur={formik.handleBlur}
                             error={formik.touched.name && Boolean(formik.errors.name)}
+                            helperText={formik.touched.name && formik.errors.name}
                             required={true}
                             placeholder={t('products.enterProductName')}
                         />
@@ -242,6 +264,7 @@ const ProductForm = ({ product }) => {
                             onChange={formik.handleChange}
                             onBlur={formik.handleBlur}
                             error={formik.touched.itemCode && Boolean(formik.errors.itemCode)}
+                            helperText={formik.touched.itemCode && formik.errors.itemCode}
                             required={true}
                             placeholder={t('products.enterItemCode')}
                         />
@@ -269,7 +292,7 @@ const ProductForm = ({ product }) => {
                             onChange={formik.handleChange}
                             onBlur={formik.handleBlur}
                             error={formik.touched.expiryDate && Boolean(formik.errors.expiryDate)}
-                            required={true}
+                            required={formik.values.isPerishable}
                             placeholder={t('products.enterExpiryDate')}
                         />
 
@@ -281,14 +304,14 @@ const ProductForm = ({ product }) => {
                             onChange={formik.handleChange}
                             onBlur={formik.handleBlur}
                             error={formik.touched.erpReference && Boolean(formik.errors.erpReference)}
-                            required={true}
+                            // required={true}
                             placeholder={t('products.enterErpReference')}
                         />
                     </Box>
                 </>
             )}
 
-            {tabIndex === 1 && (
+            {tabIndex === 2 && (
                 <Box display={"grid"} gridTemplateColumns={"1fr"} gap={2} borderRadius={2} p={2} height={"100%"}>
                     <AutocompleteField
                         label={t('products.baseUnitOfMeasure')}
@@ -304,8 +327,8 @@ const ProductForm = ({ product }) => {
                         labelKey="label"
                         valueKey="value"
                     />
-                    
-                    <UomTable 
+
+                    <UomTable
                         initialData={formik.values.uomData}
                         onChange={handleUomDataChange}
                         baseUom={formik.values.baseUom}
@@ -313,16 +336,52 @@ const ProductForm = ({ product }) => {
                 </Box>
             )}
 
-            {tabIndex === 2 && (
+            {tabIndex === 1 && (
                 <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} borderRadius={2} p={2}>
-                    {/* Category Field */}
-                    <UnitInput units={['cm', 'm', 'ft', 'inch']} label="height" required />
+                    {/* Height Field */}
+                    <UnitInput 
+                        units={['cm', 'm', 'ft', 'inch']} 
+                        label="Height" 
+                        name="height"
+                        value={formik.values.height}
+                        unitValue={formik.values.heightUnit}
+                        onValueChange={formik.handleChange}
+                        onUnitChange={(event) => formik.setFieldValue('heightUnit', event.target.value)}
+                        error={(formik.touched.height && Boolean(formik.errors.height)) || (formik.touched.heightUnit && Boolean(formik.errors.heightUnit))}
+                        helperText={(formik.touched.height && formik.errors.height) || (formik.touched.heightUnit && formik.errors.heightUnit)}
+                        placeholder="Enter height"
+                        required 
+                    />
 
-                    {/* Category Field */}
-                    <UnitInput units={['kg', 'g', 'mg']} label="Weight" required />
+                    {/* Weight Field */}
+                    <UnitInput 
+                        units={['kg', 'g', 'mg']} 
+                        label="Weight" 
+                        name="weight"
+                        value={formik.values.weight}
+                        unitValue={formik.values.weightUnit}
+                        onValueChange={formik.handleChange}
+                        onUnitChange={(event) => formik.setFieldValue('weightUnit', event.target.value)}
+                        error={(formik.touched.weight && Boolean(formik.errors.weight)) || (formik.touched.weightUnit && Boolean(formik.errors.weightUnit))}
+                        helperText={(formik.touched.weight && formik.errors.weight) || (formik.touched.weightUnit && formik.errors.weightUnit)}
+                        placeholder="Enter weight"
+                        required 
+                    />
 
-                    {/* Category Field */}
-                    <UnitInput units={['m^3', 'cm^3']} label="volume" required />
+                    {/* Volume Field */}
+                    <UnitInput 
+                        units={['m^3', 'cm^3']} 
+                        label="Volume" 
+                        name="volume"
+                        value={formik.values.volume}
+                        unitValue={formik.values.volumeUnit}
+                        onValueChange={formik.handleChange}
+                        onUnitChange={(event) => formik.setFieldValue('volumeUnit', event.target.value)}
+                        error={(formik.touched.volume && Boolean(formik.errors.volume)) || (formik.touched.volumeUnit && Boolean(formik.errors.volumeUnit))}
+                        helperText={(formik.touched.volume && formik.errors.volume) || (formik.touched.volumeUnit && formik.errors.volumeUnit)}
+                        placeholder="Enter volume"
+                        required 
+                    />
                 </Box>
             )}
 
@@ -339,7 +398,7 @@ const ProductForm = ({ product }) => {
                         helperText={formik.touched.transportableVehicleCategory && formik.errors.transportableVehicleCategory}
                         required={true}
                         placeholder={t('products.selectCategory')}
-                                            />
+                    />
                 </Box>
             )}
 

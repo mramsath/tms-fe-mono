@@ -8,6 +8,7 @@ const InputField = ({
   onChange,
   onBlur,
   error,
+  helperText,
   required = false,
   allowPhoneOnly = false,
   disabled = false,
@@ -34,6 +35,7 @@ const InputField = ({
         onChange={onChange}
         onBlur={onBlur}
         error={error}
+        helperText={helperText}
         size="small"
         fullWidth
         sx={{
