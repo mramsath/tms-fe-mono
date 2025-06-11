@@ -243,8 +243,27 @@ const VehicleForm = ({ vehicle }) => {
     { label: t('vehicleTypeCategories') },
   ];
 
-  const handleTabChange = (event, newValue) => {
-    setTabIndex(newValue);
+  const handleTabChange = async (event, newValue) => {
+    // Only allow moving forward if current step is valid
+    if (newValue > tabIndex) {
+      const fieldsToValidate = stepFields[tabIndex];
+      await formik.setTouched(
+        fieldsToValidate.reduce(
+          (acc, field) => ({ ...acc, [field]: true }),
+          {}
+        ),
+        true
+      );
+      const errors = await formik.validateForm();
+      const hasStepErrors = fieldsToValidate.some((field) => errors[field]);
+      if (!hasStepErrors) {
+        setTabIndex(newValue);
+      }
+      // else do nothing, stay on current tab
+    } else {
+      // Allow moving back freely
+      setTabIndex(newValue);
+    }
   };
 
   // Define which fields belong to each tab
