@@ -122,7 +122,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
     formik.setFieldTouched(name, true);
   };
 
-
   const formik = useFormik({
     initialValues: {
       first_name: selectedDriver?.firstName || "",
@@ -150,54 +149,62 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
         const payload = {
           firstName: values.first_name,
           lastName: values.last_name,
-          dateOfBirth: values.date_of_birth, // format if needed
+          dateOfBirth: values.date_of_birth,
           nationalId: values.nic,
           gender: values.gender,
           bloodGroup: values.blood_group,
           licenseNumber: values.license_no,
-          licenseValidity: values.license_validity, // format if needed
+          licenseValidity: values.license_validity,
           licenseType: values.license_type,
           primaryPhoneNumber: values.primary_phone_number,
           secondaryPhoneNumber: values.secondary_phone_number,
           email: values.email,
           address: values.address,
           vehicleCategories: values.vehicle_categories_eligible,
-          hireDate: values.hire_date, // format if needed
+          hireDate: values.hire_date,
           healthCondition: values.health_condition,
-          active: values.status === "active" || values.status === true, // adjust based on input
-          profileImage: values.profile_image, // handle image upload if needed
+          active: values.status === "active" || values.status === true,
+          profileImage: values.profile_image,
         };
+
         if (selectedDriver) {
           const response = await updateDriver(selectedDriver.id, payload);
-          if (response) {
-            getAllDriversData();
-            setSnackbar({
-              open: true,
-              message: "Driver updated successfully!",
-              severity: "success",
-            });
-
-            // setOpen(false);
-            onCancelClick();
-          }
+          console.log('Update response:', response); // Add this for debugging
+          
+          // Don't check if (response) - just assume success if no error is thrown
+          getAllDriversData();
+          setSnackbar({
+            open: true,
+            message: "Driver updated successfully!",
+            severity: "success",
+          });
+          
+          setTimeout(() => {
+            setShowDriverPage(true);
+          }, 1500); // Give time to show success message
+          
         } else {
           const response = await createDriver(payload);
-          if (response) {
-            getAllDriversData();
-            setSnackbar({
-              open: true,
-              message: "Driver added successfully!",
-              severity: "success",
-            });
-
-            // setOpen(false);
-            onCancelClick();
-          }
+          console.log('Create response:', response); // Add this for debugging
+          
+          // Don't check if (response) - just assume success if no error is thrown
+          getAllDriversData();
+          setSnackbar({
+            open: true,
+            message: "Driver added successfully!",
+            severity: "success",
+          });
+          
+          setTimeout(() => {
+            setShowDriverPage(true);
+          }, 1500); // Give time to show success message
         }
+        
       } catch (error) {
+        console.error('Form submission error:', error); // Add this for debugging
         setSnackbar({
           open: true,
-          message: "Error creating driver. Please try again.",
+          message: error.response?.data?.message || "Error creating driver. Please try again.",
           severity: "error",
         });
       }
@@ -257,13 +264,13 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               error={formik.touched.last_name && Boolean(formik.errors.last_name)}
               required={true}
             />
-            <InputField
+            <DateInputField
               label={t("dateOfBirth")}
               name="date_of_birth"
               value={formik.values.date_of_birth}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.date_of_birth && Boolean(formik.errors.date_of_birth)}
+              error={formik.touched.date_of_birth && formik.errors.date_of_birth}
               required={true}
             />
 
@@ -409,7 +416,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               value={formik.values.license_validity}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.license_validity && Boolean(formik.errors.license_validity)}
+              error={formik.touched.license_validity && formik.errors.license_validity}
               required={true}
             />
             <AutocompleteField
@@ -445,9 +452,9 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               label={t("hireDate")}
               name="hire_date"
               value={formik.values.hire_date}
-              onChange={(date) => formik.setFieldValue("hire_date", date)}
+              onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.hire_date && Boolean(formik.errors.hire_date)}
+              error={formik.touched.hire_date && formik.errors.hire_date}
               required={true}
             />
             <AutocompleteField

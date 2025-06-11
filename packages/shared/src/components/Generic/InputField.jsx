@@ -8,11 +8,11 @@ const InputField = ({
   onChange,
   onBlur,
   error,
+  helperText,
   required = false,
   allowPhoneOnly = false,
   disabled = false,
-  placeholder,
-  helperText,
+  placeholder
 }) => {
   const allowOnlyPhoneCharacters = (e) => {
     const allowedChars = /^[0-9+]+$/;

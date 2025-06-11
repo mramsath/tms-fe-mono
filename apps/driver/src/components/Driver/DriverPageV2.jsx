@@ -5,32 +5,22 @@ import { useTranslation } from "react-i18next";
 import DriverCard from "./DriverCard";
 import DriverForm from "./DriverFormV2";
 import { ConfirmationDialog, GenericSearch, PaginationComponent, SnackbarComponent, StatusIndicators } from "@tms/shared";
-import SyncIcon from "@mui/icons-material/Sync"; // Import the Sync icon
+import SyncIcon from "@mui/icons-material/Sync";
 import WialonCard from "./WialonCard";
-
-
-
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
-  { status: 'Ligth Duty', count: 5 },
+  { status: 'Light Duty', count: 5 },
   { status: 'Medium Duty', count: 3 },
   { status: 'Heavy Duty', count: 2 },
 ];
 
-
-
 const DriverPageV2 = () => {
-  const [selectedStatus, setSelectedStatus] = useState("All"); // State to hold the selected status
+  const [selectedStatus, setSelectedStatus] = useState("All");
   const [drivers, setDrivers] = useState([]);
-  const [loading, setLoading] = useState(false); // Add loading state
-
+  const [loading, setLoading] = useState(false);
   const [wialonDrivers, setWialonDrivers] = useState([]);
-  const [filteredDrivers, setFilteredDrivers] = useState([]);
-  const [selectedDrivers, setSelectedDrivers] = useState([]);
   const [showNewDriverPage, setShowNewDriverPage] = useState(false);
-  const [dateRange, setDateRange] = useState(null);
-  const [statusCounts, setStatusCounts] = useState({});
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [viewType, setViewType] = useState("grid");
   const [showConfirm, setShowConfirm] = useState(false);
@@ -38,82 +28,19 @@ const DriverPageV2 = () => {
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  
+  // Add search state
+  const [searchQuery, setSearchQuery] = useState('');
+  
   const isMobile = useMediaQuery("(max-width: 415px)");
   const { t } = useTranslation("driver");
-  const [open, setOpen] = useState(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: "",
     severity: "success",
   });
 
-  const [isSynced, setIsSynced] = useState(false); // State to manage sync status
-
-
-  const dummyDrivers = [
-    {
-      id: "1234566",
-      name: "Madhushan Dissanayake",
-      phoneNumber: "+94763333333",
-      vehicleCategory: "Light duty",
-      licenseValidity: "28/09/2025",
-      licenseNumber: "B123456789012",
-      status: "Active",
-      healthStatus: "Healthy",
-    },
-    {
-      id: "1234567",
-      name: "John Doe",
-      phoneNumber: "+94761234567",
-      vehicleCategory: "Heavy duty",
-      licenseValidity: "15/12/2024",
-      licenseNumber: "B987654321098",
-      status: "Inactive",
-      healthStatus: "Unhealthy",
-    },
-  ];
-
-  const fields = [
-    {
-      key: "entity",
-      label: "Entity",
-      align: "left",
-      render: (value, row) => (
-        <div>
-          <div style={{ fontWeight: "bold" }}>{row.name}</div>
-          <div style={{ fontSize: "0.85rem", color: "#6c757d" }}>{row.id}</div>
-        </div>
-      ),
-    },
-    { key: "phoneNumber", label: "Phone Number", align: "left" },
-    { key: "vehicleCategory", label: "Vehicle Category", align: "left" },
-    { key: "licenseValidity", label: "License Validity", align: "left" },
-    { key: "licenseNumber", label: "License Number", align: "left" },
-    { key: "status", label: "Status", align: "center" },
-    { key: "healthStatus", label: "Health Status", align: "center" },
-  ];
-
-  // const calculateStatusCounts = (drivers) => {
-  //   const initialCounts = drivers.reduce(
-  //     (acc, driver) => {
-  //       const status = driver.status.toUpperCase();
-  //       if (!acc[status]) acc[status] = 0;
-  //       return acc;
-  //     },
-  //     { All: 0 }
-  //   );
-
-  //   const counts = drivers.reduce((acc, driver) => {
-  //     const status = driver.status.toUpperCase();
-  //     if (status in acc) {
-  //       acc[status] += 1;
-  //       acc["All"] += 1;
-  //     }
-  //     return acc;
-  //   }, initialCounts);
-
-  //   setStatusCounts(counts);
-  // };
+  const [isSynced, setIsSynced] = useState(false);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -123,75 +50,119 @@ const DriverPageV2 = () => {
     setShowNewDriverPage(false);
     setSelectedDriver(null);
   };
+
   const handleUpdate = (driver) => {
     setSelectedDriver(driver);
-    setShowNewDriverPage(true); // Show the form
+    setShowNewDriverPage(true);
   };
 
-  // useEffect(() => {
-  //   if (selectedStatus === "All") {
-  //     setFilteredDrivers(drivers);
-  //   } else {
-  //     setFilteredDrivers(drivers.filter((driver) => driver.status.toUpperCase() === selectedStatus));
-  //   }
-  // }, [selectedStatus, drivers]);
-
   const fetchDrivers = async () => {
-    setLoading(true); // Set loading to true
+    setLoading(true);
     try {
-      const response = await getAllDrivers({
+      const params = {
         page: currentPage - 1, // Convert to 0-based for API
         size: pageSize,
-      });
+      };
+
+      // Add search query
+      if (searchQuery.trim()) {
+        params.search = searchQuery.trim();
+      }
+
+      // Add status filter
+      if (selectedStatus && selectedStatus !== 'All') {
+        params.status = selectedStatus;
+      }
+
+      const response = await getAllDrivers(params);
       setDrivers(response.content);
       setTotalItems(response.totalElements);
-      // setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
+      // Don't update currentPage here to avoid loops
     } catch (error) {
       console.error("Error fetching drivers:", error);
-      // setSnackbar({
-      //   open: true,
-      //   message: "Error fetching drivers",
-      //   severity: "error",
-      // });
+      setSnackbar({
+        open: true,
+        message: "Error fetching drivers",
+        severity: "error",
+      });
     } finally {
-      setLoading(false); // Set loading to false
+      setLoading(false);
     }
   };
 
   const fetchWialonDrivers = async () => {
-    setLoading(true); // Set loading to true
+    setLoading(true);
     try {
-      const response = await getAllWialonDrivers({
-        page: currentPage - 1, // Convert to 0-based for API
+      const params = {
+        page: currentPage - 1,
         size: pageSize,
-      });
+      };
+
+      // Add search query for Wialon drivers too
+      if (searchQuery.trim()) {
+        params.search = searchQuery.trim();
+      }
+
+      const response = await getAllWialonDrivers(params);
       setWialonDrivers(response.content);
       setTotalItems(response.totalElements);
-      // setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
     } catch (error) {
       console.error("Error fetching wialon drivers:", error);
-      // setSnackbar({
-      //   open: true,
-      //   message: "Error fetching wialon drivers",
-      //   severity: "error",
-      // });
+      setSnackbar({
+        open: true,
+        message: "Error fetching wialon drivers",
+        severity: "error",
+      });
     } finally {
-      setLoading(false); // Set loading to false
+      setLoading(false);
     }
   };
 
   const handleSyncToggle = () => {
     setIsSynced((prev) => !prev);
+    // Clear search when switching sync modes
+    setSearchQuery('');
+    setCurrentPage(1);
   };
 
-  // Fetch drivers on component mount
+  // Main effect - fetch data when page, pageSize, or isSynced changes
   useEffect(() => {
     if (!isSynced) {
       fetchDrivers();
     } else {
       fetchWialonDrivers();
     }
-  }, [currentPage, pageSize, isSynced]); // Add isSynced as a dependency
+  }, [currentPage, pageSize, isSynced]);
+
+  // Debounced search effect
+  useEffect(() => {
+    const delayedSearch = setTimeout(() => {
+      if (currentPage !== 1) {
+        setCurrentPage(1);
+      } else {
+        if (!isSynced) {
+          fetchDrivers();
+        } else {
+          fetchWialonDrivers();
+        }
+      }
+    }, 500);
+
+    return () => clearTimeout(delayedSearch);
+  }, [searchQuery]);
+
+  // Status effect
+  useEffect(() => {
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    } else {
+      if (!isSynced) {
+        fetchDrivers();
+      } else {
+        fetchWialonDrivers();
+      }
+    }
+  }, [selectedStatus]);
 
   const openConfirmation = (id) => {
     setSelectedId(id);
@@ -200,7 +171,7 @@ const DriverPageV2 = () => {
 
   const handleDelete = async (id) => {
     try {
-      await deleteDriver(id); // Call the delete service
+      await deleteDriver(id);
       setSnackbar({
         open: true,
         message: "Driver deleted successfully",
@@ -217,12 +188,18 @@ const DriverPageV2 = () => {
     }
   };
 
-  const handleSearch = (filteredData) => {
-    // setFilteredDrivers(filteredData);
+  const handleSearch = (query) => {
+    setSearchQuery(query);
+  };
+
+  const clearAllFilters = () => {
+    setSearchQuery('');
+    setSelectedStatus('All');
+    setCurrentPage(1);
   };
 
   const handleCardClick = (driver) => {
-    setSelectedDriver(driver); // Set the selected driver
+    setSelectedDriver(driver);
   };
 
   const handlePageChange = (newPage) => {
@@ -231,32 +208,53 @@ const DriverPageV2 = () => {
 
   const handlePageSizeChange = (newSize) => {
     setPageSize(newSize);
-    setCurrentPage(1); // Reset to first page when changing page size
+    setCurrentPage(1);
   };
 
   if (showNewDriverPage) {
-    return <DriverForm getAllDriversData={fetchDrivers} selectedDriver={selectedDriver} />; // Replace with actual NewDriverPage component
+    return <DriverForm getAllDriversData={fetchDrivers} selectedDriver={selectedDriver} />;
   }
 
   return (
     <div style={{ height: "82vh", padding: "16px", backgroundColor: "#F7F7F7", display: "flex", flexDirection: "column", gap: "16px" }}>
       <Box display="flex" justifyContent="space-between" alignItems="center" gap={2}>
         {/* Status Indicators */}
-        <StatusIndicators statuses={dummyStatuses} selectedStatus={selectedStatus} handleStatusClick={handleStatusClick} />
+        <StatusIndicators 
+          statuses={dummyStatuses} 
+          selectedStatus={selectedStatus} 
+          handleStatusClick={handleStatusClick} 
+        />
 
         <Box display="flex" gap={2} flexDirection={{ sm: "column", md: "row", xs: "column" }}>
-          {/* <GridListViewButtons viewType={viewType} setViewType={setViewType} /> */}
           <Button
             variant="contained"
-            color={isSynced ? "error" : "success"} // Change color based on state
+            color={isSynced ? "error" : "success"}
             sx={{ whiteSpace: "nowrap", width: "fit-content" }}
             endIcon={<SyncIcon />}
-            onClick={handleSyncToggle} // Handle button click
+            onClick={handleSyncToggle}
           >
-            {isSynced ? "Unsync wialon" : "Sync wialon"}{" "}
-            {/* Change text based on state */}
+            {isSynced ? "Unsync wialon" : "Sync wialon"}
           </Button>
-          <GenericSearch data={drivers} onSearch={handleSearch} placeholder={"search..."} isMobile={isMobile} />
+          
+          <GenericSearch 
+            onSearch={handleSearch} 
+            placeholder={`Search ${isSynced ? 'Wialon ' : ''}drivers...`}
+            isMobile={isMobile}
+            value={searchQuery}
+          />
+
+          {/* Clear Filters Button */}
+          {(searchQuery || selectedStatus !== 'All') && (
+            <Button 
+              variant="outlined" 
+              onClick={clearAllFilters}
+              size="small"
+              sx={{ whiteSpace: 'nowrap' }}
+            >
+              Clear Filters
+            </Button>
+          )}
+          
           <Button
             variant="contained"
             style={{
@@ -272,7 +270,7 @@ const DriverPageV2 = () => {
         </Box>
       </Box>
 
-      {loading ? ( // Show loading message or spinner
+      {loading ? (
         <Box
           display="flex"
           justifyContent="center"
@@ -283,7 +281,7 @@ const DriverPageV2 = () => {
             {t("loading")}...
           </Typography>
         </Box>
-      ) : drivers.length === 0 ? (
+      ) : (drivers.length === 0 && wialonDrivers.length === 0) ? (
         <Box
           display="flex"
           justifyContent="center"
@@ -292,51 +290,34 @@ const DriverPageV2 = () => {
           padding={2}
         >
           <Typography variant="h6" color="textSecondary">
-            {t("noDriversFound")}
+            {searchQuery || selectedStatus !== 'All'
+              ? "No drivers found matching your criteria"
+              : t("noDriversFound")
+            }
           </Typography>
         </Box>
       ) : (
-          (
-            <Box
-              display="flex"
-              flexWrap="wrap"
-              gap={2}
-              overflow={"auto"}
-              padding={2}
-              flex={1}
-            >
-              {!isSynced
-                ? drivers.map((driver) => (
-                  <DriverCard
-                    key={driver.id}
-                    driver={driver}
-                    onDelete={openConfirmation}
-                    onUpdate={handleUpdate}
-                  />
-                ))
-                : // <pre style={{ whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
-                //   {JSON.stringify(drivers, null, 2)}
-                // </pre>
-
-                // <Box>
-                //   {wialonDrivers.map((driver, index) => (
-                //     <React.Fragment key={driver.id}>
-                //       <Typography
-                //         variant="body2"
-                //         style={{ whiteSpace: "pre-wrap" }}
-                //       >
-                //         {JSON.stringify(driver, null, 2)}
-                //       </Typography>
-                //       {index < wialonDrivers.length - 1 && <hr color="blue" />}
-                //     </React.Fragment>
-                //   ))}
-                // </Box>
-
-                wialonDrivers.map((driver) => (
-                  <WialonCard key={driver.id} data={driver} />
-                ))}
-            </Box>
-          )
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          gap={2}
+          overflow={"auto"}
+          padding={2}
+          flex={1}
+        >
+          {!isSynced
+            ? drivers.map((driver) => (
+                <DriverCard
+                  key={driver.id}
+                  driver={driver}
+                  onDelete={openConfirmation}
+                  onUpdate={handleUpdate}
+                />
+              ))
+            : wialonDrivers.map((driver) => (
+                <WialonCard key={driver.id} data={driver} />
+              ))}
+        </Box>
       )}
 
       <PaginationComponent
@@ -350,54 +331,18 @@ const DriverPageV2 = () => {
         empty={totalItems === 0}
       />
 
-      {/* <Box display={'flex'} flexDirection={isMobile?'column-reverse':'row'} gap={2} p={2}> */}
-
-      {/* Detailed View */}
-      {/*selectedDriver && (
-                    <Box style={{ backgroundColor: '#FFFFFF', padding: '16px', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)', position: 'relative', }}>
-                        {/* Close Button /}
-                        <Button
-                            onClick={() => setSelectedDriver(null)}
-                            style={{
-                                position: 'absolute',
-                                top: '8px',
-                                right: '8px',
-                                backgroundColor: '#f44336',
-                                color: '#FFFFFF',
-                                minWidth: '32px',
-                                minHeight: '32px',
-                                borderRadius: '50%',
-                                fontSize: '16px',
-                                lineHeight: '16px',
-                                padding: '0',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                            }}
-                        >
-                            &times;
-                        </Button>
-
-                        <Typography variant="h6" style={{ marginBottom: '16px' }}>
-                            {t('driverDetails')}
-                        </Typography>
-                        <Typography variant="body1"><strong>{t('name')}:</strong> {selectedDriver.name}</Typography>
-                        <Typography variant="body1"><strong>{t('phoneNumber')}:</strong> {selectedDriver.phoneNumber}</Typography>
-                        <Typography variant="body1"><strong>{t('vehicleCategory')}:</strong> {selectedDriver.vehicleCategory}</Typography>
-                        <Typography variant="body1"><strong>{t('licenseValidity')}:</strong> {selectedDriver.licenseValidity}</Typography>
-                        <Typography variant="body1"><strong>{t('licenseNumber')}:</strong> {selectedDriver.licenseNumber}</Typography>
-                        <Typography variant="body1"><strong>{t('status')}:</strong> {selectedDriver.status}</Typography>
-                        <Typography variant="body1"><strong>{t('healthStatus')}:</strong> {selectedDriver.healthStatus}</Typography>
-                    </Box>
-                )*/}
-      {/* </Box> */}
-      <SnackbarComponent open={snackbar.open} handleClose={() => setSnackbar({ ...snackbar, open: false })} message={snackbar.message} severity={snackbar.severity} />
+      <SnackbarComponent 
+        open={snackbar.open} 
+        handleClose={() => setSnackbar({ ...snackbar, open: false })} 
+        message={snackbar.message} 
+        severity={snackbar.severity} 
+      />
+      
       <ConfirmationDialog
         visible={showConfirm}
         onAccept={() => handleDelete(selectedId)}
         onReject={() => setShowConfirm(false)}
-        message="Do you really want to delete this item?"
+        message="Do you really want to delete this driver?"
         header="Delete Confirmation"
       />
     </div>

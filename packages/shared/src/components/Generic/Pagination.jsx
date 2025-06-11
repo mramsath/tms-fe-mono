@@ -32,10 +32,14 @@ const PaginationComponent = ({
     return (
         <Box 
             sx={{ 
-                display: 'flex', 
-                justifyContent: 'space-between', 
+                display: 'grid',
+                gridTemplateColumns: { 
+                    xs: '1fr', 
+                    sm: '1fr auto 1fr' 
+                },
+                gap: 2,
                 alignItems: 'center',
-                padding: '16px',
+                padding: { xs: '12px 8px', md: '16px' },
                 backgroundColor: '#F7F7F7',
                 borderTop: '1px solid #E0E0E0',
                 position: 'relative'
@@ -60,7 +64,8 @@ const PaginationComponent = ({
                 </Box>
             )}
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            {/* Page Size Selector */}
+            <Box sx={{ justifySelf: { sm: 'start' } }}>
                 <FormControl size="small" sx={{ minWidth: 120 }}>
                     <InputLabel id="page-size-label">Items per page</InputLabel>
                     <Select
@@ -77,23 +82,29 @@ const PaginationComponent = ({
                         ))}
                     </Select>
                 </FormControl>
+            </Box>
 
+            {/* Pagination - Center */}
+            <Box sx={{ justifySelf: 'center', gridColumn: { xs: '1', sm: '2' } }}>
+                <Pagination
+                    count={totalPages}
+                    page={currentPage}
+                    onChange={handlePageChange}
+                    color="primary"
+                    showFirstButton
+                    showLastButton
+                    disabled={isLoading}
+                />
+            </Box>
+
+            {/* Items Count - Right */}
+            <Box sx={{ justifySelf: { sm: 'end' }, gridColumn: { xs: '1', sm: '3' } }}>
                 <Typography variant="body2" color="text.secondary">
                     Showing {first ? 1 : ((currentPage - 1) * pageSize) + 1} to {last ? totalItems : currentPage * pageSize} of {totalItems} items
                 </Typography>
             </Box>
-
-            <Pagination
-                count={totalPages}
-                page={currentPage} // Use 1-based page number directly
-                onChange={handlePageChange}
-                color="primary"
-                showFirstButton
-                showLastButton
-                disabled={isLoading}
-            />
         </Box>
     );
 };
 
-export default PaginationComponent; 
+export default PaginationComponent;

@@ -1,6 +1,5 @@
 import { apiClient, createPaginationParams, getPaginatedContent } from "@tms/shared";
 
-
 export const getVehicle = async (id) => {
     try {
         const response = await apiClient.get(`/vehicles/${id}`);
@@ -14,6 +13,17 @@ export const getVehicle = async (id) => {
 export const getAllVehicles = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
+        
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+        
+        // Add status filter
+        if (params.status && params.status !== 'All') {
+            queryParams.status = params.status;
+        }
+        
         const response = await apiClient.get('/vehicles', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
@@ -25,6 +35,12 @@ export const getAllVehicles = async (params = {}) => {
 export const getAllWialonVehicles = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
+        
+        // Add search parameter for Wialon vehicles as well
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+        
         const response = await apiClient.get('/vehicles/wiolon-vehicles', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
