@@ -7,6 +7,7 @@ const DateInputField = ({
   name, 
   value, 
   onChange, 
+  onBlur,
   error, 
   required = false, 
   dateFormat = "yy-mm-dd", 
@@ -14,6 +15,28 @@ const DateInputField = ({
   style = {}, 
   placeholder 
 }) => {
+  const handleDateChange = (e) => {
+    // Create a synthetic event that matches Formik's expected structure
+    const syntheticEvent = {
+      target: {
+        name: name,
+        value: e.value
+      }
+    };
+    onChange(syntheticEvent);
+  };
+
+  const handleDateBlur = () => {
+    if (onBlur) {
+      const syntheticEvent = {
+        target: {
+          name: name
+        }
+      };
+      onBlur(syntheticEvent);
+    }
+  };
+
   return (
     <Box>
       <Typography variant="subtitle2">
@@ -21,7 +44,8 @@ const DateInputField = ({
       </Typography>
       <Calendar
         value={value}
-        onChange={(e) => onChange(name, e.value)}
+        onChange={handleDateChange}
+        onBlur={handleDateBlur}
         dateFormat={dateFormat}
         showIcon={showIcon}
         style={{
@@ -30,7 +54,13 @@ const DateInputField = ({
           ...style,
         }}
         placeholder={placeholder}
-        on
+        inputStyle={{
+          width: "100%",
+          height: "40px",
+          border: error ? "1px solid red" : "1px solid #ccc",
+          borderRadius: "4px",
+          padding: "8px 12px",
+        }}
       />
       {error && (
         <Typography variant="caption" color="error">

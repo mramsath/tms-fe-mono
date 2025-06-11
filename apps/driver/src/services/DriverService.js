@@ -1,6 +1,5 @@
 import { apiClient, createPaginationParams, getPaginatedContent } from "@tms/shared";
 
-
 export const getDriver = async (id) => {
     try {
         const response = await apiClient.get(`/drivers/${id}`);
@@ -14,6 +13,17 @@ export const getDriver = async (id) => {
 export const getAllDrivers = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
+        
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+        
+        // Add status filter
+        if (params.status && params.status !== 'All') {
+            queryParams.status = params.status;
+        }
+        
         const response = await apiClient.get('/drivers', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
@@ -25,6 +35,12 @@ export const getAllDrivers = async (params = {}) => {
 export const getAllWialonDrivers = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
+        
+        // Add search parameter for Wialon drivers as well
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+        
         const response = await apiClient.get('/drivers/wiolon-drivers', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {

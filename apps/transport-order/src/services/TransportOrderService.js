@@ -18,8 +18,33 @@ export const getTransportOrder = async (id) => {
 export const getAllTransportOrders = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
+        
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+        
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
+        
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+        
+        // Add status filter
+        if (params.status && params.status !== 'All') {
+            queryParams.status = params.status;
+        }
+        
         const response = await apiClient.get('/transport-orders', { params: queryParams });
-        return getPaginatedContent(response);
+        
+        // Return both paginated content and status counts
+        return {
+            ...getPaginatedContent(response),
+            statusCounts: response.data.statusCounts || []
+        };
     } catch (error) {
         console.error('Error fetching all transport orders:', error);
         throw error;

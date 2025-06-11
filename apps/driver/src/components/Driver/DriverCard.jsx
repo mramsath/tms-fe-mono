@@ -9,7 +9,7 @@ import { ThreeDotMenu } from "@tms/shared";
 const DriverCard = ({ driver, onDelete, onUpdate }) => {
   const { t } = useTranslation("driver");
   const theme = useTheme();
-  const { firstName, lastName, id, active, primaryPhoneNumber, licenseValidity, healthCondition, vehicleCategories, licenseNumber } = driver;
+  const { firstName, lastName, id, active, primaryPhoneNumber, licenseValidity, healthCondition, vehicleCategories=[], licenseNumber } = driver;
 
   // Media queries using MUI's default breakpoints
   const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm")); // xs and below
@@ -55,7 +55,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
               fontSize: "14px",
             }}
           >
-            {`${firstName} ${lastName}`}
+            {`${firstName || 'N/A'} ${lastName || 'N/A'}`}
           </Typography>
           <Typography
             variant="body1"
@@ -65,7 +65,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
               fontSize: "12px",
             }}
           >
-            {id}
+            {id || 'N/A'}
           </Typography>
         </Box>
         <Chip
@@ -101,7 +101,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
             fontSize: "12px",
           }}
         >
-          {primaryPhoneNumber}
+          {primaryPhoneNumber || 'N/A'}
         </Typography>
       </Box>
 
@@ -119,7 +119,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
             {t("license.vehicleCategories")}
           </Typography>
           <Chip
-            label={vehicleCategories[0]}
+            label={vehicleCategories[0] || 'N/A'}
             sx={{
               backgroundColor: "#DDEDFF",
               color: "#053E7F",
@@ -130,7 +130,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
           />
         </Box>
         <Chip
-          label={t(`status.${healthCondition}`)}
+          label={t(`status.${healthCondition || 'unknown'}`)}
           sx={{
             backgroundColor: healthCondition === "healthy" ? "#CBFFDE" : "#FFD4D1",
             color: healthCondition === "healthy" ? "#00732A" : "#8B322C",
@@ -160,7 +160,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
             fontSize: "12px",
           }}
         >
-          {new Date(licenseValidity).toISOString().split("T")[0]}
+          {licenseValidity ? new Date(licenseValidity).toISOString().split("T")[0] : 'N/A'}
         </Typography>
       </Box>
 
@@ -185,7 +185,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
               fontSize: "12px",
             }}
           >
-            {licenseNumber}
+            {licenseNumber || 'N/A'}
           </Typography>
         </Box>
         {/* Three Dots Menu */}

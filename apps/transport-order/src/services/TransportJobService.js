@@ -1,3 +1,4 @@
+import { createPaginationParams, getPaginatedContent } from '@tms/shared';
 import apiClient from './apiClient';
 
 export const getTransportJob = async (id) => {
@@ -10,11 +11,31 @@ export const getTransportJob = async (id) => {
     }
 };
 
-export const getAllTransportJobs = async () => {
+export const getAllTransportJobs = async (params = {}) => {
     try {
-        const response = await apiClient.get('/transport-jobs');
-        console.log('response', response);
-        return response.data;
+        const queryParams = createPaginationParams(params);
+        
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+        
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
+        
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+        
+        // Add status filter
+        if (params.status && params.status !== 'All') {
+            queryParams.status = params.status;
+        }
+        
+        const response = await apiClient.get('/transport-jobs', { params: queryParams });
+        return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching all transport jobs:', error);
         throw error;
