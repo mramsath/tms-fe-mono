@@ -331,7 +331,7 @@ const DriverPageV2 = () => {
         empty={totalItems === 0}
       />
 
-      <SnackbarComponent 
+      <SnackbarComponentMUI 
         open={snackbar.open} 
         handleClose={() => setSnackbar({ ...snackbar, open: false })} 
         message={snackbar.message} 

@@ -7,7 +7,7 @@ import { PhoneNumberUtil } from "google-libphonenumber";
 import DriverPageV2 from "./DriverPageV2";
 import { useTranslation } from "react-i18next";
 import { createDriver, updateDriver } from "../../services/DriverService";
-import { ActionButtons, AutocompleteField, AutocompleteMultiple, CustomTabs, DateInputField, GenericHeader, InputField, SnackbarComponent } from "@tms/shared";
+import { ActionButtons, AutocompleteField, AutocompleteMultiple, CustomTabs, DateInputField, GenericHeader, InputField, SnackbarComponent, SnackbarComponentMUI } from "@tms/shared";
 
 const phoneUtil = PhoneNumberUtil.getInstance();
 const isPhoneValid = (phone) => {
@@ -489,7 +489,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           onNext={handleNext}
           isLastTab={isLastTab}
         />
-        <SnackbarComponent
+        <SnackbarComponentMUI
           open={snackbar.open}
           handleClose={() => setSnackbar({ ...snackbar, open: false })}
           message={snackbar.message}
