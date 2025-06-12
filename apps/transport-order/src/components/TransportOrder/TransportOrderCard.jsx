@@ -137,7 +137,7 @@ const TransportOrderCard = ({ orderId, client, productCount, createdDateTime, st
 
             <Box display={'flex'} height={'fit-content'} justifyContent={'space-between'} >
                 {/* Product Count */}
-                <Box
+                {/* <Box
                     sx={{
                         width: '138px',
                         height: 'fit-content',
@@ -173,7 +173,7 @@ const TransportOrderCard = ({ orderId, client, productCount, createdDateTime, st
                     >
                         {productCount}
                     </Box>
-                </Box>
+                </Box> */}
 
 
                 <Box display={'flex'} gap={2} justifyContent={'flex-end'} >

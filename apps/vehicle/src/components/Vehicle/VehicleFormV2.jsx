@@ -21,6 +21,7 @@ import {
   GenericHeader,
   InputField,
   SnackbarComponent,
+  SnackbarComponentMUI,
 } from '@tms/shared';
 import { PhoneNumberUtil } from 'google-libphonenumber';
 
@@ -203,6 +204,10 @@ const VehicleForm = ({ vehicle }) => {
             message: 'Vehicle updated successfully!',
             severity: 'success',
           });
+          // Close the form after successful update
+          setTimeout(() => {
+            setShowVehiclePage(true);
+          }, 1000); // Delay to show the success message
         } else {
           // Create new vehicle
           await createVehicle(values);
@@ -211,8 +216,12 @@ const VehicleForm = ({ vehicle }) => {
             message: 'Vehicle created successfully!',
             severity: 'success',
           });
+          // Clear the form after successful creation
+          formik.resetForm();
+          setTabIndex(0); // Reset to first tab
+          setVehicleType('vehicle'); // Reset radio button state
+          setVehicleCat('pickup'); // Reset vehicle category radio button state
         }
-        // setShowVehiclePage(true);
       } catch (error) {
         console.error('Error saving vehicle:', error);
         setSnackbar({
@@ -719,7 +728,7 @@ const VehicleForm = ({ vehicle }) => {
           onNext={handleNext}
           isLastTab={isLastTab}
         />
-        <SnackbarComponent
+        <SnackbarComponentMUI
           open={snackbar.open}
           handleClose={() => setSnackbar({ ...snackbar, open: false })}
           message={snackbar.message}

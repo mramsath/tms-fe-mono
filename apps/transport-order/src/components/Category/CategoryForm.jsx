@@ -6,7 +6,7 @@ import { createCategory, updateCategory } from '../../services/CategoryService';
 import CategoryPageV2 from './CategoryPageV2';
 
 import { useTranslation } from 'react-i18next';
-import { ActionButtons, GenericHeader, InputField, SnackbarComponent } from '@tms/shared';
+import { ActionButtons, GenericHeader, InputField, SnackbarComponent, SnackbarComponentMUI } from '@tms/shared';
 
 export const validationSchema = Yup.object({
     name: Yup.string().required('Category name is required'),
@@ -42,6 +42,10 @@ const CategoryForm = ({ category }) => {
                         message: 'Category updated successfully!',
                         severity: 'success',
                     });
+                    // Close the form after successful update
+                    setTimeout(() => {
+                        setShowCategoryPage(true);
+                    }, 1500); // Delay to show the success message
                 } else {
                     // Create new category
                     await createCategory(values);
@@ -50,6 +54,8 @@ const CategoryForm = ({ category }) => {
                         message: 'Category created successfully!',
                         severity: 'success',
                     });
+                    // Clear the form after successful creation
+                    formik.resetForm();
                 }
             } catch (error) {
                 console.error('Error saving category:', error);
@@ -109,7 +115,7 @@ const CategoryForm = ({ category }) => {
                 onSave={formik.handleSubmit}
                 isLastTab={true}
             />
-            <SnackbarComponent
+            <SnackbarComponentMUI
                 open={snackbar.open}
                 handleClose={() => setSnackbar({ ...snackbar, open: false })}
                 message={snackbar.message}
