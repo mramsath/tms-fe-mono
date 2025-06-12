@@ -6,7 +6,7 @@ import VehicleForm from './VehicleFormV2';
 import { useTranslation } from 'react-i18next';
 import { getAllVehicles, deleteVehicle, updateVehicle, getAllWialonVehicles } from '../../services/VehicleService';
 import AddIcon from '@mui/icons-material/Add';
-import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
+import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, StatusDropdown, StatusIndicators } from '@tms/shared';
 import SyncIcon from "@mui/icons-material/Sync";
 import WialonCard from './WialonCard';
 
@@ -347,7 +347,7 @@ const VehiclePageV2 = () => {
                 empty={totalItems === 0}
             />
 
-            <SnackbarComponent
+            <SnackbarComponentMUI
                 open={snackbar.open}
                 handleClose={() => setSnackbar({ ...snackbar, open: false })}
                 message={snackbar.message}

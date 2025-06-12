@@ -7,7 +7,7 @@ import UomTable from './UomTable';
 import { createProduct, updateProduct } from '../../services/ProductService';
 import { getAllCategories } from '../../services/CategoryService';
 import { useTranslation } from 'react-i18next';
-import { ActionButtons, AutocompleteField, CustomTabs, GenericHeader, InputField, SnackbarComponent, UnitInput } from '@tms/shared';
+import { ActionButtons, AutocompleteField, CustomTabs, GenericHeader, InputField, SnackbarComponent, SnackbarComponentMUI, UnitInput } from '@tms/shared';
 
 export const validationSchema = Yup.object({
     name: Yup.string().required('Product name is required'),
@@ -92,17 +92,17 @@ const ProductForm = ({ product }) => {
             itemCode: product?.itemCode || '',
             categoryId: product?.categoryId || 0,
             uomData: product?.uomData || [],
-            baseUom: product?.baseUom || '',
-            transportableVehicleCategory: product?.transportableVehicleCategory || '',
+            baseUom: product?.baseUom || baseUomOptions[0]?.value || '',
+            transportableVehicleCategory: product?.transportableVehicleCategory || transportableVehicleCategoryOptions[0]?.value || '',
             isPerishable: product?.isPerishable || false,
             expiryDate: product?.expiryDate || '',
             erpReference: product?.erpReference || '',
-            height: product?.height || '',
-            heightUnit: product?.heightUnit || '',
-            weight: product?.weight || '',
-            weightUnit: product?.weightUnit || '',
-            volume: product?.volume || '',
-            volumeUnit: product?.volumeUnit || '',
+            height: product?.height || 1,
+            heightUnit: product?.heightUnit || 'cm',
+            weight: product?.weight || 1,
+            weightUnit: product?.weightUnit || 'kg',
+            volume: product?.volume || 1,
+            volumeUnit: product?.volumeUnit || 'm³',
         },
         validationSchema: validationSchema,
         onSubmit: async (values, { setSubmitting }) => {
@@ -117,6 +117,10 @@ const ProductForm = ({ product }) => {
                         message: 'Product updated successfully!',
                         severity: 'success',
                     });
+                    // Close the form after successful update
+                    setTimeout(() => {
+                        setShowProductPage(true);
+                    }, 1500); // Delay to show the success message
                 } else {
                     await createProduct(values);
                     setSnackbar({
@@ -124,6 +128,9 @@ const ProductForm = ({ product }) => {
                         message: 'Product created successfully!',
                         severity: 'success',
                     });
+                    // Clear the form after successful creation
+                    formik.resetForm();
+                    setTabIndex(0); // Reset to first tab
                 }
             } catch (error) {
                 console.error('Error saving product:', error);
@@ -370,7 +377,7 @@ const ProductForm = ({ product }) => {
 
                     {/* Volume Field */}
                     <UnitInput 
-                        units={['m^3', 'cm^3']} 
+                        units={['m³', 'cm³']} 
                         label="Volume" 
                         name="volume"
                         value={formik.values.volume}
@@ -411,7 +418,7 @@ const ProductForm = ({ product }) => {
                 loading={formik.isSubmitting}
             />
 
-            <SnackbarComponent
+            <SnackbarComponentMUI
                 open={snackbar.open}
                 handleClose={() => setSnackbar({ ...snackbar, open: false })}
                 message={snackbar.message}
