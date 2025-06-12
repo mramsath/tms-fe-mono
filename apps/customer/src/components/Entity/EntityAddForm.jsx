@@ -23,8 +23,18 @@ const isPhoneValid = (phone) => {
   }
 };
 
-const validationSchema = Yup.object({
+// Split validation schema per step
+const step1ValidationSchema = Yup.object({
   entityName: Yup.string().required('Entity name is required'),
+});
+
+const step2ValidationSchema = Yup.object({
+  addressLine1: Yup.string().required('Address line 1 is required'),
+  city: Yup.string().required('City is required'),
+  province: Yup.string().required('Province is required'),
+});
+
+const step3ValidationSchema = Yup.object({
   firstName: Yup.string().required('First name is required'),
   lastName: Yup.string().required('Last name is required'),
   email: Yup.string()
@@ -33,9 +43,13 @@ const validationSchema = Yup.object({
   phone: Yup.string()
     .required('Phone is required')
     .test('is-valid-phone', 'Invalid phone number', isPhoneValid),
-  addressLine1: Yup.string().required('Address line 1 is required'),
-  city: Yup.string().required('City is required'),
-  province: Yup.string().required('Province is required'),
+});
+
+// Combined validation schema for form submission
+const validationSchema = Yup.object().shape({
+  ...step1ValidationSchema.fields,
+  ...step2ValidationSchema.fields,
+  ...step3ValidationSchema.fields,
 });
 
 const steps = [
@@ -183,11 +197,72 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
     setBranchList(branchList.filter((_, i) => i !== idx));
   };
 
-  const handleNext = () => {
-    if (activeStep === steps.length - 1) {
-      formik.handleSubmit();
-    } else {
-      setActiveStep((prev) => prev + 1);
+  // Replace the existing handleNext function with this updated version
+  const handleNext = async () => {
+    let canProceed = false;
+    const currentValues = formik.values;
+
+    // Touch all fields of current step before validation
+    const touchFields = () => {
+      switch (activeStep) {
+        case 0:
+          formik.setFieldTouched('entityName', true);
+          break;
+        case 1:
+          formik.setFieldTouched('addressLine1', true);
+          formik.setFieldTouched('city', true);
+          formik.setFieldTouched('province', true);
+          break;
+        case 2:
+          formik.setFieldTouched('firstName', true);
+          formik.setFieldTouched('lastName', true);
+          formik.setFieldTouched('email', true);
+          formik.setFieldTouched('phone', true);
+          break;
+      }
+    };
+
+    try {
+      // Touch fields before validation to show errors
+      touchFields();
+
+      switch (activeStep) {
+        case 0:
+          await step1ValidationSchema.validate(currentValues, {
+            abortEarly: false,
+          });
+          canProceed = true;
+          break;
+        case 1:
+          await step2ValidationSchema.validate(currentValues, {
+            abortEarly: false,
+          });
+          canProceed = true;
+          break;
+        case 2:
+          await step3ValidationSchema.validate(currentValues, {
+            abortEarly: false,
+          });
+          canProceed = true;
+          break;
+        case 3:
+          formik.handleSubmit();
+          return;
+        default:
+          canProceed = true;
+      }
+
+      if (canProceed) {
+        setActiveStep((prev) => prev + 1);
+      }
+    } catch (err) {
+      if (err.inner) {
+        const errors = {};
+        err.inner.forEach((error) => {
+          errors[error.path] = error.message;
+        });
+        formik.setErrors(errors);
+      }
     }
   };
 
