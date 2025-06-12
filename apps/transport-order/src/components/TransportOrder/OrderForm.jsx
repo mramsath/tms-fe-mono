@@ -105,14 +105,23 @@ const OrderForm = ({ customers, order }) => {
                         message: 'Order updated successfully!',
                         severity: 'success',
                     });
+                    // Close the form after successful update
+                    setTimeout(() => {
+                        setShowTransportOrderTabs(true);
+                    }, 1500); // Delay to show the success message
                 } else {
-                    // Create new product
+                    // Create new order
                     const response = await createTransportOrder(values);
                     setSnackbar({
                         open: true,
                         message: 'Order created successfully!',
                         severity: 'success',
                     });
+                    // Clear the form after successful creation
+                    formik.resetForm();
+                    setEditingProductIndex(null);
+                    setProductCategoryId(null);
+                    setDateRange(null);
                 }
 
             } catch (error) {

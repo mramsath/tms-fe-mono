@@ -6,7 +6,7 @@ import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
 import CategoryForm from './CategoryForm';
 import AddIcon from '@mui/icons-material/Add';
-import { ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent } from '@tms/shared';
+import { ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI } from '@tms/shared';
 
 const CategoryPageV2 = () => {
     const [categories, setCategories] = useState([]);
@@ -240,7 +240,7 @@ const CategoryPageV2 = () => {
                 empty={totalItems === 0}
             />
 
-            <SnackbarComponent
+            <SnackbarComponentMUI
                 open={snackbar.open}
                 handleClose={() => setSnackbar({ ...snackbar, open: false })}
                 message={snackbar.message}

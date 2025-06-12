@@ -4,7 +4,7 @@ import { Box, Button, Typography, useMediaQuery } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import DriverCard from "./DriverCard";
 import DriverForm from "./DriverFormV2";
-import { ConfirmationDialog, GenericSearch, PaginationComponent, SnackbarComponent, StatusIndicators } from "@tms/shared";
+import { ConfirmationDialog, GenericSearch, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, StatusIndicators } from "@tms/shared";
 import SyncIcon from "@mui/icons-material/Sync";
 import WialonCard from "./WialonCard";
 
@@ -331,7 +331,7 @@ const DriverPageV2 = () => {
         empty={totalItems === 0}
       />
 
-      <SnackbarComponent 
+      <SnackbarComponentMUI 
         open={snackbar.open} 
         handleClose={() => setSnackbar({ ...snackbar, open: false })} 
         message={snackbar.message} 
