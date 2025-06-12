@@ -14,7 +14,7 @@ const DateInputField = ({
   showIcon = true,
   style = {},
   placeholder,
-  view,
+  view = 'date',
 }) => {
   const handleDateChange = (e) => {
     // Create a synthetic event that matches Formik's expected structure
