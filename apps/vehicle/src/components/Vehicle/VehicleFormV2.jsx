@@ -178,9 +178,7 @@ const VehicleForm = ({ vehicle }) => {
       vehicleType: vehicle?.vehicleType || null,
       brand: vehicle?.brand || null,
       model: vehicle?.model || null,
-      yeareOfManufacture: vehicle?.yeareOfManufacture
-        ? new Date(vehicle.yeareOfManufacture)
-        : null,
+      yearOfManufactor: vehicle?.yearOfManufactor,
       color: vehicle?.color || '',
       engineModel: vehicle?.engineModel || '',
       enginePower: vehicle?.enginePower || '',
@@ -290,7 +288,7 @@ const VehicleForm = ({ vehicle }) => {
       'vehicleType',
       'brand',
       'model',
-      'yeareOfManufacture',
+      'yearOfManufactor',
       'color',
       'engineModel',
       'enginePower',
@@ -530,16 +528,25 @@ const VehicleForm = ({ vehicle }) => {
             />
             <DateInputField
               label={t('yeareOfManufacture')}
-              name="yeareOfManufacture"
-              value={formik.values.yeareOfManufacture}
-              onChange={(date) =>
-                formik.setFieldValue('yeareOfManufacture', date)
+              name="yearOfManufactor"
+              value={
+                formik.values.yearOfManufactor
+                  ? new Date(formik.values.yearOfManufactor, 0)
+                  : null
               }
+              onChange={(e) => {
+                if (e.target.value instanceof Date) {
+                  const year = e.target.value.getFullYear();
+                  formik.setFieldValue('yearOfManufactor', year);
+                }
+              }}
               onBlur={formik.handleBlur}
               error={
-                formik.touched.yeareOfManufacture &&
-                Boolean(formik.errors.yeareOfManufacture)
+                formik.touched.yearOfManufactor &&
+                Boolean(formik.errors.yearOfManufactor)
               }
+              view={'year'}
+              dateFormat="yy"
             />
             <InputField
               label={t('color')}
