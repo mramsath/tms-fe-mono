@@ -1,6 +1,6 @@
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // import LandingPage from 'mfe_host/LandingPage';
-import TransportOrderAllTabs from '../components/TransportOrderAllTabs';
+import TransportOrderAllTabs from '../components/TransportOrderAllTabsV2';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { LogoutButton, useAuth } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';

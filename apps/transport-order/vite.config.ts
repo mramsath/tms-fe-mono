@@ -20,7 +20,7 @@ export default defineConfig(() => ({
       name: 'transportOrderApp',
       filename: 'remoteEntry.js',
       exposes: {
-        './TransportOrderPage': './src/components/TransportOrderAllTabs.jsx',
+        './TransportOrderPage': './src/components/TransportOrderAllTabsV2.jsx',
         './ProductPage': './src/components/Product/ProductPageV2.jsx',
         './CategoryPage': './src/components/Category/CategoryPageV2.jsx',
         './WarehousePage': './src/components/Warehouse/WarehousePage.jsx',
