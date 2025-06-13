@@ -416,6 +416,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                 formik.touched.date_of_birth && formik.errors.date_of_birth
               }
               required={true}
+              maxDate={new Date()}
             />
 
             <Box>

@@ -15,6 +15,8 @@ const DateInputField = ({
   style = {},
   placeholder,
   view = 'date',
+  minDate,
+  maxDate,
 }) => {
   const handleDateChange = (e) => {
     // Create a synthetic event that matches Formik's expected structure
@@ -63,6 +65,8 @@ const DateInputField = ({
           padding: '8px 12px',
         }}
         view={view}
+        minDate={minDate}
+        maxDate={maxDate}
       />
       {error && (
         <Typography variant="caption" color="error">
