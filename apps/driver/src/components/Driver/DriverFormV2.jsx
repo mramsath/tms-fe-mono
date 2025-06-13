@@ -6,7 +6,11 @@ import * as Yup from 'yup';
 import { PhoneNumberUtil } from 'google-libphonenumber';
 import DriverPageV2 from './DriverPageV2';
 import { useTranslation } from 'react-i18next';
-import { createDriver, updateDriver } from '../../services/DriverService';
+import {
+  createDriver,
+  updateDriver,
+  uploadDriverImage,
+} from '../../services/DriverService';
 import {
   ActionButtons,
   AutocompleteField,
@@ -72,7 +76,7 @@ const validationSchema = Yup.object({
 const DriverForm = ({ getAllDriversData, selectedDriver }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showDriverPage, setShowDriverPage] = useState(false);
-
+  const [profileImage, setProfileImage] = useState(null);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -143,6 +147,15 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
     formik.setFieldTouched(name, true);
   };
 
+  function getCleanS3Url(presignedUrl) {
+    try {
+      const url = new URL(presignedUrl);
+      return `${url.origin}${url.pathname}`;
+    } catch (error) {
+      console.error('Invalid URL:', error);
+      return '';
+    }
+  }
   const formik = useFormik({
     initialValues: {
       first_name: selectedDriver?.firstName || '',
@@ -213,6 +226,25 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           const response = await createDriver(payload);
           console.log('Create response:', response); // Add this for debugging
 
+          if (profileImage) {
+            const formData = new FormData();
+            formData.append('file', profileImage);
+            const driverImageUrl = await uploadDriverImage(
+              response.id,
+              formData
+            );
+            if (driverImageUrl) {
+              const update_response = await updateDriver(response.id, {
+                ...payload,
+                id: response.id,
+                imageUrl: driverImageUrl,
+              });
+              console.log(
+                'Update response after image upload:',
+                update_response
+              ); // Add this for debugging
+            }
+          }
           // Don't check if (response) - just assume success if no error is thrown
           getAllDriversData();
           setSnackbar({
@@ -391,8 +423,11 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                   type="file"
                   onChange={(event) => {
                     const file = event.target.files[0];
+                    console.log({ file });
+
                     if (file) {
                       formik.setFieldValue('profile_image', file);
+                      setProfileImage(file);
                     }
                   }}
                 />
