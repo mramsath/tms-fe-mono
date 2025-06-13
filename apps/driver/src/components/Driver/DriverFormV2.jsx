@@ -77,6 +77,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showDriverPage, setShowDriverPage] = useState(false);
   const [profileImage, setProfileImage] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -210,7 +211,25 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
         if (selectedDriver) {
           const response = await updateDriver(selectedDriver.id, payload);
           console.log('Update response:', response); // Add this for debugging
-
+          if (profileImage) {
+            const formData = new FormData();
+            formData.append('file', profileImage);
+            const driverImageUrl = await uploadDriverImage(
+              selectedDriver.id,
+              formData
+            );
+            if (driverImageUrl) {
+              const update_response = await updateDriver(selectedDriver.id, {
+                ...payload,
+                id: selectedDriver.id,
+                imageUrl: driverImageUrl,
+              });
+              console.log(
+                'Update response after image upload:',
+                update_response
+              ); // Add this for debugging
+            }
+          }
           // Don't check if (response) - just assume success if no error is thrown
           getAllDriversData();
           setSnackbar({
@@ -423,11 +442,10 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                   type="file"
                   onChange={(event) => {
                     const file = event.target.files[0];
-                    console.log({ file });
-
                     if (file) {
                       formik.setFieldValue('profile_image', file);
                       setProfileImage(file);
+                      setPreviewUrl(URL.createObjectURL(file));
                     }
                   }}
                 />
@@ -438,12 +456,31 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                     size="small"
                     sx={{ textTransform: 'none' }}
                   >
-                    {formik.values.profile_image
+                    {previewUrl || selectedDriver?.imageUrl
                       ? 'Change Photo'
                       : 'Upload Photo'}
                   </Button>
                 </label>
-                {formik.values.profile_image && (
+
+                {/* Show preview if file selected, else show image from URL if exists */}
+                {(previewUrl || selectedDriver?.imageUrl) && (
+                  <Box
+                    component="img"
+                    src={previewUrl || selectedDriver?.imageUrl}
+                    alt="Profile preview"
+                    sx={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      mt: 1,
+                      border: '2px solid #ccc',
+                      backgroundColor: '#fff',
+                    }}
+                  />
+                )}
+
+                {/* {formik.values.profile_image && (
                   <Typography
                     variant="caption"
                     color="text.secondary"
@@ -451,7 +488,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                   >
                     {formik.values.profile_image.name}
                   </Typography>
-                )}
+                )} */}
               </Box>
             </Box>
 
