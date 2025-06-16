@@ -20,6 +20,7 @@
   "insuranceCompanyName": "රක්ෂණ සමාගමේ නම",
   "insuranceValidity": "රක්ෂණ වලංගු කාලය",
   "duty": "කාර්යභාරය",
+  "serviceDate": "සේවා දිනය",
 
   "addVehicle": "වාහනය එක් කරන්න",
   "noVehiclesFound": "වාහන කිසිවක් හමු නොවීය",
@@ -42,7 +43,7 @@
   "errorFetchingVehicles": "වාහන ලබා ගැනීමේ දෝෂයකි",
   "errorDeletingVehicle": "වාහනය මකා දැමීමේ දෝෂයකි: {{message}}",
 
-  "duty": {
+  "dutyOptions": {
     "all": "සියල්ල",
     "lightDuty": "සැහැල්ලු කාර්යභාරය",
     "mediumDuty": "මධ්‍යම කාර්යභාරය",

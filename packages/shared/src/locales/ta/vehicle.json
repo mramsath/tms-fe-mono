@@ -14,6 +14,7 @@
   "insuranceCompanyName": "காப்பீட்டு நிறுவனம் பெயர்",
   "insuranceValidity": "காப்பீடு செல்லுபடியாகும் காலம்",
   "duty": "கடமை",
+  "serviceDate": "சேவை தேதி",
 
   "addVehicle": "வாகனம் சேர்க்கவும்",
   "noVehiclesFound": "வாகனங்கள் எதுவும் கிடைக்கவில்லை",
@@ -45,7 +46,7 @@
   "errorFetchingVehicles": "வாகனங்களைப் பெறுவதில் பிழை",
   "errorDeletingVehicle": "வாகனத்தை அழிப்பதில் பிழை: {{message}}",
 
-  "duty": {
+  "dutyOptions": {
     "all": "அனைத்தும்",
     "lightDuty": "இலகு கடமை",
     "mediumDuty": "நடுத்தர கடமை",

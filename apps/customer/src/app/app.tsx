@@ -6,6 +6,9 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import { LogoutButton, useAuth } from '@tms/shared';
 import LanguageSwitcher from '../components/Customer/LanguageSwitcher';
 import CustomerPage from '../components/Customer/CustomerPage';
+import Entities from '../components/Entity/Entities';
+import { Box } from '@mui/material';
+import { pt } from 'date-fns/locale';
 
 //kc configs
   const kcUrl = import.meta.env.VITE_KC_URL;
@@ -26,11 +29,41 @@ const App = () => {
           path="/"
           element={
             isLoggedin ? (
-              <div>
-                <LanguageSwitcher />
-                <LogoutButton keycloak={keycloak} /> {/* Render LogoutButton */}
-                <CustomerPage />
-              </div>
+           
+              <Box>
+                {/* Header Section */}
+                <Box 
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '0px 24px',
+                    backgroundColor: '#f8f9fa',
+                    borderBottom: '1px solid #e0e0e0',
+                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                  }}
+                >
+                  {/* Left Side - Logo/Brand Space */}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <LanguageSwitcher />
+                  </Box>
+
+                  {/* Center - Navigation Tabs */}
+                  <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+                    Customers
+                  </Box>
+
+                  {/* Right Side - User Actions */}
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <LogoutButton keycloak={keycloak} />
+                  </Box>
+                </Box>
+
+                {/* Content Section */}
+                <Box sx={{pt:1}} >
+                  <Entities />
+                </Box>
+              </Box>
             ) : (
               // <LandingPage keycloak={keycloak} />
               <div>Redirecting to login...</div>
