@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import EntityCard from './EntityCard';
 import Branches from './Branches';
-import SyncIcon from '@mui/icons-material/Sync'; // Import the Sync icon
-import { getEntities, getWialonCustomers } from '../../services/CustomerService';
+import SyncIcon from '@mui/icons-material/Sync';
+import { getAllCustomers, getEntities, getWialonCustomers } from '../../services/CustomerService';
 import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
 import EntityAddForm from './EntityAddForm';
 
@@ -25,6 +25,7 @@ const dummyEntities = [
 const Entities = () => {
   const { t } = useTranslation("entity");
   const [entities, setEntities] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [statuses, setStatuses] = useState(dummyStatuses);
   const [selectedEntity, setSelectedEntity] = useState(null);
@@ -32,6 +33,10 @@ const Entities = () => {
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  
+  // Add search state
+  const [searchQuery, setSearchQuery] = useState('');
+  
   const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -42,51 +47,136 @@ const Entities = () => {
   const [selectedId, setSelectedId] = useState(null);
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [showBranchesPage, setShowBranchesPage] = useState(false);
-  const [isSynced, setIsSynced] = useState(false); // State to manage sync status
+  const [isSynced, setIsSynced] = useState(false);
 
   const fetchEntities = async () => {
+    setLoading(true);
     try {
-      const response = await getEntities();
-      setEntities(response);
+      const params = {
+        page: currentPage - 1, // Convert to 0-based for API
+        size: pageSize
+      };
+
+      // Add search query
+      if (searchQuery.trim()) {
+        params.search = searchQuery.trim();
+      }
+
+      // Add status filter
+      if (selectedStatus && selectedStatus !== 'All') {
+        params.status = selectedStatus;
+      }
+
+      const response = await getAllCustomers(params);
+      setEntities(response.content);
+      setTotalItems(response.totalElements);
     } catch (error) {
+      console.error('Error fetching entities:', error);
       setEntities(dummyEntities);
+      setTotalItems(dummyEntities.length);
       // setSnackbar({
       //   open: true,
       //   message: 'Error fetching entities. Showing dummy data.',
       //   severity: 'error',
       // });
+    } finally {
+      setLoading(false);
     }
   };
 
   const fetchWialonCustomers = async () => {
+    setLoading(true);
     try {
-      const response = await getWialonCustomers();
-      setEntities(response);
+      const params = {
+        page: currentPage - 1,
+        size: pageSize,
+      };
+
+      // Add search query for Wialon customers too
+      if (searchQuery.trim()) {
+        params.search = searchQuery.trim();
+      }
+
+      const response = await getWialonCustomers(params);
+      setEntities(response.content || response); // Handle different response structures
+      setTotalItems(response.totalElements || response.length);
+      setSnackbar({
+        open: true,
+        message: 'Wialon customers fetched successfully',
+        severity: 'success',
+      });
     } catch (error) {
+      console.error('Error fetching Wialon customers:', error);
       setEntities(dummyEntities);
+      setTotalItems(dummyEntities.length);
       // setSnackbar({
       //   open: true,
       //   message: 'Error fetching Wialon customers. Showing dummy data.',
       //   severity: 'error',
       // });
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleSyncToggle = () => {
-    setIsSynced(!isSynced);
-    if (!isSynced) {
-      fetchWialonCustomers(); // Fetch Wialon customers when syncing
-    } else {
-      fetchEntities(); // Fetch entities when unsyncing
-    }
+    setIsSynced((prev) => !prev);
+    // Clear search when switching sync modes
+    setSearchQuery('');
+    setCurrentPage(1);
   };
 
+  // Main effect - fetch data when page, pageSize, or isSynced changes
   useEffect(() => {
-    fetchEntities(); // Fetch entities when the component mounts
-  }, []);
+    if (!isSynced) {
+      fetchEntities();
+    } else {
+      fetchWialonCustomers();
+    }
+  }, [currentPage, pageSize, isSynced]);
+
+  // Debounced search effect
+  useEffect(() => {
+    const delayedSearch = setTimeout(() => {
+      if (currentPage !== 1) {
+        setCurrentPage(1);
+      } else {
+        if (!isSynced) {
+          fetchEntities();
+        } else {
+          fetchWialonCustomers();
+        }
+      }
+    }, 500);
+
+    return () => clearTimeout(delayedSearch);
+  }, [searchQuery]);
+
+  // Status effect
+  useEffect(() => {
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    } else {
+      if (!isSynced) {
+        fetchEntities();
+      } else {
+        fetchWialonCustomers();
+      }
+    }
+  }, [selectedStatus]);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
+  };
+
+  const handleSearch = (query) => {
+    setSearchQuery(query);
+  };
+
+  const clearAllFilters = () => {
+    setSearchQuery('');
+    setSelectedStatus('All');
+    setCurrentPage(1);
   };
 
   const openConfirmation = (id) => {
@@ -140,35 +230,41 @@ const Entities = () => {
 
   if (showBranchesPage) {
     return (
-      <Branches entityId={selectedId} />
+      <Branches customers={entities} selectedCustomerId={selectedId} onCustomerChange={setSelectedId} />
     );
   }
 
   return (
     <Box style={{ height: '85vh', padding: 0, backgroundColor: '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <Box display={'flex'} gap={2} justifyContent={'space-between'} alignItems={'flex-end'}>
-        <Box width={600}>
-          <AutocompleteField
-            label={t('selectType')}
-            options={[]}
-            placeholder={t('type')}
-          />
-        </Box>
         <Box flex={1}>
           <GenericSearch
-            data={entities}
-            onSearch={(data) => setEntities(data)}
-            placeholder="Search entities..."
+            onSearch={handleSearch}
+            placeholder={`Search ${isSynced ? 'Wialon ' : ''}customers...`}
+            isMobile={isMobile}
+            value={searchQuery}
           />
         </Box>
+
+        {/* Clear Filters Button */}
+        {(searchQuery || selectedStatus !== 'All') && (
+          <Button 
+            variant="outlined" 
+            onClick={clearAllFilters}
+            size="small"
+            sx={{ whiteSpace: 'nowrap' }}
+          >
+            Clear Filters
+          </Button>
+        )}
+
         <OpenFormButton
           label={t('addNewEntity')}
           onClick={() => setShowEntityForm(true)}
           backgroundColor="#313131"
           color="#FFFFFF"
           fontSize={{ xs: '9px', md: '12px' }}
-          // endIcon={<AddIcon />}
-          sx={{ whiteSpace: 'nowrap', height: '67%' }}
+          sx={{ whiteSpace: 'nowrap', height: '40px' }}
         />
       </Box>
 
@@ -191,26 +287,35 @@ const Entities = () => {
 
         <Button
           variant="contained"
-          color={isSynced ? "error" : "success"} // Change color based on state
+          color={isSynced ? "error" : "success"}
           sx={{ whiteSpace: 'nowrap', width: 'fit-content' }}
           endIcon={<SyncIcon />}
-          onClick={handleSyncToggle} // Handle button click
+          onClick={handleSyncToggle}
         >
-          {isSynced ? "Unsync wialon" : "Sync wialon"} {/* Change text based on state */}
+          {isSynced ? "Unsync wialon" : "Sync wialon"}
         </Button>
       </Box>
 
-      {entities.length === 0 ? (
+      {loading ? (
         <Box display="flex" justifyContent="center" alignItems="center" height="100%" padding={2}>
           <Typography variant="h6" color="textSecondary">
-            {t('noEntitiesFound')}
+            Loading...
+          </Typography>
+        </Box>
+      ) : entities.length === 0 ? (
+        <Box display="flex" justifyContent="center" alignItems="center" height="100%" padding={2}>
+          <Typography variant="h6" color="textSecondary">
+            {searchQuery || selectedStatus !== 'All'
+              ? "No entities found matching your criteria"
+              : t('noEntitiesFound')
+            }
           </Typography>
         </Box>
       ) : (
         <Box display="flex" flexWrap="wrap" gap={2} overflow={'auto'} padding={2} flex={1}>
           {entities.map((entity) => (
             <EntityCard
-              key={entity.id}
+              key={entity.id || entity.customerId}
               entity={entity}
               setShowBranchesPage={setShowBranchesPage}
               setSelectedId={setSelectedId}
