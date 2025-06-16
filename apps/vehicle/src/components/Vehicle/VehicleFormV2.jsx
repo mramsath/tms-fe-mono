@@ -128,6 +128,12 @@ const cargoTypeOptions = [
   { label: 'Textiles', value: 'textiles' },
 ];
 
+const dutyOptions = [
+  { label: 'Light Duty', value: 'light_duty' },
+  { label: 'Medium Duty', value: 'medium_duty' },
+  { label: 'Heavy Duty', value: 'heavy_duty' },
+];
+
 const phoneUtil = PhoneNumberUtil.getInstance();
 const isPhoneValid = (phone) => {
   try {
@@ -150,6 +156,12 @@ const validationSchema = Yup.object({
       isPhoneValid(value)
     ),
   registrationPlate: Yup.string().required('Registration plate is required'),
+  duty: Yup.string().required('Duty is required'),
+  chassis_number: Yup.string().required('Chassis number is required'),
+  service_date: Yup.date()
+    .nullable()
+    .required('Service date is required')
+    .max(new Date(), 'Service date cannot be in the future'),
   // Add other validations as needed
 });
 
@@ -190,6 +202,9 @@ const VehicleForm = ({ vehicle }) => {
       engineHoursCounterValue: vehicle?.engineHoursCounterValue || '',
       gprsTrafficCounter: vehicle?.gprsTrafficCounter || '',
       vehicleCategory: vehicle?.vehicleCategory || 'pickup',
+      duty: '', // or null if you use objects for AutocompleteField
+      chassis_number: '',
+      service_date: null,
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
@@ -282,6 +297,9 @@ const VehicleForm = ({ vehicle }) => {
       'uniqueId',
       'phoneNumber',
       'registrationPlate',
+      'duty',
+      'chassis_number',
+      'service_date',
     ], // Tab 0
     [
       'vnCode',
@@ -469,6 +487,45 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.registrationPlate &&
                 formik.errors.registrationPlate
               }
+            />
+            <AutocompleteField
+              label={t('duty')}
+              name="duty"
+              options={dutyOptions}
+              value={formik.values.duty}
+              onChange={(event, value) => formik.setFieldValue('duty', value)}
+              onBlur={formik.handleBlur}
+              error={formik.touched.duty && Boolean(formik.errors.duty)}
+              helperText={formik.touched.duty && formik.errors.duty}
+              required={true}
+            />
+            <InputField
+              label={t('chassisNumber')}
+              name="chassis_number"
+              value={formik.values.chassis_number}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={
+                formik.touched.chassis_number &&
+                Boolean(formik.errors.chassis_number)
+              }
+              required={true}
+              helperText={
+                formik.touched.chassis_number && formik.errors.chassis_number
+              }
+            />
+            <DateInputField
+              label={t('serviceDate')}
+              name="service_date"
+              value={formik.values.service_date}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.service_date && formik.errors.service_date}
+              required={true}
+              helperText={
+                formik.touched.service_date && formik.errors.service_date
+              }
+              minDate={new Date()}
             />
           </Box>
         )}
