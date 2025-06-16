@@ -1,17 +1,16 @@
 // import { i18n } from '@tms/shared';
-import './i18n'
+import './i18n';
 
 import { StrictMode } from 'react';
 import * as ReactDOM from 'react-dom/client';
 import App from './app/app';
 
-
-
 // PrimeReact CSS imports
-import 'primereact/resources/themes/saga-blue/theme.css';  // Theme
-import 'primereact/resources/primereact.min.css';         // Core CSS
-import 'primeicons/primeicons.css';                      // Icons
-import 'primeflex/primeflex.css';                        // Flex utilities
+import 'primereact/resources/themes/saga-blue/theme.css'; // Theme
+import 'primereact/resources/primereact.min.css'; // Core CSS
+import 'primeicons/primeicons.css'; // Icons
+import 'primeflex/primeflex.css'; // Flex utilities
+import 'react-international-phone/style.css';
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement

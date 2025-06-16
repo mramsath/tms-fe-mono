@@ -1,28 +1,28 @@
 import logo from './logo.png';
 
-import en_translation from './locales/en/translation.json'
-import en_customer from './locales/en/customer.json'
-import en_entity from './locales/en/entity.json'
-import en_driver from './locales/en/driver.json'
-import en_vehicle from './locales/en/vehicle.json'
-import en_transportOrder from './locales/en/transportOrder.json'
-import en_common from './locales/en/common.json'
+import en_translation from './locales/en/translation.json';
+import en_customer from './locales/en/customer.json';
+import en_entity from './locales/en/entity.json';
+import en_driver from './locales/en/driver.json';
+import en_vehicle from './locales/en/vehicle.json';
+import en_transportOrder from './locales/en/transportOrder.json';
+import en_common from './locales/en/common.json';
 
-import si_translation from './locales/si/translation.json'
-import si_customer from './locales/si/customer.json'
-import si_entity from './locales/si/entity.json'
-import si_driver from './locales/si/driver.json'
-import si_vehicle from './locales/si/vehicle.json'
-import si_transportOrder from './locales/si/transportOrder.json'
-import si_common from './locales/si/common.json'
+import si_translation from './locales/si/translation.json';
+import si_customer from './locales/si/customer.json';
+import si_entity from './locales/si/entity.json';
+import si_driver from './locales/si/driver.json';
+import si_vehicle from './locales/si/vehicle.json';
+import si_transportOrder from './locales/si/transportOrder.json';
+import si_common from './locales/si/common.json';
 
-import ta_translation from './locales/ta/translation.json'
-import ta_customer from './locales/ta/customer.json'
-import ta_entity from './locales/ta/entity.json'
-import ta_driver from './locales/ta/driver.json'
-import ta_vehicle from './locales/ta/vehicle.json'
-import ta_transportOrder from './locales/ta/transportOrder.json'
-import ta_common from './locales/ta/common.json'
+import ta_translation from './locales/ta/translation.json';
+import ta_customer from './locales/ta/customer.json';
+import ta_entity from './locales/ta/entity.json';
+import ta_driver from './locales/ta/driver.json';
+import ta_vehicle from './locales/ta/vehicle.json';
+import ta_transportOrder from './locales/ta/transportOrder.json';
+import ta_common from './locales/ta/common.json';
 
 export * from './lib/shared';
 
@@ -32,7 +32,7 @@ export { default as Button } from './Button.jsx';
 
 export { default as useAuth } from './hooks/useAuth.jsx';
 export { default as apiClient } from './services/apiClient.js';
-export * from "./utils/paginationUtils.js";
+export * from './utils/paginationUtils.js';
 export { default as LogoutButton } from './components/Generic/LogoutButton.jsx';
 
 export { default as ThreeDotMenu } from './components/Generic/ThreeDotMenu.jsx';
@@ -53,6 +53,7 @@ export { default as StatusIndicators } from './components/Generic/StatusIndicato
 export { default as OpenFormButton } from './components/Generic/OpenFormButton.jsx';
 export { default as AutocompleteField } from './components/Generic/AutocompleteField.jsx';
 export { default as AutocompleteMultiple } from './components/Generic/AutocompleteMultiple.jsx';
+export { default as CountryPhoneInput } from './components/Generic/CountryPhoneInput.jsx';
 
 export { default as PaginationComponent } from './components/Generic/Pagination.jsx';
 export { default as GenericSearch } from './components/Generic/GenericSearch.jsx';
@@ -65,7 +66,7 @@ export { default as UnitInput } from './components/Generic/UnitInput.jsx';
 
 export { default as CustomTabs } from './components/Generic/CustomTabs.jsx';
 
-export {default as SnackbarComponentMUI} from './components/Generic/SnackbarComponentMUI.jsx';
+export { default as SnackbarComponentMUI } from './components/Generic/SnackbarComponentMUI.jsx';
 
 // export { default as ImageField } from './components/Generic/ImageField.jsx';
 
@@ -73,13 +74,27 @@ export * from './services/locationService.js';
 
 export * from './services/AuthService.js';
 
-
-export { logo,
-     en_translation, en_customer, en_entity, en_driver,
-    si_translation, si_customer, si_entity, si_driver,
-    ta_translation, ta_customer, ta_entity, ta_driver,
-    en_vehicle, si_vehicle, ta_vehicle,
-    en_transportOrder, si_transportOrder, ta_transportOrder, en_common, si_common, ta_common}
- 
-
-
+export {
+  logo,
+  en_translation,
+  en_customer,
+  en_entity,
+  en_driver,
+  si_translation,
+  si_customer,
+  si_entity,
+  si_driver,
+  ta_translation,
+  ta_customer,
+  ta_entity,
+  ta_driver,
+  en_vehicle,
+  si_vehicle,
+  ta_vehicle,
+  en_transportOrder,
+  si_transportOrder,
+  ta_transportOrder,
+  en_common,
+  si_common,
+  ta_common,
+};

@@ -21,6 +21,7 @@ import {
   InputField,
   SnackbarComponent,
   SnackbarComponentMUI,
+  CountryPhoneInput,
 } from '@tms/shared';
 
 const phoneUtil = PhoneNumberUtil.getInstance();
@@ -551,7 +552,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
             gap={2}
             p={2}
           >
-            <InputField
+            {/* <InputField
               label={t('primaryPhoneNumber')}
               name="primary_phone_number"
               value={formik.values.primary_phone_number}
@@ -567,6 +568,24 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                 formik.touched.primary_phone_number &&
                 formik.errors.primary_phone_number
               }
+            /> */}
+            <CountryPhoneInput
+              label={t('primaryPhoneNumber')}
+              name="primary_phone_number"
+              value={formik.values.primary_phone_number}
+              onChange={(value) =>
+                formik.setFieldValue('primary_phone_number', value)
+              }
+              onBlur={formik.handleBlur}
+              error={
+                formik.touched.primary_phone_number &&
+                Boolean(formik.errors.primary_phone_number)
+              }
+              required={true}
+              helperText={
+                formik.touched.primary_phone_number &&
+                formik.errors.primary_phone_number
+              }
             />
             <InputField
               label={t('emailAddress')}
@@ -578,7 +597,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               required={true}
               helperText={formik.touched.email && formik.errors.email}
             />
-            <InputField
+            {/* <InputField
               label={t('secondaryPhoneNumber')}
               name="secondary_phone_number"
               value={formik.values.secondary_phone_number}
@@ -594,6 +613,24 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                 formik.errors.secondary_phone_number
               }
               allowPhoneOnly={true}
+            /> */}
+            <CountryPhoneInput
+              label={t('secondaryPhoneNumber')}
+              name="secondary_phone_number"
+              value={formik.values.secondary_phone_number}
+              onChange={(value) =>
+                formik.setFieldValue('secondary_phone_number', value)
+              }
+              onBlur={formik.handleBlur}
+              error={
+                formik.touched.secondary_phone_number &&
+                Boolean(formik.errors.secondary_phone_number)
+              }
+              required={true}
+              helperText={
+                formik.touched.secondary_phone_number &&
+                formik.errors.secondary_phone_number
+              }
             />
             <InputField
               label={t('address')}
