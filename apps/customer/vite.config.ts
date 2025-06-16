@@ -22,6 +22,7 @@ export default defineConfig(() => ({
       exposes: {
         './CustomerPage': './src/components/Customer/CustomerPage.jsx',
         './Entities': './src/components/Entity/Entities.jsx',
+        './Branches': './src/components/Entity/Branches.jsx',
       },
       remotes: {
         // Example: 'driverApp': 'http://localhost:4200/remoteEntry.js'
