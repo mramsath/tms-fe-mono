@@ -22,6 +22,7 @@ import {
   InputField,
   SnackbarComponent,
   SnackbarComponentMUI,
+  CountryPhoneInput,
 } from '@tms/shared';
 import { PhoneNumberUtil } from 'google-libphonenumber';
 
@@ -157,11 +158,11 @@ const validationSchema = Yup.object({
     ),
   registrationPlate: Yup.string().required('Registration plate is required'),
   duty: Yup.string().required('Duty is required'),
-  chassis_number: Yup.string().required('Chassis number is required'),
-  service_date: Yup.date()
+  chassisNumber: Yup.string().required('Chassis number is required'),
+  serviceDate: Yup.date()
     .nullable()
     .required('Service date is required')
-    .max(new Date(), 'Service date cannot be in the future'),
+    .min(new Date(), 'Service date cannot be in the future'),
   // Add other validations as needed
 });
 
@@ -202,9 +203,9 @@ const VehicleForm = ({ vehicle }) => {
       engineHoursCounterValue: vehicle?.engineHoursCounterValue || '',
       gprsTrafficCounter: vehicle?.gprsTrafficCounter || '',
       vehicleCategory: vehicle?.vehicleCategory || 'pickup',
-      duty: '', // or null if you use objects for AutocompleteField
-      chassis_number: '',
-      service_date: null,
+      duty: vehicle?.duty || '', // or null if you use objects for AutocompleteField
+      chassisNumber: vehicle?.chassisNumber || '',
+      serviceDate: vehicle?.serviceDate || null,
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
@@ -298,8 +299,8 @@ const VehicleForm = ({ vehicle }) => {
       'phoneNumber',
       'registrationPlate',
       'duty',
-      'chassis_number',
-      'service_date',
+      'chassisNumber',
+      'serviceDate',
     ], // Tab 0
     [
       'vnCode',
@@ -457,7 +458,7 @@ const VehicleForm = ({ vehicle }) => {
               required={true}
               helperText={formik.touched.uniqueId && formik.errors.uniqueId}
             />
-            <InputField
+            {/* <InputField
               label={t('phoneNumber')}
               name="phoneNumber"
               value={formik.values.phoneNumber}
@@ -468,6 +469,20 @@ const VehicleForm = ({ vehicle }) => {
               }
               required={true}
               allowPhoneOnly={true}
+              helperText={
+                formik.touched.phoneNumber && formik.errors.phoneNumber
+              }
+            /> */}
+            <CountryPhoneInput
+              label={t('phoneNumber')}
+              name="phoneNumber"
+              value={formik.values.phoneNumber}
+              onChange={(value) => formik.setFieldValue('phoneNumber', value)}
+              onBlur={formik.handleBlur}
+              error={
+                formik.touched.phoneNumber && Boolean(formik.errors.phoneNumber)
+              }
+              required={true}
               helperText={
                 formik.touched.phoneNumber && formik.errors.phoneNumber
               }
@@ -501,29 +516,29 @@ const VehicleForm = ({ vehicle }) => {
             />
             <InputField
               label={t('chassisNumber')}
-              name="chassis_number"
-              value={formik.values.chassis_number}
+              name="chassisNumber"
+              value={formik.values.chassisNumber}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={
-                formik.touched.chassis_number &&
-                Boolean(formik.errors.chassis_number)
+                formik.touched.chassisNumber &&
+                Boolean(formik.errors.chassisNumber)
               }
               required={true}
               helperText={
-                formik.touched.chassis_number && formik.errors.chassis_number
+                formik.touched.chassisNumber && formik.errors.chassisNumber
               }
             />
             <DateInputField
               label={t('serviceDate')}
-              name="service_date"
-              value={formik.values.service_date}
+              name="serviceDate"
+              value={formik.values.serviceDate}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.service_date && formik.errors.service_date}
+              error={formik.touched.serviceDate && formik.errors.serviceDate}
               required={true}
               helperText={
-                formik.touched.service_date && formik.errors.service_date
+                formik.touched.serviceDate && formik.errors.serviceDate
               }
               minDate={new Date()}
             />
