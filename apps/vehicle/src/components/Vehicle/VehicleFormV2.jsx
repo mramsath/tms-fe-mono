@@ -619,6 +619,7 @@ const VehicleForm = ({ vehicle }) => {
               }
               view={'year'}
               dateFormat="yy"
+              maxDate={new Date()}
             />
             <InputField
               label={t('color')}
