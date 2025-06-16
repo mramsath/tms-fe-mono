@@ -17,17 +17,17 @@ export const getCustomer = async (id) => {
 export const getAllCustomers = async (params = {}) => {
   try {
     const queryParams = createPaginationParams(params);
-    
+
     // Add search parameter
     if (params.search) {
       queryParams.search = params.search;
     }
-    
+
     // Add status filter
     if (params.status && params.status !== 'All') {
       queryParams.status = params.status;
     }
-    
+
     const response = await apiClient.get('/customers', { params: queryParams });
     return getPaginatedContent(response);
   } catch (error) {
@@ -38,7 +38,7 @@ export const getAllCustomers = async (params = {}) => {
 
 export const createCustomer = async (customerData) => {
   try {
-    const response = await apiClient.post('/customers', customerData);
+    const response = await apiClient.post('/customers/create', customerData);
     return response.data;
   } catch (error) {
     console.error('Error creating customer:', error);

@@ -12,6 +12,7 @@ import {
   CustomTabs,
 } from '@tms/shared';
 import BranchInfoList from './BranchInfoList';
+import { createCustomer, updateCustomer } from '../../services/CustomerService';
 
 const phoneUtil = PhoneNumberUtil.getInstance();
 const isPhoneValid = (phone) => {
@@ -99,49 +100,54 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
     validationSchema,
     onSubmit: async (values) => {
       try {
-        // Construct the full payload including branch list
         const payload = {
-          // Main entity info
-          entityName: values.entityName,
-
-          // Main address
-          addressLine1: values.addressLine1,
-          addressLine2: values.addressLine2,
-          city: values.city,
-          province: values.province,
-          zipCode: values.zipCode,
-          country: values.country,
-          geofence: values.geofence,
-
-          // Primary contact
-          firstName: values.firstName,
-          lastName: values.lastName,
-          email: values.email,
-          phone: values.phone,
-          altPhone: values.altPhone,
-
-          // Branch list from state
-          branches: branchList.map((branch) => ({
+          customerName: values.entityName,
+          primaryContactDTO: {
+            firstName: values.firstName,
+            lastName: values.lastName,
+            phoneNumber: values.phone,
+            email: values.email,
+            altPhoneNumber: values.altPhone,
+          },
+          addressDTO: {
+            street: values.addressLine1,
+            area: values.addressLine2,
+            city: values.city,
+            state: values.province,
+            postalCode: values.zipCode,
+            country: values.country,
+            // If location is selected from map, use those coordinates
+            latitude: selectedLocation?.latitude || 0,
+            longitude: selectedLocation?.longitude || 0,
+          },
+          branchLocations: branchList.map((branch) => ({
             branchName: branch.branchName,
-            addressLine1: branch.branchAddressLine1,
-            addressLine2: branch.branchAddressLine2,
-            city: branch.branchCity,
-            province: branch.branchProvince,
-            zipCode: branch.branchZipCode,
-            country: branch.branchCountry,
-            geofence: branch.branchGeofence,
-            contact: {
+            primaryContactDTO: {
               firstName: branch.branchFirstName,
               lastName: branch.branchLastName,
+              phoneNumber: branch.branchPhone,
               email: branch.branchEmail,
-              phone: branch.branchPhone,
-              altPhone: branch.branchAltPhone,
+              altPhoneNumber: branch.branchAltPhone,
+            },
+            addressDTO: {
+              street: branch.branchAddressLine1,
+              area: branch.branchAddressLine2,
+              city: branch.branchCity,
+              state: branch.branchProvince,
+              postalCode: branch.branchZipCode,
+              country: branch.branchCountry,
+              latitude: branchSelectedLocation?.latitude || 0,
+              longitude: branchSelectedLocation?.longitude || 0,
             },
           })),
         };
 
         console.log('Form submission payload:', payload);
-        // TODO: Implement API call with payload
+        if (entity?.id) {
+          await updateCustomer(entity.id, payload);
+        } else {
+          await createCustomer(payload);
+        }
         onSaveComplete();
       } catch (error) {
         console.error('Error saving entity:', error);
