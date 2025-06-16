@@ -1,7 +1,10 @@
 import { Box, Typography, Divider } from '@mui/material';
+import { ThreeDotMenu } from '@tms/shared';
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
 import { useTranslation } from 'react-i18next';
 
-const EntityCard = ({ entity, setShowBranchesPage, setSelectedId }) => {
+const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUpdate }) => {
   const { t } = useTranslation("entity");
 
   const handleViewBranches = () => {
@@ -9,11 +12,17 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId }) => {
     setSelectedId(entity.customerId);
   };
 
+
+  const menuOptions = [
+    { label: t("actions.update"), action: () => onUpdate(entity), icon: <EditIcon fontSize="small" /> },
+    { label: t("actions.delete"), action: () => onDelete(entity.customerId), icon: <DeleteIcon fontSize="small" /> },
+  ];
+
   return (
     <Box
       sx={{
         width: { xs: '100%', sm: '48%', md: '25%', lg: '20%' },
-        height: '400px',
+        height: '380px',
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
@@ -32,7 +41,7 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId }) => {
         />
         <Box sx={{ flex: 1 }}>
           <Typography variant="body2" sx={{ fontSize: 14, fontWeight: 600, color: '#232323' }}>
-            {entity.name}
+            {entity.customerName}
           </Typography>
           <Typography
             variant="caption"
@@ -46,7 +55,7 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId }) => {
       <Divider sx={{ my: 1 }} />
 
       {/* Customer Name */}
-      {entity.customerName && (
+      {/* {entity.customerName && (
         <Box>
           <Typography variant="caption" sx={{ fontSize: 10, color: '#666', textTransform: 'uppercase' }}>
             Customer
@@ -55,7 +64,7 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId }) => {
             {entity.customerName}
           </Typography>
         </Box>
-      )}
+      )} */}
 
       {/* Primary Contact */}
       {entity.primaryContact && (
@@ -106,7 +115,7 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId }) => {
             {entity.address.country && (
               <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
                 {entity.address.country}
-              </Typography> 
+              </Typography>
             )}
           </Box>
         </Box>
@@ -114,22 +123,27 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId }) => {
 
       {/* View Branches Button */}
       <Box sx={{ mt: 'auto' }}>
-        <button
-          onClick={handleViewBranches}
-          style={{
-            width: '100%',
-            height: '36px',
-            background: '#232323',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '6px',
-            fontSize: 13,
-            fontWeight: 500,
-            cursor: "pointer",
-          }}
-        >
-          {t("viewBranches")}
-        </button>
+        <Box sx={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <button
+            onClick={handleViewBranches}
+            style={{
+              width: '80%',
+              height: '36px',
+              background: '#232323',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '6px',
+              fontSize: 13,
+              fontWeight: 500,
+              cursor: "pointer",
+            }}
+          >
+            {t("viewBranches")}
+          </button>
+          <Box sx={{ width: '20%', display: 'flex', justifyContent: 'flex-end' }}>
+            <ThreeDotMenu options={menuOptions} />
+          </Box>
+        </Box>
       </Box>
     </Box>
   );
