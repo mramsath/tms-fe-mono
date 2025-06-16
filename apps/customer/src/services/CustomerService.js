@@ -14,6 +14,17 @@ export const getCustomer = async (id) => {
 export const getAllCustomers = async (params = {}) => {
   try {
     const queryParams = createPaginationParams(params);
+    
+    // Add search parameter
+    if (params.search) {
+      queryParams.search = params.search;
+    }
+    
+    // Add status filter
+    if (params.status && params.status !== 'All') {
+      queryParams.status = params.status;
+    }
+    
     const response = await apiClient.get('/customers', { params: queryParams });
     return getPaginatedContent(response);
   } catch (error) {

@@ -20,7 +20,7 @@ const RemoteDriverPage = React.lazy(() =>
 );
 
 const RemoteCustomerPage = React.lazy(() =>
-  import("mfe_customer/CustomerPage").catch(() => {
+  import("mfe_customer/Branches").catch(() => {
     return {
       default: () => <div>Customer Page not found, please try again.</div>,
     };
