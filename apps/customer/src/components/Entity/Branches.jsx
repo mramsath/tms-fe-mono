@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import Entities from './Entities';
-import { Box, Button } from '@mui/material';
-import ArrowBack from '@mui/icons-material/ArrowBack'; // Import the back arrow icon
+import { Box, Button, Typography } from '@mui/material';
+import ArrowBack from '@mui/icons-material/ArrowBack';
 import BranchCard from './BranchCard';
-
+import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
-import { AutocompleteField, GenericSearch, OpenFormButton, StatusDropdown, StatusIndicators } from '@tms/shared';
-
+import { AutocompleteField, OpenFormButton, StatusDropdown, StatusIndicators } from '@tms/shared';
+import { getAllCustomers } from '../../services/CustomerService';
 
 const dummyStatuses = [
     { status: 'All', count: 10 },
@@ -15,67 +15,67 @@ const dummyStatuses = [
     { status: 'Pending', count: 2 },
 ];
 
-const dummyBranches = [
-    {
-        id: 'B123',
-        name: 'Branch 1',
-        status: 'Active',
-        entityId: 'E123',
-        entityName: 'Entity 1',
-        location: 'New York, USA',
-        phone: '+1 123-456-7890',
-        email: 'branch1@example.com',
-        primaryContact: 'John Doe',
-    },
-    {
-        id: 'B124',
-        name: 'Branch 2',
-        status: 'Inactive',
-        entityId: 'E123',
-        entityName: 'Entity 1',
-        location: 'Los Angeles, USA',
-        phone: '+1 987-654-3210',
-        email: 'branch2@example.com',
-        primaryContact: 'Jane Smith',
-    },
-    {
-        id: 'B125',
-        name: 'Branch 3',
-        status: 'Active',
-        entityId: 'E124',
-        entityName: 'Entity 2',
-        location: 'New York, USA',
-        phone: '+1 123-456-7890',
-        email: 'branch1@example.com',
-        primaryContact: 'John Doe',
-    },
-    {
-        id: 'B126',
-        name: 'Branch 4',
-        status: 'Inactive',
-        entityId: 'E125',
-        entityName: 'Entity 3',
-        location: 'Los Angeles, USA',
-        phone: '+1 987-654-3210',
-        email: 'branch2@example.com',
-        primaryContact: 'Jane Smith',
-    },
-];
-
-const Branches = ({ entityId }) => {
+const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCustomerId, onCustomerChange }) => {
     const { t } = useTranslation("customer");
-    const [branches, setBranches] = useState([]);
+    const [customers, setCustomers] = useState(propCustomers || []);
+    const [selectedCustomerId, setSelectedCustomerId] = useState(propSelectedCustomerId || null);
+    const [loading, setLoading] = useState(false);
+    const [allBranches, setAllBranches] = useState([]); // Store all branches
+    const [filteredBranches, setFilteredBranches] = useState([]); // Store filtered branches
     const [showEntitiesPage, setShowEntitiesPage] = useState(false);
     const [selectedStatus, setSelectedStatus] = useState('All');
     const [statuses, setStatuses] = useState(dummyStatuses);
     const [showBranchForm, setShowBranchForm] = useState(false);
     const [isStatusDropdown, setIsStatusDropdown] = useState(false);
 
+    // Fetch customers if not provided as props
+    const fetchCustomers = async () => {
+        if (propCustomers && propCustomers.length > 0) {
+            return; // Don't fetch if customers are already provided
+        }
+
+        setLoading(true);
+        try {
+            const response = await getAllCustomers({ page: 0, size: 1000 }); // Fetch all customers
+            setCustomers(response.content || response);
+            
+            // If no selectedCustomerId is provided, select the first customer
+            if (!propSelectedCustomerId && response.content && response.content.length > 0) {
+                setSelectedCustomerId(response.content[0].customerId);
+            }
+        } catch (error) {
+            console.error('Error fetching customers:', error);
+            // Handle error - you might want to show a snackbar or error message
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Initial fetch of customers
     useEffect(() => {
-        // Filter branches based on the provided entityId
-        const filteredBranches = dummyBranches.filter(branch => branch.entityId === entityId);
-        setBranches(filteredBranches);
-    }, [entityId]);
+        fetchCustomers();
+    }, []);
+
+    // Update local state when props change
+    useEffect(() => {
+        if (propCustomers) {
+            setCustomers(propCustomers);
+        }
+    }, [propCustomers]);
+
+    useEffect(() => {
+        if (propSelectedCustomerId !== undefined) {
+            setSelectedCustomerId(propSelectedCustomerId);
+        }
+    }, [propSelectedCustomerId]);
+
+    useEffect(() => {
+        // Find the selected customer and get their branch locations
+        const selectedCustomer = customers.find(customer => customer.customerId === selectedCustomerId);
+        const branches = selectedCustomer?.branchLocations || [];
+        setAllBranches(branches);
+        setFilteredBranches(branches);
+    }, [customers, selectedCustomerId]);
 
     if (showEntitiesPage) {
         return <Entities />;
@@ -83,66 +83,201 @@ const Branches = ({ entityId }) => {
 
     const handleStatusClick = (status) => {
         setSelectedStatus(status);
+        // You can add status filtering logic here if needed
+        if (status === 'All') {
+            setFilteredBranches(allBranches);
+        } else {
+            const filtered = allBranches.filter(branch => branch.status === status);
+            setFilteredBranches(filtered);
+        }
     };
 
-    return (
-        <Box style={{ height: '82vh', padding: 0, backgroundColor: '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <Button
-                startIcon={<ArrowBack />} // Add the back arrow icon here
-                variant="outlined"
-                onClick={() => setShowEntitiesPage(true)}
-            >
-                Back to Entities
-            </Button>
+    const handleCustomerChange = (event, newValue) => {
+        const newCustomerId = newValue?.customerId || newValue;
+        setSelectedCustomerId(newCustomerId);
+        
+        // Call the prop callback if provided
+        if (onCustomerChange) {
+            onCustomerChange(newValue);
+        }
+    };
 
-            <Box display={'flex'} gap={2} justifyContent={'space-between'} alignItems={'flex-end'}>
-                <Box width={600}>
-                    <AutocompleteField
-                        label={t('selectType')}
-                        options={[]}
-                        placeholder={t('type')}
+    const handleSearchResults = (results) => {
+        setFilteredBranches(results);
+    };
+
+    if (loading) {
+        return (
+            <Box sx={{
+                height: '82vh',
+                backgroundColor: '#F7F7F7',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+            }}>
+                <Typography variant="h6" color="textSecondary">
+                    Loading customers...
+                </Typography>
+            </Box>
+        );
+    }
+
+    return (
+        <Box sx={{
+            height: '82vh',
+            backgroundColor: '#F7F7F7',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px'
+        }}>
+            {/* Combined Header, Controls, and Status Section */}
+            <Box sx={{
+                backgroundColor: '#fff',
+                padding: '20px',
+                borderRadius: '12px',
+                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px'
+            }}>
+                {/* First Row: Back Button, Select Customer, Search */}
+                <Box sx={{
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    gap: '16px'
+                }}>
+                    <Button
+                        startIcon={<ArrowBack />}
+                        variant="text"
+                        onClick={() => setShowEntitiesPage(true)}
+                        sx={{
+                            color: '#666',
+                            fontSize: '14px',
+                            fontWeight: 500,
+                            textTransform: 'none',
+                            padding: '8px 16px',
+                            borderRadius: '8px',
+                            height: '48px',
+                            '&:hover': {
+                                backgroundColor: '#f0f0f0',
+                                color: '#333'
+                            }
+                        }}
+                    >
+                        Back to Customers
+                    </Button>
+
+                    <Box sx={{ minWidth: 220 }}>
+                        <AutocompleteField
+                            options={customers}
+                            value={selectedCustomerId}
+                            onChange={handleCustomerChange}
+                            placeholder={t('customer')}
+                            getOptionLabel={(option) => option.name || option.customerName || ''}
+                            valueKey="customerId"
+                            labelKey="customerName"
+                            disabled={loading || customers.length === 0}
+                        />
+                    </Box>
+                    
+                    <Box sx={{ flex: 1, minWidth: 200 }}>
+                        <BranchSearch
+                            branches={allBranches}
+                            onFilteredResults={handleSearchResults}
+                            placeholder="Search branches..."
+                        />
+                    </Box>
+                </Box>
+
+                {/* Second Row: Status Indicators and Add New Branch Button */}
+                <Box sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '16px'
+                }}>
+                    <Box sx={{ flex: 1 }}>
+                        {isStatusDropdown ? (
+                            <StatusDropdown
+                                value={selectedStatus}
+                                onChange={(e) => handleStatusClick(e.target.value)}
+                                options={statuses}
+                            />
+                        ) : (
+                            <StatusIndicators
+                                statuses={statuses}
+                                selectedStatus={selectedStatus}
+                                handleStatusClick={handleStatusClick}
+                            />
+                        )}
+                    </Box>
+
+                    <OpenFormButton
+                        label={t('addNewBranch')}
+                        onClick={() => setShowBranchForm(true)}
+                        backgroundColor="#232323"
+                        color="#FFFFFF"
+                        fontSize="14px"
+                        sx={{
+                            whiteSpace: 'nowrap',
+                            height: '40px',
+                            borderRadius: '8px',
+                            fontWeight: 500,
+                            padding: '0 24px',
+                            minWidth: 'auto'
+                        }}
                     />
                 </Box>
-                <Box flex={1}>
-                    <GenericSearch
-                        data={branches}
-                        onSearch={(data) => setBranches(data)}
-                        placeholder="Search branches..."
-                    />
-                </Box>
-                <OpenFormButton
-                    label={t('addNewEntity')}
-                    onClick={() => setShowBranchForm(true)}
-                    backgroundColor="#313131"
-                    color="#FFFFFF"
-                    fontSize={{ xs: '9px', md: '12px' }}
-                    sx={{ whiteSpace: 'nowrap', height: '67%' }}
-                />
             </Box>
 
-            {isStatusDropdown ? (
-                <StatusDropdown
-                    value={selectedStatus}
-                    onChange={(e) => handleStatusClick(e.target.value)}
-                    options={statuses}
-                />
-            ) : (
-                <StatusIndicators
-                    statuses={statuses}
-                    selectedStatus={selectedStatus}
-                    handleStatusClick={handleStatusClick}
-                />
-            )}
-
-            <h2>Branches for Entity {entityId}</h2>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
-                {branches.length > 0 ? (
-                    branches.map(branch => (
-                        <BranchCard key={branch.id} branch={branch} />
-                    ))
+            {/* Content Section */}
+            <Box sx={{ flex: 1, overflow: 'auto' }}>
+                {customers.length === 0 && !loading ? (
+                    <Box sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        height: '300px',
+                        backgroundColor: '#fff',
+                        borderRadius: '12px',
+                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
+                    }}>
+                        <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
+                            No customers found
+                        </Typography>
+                        <Typography variant="body2" sx={{ color: '#999' }}>
+                            Please add some customers first
+                        </Typography>
+                    </Box>
+                ) : filteredBranches.length > 0 ? (
+                    <Box sx={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+                        gap: '20px',
+                        padding: '4px'
+                    }}>
+                        {filteredBranches.map(branch => (
+                            <BranchCard key={branch.id} branch={branch} />
+                        ))}
+                    </Box>
                 ) : (
-                    <Box sx={{ textAlign: 'center', width: '100%', marginTop: '16px' }}>
-                        <h3>No branches found</h3>
+                    <Box sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        height: '300px',
+                        backgroundColor: '#fff',
+                        borderRadius: '12px',
+                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
+                    }}>
+                        <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
+                            No branches found
+                        </Typography>
+                        <Typography variant="body2" sx={{ color: '#999' }}>
+                            {selectedCustomerId ? 'Try adjusting your search or filters' : 'Please select a customer to view branches'}
+                        </Typography>
                     </Box>
                 )}
             </Box>
