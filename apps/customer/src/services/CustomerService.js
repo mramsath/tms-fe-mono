@@ -1,12 +1,15 @@
-import { apiClient, createPaginationParams, getPaginatedContent } from "@tms/shared";
-
+import {
+  apiClient,
+  createPaginationParams,
+  getPaginatedContent,
+} from '@tms/shared';
 
 export const getCustomer = async (id) => {
   try {
     const response = await apiClient.get(`/customers/${id}`);
     return response.data;
   } catch (error) {
-    console.error("Error fetching customer:", error);
+    console.error('Error fetching customer:', error);
     throw error;
   }
 };
@@ -24,20 +27,20 @@ export const getAllCustomers = async (params = {}) => {
 
 export const createCustomer = async (customerData) => {
   try {
-    const response = await apiClient.post("/customers", customerData);
+    const response = await apiClient.post('/customers', customerData);
     return response.data;
   } catch (error) {
-    console.error("Error creating customer:", error);
+    console.error('Error creating customer:', error);
     throw error;
   }
 };
 
 export const createBulkCustomers = async (customersData) => {
   try {
-    const response = await apiClient.post("/customers/bulk", customersData);
+    const response = await apiClient.post('/customers/bulk', customersData);
     return response.data;
   } catch (error) {
-    console.error("Error creating bulk customers:", error);
+    console.error('Error creating bulk customers:', error);
     throw error;
   }
 };
@@ -47,7 +50,7 @@ export const updateCustomer = async (id, customerData) => {
     const response = await apiClient.put(`/customers/${id}`, customerData);
     return response.data;
   } catch (error) {
-    console.error("Error updating customer:", error);
+    console.error('Error updating customer:', error);
     throw error;
   }
 };
@@ -57,7 +60,7 @@ export const patchCustomer = async (id, customerData) => {
     const response = await apiClient.patch(`/customers/${id}`, customerData);
     return response.data;
   } catch (error) {
-    console.error("Error patching customer:", error);
+    console.error('Error patching customer:', error);
     throw error;
   }
 };
@@ -67,37 +70,39 @@ export const deleteCustomer = async (id) => {
     const response = await apiClient.delete(`/customers/${id}`);
     return response.data;
   } catch (error) {
-    console.error("Error deleting customer:", error);
+    console.error('Error deleting customer:', error);
     throw error;
   }
 };
 
 export const searchCustomers = async (query) => {
   try {
-    const response = await apiClient.get("/customers/search", { params: { q: query } });
+    const response = await apiClient.get('/customers/search', {
+      params: { q: query },
+    });
     return response.data;
   } catch (error) {
-    console.error("Error searching customers:", error);
+    console.error('Error searching customers:', error);
     throw error;
   }
 };
 
 export const getWialonCustomers = async () => {
   try {
-    const response = await apiClient.get("/customers/wialon");
+    const response = await apiClient.get('/customers/wialon');
     return response.data;
   } catch (error) {
-    console.error("Error fetching Wialon customers:", error);
+    console.error('Error fetching Wialon customers:', error);
     throw error;
   }
 };
 
 export const getEntities = async () => {
   try {
-    const response = await apiClient.get("/entities");
+    const response = await apiClient.get('/entities');
     return response.data;
   } catch (error) {
-    console.error("Error fetching entities:", error);
+    console.error('Error fetching entities:', error);
     throw error;
   }
 };

@@ -99,7 +99,49 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
     validationSchema,
     onSubmit: async (values) => {
       try {
-        // TODO: Implement API call
+        // Construct the full payload including branch list
+        const payload = {
+          // Main entity info
+          entityName: values.entityName,
+
+          // Main address
+          addressLine1: values.addressLine1,
+          addressLine2: values.addressLine2,
+          city: values.city,
+          province: values.province,
+          zipCode: values.zipCode,
+          country: values.country,
+          geofence: values.geofence,
+
+          // Primary contact
+          firstName: values.firstName,
+          lastName: values.lastName,
+          email: values.email,
+          phone: values.phone,
+          altPhone: values.altPhone,
+
+          // Branch list from state
+          branches: branchList.map((branch) => ({
+            branchName: branch.branchName,
+            addressLine1: branch.branchAddressLine1,
+            addressLine2: branch.branchAddressLine2,
+            city: branch.branchCity,
+            province: branch.branchProvince,
+            zipCode: branch.branchZipCode,
+            country: branch.branchCountry,
+            geofence: branch.branchGeofence,
+            contact: {
+              firstName: branch.branchFirstName,
+              lastName: branch.branchLastName,
+              email: branch.branchEmail,
+              phone: branch.branchPhone,
+              altPhone: branch.branchAltPhone,
+            },
+          })),
+        };
+
+        console.log('Form submission payload:', payload);
+        // TODO: Implement API call with payload
         onSaveComplete();
       } catch (error) {
         console.error('Error saving entity:', error);
@@ -272,6 +314,12 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
 
   const handleTabChange = (event, newValue) => {
     setActiveStep(newValue);
+  };
+
+  const [showProductPage, setShowProductPage] = useState(false);
+
+  const handleSaveWithValidation = () => {
+    formik.handleSubmit();
   };
 
   return (
@@ -760,23 +808,15 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
           </Box>
         )}
 
-        <Box display="flex" justifyContent="space-between" mt={4}>
-          <Button
-            disabled={activeStep === 0}
-            onClick={handleBack}
-            variant="outlined"
-          >
-            Back
-          </Button>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleNext}
-            type={activeStep === steps.length - 1 ? 'submit' : 'button'}
-          >
-            {activeStep === steps.length - 1 ? 'Save' : 'Next'}
-          </Button>
-        </Box>
+        {/* Replace the Box with buttons at the bottom with this: */}
+        <ActionButtons
+          onCancel={() => onSaveComplete()}
+          onClear={() => formik.resetForm()}
+          onSave={handleSaveWithValidation}
+          isLastTab={activeStep === steps.length - 1}
+          onNext={handleNext}
+          loading={formik.isSubmitting}
+        />
       </form>
     </Box>
   );
