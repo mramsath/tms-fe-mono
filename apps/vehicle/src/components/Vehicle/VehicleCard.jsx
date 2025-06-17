@@ -2,6 +2,16 @@ import React from 'react';
 import { Box, Typography, Chip } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
+import {
+  dutyOptions,
+  vehicleCategoryOptions,
+  modelOptions,
+} from '../../constants/vehicleOptions'; // Import duty options from a separate file
+
+export const getOptionLabel = (options, value) => {
+  const found = options.find((opt) => opt.value === value);
+  return found ? found.label : value ? value : 'N/A';
+};
 
 const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
   const {
@@ -87,7 +97,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
               fontSize: '14px',
             }}
           >
-            {model || 'N/A'}
+            {getOptionLabel(modelOptions, model) || 'N/A'}
           </Typography>
           <Typography
             variant="body1"
@@ -101,12 +111,12 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
           </Typography>
         </Box>
         <Chip
-          label={duty || 'N/A'}
+          label={getOptionLabel(dutyOptions, duty) || 'N/A'}
           sx={{
             backgroundColor:
-              duty === 'light duty'
+              duty === 'light_duty'
                 ? '#4A4A4A'
-                : duty === 'medium duty'
+                : duty === 'medium_duty'
                 ? '#F39426'
                 : '#8B322C',
             color: '#EBFFF8',
@@ -155,7 +165,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
             {t('vehicleCategory')}
           </Typography>
           <Chip
-            label={vehicleCategory}
+            label={getOptionLabel(vehicleCategoryOptions, vehicleCategory)}
             sx={{
               backgroundColor: '#DDEDFF',
               color: '#053E7F',
