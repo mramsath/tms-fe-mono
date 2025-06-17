@@ -13,7 +13,7 @@ export const getOptionLabel = (options, value) => {
   return found ? found.label : value ? value : 'N/A';
 };
 
-const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
+const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
   const {
     id,
     registrationPlate = 'N/A',
@@ -30,7 +30,8 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
   const { t } = useTranslation('vehicle');
 
   const menuOptions = [
-    { label: t('update'), action: () => onUpdate(vehicle) }, // Pass the entire vehicle object
+    { label: t('view'), action: () => onView(vehicle) },
+    { label: t('update'), action: () => onUpdate(vehicle) },
     { label: t('delete'), action: () => onDelete(id) },
   ];
 
