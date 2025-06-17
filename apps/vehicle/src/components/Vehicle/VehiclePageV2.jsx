@@ -8,8 +8,21 @@ import {
   DialogTitle,
   DialogContent,
   IconButton,
+  Grid,
+  Divider,
+  Chip,
+  Tooltip,
+  Stack,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
+import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
+import AssignmentIcon from '@mui/icons-material/Assignment';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import PhoneIcon from '@mui/icons-material/Phone';
+import ColorLensIcon from '@mui/icons-material/ColorLens';
+import ElectricBoltIcon from '@mui/icons-material/ElectricBolt';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 
 import VehicleCard from './VehicleCard';
 import VehicleForm from './VehicleFormV2';
@@ -34,6 +47,10 @@ import {
 } from '@tms/shared';
 import SyncIcon from '@mui/icons-material/Sync';
 import WialonCard from './WialonCard';
+import {
+  dutyOptions,
+  vehicleCategoryOptions,
+} from '../../constants/vehicleOptions';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -148,7 +165,29 @@ const VehiclePageV2 = () => {
     setCurrentPage(1);
   };
 
-  // Main effect - fetch data when page, pageSize, or isSynced changes
+  const getOptionLabel = (options, value) => {
+    const found = options.find((opt) => opt.value === value);
+    return found ? found.label : value ? value : 'N/A';
+  };
+
+  const getServiceStatus = (serviceDate) => {
+    if (!serviceDate) return 'N/A';
+    const now = new Date();
+    const date = new Date(serviceDate);
+
+    // Remove time part for accurate day difference
+    now.setHours(0, 0, 0, 0);
+    date.setHours(0, 0, 0, 0);
+
+    const diffTime = date.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) return 'Expired';
+    if (diffDays <= 7) return 'Need service';
+    if (diffDays <= 30) return 'Service is near';
+    return 'Active';
+  };
+
   useEffect(() => {
     if (!isSynced) {
       fetchVehicles();
@@ -421,22 +460,274 @@ const VehiclePageV2 = () => {
         maxWidth="md"
         fullWidth
       >
-        <DialogTitle>
-          Vehicle Details
-          <IconButton
-            aria-label="close"
-            onClick={handleCloseViewModal}
-            sx={{ position: 'absolute', right: 8, top: 8 }}
-          >
+        <DialogTitle
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            bgcolor: '#f5f7fa',
+          }}
+        >
+          <DirectionsCarIcon color="primary" />
+          <Typography variant="h6" sx={{ flexGrow: 1 }}>
+            Vehicle Details
+          </Typography>
+          <IconButton aria-label="close" onClick={handleCloseViewModal}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>
-        <DialogContent dividers>
+        <DialogContent dividers sx={{ bgcolor: '#f9fbfd' }}>
           {vehicleToView && (
-            <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-              {JSON.stringify(vehicleToView, null, 2)}
-            </pre>
-            // For a better UI, render fields as you like here
+            <Box>
+              {/* Basic Info */}
+              <Typography
+                variant="subtitle1"
+                fontWeight={700}
+                sx={{ mb: 1, mt: 1 }}
+              >
+                Basic Information
+              </Typography>
+              <Divider sx={{ mb: 2 }} />
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Name
+                  </Typography>
+                  <Typography variant="h6" fontWeight={700}>
+                    {vehicleToView.name}
+                  </Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Registration Plate
+                  </Typography>
+                  <Chip
+                    label={vehicleToView.registrationPlate || 'N/A'}
+                    color="primary"
+                    variant="filled"
+                    sx={{ fontWeight: 600, fontSize: 16 }}
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Model
+                  </Typography>
+                  <Typography variant="body1" fontWeight={600}>
+                    {vehicleToView.model || 'N/A'}
+                  </Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Brand
+                  </Typography>
+                  <Typography variant="body1" fontWeight={600}>
+                    {vehicleToView.brand || 'N/A'}
+                  </Typography>
+                </Grid>
+              </Grid>
+
+              {/* Technical Info */}
+              <Typography
+                variant="subtitle1"
+                fontWeight={700}
+                sx={{ mb: 1, mt: 3 }}
+              >
+                Technical Details
+              </Typography>
+              <Divider sx={{ mb: 2 }} />
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Duty
+                  </Typography>
+                  <Chip
+                    label={getOptionLabel(dutyOptions, vehicleToView.duty)}
+                    color="secondary"
+                    variant="outlined"
+                    sx={{ fontWeight: 600 }}
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Vehicle Type
+                  </Typography>
+                  <Chip
+                    label={getOptionLabel(
+                      vehicleCategoryOptions,
+                      vehicleToView.vehicleCategory
+                    )}
+                    color="info"
+                    variant="outlined"
+                    sx={{ fontWeight: 600 }}
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Chassis Number
+                  </Typography>
+                  <Stack direction="row" alignItems="center" spacing={1}>
+                    <InfoOutlinedIcon fontSize="small" color="action" />
+                    <Typography variant="body1">
+                      {vehicleToView.chassisNumber || 'N/A'}
+                    </Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Model Year
+                  </Typography>
+                  <Stack direction="row" alignItems="center" spacing={1}>
+                    <CalendarMonthIcon fontSize="small" color="action" />
+                    <Typography variant="body1">
+                      {vehicleToView.modelYear ||
+                        vehicleToView.yearOfManufactor ||
+                        'N/A'}
+                    </Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Service Date
+                  </Typography>
+                  <Stack direction="row" alignItems="center" spacing={1}>
+                    <CalendarMonthIcon fontSize="small" color="action" />
+                    <Typography variant="body1">
+                      {vehicleToView.serviceDate
+                        ? new Date(
+                            vehicleToView.serviceDate
+                          ).toLocaleDateString()
+                        : 'N/A'}
+                    </Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Status
+                  </Typography>
+                  <Chip
+                    label={getServiceStatus(vehicleToView.serviceDate)}
+                    color="success"
+                    sx={{ fontWeight: 600 }}
+                  />
+                </Grid>
+              </Grid>
+
+              {/* Additional Info */}
+              <Typography
+                variant="subtitle1"
+                fontWeight={700}
+                sx={{ mb: 1, mt: 3 }}
+              >
+                Additional Information
+              </Typography>
+              <Divider sx={{ mb: 2 }} />
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Phone Number
+                  </Typography>
+                  <Stack direction="row" alignItems="center" spacing={1}>
+                    <PhoneIcon fontSize="small" color="action" />
+                    <Typography variant="body1">
+                      {vehicleToView.phoneNumber || 'N/A'}
+                    </Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Color
+                  </Typography>
+                  <Stack direction="row" alignItems="center" spacing={1}>
+                    <ColorLensIcon fontSize="small" color="action" />
+                    <Typography variant="body1">
+                      {vehicleToView.color || 'N/A'}
+                    </Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Fuel Type
+                  </Typography>
+                  <Stack direction="row" alignItems="center" spacing={1}>
+                    <ElectricBoltIcon fontSize="small" color="action" />
+                    <Typography variant="body1">
+                      {vehicleToView.fuelType || 'N/A'}
+                    </Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Cargo Type
+                  </Typography>
+                  <Stack direction="row" alignItems="center" spacing={1}>
+                    <LocalShippingIcon fontSize="small" color="action" />
+                    <Typography variant="body1">
+                      {vehicleToView.cargoType || 'N/A'}
+                    </Typography>
+                  </Stack>
+                </Grid>
+              </Grid>
+
+              {/* System Info */}
+              <Typography
+                variant="subtitle1"
+                fontWeight={700}
+                sx={{ mb: 1, mt: 3 }}
+              >
+                System Information
+              </Typography>
+              <Divider sx={{ mb: 2 }} />
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="body2">
+                    <AssignmentIcon
+                      fontSize="small"
+                      sx={{ mr: 1, verticalAlign: 'middle' }}
+                    />
+                    <b>ID:</b> {vehicleToView.id}
+                  </Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="body2">
+                    Synced with Wialon:{' '}
+                    <b>{vehicleToView.syncedWithWialon ? 'Yes' : 'No'}</b>
+                  </Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="body2">
+                    Last Wialon Sync:{' '}
+                    <b>
+                      {vehicleToView.lastWialonSync
+                        ? new Date(
+                            vehicleToView.lastWialonSync
+                          ).toLocaleString()
+                        : 'N/A'}
+                    </b>
+                  </Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="body2">
+                    Created At:{' '}
+                    <b>
+                      {vehicleToView.createdAt
+                        ? new Date(vehicleToView.createdAt).toLocaleString()
+                        : 'N/A'}
+                    </b>
+                  </Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="body2">
+                    Updated At:{' '}
+                    <b>
+                      {vehicleToView.updatedAt
+                        ? new Date(vehicleToView.updatedAt).toLocaleString()
+                        : 'N/A'}
+                    </b>
+                  </Typography>
+                </Grid>
+                {/* Add more fields as needed */}
+              </Grid>
+            </Box>
           )}
         </DialogContent>
       </Dialog>
