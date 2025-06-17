@@ -86,17 +86,6 @@ export const deleteCustomer = async (id) => {
   }
 };
 
-export const searchCustomers = async (query) => {
-  try {
-    const response = await apiClient.get('/customers/search', {
-      params: { q: query },
-    });
-    return response.data;
-  } catch (error) {
-    console.error('Error searching customers:', error);
-    throw error;
-  }
-};
 
 export const getWialonCustomers = async () => {
   try {
@@ -108,22 +97,3 @@ export const getWialonCustomers = async () => {
   }
 };
 
-export const getEntities = async () => {
-  try {
-    const response = await apiClient.get('/entities');
-    return response.data;
-  } catch (error) {
-    console.error('Error fetching entities:', error);
-    throw error;
-  }
-};
-
-export const getBranches = async (entityId) => {
-  try {
-    const response = await apiClient.get(`/entities/${entityId}/branches`);
-    return response.data;
-  } catch (error) {
-    console.error(`Error fetching branches for entity ${entityId}:`, error);
-    throw error;
-  }
-};
