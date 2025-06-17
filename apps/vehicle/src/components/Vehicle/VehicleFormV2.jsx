@@ -159,10 +159,8 @@ const validationSchema = Yup.object({
   registrationPlate: Yup.string().required('Registration plate is required'),
   duty: Yup.string().required('Duty is required'),
   chassisNumber: Yup.string().required('Chassis number is required'),
-  serviceDate: Yup.date()
-    .nullable()
-    .required('Service date is required')
-    .min(new Date(), 'Service date cannot be in the future'),
+  serviceDate: Yup.date().nullable().required('Service date is required'),
+  // .min(new Date(), 'Service date cannot be in the future'),
   // Add other validations as needed
 });
 
@@ -205,7 +203,7 @@ const VehicleForm = ({ vehicle }) => {
       vehicleCategory: vehicle?.vehicleCategory || 'pickup',
       duty: vehicle?.duty || '', // or null if you use objects for AutocompleteField
       chassisNumber: vehicle?.chassisNumber || '',
-      serviceDate: vehicle?.serviceDate || null,
+      serviceDate: vehicle?.serviceDate ? new Date(vehicle.serviceDate) : null,
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
@@ -540,7 +538,7 @@ const VehicleForm = ({ vehicle }) => {
               helperText={
                 formik.touched.serviceDate && formik.errors.serviceDate
               }
-              minDate={new Date()}
+              // minDate={new Date()}
             />
           </Box>
         )}
