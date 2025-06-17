@@ -7,7 +7,7 @@ import Branches from './Branches';
 import SyncIcon from '@mui/icons-material/Sync';
 import { deleteCustomer, getAllCustomers, getWialonCustomers } from '../../services/CustomerService';
 import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
-import EntityAddForm from './EntityAddForm';
+import EntityAddForm from './CustomerFormV2';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -235,7 +235,7 @@ const Entities = () => {
   }
 
   return (
-    <Box style={{ height: '85vh', padding: 0, backgroundColor: '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <Box style={{ height: '87vh', padding: 0, backgroundColor: '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <Box display={'flex'} gap={2} justifyContent={'space-between'} alignItems={'flex-end'}>
         <Box flex={1}>
           <GenericSearch

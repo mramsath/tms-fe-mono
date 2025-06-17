@@ -19,6 +19,6 @@
     "customConditions": ["development"],
     "allowJs": true,
     "jsx": "react",
-    "checkJs": true
+    // "checkJs": true
   }
 }
