@@ -10,6 +10,8 @@ import {
   InputField,
   MapComponent,
   CustomTabs,
+  CountryPhoneInput,
+  SnackbarComponentMUI,
 } from '@tms/shared';
 import BranchInfoList from './BranchInfoList';
 import { createCustomer, updateCustomer } from '../../services/CustomerService';
@@ -73,6 +75,11 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
   const [branchLocations, setBranchLocations] = useState([]);
   const [branchList, setBranchList] = useState([]);
   const [branchNameError, setBranchNameError] = useState('');
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
 
   const formik = useFormik({
     initialValues: {
@@ -145,12 +152,27 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
         console.log('Form submission payload:', payload);
         if (entity?.id) {
           await updateCustomer(entity.id, payload);
+          setSnackbar({
+            open: true,
+            message: 'Customer updated successfully',
+            severity: 'success',
+          });
         } else {
           await createCustomer(payload);
+          setSnackbar({
+            open: true,
+            message: 'Customer added successfully',
+            severity: 'success',
+          });
         }
         onSaveComplete();
       } catch (error) {
         console.error('Error saving entity:', error);
+        setSnackbar({
+          open: true,
+          message: error.message || 'Failed to save customer',
+          severity: 'error',
+        });
       }
     },
   });
@@ -368,6 +390,9 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                 error={
                   formik.touched.entityName && Boolean(formik.errors.entityName)
                 }
+                helperText={
+                  formik.touched.entityName && formik.errors.entityName
+                }
                 required={true}
               />
             </Box>
@@ -454,6 +479,9 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                       formik.touched.addressLine1 &&
                       Boolean(formik.errors.addressLine1)
                     }
+                    helperText={
+                      formik.touched.addressLine1 && formik.errors.addressLine1
+                    }
                     required={true}
                   />
                   <InputField
@@ -477,6 +505,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                     onChange={formik.handleChange}
                     onBlur={formik.handleBlur}
                     error={formik.touched.city && Boolean(formik.errors.city)}
+                    helperText={formik.touched.city && formik.errors.city}
                     required={true}
                   />
                   <InputField
@@ -487,6 +516,9 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                     onBlur={formik.handleBlur}
                     error={
                       formik.touched.province && Boolean(formik.errors.province)
+                    }
+                    helperText={
+                      formik.touched.province && formik.errors.province
                     }
                     required={true}
                   />
@@ -529,6 +561,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                 error={
                   formik.touched.firstName && Boolean(formik.errors.firstName)
                 }
+                helperText={formik.touched.firstName && formik.errors.firstName}
                 required={true}
               />
               <InputField
@@ -540,6 +573,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                 error={
                   formik.touched.lastName && Boolean(formik.errors.lastName)
                 }
+                helperText={formik.touched.lastName && formik.errors.lastName}
                 required={true}
               />
               <InputField
@@ -549,26 +583,29 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
                 error={formik.touched.email && Boolean(formik.errors.email)}
+                helperText={formik.touched.email && formik.errors.email}
                 required={true}
               />
-              <InputField
+              <CountryPhoneInput
                 label={t('phone')}
                 name="phone"
                 value={formik.values.phone}
-                onChange={formik.handleChange}
+                onChange={(value) => formik.setFieldValue('phone', value)}
                 onBlur={formik.handleBlur}
                 error={formik.touched.phone && Boolean(formik.errors.phone)}
+                helperText={formik.touched.phone && formik.errors.phone}
                 required={true}
               />
-              <InputField
+              <CountryPhoneInput
                 label={t('Alternate Phone Number')}
                 name="altPhone"
                 value={formik.values.altPhone}
-                onChange={formik.handleChange}
+                onChange={(value) => formik.setFieldValue('altPhone', value)}
                 onBlur={formik.handleBlur}
                 error={
                   formik.touched.altPhone && Boolean(formik.errors.altPhone)
                 }
+                helperText={formik.touched.altPhone && formik.errors.altPhone}
               />
             </Box>
           </Box>
@@ -764,19 +801,38 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                   onChange={formik.handleChange}
                   onBlur={formik.handleBlur}
                 />
-                <InputField
+                <CountryPhoneInput
                   label={t('phone')}
                   name="branchPhone"
-                  value={formik.values.branchPhone || ''}
-                  onChange={formik.handleChange}
+                  value={formik.values.branchPhone}
+                  onChange={(value) =>
+                    formik.setFieldValue('branchPhone', value)
+                  }
                   onBlur={formik.handleBlur}
+                  error={
+                    formik.touched.branchPhone &&
+                    Boolean(formik.errors.branchPhone)
+                  }
+                  helperText={
+                    formik.touched.branchPhone && formik.errors.branchPhone
+                  }
                 />
-                <InputField
+                <CountryPhoneInput
                   label={t('Alternate Phone Number')}
                   name="branchAltPhone"
-                  value={formik.values.branchAltPhone || ''}
-                  onChange={formik.handleChange}
+                  value={formik.values.branchAltPhone}
+                  onChange={(value) =>
+                    formik.setFieldValue('branchAltPhone', value)
+                  }
                   onBlur={formik.handleBlur}
+                  error={
+                    formik.touched.branchAltPhone &&
+                    Boolean(formik.errors.branchAltPhone)
+                  }
+                  helperText={
+                    formik.touched.branchAltPhone &&
+                    formik.errors.branchAltPhone
+                  }
                 />
               </Box>
               {/* Add/Clear buttons */}
@@ -822,6 +878,13 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
           isLastTab={activeStep === steps.length - 1}
           onNext={handleNext}
           loading={formik.isSubmitting}
+        />
+
+        <SnackbarComponentMUI
+          open={snackbar.open}
+          handleClose={() => setSnackbar({ ...snackbar, open: false })}
+          message={snackbar.message}
+          severity={snackbar.severity}
         />
       </form>
     </Box>

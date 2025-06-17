@@ -5,7 +5,6 @@ import { Box, Typography } from '@mui/material';
 
 const CountryPhoneInput = ({
   name,
-  style = { width: '100%' },
   onChange,
   onBlur,
   value,
@@ -13,8 +12,6 @@ const CountryPhoneInput = ({
   required = false,
   error,
   helperText,
-  language = 'en',
-  ...rest
 }) => {
   return (
     <Box>
@@ -24,32 +21,15 @@ const CountryPhoneInput = ({
         </Typography>
       )}
       <PhoneInput
-        style={{
-          ...style,
-          direction: language === 'ar' ? 'rtl' : 'ltr',
-          display: 'flex',
-          flexDirection: language === 'ar' ? 'row-reverse' : 'row',
-        }}
         inputProps={{
           name: name,
           onBlur: onBlur,
-          error: error,
-          helperText: helperText,
+          onError: error,
           style: {
-            textAlign: language === 'ar' ? 'right' : 'left',
             width: '100%',
           },
-          ...rest,
         }}
         defaultCountry="lk"
-        containerStyle={{
-          width: '100%',
-          display: 'flex',
-          flexDirection: language === 'ar' ? 'row-reverse' : 'row',
-          border: '1px solid #ccc',
-          borderRadius: '10px',
-          overflow: 'hidden',
-        }}
         countrySelectorStyleProps={{
           buttonContentWrapperStyle: {
             width: '65px',
@@ -59,23 +39,16 @@ const CountryPhoneInput = ({
           },
           buttonStyle: {
             background: '#f5f5f5',
-
             padding: 0,
             fontSize: '14px',
             border: 'none',
             borderRadius: 0,
           },
-          dropdownStyleProps: {
-            width: '250px',
-            listStyle: {
-              maxHeight: '250px',
-            },
-          },
         }}
         inputStyle={{
           backgroundColor: 'white',
           width: '100%',
-          height: '47px',
+          // height: '47px',
           padding: '0 12px',
           fontSize: '14px',
           border: 'none',
