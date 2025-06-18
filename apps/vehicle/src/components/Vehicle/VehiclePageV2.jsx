@@ -139,13 +139,20 @@ const VehiclePageV2 = () => {
       }
 
       const response = await getAllWialonVehicles(params);
-      setWialonVehicles(response.content);
-      setTotalItems(response.totalElements);
-      setSnackbar({
-        open: true,
-        message: t('vehiclesFetched'),
-        severity: 'success',
-      });
+      // setWialonVehicles(response.content);
+      // setTotalItems(response.totalElements);
+      if (response) {
+        setSnackbar({
+          open: true,
+          message: t('Sync completed. Wialoan data is now up to date'),
+          severity: 'success',
+        });
+        if (currentPage === 1) {
+          fetchVehicles();
+        }
+        setSearchQuery('');
+        setCurrentPage(1);
+      }
     } catch (error) {
       console.error('Error fetching wialon vehicles: ', error);
       setSnackbar({
@@ -159,10 +166,11 @@ const VehiclePageV2 = () => {
   };
 
   const handleSyncToggle = () => {
-    setIsSynced((prev) => !prev);
+    fetchWialonVehicles();
+    // setIsSynced((prev) => !prev);
     // Clear search when switching sync modes
-    setSearchQuery('');
-    setCurrentPage(1);
+    // setSearchQuery('');
+    // setCurrentPage(1);
   };
 
   const getOptionLabel = (options, value) => {
@@ -189,12 +197,12 @@ const VehiclePageV2 = () => {
   };
 
   useEffect(() => {
-    if (!isSynced) {
-      fetchVehicles();
-    } else {
-      fetchWialonVehicles();
-    }
-  }, [currentPage, pageSize, isSynced]);
+    // if (!isSynced) {
+    fetchVehicles();
+    // } else {
+    //   fetchWialonVehicles();
+    // }
+  }, [currentPage, pageSize]);
 
   // Debounced search effect
   useEffect(() => {
@@ -202,11 +210,11 @@ const VehiclePageV2 = () => {
       if (currentPage !== 1) {
         setCurrentPage(1);
       } else {
-        if (!isSynced) {
-          fetchVehicles();
-        } else {
-          fetchWialonVehicles();
-        }
+        // if (!isSynced) {
+        fetchVehicles();
+        // } else {
+        //   fetchWialonVehicles();
+        // }
       }
     }, 500);
 
@@ -218,11 +226,11 @@ const VehiclePageV2 = () => {
     if (currentPage !== 1) {
       setCurrentPage(1);
     } else {
-      if (!isSynced) {
-        fetchVehicles();
-      } else {
-        fetchWialonVehicles();
-      }
+      // if (!isSynced) {
+      fetchVehicles();
+      // } else {
+      //   fetchWialonVehicles();
+      // }
     }
   }, [selectedStatus]);
 
@@ -388,7 +396,7 @@ const VehiclePageV2 = () => {
             {t('loading')}...
           </Typography>
         </Box>
-      ) : vehicles.length === 0 && wialonVehicles.length === 0 ? (
+      ) : vehicles.length === 0 ? (
         <Box
           display="flex"
           justifyContent="center"
@@ -411,19 +419,15 @@ const VehiclePageV2 = () => {
           padding={2}
           flex={1}
         >
-          {!isSynced
-            ? vehicles.map((vehicle) => (
-                <VehicleCard
-                  key={vehicle.id}
-                  vehicle={vehicle}
-                  onDelete={openConfirmation}
-                  onUpdate={handleUpdate}
-                  onView={handleView} // Pass the view handler
-                />
-              ))
-            : wialonVehicles.map((vehicle) => (
-                <WialonCard key={vehicle.id} data={vehicle} />
-              ))}
+          {vehicles.map((vehicle) => (
+            <VehicleCard
+              key={vehicle.id}
+              vehicle={vehicle}
+              onDelete={openConfirmation}
+              onUpdate={handleUpdate}
+              onView={handleView} // Pass the view handler
+            />
+          ))}
         </Box>
       )}
 
