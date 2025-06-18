@@ -7,6 +7,7 @@ import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
 import { AutocompleteField, OpenFormButton, StatusDropdown, StatusIndicators } from '@tms/shared';
 import { getAllCustomers } from '../../services/CustomerService';
+import SingleBranchAddForm from './SingleBranchAddForm';
 
 const dummyStatuses = [
     { status: 'All', count: 10 },
@@ -20,8 +21,8 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
     const [customers, setCustomers] = useState(propCustomers || []);
     const [selectedCustomerId, setSelectedCustomerId] = useState(propSelectedCustomerId || null);
     const [loading, setLoading] = useState(false);
-    const [allBranches, setAllBranches] = useState([]); // Store all branches
-    const [filteredBranches, setFilteredBranches] = useState([]); // Store filtered branches
+    const [allBranches, setAllBranches] = useState([]);
+    const [filteredBranches, setFilteredBranches] = useState([]);
     const [showEntitiesPage, setShowEntitiesPage] = useState(false);
     const [selectedStatus, setSelectedStatus] = useState('All');
     const [statuses, setStatuses] = useState(dummyStatuses);
@@ -76,6 +77,29 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
         setAllBranches(branches);
         setFilteredBranches(branches);
     }, [customers, selectedCustomerId]);
+
+    // If showing branch form, render it instead of the main content
+    if (showBranchForm) {
+        return (
+            <Box sx={{
+                height: '82vh',
+                overflowY: 'auto',
+                padding: '20px',
+                backgroundColor: '#F7F7F7',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px'
+            }}>
+                <SingleBranchAddForm
+                    customerId={selectedCustomerId}
+                    onSaveComplete={() => {
+                        setShowBranchForm(false);
+                        // Optionally refresh branches here
+                    }}
+                />
+            </Box>
+        );
+    }
 
     if (showEntitiesPage) {
         return <Entities />;
