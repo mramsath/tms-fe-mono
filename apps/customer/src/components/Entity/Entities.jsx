@@ -3,7 +3,7 @@ import { Box, Button, Typography, useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 import EntityCard from './EntityCard';
-import Branches from './Branches';
+import Branches from '../Branch/Branches';
 import SyncIcon from '@mui/icons-material/Sync';
 import { deleteCustomer, getAllCustomers, getWialonCustomers } from '../../services/CustomerService';
 import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';

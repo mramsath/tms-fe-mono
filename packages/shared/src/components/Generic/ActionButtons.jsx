@@ -3,7 +3,7 @@ import { Box, Button } from '@mui/material';
 
 const ActionButtons = ({ onCancel, onClear, onSave, onNext, isLastTab = false }) => {
     return (
-        <Box display="flex" gap={2} p={2} bgcolor={'#F7F7F7'} mt={4}>
+        <Box display="flex" gap={2} p={2} bgcolor={'#F7F7F7'} >
             <Button variant="outlined" color="error" onClick={onCancel}>
                 Cancel
             </Button>
