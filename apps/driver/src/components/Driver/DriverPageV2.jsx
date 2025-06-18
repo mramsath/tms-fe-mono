@@ -1,12 +1,23 @@
-import { useEffect, useState } from "react";
-import { getAllDrivers, deleteDriver, getAllWialonDrivers } from "../../services/DriverService";
-import { Box, Button, Typography, useMediaQuery } from "@mui/material";
-import { useTranslation } from "react-i18next";
-import DriverCard from "./DriverCard";
-import DriverForm from "./DriverFormV2";
-import { ConfirmationDialog, GenericSearch, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, StatusIndicators } from "@tms/shared";
-import SyncIcon from "@mui/icons-material/Sync";
-import WialonCard from "./WialonCard";
+import { useEffect, useState } from 'react';
+import {
+  getAllDrivers,
+  deleteDriver,
+  getAllWialonDrivers,
+} from '../../services/DriverService';
+import { Box, Button, Typography, useMediaQuery } from '@mui/material';
+import { useTranslation } from 'react-i18next';
+import DriverCard from './DriverCard';
+import DriverForm from './DriverFormV2';
+import {
+  ConfirmationDialog,
+  GenericSearch,
+  PaginationComponent,
+  SnackbarComponent,
+  SnackbarComponentMUI,
+  StatusIndicators,
+} from '@tms/shared';
+import SyncIcon from '@mui/icons-material/Sync';
+import WialonCard from './WialonCard';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -16,28 +27,28 @@ const dummyStatuses = [
 ];
 
 const DriverPageV2 = () => {
-  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [selectedStatus, setSelectedStatus] = useState('All');
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [wialonDrivers, setWialonDrivers] = useState([]);
   const [showNewDriverPage, setShowNewDriverPage] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState(null);
-  const [viewType, setViewType] = useState("grid");
+  const [viewType, setViewType] = useState('grid');
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  
+
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
-  
-  const isMobile = useMediaQuery("(max-width: 415px)");
-  const { t } = useTranslation("driver");
+
+  const isMobile = useMediaQuery('(max-width: 415px)');
+  const { t } = useTranslation('driver');
   const [snackbar, setSnackbar] = useState({
     open: false,
-    message: "",
-    severity: "success",
+    message: '',
+    severity: 'success',
   });
 
   const [isSynced, setIsSynced] = useState(false);
@@ -79,11 +90,11 @@ const DriverPageV2 = () => {
       setTotalItems(response.totalElements);
       // Don't update currentPage here to avoid loops
     } catch (error) {
-      console.error("Error fetching drivers:", error);
+      console.error('Error fetching drivers:', error);
       setSnackbar({
         open: true,
-        message: "Error fetching drivers",
-        severity: "error",
+        message: 'Error fetching drivers',
+        severity: 'error',
       });
     } finally {
       setLoading(false);
@@ -104,14 +115,26 @@ const DriverPageV2 = () => {
       }
 
       const response = await getAllWialonDrivers(params);
-      setWialonDrivers(response.content);
-      setTotalItems(response.totalElements);
+      if (response) {
+        setSnackbar({
+          open: true,
+          message: t('messages.driverWialoanFetched'),
+          severity: 'success',
+        });
+        if (currentPage === 1) {
+          fetchDrivers();
+        }
+        setSearchQuery('');
+        setCurrentPage(1);
+      }
+      // setWialonDrivers(response.content);
+      // setTotalItems(response.totalElements);
     } catch (error) {
-      console.error("Error fetching wialon drivers:", error);
+      console.error('Error fetching wialon drivers:', error);
       setSnackbar({
         open: true,
-        message: "Error fetching wialon drivers",
-        severity: "error",
+        message: t('messages.errorFetchingWialondrivers'),
+        severity: 'error',
       });
     } finally {
       setLoading(false);
@@ -119,20 +142,21 @@ const DriverPageV2 = () => {
   };
 
   const handleSyncToggle = () => {
-    setIsSynced((prev) => !prev);
+    fetchWialonDrivers();
+    // setIsSynced((prev) => !prev);
     // Clear search when switching sync modes
-    setSearchQuery('');
-    setCurrentPage(1);
+    // setSearchQuery('');
+    // setCurrentPage(1);
   };
 
   // Main effect - fetch data when page, pageSize, or isSynced changes
   useEffect(() => {
-    if (!isSynced) {
-      fetchDrivers();
-    } else {
-      fetchWialonDrivers();
-    }
-  }, [currentPage, pageSize, isSynced]);
+    // if (!isSynced) {
+    fetchDrivers();
+    // } else {
+    //   fetchWialonDrivers();
+    // }
+  }, [currentPage, pageSize]);
 
   // Debounced search effect
   useEffect(() => {
@@ -140,11 +164,11 @@ const DriverPageV2 = () => {
       if (currentPage !== 1) {
         setCurrentPage(1);
       } else {
-        if (!isSynced) {
-          fetchDrivers();
-        } else {
-          fetchWialonDrivers();
-        }
+        // if (!isSynced) {
+        fetchDrivers();
+        // } else {
+        //   fetchWialonDrivers();
+        // }
       }
     }, 500);
 
@@ -156,11 +180,11 @@ const DriverPageV2 = () => {
     if (currentPage !== 1) {
       setCurrentPage(1);
     } else {
-      if (!isSynced) {
-        fetchDrivers();
-      } else {
-        fetchWialonDrivers();
-      }
+      // if (!isSynced) {
+      fetchDrivers();
+      // } else {
+      //   fetchWialonDrivers();
+      // }
     }
   }, [selectedStatus]);
 
@@ -174,16 +198,16 @@ const DriverPageV2 = () => {
       await deleteDriver(id);
       setSnackbar({
         open: true,
-        message: "Driver deleted successfully",
-        severity: "success",
+        message: 'Driver deleted successfully',
+        severity: 'success',
       });
       fetchDrivers();
     } catch (error) {
-      console.error("Error deleting driver:", error);
+      console.error('Error deleting driver:', error);
       setSnackbar({
         open: true,
-        message: "Error deleting driver",
-        severity: "error",
+        message: 'Error deleting driver',
+        severity: 'error',
       });
     }
   };
@@ -212,32 +236,55 @@ const DriverPageV2 = () => {
   };
 
   if (showNewDriverPage) {
-    return <DriverForm getAllDriversData={fetchDrivers} selectedDriver={selectedDriver} />;
+    return (
+      <DriverForm
+        getAllDriversData={fetchDrivers}
+        selectedDriver={selectedDriver}
+      />
+    );
   }
 
   return (
-    <div style={{ height: "82vh", padding: "16px", backgroundColor: "#F7F7F7", display: "flex", flexDirection: "column", gap: "16px" }}>
-      <Box display="flex" justifyContent="space-between" alignItems="center" gap={2}>
+    <div
+      style={{
+        height: '82vh',
+        padding: '16px',
+        backgroundColor: '#F7F7F7',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '16px',
+      }}
+    >
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        alignItems="center"
+        gap={2}
+      >
         {/* Status Indicators */}
-        <StatusIndicators 
-          statuses={dummyStatuses} 
-          selectedStatus={selectedStatus} 
-          handleStatusClick={handleStatusClick} 
+        <StatusIndicators
+          statuses={dummyStatuses}
+          selectedStatus={selectedStatus}
+          handleStatusClick={handleStatusClick}
         />
 
-        <Box display="flex" gap={2} flexDirection={{ sm: "column", md: "row", xs: "column" }}>
+        <Box
+          display="flex"
+          gap={2}
+          flexDirection={{ sm: 'column', md: 'row', xs: 'column' }}
+        >
           <Button
             variant="contained"
-            color={isSynced ? "error" : "success"}
-            sx={{ whiteSpace: "nowrap", width: "fit-content" }}
+            color={isSynced ? 'error' : 'success'}
+            sx={{ whiteSpace: 'nowrap', width: 'fit-content' }}
             endIcon={<SyncIcon />}
             onClick={handleSyncToggle}
           >
-            {isSynced ? "Unsync wialon" : "Sync wialon"}
+            {isSynced ? 'Unsync wialon' : 'Sync wialon'}
           </Button>
-          
-          <GenericSearch 
-            onSearch={handleSearch} 
+
+          <GenericSearch
+            onSearch={handleSearch}
             placeholder={`Search ${isSynced ? 'Wialon ' : ''}drivers...`}
             isMobile={isMobile}
             value={searchQuery}
@@ -245,8 +292,8 @@ const DriverPageV2 = () => {
 
           {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
-            <Button 
-              variant="outlined" 
+            <Button
+              variant="outlined"
               onClick={clearAllFilters}
               size="small"
               sx={{ whiteSpace: 'nowrap' }}
@@ -254,18 +301,23 @@ const DriverPageV2 = () => {
               Clear Filters
             </Button>
           )}
-          
+
           <Button
             variant="contained"
             style={{
-              backgroundColor: "#313131",
-              color: "#ffffff",
-              fontSize: isMobile ? "9px" : "12px",
+              backgroundColor: '#313131',
+              color: '#ffffff',
+              fontSize: isMobile ? '9px' : '12px',
             }}
             onClick={() => setShowNewDriverPage(true)}
-            endIcon={<i className="pi pi-plus" style={{ fontSize: "1rem", color: "#ffffff" }}></i>}
+            endIcon={
+              <i
+                className="pi pi-plus"
+                style={{ fontSize: '1rem', color: '#ffffff' }}
+              ></i>
+            }
           >
-            {t("addDriver")}
+            {t('addDriver')}
           </Button>
         </Box>
       </Box>
@@ -278,10 +330,10 @@ const DriverPageV2 = () => {
           height="100%"
         >
           <Typography variant="h6" color="textSecondary">
-            {t("loading")}...
+            {t('loading')}...
           </Typography>
         </Box>
-      ) : (drivers.length === 0 && wialonDrivers.length === 0) ? (
+      ) : drivers.length === 0 ? (
         <Box
           display="flex"
           justifyContent="center"
@@ -291,9 +343,8 @@ const DriverPageV2 = () => {
         >
           <Typography variant="h6" color="textSecondary">
             {searchQuery || selectedStatus !== 'All'
-              ? "No drivers found matching your criteria"
-              : t("noDriversFound")
-            }
+              ? 'No drivers found matching your criteria'
+              : t('noDriversFound')}
           </Typography>
         </Box>
       ) : (
@@ -301,22 +352,18 @@ const DriverPageV2 = () => {
           display="flex"
           flexWrap="wrap"
           gap={2}
-          overflow={"auto"}
+          overflow={'auto'}
           padding={2}
           flex={1}
         >
-          {!isSynced
-            ? drivers.map((driver) => (
-                <DriverCard
-                  key={driver.id}
-                  driver={driver}
-                  onDelete={openConfirmation}
-                  onUpdate={handleUpdate}
-                />
-              ))
-            : wialonDrivers.map((driver) => (
-                <WialonCard key={driver.id} data={driver} />
-              ))}
+          {drivers.map((driver) => (
+            <DriverCard
+              key={driver.id}
+              driver={driver}
+              onDelete={openConfirmation}
+              onUpdate={handleUpdate}
+            />
+          ))}
         </Box>
       )}
 
@@ -331,13 +378,13 @@ const DriverPageV2 = () => {
         empty={totalItems === 0}
       />
 
-      <SnackbarComponentMUI 
-        open={snackbar.open} 
-        handleClose={() => setSnackbar({ ...snackbar, open: false })} 
-        message={snackbar.message} 
-        severity={snackbar.severity} 
+      <SnackbarComponentMUI
+        open={snackbar.open}
+        handleClose={() => setSnackbar({ ...snackbar, open: false })}
+        message={snackbar.message}
+        severity={snackbar.severity}
       />
-      
+
       <ConfirmationDialog
         visible={showConfirm}
         onAccept={() => handleDelete(selectedId)}

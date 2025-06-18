@@ -144,7 +144,7 @@ const VehiclePageV2 = () => {
       if (response) {
         setSnackbar({
           open: true,
-          message: t('Sync completed. Wialoan data is now up to date'),
+          message: t('vehicleWialoanFetched'),
           severity: 'success',
         });
         if (currentPage === 1) {
