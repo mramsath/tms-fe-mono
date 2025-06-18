@@ -14,13 +14,6 @@ import { useBranchForm } from './useBranchForm';
 
 const branchValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
-  branchAddressLine1: Yup.string().required('Address line 1 is required'),
-  branchCity: Yup.string().required('City is required'),
-  branchProvince: Yup.string().required('Province is required'),
-  branchFirstName: Yup.string().required('First name is required'),
-  branchLastName: Yup.string().required('Last name is required'),
-  branchEmail: Yup.string().email('Invalid email').required('Email is required'),
-  branchPhone: Yup.string().required('Phone is required'),
 });
 
 const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
@@ -85,7 +78,7 @@ const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
             country: values.branchCountry,
             latitude: selectedLocation?.latitude || 0,
             longitude: selectedLocation?.longitude || 0,
-            geofence: values.branchGeofence,
+            geofenceId: values.branchGeofence,
           },
         };
         await patchCustomer(customerId, payload);
@@ -133,14 +126,31 @@ const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
       formik.setFieldValue('branchCity', selectedLocation.city || '');
       formik.setFieldValue('branchProvince', selectedLocation.province || '');
       formik.setFieldValue('branchZipCode', selectedLocation.postalCode || '');
-      formik.setFieldValue('branchGeofence', selectedLocation.geofence || '');
+      // Don't override manually selected geofence with location data
+      // Only set geofence from location if no geofence is currently selected
+      if (!formik.values.branchGeofence && selectedLocation.geofence) {
+        formik.setFieldValue('branchGeofence', selectedLocation.geofence);
+      }
     }
   }, [selectedLocation]);
 
+  // Add this useEffect to sync formik geofence with selectedGeofence object
+  useEffect(() => {
+    if (selectedGeofence && selectedGeofence.id !== formik.values.branchGeofence) {
+      formik.setFieldValue('branchGeofence', selectedGeofence.id);
+    }
+  }, [selectedGeofence]);
+
+  // Add debugging to see what's happening
+  useEffect(() => {
+    console.log('Formik geofence value:', formik.values.branchGeofence);
+    console.log('Selected geofence object:', selectedGeofence);
+  }, [formik.values.branchGeofence, selectedGeofence]);
+
   return (
-    <Box bgcolor="#F7F7F7" p={2} borderRadius={2} height={'60vh'} flex={1} mb={2}>
+    <Box bgcolor="#F7F7F7" borderRadius={2} flex={1} >
       <form onSubmit={formik.handleSubmit}>
-        <Box height={'56vh'} overflow={'auto'}>
+        <Box height={'68vh'} overflow={'auto'}>
           <Typography fontWeight="bold" variant="h6" mb={2}>
             {t('Add Branch')}
           </Typography>
@@ -152,6 +162,7 @@ const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             error={formik.touched.branchName && Boolean(formik.errors.branchName)}
+            helperText={formik.touched.branchName && formik.errors.branchName}
             required
           />
 

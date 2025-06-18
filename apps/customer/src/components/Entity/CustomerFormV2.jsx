@@ -250,7 +250,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
   };
 
   return (
-    <Box bgcolor={'#FFFFFF'} m={{ xs: 0, md: 2 }} p={2} borderRadius={2}>
+    <Box bgcolor={'#FFFFFF'} p={2} borderRadius={2}>
       <form onSubmit={formik.handleSubmit}>
         <GenericHeader
           title={entity ? t('editCustomer') : t('addCustomer')}

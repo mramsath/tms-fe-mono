@@ -1,20 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { 
   InputField, 
 } from '@tms/shared';
 import BranchInfoList from './BranchInfoList';
-import { useBranchForm } from './useBranchForm';
-import AddressSection from './AddressSection';
 import ContactSection from './ContactSection';
+import AddressSection from './AddressSection';
+import { useBranchForm } from './useBranchForm';
 
 const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) => {
   const { t } = useTranslation('entity');
   const [editingBranch, setEditingBranch] = useState(null);
   const [branchNameError, setBranchNameError] = useState('');
 
-  // Use the custom hook for branch form logic
+  // Use the shared custom hook for branch form logic
   const {
     isShowMap,
     setIsShowMap,
@@ -84,10 +84,13 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
   };
 
   const handleGeofenceSelect = (geofenceId) => {
+    // Update form state immediately
     setBranchForm(prev => ({
       ...prev,
       branchGeofence: geofenceId || ''
     }));
+    
+    // Call the shared hook's geofence change handler
     return handleGeofenceChange(geofenceId);
   };
 
@@ -118,6 +121,9 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
       return;
     }
 
+    // Get the most current geofence ID - prioritize selectedGeofence over form state
+    const currentGeofenceId = selectedGeofence?.id || branchForm.branchGeofence || '';
+
     const branchData = {
       branchName: branchForm.branchName,
       addressDTO: isShowMap ? {
@@ -125,7 +131,7 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
         street: selectedLocation?.address || '',
         province: selectedLocation?.province || '',
         city: selectedLocation?.city || '',
-        geofence: selectedLocation?.geofence || '',
+        geofence: currentGeofenceId, // Use the current geofence ID
         latitude: selectedLocation?.latitude || 0,
         longitude: selectedLocation?.longitude || 0,
       } : {
@@ -135,7 +141,7 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
         city: branchForm.branchCity,
         province: branchForm.branchProvince,
         zipCode: branchForm.branchZipCode,
-        geofence: branchForm.branchGeofence,
+        geofence: currentGeofenceId, // Use the current geofence ID
       },
       primaryContactDTO: {
         firstName: branchForm.branchFirstName,
@@ -167,8 +173,64 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
 
   const handleEditBranch = (branch) => {
     setEditingBranch(branch);
-    // Populate form logic here...
+
+    // Populate form with branch data
+    setBranchForm({
+      branchName: branch.branchName || '',
+      branchAddressLine1: branch.address?.street || '',
+      branchAddressLine2: branch.address?.area || '',
+      branchCountry: branch.address?.country || '',
+      branchCity: branch.address?.city || '',
+      branchProvince: branch.address?.province || '',
+      branchZipCode: branch.address?.zipCode || '',
+      branchGeofence: branch.address?.geofenceId || '', // Use geofenceId
+      branchFirstName: branch.primaryContact?.firstName || '',
+      branchLastName: branch.primaryContact?.lastName || '',
+      branchEmail: branch.primaryContact?.email || '',
+      branchPhone: branch.primaryContact?.phoneNumber || '',
+      branchAltPhone: branch.primaryContact?.altPhoneNumber || '',
+    });
+
+    // Find and set the selected geofence object if it exists
+    if (branch.address?.geofenceId) {
+      handleGeofenceChange(branch.address.geofenceId);
+    }
+
+    // If branch has location data, populate map
+    if (branch.address?.latitude && branch.address?.longitude) {
+      const locationData = {
+        address: branch.address.address || branch.address.street || '',
+        street: branch.address.street || '',
+        province: branch.address.province || '',
+        city: branch.address.city || '',
+        geofence: branch.address.geofenceId || '',
+        latitude: branch.address.latitude,
+        longitude: branch.address.longitude,
+        lat: branch.address.latitude,
+        lng: branch.address.longitude,
+      };
+
+      handleLocationSelect(locationData);
+      setLocations([locationData]);
+      setIsShowMap(true); // Switch to map view if location exists
+    }
   };
+
+  // Add this useEffect to sync branchForm geofence with selectedGeofence object
+  useEffect(() => {
+    if (selectedGeofence && selectedGeofence.id !== branchForm.branchGeofence) {
+      setBranchForm(prev => ({
+        ...prev,
+        branchGeofence: selectedGeofence.id
+      }));
+    }
+  }, [selectedGeofence, branchForm.branchGeofence]);
+
+  // Add debugging to see what's happening (optional - can remove after testing)
+  useEffect(() => {
+    console.log('Branch form geofence value:', branchForm.branchGeofence);
+    console.log('Selected geofence object:', selectedGeofence);
+  }, [branchForm.branchGeofence, selectedGeofence]);
 
   return (
     <Box bgcolor="#F7F7F7" p={2} borderRadius={2} height="100%" flex={1} mb={2}>

@@ -31,7 +31,8 @@ const ContactSection = ({
           onChange={onFormChange}
           error={touched.firstName && Boolean(errors.firstName)}
           disabled={disabled}
-          required
+          // required
+          helperText={touched.firstName && errors.firstName ? errors.firstName : ''}
         />
         <InputField
           label={t('Last Name')}
@@ -40,7 +41,7 @@ const ContactSection = ({
           onChange={onFormChange}
           error={touched.lastName && Boolean(errors.lastName)}
           disabled={disabled}
-          required
+          // required
         />
         <InputField
           label={t('email')}
@@ -49,7 +50,7 @@ const ContactSection = ({
           onChange={onFormChange}
           error={touched.email && Boolean(errors.email)}
           disabled={disabled}
-          required
+          // required
         />
         <InputField
           label={t('phone')}
@@ -58,7 +59,7 @@ const ContactSection = ({
           onChange={onFormChange}
           error={touched.phone && Boolean(errors.phone)}
           disabled={disabled}
-          required
+          // required
         />
         <InputField
           label={t('Alternate Phone Number')}
