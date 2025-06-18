@@ -13,7 +13,7 @@ import {
   CountryPhoneInput,
   SnackbarComponentMUI,
 } from '@tms/shared';
-import BranchInfoList from './BranchInfoList';
+import BranchInfoList from '../Branch/BranchInfoList';
 import { createCustomer, updateCustomer } from '../../services/CustomerService';
 
 const phoneUtil = PhoneNumberUtil.getInstance();

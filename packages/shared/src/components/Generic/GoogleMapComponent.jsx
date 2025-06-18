@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 
 const GOOGLE_MAPS_API_URL =
   'https://maps.googleapis.com/maps/api/js?key=AIzaSyDTXCGzDQ5zCqQGV3adPFv-MXxbvNXvr2k&libraries=places';
@@ -26,12 +26,16 @@ const GoogleMapComponent = ({
   query,
   setQuery,
   style = { width: '100%', height: '400px' },
+  selectedGeofence,
 }) => {
   const mapRef = useRef(null);
   const inputRef = useRef(null);
   const mapInstance = useRef(null);
   const markerRef = useRef(null);
+  const geofenceShapeRef = useRef(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
 
+  // Initialize map
   useEffect(() => {
     let autocomplete;
     let map;
@@ -46,6 +50,7 @@ const GoogleMapComponent = ({
         zoom: 10,
       });
       mapInstance.current = map;
+      setMapLoaded(true);
 
       // Marker for selected location
       marker = new window.google.maps.Marker({
@@ -75,22 +80,24 @@ const GoogleMapComponent = ({
       });
 
       // Places Autocomplete
-      autocomplete = new window.google.maps.places.Autocomplete(
-        inputRef.current,
-        {
-          fields: ['geometry', 'formatted_address', 'address_components'],
-        }
-      );
-      autocomplete.addListener('place_changed', () => {
-        const place = autocomplete.getPlace();
-        if (!place.geometry) return;
-        const lat = place.geometry.location.lat();
-        const lng = place.geometry.location.lng();
-        map.setCenter({ lat, lng });
-        marker.setPosition({ lat, lng });
-        marker.setVisible(true);
-        fetchAddress(lat, lng, place);
-      });
+      if (inputRef.current) {
+        autocomplete = new window.google.maps.places.Autocomplete(
+          inputRef.current,
+          {
+            fields: ['geometry', 'formatted_address', 'address_components'],
+          }
+        );
+        autocomplete.addListener('place_changed', () => {
+          const place = autocomplete.getPlace();
+          if (!place.geometry) return;
+          const lat = place.geometry.location.lat();
+          const lng = place.geometry.location.lng();
+          map.setCenter({ lat, lng });
+          marker.setPosition({ lat, lng });
+          marker.setVisible(true);
+          fetchAddress(lat, lng, place);
+        });
+      }
 
       // If already selected, pan to it
       if (selectedLocation) {
@@ -104,7 +111,6 @@ const GoogleMapComponent = ({
     });
 
     function fetchAddress(lat, lng, placeObj) {
-      // Use Google Geocoder to get address
       const geocoder = new window.google.maps.Geocoder();
       geocoder.geocode({ location: { lat, lng } }, (results, status) => {
         if (status === 'OK' && results[0]) {
@@ -138,12 +144,86 @@ const GoogleMapComponent = ({
     // Cleanup
     return () => {
       if (markerRef.current) markerRef.current.setMap(null);
+      if (geofenceShapeRef.current) geofenceShapeRef.current.setMap(null);
     };
-  }, [selectedLocation, setSelectedLocation, setQuery, onLocationSelect]);
+  }, []);
+
+  // Geofence rendering effect
+  useEffect(() => {
+    if (!mapLoaded || !mapInstance.current || !window.google) {
+      return;
+    }
+
+    // Clear existing geofence shape
+    if (geofenceShapeRef.current) {
+      geofenceShapeRef.current.setMap(null);
+      geofenceShapeRef.current = null;
+    }
+
+    if (!selectedGeofence || !selectedGeofence.geofencePoints) {
+      return;
+    }
+
+    const { geofencePoints } = selectedGeofence;
+    const map = mapInstance.current;
+
+    try {
+      if (geofencePoints.geofenceType === 'polygon' && geofencePoints.polygon) {
+        const paths = geofencePoints.polygon.map((point) => ({
+          lat: point.latitude,
+          lng: point.longitude,
+        }));
+
+        const polygon = new window.google.maps.Polygon({
+          paths: paths,
+          strokeColor: '#FF0000',
+          strokeOpacity: 0.8,
+          strokeWeight: 3,
+          fillColor: '#FF0000',
+          fillOpacity: 0.35,
+          clickable: false, // Add this to prevent intercepting clicks
+        });
+
+        polygon.setMap(map);
+        geofenceShapeRef.current = polygon;
+
+        // Center map on polygon
+        const bounds = new window.google.maps.LatLngBounds();
+        paths.forEach(path => bounds.extend(path));
+        map.fitBounds(bounds);
+
+      } else if (geofencePoints.geofenceType === 'circle' && geofencePoints.circleCenter) {
+        const circle = new window.google.maps.Circle({
+          strokeColor: '#FF0000',
+          strokeOpacity: 0.8,
+          strokeWeight: 3,
+          fillColor: '#FF0000',
+          fillOpacity: 0.35,
+          map: map,
+          center: {
+            lat: geofencePoints.circleCenter.latitude,
+            lng: geofencePoints.circleCenter.longitude,
+          },
+          radius: geofencePoints.radius * 1000, // Convert km to meters
+          clickable: false, // Add this to prevent intercepting clicks
+        });
+
+        geofenceShapeRef.current = circle;
+
+        // Center map on circle
+        map.setCenter({
+          lat: geofencePoints.circleCenter.latitude,
+          lng: geofencePoints.circleCenter.longitude,
+        });
+        map.setZoom(13);
+      }
+    } catch (error) {
+      console.error('Error rendering geofence:', error);
+    }
+  }, [selectedGeofence, mapLoaded]);
 
   return (
     <div style={{ position: 'relative', ...style }}>
-      {/* Move input outside of the map container */}
       <div style={{ marginBottom: '12px' }}>
         <input
           ref={inputRef}

@@ -11,7 +11,7 @@ import {
   MapComponent,
   CustomTabs,
 } from '@tms/shared';
-import BranchForm from './BranchForm';
+import BranchForm from '../Branch/BranchForm';
 import { createCustomer, updateCustomer } from '../../services/CustomerService';
 
 const phoneNumberUtil = PhoneNumberUtil.getInstance();
