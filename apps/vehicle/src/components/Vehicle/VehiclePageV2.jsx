@@ -174,8 +174,11 @@ const VehiclePageV2 = () => {
   };
 
   const getOptionLabel = (options, value) => {
-    const found = options.find((opt) => opt.value === value);
-    return found ? found.label : value ? value : 'N/A';
+    if (!value) return 'N/A';
+    const found = options.find(
+      (opt) => String(opt.value).toLowerCase() === String(value).toLowerCase()
+    );
+    return found ? found.label : value;
   };
 
   const getServiceStatus = (serviceDate) => {

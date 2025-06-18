@@ -9,8 +9,11 @@ import {
 } from '../../constants/vehicleOptions'; // Import duty options from a separate file
 
 export const getOptionLabel = (options, value) => {
-  const found = options.find((opt) => opt.value === value);
-  return found ? found.label : value ? value : 'N/A';
+  if (!value) return 'N/A';
+  const found = options.find(
+    (opt) => String(opt.value).toLowerCase() === String(value).toLowerCase()
+  );
+  return found ? found.label : value;
 };
 
 const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
@@ -115,9 +118,9 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
           label={getOptionLabel(dutyOptions, duty) || 'N/A'}
           sx={{
             backgroundColor:
-              duty === 'light_duty'
+              duty === 'light_duty' || duty === 'LIGHT_DUTY'
                 ? '#4A4A4A'
-                : duty === 'medium_duty'
+                : duty === 'medium_duty' || duty === 'MEDIUM_DUTY'
                 ? '#F39426'
                 : '#8B322C',
             color: '#EBFFF8',

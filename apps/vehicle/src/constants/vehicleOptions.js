@@ -1,7 +1,7 @@
 export const dutyOptions = [
-  { label: 'Light Duty', value: 'light_duty' },
-  { label: 'Medium Duty', value: 'medium_duty' },
-  { label: 'Heavy Duty', value: 'heavy_duty' },
+  { label: 'Light Duty', value: 'LIGHT_DUTY' },
+  { label: 'Medium Duty', value: 'MEDIUM_DUTY' },
+  { label: 'Heavy Duty', value: 'HEAVY_DUTY' },
 ];
 
 export const vehicleCategoryOptions = [
