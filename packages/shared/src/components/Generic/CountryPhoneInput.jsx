@@ -16,7 +16,7 @@ const CountryPhoneInput = ({
   return (
     <Box>
       {label && (
-        <Typography variant="subtitle2" gutterBottom>
+        <Typography variant="subtitle2">
           {label} {required && <span style={{ color: 'red' }}>(Required)</span>}
         </Typography>
       )}
@@ -30,6 +30,7 @@ const CountryPhoneInput = ({
           },
         }}
         defaultCountry="lk"
+        className={error ? 'phone-error-outline' : ''}
         countrySelectorStyleProps={{
           buttonContentWrapperStyle: {
             width: '65px',
@@ -63,6 +64,14 @@ const CountryPhoneInput = ({
           {helperText}
         </Typography>
       )}
+      <style>
+        {`
+          .phone-error-outline {
+            border: 1px solid red !important;
+            border-radius: 4px !important;
+          }
+        `}
+      </style>
     </Box>
   );
 };
