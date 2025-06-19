@@ -11,7 +11,7 @@ import { createCustomer, updateCustomer } from "../../services/CustomerService";
 
 import Checkbox from "@mui/material/Checkbox";
 import { useTranslation } from "react-i18next";
-import { fetchCitiesByState, fetchCountries, fetchStatesByCountry, GenericHeader, InputSelectField, InputTextField, InputTextLabel, MapComponent } from "@tms/shared";
+import { fetchCitiesByState, fetchCountries, fetchStatesByCountry, GenericHeader, InputSelectField, InputTextField, InputTextLabel, GoogleMapComponent } from "@tms/shared";
 
 const phoneUtil = PhoneNumberUtil.getInstance();
 const isPhoneValid = (phone) => {
@@ -546,7 +546,7 @@ const CustomerForm = ({ onCancelClick, snackbar, setSnackbar, getAllCustomersDat
                     </Box>
                   </Box>
                   <Box flex={1} display={"flex"} flexDirection={"row"} gap={2} borderRadius={2}>
-                    <MapComponent
+                    <GoogleMapComponent
                       onLocationSelect={(location) => {
                         formik.setFieldValue("address", location.address);
                         formik.setFieldValue("country", location.country);

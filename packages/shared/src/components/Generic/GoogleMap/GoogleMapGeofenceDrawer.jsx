@@ -1,0 +1,500 @@
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { Box, Typography, TextField, Button, Alert } from '@mui/material';
+import { loadGoogleMapsAPI } from '../../../utils/googleMapsLoader';
+
+const GoogleMapGeofenceDrawer = ({
+  // Callback functions
+  onGeofenceCreate,
+  onGeofenceUpdate,
+  onGeofenceDelete,
+  onGeofenceClear,
+  
+  // Data props
+  existingGeofences = [],
+  initialGeofence = null,
+  
+  // Map configuration
+  initialCenter = { lat: 6.9271, lng: 79.8612 },
+  initialZoom = 12,
+  mapHeight = '450px',
+  
+  // Polygon styling
+  polygonOptions = {
+    fillColor: '#2196F3',
+    fillOpacity: 0.3,
+    strokeColor: '#2196F3',
+    strokeWeight: 2,
+  },
+  
+  // UI configuration
+  title = 'Draw New Geofence Polygon',
+  showNameField = true,
+  showInstructions = true,
+  validateName = true,
+  autoClose = true,
+  
+  // Custom validation
+  customValidation,
+  
+  // Styling
+  containerStyle = {},
+  controlPanelWidth = '300px',
+}) => {
+  const mapRef = useRef(null);
+  const [map, setMap] = useState(null);
+  const [drawingManager, setDrawingManager] = useState(null);
+  const [currentPolygon, setCurrentPolygon] = useState(null);
+  const [drawnPolygon, setDrawnPolygon] = useState([]);
+  const [geofenceName, setGeofenceName] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  // Memoize polygon options to prevent recreating on every render
+  const memoizedPolygonOptions = useMemo(() => ({
+    fillColor: polygonOptions.fillColor,
+    fillOpacity: polygonOptions.fillOpacity,
+    strokeColor: polygonOptions.strokeColor,
+    strokeWeight: polygonOptions.strokeWeight,
+  }), [
+    polygonOptions.fillColor,
+    polygonOptions.fillOpacity,
+    polygonOptions.strokeColor,
+    polygonOptions.strokeWeight,
+  ]);
+
+  // Memoize initial center to prevent recreation
+  const memoizedInitialCenter = useMemo(() => ({
+    lat: initialCenter.lat,
+    lng: initialCenter.lng,
+  }), [initialCenter.lat, initialCenter.lng]);
+
+  const getPolygonCoordinates = useCallback((polygon) => {
+    const path = polygon.getPath();
+    const coordinates = [];
+    
+    for (let i = 0; i < path.getLength(); i++) {
+      const point = path.getAt(i);
+      coordinates.push({
+        latitude: point.lat(),
+        longitude: point.lng(),
+      });
+    }
+
+    // Close the polygon by adding the first point at the end
+    if (coordinates.length > 0) {
+      coordinates.push(coordinates[0]);
+    }
+
+    return coordinates;
+  }, []);
+
+  const updatePolygonCoordinates = useCallback((polygon) => {
+    const coordinates = getPolygonCoordinates(polygon);
+    setDrawnPolygon(coordinates);
+  }, [getPolygonCoordinates]);
+
+  const loadGeofenceOnMap = useCallback((geofence) => {
+    if (!geofence.geofencePoints?.polygon || !Array.isArray(geofence.geofencePoints.polygon) || !map) {
+      return;
+    }
+
+    const coordinates = geofence.geofencePoints.polygon;
+    
+    // Convert to Google Maps LatLng format
+    const paths = coordinates.slice(0, -1).map(coord => ({
+      lat: coord.latitude,
+      lng: coord.longitude,
+    }));
+
+    const polygon = new window.google.maps.Polygon({
+      paths: paths,
+      fillColor: memoizedPolygonOptions.fillColor,
+      fillOpacity: memoizedPolygonOptions.fillOpacity,
+      strokeColor: memoizedPolygonOptions.strokeColor,
+      strokeWeight: memoizedPolygonOptions.strokeWeight,
+      clickable: false,
+      editable: true,
+      zIndex: 1,
+    });
+
+    polygon.setMap(map);
+    setCurrentPolygon(polygon);
+    setDrawnPolygon(coordinates);
+    setGeofenceName(geofence.name || '');
+
+    // Add listeners for polygon editing
+    const path = polygon.getPath();
+    path.addListener('set_at', () => {
+      updatePolygonCoordinates(polygon);
+    });
+
+    path.addListener('insert_at', () => {
+      updatePolygonCoordinates(polygon);
+    });
+
+    path.addListener('remove_at', () => {
+      updatePolygonCoordinates(polygon);
+    });
+
+    // Fit map to polygon bounds
+    const bounds = new window.google.maps.LatLngBounds();
+    paths.forEach(path => bounds.extend(path));
+    map.fitBounds(bounds);
+  }, [map, memoizedPolygonOptions, updatePolygonCoordinates]);
+
+  // Initialize map effect
+  useEffect(() => {
+    const initializeMap = () => {
+      if (!window.google || !window.google.maps.drawing) {
+        console.error('Google Maps API with drawing library not loaded');
+        return;
+      }
+
+      const mapInstance = new window.google.maps.Map(mapRef.current, {
+        center: memoizedInitialCenter,
+        zoom: initialZoom,
+        mapTypeId: 'roadmap',
+      });
+
+      const drawingManagerInstance = new window.google.maps.drawing.DrawingManager({
+        drawingMode: window.google.maps.drawing.OverlayType.POLYGON,
+        drawingControl: true,
+        drawingControlOptions: {
+          position: window.google.maps.ControlPosition.TOP_CENTER,
+          drawingModes: [window.google.maps.drawing.OverlayType.POLYGON],
+        },
+        polygonOptions: {
+          fillColor: memoizedPolygonOptions.fillColor,
+          fillOpacity: memoizedPolygonOptions.fillOpacity,
+          strokeColor: memoizedPolygonOptions.strokeColor,
+          strokeWeight: memoizedPolygonOptions.strokeWeight,
+          clickable: false,
+          editable: true,
+          zIndex: 1,
+        },
+      });
+
+      drawingManagerInstance.setMap(mapInstance);
+
+      // Handle polygon completion
+      drawingManagerInstance.addListener('polygoncomplete', (polygon) => {
+        // Clear previous polygon
+        if (currentPolygon) {
+          currentPolygon.setMap(null);
+        }
+
+        setCurrentPolygon(polygon);
+
+        // Get polygon coordinates
+        const coordinates = getPolygonCoordinates(polygon);
+        setDrawnPolygon(coordinates);
+
+        // Disable drawing mode after completing polygon
+        if (autoClose) {
+          drawingManagerInstance.setDrawingMode(null);
+        }
+
+        // Add listeners for polygon editing
+        const path = polygon.getPath();
+        path.addListener('set_at', () => {
+          updatePolygonCoordinates(polygon);
+        });
+
+        path.addListener('insert_at', () => {
+          updatePolygonCoordinates(polygon);
+        });
+
+        path.addListener('remove_at', () => {
+          updatePolygonCoordinates(polygon);
+        });
+
+        // Call update callback if provided
+        if (onGeofenceUpdate) {
+          onGeofenceUpdate(coordinates);
+        }
+      });
+
+      setMap(mapInstance);
+      setDrawingManager(drawingManagerInstance);
+    };
+
+    // Only initialize if we don't have a map yet
+    if (!map) {
+      loadGoogleMapsAPI().then(initializeMap).catch((error) => {
+        console.error('Failed to load Google Maps API:', error);
+      });
+    }
+
+    return () => {
+      if (currentPolygon) {
+        currentPolygon.setMap(null);
+      }
+    };
+  }, [
+    map,
+    memoizedInitialCenter,
+    initialZoom,
+    memoizedPolygonOptions,
+    autoClose,
+    getPolygonCoordinates,
+    updatePolygonCoordinates,
+    onGeofenceUpdate,
+    currentPolygon
+  ]);
+
+  // Load initial geofence effect - separate from map initialization
+  useEffect(() => {
+    if (initialGeofence && map && !currentPolygon) {
+      loadGeofenceOnMap(initialGeofence);
+    }
+  }, [initialGeofence, map, currentPolygon, loadGeofenceOnMap]);
+
+  const handleClearPolygon = useCallback(() => {
+    if (currentPolygon) {
+      currentPolygon.setMap(null);
+      setCurrentPolygon(null);
+    }
+    setDrawnPolygon([]);
+    setGeofenceName('');
+    if (drawingManager) {
+      drawingManager.setDrawingMode(window.google.maps.drawing.OverlayType.POLYGON);
+    }
+    setSuccessMessage('');
+    setErrorMessage('');
+
+    // Call clear callback if provided
+    if (onGeofenceClear) {
+      onGeofenceClear();
+    }
+  }, [currentPolygon, drawingManager, onGeofenceClear]);
+
+  const validateGeofence = useCallback(() => {
+    // Basic validation
+    if (showNameField && validateName && !geofenceName.trim()) {
+      setErrorMessage('Please enter a geofence name');
+      return false;
+    }
+
+    if (drawnPolygon.length === 0) {
+      setErrorMessage('Please draw a polygon first');
+      return false;
+    }
+
+    // Check if name already exists
+    if (validateName && existingGeofences.length > 0) {
+      const existingGeofence = existingGeofences.find(
+        geofence => geofence.name?.toLowerCase() === geofenceName.toLowerCase()
+      );
+
+      if (existingGeofence && existingGeofence.id !== initialGeofence?.id) {
+        setErrorMessage('A geofence with this name already exists');
+        return false;
+      }
+    }
+
+    // Custom validation
+    if (customValidation) {
+      const customError = customValidation(geofenceName, drawnPolygon);
+      if (customError) {
+        setErrorMessage(customError);
+        return false;
+      }
+    }
+
+    return true;
+  }, [
+    showNameField,
+    validateName,
+    geofenceName,
+    drawnPolygon,
+    existingGeofences,
+    initialGeofence,
+    customValidation
+  ]);
+
+  const handleSaveGeofence = useCallback(() => {
+    if (!validateGeofence()) {
+      return;
+    }
+
+    // Create geofence object
+    const geofence = {
+      id: initialGeofence?.id || Date.now(),
+      name: geofenceName.trim(),
+      geofencePoints: {
+        geofenceType: "polygon",
+        polygon: drawnPolygon
+      }
+    };
+
+    // Call create callback
+    if (onGeofenceCreate) {
+      const result = onGeofenceCreate(geofence);
+      
+      // Handle async callbacks
+      if (result && typeof result.then === 'function') {
+        result
+          .then(() => {
+            setSuccessMessage(`Geofence "${geofenceName}" saved successfully!`);
+            setErrorMessage('');
+            if (!initialGeofence) {
+              setGeofenceName('');
+              handleClearPolygon();
+            }
+          })
+          .catch((error) => {
+            setErrorMessage(error.message || 'Failed to save geofence');
+          });
+      } else {
+        setSuccessMessage(`Geofence "${geofenceName}" saved successfully!`);
+        setErrorMessage('');
+        if (!initialGeofence) {
+          setGeofenceName('');
+          handleClearPolygon();
+        }
+      }
+    }
+  }, [
+    validateGeofence,
+    initialGeofence,
+    geofenceName,
+    drawnPolygon,
+    onGeofenceCreate,
+    handleClearPolygon
+  ]);
+
+  const handleDeleteGeofence = useCallback(() => {
+    if (onGeofenceDelete && initialGeofence) {
+      const result = onGeofenceDelete(initialGeofence.id);
+      
+      if (result && typeof result.then === 'function') {
+        result
+          .then(() => {
+            setSuccessMessage('Geofence deleted successfully!');
+            handleClearPolygon();
+          })
+          .catch((error) => {
+            setErrorMessage(error.message || 'Failed to delete geofence');
+          });
+      } else {
+        setSuccessMessage('Geofence deleted successfully!');
+        handleClearPolygon();
+      }
+    }
+  }, [onGeofenceDelete, initialGeofence, handleClearPolygon]);
+
+  return (
+    <Box sx={{ 
+      border: '1px solid #e0e0e0', 
+      borderRadius: 1, 
+      p: 2, 
+      mt: 2,
+      ...containerStyle 
+    }}>
+      <Typography variant="h6" gutterBottom>
+        {title}
+      </Typography>
+      
+      <Box display="flex" gap={2} sx={{ height: mapHeight }}>
+        {/* Left Panel - Controls */}
+        <Box sx={{ 
+          flex: `0 0 ${controlPanelWidth}`, 
+          display: 'flex', 
+          flexDirection: 'column' 
+        }}>
+          {/* Geofence Name Input */}
+          {showNameField && (
+            <Box mb={2}>
+              <TextField
+                fullWidth
+                label="Geofence Name"
+                value={geofenceName}
+                onChange={(e) => setGeofenceName(e.target.value)}
+                placeholder="Enter geofence name"
+                size="small"
+              />
+            </Box>
+          )}
+
+          {/* Instructions */}
+          {showInstructions && (
+            <Typography variant="body2" color="textSecondary" mb={2}>
+              Click on the polygon tool in the toolbar above the map, then click on the map to start drawing a polygon. 
+              Complete the polygon by clicking on the first point or double-clicking.
+            </Typography>
+          )}
+
+          {/* Status Messages */}
+          {successMessage && (
+            <Alert severity="success" sx={{ mb: 2 }}>
+              {successMessage}
+            </Alert>
+          )}
+
+          {errorMessage && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {errorMessage}
+            </Alert>
+          )}
+
+          {/* Polygon Status */}
+          {drawnPolygon.length > 0 && (
+            <Typography variant="body2" color="success.main" mb={2}>
+              Polygon drawn with {drawnPolygon.length - 1} points
+            </Typography>
+          )}
+
+          {/* Action Buttons */}
+          <Box display="flex" flexDirection="column" gap={2} mt="auto">
+            {onGeofenceCreate && (
+              <Button
+                variant="contained"
+                color="primary"
+                onClick={handleSaveGeofence}
+                disabled={drawnPolygon.length === 0}
+                fullWidth
+              >
+                {initialGeofence ? 'Update Geofence' : 'Save Geofence'}
+              </Button>
+            )}
+            
+            {onGeofenceDelete && initialGeofence && (
+              <Button
+                variant="contained"
+                color="error"
+                onClick={handleDeleteGeofence}
+                fullWidth
+              >
+                Delete Geofence
+              </Button>
+            )}
+            
+            <Button
+              variant="outlined"
+              onClick={handleClearPolygon}
+              disabled={drawnPolygon.length === 0}
+              fullWidth
+            >
+              Clear Polygon
+            </Button>
+          </Box>
+        </Box>
+
+        {/* Right Panel - Map */}
+        <Box sx={{ flex: 1 }}>
+          <Box
+            ref={mapRef}
+            sx={{
+              width: '100%',
+              height: '100%',
+              border: '1px solid #e0e0e0',
+              borderRadius: 1,
+            }}
+          />
+        </Box>
+      </Box>
+    </Box>
+  );
+};
+
+export default GoogleMapGeofenceDrawer;
