@@ -125,7 +125,15 @@ const UserForm = ({ onSaveComplete, onCancel }) => {
 
         {/* Step 1: Tenant Info (full width fields) */}
         {tabIndex === 0 && (
-          <Box display="grid" gridTemplateColumns="1fr" gap={2} p={2}>
+          <Box
+            display="grid"
+            gridTemplateColumns={{
+              xs: '1fr',
+              sm: 'repeat(2, 1fr)',
+            }}
+            gap={2}
+            p={2}
+          >
             <InputField
               label="Tenant Name"
               name="tenantName"
