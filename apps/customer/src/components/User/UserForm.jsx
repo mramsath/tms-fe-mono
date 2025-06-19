@@ -4,7 +4,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import {
   InputField,
-  AutocompleteMultiple,
+  AutocompleteField,
   ActionButtons,
   GenericHeader,
   SnackbarComponentMUI,
@@ -61,8 +61,8 @@ const UserForm = ({ onSaveComplete, onCancel }) => {
   const formik = useFormik({
     initialValues,
     validationSchema: validationSchemas[tabIndex],
-    validateOnChange: false,
-    validateOnBlur: true,
+    // validateOnChange: false,
+    // validateOnBlur: true,
     onSubmit: async (values) => {
       // Submit logic here
       setSnackbar({
@@ -230,7 +230,7 @@ const UserForm = ({ onSaveComplete, onCancel }) => {
               helperText={formik.touched.lastName && formik.errors.lastName}
               required
             />
-            <AutocompleteMultiple
+            <AutocompleteField
               label="Roles"
               name="roles"
               options={roleOptions}
