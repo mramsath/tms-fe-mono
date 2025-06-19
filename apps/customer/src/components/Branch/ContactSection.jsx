@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { InputField } from '@tms/shared';
+import { InputField, CountryPhoneInput } from '@tms/shared';
 
 const ContactSection = ({
   formValues,
@@ -9,7 +9,7 @@ const ContactSection = ({
   errors = {},
   touched = {},
   disabled = false,
-  title = 'Primary Contact Information'
+  title = 'Primary Contact Information',
 }) => {
   const { t } = useTranslation('entity');
 
@@ -32,7 +32,9 @@ const ContactSection = ({
           error={touched.firstName && Boolean(errors.firstName)}
           disabled={disabled}
           // required
-          helperText={touched.firstName && errors.firstName ? errors.firstName : ''}
+          helperText={
+            touched.firstName && errors.firstName ? errors.firstName : ''
+          }
         />
         <InputField
           label={t('Last Name')}
@@ -52,20 +54,25 @@ const ContactSection = ({
           disabled={disabled}
           // required
         />
-        <InputField
+        <CountryPhoneInput
           label={t('phone')}
           name="phone"
           value={formValues.phone || ''}
-          onChange={onFormChange}
+          onChange={(value) =>
+            onFormChange({ target: { name: 'phone', value } })
+          }
           error={touched.phone && Boolean(errors.phone)}
+          helperText={touched.phone && errors.phone ? errors.phone : ''}
           disabled={disabled}
           // required
         />
-        <InputField
+        <CountryPhoneInput
           label={t('Alternate Phone Number')}
           name="altPhone"
           value={formValues.altPhone || ''}
-          onChange={onFormChange}
+          onChange={(value) =>
+            onFormChange({ target: { name: 'altPhone', value } })
+          }
           disabled={disabled}
         />
       </Box>
