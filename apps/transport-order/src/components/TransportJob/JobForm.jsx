@@ -7,7 +7,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { createTransportJob } from '../../services/TransportJobService'; // Import the service
 import { useState } from 'react';
-import { ActionButtons, GenericHeader, MapComponent, SnackbarComponent } from '@tms/shared';
+import { ActionButtons, GenericHeader, GoogleMapComponent, SnackbarComponent } from '@tms/shared';
 
 
 
@@ -26,13 +26,8 @@ const JobForm = ({ selectedOrders, vehicles, drivers }) => {
         severity: 'success',
     });
 
-
-    const [locations, setLocations] = useState([
-        { id: 1, lat: 53.3331, lng: -6.2489, address: 'Location 1' },
-        { id: 2, lat: 53.3244, lng: -6.2297, address: 'Location 2' },
-    ]);
-
     const [selectedLocation, setSelectedLocation] = useState(null);
+    const [query, setQuery] = useState('');
 
     const handleLocationSelect = (location) => {
         console.log('Selected Location:', location);
@@ -129,12 +124,14 @@ const JobForm = ({ selectedOrders, vehicles, drivers }) => {
                             <VehicleSuggestionComponent vehicles={vehicles} formik={formik} />
                             <DriverSuggestionComponent drivers={drivers} formik={formik} />
                         </Box>
-                        <MapComponent
-                            locations={locations}
-                            setLocations={setLocations}
+                        <GoogleMapComponent
+                            onLocationSelect={handleLocationSelect}
                             selectedLocation={selectedLocation}
                             setSelectedLocation={setSelectedLocation}
-                            onLocationSelect={handleLocationSelect}
+                            query={query}
+                            setQuery={setQuery}
+                            mapHeight="400px"
+                            style={{ flex: 1 }}
                         />
                     </Box>
 
