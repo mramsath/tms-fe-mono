@@ -1,9 +1,10 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
 import { Box, FormControlLabel, Switch } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AutocompleteField } from '@tms/shared';
 import { dummyGeofences } from './dummyGeofences';
 import GeofenceDrawer from './GeofenceDrawer';
+import { getGeofencesByCustomerId } from '../../services/GeofenceService';
 
 const GeofenceSelector = ({
   value,
@@ -11,8 +12,37 @@ const GeofenceSelector = ({
   addNewGeofence,
   onToggleAddNew,
   disabled = false,
+  customerId = 0,
 }) => {
   const { t } = useTranslation('entity');
+
+  const [geofences, setGeofences] = useState(dummyGeofences);
+
+
+  const fetchGeofences = async (customerId) => {
+    console.log('Fetching geofences for customerId:', customerId);
+    try {
+      const params = {
+        page: 0,
+        size: 1000,
+        customerId: customerId
+      };
+
+      console.log('API params:', params);
+      const response = await getGeofencesByCustomerId(params);
+      console.log('API response:', response);
+      setGeofences(response.content);
+    } catch (error) {
+      console.error('Error fetching geofences:', error);
+      setGeofences(dummyGeofences);
+    }
+  };
+
+  useEffect(() => {
+
+    fetchGeofences(customerId);
+
+  }, [customerId]);
 
   const handleGeofenceChange = (event, newValue) => {
     onChange(newValue);
@@ -20,33 +50,36 @@ const GeofenceSelector = ({
 
   return (
     <Box>
-      <Box display={'flex'} alignItems="center" gap={2} mb={2}>
-        <Box flex={1}>
+      <Box display={'flex'} alignItems="center" gap={2} my={2}>
+        <Box flex={1} width="50%">
           <AutocompleteField
             label={t('geofence')}
             name="geofence"
-            options={dummyGeofences}
+            options={geofences}
             value={value}
             onChange={handleGeofenceChange}
             placeholder="Select or enter geofence"
             disabled={addNewGeofence || disabled}
             getOptionLabel={(option) => typeof option === 'string' ? option : option.name}
-            labelKey="name"
-            valueKey="id"
+            labelKey={"name"}
+            // valueKey={"id"}
+            valueKey='zoneId'
           />
         </Box>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={addNewGeofence}
-              onChange={onToggleAddNew}
-              color="primary"
-              disabled={disabled}
-            />
-          }
-          label="Add new geofence"
-          labelPlacement="start"
-        />
+        <Box width="50%" display="flex" >
+          <FormControlLabel
+            control={
+              <Switch
+                checked={addNewGeofence}
+                onChange={onToggleAddNew}
+                color="primary"
+                disabled={disabled}
+              />
+            }
+            label="Add new geofence"
+            labelPlacement="start"
+          />
+        </Box>
       </Box>
       {addNewGeofence && (
         <GeofenceDrawer />

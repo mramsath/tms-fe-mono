@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Box, Typography, Button } from '@mui/material';
+import { Box, Typography, Button, Paper, Stack, Container } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { 
   InputField, 
@@ -84,13 +84,11 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
   };
 
   const handleGeofenceSelect = (geofenceId) => {
-    // Update form state immediately
     setBranchForm(prev => ({
       ...prev,
       branchGeofence: geofenceId || ''
     }));
     
-    // Call the shared hook's geofence change handler
     return handleGeofenceChange(geofenceId);
   };
 
@@ -121,7 +119,6 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
       return;
     }
 
-    // Get the most current geofence ID - prioritize selectedGeofence over form state
     const currentGeofenceId = selectedGeofence?.id || branchForm.branchGeofence || '';
 
     const branchData = {
@@ -131,7 +128,7 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
         street: selectedLocation?.address || '',
         province: selectedLocation?.province || '',
         city: selectedLocation?.city || '',
-        geofence: currentGeofenceId, // Use the current geofence ID
+        geofence: currentGeofenceId,
         latitude: selectedLocation?.latitude || 0,
         longitude: selectedLocation?.longitude || 0,
       } : {
@@ -141,7 +138,7 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
         city: branchForm.branchCity,
         province: branchForm.branchProvince,
         zipCode: branchForm.branchZipCode,
-        geofence: currentGeofenceId, // Use the current geofence ID
+        geofence: currentGeofenceId,
       },
       primaryContactDTO: {
         firstName: branchForm.branchFirstName,
@@ -174,7 +171,6 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
   const handleEditBranch = (branch) => {
     setEditingBranch(branch);
 
-    // Populate form with branch data
     setBranchForm({
       branchName: branch.branchName || '',
       branchAddressLine1: branch.address?.street || '',
@@ -183,7 +179,7 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
       branchCity: branch.address?.city || '',
       branchProvince: branch.address?.province || '',
       branchZipCode: branch.address?.zipCode || '',
-      branchGeofence: branch.address?.geofenceId || '', // Use geofenceId
+      branchGeofence: branch.address?.geofenceId || '',
       branchFirstName: branch.primaryContact?.firstName || '',
       branchLastName: branch.primaryContact?.lastName || '',
       branchEmail: branch.primaryContact?.email || '',
@@ -191,12 +187,10 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
       branchAltPhone: branch.primaryContact?.altPhoneNumber || '',
     });
 
-    // Find and set the selected geofence object if it exists
     if (branch.address?.geofenceId) {
       handleGeofenceChange(branch.address.geofenceId);
     }
 
-    // If branch has location data, populate map
     if (branch.address?.latitude && branch.address?.longitude) {
       const locationData = {
         address: branch.address.address || branch.address.street || '',
@@ -212,11 +206,10 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
 
       handleLocationSelect(locationData);
       setLocations([locationData]);
-      setIsShowMap(true); // Switch to map view if location exists
+      setIsShowMap(true);
     }
   };
 
-  // Add this useEffect to sync branchForm geofence with selectedGeofence object
   useEffect(() => {
     if (selectedGeofence && selectedGeofence.id !== branchForm.branchGeofence) {
       setBranchForm(prev => ({
@@ -226,85 +219,180 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
     }
   }, [selectedGeofence, branchForm.branchGeofence]);
 
-  // Add debugging to see what's happening (optional - can remove after testing)
   useEffect(() => {
     console.log('Branch form geofence value:', branchForm.branchGeofence);
     console.log('Selected geofence object:', selectedGeofence);
   }, [branchForm.branchGeofence, selectedGeofence]);
 
   return (
-    <Box bgcolor="#F7F7F7" p={2} borderRadius={2} height="100%" flex={1} mb={2}>
-      {editingBranch && (
-        <Box mb={2} p={1} bgcolor="#FFF3CD" borderRadius={1}>
-          <Typography variant="body2" color="#856404">
-            Editing: {editingBranch.branchName}
-          </Typography>
-        </Box>
-      )}
-
-      <Box mb={2} mt={2}>
-        <InputField
-          label="Branch Name"
-          name="branchName"
-          value={branchForm.branchName}
-          onChange={handleInputChange}
-        />
-        {branchNameError && (
-          <Typography color="error" variant="caption" sx={{ ml: 1, mt: 1, mb: 1, display: 'block' }}>
-            {branchNameError}
-          </Typography>
-        )}
-      </Box>
-
-      <AddressSection
-        formValues={{
-          addressLine1: branchForm.branchAddressLine1,
-          addressLine2: branchForm.branchAddressLine2,
-          country: branchForm.branchCountry,
-          city: branchForm.branchCity,
-          province: branchForm.branchProvince,
-          zipCode: branchForm.branchZipCode,
+    <Box 
+      sx={{ 
+        bgcolor: 'grey.50', 
+        height: '100%', 
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden'
+      }}
+    >
+      {/* Form Section - Scrollable */}
+      <Box
+        sx={{
+          flex: 1,
+          overflow: 'auto',
+          p: 3
         }}
-        onFormChange={handleFormChange}
-        isShowMap={isShowMap}
-        onToggleMapView={() => setIsShowMap(!isShowMap)}
-        selectedLocation={selectedLocation}
-        onLocationSelect={handleLocationSelect}
-        locations={locations}
-        setLocations={setLocations}
-        query={query}
-        setQuery={setQuery}
-        geofenceValue={branchForm.branchGeofence}
-        onGeofenceChange={handleGeofenceSelect}
-        addNewGeofence={addNewGeofence}
-        onToggleAddNewGeofence={handleToggleAddNewGeofence}
-        selectedGeofence={selectedGeofence}
-      />
+      >
+        <Container maxWidth="lg" disableGutters>
+          <Stack spacing={3}>
+            {/* Edit Status Banner */}
+            {editingBranch && (
+              <Box 
+                p={2} 
+                sx={{
+                  bgcolor: '#FFF3CD', 
+                  borderRadius: 1,
+                  border: '1px solid #FFEAA7'
+                }}
+              >
+                <Typography variant="body2" color="#856404" fontWeight="500">
+                  📝 Editing: {editingBranch.branchName}
+                </Typography>
+              </Box>
+            )}
 
-      <ContactSection
-        formValues={{
-          firstName: branchForm.branchFirstName,
-          lastName: branchForm.branchLastName,
-          email: branchForm.branchEmail,
-          phone: branchForm.branchPhone,
-          altPhone: branchForm.branchAltPhone,
-        }}
-        onFormChange={handleFormChange}
-      />
+            {/* Branch Name Section */}
+            <Paper 
+              elevation={0} 
+              sx={{ 
+                p: 2.5,
+                border: '1px solid', 
+                borderColor: 'divider',
+                borderRadius: 2 
+              }}
+            >
+              <Box maxWidth={400}>
+                <InputField
+                  label="Branch Name"
+                  name="branchName"
+                  value={branchForm.branchName}
+                  onChange={handleInputChange}
+                  error={Boolean(branchNameError)}
+                  helperText={branchNameError}
+                  required
+                  size="small"
+                  placeholder="e.g., Downtown Branch"
+                />
+              </Box>
+            </Paper>
 
-      <Box display="flex" justifyContent="flex-end" gap={2} mt={2} mb={2}>
-        <Button variant="outlined" color="secondary" onClick={clearBranchFields}>
-          {editingBranch ? 'Cancel' : 'Clear'}
-        </Button>
-        <Button variant="contained" color="primary" onClick={handleAddOrUpdateBranch}>
-          {editingBranch ? 'Update' : 'Add'}
-        </Button>
+            {/* Address Section */}
+            <AddressSection
+              formValues={{
+                addressLine1: branchForm.branchAddressLine1,
+                addressLine2: branchForm.branchAddressLine2,
+                country: branchForm.branchCountry,
+                city: branchForm.branchCity,
+                province: branchForm.branchProvince,
+                zipCode: branchForm.branchZipCode,
+              }}
+              onFormChange={handleFormChange}
+              isShowMap={isShowMap}
+              onToggleMapView={() => setIsShowMap(!isShowMap)}
+              selectedLocation={selectedLocation}
+              onLocationSelect={handleLocationSelect}
+              locations={locations}
+              setLocations={setLocations}
+              query={query}
+              setQuery={setQuery}
+              geofenceValue={branchForm.branchGeofence}
+              onGeofenceChange={handleGeofenceSelect}
+              addNewGeofence={addNewGeofence}
+              onToggleAddNewGeofence={handleToggleAddNewGeofence}
+              selectedGeofence={selectedGeofence}
+              showTitle={false}
+            />
+
+            {/* Contact Section */}
+            <ContactSection
+              formValues={{
+                firstName: branchForm.branchFirstName,
+                lastName: branchForm.branchLastName,
+                email: branchForm.branchEmail,
+                phone: branchForm.branchPhone,
+                altPhone: branchForm.branchAltPhone,
+              }}
+              onFormChange={handleFormChange}
+              showTitle={false}
+            />
+
+            {/* Action Buttons */}
+            <Paper 
+              elevation={0} 
+              sx={{ 
+                p: 2.5,
+                border: '1px solid', 
+                borderColor: 'divider',
+                borderRadius: 2,
+                bgcolor: 'background.paper'
+              }}
+            >
+              <Box display="flex" justifyContent="flex-end" gap={2}>
+                <Button 
+                  variant="outlined" 
+                  color="secondary" 
+                  onClick={clearBranchFields}
+                  size="medium"
+                >
+                  {editingBranch ? 'Cancel' : 'Clear'}
+                </Button>
+                <Button 
+                  variant="contained" 
+                  color="primary" 
+                  onClick={handleAddOrUpdateBranch}
+                  size="medium"
+                >
+                  {editingBranch ? 'Update Branch' : 'Add Branch'}
+                </Button>
+              </Box>
+            </Paper>
+
+            {/* Branches List Section */}
+            <Paper 
+              elevation={0} 
+              sx={{ 
+                border: '1px solid', 
+                borderColor: 'divider',
+                borderRadius: 2,
+                overflow: 'hidden'
+              }}
+            >
+              <Box 
+                p={2.5} 
+                sx={{ 
+                  borderBottom: '1px solid', 
+                  borderColor: 'divider',
+                  bgcolor: 'grey.50'
+                }}
+              >
+                <Typography 
+                  variant="h6" 
+                  fontWeight="600" 
+                  color="text.primary"
+                >
+                  Branches ({branches.length})
+                </Typography>
+              </Box>
+              <Box p={2.5}>
+                <BranchInfoList 
+                  branches={branches} 
+                  onDelete={onDeleteBranch} 
+                  onEdit={handleEditBranch} 
+                />
+              </Box>
+            </Paper>
+          </Stack>
+        </Container>
       </Box>
-
-      <Typography fontWeight="bold" variant="h7">
-        Branches List
-      </Typography>
-      <BranchInfoList branches={branches} onDelete={onDeleteBranch} onEdit={handleEditBranch} />
     </Box>
   );
 };

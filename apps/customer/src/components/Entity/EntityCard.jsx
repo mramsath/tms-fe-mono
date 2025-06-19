@@ -9,13 +9,13 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
 
   const handleViewBranches = () => {
     setShowBranchesPage(true);
-    setSelectedId(entity.customerId);
+    setSelectedId(entity.customerId || entity.id);
   };
 
 
   const menuOptions = [
     { label: t("actions.update"), action: () => onUpdate(entity), icon: <EditIcon fontSize="small" /> },
-    { label: t("actions.delete"), action: () => onDelete(entity.customerId), icon: <DeleteIcon fontSize="small" /> },
+    { label: t("actions.delete"), action: () => onDelete(entity.customerId || entity.id), icon: <DeleteIcon fontSize="small" /> },
   ];
 
   return (
@@ -54,67 +54,55 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
 
       <Divider sx={{ my: 1 }} />
 
-      {/* Customer Name */}
-      {/* {entity.customerName && (
-        <Box>
-          <Typography variant="caption" sx={{ fontSize: 10, color: '#666', textTransform: 'uppercase' }}>
-            Customer
-          </Typography>
-          <Typography variant="body2" sx={{ fontSize: 12, fontWeight: 500, color: '#333' }}>
-            {entity.customerName}
-          </Typography>
-        </Box>
-      )} */}
-
       {/* Primary Contact */}
-      {entity.primaryContact && (
+      {entity.primaryContactDTO && (
         <Box>
           <Typography variant="caption" sx={{ fontSize: 10, color: '#666', textTransform: 'uppercase' }}>
             Primary Contact
           </Typography>
           <Typography variant="body2" sx={{ fontSize: 12, fontWeight: 500, color: '#333' }}>
-            {entity.primaryContact.firstName} {entity.primaryContact.lastName}
+            {entity.primaryContactDTO.firstName} {entity.primaryContactDTO.lastName}
           </Typography>
-          {entity.primaryContact.email && (
+          {entity.primaryContactDTO.email && (
             <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
-              {entity.primaryContact.email}
+              {entity.primaryContactDTO.email}
             </Typography>
           )}
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            {entity.primaryContact.phoneNumber && (
+            {entity.primaryContactDTO.phoneNumber && (
               <Typography variant="caption" sx={{ fontSize: 11, color: '#555' }}>
-                {entity.primaryContact.phoneNumber}
+                {entity.primaryContactDTO.phoneNumber}
               </Typography>
             )}
-            {entity.primaryContact.altPhoneNumber && (
+            {entity.primaryContactDTO.altPhoneNumber && (
               <Typography variant="caption" sx={{ fontSize: 11, color: '#777' }}>
-                | {entity.primaryContact.altPhoneNumber}
+                | {entity.primaryContactDTO.altPhoneNumber}
               </Typography>
             )}
           </Box>
         </Box>
       )}
 
-      {/* Address */}
-      {entity.address && (
+      {/* AddressDTO */}
+      {entity.addressDTO && (
         <Box>
           <Typography variant="caption" sx={{ fontSize: 10, color: '#666', textTransform: 'uppercase' }}>
-            Address
+            AddressDTO
           </Typography>
           <Box>
-            {entity.address.street && entity.address.area && (
+            {entity.addressDTO.street && entity.addressDTO.area && (
               <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
-                {entity.address.street}, {entity.address.area},
+                {entity.addressDTO.street}, {entity.addressDTO.area},
               </Typography>
             )}
-            {entity.address.city && entity.address.state && (
+            {entity.addressDTO.city && entity.addressDTO.state && (
               <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
-                {entity.address.city}, {entity.address.state}
+                {entity.addressDTO.city}, {entity.addressDTO.state}
               </Typography>
             )}
-            {entity.address.country && (
+            {entity.addressDTO.country && (
               <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
-                {entity.address.country}
+                {entity.addressDTO.country}
               </Typography>
             )}
           </Box>
