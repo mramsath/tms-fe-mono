@@ -2,6 +2,7 @@ import React, { Suspense, useState, useEffect } from 'react';
 import { Box, useMediaQuery } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { hasRouteAccess } from '@tms/shared';
 import Topbar from './Topbar';
 import Sidebar from './Sidebar';
 import Dashboard from './Dashboard';
@@ -83,7 +84,7 @@ const RemoteTransportOrderPage = React.lazy(() =>
   })
 );
 
-const MainFrame = ({ token, keycloak, userInfo }) => {
+const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const { t } = useTranslation('common');
   const location = useLocation();
   const navigate = useNavigate();
@@ -103,7 +104,7 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
     navigate(`?tab=${activeMenuItem}`, { replace: true });
   }, [activeMenuItem, navigate]);
 
-  const menuItems = getMenuItems(t, setActiveMenuItem);
+  const menuItems = getMenuItems(t, setActiveMenuItem, userRoles);
 
   const logoutItem = {
     text: t('menu.logout'),
@@ -121,6 +122,11 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
   };
 
   const renderContent = () => {
+    const route = activeMenuItem.toLowerCase();
+    if (!hasRouteAccess(route, userRoles)) {
+      return <div>Unauthorized Access</div>;
+    }
+
     const loadingFallback = (
       <div
         style={{

@@ -98,3 +98,5 @@ export {
   si_common,
   ta_common,
 };
+
+export { hasRouteAccess } from './utils/routeAccess';
