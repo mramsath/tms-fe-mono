@@ -19,6 +19,8 @@ const branchValidationSchema = Yup.object({
 const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
   const { t } = useTranslation('entity');
 
+  console.log('Customer ID in SingleBranchAddForm:', customerId);
+
   // Use the custom hook for branch form logic
   const {
     isShowMap,
@@ -259,7 +261,7 @@ const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
                 addNewGeofence={addNewGeofence}
                 onToggleAddNewGeofence={handleToggleAddNewGeofence}
                 selectedGeofence={selectedGeofence}
-                showTitle={false}
+                customerId={customerId}
               />
 
               {/* Contact Section */}

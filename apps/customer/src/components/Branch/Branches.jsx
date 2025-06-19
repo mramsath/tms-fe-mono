@@ -42,7 +42,7 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
 
             // If no selectedCustomerId is provided, select the first customer
             if (!propSelectedCustomerId && response.content && response.content.length > 0) {
-                setSelectedCustomerId(response.content[0].customerId);
+                setSelectedCustomerId(response.content[0].customerId || response.content[0].id);
             }
         } catch (error) {
             console.error('Error fetching customers:', error);
@@ -72,7 +72,7 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
 
     useEffect(() => {
         // Find the selected customer and get their branch locations
-        const selectedCustomer = customers.find(customer => customer.customerId === selectedCustomerId);
+        const selectedCustomer = customers.find(customer => customer.customerId === selectedCustomerId || customer.id === selectedCustomerId);
         const branches = selectedCustomer?.branchLocations || [];
         setAllBranches(branches);
         setFilteredBranches(branches);
@@ -80,10 +80,12 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
 
     // If showing branch form, render it instead of the main content
     if (showBranchForm) {
+
+        console.log('Rendering SingleBranchAddForm with customerId:', propSelectedCustomerId);
         return (
 
             <SingleBranchAddForm
-                customerId={selectedCustomerId}
+                customerId={propSelectedCustomerId}
                 onSaveComplete={() => {
                     setShowBranchForm(false);
                     // Optionally refresh branches here
@@ -108,7 +110,7 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
     };
 
     const handleCustomerChange = (event, newValue) => {
-        const newCustomerId = newValue?.customerId || newValue;
+        const newCustomerId = newValue?.customerId || newValue?.id || newValue;
         setSelectedCustomerId(newCustomerId);
 
         // Call the prop callback if provided
@@ -189,7 +191,8 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
                             onChange={handleCustomerChange}
                             placeholder={t('customer')}
                             getOptionLabel={(option) => option.name || option.customerName || ''}
-                            valueKey="customerId"
+                            valueKey="id"
+                            // valueKey='customerId'
                             labelKey="customerName"
                             disabled={loading || customers.length === 0}
                         />

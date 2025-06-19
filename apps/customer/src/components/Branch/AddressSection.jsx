@@ -31,9 +31,12 @@ const AddressSection = ({
   // Other props
   disabled = false,
   showGeofenceSelector = true,
-  showTitle = true,
+  
+  customerId = 0,
 }) => {
   const { t } = useTranslation('entity');
+
+  console.log('customerId in AddressSection:', customerId);
 
   return (
     <Paper 
@@ -54,6 +57,7 @@ const AddressSection = ({
             addNewGeofence={addNewGeofence}
             onToggleAddNew={onToggleAddNewGeofence}
             disabled={disabled}
+            customerId={customerId}
           />
         </Box>
       )}
