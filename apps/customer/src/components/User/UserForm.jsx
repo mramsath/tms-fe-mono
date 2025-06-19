@@ -7,7 +7,6 @@ import {
   AutocompleteMultiple,
   ActionButtons,
   GenericHeader,
-  SnackbarComponentMUI,
   CustomTabs,
 } from '@tms/shared';
 import { createUser, createTenant } from '../../services/UserService';
@@ -51,19 +50,12 @@ const initialValues = {
   roles: [],
 };
 
-const UserForm = ({ onSaveComplete, onCancel }) => {
+const UserForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
   const [tabIndex, setTabIndex] = useState(0);
-  const [snackbar, setSnackbar] = useState({
-    open: false,
-    message: '',
-    severity: 'success',
-  });
 
   const formik = useFormik({
     initialValues,
     validationSchema: validationSchemas[tabIndex],
-    // validateOnChange: false,
-    // validateOnBlur: true,
     onSubmit: async (values) => {
       try {
         // 1. Create tenant
@@ -88,18 +80,15 @@ const UserForm = ({ onSaveComplete, onCancel }) => {
         };
         await createUser(userPayload);
 
-        setSnackbar({
-          open: true,
-          message: 'Tenant and user created successfully!',
-          severity: 'success',
-        });
+        if (showSnackbar)
+          showSnackbar('Tenant and user created successfully!', 'success');
         if (onSaveComplete) onSaveComplete();
       } catch (error) {
-        setSnackbar({
-          open: true,
-          message: error.message || 'Failed to create tenant/user',
-          severity: 'error',
-        });
+        if (showSnackbar)
+          showSnackbar(
+            error.message || 'Failed to create tenant/user',
+            'error'
+          );
       }
     },
   });
@@ -283,13 +272,6 @@ const UserForm = ({ onSaveComplete, onCancel }) => {
           onSave={formik.handleSubmit}
           onNext={handleNext}
           isLastTab={isLastTab}
-        />
-
-        <SnackbarComponentMUI
-          open={snackbar.open}
-          handleClose={() => setSnackbar({ ...snackbar, open: false })}
-          message={snackbar.message}
-          severity={snackbar.severity}
         />
       </form>
     </Box>
