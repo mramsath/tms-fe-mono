@@ -1,0 +1,52 @@
+import {
+  authApiClient,
+  createPaginationParams,
+  getPaginatedContent,
+} from '@tms/shared';
+import { log } from 'console';
+
+export const getAllUsers = async (params = {}) => {
+  try {
+    const queryParams = createPaginationParams(params);
+
+    // Add search parameter
+    if (params.search) {
+      queryParams.search = params.search;
+    }
+
+    // Add status filter
+    if (params.status && params.status !== 'All') {
+      queryParams.status = params.status;
+    }
+
+    const response = await authApiClient.get('/allUsers', {
+      params: queryParams,
+    });
+    // console.log('Response from getAllUsers:', response);
+    return response;
+    // return getPaginatedContent(response);
+  } catch (error) {
+    console.error('Error fetching all users:', error);
+    throw error;
+  }
+};
+
+export const createUser = async (userData) => {
+  try {
+    const response = await authApiClient.post('/create', userData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating user:', error);
+    throw error;
+  }
+};
+
+export const createTenant = async (tenantData) => {
+  try {
+    const response = await authApiClient.post('/tenant', tenantData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating tenant:', error);
+    throw error;
+  }
+};
