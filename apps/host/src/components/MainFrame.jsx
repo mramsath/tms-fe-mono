@@ -1,18 +1,18 @@
-import React, { Suspense, useState, useEffect } from "react";
-import { Box, useMediaQuery } from "@mui/material";
-import { useLocation, useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import Topbar from "./Topbar";
-import Sidebar from "./Sidebar";
-import Dashboard from "./Dashboard";
-import LogoutIcon from "@mui/icons-material/Logout";
-import BottomBar from "./BottomBar";
-import Drawer from "@mui/material/Drawer"; // Import Drawer component
-import { ClipLoader } from "react-spinners"; // Import the spinner
-import { getMenuItems } from "./MenuConfig";
+import React, { Suspense, useState, useEffect } from 'react';
+import { Box, useMediaQuery } from '@mui/material';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import Topbar from './Topbar';
+import Sidebar from './Sidebar';
+import Dashboard from './Dashboard';
+import LogoutIcon from '@mui/icons-material/Logout';
+import BottomBar from './BottomBar';
+import Drawer from '@mui/material/Drawer'; // Import Drawer component
+import { ClipLoader } from 'react-spinners'; // Import the spinner
+import { getMenuItems } from './MenuConfig';
 
 const RemoteDriverPage = React.lazy(() =>
-  import("mfe_driver/DriverPage").catch(() => {
+  import('mfe_driver/DriverPage').catch(() => {
     return {
       default: () => <div>Driver Page not found, please try again.</div>,
     };
@@ -20,7 +20,7 @@ const RemoteDriverPage = React.lazy(() =>
 );
 
 const RemoteCustomerPage = React.lazy(() =>
-  import("mfe_customer/Branches").catch(() => {
+  import('mfe_customer/Branches').catch(() => {
     return {
       default: () => <div>Customer Page not found, please try again.</div>,
     };
@@ -28,15 +28,23 @@ const RemoteCustomerPage = React.lazy(() =>
 );
 
 const RemoteEntityPage = React.lazy(() =>
-  import("mfe_customer/Entities").catch(() => {
+  import('mfe_customer/Entities').catch(() => {
     return {
       default: () => <div>Entities Page not found, please try again.</div>,
     };
   })
 );
 
+const RemoteUserPage = React.lazy(() =>
+  import('mfe_customer/UserPage').catch(() => {
+    return {
+      default: () => <div>User Page not found, please try again.</div>,
+    };
+  })
+);
+
 const RemoteVehiclePage = React.lazy(() =>
-  import("mfe_vehicle/VehiclePage").catch(() => {
+  import('mfe_vehicle/VehiclePage').catch(() => {
     return {
       default: () => <div>Vehicle Page not found, please try again.</div>,
     };
@@ -44,13 +52,13 @@ const RemoteVehiclePage = React.lazy(() =>
 );
 
 const RemoteItemPage = React.lazy(() =>
-  import("mfe_transport_order/ProductPage").catch(() => {
+  import('mfe_transport_order/ProductPage').catch(() => {
     return { default: () => <div>Item Page not found, please try again.</div> };
   })
 );
 
 const RemoteCategoryPage = React.lazy(() =>
-  import("mfe_transport_order/CategoryPage").catch(() => {
+  import('mfe_transport_order/CategoryPage').catch(() => {
     return {
       default: () => <div>Category Page not found, please try again.</div>,
     };
@@ -58,7 +66,7 @@ const RemoteCategoryPage = React.lazy(() =>
 );
 
 const RemoteWarehousePage = React.lazy(() =>
-  import("mfe_transport_order/WarehousePage").catch(() => {
+  import('mfe_transport_order/WarehousePage').catch(() => {
     return {
       default: () => <div>Warehouse Page not found, please try again.</div>,
     };
@@ -66,7 +74,7 @@ const RemoteWarehousePage = React.lazy(() =>
 );
 
 const RemoteTransportOrderPage = React.lazy(() =>
-  import("mfe_transport_order/TransportOrderPage").catch(() => {
+  import('mfe_transport_order/TransportOrderPage').catch(() => {
     return {
       default: () => (
         <div>Transport Order Page not found, please try again.</div>
@@ -76,16 +84,16 @@ const RemoteTransportOrderPage = React.lazy(() =>
 );
 
 const MainFrame = ({ token, keycloak, userInfo }) => {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation('common');
   const location = useLocation();
   const navigate = useNavigate();
   const queryParams = new URLSearchParams(location.search);
-  const initialMenuItem = queryParams.get("tab") || "Dashboard";
+  const initialMenuItem = queryParams.get('tab') || 'Dashboard';
   const [activeMenuItem, setActiveMenuItem] = useState(initialMenuItem);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const isMobile = useMediaQuery("(max-width: 850px)");
+  const isMobile = useMediaQuery('(max-width: 850px)');
 
   const toggleSidebar = () => {
     setSidebarOpen((prev) => !prev);
@@ -98,82 +106,88 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
   const menuItems = getMenuItems(t, setActiveMenuItem);
 
   const logoutItem = {
-    text: t("menu.logout"),
+    text: t('menu.logout'),
     icon: <LogoutIcon />,
     onClick: () => {
       keycloak.logout();
-      localStorage.removeItem("authToken");
+      localStorage.removeItem('authToken');
     },
   };
 
   const user = {
-    name: userInfo.username || "John Doe",
-    email: userInfo.email || "john.doe@example.com",
-    avatar: "https://via.placeholder.com/150",
+    name: userInfo.username || 'John Doe',
+    email: userInfo.email || 'john.doe@example.com',
+    avatar: 'https://via.placeholder.com/150',
   };
 
   const renderContent = () => {
     const loadingFallback = (
       <div
         style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          height: "100vh", // Full viewport height
-          backgroundColor: "#f5f5f5", // Optional: background color
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100vh', // Full viewport height
+          backgroundColor: '#f5f5f5', // Optional: background color
         }}
       >
-        <ClipLoader color="#053E7F" size={100} />{" "}
+        <ClipLoader color="#053E7F" size={100} />{' '}
         {/* Customize color and size */}
       </div>
     );
 
     switch (activeMenuItem) {
-      case "Dashboard":
+      case 'Dashboard':
         return <Dashboard />;
-      case "Customer Branches":
+      case 'Customer Branches':
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteCustomerPage token={token} keycloak={keycloak} />
           </Suspense>
         );
-      case "Customers":
+      case 'Customers':
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteEntityPage token={token} keycloak={keycloak} />
           </Suspense>
         );
-      case "Vehicles":
+      case 'Users':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteUserPage token={token} keycloak={keycloak} />
+          </Suspense>
+        );
+      case 'Vehicles':
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteVehiclePage token={token} keycloak={keycloak} />
           </Suspense>
         );
-      case "Drivers":
+      case 'Drivers':
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteDriverPage token={token} keycloak={keycloak} />
           </Suspense>
         );
-      case "Transport Orders":
+      case 'Transport Orders':
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteTransportOrderPage token={token} keycloak={keycloak} />
           </Suspense>
         );
-      case "Categories":
+      case 'Categories':
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteCategoryPage token={token} keycloak={keycloak} />
           </Suspense>
         );
-      case "Items":
+      case 'Items':
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteItemPage token={token} keycloak={keycloak} />
           </Suspense>
         );
-      case "Warehouses":
+      case 'Warehouses':
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteWarehousePage token={token} keycloak={keycloak} />
@@ -187,10 +201,10 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
   return (
     <Box
       sx={{
-        display: "flex",
-        flexDirection: "column", // Stack Topbar and Main Content vertically
-        height: "97.7vh",
-        backgroundColor: "#f5f5f5",
+        display: 'flex',
+        flexDirection: 'column', // Stack Topbar and Main Content vertically
+        height: '97.7vh',
+        backgroundColor: '#f5f5f5',
       }}
     >
       {/* Topbar */}
@@ -199,7 +213,7 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
         activeTab={activeMenuItem}
         logoutItem={logoutItem}
         sx={{
-          width: "100%",
+          width: '100%',
         }}
         isMobile={isMobile}
       />
@@ -211,8 +225,8 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
           open={sidebarOpen}
           onClose={toggleSidebar}
           sx={{
-            "& .MuiDrawer-paper": {
-              width: "168px",
+            '& .MuiDrawer-paper': {
+              width: '168px',
             },
           }}
         >
@@ -228,7 +242,7 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
       {/* Main Content Wrapper */}
       <Box
         sx={{
-          display: "flex",
+          display: 'flex',
           flexGrow: 1,
         }}
       >
@@ -248,12 +262,12 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
         <Box
           sx={{
             flexGrow: 1,
-            padding: "0px",
-            overflowY: "auto", // Ensure Main Content is scrollable
-            marginLeft: isMobile ? 0 : sidebarCollapsed ? "75px" : "179px", // Adjust margin to account for Sidebar width
-            marginTop: "70px", // Adjust margin to account for Topbar height
-            height: "fit-content", // Allow Main Content to fit its content
-            marginBottom: "0px",
+            padding: '0px',
+            overflowY: 'auto', // Ensure Main Content is scrollable
+            marginLeft: isMobile ? 0 : sidebarCollapsed ? '75px' : '179px', // Adjust margin to account for Sidebar width
+            marginTop: '70px', // Adjust margin to account for Topbar height
+            height: 'fit-content', // Allow Main Content to fit its content
+            marginBottom: '0px',
           }}
         >
           {renderContent()}
