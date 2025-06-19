@@ -10,6 +10,7 @@ import {
   InputField,
   GoogleMapComponent,
   CustomTabs,
+  CountryPhoneInput, // Add this import
 } from '@tms/shared';
 import BranchForm from '../Branch/BranchForm';
 import { createCustomer, updateCustomer } from '../../services/CustomerService';
@@ -24,19 +25,29 @@ const isphoneNumberValid = (phoneNumber) => {
   }
 };
 
-// Add validation schema
-const validationSchema = Yup.object({
-  customerName: Yup.string().required('Customer name is required'),
-  street: Yup.string().required('Address line 1 is required'),
-  city: Yup.string().required('City is required'),
-  state: Yup.string().required('Province is required'),
-  firstName: Yup.string().required('First name is required'),
-  lastName: Yup.string().required('Last name is required'),
-  email: Yup.string().email('Invalid email').required('Email is required'),
-  phoneNumber: Yup.string()
-    .test('phoneNumber-valid', 'Invalid phoneNumber number', value => !value || isphoneNumberValid(value))
-    .required('phoneNumber is required'),
-});
+// Split validation schema into steps
+const validationSchemas = {
+  0: Yup.object({
+    customerName: Yup.string().required('Customer name is required'),
+  }),
+  1: Yup.object({
+    street: Yup.string().required('Address line 1 is required'),
+    city: Yup.string().required('City is required'),
+    state: Yup.string().required('Province is required'),
+  }),
+  2: Yup.object({
+    firstName: Yup.string().required('First name is required'),
+    lastName: Yup.string().required('Last name is required'),
+    email: Yup.string().email('Invalid email').required('Email is required'),
+    phoneNumber: Yup.string()
+      .test(
+        'phoneNumber-valid',
+        'Invalid phoneNumber number',
+        (value) => !value || isphoneNumberValid(value)
+      )
+      .required('phoneNumber is required'),
+  }),
+};
 
 const steps = [
   'Customer Information',
@@ -53,7 +64,6 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
   const [activeStep, setActiveStep] = useState(0);
   const [locations, setLocations] = useState([]);
 
-
   useEffect(() => {
     if (entity?.address) {
       const latitude = Number(entity.address.latitude) || 0;
@@ -68,7 +78,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
         geofence: entity.address.geofence || '',
         latitude,
         longitude,
-        lat: latitude,  // Add this for map compatibility
+        lat: latitude, // Add this for map compatibility
         lng: longitude, // Add this for map compatibility
       };
 
@@ -108,7 +118,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
       // Branch Information
       branches: entity?.branchLocations || [],
     },
-    validationSchema,
+    validationSchema: validationSchemas[activeStep],
     onSubmit: async (values) => {
       try {
         let payload;
@@ -134,13 +144,15 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
               city: values.city,
               state: values.state,
               postalCode: values.postalCode,
-              latitude: selectedLocation?.latitude || entity.address?.latitude || 0,
-              longitude: selectedLocation?.longitude || entity.address?.longitude || 0,
+              latitude:
+                selectedLocation?.latitude || entity.address?.latitude || 0,
+              longitude:
+                selectedLocation?.longitude || entity.address?.longitude || 0,
             },
-            branchLocations: values.branches.map(branch => ({
+            branchLocations: values.branches.map((branch) => ({
               ...branch,
               // Keep existing IDs for branches that already exist
-              id: branch.id
+              id: branch.id,
             })),
           };
         } else {
@@ -164,7 +176,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
               latitude: selectedLocation?.latitude || 0,
               longitude: selectedLocation?.longitude || 0,
             },
-            branchLocations: values.branches
+            branchLocations: values.branches,
           };
         }
 
@@ -200,35 +212,75 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
   };
 
   const handleDeleteBranch = (branchId) => {
-    const updatedBranches = formik.values.branches.filter(branch => branch.id !== branchId);
+    const updatedBranches = formik.values.branches.filter(
+      (branch) => branch.id !== branchId
+    );
     formik.setFieldValue('branches', updatedBranches);
   };
 
   const handleUpdateBranch = (updatedBranch) => {
     console.log('Updating branch:', updatedBranch); // Debug log
-    
-    const updatedBranches = formik.values.branches.map(branch => {
+
+    const updatedBranches = formik.values.branches.map((branch) => {
       // Match by id or tempId
-      if (branch.id === updatedBranch.id || branch.tempId === updatedBranch.tempId) {
+      if (
+        branch.id === updatedBranch.id ||
+        branch.tempId === updatedBranch.tempId
+      ) {
         return updatedBranch;
       }
       return branch;
     });
-    
+
     console.log('Updated branches array:', updatedBranches); // Debug log
     formik.setFieldValue('branches', updatedBranches);
   };
 
-  const handleTabChange = (event, newValue) => {
-    setActiveStep(newValue);
+  const validateStep = async () => {
+    try {
+      // Skip validation for the last step (Branch Information)
+      if (activeStep === steps.length - 1) return true;
+
+      // Get the validation schema for current step
+      const stepSchema = validationSchemas[activeStep];
+      if (!stepSchema) return true;
+
+      // Get relevant fields for current step
+      await stepSchema.validate(formik.values, { abortEarly: false });
+      return true;
+    } catch (err) {
+      // Set touched for errored fields
+      const touchedFields = err.inner.reduce(
+        (acc, error) => ({
+          ...acc,
+          [error.path]: true,
+        }),
+        {}
+      );
+      formik.setTouched(touchedFields);
+      return false;
+    }
   };
 
-  const handleNext = () => {
-    setActiveStep((prev) => Math.min(prev + 1, steps.length - 1));
+  const handleNext = async () => {
+    const isValid = await validateStep();
+    if (isValid) {
+      setActiveStep((prev) => Math.min(prev + 1, steps.length - 1));
+    }
   };
 
-  const handleBack = () => {
-    setActiveStep((prev) => Math.max(prev - 1, 0));
+  const handleTabChange = async (event, newValue) => {
+    // Going back is always allowed
+    if (newValue < activeStep) {
+      setActiveStep(newValue);
+      return;
+    }
+
+    // Moving forward requires validation
+    const isValid = await validateStep();
+    if (isValid) {
+      setActiveStep(newValue);
+    }
   };
 
   const handleSaveWithValidation = async () => {
@@ -242,7 +294,10 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
       lastName: true,
       email: true,
       phoneNumber: true,
-      ...Object.keys(errors).reduce((acc, key) => ({ ...acc, [key]: true }), {}),
+      ...Object.keys(errors).reduce(
+        (acc, key) => ({ ...acc, [key]: true }),
+        {}
+      ),
     });
     if (Object.keys(errors).length === 0) {
       formik.handleSubmit();
@@ -293,9 +348,12 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                   onChange={formik.handleChange}
                   onBlur={formik.handleBlur}
                   error={
-                    formik.touched.customerName && Boolean(formik.errors.customerName)
+                    formik.touched.customerName &&
+                    Boolean(formik.errors.customerName)
                   }
-                  helperText={formik.touched.customerName && formik.errors.customerName}
+                  helperText={
+                    formik.touched.customerName && formik.errors.customerName
+                  }
                   required={true}
                 />
               </Box>
@@ -378,8 +436,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                       onChange={formik.handleChange}
                       onBlur={formik.handleBlur}
                       error={
-                        formik.touched.street &&
-                        Boolean(formik.errors.street)
+                        formik.touched.street && Boolean(formik.errors.street)
                       }
                       helperText={formik.touched.street && formik.errors.street}
                       required={true}
@@ -461,7 +518,9 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                   error={
                     formik.touched.firstName && Boolean(formik.errors.firstName)
                   }
-                  helperText={formik.touched.firstName && formik.errors.firstName}
+                  helperText={
+                    formik.touched.firstName && formik.errors.firstName
+                  }
                   required={true}
                 />
                 <InputField
@@ -486,26 +545,39 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                   helperText={formik.touched.email && formik.errors.email}
                   required={true}
                 />
-                <InputField
-                  label={t('phoneNumber')}
+                <CountryPhoneInput
+                  label={t('Phone Number')}
                   name="phoneNumber"
                   value={formik.values.phoneNumber}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  error={formik.touched.phoneNumber && Boolean(formik.errors.phoneNumber)}
-                  helperText={formik.touched.phoneNumber && formik.errors.phoneNumber}
-                  required={true}
-                />
-                <InputField
-                  label={t('Alternate phoneNumber Number')}
-                  name="altPhoneNumber"
-                  value={formik.values.altPhoneNumber}
-                  onChange={formik.handleChange}
+                  onChange={(value) =>
+                    formik.setFieldValue('phoneNumber', value)
+                  }
                   onBlur={formik.handleBlur}
                   error={
-                    formik.touched.altPhoneNumber && Boolean(formik.errors.altPhoneNumber)
+                    formik.touched.phoneNumber &&
+                    Boolean(formik.errors.phoneNumber)
                   }
-                  helperText={formik.touched.altPhoneNumber && formik.errors.altPhoneNumber}
+                  helperText={
+                    formik.touched.phoneNumber && formik.errors.phoneNumber
+                  }
+                  required={true}
+                />
+                <CountryPhoneInput
+                  label={t('Alternate Phone Number')}
+                  name="altPhoneNumber"
+                  value={formik.values.altPhoneNumber}
+                  onChange={(value) =>
+                    formik.setFieldValue('altPhoneNumber', value)
+                  }
+                  onBlur={formik.handleBlur}
+                  error={
+                    formik.touched.altPhoneNumber &&
+                    Boolean(formik.errors.altPhoneNumber)
+                  }
+                  helperText={
+                    formik.touched.altPhoneNumber &&
+                    formik.errors.altPhoneNumber
+                  }
                 />
               </Box>
             </Box>

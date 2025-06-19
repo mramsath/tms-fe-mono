@@ -29,6 +29,7 @@
   "edit": "Edit",
   "delete": "Delete",
   "update": "Update",
+  "view": "View",
 
   "manufacturer": "Manufacturer",
   "model": "Model",
@@ -42,6 +43,8 @@
   "vehicleDeleted": "Vehicle deleted successfully",
   "errorFetchingVehicles": "Error fetching vehicles",
   "errorDeletingVehicle": "Error deleting vehicle: {{message}}",
+  "vehicleWialoanFetched": "Sync completed. Wialoan data is now up to date",
+  "errorFetchingWialonVehicles": "Error fetching Wialon vehicles data",
 
   "trailer": "Trailer",
   "vehicleBasicInformation": "Vehicle Basic Information",

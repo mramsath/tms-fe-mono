@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Typography, Paper, Divider } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { InputField } from '@tms/shared';
+import { InputField, CountryPhoneInput } from '@tms/shared';
 
 const ContactSection = ({
   formValues,
