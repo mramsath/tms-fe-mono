@@ -4,12 +4,13 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import {
   InputField,
-  AutocompleteField,
+  AutocompleteMultiple,
   ActionButtons,
   GenericHeader,
   SnackbarComponentMUI,
   CustomTabs,
 } from '@tms/shared';
+import { createUser, createTenant } from '../../services/UserService';
 
 const roleOptions = [
   { label: 'Admin', value: 'admin' },
@@ -64,13 +65,42 @@ const UserForm = ({ onSaveComplete, onCancel }) => {
     // validateOnChange: false,
     // validateOnBlur: true,
     onSubmit: async (values) => {
-      // Submit logic here
-      setSnackbar({
-        open: true,
-        message: 'User added successfully!',
-        severity: 'success',
-      });
-      if (onSaveComplete) onSaveComplete();
+      try {
+        // 1. Create tenant
+        const tenantPayload = {
+          tenantName: values.tenantName,
+          tenantDescription: values.tenantDescription,
+        };
+        const tenantRes = await createTenant(tenantPayload);
+        const tenantId = tenantRes?.id || tenantRes?.tenantId; // adjust based on your API response
+
+        if (!tenantId) throw new Error('Tenant ID not returned from API');
+
+        // 2. Create user with new tenantId
+        const userPayload = {
+          userName: values.userName,
+          password: values.password,
+          email: values.email,
+          firstName: values.firstName,
+          lastName: values.lastName,
+          roles: values.roles,
+          tenantId: tenantId,
+        };
+        await createUser(userPayload);
+
+        setSnackbar({
+          open: true,
+          message: 'Tenant and user created successfully!',
+          severity: 'success',
+        });
+        if (onSaveComplete) onSaveComplete();
+      } catch (error) {
+        setSnackbar({
+          open: true,
+          message: error.message || 'Failed to create tenant/user',
+          severity: 'error',
+        });
+      }
     },
   });
 
@@ -230,7 +260,7 @@ const UserForm = ({ onSaveComplete, onCancel }) => {
               helperText={formik.touched.lastName && formik.errors.lastName}
               required
             />
-            <AutocompleteField
+            <AutocompleteMultiple
               label="Roles"
               name="roles"
               options={roleOptions}
