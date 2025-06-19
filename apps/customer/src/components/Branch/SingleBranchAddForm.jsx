@@ -1,11 +1,11 @@
 import React, { useEffect } from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, Container, Stack } from '@mui/material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { useTranslation } from 'react-i18next';
-import { 
-  InputField, 
-  ActionButtons, 
+import {
+  InputField,
+  ActionButtons,
 } from '@tms/shared';
 import { patchCustomer } from '../../services/CustomerService';
 import AddressSection from './AddressSection';
@@ -97,7 +97,7 @@ const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
     const { name, value } = e.target;
     const fieldMap = {
       'addressLine1': 'branchAddressLine1',
-      'addressLine2': 'branchAddressLine2', 
+      'addressLine2': 'branchAddressLine2',
       'country': 'branchCountry',
       'city': 'branchCity',
       'province': 'branchProvince',
@@ -108,7 +108,7 @@ const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
       'phone': 'branchPhone',
       'altPhone': 'branchAltPhone',
     };
-    
+
     const mappedName = fieldMap[name] || name;
     formik.setFieldValue(mappedName, value);
   };
@@ -148,72 +148,159 @@ const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
   }, [formik.values.branchGeofence, selectedGeofence]);
 
   return (
-    <Box bgcolor="#F7F7F7" borderRadius={2} flex={1} >
-      <form onSubmit={formik.handleSubmit}>
-        <Box height={'68vh'} overflow={'auto'}>
-          <Typography fontWeight="bold" variant="h6" mb={2}>
-            {t('Add Branch')}
-          </Typography>
+    <Box
+      sx={{
+        bgcolor: 'background.default',
+        borderRadius: 2,
+        height: '87vh',
+        display: 'flex',
+        flexDirection: 'column',
+        border: '1px solid',
+        borderColor: 'divider',
+        overflow: 'hidden'
+      }}
+    >
+      {/* Header - Reduced padding */}
+      <Box
+        sx={{
+          p: 2, // Reduced from 3 to 2
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper'
+        }}
+      >
+        <Typography 
+          variant="h5" 
+          fontWeight="600" 
+          color="text.primary"
+          sx={{ mb: 0.5 }} // Reduced margin
+        >
+          {t('Add Branch')}
+        </Typography>
+        <Typography 
+          variant="body2" 
+          color="text.secondary"
+        >
+          Create a new branch with location and contact details
+        </Typography>
+      </Box>
 
-          <InputField
-            label="Branch Name"
-            name="branchName"
-            value={formik.values.branchName}
-            onChange={formik.handleChange}
-            onBlur={formik.handleBlur}
-            error={formik.touched.branchName && Boolean(formik.errors.branchName)}
-            helperText={formik.touched.branchName && formik.errors.branchName}
-            required
-          />
+      {/* Form Content */}
+      <Box
+        component="form"
+        onSubmit={formik.handleSubmit}
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          overflow: 'hidden'
+        }}
+      >
+        {/* Scrollable Form Area */}
+        <Box
+          sx={{
+            flex: 1,
+            overflow: 'auto',
+            p: 3,
+            bgcolor: 'grey.50'
+          }}
+        >
+          <Container maxWidth="lg" disableGutters>
+            <Stack spacing={3}>
+              {/* Branch Name - Reduced padding */}
+              <Box
+                sx={{
+                  p: 2.5, // Reduced from 3 to 2.5
+                  bgcolor: 'background.paper',
+                  borderRadius: 2,
+                  border: '1px solid',
+                  borderColor: 'divider'
+                }}
+              >
+                <Box maxWidth={400}>
+                  <InputField
+                    label="Branch Name"
+                    name="branchName"
+                    value={formik.values.branchName}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                    error={formik.touched.branchName && Boolean(formik.errors.branchName)}
+                    helperText={formik.touched.branchName && formik.errors.branchName}
+                    required
+                    size="small"
+                    placeholder="e.g., Downtown Branch"
+                  />
+                </Box>
+              </Box>
 
-          <AddressSection
-            formValues={{
-              addressLine1: formik.values.branchAddressLine1,
-              addressLine2: formik.values.branchAddressLine2,
-              country: formik.values.branchCountry,
-              city: formik.values.branchCity,
-              province: formik.values.branchProvince,
-              zipCode: formik.values.branchZipCode,
-            }}
-            onFormChange={handleFormChange}
-            errors={formik.errors}
-            touched={formik.touched}
-            isShowMap={isShowMap}
-            onToggleMapView={() => setIsShowMap(!isShowMap)}
-            selectedLocation={selectedLocation}
-            onLocationSelect={handleLocationSelect}
-            locations={locations}
-            setLocations={setLocations}
-            query={query}
-            setQuery={setQuery}
-            geofenceValue={formik.values.branchGeofence}
-            onGeofenceChange={handleGeofenceSelect}
-            addNewGeofence={addNewGeofence}
-            onToggleAddNewGeofence={handleToggleAddNewGeofence}
-            selectedGeofence={selectedGeofence}
-          />
+              {/* Address Section */}
+              <AddressSection
+                formValues={{
+                  addressLine1: formik.values.branchAddressLine1,
+                  addressLine2: formik.values.branchAddressLine2,
+                  country: formik.values.branchCountry,
+                  city: formik.values.branchCity,
+                  province: formik.values.branchProvince,
+                  zipCode: formik.values.branchZipCode,
+                }}
+                onFormChange={handleFormChange}
+                errors={formik.errors}
+                touched={formik.touched}
+                isShowMap={isShowMap}
+                onToggleMapView={() => setIsShowMap(!isShowMap)}
+                selectedLocation={selectedLocation}
+                onLocationSelect={handleLocationSelect}
+                locations={locations}
+                setLocations={setLocations}
+                query={query}
+                setQuery={setQuery}
+                geofenceValue={formik.values.branchGeofence}
+                onGeofenceChange={handleGeofenceSelect}
+                addNewGeofence={addNewGeofence}
+                onToggleAddNewGeofence={handleToggleAddNewGeofence}
+                selectedGeofence={selectedGeofence}
+                showTitle={false}
+              />
 
-          <ContactSection
-            formValues={{
-              firstName: formik.values.branchFirstName,
-              lastName: formik.values.branchLastName,
-              email: formik.values.branchEmail,
-              phone: formik.values.branchPhone,
-              altPhone: formik.values.branchAltPhone,
-            }}
-            onFormChange={handleFormChange}
-            errors={formik.errors}
-            touched={formik.touched}
-          />
+              {/* Contact Section */}
+              <ContactSection
+                formValues={{
+                  firstName: formik.values.branchFirstName,
+                  lastName: formik.values.branchLastName,
+                  email: formik.values.branchEmail,
+                  phone: formik.values.branchPhone,
+                  altPhone: formik.values.branchAltPhone,
+                }}
+                onFormChange={handleFormChange}
+                errors={formik.errors}
+                touched={formik.touched}
+                showTitle={false}
+              />
+            </Stack>
+          </Container>
         </Box>
 
-        <ActionButtons
-          onCancel={onSaveComplete}
-          onClear={handleClear}
-          onSave={formik.handleSubmit}
-          isLastTab={true}
-        />
-      </form>
+        {/* Fixed Action Buttons - Reduced padding */}
+        <Box
+          sx={{
+            p: 2, // Reduced from 3 to 2
+            borderTop: '1px solid',
+            borderColor: 'divider',
+            bgcolor: 'background.paper',
+            boxShadow: '0 -2px 8px rgba(0,0,0,0.1)'
+          }}
+        >
+          <Container maxWidth="lg" disableGutters>
+            <ActionButtons
+              onCancel={onSaveComplete}
+              onClear={handleClear}
+              onSave={formik.handleSubmit}
+              isLastTab={true}
+              disabled={formik.isSubmitting}
+            />
+          </Container>
+        </Box>
+      </Box>
     </Box>
   );
 };

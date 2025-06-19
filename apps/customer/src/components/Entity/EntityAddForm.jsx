@@ -8,7 +8,7 @@ import {
   ActionButtons,
   GenericHeader,
   InputField,
-  MapComponent,
+  GoogleMapComponent,
   CustomTabs,
   CountryPhoneInput,
   SnackbarComponentMUI,
@@ -446,7 +446,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                   </Box>
                   {/* Map on the right */}
                   <Box flex={1} minHeight={400}>
-                    <MapComponent
+                    <GoogleMapComponent
                       locations={locations}
                       setLocations={setLocations}
                       selectedLocation={selectedLocation}
@@ -695,7 +695,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                   </Box>
                   {/* Branch map on the right */}
                   <Box flex={1} minHeight={400}>
-                    <MapComponent
+                    <GoogleMapComponent
                       locations={branchLocations}
                       setLocations={setBranchLocations}
                       selectedLocation={branchSelectedLocation}

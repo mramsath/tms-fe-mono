@@ -20,8 +20,8 @@ const GeofenceSelector = ({
 
   return (
     <Box>
-      <Box display={'flex'} alignItems="center" gap={2} mb={2}>
-        <Box flex={1}>
+      <Box display={'flex'} alignItems="center" gap={2} my={2}>
+        <Box flex={1} width="50%">
           <AutocompleteField
             label={t('geofence')}
             name="geofence"
@@ -35,18 +35,20 @@ const GeofenceSelector = ({
             valueKey="id"
           />
         </Box>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={addNewGeofence}
-              onChange={onToggleAddNew}
-              color="primary"
-              disabled={disabled}
-            />
-          }
-          label="Add new geofence"
-          labelPlacement="start"
-        />
+        <Box width="50%" display="flex" >
+          <FormControlLabel
+            control={
+              <Switch
+                checked={addNewGeofence}
+                onChange={onToggleAddNew}
+                color="primary"
+                disabled={disabled}
+              />
+            }
+            label="Add new geofence"
+            labelPlacement="start"
+          />
+        </Box>
       </Box>
       {addNewGeofence && (
         <GeofenceDrawer />

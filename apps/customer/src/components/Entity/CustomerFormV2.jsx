@@ -8,7 +8,7 @@ import {
   ActionButtons,
   GenericHeader,
   InputField,
-  MapComponent,
+  GoogleMapComponent,
   CustomTabs,
 } from '@tms/shared';
 import BranchForm from '../Branch/BranchForm';
@@ -250,8 +250,13 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
   };
 
   return (
-    <Box bgcolor={'#FFFFFF'} p={2} borderRadius={2}>
-      <form onSubmit={formik.handleSubmit}>
+    <Box 
+      bgcolor={'#FFFFFF'} 
+      p={2} 
+      borderRadius={2}
+      style={{ height: '87vh', display: 'flex', flexDirection: 'column' }} // Add this
+    >
+      <form onSubmit={formik.handleSubmit} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
         <GenericHeader
           title={entity ? t('editCustomer') : t('addCustomer')}
           onBackClick={onSaveComplete}
@@ -276,7 +281,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
           onChange={handleTabChange}
         />
 
-        <Box height={'54vh'} overflow={'auto'}>
+        <Box flex={1} overflow={'auto'}> {/* Change this line */}
           {/* Step 1: Customer Information */}
           {activeStep === 0 && (
             <Box bgcolor="#F7F7F7" p={2} borderRadius={2} height="100%">
@@ -350,7 +355,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                     </Box>
                     {/* Map on the right */}
                     <Box flex={1} minHeight={200}>
-                      <MapComponent
+                      <GoogleMapComponent
                         locations={locations}
                         setLocations={setLocations}
                         selectedLocation={selectedLocation}

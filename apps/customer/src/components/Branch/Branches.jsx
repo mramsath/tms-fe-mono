@@ -39,7 +39,7 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
         try {
             const response = await getAllCustomers({ page: 0, size: 1000 }); // Fetch all customers
             setCustomers(response.content || response);
-            
+
             // If no selectedCustomerId is provided, select the first customer
             if (!propSelectedCustomerId && response.content && response.content.length > 0) {
                 setSelectedCustomerId(response.content[0].customerId);
@@ -81,23 +81,14 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
     // If showing branch form, render it instead of the main content
     if (showBranchForm) {
         return (
-            <Box sx={{
-                height: '82vh',
-                overflowY: 'auto',
-                padding: '20px',
-                backgroundColor: '#F7F7F7',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px'
-            }}>
-                <SingleBranchAddForm
-                    customerId={selectedCustomerId}
-                    onSaveComplete={() => {
-                        setShowBranchForm(false);
-                        // Optionally refresh branches here
-                    }}
-                />
-            </Box>
+
+            <SingleBranchAddForm
+                customerId={selectedCustomerId}
+                onSaveComplete={() => {
+                    setShowBranchForm(false);
+                    // Optionally refresh branches here
+                }}
+            />
         );
     }
 
@@ -119,7 +110,7 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
     const handleCustomerChange = (event, newValue) => {
         const newCustomerId = newValue?.customerId || newValue;
         setSelectedCustomerId(newCustomerId);
-        
+
         // Call the prop callback if provided
         if (onCustomerChange) {
             onCustomerChange(newValue);
@@ -203,7 +194,7 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
                             disabled={loading || customers.length === 0}
                         />
                     </Box>
-                    
+
                     <Box sx={{ flex: 1, minWidth: 200 }}>
                         <BranchSearch
                             branches={allBranches}
