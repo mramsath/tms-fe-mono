@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import Entities from './Entities';
+import Entities from '../Entity/Entities';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import BranchCard from './BranchCard';

@@ -2,8 +2,21 @@ import React from 'react';
 import { Box, Typography, Chip } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
+import {
+  dutyOptions,
+  vehicleCategoryOptions,
+  modelOptions,
+} from '../../constants/vehicleOptions'; // Import duty options from a separate file
 
-const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
+export const getOptionLabel = (options, value) => {
+  if (!value) return 'N/A';
+  const found = options.find(
+    (opt) => String(opt.value).toLowerCase() === String(value).toLowerCase()
+  );
+  return found ? found.label : value;
+};
+
+const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
   const {
     id,
     registrationPlate = 'N/A',
@@ -20,7 +33,8 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
   const { t } = useTranslation('vehicle');
 
   const menuOptions = [
-    { label: t('update'), action: () => onUpdate(vehicle) }, // Pass the entire vehicle object
+    { label: t('view'), action: () => onView(vehicle) },
+    { label: t('update'), action: () => onUpdate(vehicle) },
     { label: t('delete'), action: () => onDelete(id) },
   ];
 
@@ -87,7 +101,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
               fontSize: '14px',
             }}
           >
-            {model || 'N/A'}
+            {getOptionLabel(modelOptions, model) || 'N/A'}
           </Typography>
           <Typography
             variant="body1"
@@ -101,12 +115,12 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
           </Typography>
         </Box>
         <Chip
-          label={duty || 'N/A'}
+          label={getOptionLabel(dutyOptions, duty) || 'N/A'}
           sx={{
             backgroundColor:
-              duty === 'light duty'
+              duty === 'light_duty' || duty === 'LIGHT_DUTY'
                 ? '#4A4A4A'
-                : duty === 'medium duty'
+                : duty === 'medium_duty' || duty === 'MEDIUM_DUTY'
                 ? '#F39426'
                 : '#8B322C',
             color: '#EBFFF8',
@@ -155,7 +169,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate }) => {
             {t('vehicleCategory')}
           </Typography>
           <Chip
-            label={vehicleCategory}
+            label={getOptionLabel(vehicleCategoryOptions, vehicleCategory)}
             sx={{
               backgroundColor: '#DDEDFF',
               color: '#053E7F',
