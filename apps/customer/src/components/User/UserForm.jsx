@@ -14,7 +14,7 @@ import { createUser, createTenant } from '../../services/UserService';
 
 const roleOptions = [
   { label: 'Admin', value: 'admin' },
-  { label: 'User', value: 'user' },
+  { label: 'Super Admin', value: 'superadmin' },
   // Add more roles as needed
 ];
 
