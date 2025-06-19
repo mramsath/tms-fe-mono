@@ -37,10 +37,11 @@ const UserPage = () => {
       <Box display="flex" justifyContent="flex-end" alignItems="center" mb={2}>
         <OpenFormButton label="Add Tenant" onClick={handleAddTenant} />
       </Box>
-      {showForm && (
+      {showForm ? (
         <UserForm onSaveComplete={handleSaveComplete} onCancel={handleCancel} />
+      ) : (
+        <UserTable users={users} loading={loading} />
       )}
-      <UserTable users={users} loading={loading} />
     </Box>
   );
 };
