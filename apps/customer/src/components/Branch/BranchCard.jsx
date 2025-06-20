@@ -18,54 +18,54 @@ const BranchCard = ({ branch }) => {
             </Typography>
 
             {/* Primary Contact */}
-            {branch.primaryContact && (
+            {branch.primaryContactDTO && (
                 <Box>
                     <Typography variant="caption" sx={{ fontSize: 10, color: '#666', textTransform: 'uppercase' }}>
                         Primary Contact
                     </Typography>
                     <Typography variant="body2" sx={{ fontSize: 12, fontWeight: 500, color: '#333' }}>
-                        {branch.primaryContact.firstName} {branch.primaryContact.lastName}
+                        {branch.primaryContactDTO.firstName} {branch.primaryContactDTO.lastName}
                     </Typography>
-                    {branch.primaryContact.email && (
+                    {branch.primaryContactDTO.email && (
                         <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
-                            {branch.primaryContact.email}
+                            {branch.primaryContactDTO.email}
                         </Typography>
                     )}
                     <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                        {branch.primaryContact.phoneNumber && (
+                        {branch.primaryContactDTO.phoneNumber && (
                             <Typography variant="caption" sx={{ fontSize: 11, color: '#555' }}>
-                                {branch.primaryContact.phoneNumber}
+                                {branch.primaryContactDTO.phoneNumber}
                             </Typography>
                         )}
-                        {branch.primaryContact.altPhoneNumber && (
+                        {branch.primaryContactDTO.altPhoneNumber && (
                             <Typography variant="caption" sx={{ fontSize: 11, color: '#777' }}>
-                                | {branch.primaryContact.altPhoneNumber}
+                                | {branch.primaryContactDTO.altPhoneNumber}
                             </Typography>
                         )}
                     </Box>
                 </Box>
             )}
 
-            {/* Address */}
-            {branch.address && (
+            {/* AddressDTO */}
+            {branch.addressDTO && (
                 <Box>
                     <Typography variant="caption" sx={{ fontSize: 10, color: '#666', textTransform: 'uppercase' }}>
-                        Address
+                        AddressDTO
                     </Typography>
                     <Box>
-                        {branch.address.street && branch.address.area && (
+                        {branch.addressDTO.street && branch.addressDTO.area && (
                             <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
-                                {branch.address.street}, {branch.address.area},
+                                {branch.addressDTO.street}, {branch.addressDTO.area},
                             </Typography>
                         )}
-                        {branch.address.city && branch.address.state && (
+                        {branch.addressDTO.city && branch.addressDTO.state && (
                             <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
-                                {branch.address.city}, {branch.address.state}
+                                {branch.addressDTO.city}, {branch.addressDTO.state}
                             </Typography>
                         )}
-                        {branch.address.country && (
+                        {branch.addressDTO.country && (
                             <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
-                                {branch.address.country}
+                                {branch.addressDTO.country}
                             </Typography>
                         )}
                     </Box>
