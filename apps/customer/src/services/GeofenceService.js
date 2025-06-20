@@ -20,19 +20,32 @@ export const getGeofencesByCustomerId = async (params = {}) => {
   }
 };
 
-
-export const createGeofencesByCustomerId = async (params = {}) => {
+export const createGeofenceByCustomerId = async (customerId, geofenceData) => {
   try {
-    const queryParams = createPaginationParams(params);
-
-    if (params.customerId) {
-      queryParams.customerId = params.customerId;
-    }
-
-    const response = await apiClient.get('/geo-fences/', { params: queryParams });
-    return getPaginatedContent(response);
+    const response = await apiClient.post(`/geo-fences/create/${customerId}`, geofenceData);
+    return response.data;
   } catch (error) {
-    console.error('Error fetching all geofences:', error);
+    console.error('Error creating geofence:', error);
+    throw error;
+  }
+};
+
+export const updateGeofence = async (geofenceId, geofenceData) => {
+  try {
+    const response = await apiClient.put(`/geo-fences/${geofenceId}`, geofenceData);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating geofence:', error);
+    throw error;
+  }
+};
+
+export const deleteGeofence = async (geofenceId) => {
+  try {
+    const response = await apiClient.delete(`/geo-fences/${geofenceId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting geofence:', error);
     throw error;
   }
 };
