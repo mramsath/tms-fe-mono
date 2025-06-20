@@ -21,7 +21,7 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
   return (
     <Box
       sx={{
-        width: { xs: '100%', sm: '48%', md: '25%', lg: '20%' },
+        width: { xs: '100%', sm: '48%', md: '23%', lg: '19%' },
         height: '380px',
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',

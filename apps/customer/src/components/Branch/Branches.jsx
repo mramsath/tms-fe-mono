@@ -16,9 +16,9 @@ const dummyStatuses = [
     { status: 'Pending', count: 2 },
 ];
 
-const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCustomerId, onCustomerChange }) => {
+const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange }) => {
     const { t } = useTranslation("customer");
-    const [customers, setCustomers] = useState(propCustomers || []);
+    const [customers, setCustomers] = useState([]);
     const [selectedCustomerId, setSelectedCustomerId] = useState(propSelectedCustomerId || null);
     const [loading, setLoading] = useState(false);
     const [allBranches, setAllBranches] = useState([]);
@@ -29,21 +29,22 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
     const [showBranchForm, setShowBranchForm] = useState(false);
     const [isStatusDropdown, setIsStatusDropdown] = useState(false);
 
-    // Fetch customers if not provided as props
+    // Function to fetch all customers
     const fetchCustomers = async () => {
-        if (propCustomers && propCustomers.length > 0) {
-            return; // Don't fetch if customers are already provided
-        }
-
         setLoading(true);
         try {
-            const response = await getAllCustomers({ page: 0, size: 1000 }); // Fetch all customers
-            setCustomers(response.content || response);
+            // Fetch all customers without pagination to get complete list
+            const response = await getAllCustomers({ page: 0, size: 1000 });
+            const allCustomers = response.content || response;
+            setCustomers(allCustomers);
 
             // If no selectedCustomerId is provided, select the first customer
-            if (!propSelectedCustomerId && response.content && response.content.length > 0) {
-                setSelectedCustomerId(response.content[0].customerId || response.content[0].id);
+            if (!propSelectedCustomerId && allCustomers.length > 0) {
+                const firstCustomerId = allCustomers[0].customerId || allCustomers[0].id;
+                setSelectedCustomerId(firstCustomerId);
             }
+            
+            console.log('All customers fetched successfully:', allCustomers.length);
         } catch (error) {
             console.error('Error fetching customers:', error);
             // Handle error - you might want to show a snackbar or error message
@@ -52,43 +53,49 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
         }
     };
 
-    // Initial fetch of customers
+    // Initial fetch of all customers on mount
     useEffect(() => {
         fetchCustomers();
     }, []);
 
-    // Update local state when props change
-    useEffect(() => {
-        if (propCustomers) {
-            setCustomers(propCustomers);
-        }
-    }, [propCustomers]);
-
+    // Update selectedCustomerId when prop changes
     useEffect(() => {
         if (propSelectedCustomerId !== undefined) {
             setSelectedCustomerId(propSelectedCustomerId);
         }
     }, [propSelectedCustomerId]);
 
+    // Update branches when customers or selectedCustomerId changes
     useEffect(() => {
-        // Find the selected customer and get their branch locations
-        const selectedCustomer = customers.find(customer => customer.customerId === selectedCustomerId || customer.id === selectedCustomerId);
-        const branches = selectedCustomer?.branchLocations || [];
-        setAllBranches(branches);
-        setFilteredBranches(branches);
+        if (customers.length > 0 && selectedCustomerId) {
+            const selectedCustomer = customers.find(customer => 
+                customer.customerId === selectedCustomerId || customer.id === selectedCustomerId
+            );
+            const branches = selectedCustomer?.branchLocations || [];
+            setAllBranches(branches);
+            setFilteredBranches(branches);
+            console.log('Branches updated for customer:', selectedCustomerId, 'Branches count:', branches.length);
+        }
     }, [customers, selectedCustomerId]);
 
     // If showing branch form, render it instead of the main content
     if (showBranchForm) {
-
-        console.log('Rendering SingleBranchAddForm with customerId:', propSelectedCustomerId);
+        console.log('Rendering SingleBranchAddForm with customerId:', selectedCustomerId);
+        
+        // Find the selected customer to get the name
+        const selectedCustomer = customers.find(customer => 
+            customer.customerId === selectedCustomerId || customer.id === selectedCustomerId
+        );
+        const customerName = selectedCustomer?.customerName || selectedCustomer?.name || 'Unknown Customer';
+        
         return (
-
             <SingleBranchAddForm
-                customerId={propSelectedCustomerId}
+                customerId={selectedCustomerId}
+                customerName={customerName}
                 onSaveComplete={() => {
                     setShowBranchForm(false);
-                    // Optionally refresh branches here
+                    // Refresh all customers after creating a new branch
+                    fetchCustomers();
                 }}
             />
         );
@@ -115,7 +122,7 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
 
         // Call the prop callback if provided
         if (onCustomerChange) {
-            onCustomerChange(newValue);
+            onCustomerChange(newCustomerId);
         }
     };
 
@@ -192,7 +199,6 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
                             placeholder={t('customer')}
                             getOptionLabel={(option) => option.name || option.customerName || ''}
                             valueKey="id"
-                            // valueKey='customerId'
                             labelKey="customerName"
                             disabled={loading || customers.length === 0}
                         />
@@ -269,12 +275,7 @@ const Branches = ({ customers: propCustomers, selectedCustomerId: propSelectedCu
                         </Typography>
                     </Box>
                 ) : filteredBranches.length > 0 ? (
-                    <Box sx={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-                        gap: '20px',
-                        padding: '4px'
-                    }}>
+                    <Box display="flex" flexWrap="wrap" gap={2} overflow={'auto'} padding={2} flex={1}>
                         {filteredBranches.map(branch => (
                             <BranchCard key={branch.id} branch={branch} />
                         ))}
