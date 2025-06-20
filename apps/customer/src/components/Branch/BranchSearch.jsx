@@ -14,15 +14,23 @@ const BranchSearch = ({ branches, onFilteredResults, placeholder = "Search branc
         const filtered = branches.filter(branch => {
             const query = searchQuery.toLowerCase();
             return (
+                // Branch name
                 branch.branchName?.toLowerCase().includes(query) ||
-                branch.address?.city?.toLowerCase().includes(query) ||
-                branch.address?.state?.toLowerCase().includes(query) ||
-                branch.address?.street?.toLowerCase().includes(query) ||
-                branch.primaryContact?.firstName?.toLowerCase().includes(query) ||
-                branch.primaryContact?.lastName?.toLowerCase().includes(query) ||
-                branch.primaryContact?.email?.toLowerCase().includes(query) ||
-                branch.primaryContact?.phoneNumber?.toLowerCase().includes(query) ||
-                branch.primaryContact?.altPhoneNumber?.toLowerCase().includes(query)
+                
+                // Address fields (using addressDTO)
+                branch.addressDTO?.city?.toLowerCase().includes(query) ||
+                branch.addressDTO?.state?.toLowerCase().includes(query) ||
+                branch.addressDTO?.street?.toLowerCase().includes(query) ||
+                branch.addressDTO?.area?.toLowerCase().includes(query) ||
+                branch.addressDTO?.country?.toLowerCase().includes(query) ||
+                branch.addressDTO?.postalCode?.toLowerCase().includes(query) ||
+                
+                // Primary contact fields (using primaryContactDTO)
+                branch.primaryContactDTO?.firstName?.toLowerCase().includes(query) ||
+                branch.primaryContactDTO?.lastName?.toLowerCase().includes(query) ||
+                branch.primaryContactDTO?.email?.toLowerCase().includes(query) ||
+                branch.primaryContactDTO?.phoneNumber?.toLowerCase().includes(query) ||
+                branch.primaryContactDTO?.altPhoneNumber?.toLowerCase().includes(query)
             );
         });
 

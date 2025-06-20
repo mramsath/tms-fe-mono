@@ -12,7 +12,7 @@ import {
   CustomTabs,
   CountryPhoneInput, // Add this import
 } from '@tms/shared';
-import BranchForm from '../Branch/BranchForm';
+// import BranchForm from '../Branch/BranchForm';
 import { createCustomer, updateCustomer } from '../../services/CustomerService';
 
 const phoneNumberUtil = PhoneNumberUtil.getInstance();
@@ -53,7 +53,7 @@ const steps = [
   'Customer Information',
   'Address Information',
   'Primary Contact Information',
-  'Branch Information',
+  // 'Branch Information',
 ];
 
 const EntityAddForm = ({ entity, onSaveComplete }) => {
@@ -115,8 +115,8 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
       phoneNumber: entity?.primaryContact?.phoneNumber || '',
       altPhoneNumber: entity?.primaryContact?.altPhoneNumber || '',
 
-      // Branch Information
-      branches: entity?.branchLocations || [],
+      // Branch Information - Commented out
+      // branches: entity?.branchLocations || [],
     },
     validationSchema: validationSchemas[activeStep],
     onSubmit: async (values) => {
@@ -149,11 +149,11 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
               longitude:
                 selectedLocation?.longitude || entity.address?.longitude || 0,
             },
-            branchLocations: values.branches.map((branch) => ({
-              ...branch,
-              // Keep existing IDs for branches that already exist
-              id: branch.id,
-            })),
+            // branchLocations: values.branches.map((branch) => ({
+            //   ...branch,
+            //   // Keep existing IDs for branches that already exist
+            //   id: branch.id,
+            // })),
           };
         } else {
           // Create payload - no IDs needed
@@ -176,7 +176,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
               latitude: selectedLocation?.latitude || 0,
               longitude: selectedLocation?.longitude || 0,
             },
-            branchLocations: values.branches,
+            // branchLocations: values.branches,
           };
         }
 
@@ -205,40 +205,40 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
     }
   }, [selectedLocation, isShowMap]);
 
-  // Add handlers for branch operations
-  const handleAddBranch = (newBranch) => {
-    const updatedBranches = [...formik.values.branches, newBranch];
-    formik.setFieldValue('branches', updatedBranches);
-  };
+  // Add handlers for branch operations - Commented out
+  // const handleAddBranch = (newBranch) => {
+  //   const updatedBranches = [...formik.values.branches, newBranch];
+  //   formik.setFieldValue('branches', updatedBranches);
+  // };
 
-  const handleDeleteBranch = (branchId) => {
-    const updatedBranches = formik.values.branches.filter(
-      (branch) => branch.id !== branchId
-    );
-    formik.setFieldValue('branches', updatedBranches);
-  };
+  // const handleDeleteBranch = (branchId) => {
+  //   const updatedBranches = formik.values.branches.filter(
+  //     (branch) => branch.id !== branchId
+  //   );
+  //   formik.setFieldValue('branches', updatedBranches);
+  // };
 
-  const handleUpdateBranch = (updatedBranch) => {
-    console.log('Updating branch:', updatedBranch); // Debug log
+  // const handleUpdateBranch = (updatedBranch) => {
+  //   console.log('Updating branch:', updatedBranch); // Debug log
 
-    const updatedBranches = formik.values.branches.map((branch) => {
-      // Match by id or tempId
-      if (
-        branch.id === updatedBranch.id ||
-        branch.tempId === updatedBranch.tempId
-      ) {
-        return updatedBranch;
-      }
-      return branch;
-    });
+  //   const updatedBranches = formik.values.branches.map((branch) => {
+  //     // Match by id or tempId
+  //     if (
+  //       branch.id === updatedBranch.id ||
+  //       branch.tempId === updatedBranch.tempId
+  //     ) {
+  //       return updatedBranch;
+  //     }
+  //     return branch;
+  //   });
 
-    console.log('Updated branches array:', updatedBranches); // Debug log
-    formik.setFieldValue('branches', updatedBranches);
-  };
+  //   console.log('Updated branches array:', updatedBranches); // Debug log
+  //   formik.setFieldValue('branches', updatedBranches);
+  // };
 
   const validateStep = async () => {
     try {
-      // Skip validation for the last step (Branch Information)
+      // Skip validation for the last step (Primary Contact Information is now the last step)
       if (activeStep === steps.length - 1) return true;
 
       // Get the validation schema for current step
@@ -583,8 +583,8 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
             </Box>
           )}
 
-          {/* Step 4: Branch Information */}
-          {activeStep === 3 && (
+          {/* Step 4: Branch Information - Commented out */}
+          {/* {activeStep === 3 && (
             <Box
               display="flex"
               flexDirection={{ xs: 'column', md: 'row' }}
@@ -597,7 +597,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
                 onUpdateBranch={handleUpdateBranch}
               />
             </Box>
-          )}
+          )} */}
         </Box>
 
         <ActionButtons
