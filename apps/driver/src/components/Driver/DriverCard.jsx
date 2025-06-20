@@ -4,6 +4,7 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { useTranslation } from "react-i18next";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import { ThreeDotMenu } from "@tms/shared";
 
 const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
@@ -25,7 +26,7 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
   };
 
   const menuOptions = [
-    { label: t("actions.view"), action: () => onView(driver) },
+    { label: t("actions.view"), action: () => onView(driver), icon: <VisibilityIcon fontSize="small" /> },
     { label: t("actions.update"), action: () => onUpdate(driver), icon: <EditIcon fontSize="small" /> },
     { label: t("actions.delete"), action: () => onDelete(driver.id), icon: <DeleteIcon fontSize="small" /> },
   ];
