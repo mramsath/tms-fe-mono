@@ -90,11 +90,6 @@ const AddressSection = ({
               value={selectedLocation?.city || ''}
               disabled={true}
             />
-            <InputField
-              label={t('geofence')}
-              value={selectedLocation?.geofence || ''}
-              disabled={true}
-            />
           </Box>
           <Box flex={1} minHeight={200}>
             <GoogleMapComponent
