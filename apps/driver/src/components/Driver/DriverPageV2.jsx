@@ -4,7 +4,7 @@ import {
   deleteDriver,
   getAllWialonDrivers,
 } from '../../services/DriverService';
-import { Box, Button, Typography, useMediaQuery } from '@mui/material';
+import { Box, Button, Typography, useMediaQuery, Grid, Divider } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import DriverCard from './DriverCard';
 import DriverForm from './DriverFormV2';
@@ -18,6 +18,11 @@ import {
 } from '@tms/shared';
 import SyncIcon from '@mui/icons-material/Sync';
 import WialonCard from './WialonCard';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import CloseIcon from '@mui/icons-material/Close';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -42,6 +47,8 @@ const DriverPageV2 = () => {
 
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [driverToView, setDriverToView] = useState(null);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
   const { t } = useTranslation('driver');
@@ -235,6 +242,16 @@ const DriverPageV2 = () => {
     setCurrentPage(1);
   };
 
+  const handleView = (driver) => {
+    setDriverToView(driver);
+    setViewModalOpen(true);
+  };
+
+  const handleCloseViewModal = () => {
+    setViewModalOpen(false);
+    setDriverToView(null);
+  };
+
   if (showNewDriverPage) {
     return (
       <DriverForm
@@ -362,6 +379,7 @@ const DriverPageV2 = () => {
               driver={driver}
               onDelete={openConfirmation}
               onUpdate={handleUpdate}
+              onView={handleView} // <-- Pass the view handler
             />
           ))}
         </Box>
@@ -392,6 +410,203 @@ const DriverPageV2 = () => {
         message="Do you really want to delete this driver?"
         header="Delete Confirmation"
       />
+
+      {/* View Modal */}
+      <Dialog
+        open={viewModalOpen}
+        onClose={handleCloseViewModal}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogTitle
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            bgcolor: '#f5f7fa',
+          }}
+        >
+          Driver Details
+          <IconButton aria-label="close" onClick={handleCloseViewModal}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ bgcolor: '#f9fbfd' }}>
+          {driverToView && (
+            <Box>
+              {/* Basic Info */}
+              <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1, mt: 1 }}>
+                Basic Information
+              </Typography>
+              <Divider sx={{ mb: 2 }} />
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Name
+                  </Typography>
+                  <Typography variant="h6" fontWeight={700}>
+                    {driverToView.firstName} {driverToView.lastName}
+                  </Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    National ID
+                  </Typography>
+                  <Typography variant="body1">{driverToView.nationalId || 'N/A'}</Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Gender
+                  </Typography>
+                  <Typography variant="body1">{driverToView.gender || 'N/A'}</Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Blood Group
+                  </Typography>
+                  <Typography variant="body1">{driverToView.bloodGroup || 'N/A'}</Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Date of Birth
+                  </Typography>
+                  <Typography variant="body1">
+                    {driverToView.dateOfBirth
+                      ? new Date(driverToView.dateOfBirth).toLocaleDateString()
+                      : 'N/A'}
+                  </Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Hire Date
+                  </Typography>
+                  <Typography variant="body1">
+                    {driverToView.hireDate
+                      ? new Date(driverToView.hireDate).toLocaleDateString()
+                      : 'N/A'}
+                  </Typography>
+                </Grid>
+              </Grid>
+
+              {/* License Info */}
+              <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1, mt: 3 }}>
+                License Information
+              </Typography>
+              <Divider sx={{ mb: 2 }} />
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    License Number
+                  </Typography>
+                  <Typography variant="body1">{driverToView.licenseNumber || 'N/A'}</Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    License Validity
+                  </Typography>
+                  <Typography variant="body1">
+                    {driverToView.licenseValidity
+                      ? new Date(driverToView.licenseValidity).toLocaleDateString()
+                      : 'N/A'}
+                  </Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    License Type
+                  </Typography>
+                  <Typography variant="body1">{driverToView.licenseType || 'N/A'}</Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Vehicle Categories
+                  </Typography>
+                  <Typography variant="body1">
+                    {driverToView.vehicleCategories && driverToView.vehicleCategories.length > 0
+                      ? driverToView.vehicleCategories.join(', ')
+                      : 'N/A'}
+                  </Typography>
+                </Grid>
+              </Grid>
+
+              {/* Contact Info */}
+              <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1, mt: 3 }}>
+                Contact Information
+              </Typography>
+              <Divider sx={{ mb: 2 }} />
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Primary Phone
+                  </Typography>
+                  <Typography variant="body1">{driverToView.primaryPhoneNumber || 'N/A'}</Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Secondary Phone
+                  </Typography>
+                  <Typography variant="body1">{driverToView.secondaryPhoneNumber || 'N/A'}</Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Email
+                  </Typography>
+                  <Typography variant="body1">{driverToView.email || 'N/A'}</Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Address
+                  </Typography>
+                  <Typography variant="body1">{driverToView.address || 'N/A'}</Typography>
+                </Grid>
+              </Grid>
+
+              {/* Health & Status */}
+              <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1, mt: 3 }}>
+                Health & Status
+              </Typography>
+              <Divider sx={{ mb: 2 }} />
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Health Condition
+                  </Typography>
+                  <Typography variant="body1">{driverToView.healthCondition || 'N/A'}</Typography>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Active
+                  </Typography>
+                  <Typography variant="body1">{driverToView.active ? 'Yes' : 'No'}</Typography>
+                </Grid>
+              </Grid>
+
+              {/* Driver Image */}
+              {driverToView.imageUrl && (
+                <>
+                  <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1, mt: 3 }}>
+                    Profile Image
+                  </Typography>
+                  <Divider sx={{ mb: 2 }} />
+                  <Box display="flex" justifyContent="center" alignItems="center" mb={2}>
+                    <img
+                      src={driverToView.imageUrl}
+                      alt="Driver"
+                      style={{
+                        width: 120,
+                        height: 120,
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                        border: '2px solid #ccc',
+                        backgroundColor: '#fff',
+                      }}
+                    />
+                  </Box>
+                </>
+              )}
+            </Box>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

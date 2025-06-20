@@ -6,7 +6,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { ThreeDotMenu } from "@tms/shared";
 
-const DriverCard = ({ driver, onDelete, onUpdate }) => {
+const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
   const { t } = useTranslation("driver");
   const theme = useTheme();
   const { firstName, lastName, id, active, primaryPhoneNumber, licenseValidity, healthCondition, vehicleCategories=[], licenseNumber } = driver;
@@ -25,6 +25,7 @@ const DriverCard = ({ driver, onDelete, onUpdate }) => {
   };
 
   const menuOptions = [
+    { label: t("actions.view"), action: () => onView(driver) },
     { label: t("actions.update"), action: () => onUpdate(driver), icon: <EditIcon fontSize="small" /> },
     { label: t("actions.delete"), action: () => onDelete(driver.id), icon: <DeleteIcon fontSize="small" /> },
   ];
