@@ -32,6 +32,7 @@ export { default as Button } from './Button.jsx';
 
 export { default as useAuth } from './hooks/useAuth.jsx';
 export { default as apiClient } from './services/apiClient.js';
+export { default as authApiClient } from './services/authApiClient.js';
 export * from './utils/paginationUtils.js';
 export { default as LogoutButton } from './components/Generic/LogoutButton.jsx';
 
@@ -74,7 +75,6 @@ export * from './services/locationService.js';
 
 export * from './services/AuthService.js';
 
-
 export * from './utils/googleMapsLoader.js';
 
 export {
@@ -103,3 +103,4 @@ export {
 };
 
 export { default as GoogleMapGeofenceDrawer } from './components/Generic/GoogleMap/GoogleMapGeofenceDrawer.jsx';
+export { hasRouteAccess } from './utils/routeAccess';

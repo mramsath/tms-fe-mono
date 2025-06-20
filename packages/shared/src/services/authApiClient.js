@@ -2,10 +2,29 @@
 import axios from 'axios';
 
 const authApiClient = axios.create({
-    baseURL: 'https://api.auth.tms.evxtest.monster',
-    headers: {
-        'Content-Type': 'application/json',
-    },
+  baseURL: 'https://api.auth.tms.evxtest.monster/auth/api/v1', // Replace with your actual base URL
+  headers: {
+    'Content-Type': 'application/json',
+  },
 });
+
+// Add a request interceptor to include the auth token in headers
+authApiClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('authToken');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+      // console.log('Authorization header set:', config.headers.Authorization);
+    } else {
+      console.warn('No token found in localStorage');
+    }
+    // console.log('Request config:', config);
+    return config;
+  },
+  (error) => {
+    console.error('Error in request interceptor:', error);
+    return Promise.reject(error);
+  }
+);
 
 export default authApiClient;

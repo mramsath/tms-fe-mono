@@ -23,11 +23,12 @@ export default defineConfig(() => ({
         './CustomerPage': './src/components/Customer/CustomerPage.jsx',
         './Entities': './src/components/Entity/Entities.jsx',
         './Branches': './src/components/Branch/Branches.jsx',
+        './UserPage': './src/components/User/UserPage.jsx',
       },
       remotes: {
         // Example: 'driverApp': 'http://localhost:4200/remoteEntry.js'
       },
-      shared: ['react', 'react-dom', "react-i18next", "i18next"], // Shared dependencies
+      shared: ['react', 'react-dom', 'react-i18next', 'i18next'], // Shared dependencies
     }),
   ],
   // Uncomment this if you are using workers.
