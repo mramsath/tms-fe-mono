@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
-import { OpenFormButton } from '@tms/shared';
+import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
+import TenantForm from './TenantForm';
 import UserForm from './UserForm';
 import UserTable from './UserTable';
-import { getAllUsers } from '../../services/UserService';
-import { SnackbarComponentMUI } from '@tms/shared';
+import { getAllUsers, getAllTenants } from '../../services/UserService';
 
 const UserPage = () => {
-  const [showForm, setShowForm] = useState(false);
+  const [showTenantForm, setShowTenantForm] = useState(false);
+  const [showUserForm, setShowUserForm] = useState(false);
   const [users, setUsers] = useState([]);
+  const [tenants, setTenants] = useState([]);
   const [loading, setLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -27,34 +29,65 @@ const UserPage = () => {
     setLoading(false);
   };
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const handleAddTenant = () => setShowForm(true);
-  const handleCancel = () => setShowForm(false);
-  const handleSaveComplete = () => {
-    setShowForm(false);
-    fetchUsers();
+  const fetchTenants = async () => {
+    try {
+      const data = await getAllTenants();
+      setTenants(data?.data || []);
+    } catch (error) {
+      setTenants([]);
+    }
   };
 
-  // New: handle showing snackbar from child
+  useEffect(() => {
+    fetchUsers();
+    fetchTenants();
+  }, []);
+
   const handleShowSnackbar = (message, severity = 'success') => {
     setSnackbar({ open: true, message, severity });
   };
 
   return (
     <Box p={2} sx={{ position: 'relative', minHeight: '80vh' }}>
-      <Box display="flex" justifyContent="flex-end" alignItems="center" mb={2}>
-        <OpenFormButton label="Add Tenant" onClick={handleAddTenant} />
+      <Box
+        display="flex"
+        justifyContent="flex-end"
+        alignItems="center"
+        gap={2}
+        mb={2}
+      >
+        <OpenFormButton
+          label="Add Tenant"
+          onClick={() => setShowTenantForm(true)}
+        />
+        <OpenFormButton
+          label="Add User"
+          onClick={() => setShowUserForm(true)}
+        />
       </Box>
-      {showForm ? (
-        <UserForm
-          onSaveComplete={handleSaveComplete}
-          onCancel={handleCancel}
+      {showTenantForm && (
+        <TenantForm
+          onSaveComplete={() => {
+            setShowTenantForm(false);
+            fetchTenants();
+            fetchUsers();
+          }}
+          onCancel={() => setShowTenantForm(false)}
           showSnackbar={handleShowSnackbar}
         />
-      ) : (
+      )}
+      {showUserForm && (
+        <UserForm
+          tenants={tenants}
+          onSaveComplete={() => {
+            setShowUserForm(false);
+            fetchUsers();
+          }}
+          onCancel={() => setShowUserForm(false)}
+          showSnackbar={handleShowSnackbar}
+        />
+      )}
+      {!showTenantForm && !showUserForm && (
         <UserTable users={users} loading={loading} />
       )}
       <SnackbarComponentMUI
