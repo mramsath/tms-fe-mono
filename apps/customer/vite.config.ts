@@ -20,7 +20,6 @@ export default defineConfig(() => ({
       name: 'customerApp',
       filename: 'remoteEntry.js',
       exposes: {
-        './CustomerPage': './src/components/Customer/CustomerPage.jsx',
         './Entities': './src/components/Entity/Entities.jsx',
         './Branches': './src/components/Branch/Branches.jsx',
         './UserPage': './src/components/User/UserPage.jsx',
