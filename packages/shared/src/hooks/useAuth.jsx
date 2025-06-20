@@ -1,18 +1,32 @@
-import { useEffect, useRef, useState } from "react";
-import Keycloak from "keycloak-js";
-import { jwtDecode } from "jwt-decode";
+import { useEffect, useRef, useState } from 'react';
+import Keycloak from 'keycloak-js';
+import { jwtDecode } from 'jwt-decode';
 
-const useAuth = ({kcUrl, kcRealm, kcClientId}) => {
+const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
   const isRun = useRef(false);
   const [token, setToken] = useState(null);
   const [isLoggedin, setIsLoggedin] = useState(false);
   const [keycloak, setKeycloak] = useState(null);
-  const [userInfo, setUserInfo] = useState({ email: "", username: "" });
+  const [userInfo, setUserInfo] = useState({
+    email: '',
+    username: '',
+    roles: [],
+  });
 
   //kc configs
   // const kcUrl = import.meta.env.VITE_KC_URL;
   // const kcRealm = import.meta.env.VITE_KC_REALM;
   // const kcClientId = import.meta.env.VITE_KC_CLIENTID;
+
+  const processUserRoles = (decodedToken) => {
+    const roles = decodedToken.realm_access?.roles || [];
+    // Filter for admin roles and store them
+    const adminRoles = roles.filter((role) =>
+      ['admin', 'superadmin'].includes(role.toLowerCase())
+    );
+    localStorage.setItem('userRoles', JSON.stringify(adminRoles));
+    return adminRoles;
+  };
 
   useEffect(() => {
     if (isRun.current) return;
@@ -29,7 +43,7 @@ const useAuth = ({kcUrl, kcRealm, kcClientId}) => {
       try {
         // Using check-sso to silently check for an existing session
         const authenticated = await kc.init({
-          onLoad: "login-required", //'check-sso',
+          onLoad: 'login-required', //'check-sso',
           checkLoginIframe: true, // Enable iframe check for token refresh
         });
 
@@ -39,16 +53,20 @@ const useAuth = ({kcUrl, kcRealm, kcClientId}) => {
           setIsLoggedin(true);
           setToken(kc.token);
 
-          localStorage.setItem("authToken", kc.token);
-          localStorage.setItem("tenentId", kc.idTokenParsed.tenet_id);
-          localStorage.setItem("userId", kc.idTokenParsed.sub);
+          localStorage.setItem('authToken', kc.token);
+          localStorage.setItem('tenentId', kc.idTokenParsed.tenet_id);
+          localStorage.setItem('userId', kc.idTokenParsed.sub);
           // Decode token to extract user info
           const decodedToken = jwtDecode(kc.token);
+          console.log('Keycloak token decoded:', decodedToken);
+          const userRoles = processUserRoles(decodedToken);
+
           setUserInfo({
             // @ts-ignore
             email: decodedToken.email,
             // @ts-ignore
             username: decodedToken.preferred_username,
+            roles: userRoles,
           });
 
           // Schedule token refresh every minute.
@@ -58,24 +76,27 @@ const useAuth = ({kcUrl, kcRealm, kcClientId}) => {
             kc.updateToken(30)
               .then((refreshed) => {
                 if (refreshed) {
-                  console.log("Token refreshed:", kc.token);
+                  console.log('Token refreshed:', kc.token);
                   setToken(kc.token);
-                  localStorage.setItem("authToken", kc.token);
-                  localStorage.setItem("tenentId", kc.idTokenParsed.tenet_id);
-                  localStorage.setItem("userId", kc.idTokenParsed.sub);
+                  localStorage.setItem('authToken', kc.token);
+                  localStorage.setItem('tenentId', kc.idTokenParsed.tenet_id);
+                  localStorage.setItem('userId', kc.idTokenParsed.sub);
                   const decoded = jwtDecode(kc.token);
+                  const updatedRoles = processUserRoles(decoded);
+
                   setUserInfo({
                     // @ts-ignore
                     email: decoded.email,
                     // @ts-ignore
                     username: decoded.preferred_username,
+                    roles: updatedRoles,
                   });
                 } else {
                   // console.log("Token is still valid; no refresh needed.");
                 }
               })
               .catch((error) => {
-                console.error("Failed to refresh token:", error);
+                console.error('Failed to refresh token:', error);
               });
           }, 60000); // Run every 60 seconds
 
@@ -83,7 +104,7 @@ const useAuth = ({kcUrl, kcRealm, kcClientId}) => {
           return () => clearInterval(refreshInterval);
         }
       } catch (error) {
-        console.error("Keycloak initialization error:", error);
+        console.error('Keycloak initialization error:', error);
       }
     };
 
