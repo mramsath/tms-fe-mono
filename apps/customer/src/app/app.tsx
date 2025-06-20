@@ -4,11 +4,9 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 
 // import LanguageSwitcher from '../components/Customer/LanguageSwitcher';
 import { LogoutButton, useAuth } from '@tms/shared';
-import LanguageSwitcher from '../components/Customer/LanguageSwitcher';
-import CustomerPage from '../components/Customer/CustomerPage';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 import Entities from '../components/Entity/Entities';
 import { Box } from '@mui/material';
-import { pt } from 'date-fns/locale';
 
 //kc configs
   const kcUrl = import.meta.env.VITE_KC_URL;

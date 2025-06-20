@@ -22,16 +22,23 @@ const GeofenceSelector = ({
   const fetchGeofences = async (customerId) => {
     console.log('Fetching geofences for customerId:', customerId);
     try {
-      const params = {
-        page: 0,
-        size: 1000,
-        customerId: customerId
-      };
+        const params = {
+            page: 0,
+            size: 1000,
+            customerId: customerId
+        };
 
-      console.log('API params:', params);
-      const response = await getGeofencesByCustomerId(params);
-      console.log('API response:', response);
-      setGeofences(response.content);
+        console.log('API params:', params);
+        const response = await getGeofencesByCustomerId(params);
+        console.log('API response:', response);
+        
+        // Normalize the data to always have an 'id' property
+        const normalizedGeofences = response.content.map(geofence => ({
+            ...geofence,
+            id: geofence.id || geofence.zoneId
+        }));
+        
+        setGeofences(normalizedGeofences);
     } catch (error) {
       console.error('Error fetching geofences:', error);
       setGeofences(dummyGeofences);
@@ -62,8 +69,8 @@ const GeofenceSelector = ({
             disabled={addNewGeofence || disabled}
             getOptionLabel={(option) => typeof option === 'string' ? option : option.name}
             labelKey={"name"}
-            // valueKey={"id"}
-            valueKey='zoneId'
+            valueKey="id"
+            // valueKey='zoneId'
           />
         </Box>
         <Box width="50%" display="flex" >
