@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import EntityCard from './EntityCard';
 import Branches from '../Branch/Branches';
-import SyncIcon from '@mui/icons-material/Sync';
-import { deleteCustomer, getAllCustomers, getWialonCustomers } from '../../services/CustomerService';
+import { deleteCustomer, getAllCustomers } from '../../services/CustomerService';
 import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
 import EntityAddForm from './CustomerFormV2';
 
@@ -33,8 +32,6 @@ const Entities = () => {
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
-  // Add search state
   const [searchQuery, setSearchQuery] = useState('');
 
   const isMobile = useMediaQuery('(max-width: 415px)');
@@ -47,7 +44,6 @@ const Entities = () => {
   const [selectedId, setSelectedId] = useState(null);
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [showBranchesPage, setShowBranchesPage] = useState(false);
-  const [isSynced, setIsSynced] = useState(false);
 
   const fetchEntities = async () => {
     setLoading(true);
@@ -74,66 +70,15 @@ const Entities = () => {
       console.error('Error fetching entities:', error);
       setEntities(dummyEntities);
       setTotalItems(dummyEntities.length);
-      // setSnackbar({
-      //   open: true,
-      //   message: 'Error fetching entities. Showing dummy data.',
-      //   severity: 'error',
-      // });
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchWialonCustomers = async () => {
-    setLoading(true);
-    try {
-      const params = {
-        page: currentPage - 1,
-        size: pageSize,
-      };
-
-      // Add search query for Wialon customers too
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
-      }
-
-      const response = await getWialonCustomers(params);
-      setEntities(response.content || response); // Handle different response structures
-      setTotalItems(response.totalElements || response.length);
-      setSnackbar({
-        open: true,
-        message: 'Wialon customers fetched successfully',
-        severity: 'success',
-      });
-    } catch (error) {
-      console.error('Error fetching Wialon customers:', error);
-      setEntities(dummyEntities);
-      setTotalItems(dummyEntities.length);
-      // setSnackbar({
-      //   open: true,
-      //   message: 'Error fetching Wialon customers. Showing dummy data.',
-      //   severity: 'error',
-      // });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSyncToggle = () => {
-    setIsSynced((prev) => !prev);
-    // Clear search when switching sync modes
-    setSearchQuery('');
-    setCurrentPage(1);
-  };
-
-  // Main effect - fetch data when page, pageSize, or isSynced changes
+  // Main effect - fetch data when page, pageSize changes
   useEffect(() => {
-    if (!isSynced) {
-      fetchEntities();
-    } else {
-      fetchWialonCustomers();
-    }
-  }, [currentPage, pageSize, isSynced]);
+    fetchEntities();
+  }, [currentPage, pageSize]);
 
   // Debounced search effect
   useEffect(() => {
@@ -141,11 +86,7 @@ const Entities = () => {
       if (currentPage !== 1) {
         setCurrentPage(1);
       } else {
-        if (!isSynced) {
-          fetchEntities();
-        } else {
-          fetchWialonCustomers();
-        }
+        fetchEntities();
       }
     }, 500);
 
@@ -157,11 +98,7 @@ const Entities = () => {
     if (currentPage !== 1) {
       setCurrentPage(1);
     } else {
-      if (!isSynced) {
-        fetchEntities();
-      } else {
-        fetchWialonCustomers();
-      }
+      fetchEntities();
     }
   }, [selectedStatus]);
 
@@ -186,7 +123,7 @@ const Entities = () => {
 
   const handleDelete = async (id) => {
     try {
-      await deleteCustomer(id); // Call the delete service
+      await deleteCustomer(id);
       setSnackbar({
         open: true,
         message: t("messages.deleteSuccess"),
@@ -202,7 +139,6 @@ const Entities = () => {
       });
     }
   };
-
 
   const handleUpdate = (entity) => {
     setSelectedEntity(entity);
@@ -230,7 +166,7 @@ const Entities = () => {
 
   if (showBranchesPage) {
     return (
-      <Branches customers={entities} selectedCustomerId={selectedId} onCustomerChange={setSelectedId} />
+      <Branches selectedCustomerId={selectedId} onCustomerChange={setSelectedId} />
     );
   }
 
@@ -240,7 +176,7 @@ const Entities = () => {
         <Box flex={1}>
           <GenericSearch
             onSearch={handleSearch}
-            placeholder={`Search ${isSynced ? 'Wialon ' : ''}customers...`}
+            placeholder="Search customers..."
             isMobile={isMobile}
             value={searchQuery}
           />
@@ -268,7 +204,7 @@ const Entities = () => {
         />
       </Box>
 
-      <Box display={'flex'} gap={2} justifyContent={'space-between'} >
+      <Box display={'flex'} gap={2} justifyContent={'space-between'}>
         {isStatusDropdown ? (
           <Box width={300}>
             <StatusDropdown
@@ -284,16 +220,6 @@ const Entities = () => {
             handleStatusClick={handleStatusClick}
           />
         )}
-
-        <Button
-          variant="contained"
-          color={isSynced ? "error" : "success"}
-          sx={{ whiteSpace: 'nowrap', width: 'fit-content' }}
-          endIcon={<SyncIcon />}
-          onClick={handleSyncToggle}
-        >
-          {isSynced ? "Unsync wialon" : "Sync wialon"}
-        </Button>
       </Box>
 
       {loading ? (

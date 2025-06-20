@@ -5,7 +5,7 @@ const BranchCard = ({ branch }) => {
     return (
         <Box
             sx={{
-                width: '300px',
+                width: { xs: '100%', sm: '48%', md: '23%', lg: '19%' },
                 padding: '16px',
                 border: '1px solid #ddd',
                 borderRadius: '8px',

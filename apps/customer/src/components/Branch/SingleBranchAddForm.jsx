@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useFormik } from 'formik';
@@ -7,8 +7,9 @@ import { useTranslation } from 'react-i18next';
 import {
   InputField,
   ActionButtons,
+  SnackbarComponentMUI,
 } from '@tms/shared';
-import { patchCustomer } from '../../services/CustomerService';
+import { createBranchLocation } from '../../services/BranchService';
 import AddressSection from './AddressSection';
 import ContactSection from './ContactSection';
 import { useBranchForm } from './useBranchForm';
@@ -17,8 +18,15 @@ const branchValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
 });
 
-const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
+const SingleBranchAddForm = ({ customerId, customerName, onSaveComplete }) => {
   const { t } = useTranslation('entity');
+
+  // Add snackbar state
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
 
   // Use the custom hook for branch form logic
   const {
@@ -82,12 +90,29 @@ const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
             geofenceId: values.branchGeofence,
           },
         };
-        await patchCustomer(customerId, payload);
-        if (onSaveComplete) onSaveComplete();
+        
+        await createBranchLocation(customerId, payload);
+        
+        setSnackbar({
+          open: true,
+          message: 'Branch location created successfully!',
+          severity: 'success',
+        });
+        
+        // Close the form after successful creation with delay to show success message
+        setTimeout(() => {
+          if (onSaveComplete) onSaveComplete();
+        }, 1500);
+        
         resetForm();
         handleClear();
       } catch (error) {
-        // handle error
+        console.error('Error creating branch location:', error);
+        setSnackbar({
+          open: true,
+          message: 'Error creating branch location. Please try again.',
+          severity: 'error',
+        });
       } finally {
         setSubmitting(false);
       }
@@ -174,12 +199,28 @@ const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
           >
             Back to branches
           </Button>
-          <Typography fontWeight="bold" variant="h6">
-            {t('Add Branch')}
-          </Typography>
+          
+          <Box display="flex" alignItems="center" gap={2}>
+            <Typography fontWeight="bold" variant="h6">
+              {t('Add Branch for')} :
+            </Typography>
+            {customerName && (
+              <Typography 
+                variant="body2" 
+                color="textSecondary"
+                sx={{ 
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  mt: 0.5
+                }}
+              >
+              {customerName}
+              </Typography>
+            )}
+          </Box>
         </Box>
 
-        <Box height={'70vh'} overflow={'auto'} p={3}>
+        <Box height={'68vh'} overflow={'auto'} p={3}>
           <Box mb={4}>
             <InputField
               label="Branch Name"
@@ -243,8 +284,17 @@ const SingleBranchAddForm = ({ customerId, onSaveComplete }) => {
           onClear={handleClear}
           onSave={formik.handleSubmit}
           isLastTab={true}
+          loading={formik.isSubmitting}
         />
       </form>
+
+      {/* Add SnackbarComponentMUI */}
+      <SnackbarComponentMUI
+        open={snackbar.open}
+        handleClose={() => setSnackbar({ ...snackbar, open: false })}
+        message={snackbar.message}
+        severity={snackbar.severity}
+      />
     </Box>
   );
 };
