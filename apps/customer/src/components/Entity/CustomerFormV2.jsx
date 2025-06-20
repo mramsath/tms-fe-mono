@@ -10,7 +10,8 @@ import {
   InputField,
   GoogleMapComponent,
   CustomTabs,
-  CountryPhoneInput, // Add this import
+  CountryPhoneInput,
+  SnackbarComponentMUI, // Add this import
 } from '@tms/shared';
 // import BranchForm from '../Branch/BranchForm';
 import { createCustomer, updateCustomer } from '../../services/CustomerService';
@@ -63,19 +64,26 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
   const [query, setQuery] = useState('');
   const [activeStep, setActiveStep] = useState(0);
   const [locations, setLocations] = useState([]);
+  
+  // Add snackbar state
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
 
   useEffect(() => {
-    if (entity?.address) {
-      const latitude = Number(entity.address.latitude) || 0;
-      const longitude = Number(entity.address.longitude) || 0;
+    if (entity?.addressDTO) {
+      const latitude = Number(entity.addressDTO.latitude) || 0;
+      const longitude = Number(entity.addressDTO.longitude) || 0;
 
       const newSelectedLocation = {
-        address: entity.address.address || entity.address.street || '',
-        street: entity.address.street || '',
-        state: entity.address.state || '',
-        city: entity.address.city || '',
-        province: entity.address.province || '',
-        geofence: entity.address.geofence || '',
+        address: entity.addressDTO.address || entity.addressDTO.street || '',
+        street: entity.addressDTO.street || '',
+        state: entity.addressDTO.state || '',
+        city: entity.addressDTO.city || '',
+        province: entity.addressDTO.province || '',
+        geofence: entity.addressDTO.geofence || '',
         latitude,
         longitude,
         lat: latitude, // Add this for map compatibility
@@ -99,21 +107,21 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
       customerName: entity?.customerName || '',
 
       // Address Information
-      address: entity?.address?.address || entity?.address?.street || '',
-      street: entity?.address?.street || '',
-      area: entity?.address?.area || '',
-      country: entity?.address?.country || '',
-      city: entity?.address?.city || '',
-      state: entity?.address?.state || '',
-      postalCode: entity?.address?.postalCode || '',
+      address: entity?.addressDTO?.address || entity?.address?.street || '',
+      street: entity?.addressDTO?.street || '',
+      area: entity?.addressDTO?.area || '',
+      country: entity?.addressDTO?.country || '',
+      city: entity?.addressDTO?.city || '',
+      state: entity?.addressDTO?.state || '',
+      postalCode: entity?.addressDTO?.postalCode || '',
       // geofence: entity?.address?.geofence || '',
 
       // Primary Contact Information
-      firstName: entity?.primaryContact?.firstName || '',
-      lastName: entity?.primaryContact?.lastName || '',
-      email: entity?.primaryContact?.email || '',
-      phoneNumber: entity?.primaryContact?.phoneNumber || '',
-      altPhoneNumber: entity?.primaryContact?.altPhoneNumber || '',
+      firstName: entity?.primaryContactDTO?.firstName || '',
+      lastName: entity?.primaryContactDTO?.lastName || '',
+      email: entity?.primaryContactDTO?.email || '',
+      phoneNumber: entity?.primaryContactDTO?.phoneNumber || '',
+      altPhoneNumber: entity?.primaryContactDTO?.altPhoneNumber || '',
 
       // Branch Information - Commented out
       // branches: entity?.branchLocations || [],
@@ -123,12 +131,12 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
       try {
         let payload;
 
-        if (entity?.customerId) {
+        if (entity?.customerId || entity.id) {
           // Update payload - typically includes ID and only changed fields
           payload = {
             customerName: values.customerName,
             primaryContactDTO: {
-              id: entity.primaryContact?.id, // Include existing ID if available
+              id: entity.primaryContactDTO?.id, // Include existing ID if available
               firstName: values.firstName,
               lastName: values.lastName,
               email: values.email,
@@ -136,7 +144,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
               altPhoneNumber: values.altPhoneNumber,
             },
             addressDTO: {
-              id: entity.address?.id, // Include existing ID if available
+              id: entity.addressDTO?.id, // Include existing ID if available
               address: values.address,
               street: values.street,
               area: values.area,
@@ -181,16 +189,36 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
         }
 
         console.log('Form submission payload:', payload);
-        console.log('id:', entity?.customerId);
+        console.log('id:', entity?.customerId || entity.id);
 
-        if (entity?.customerId) {
-          await updateCustomer(entity.customerId, payload);
+        if (entity?.customerId || entity.id) {
+          await updateCustomer(entity.customerId || entity.id, payload);
+          setSnackbar({
+            open: true,
+            message: 'Customer updated successfully!',
+            severity: 'success',
+          });
         } else {
           await createCustomer(payload);
+          setSnackbar({
+            open: true,
+            message: 'Customer created successfully!',
+            severity: 'success',
+          });
         }
-        onSaveComplete();
+        
+        // Close the form after successful operation with delay to show success message
+        setTimeout(() => {
+          onSaveComplete();
+        }, 1500);
+        
       } catch (error) {
         console.error('Error saving entity:', error);
+        setSnackbar({
+          open: true,
+          message: 'Error saving customer. Please try again.',
+          severity: 'error',
+        });
       }
     },
   });
@@ -609,6 +637,14 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
           loading={formik.isSubmitting}
         />
       </form>
+
+      {/* Add SnackbarComponentMUI */}
+      <SnackbarComponentMUI
+        open={snackbar.open}
+        handleClose={() => setSnackbar({ ...snackbar, open: false })}
+        message={snackbar.message}
+        severity={snackbar.severity}
+      />
     </Box>
   );
 };
