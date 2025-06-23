@@ -5,7 +5,7 @@ import ArrowBack from '@mui/icons-material/ArrowBack';
 import BranchCard from './BranchCard';
 import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
-import { AutocompleteField, OpenFormButton, StatusDropdown, StatusIndicators } from '@tms/shared';
+import { AutocompleteField, ConfirmationDialog, OpenFormButton, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
 import { getAllCustomers } from '../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddForm';
 
@@ -28,6 +28,14 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
     const [statuses, setStatuses] = useState(dummyStatuses);
     const [showBranchForm, setShowBranchForm] = useState(false);
     const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+    const [selectedBranch, setSelectedBranch] = useState(null);
+    const [snackbar, setSnackbar] = useState({
+        open: false,
+        message: '',
+        severity: 'success',
+    });
+    const [showConfirm, setShowConfirm] = useState(false);
+    const [selectedBranchId, setSelectedBranchId] = useState(null);
 
     // Function to fetch all customers
     const fetchCustomers = async () => {
@@ -78,6 +86,43 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
         }
     }, [customers, selectedCustomerId]);
 
+    // Branch operations
+    const openConfirmation = (branchId) => {
+        setSelectedBranchId(branchId);
+        setShowConfirm(true);
+    };
+
+    const handleDeleteBranch = async () => {
+        try {
+            // TODO: Implement delete branch API call
+            // await deleteBranch(selectedBranchId);
+            console.log('Deleting branch:', selectedBranchId);
+            
+            setSnackbar({
+                open: true,
+                message: 'Branch deleted successfully',
+                severity: 'success',
+            });
+            
+            // Refresh customers to get updated branch list
+            fetchCustomers();
+        } catch (error) {
+            console.error('Error deleting branch:', error);
+            setSnackbar({
+                open: true,
+                message: 'Error deleting branch',
+                severity: 'error',
+            });
+        }
+        setShowConfirm(false);
+        setSelectedBranchId(null);
+    };
+
+    const handleUpdateBranch = (branch) => {
+        setSelectedBranch(branch);
+        setShowBranchForm(true);
+    };
+
     // If showing branch form, render it instead of the main content
     if (showBranchForm) {
         console.log('Rendering SingleBranchAddForm with customerId:', selectedCustomerId);
@@ -92,9 +137,11 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
             <SingleBranchAddForm
                 customerId={selectedCustomerId}
                 customerName={customerName}
+                branch={selectedBranch}
                 onSaveComplete={() => {
                     setShowBranchForm(false);
-                    // Refresh all customers after creating a new branch
+                    setSelectedBranch(null);
+                    // Refresh all customers after creating/updating a branch
                     fetchCustomers();
                 }}
             />
@@ -238,7 +285,10 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
 
                     <OpenFormButton
                         label={t('addNewBranch')}
-                        onClick={() => setShowBranchForm(true)}
+                        onClick={() => {
+                            setSelectedBranch(null);
+                            setShowBranchForm(true);
+                        }}
                         backgroundColor="#232323"
                         color="#FFFFFF"
                         fontSize="14px"
@@ -277,7 +327,12 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                 ) : filteredBranches.length > 0 ? (
                     <Box display="flex" flexWrap="wrap" gap={2} overflow={'auto'} padding={2} flex={1}>
                         {filteredBranches.map(branch => (
-                            <BranchCard key={branch.id} branch={branch} />
+                            <BranchCard 
+                                key={branch.id || branch.branchId} 
+                                branch={branch}
+                                onDelete={openConfirmation}
+                                onUpdate={handleUpdateBranch}
+                            />
                         ))}
                     </Box>
                 ) : (
@@ -300,6 +355,26 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                     </Box>
                 )}
             </Box>
+
+            {/* Snackbar for notifications */}
+            <SnackbarComponent
+                open={snackbar.open}
+                handleClose={() => setSnackbar({ ...snackbar, open: false })}
+                message={snackbar.message}
+                severity={snackbar.severity}
+            />
+
+            {/* Confirmation Dialog */}
+            <ConfirmationDialog
+                visible={showConfirm}
+                onAccept={handleDeleteBranch}
+                onReject={() => {
+                    setShowConfirm(false);
+                    setSelectedBranchId(null);
+                }}
+                message="Do you really want to delete this branch?"
+                header="Delete Confirmation"
+            />
         </Box>
     );
 };
