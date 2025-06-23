@@ -10,12 +10,20 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
     initialValues: {
       tenantName: '',
       tenantDescription: '',
+      resourceId: '',
+      wialonAccessTokenId: '',
     },
 
     validationSchema: Yup.object({
       tenantName: Yup.string().required('Tenant name is required'),
       tenantDescription: Yup.string().required(
         'Tenant description is required'
+      ),
+      resourceId: Yup.number()
+        .typeError('Resource ID must be a number')
+        .required('Resource ID is required'),
+      wialonAccessTokenId: Yup.string().required(
+        'Wialon Access Token ID is required'
       ),
     }),
     onSubmit: async (values) => {
@@ -67,6 +75,35 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
             helperText={
               formik.touched.tenantDescription &&
               formik.errors.tenantDescription
+            }
+            required
+          />
+          <InputField
+            label="Resource ID"
+            name="resourceId"
+            value={formik.values.resourceId}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={
+              formik.touched.resourceId && Boolean(formik.errors.resourceId)
+            }
+            helperText={formik.touched.resourceId && formik.errors.resourceId}
+            required
+            type="number"
+          />
+          <InputField
+            label="Wialon Access Token ID"
+            name="wialonAccessTokenId"
+            value={formik.values.wialonAccessTokenId}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={
+              formik.touched.wialonAccessTokenId &&
+              Boolean(formik.errors.wialonAccessTokenId)
+            }
+            helperText={
+              formik.touched.wialonAccessTokenId &&
+              formik.errors.wialonAccessTokenId
             }
             required
           />
