@@ -86,6 +86,7 @@
     "delete": "Delete",
     "cancel": "Cancel",
     "clear": "Clear",
-    "save": "Save"
+    "save": "Save",
+    "view": "View"
   }
 }
