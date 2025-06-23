@@ -9,7 +9,7 @@ import {
   ActionButtons,
   SnackbarComponentMUI,
 } from '@tms/shared';
-import { createBranchLocation } from '../../services/BranchService';
+import { createBranchLocation, updateBranchLocation } from '../../services/BranchService';
 import AddressSection from './AddressSection';
 import ContactSection from './ContactSection';
 import { useBranchForm } from './useBranchForm';
@@ -18,8 +18,15 @@ const branchValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
 });
 
-const SingleBranchAddForm = ({ customerId, customerName, onSaveComplete }) => {
+const SingleBranchAddForm = ({ 
+  customerId, 
+  customerName, 
+  onSaveComplete,
+  branch = null, // Add branch prop for edit mode
+}) => {
   const { t } = useTranslation('entity');
+
+  console.log('customerId at form :', customerId);
 
   // Add snackbar state
   const [snackbar, setSnackbar] = useState({
@@ -45,13 +52,27 @@ const SingleBranchAddForm = ({ customerId, customerName, onSaveComplete }) => {
     clearFormState,
   } = useBranchForm();
 
-  const handleClear = () => {
-    formik.handleReset();
-    clearFormState();
-  };
-
-  const formik = useFormik({
-    initialValues: {
+  // Helper function to get initial values based on mode
+  const getInitialValues = () => {
+    if (branch) {
+      return {
+        branchName: branch.branchName || '',
+        branchAddressLine1: branch.addressDTO?.street || '',
+        branchAddressLine2: branch.addressDTO?.area || '',
+        branchCountry: branch.addressDTO?.country || '',
+        branchCity: branch.addressDTO?.city || '',
+        branchProvince: branch.addressDTO?.state || '',
+        branchZipCode: branch.addressDTO?.postalCode || '',
+        branchGeofence: branch.addressDTO?.geofenceId || '',
+        branchFirstName: branch.primaryContactDTO?.firstName || '',
+        branchLastName: branch.primaryContactDTO?.lastName || '',
+        branchEmail: branch.primaryContactDTO?.email || '',
+        branchPhone: branch.primaryContactDTO?.phoneNumber || '',
+        branchAltPhone: branch.primaryContactDTO?.altPhoneNumber || '',
+      };
+    }
+    
+    return {
       branchName: '',
       branchAddressLine1: '',
       branchAddressLine2: '',
@@ -65,8 +86,18 @@ const SingleBranchAddForm = ({ customerId, customerName, onSaveComplete }) => {
       branchEmail: '',
       branchPhone: '',
       branchAltPhone: '',
-    },
+    };
+  };
+
+  const handleClear = () => {
+    formik.handleReset();
+    clearFormState();
+  };
+
+  const formik = useFormik({
+    initialValues: getInitialValues(),
     validationSchema: branchValidationSchema,
+    enableReinitialize: true,
     onSubmit: async (values, { setSubmitting, resetForm }) => {
       try {
         const payload = {
@@ -85,32 +116,45 @@ const SingleBranchAddForm = ({ customerId, customerName, onSaveComplete }) => {
             state: values.branchProvince,
             postalCode: values.branchZipCode,
             country: values.branchCountry,
-            latitude: selectedLocation?.latitude || 0,
-            longitude: selectedLocation?.longitude || 0,
+            latitude: selectedLocation?.latitude || (branch?.addressDTO?.latitude || 0),
+            longitude: selectedLocation?.longitude || (branch?.addressDTO?.longitude || 0),
             geofenceId: values.branchGeofence,
           },
         };
         
-        await createBranchLocation(customerId, payload);
+        let response;
+        if (branch) {
+          // Update existing branch - only pass branchId and payload
+          response = await updateBranchLocation(branch.branchId || branch.id, payload);
+          setSnackbar({
+            open: true,
+            message: 'Branch location updated successfully!',
+            severity: 'success',
+          });
+        } else {
+          // Create new branch
+          response = await createBranchLocation(customerId, payload);
+          setSnackbar({
+            open: true,
+            message: 'Branch location created successfully!',
+            severity: 'success',
+          });
+        }
         
-        setSnackbar({
-          open: true,
-          message: 'Branch location created successfully!',
-          severity: 'success',
-        });
-        
-        // Close the form after successful creation with delay to show success message
+        // Close the form after successful operation with delay to show success message
         setTimeout(() => {
-          if (onSaveComplete) onSaveComplete();
+          if (onSaveComplete) onSaveComplete(response);
         }, 1500);
         
-        resetForm();
-        handleClear();
+        if (!branch) {
+          resetForm();
+          handleClear();
+        }
       } catch (error) {
-        console.error('Error creating branch location:', error);
+        console.error(`Error ${branch ? 'updating' : 'creating'} branch location:`, error);
         setSnackbar({
           open: true,
-          message: 'Error creating branch location. Please try again.',
+          message: `Error ${branch ? 'updating' : 'creating'} branch location. Please try again.`,
           severity: 'error',
         });
       } finally {
@@ -144,7 +188,34 @@ const SingleBranchAddForm = ({ customerId, customerName, onSaveComplete }) => {
     return handleGeofenceChange(geofenceId);
   };
 
+  // Initialize form with existing branch data when in edit mode
   useEffect(() => {
+    if (branch && branch.addressDTO) {
+      // Set initial location for map if coordinates exist
+      if (branch.addressDTO.latitude && branch.addressDTO.longitude) {
+        const initialLocation = {
+          latitude: branch.addressDTO.latitude,
+          longitude: branch.addressDTO.longitude,
+          address: branch.addressDTO.street,
+          area: branch.addressDTO.area,
+          city: branch.addressDTO.city,
+          province: branch.addressDTO.state,
+          country: branch.addressDTO.country,
+          postalCode: branch.addressDTO.postalCode,
+          geofence: branch.addressDTO.geofenceId
+        };
+        handleLocationSelect(initialLocation);
+      }
+      
+      // Set initial geofence if exists
+      if (branch.addressDTO.geofenceId) {
+        handleGeofenceChange(branch.addressDTO.geofenceId);
+      }
+    }
+  }, [branch]);
+
+  useEffect(() => {
+    // Remove the !branch condition to allow updates in edit mode
     if (selectedLocation) {
       formik.setFieldValue('branchAddressLine1', selectedLocation.address || '');
       formik.setFieldValue('branchAddressLine2', selectedLocation.area || '');
@@ -152,7 +223,7 @@ const SingleBranchAddForm = ({ customerId, customerName, onSaveComplete }) => {
       formik.setFieldValue('branchCity', selectedLocation.city || '');
       formik.setFieldValue('branchProvince', selectedLocation.province || '');
       formik.setFieldValue('branchZipCode', selectedLocation.postalCode || '');
-      // Don't override manually selected geofence with location data
+      
       // Only set geofence from location if no geofence is currently selected
       if (!formik.values.branchGeofence && selectedLocation.geofence) {
         formik.setFieldValue('branchGeofence', selectedLocation.geofence);
@@ -202,7 +273,7 @@ const SingleBranchAddForm = ({ customerId, customerName, onSaveComplete }) => {
           
           <Box display="flex" alignItems="center" gap={2}>
             <Typography fontWeight="bold" variant="h6">
-              {t('Add Branch for')} :
+              {branch ? t('Update Branch for') : t('Add Branch for')} :
             </Typography>
             {customerName && (
               <Typography 
@@ -260,6 +331,7 @@ const SingleBranchAddForm = ({ customerId, customerName, onSaveComplete }) => {
               addNewGeofence={addNewGeofence}
               onToggleAddNewGeofence={handleToggleAddNewGeofence}
               selectedGeofence={selectedGeofence}
+              customerId={customerId}
             />
           </Box>
 
@@ -285,6 +357,7 @@ const SingleBranchAddForm = ({ customerId, customerName, onSaveComplete }) => {
           onSave={formik.handleSubmit}
           isLastTab={true}
           loading={formik.isSubmitting}
+          saveButtonText={branch ? 'Update Branch' : 'Save Branch'}
         />
       </form>
 

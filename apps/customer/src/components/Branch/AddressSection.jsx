@@ -31,6 +31,7 @@ const AddressSection = ({
   // Other props
   disabled = false,
   showGeofenceSelector = true,
+  customerId = null,
 }) => {
   const { t } = useTranslation('entity');
 
@@ -47,6 +48,7 @@ const AddressSection = ({
           addNewGeofence={addNewGeofence}
           onToggleAddNew={onToggleAddNewGeofence}
           disabled={disabled}
+          customerId={customerId}
         />
       )}
 

@@ -1,70 +1,214 @@
 import React from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, Chip } from '@mui/material';
+import { ThreeDotMenu } from '@tms/shared';
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
+import LocationOnIcon from "@mui/icons-material/LocationOn";
+import PersonIcon from "@mui/icons-material/Person";
+import EmailIcon from "@mui/icons-material/Email";
+import PhoneIcon from "@mui/icons-material/Phone";
+import { useTranslation } from 'react-i18next';
 
-const BranchCard = ({ branch }) => {
+const BranchCard = ({ branch, onDelete, onUpdate }) => {
+    const { t } = useTranslation("entity");
+
+    const menuOptions = [
+        { label: t("actions.update"), action: () => onUpdate(branch), icon: <EditIcon fontSize="small" /> },
+        { label: t("actions.delete"), action: () => onDelete(branch.branchId || branch.id), icon: <DeleteIcon fontSize="small" /> },
+    ];
+
     return (
         <Box
             sx={{
                 width: { xs: '100%', sm: '48%', md: '23%', lg: '19%' },
+                minHeight: '240px',
                 padding: '16px',
-                border: '1px solid #ddd',
-                borderRadius: '8px',
-                boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
+                border: '1px solid #e0e0e0',
+                borderRadius: '12px',
                 backgroundColor: '#fff',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                position: 'relative',
+                transition: 'all 0.3s ease-in-out',
+                cursor: 'pointer',
+                '&:hover': {
+                    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+                    transform: 'translateY(-2px)',
+                    borderColor: '#1976d2'
+                }
             }}
         >
-            <Typography variant="h6" sx={{ fontSize: '16px', fontWeight: '500', marginBottom: '8px' }}>
-                {branch.branchName}
-            </Typography>
+            {/* Header with Branch Name */}
+            <Box sx={{ 
+                borderBottom: '1px solid #f0f0f0',
+                paddingBottom: '8px',
+                marginBottom: '4px'
+            }}>
+                <Typography 
+                    variant="h6" 
+                    sx={{ 
+                        fontSize: '16px', 
+                        fontWeight: '600', 
+                        color: '#1a1a1a',
+                        lineHeight: 1.2,
+                        wordBreak: 'break-word'
+                    }}
+                >
+                    {branch.branchName}
+                </Typography>
+            </Box>
 
-            {/* Primary Contact */}
+            {/* Primary Contact Section */}
             {branch.primaryContactDTO && (
-                <Box>
-                    <Typography variant="caption" sx={{ fontSize: 10, color: '#666', textTransform: 'uppercase' }}>
-                        Primary Contact
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontSize: 12, fontWeight: 500, color: '#333' }}>
+                <Box sx={{ 
+                    backgroundColor: '#f8f9fa',
+                    borderRadius: '8px',
+                    padding: '12px',
+                    border: '1px solid #e9ecef'
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, marginBottom: '8px' }}>
+                        <PersonIcon sx={{ fontSize: 14, color: '#1976d2' }} />
+                        <Typography 
+                            variant="caption" 
+                            sx={{ 
+                                fontSize: '10px', 
+                                color: '#1976d2', 
+                                textTransform: 'uppercase',
+                                fontWeight: '600',
+                                letterSpacing: '0.3px'
+                            }}
+                        >
+                            Contact
+                        </Typography>
+                    </Box>
+                    
+                    <Typography 
+                        variant="body2" 
+                        sx={{ 
+                            fontSize: '13px', 
+                            fontWeight: '600', 
+                            color: '#2c3e50',
+                            marginBottom: '6px',
+                            lineHeight: 1.2
+                        }}
+                    >
                         {branch.primaryContactDTO.firstName} {branch.primaryContactDTO.lastName}
                     </Typography>
+                    
                     {branch.primaryContactDTO.email && (
-                        <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
-                            {branch.primaryContactDTO.email}
-                        </Typography>
-                    )}
-                    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                        {branch.primaryContactDTO.phoneNumber && (
-                            <Typography variant="caption" sx={{ fontSize: 11, color: '#555' }}>
-                                {branch.primaryContactDTO.phoneNumber}
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, marginBottom: '6px' }}>
+                            <EmailIcon sx={{ fontSize: 12, color: '#666' }} />
+                            <Typography 
+                                variant="caption" 
+                                sx={{ 
+                                    fontSize: '11px', 
+                                    color: '#555',
+                                    wordBreak: 'break-word',
+                                    lineHeight: 1.2
+                                }}
+                            >
+                                {branch.primaryContactDTO.email}
                             </Typography>
+                        </Box>
+                    )}
+                    
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+                        {branch.primaryContactDTO.phoneNumber && (
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                <PhoneIcon sx={{ fontSize: 12, color: '#666' }} />
+                                <Chip
+                                    label={branch.primaryContactDTO.phoneNumber}
+                                    size="small"
+                                    sx={{
+                                        height: '20px',
+                                        fontSize: '10px',
+                                        backgroundColor: '#e3f2fd',
+                                        color: '#1976d2',
+                                        border: '1px solid #bbdefb'
+                                    }}
+                                />
+                            </Box>
                         )}
                         {branch.primaryContactDTO.altPhoneNumber && (
-                            <Typography variant="caption" sx={{ fontSize: 11, color: '#777' }}>
-                                | {branch.primaryContactDTO.altPhoneNumber}
-                            </Typography>
+                            <Chip
+                                label={branch.primaryContactDTO.altPhoneNumber}
+                                size="small"
+                                sx={{
+                                    height: '20px',
+                                    fontSize: '10px',
+                                    backgroundColor: '#f3e5f5',
+                                    color: '#7b1fa2',
+                                    border: '1px solid #ce93d8'
+                                }}
+                            />
                         )}
                     </Box>
                 </Box>
             )}
 
-            {/* AddressDTO */}
+            {/* Address Section */}
             {branch.addressDTO && (
-                <Box>
-                    <Typography variant="caption" sx={{ fontSize: 10, color: '#666', textTransform: 'uppercase' }}>
-                        AddressDTO
-                    </Typography>
-                    <Box>
+                <Box sx={{ 
+                    backgroundColor: '#fff8e1',
+                    borderRadius: '8px',
+                    padding: '12px',
+                    border: '1px solid #ffecb3',
+                    marginTop: 'auto'
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, marginBottom: '8px' }}>
+                        <LocationOnIcon sx={{ fontSize: 14, color: '#f57c00' }} />
+                        <Typography 
+                            variant="caption" 
+                            sx={{ 
+                                fontSize: '10px', 
+                                color: '#f57c00', 
+                                textTransform: 'uppercase',
+                                fontWeight: '600',
+                                letterSpacing: '0.3px'
+                            }}
+                        >
+                            Address
+                        </Typography>
+                    </Box>
+                    
+                    <Box sx={{ lineHeight: 1.3 }}>
                         {branch.addressDTO.street && branch.addressDTO.area && (
-                            <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
-                                {branch.addressDTO.street}, {branch.addressDTO.area},
+                            <Typography 
+                                variant="caption" 
+                                sx={{ 
+                                    fontSize: '11px', 
+                                    color: '#555', 
+                                    display: 'block',
+                                    marginBottom: '2px'
+                                }}
+                            >
+                                {branch.addressDTO.street}, {branch.addressDTO.area}
                             </Typography>
                         )}
                         {branch.addressDTO.city && branch.addressDTO.state && (
-                            <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
+                            <Typography 
+                                variant="caption" 
+                                sx={{ 
+                                    fontSize: '11px', 
+                                    color: '#555', 
+                                    display: 'block',
+                                    marginBottom: '2px'
+                                }}
+                            >
                                 {branch.addressDTO.city}, {branch.addressDTO.state}
                             </Typography>
                         )}
                         {branch.addressDTO.country && (
-                            <Typography variant="caption" sx={{ fontSize: 11, color: '#555', display: 'block' }}>
+                            <Typography 
+                                variant="caption" 
+                                sx={{ 
+                                    fontSize: '11px', 
+                                    color: '#555', 
+                                    display: 'block',
+                                    fontWeight: '500'
+                                }}
+                            >
                                 {branch.addressDTO.country}
                             </Typography>
                         )}
@@ -72,6 +216,19 @@ const BranchCard = ({ branch }) => {
                 </Box>
             )}
 
+            {/* Three Dots Menu */}
+            <Box sx={{ 
+                position: 'absolute',
+                top: '12px',
+                right: '12px',
+                zIndex: 2,
+                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                borderRadius: '6px',
+                padding: '2px',
+                backdropFilter: 'blur(4px)'
+            }}>
+                <ThreeDotMenu options={menuOptions} />
+            </Box>
         </Box>
     );
 };
