@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { AutocompleteField, ConfirmationDialog, OpenFormButton, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
 import { getAllCustomers } from '../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddForm';
+import { deleteBranchLocation } from '../../services/BranchService';
 
 const dummyStatuses = [
     { status: 'All', count: 10 },
@@ -94,28 +95,29 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
 
     const handleDeleteBranch = async () => {
         try {
-            // TODO: Implement delete branch API call
-            // await deleteBranch(selectedBranchId);
-            console.log('Deleting branch:', selectedBranchId);
-            
+            await deleteBranchLocation(selectedBranchId);
             setSnackbar({
                 open: true,
-                message: 'Branch deleted successfully',
+                message: 'Branch deleted successfully!',
                 severity: 'success',
             });
             
-            // Refresh customers to get updated branch list
+            // Refresh the customer data to update the branch list
             fetchCustomers();
+            
+            // Reset selection states
+            setShowConfirm(false);
+            setSelectedBranchId(null);
         } catch (error) {
             console.error('Error deleting branch:', error);
             setSnackbar({
                 open: true,
-                message: 'Error deleting branch',
+                message: 'Error deleting branch. Please try again.',
                 severity: 'error',
             });
+            setShowConfirm(false);
+            setSelectedBranchId(null);
         }
-        setShowConfirm(false);
-        setSelectedBranchId(null);
     };
 
     const handleUpdateBranch = (branch) => {

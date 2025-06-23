@@ -12,7 +12,7 @@ const GeofenceSelector = ({
   addNewGeofence,
   onToggleAddNew,
   disabled = false,
-  customerId = 0,
+  customerId = null,
 }) => {
   const { t } = useTranslation('entity');
 

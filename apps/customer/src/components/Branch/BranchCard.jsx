@@ -10,7 +10,7 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import { useTranslation } from 'react-i18next';
 
 const BranchCard = ({ branch, onDelete, onUpdate }) => {
-    const { t } = useTranslation("branch");
+    const { t } = useTranslation("entity");
 
     const menuOptions = [
         { label: t("actions.update"), action: () => onUpdate(branch), icon: <EditIcon fontSize="small" /> },

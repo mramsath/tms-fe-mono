@@ -21,3 +21,14 @@ export const updateBranchLocation = async (id, branchData) => {
         throw error;
     }
 };
+
+
+export const deleteBranchLocation = async (id) => {
+    try {
+        const response = await apiClient.delete(`/branch-location/${id}`);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting branch location:', error);
+        throw error;
+    }
+};
