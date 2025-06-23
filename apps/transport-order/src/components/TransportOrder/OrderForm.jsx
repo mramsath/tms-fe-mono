@@ -194,7 +194,7 @@ const OrderForm = ({ customers, order }) => {
         fieldName="orderName"
         placeholder="Click to add order name"
         onBackClick={() => setShowTransportOrderTabs(true)}
-        dateTime={{ date: '2025-01-20', time: '09:30 AM' }}
+        // dateTime={{ date: '2025-01-20', time: '09:30 AM' }}
       />
       <Box display="flex" gap={4} flexDirection={isMobile ? 'column' : 'row'}>
         <SelectCustomer formik={formik} customers={customers} />
