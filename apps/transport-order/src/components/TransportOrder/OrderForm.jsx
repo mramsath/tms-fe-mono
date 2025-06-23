@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import {
@@ -175,6 +175,8 @@ const OrderForm = ({ customers, order }) => {
     }
   }, [formik.values.deliveryDateFrom, formik.values.deliveryDateTo]);
 
+  const calendarRef = useRef(null);
+
   if (showTransportOrderTabs) {
     return <TransportOrderAllTabs />;
   }
@@ -202,8 +204,20 @@ const OrderForm = ({ customers, order }) => {
           <Box display="flex" gap={2} mb={2}>
             {/* PrimeReact Date Range Picker */}
             <Calendar
+              ref={calendarRef}
               value={dateRange}
-              onChange={(e) => setDateRange(e.value)}
+              onChange={(e) => {
+                setDateRange(e.value);
+                // If both dates are selected, close the calendar popup
+                if (
+                  e.value &&
+                  e.value[0] &&
+                  e.value[1] &&
+                  calendarRef.current
+                ) {
+                  calendarRef.current.hide();
+                }
+              }}
               selectionMode="range"
               placeholder="Select Delivery Date Range"
               showIcon
