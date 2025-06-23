@@ -23,6 +23,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
+import PersonIcon from '@mui/icons-material/Person';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -426,7 +427,10 @@ const DriverPageV2 = () => {
             bgcolor: '#f5f7fa',
           }}
         >
-          Driver Details
+          <PersonIcon color="primary" />
+          <Typography variant="h6" sx={{ flexGrow: 1 }}>
+            Driver Details
+          </Typography>
           <IconButton aria-label="close" onClick={handleCloseViewModal}>
             <CloseIcon />
           </IconButton>
