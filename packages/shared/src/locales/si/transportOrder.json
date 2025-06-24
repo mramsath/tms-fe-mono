@@ -9,6 +9,7 @@
     "pickupLocation": "අරඹුම් ස්ථානය",
     "createdAt": "නිර්මාණය කළ දිනය",
     "customer": "පාරිභෝගිකයා",
+    "branch": "ශාඛාව",
     "statuses": {
       "all": "සියලුම",
       "pending": "සකසමින් පවතී",
@@ -28,6 +29,9 @@
     "qty": "ප්‍රමාණය",
     "uom": "ඒකකය",
     "selectCustomer": "පාරිභෝගිකයෙකු තෝරන්න",
+    "selectBranch": "ශාඛාව තෝරන්න",
+    "branchDetails": "ශාඛා විස්තර",
+    "customerDetails": "පාරිභෝගික විස්තර",
     "generalInfo": "සාමාන්‍ය තොරතුරු",
     "addressInfo": "ලිපින තොරතුරු",
     "contactInfo": "සම්බන්ධතා තොරතුරු",

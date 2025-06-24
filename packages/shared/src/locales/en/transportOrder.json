@@ -9,6 +9,7 @@
     "pickupLocation": "Pickup Location",
     "createdAt": "Created At",
     "customer": "Customer",
+    "branch": "Branch",
     "statuses": {
       "all": "All",
       "pending": "Pending",
@@ -23,6 +24,9 @@
     "qty": "Qty",
     "uom": "UOM",
     "selectCustomer": "Select Customer",
+    "selectBranch": "Select Branch",
+    "branchDetails": "Branch Details",
+    "customerDetails": "Customer Details",
     "generalInfo": "General Information",
     "addressInfo": "Address Information",
     "contactInfo": "Contact Information",
