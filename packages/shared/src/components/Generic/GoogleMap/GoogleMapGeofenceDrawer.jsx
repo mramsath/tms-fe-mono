@@ -46,6 +46,7 @@ const GoogleMapGeofenceDrawer = ({
   const [currentPolygon, setCurrentPolygon] = useState(null);
   const [drawnPolygon, setDrawnPolygon] = useState([]);
   const [geofenceName, setGeofenceName] = useState('');
+  const [geofenceDescription, setGeofenceDescription] = useState(''); // New state for description
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -94,11 +95,22 @@ const GoogleMapGeofenceDrawer = ({
   }, [getPolygonCoordinates]);
 
   const loadGeofenceOnMap = useCallback((geofence) => {
-    if (!geofence.geofencePoints?.polygon || !Array.isArray(geofence.geofencePoints.polygon) || !map) {
+    // Handle both old and new formats
+    let coordinates;
+    
+    if (Array.isArray(geofence.geofencePoints)) {
+      // New format - direct array
+      coordinates = geofence.geofencePoints;
+    } else if (geofence.geofencePoints?.polygon) {
+      // Old format - nested object
+      coordinates = geofence.geofencePoints.polygon;
+    } else {
       return;
     }
 
-    const coordinates = geofence.geofencePoints.polygon;
+    if (!coordinates || !Array.isArray(coordinates) || !map) {
+      return;
+    }
     
     // Convert to Google Maps LatLng format
     const paths = coordinates.slice(0, -1).map(coord => ({
@@ -121,6 +133,7 @@ const GoogleMapGeofenceDrawer = ({
     setCurrentPolygon(polygon);
     setDrawnPolygon(coordinates);
     setGeofenceName(geofence.name || '');
+    setGeofenceDescription(geofence.description || '');
 
     // Add listeners for polygon editing
     const path = polygon.getPath();
@@ -256,6 +269,7 @@ const GoogleMapGeofenceDrawer = ({
     }
     setDrawnPolygon([]);
     setGeofenceName('');
+    setGeofenceDescription('');  // Clear description too
     if (drawingManager) {
       drawingManager.setDrawingMode(window.google.maps.drawing.OverlayType.POLYGON);
     }
@@ -317,14 +331,14 @@ const GoogleMapGeofenceDrawer = ({
       return;
     }
 
-    // Create geofence object
+    // Create geofence object matching backend format
     const geofence = {
-      id: initialGeofence?.id || Date.now(),
+      ...(initialGeofence?.id && { id: initialGeofence.id }), // Only add ID if editing
       name: geofenceName.trim(),
-      geofencePoints: {
-        geofenceType: "polygon",
-        polygon: drawnPolygon
-      }
+      geofenceType: "polygon",           // Move to root level
+      description: geofenceDescription.trim() || "",  // Add description
+      radius: 0,                         // Set to 0 for polygons
+      geofencePoints: drawnPolygon       // Direct array, not nested object
     };
 
     // Call create callback
@@ -339,6 +353,7 @@ const GoogleMapGeofenceDrawer = ({
             setErrorMessage('');
             if (!initialGeofence) {
               setGeofenceName('');
+              setGeofenceDescription('');
               handleClearPolygon();
             }
           })
@@ -350,6 +365,7 @@ const GoogleMapGeofenceDrawer = ({
         setErrorMessage('');
         if (!initialGeofence) {
           setGeofenceName('');
+          setGeofenceDescription('');
           handleClearPolygon();
         }
       }
@@ -358,6 +374,7 @@ const GoogleMapGeofenceDrawer = ({
     validateGeofence,
     initialGeofence,
     geofenceName,
+    geofenceDescription,
     drawnPolygon,
     onGeofenceCreate,
     handleClearPolygon
@@ -415,6 +432,18 @@ const GoogleMapGeofenceDrawer = ({
               />
             </Box>
           )}
+
+          {/* Description Input - always show */}
+          <Box mb={2}>
+            <TextField
+              fullWidth
+              label="Description"
+              value={geofenceDescription}
+              onChange={(e) => setGeofenceDescription(e.target.value)}
+              placeholder="Enter geofence description"
+              size="small"
+            />
+          </Box>
 
           {/* Instructions */}
           {showInstructions && (

@@ -1,4 +1,29 @@
-import { apiClient } from "@tms/shared";
+import { apiClient, createPaginationParams, getPaginatedContent } from "@tms/shared";
+
+
+
+export const getBranchesByCustomerId = async (customerId, params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+
+        // Add status filter
+        if (params.status && params.status !== 'All') {
+            queryParams.status = params.status;
+        }
+
+        const response = await apiClient.get(`/branch-location/by-customer/${customerId}`, { params: queryParams });
+
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching branches by customer ID:', error);
+        throw error;
+    }
+};
 
 
 export const createBranchLocation = async (customerId, branchData) => {

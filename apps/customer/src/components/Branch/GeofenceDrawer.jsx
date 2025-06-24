@@ -1,21 +1,31 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { GoogleMapGeofenceDrawer } from '@tms/shared';
 import { dummyGeofences } from './dummyGeofences';
+import { createGeofenceByCustomerId } from '../../services/GeofenceService';
 
-const GeofenceDrawer = () => {
-  const handleGeofenceCreate = (geofence) => {
-    // Generate new ID
-    const newId = Math.max(...dummyGeofences.map(g => g.id)) + 1;
-    
-    // Add to dummy geofences array
-    const newGeofence = {
-      ...geofence,
-      id: newId,
-    };
-    
-    dummyGeofences.push(newGeofence);
-    
-    console.log('Geofence created:', newGeofence);
+const GeofenceDrawer = ({ onGeofenceCreated, customerId }) => {
+  const [isCreating, setIsCreating] = useState(false);
+
+
+  const handleGeofenceCreate = async (geofence) => {
+    try {
+      setIsCreating(true);
+      const response = await createGeofenceByCustomerId(customerId, geofence);
+      
+      // Notify parent to refresh data
+      if (onGeofenceCreated) {
+        onGeofenceCreated(response);
+      }
+      
+      return Promise.resolve(response);
+    } catch (error) {
+      console.error('Failed to create geofence:', error);
+      
+      // Return rejected promise to trigger error message
+      return Promise.reject(new Error(error.message || 'Failed to create geofence'));
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const handleGeofenceUpdate = (coordinates) => {
@@ -34,7 +44,7 @@ const GeofenceDrawer = () => {
       existingGeofences={dummyGeofences}
       initialCenter={{ lat: 6.9271, lng: 79.8612 }}
       initialZoom={12}
-      title="Draw New Geofence Polygon"
+      title={isCreating ? "Creating Geofence..." : "Draw New Geofence Polygon"}
       showNameField={true}
       validateName={true}
       customValidation={(name, polygon) => {

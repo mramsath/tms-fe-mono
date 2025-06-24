@@ -3,12 +3,13 @@ import Entities from '../Entity/Entities';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import BranchCard from './BranchCard';
-import BranchSearch from './BranchSearch';
+// Remove BranchSearch import
+// import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
-import { AutocompleteField, ConfirmationDialog, OpenFormButton, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
+import { AutocompleteField, ConfirmationDialog, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators, GenericSearch } from '@tms/shared';
 import { getAllCustomers } from '../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddForm';
-import { deleteBranchLocation } from '../../services/BranchService';
+import { deleteBranchLocation, getBranchesByCustomerId } from '../../services/BranchService';
 
 const dummyStatuses = [
     { status: 'All', count: 10 },
@@ -38,6 +39,12 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
     const [showConfirm, setShowConfirm] = useState(false);
     const [selectedBranchId, setSelectedBranchId] = useState(null);
 
+    // Pagination states
+    const [totalItems, setTotalItems] = useState(0);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    const [searchQuery, setSearchQuery] = useState('');
+
     // Function to fetch all customers
     const fetchCustomers = async () => {
         setLoading(true);
@@ -52,7 +59,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                 const firstCustomerId = allCustomers[0].customerId || allCustomers[0].id;
                 setSelectedCustomerId(firstCustomerId);
             }
-            
+
             console.log('All customers fetched successfully:', allCustomers.length);
         } catch (error) {
             console.error('Error fetching customers:', error);
@@ -62,9 +69,45 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
         }
     };
 
+    // Function to fetch all branches for the selected customer
+    const fetchBranches = async (customerId) => {
+        if (!customerId) return;
+
+        setLoading(true);
+        try {
+            const params = {
+                page: currentPage - 1, // Convert to 0-based for API
+                size: pageSize
+            };
+
+            // Add search query if present
+            if (searchQuery.trim()) {
+                params.search = searchQuery.trim();
+            }
+
+            // Add status filter if not 'All'
+            if (selectedStatus && selectedStatus !== 'All') {
+                params.status = selectedStatus;
+            }
+
+            const response = await getBranchesByCustomerId(customerId, params);
+            setAllBranches(response.content || []);
+            setFilteredBranches(response.content || []);
+            setTotalItems(response.totalElements || 0);
+        } catch (error) {
+            console.error('Error fetching branches:', error);
+            setAllBranches([]);
+            setFilteredBranches([]);
+            setTotalItems(0);
+        } finally {
+            setLoading(false);
+        }
+    };
+
     // Initial fetch of all customers on mount
     useEffect(() => {
         fetchCustomers();
+        // fetchBranches(propSelectedCustomerId || selectedCustomerId);
     }, []);
 
     // Update selectedCustomerId when prop changes
@@ -74,18 +117,33 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
         }
     }, [propSelectedCustomerId]);
 
-    // Update branches when customers or selectedCustomerId changes
+
+
+    // // Update branches when customers or selectedCustomerId changes
+    // useEffect(() => {
+    //     if (customers.length > 0 && selectedCustomerId) {
+    //         const selectedCustomer = customers.find(customer => 
+    //             customer.customerId === selectedCustomerId || customer.id === selectedCustomerId
+    //         );
+    //         const branches = selectedCustomer?.branchLocations || [];
+    //         setAllBranches(branches);
+    //         setFilteredBranches(branches);
+    //         console.log('Branches updated for customer:', selectedCustomerId, 'Branches count:', branches.length);
+    //     }
+    // }, [customers, selectedCustomerId]);
+
+
+
+    // Update branches when selectedCustomerId or pagination/filter parameters change
     useEffect(() => {
-        if (customers.length > 0 && selectedCustomerId) {
-            const selectedCustomer = customers.find(customer => 
-                customer.customerId === selectedCustomerId || customer.id === selectedCustomerId
-            );
-            const branches = selectedCustomer?.branchLocations || [];
-            setAllBranches(branches);
-            setFilteredBranches(branches);
-            console.log('Branches updated for customer:', selectedCustomerId, 'Branches count:', branches.length);
+        if (selectedCustomerId) {
+            fetchBranches(selectedCustomerId);
+        } else {
+            setAllBranches([]);
+            setFilteredBranches([]);
+            setTotalItems(0);
         }
-    }, [customers, selectedCustomerId]);
+    }, [selectedCustomerId, currentPage, pageSize, searchQuery, selectedStatus]);
 
     // Branch operations
     const openConfirmation = (branchId) => {
@@ -101,10 +159,11 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                 message: 'Branch deleted successfully!',
                 severity: 'success',
             });
-            
+
             // Refresh the customer data to update the branch list
             fetchCustomers();
-            
+            fetchBranches(selectedCustomerId);
+
             // Reset selection states
             setShowConfirm(false);
             setSelectedBranchId(null);
@@ -125,16 +184,26 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
         setShowBranchForm(true);
     };
 
+    // Pagination handlers
+    const handlePageChange = (newPage) => {
+        setCurrentPage(newPage);
+    };
+
+    const handlePageSizeChange = (newSize) => {
+        setPageSize(newSize);
+        setCurrentPage(1);
+    };
+
     // If showing branch form, render it instead of the main content
     if (showBranchForm) {
         console.log('Rendering SingleBranchAddForm with customerId:', selectedCustomerId);
-        
+
         // Find the selected customer to get the name
-        const selectedCustomer = customers.find(customer => 
+        const selectedCustomer = customers.find(customer =>
             customer.customerId === selectedCustomerId || customer.id === selectedCustomerId
         );
         const customerName = selectedCustomer?.customerName || selectedCustomer?.name || 'Unknown Customer';
-        
+
         return (
             <SingleBranchAddForm
                 customerId={selectedCustomerId}
@@ -143,8 +212,8 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                 onSaveComplete={() => {
                     setShowBranchForm(false);
                     setSelectedBranch(null);
-                    // Refresh all customers after creating/updating a branch
-                    fetchCustomers();
+                    // Refresh branches for the current customer
+                    fetchBranches(selectedCustomerId);
                 }}
             />
         );
@@ -156,18 +225,17 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
 
     const handleStatusClick = (status) => {
         setSelectedStatus(status);
-        // You can add status filtering logic here if needed
-        if (status === 'All') {
-            setFilteredBranches(allBranches);
-        } else {
-            const filtered = allBranches.filter(branch => branch.status === status);
-            setFilteredBranches(filtered);
-        }
+        setCurrentPage(1); // Reset to first page when status changes
     };
 
     const handleCustomerChange = (event, newValue) => {
         const newCustomerId = newValue?.customerId || newValue?.id || newValue;
         setSelectedCustomerId(newCustomerId);
+        
+        // Reset pagination when customer changes
+        setCurrentPage(1);
+        setSearchQuery('');
+        setSelectedStatus('All');
 
         // Call the prop callback if provided
         if (onCustomerChange) {
@@ -175,8 +243,9 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
         }
     };
 
-    const handleSearchResults = (results) => {
-        setFilteredBranches(results);
+    const handleSearchResults = (searchTerm) => {
+        setSearchQuery(searchTerm || '');
+        setCurrentPage(1); // Reset to first page when search changes
     };
 
     if (loading) {
@@ -254,10 +323,10 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                     </Box>
 
                     <Box sx={{ flex: 1, minWidth: 200 }}>
-                        <BranchSearch
-                            branches={allBranches}
-                            onFilteredResults={handleSearchResults}
+                        <GenericSearch
+                            onSearch={handleSearchResults}
                             placeholder="Search branches..."
+                            value={searchQuery}
                         />
                     </Box>
                 </Box>
@@ -329,8 +398,8 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                 ) : filteredBranches.length > 0 ? (
                     <Box display="flex" flexWrap="wrap" gap={2} overflow={'auto'} padding={2} flex={1}>
                         {filteredBranches.map(branch => (
-                            <BranchCard 
-                                key={branch.id || branch.branchId} 
+                            <BranchCard
+                                key={branch.id || branch.branchId}
                                 branch={branch}
                                 onDelete={openConfirmation}
                                 onUpdate={handleUpdateBranch}
@@ -357,6 +426,21 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                     </Box>
                 )}
             </Box>
+
+
+            {/* Pagination Component */}
+            {selectedCustomerId && (
+                <PaginationComponent
+                    totalItems={totalItems}
+                    pageSize={pageSize}
+                    currentPage={currentPage}
+                    onPageChange={handlePageChange}
+                    onPageSizeChange={handlePageSizeChange}
+                    first={currentPage === 1}
+                    last={currentPage >= Math.ceil(totalItems / pageSize)}
+                    empty={totalItems === 0}
+                />
+            )}
 
             {/* Snackbar for notifications */}
             <SnackbarComponent
