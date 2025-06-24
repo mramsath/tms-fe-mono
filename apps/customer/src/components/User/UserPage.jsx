@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
 import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
-import TenantForm from './TenantForm';
 import UserForm from './UserForm';
 import UserTable from './UserTable';
 import { getAllUsers, getAllTenants } from '../../services/UserService';
 
 const UserPage = () => {
-  const [showTenantForm, setShowTenantForm] = useState(false);
   const [showUserForm, setShowUserForm] = useState(false);
   const [users, setUsers] = useState([]);
   const [tenants, setTenants] = useState([]);
@@ -29,6 +27,7 @@ const UserPage = () => {
     setLoading(false);
   };
 
+  // Still fetch tenants for UserForm dropdown, but no tenant UI here
   const fetchTenants = async () => {
     try {
       const data = await getAllTenants();
@@ -49,6 +48,7 @@ const UserPage = () => {
 
   return (
     <Box p={2} sx={{ position: 'relative', minHeight: '80vh' }}>
+      {/* Only show user-related UI */}
       <Box
         display="flex"
         justifyContent="flex-end"
@@ -57,25 +57,10 @@ const UserPage = () => {
         mb={2}
       >
         <OpenFormButton
-          label="Add Tenant"
-          onClick={() => setShowTenantForm(true)}
-        />
-        <OpenFormButton
           label="Add User"
           onClick={() => setShowUserForm(true)}
         />
       </Box>
-      {showTenantForm && (
-        <TenantForm
-          onSaveComplete={() => {
-            setShowTenantForm(false);
-            fetchTenants();
-            fetchUsers();
-          }}
-          onCancel={() => setShowTenantForm(false)}
-          showSnackbar={handleShowSnackbar}
-        />
-      )}
       {showUserForm && (
         <UserForm
           tenants={tenants}
@@ -87,9 +72,7 @@ const UserPage = () => {
           showSnackbar={handleShowSnackbar}
         />
       )}
-      {!showTenantForm && !showUserForm && (
-        <UserTable users={users} loading={loading} />
-      )}
+      {!showUserForm && <UserTable users={users} loading={loading} />}
       <SnackbarComponentMUI
         open={snackbar.open}
         handleClose={() => setSnackbar({ ...snackbar, open: false })}

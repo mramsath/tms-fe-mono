@@ -2,23 +2,8 @@ import React from 'react';
 import { Box } from '@mui/material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import {
-  InputField,
-  ActionButtons,
-  GenericHeader,
-  AutocompleteField,
-} from '@tms/shared';
+import { InputField, ActionButtons, GenericHeader } from '@tms/shared';
 import { createTenant } from '../../services/UserService';
-
-// Dummy options for demonstration. Replace with your actual options or fetch from API.
-const resourceIdOptions = [
-  { label: 'Resource 1', value: 9007199254740991 },
-  { label: 'Resource 2', value: 9007199254740992 },
-];
-const wialonAccessTokenIdOptions = [
-  { label: 'Token A', value: 'token_a' },
-  { label: 'Token B', value: 'token_b' },
-];
 
 const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
   const formik = useFormik({
@@ -34,12 +19,8 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
       tenantDescription: Yup.string().required(
         'Tenant description is required'
       ),
-      resourceId: Yup.number()
-        .typeError('Resource ID must be a number')
-        .required('Resource ID is required'),
-      wialonAccessTokenId: Yup.string().required(
-        'Wialon Access Token ID is required'
-      ),
+      resourceId: Yup.string(), // Now optional and string
+      wialonAccessTokenId: Yup.string(), // Now optional
     }),
     onSubmit: async (values) => {
       try {
@@ -93,30 +74,26 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
             }
             required
           />
-          <AutocompleteField
+          {/* Resource ID as optional text input */}
+          <InputField
             label="Resource ID"
             name="resourceId"
-            options={resourceIdOptions}
             value={formik.values.resourceId}
-            onChange={(event, value) =>
-              formik.setFieldValue('resourceId', value)
-            }
+            onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             error={
               formik.touched.resourceId && Boolean(formik.errors.resourceId)
             }
             helperText={formik.touched.resourceId && formik.errors.resourceId}
-            required
-            placeholder="Select Resource ID"
+            required={false}
+            placeholder="Enter Resource ID (optional)"
           />
-          <AutocompleteField
+          {/* Wialon Access Token ID as optional text input */}
+          <InputField
             label="Wialon Access Token ID"
             name="wialonAccessTokenId"
-            options={wialonAccessTokenIdOptions}
             value={formik.values.wialonAccessTokenId}
-            onChange={(event, value) =>
-              formik.setFieldValue('wialonAccessTokenId', value)
-            }
+            onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             error={
               formik.touched.wialonAccessTokenId &&
@@ -126,8 +103,8 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
               formik.touched.wialonAccessTokenId &&
               formik.errors.wialonAccessTokenId
             }
-            required
-            placeholder="Select Wialon Access Token ID"
+            required={false}
+            placeholder="Enter Wialon Access Token ID (optional)"
           />
         </Box>
         <ActionButtons

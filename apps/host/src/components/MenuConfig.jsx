@@ -2,6 +2,7 @@ import DashboardIcon from '@mui/icons-material/SpaceDashboard';
 import PeopleIcon from '@mui/icons-material/Groups';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import PersonIcon from '@mui/icons-material/PersonOutline';
+import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
@@ -97,6 +98,12 @@ export const getMenuItems = (t, setActiveMenuItem, userRoles = []) => {
       icon: <WarehouseIcon />,
       onClick: () => setActiveMenuItem('Warehouses'),
       route: 'warehouses',
+    },
+    {
+      text: t('menu.tenant'),
+      icon: <Groups3Icon />,
+      onClick: () => setActiveMenuItem('Tenant'),
+      route: 'tenant',
     },
     {
       text: t('menu.users'),
