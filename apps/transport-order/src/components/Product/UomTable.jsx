@@ -127,7 +127,7 @@ const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
         }
 
         const baseUomCapitalized = baseUom.charAt(0).toUpperCase() + baseUom.slice(1);
-        
+
         if (factor === 1) {
             return `1 ${uomName} = 1 ${baseUomCapitalized}`;
         } else if (factor < 1) {
@@ -161,7 +161,7 @@ const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
     };
 
     const handleEditUom = (id) => {
-        const newData = uomData.map(item => 
+        const newData = uomData.map(item =>
             item.id === id ? { ...item, isEditing: true } : { ...item, isEditing: false }
         );
         updateData(newData);
@@ -169,7 +169,7 @@ const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
     };
 
     const handleSaveUom = (id) => {
-        const newData = uomData.map(item => 
+        const newData = uomData.map(item =>
             item.id === id ? { ...item, isEditing: false } : item
         );
         updateData(newData);
@@ -183,7 +183,7 @@ const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
             const newData = uomData.filter(item => item.id !== id);
             updateData(newData);
         } else {
-            const newData = uomData.map(item => 
+            const newData = uomData.map(item =>
                 item.id === id ? { ...item, isEditing: false } : item
             );
             updateData(newData);
@@ -200,7 +200,7 @@ const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
         const newData = uomData.map(item => {
             if (item.id === id) {
                 const updatedItem = { ...item, [field]: value };
-                
+
                 // Auto-populate uomCode when uomName is selected
                 if (field === 'uomName') {
                     const selectedUom = uomMasterData.find(uom => uom.name === value);
@@ -224,7 +224,7 @@ const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
                 if (field === 'factor') {
                     updatedItem.preview = generatePreview(updatedItem.uomName, value, baseUom);
                 }
-                
+
                 return updatedItem;
             }
             return item;
@@ -331,7 +331,7 @@ const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
                                         row.factor
                                     )}
                                 </TableCell>
-                                <TableCell>
+                                {/* <TableCell>
                                     {row.isEditing ? (
                                         <TextField
                                             value={row.preview}
@@ -342,6 +342,9 @@ const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
                                     ) : (
                                         row.preview
                                     )}
+                                </TableCell> */}
+                                <TableCell>
+                                    {row.preview}
                                 </TableCell>
                                 <TableCell align="center">
                                     {row.isEditing ? (

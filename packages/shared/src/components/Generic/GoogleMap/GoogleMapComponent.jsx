@@ -151,27 +151,22 @@ const GoogleMapComponent = ({
 
   // Geofence rendering effect
   useEffect(() => {
-    if (!mapLoaded || !mapInstance.current || !window.google || !window.google.maps) {
+    if (!mapLoaded || !mapInstance.current || !selectedGeofence) {
       return;
     }
 
-    // Clear existing geofence shape
+    // Clear existing geofence
     if (geofenceShapeRef.current) {
       geofenceShapeRef.current.setMap(null);
       geofenceShapeRef.current = null;
     }
 
-    if (!selectedGeofence || !selectedGeofence.geofencePoints) {
-      return;
-    }
-
-    const { geofencePoints } = selectedGeofence;
     const map = mapInstance.current;
 
     try {
-      if (geofencePoints.geofenceType === 'polygon' && geofencePoints.polygon && Array.isArray(geofencePoints.polygon)) {
-        // Validate polygon data
-        const validPaths = geofencePoints.polygon.filter(point => 
+      if (selectedGeofence.geofenceType === 'polygon' && Array.isArray(selectedGeofence.geofencePoints)) {
+        // Handle polygon - geofencePoints is now direct array
+        const validPaths = selectedGeofence.geofencePoints.filter(point => 
           point && 
           typeof point.latitude === 'number' && 
           typeof point.longitude === 'number' &&
@@ -202,20 +197,18 @@ const GoogleMapComponent = ({
         polygon.setMap(map);
         geofenceShapeRef.current = polygon;
 
-        // Center map on polygon with better bounds handling
-        if (paths.length > 0) {
-          const bounds = new window.google.maps.LatLngBounds();
-          paths.forEach(path => {
-            bounds.extend(new window.google.maps.LatLng(path.lat, path.lng));
-          });
-          map.fitBounds(bounds);
-        }
+        // Fit bounds
+        const bounds = new window.google.maps.LatLngBounds();
+        paths.forEach(path => {
+          bounds.extend(new window.google.maps.LatLng(path.lat, path.lng));
+        });
+        map.fitBounds(bounds);
 
-      } else if (geofencePoints.geofenceType === 'circle' && geofencePoints.circleCenter) {
-        const center = geofencePoints.circleCenter;
+      } else if (selectedGeofence.geofenceType === 'circle' && Array.isArray(selectedGeofence.geofencePoints) && selectedGeofence.geofencePoints.length > 0) {
+        // Handle circle - use first point as center
+        const center = selectedGeofence.geofencePoints[0];
         
-        // Validate circle data
-        if (!center.latitude || !center.longitude || !geofencePoints.radius) {
+        if (!center.latitude || !center.longitude || !selectedGeofence.radius) {
           console.warn('Invalid circle geofence data');
           return;
         }
@@ -231,7 +224,7 @@ const GoogleMapComponent = ({
             lat: Number(center.latitude),
             lng: Number(center.longitude),
           },
-          radius: Number(geofencePoints.radius) * 1000, // Convert km to meters
+          radius: Number(selectedGeofence.radius) * 1000, // Convert km to meters
           clickable: false,
         });
 

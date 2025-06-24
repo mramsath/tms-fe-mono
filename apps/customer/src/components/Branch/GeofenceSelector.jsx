@@ -13,6 +13,7 @@ const GeofenceSelector = ({
   onToggleAddNew,
   disabled = false,
   customerId = null,
+  onFetchGeofences
 }) => {
   const { t } = useTranslation('entity');
 
@@ -39,6 +40,9 @@ const GeofenceSelector = ({
         }));
         
         setGeofences(normalizedGeofences);
+        if (onFetchGeofences) {
+          onFetchGeofences(normalizedGeofences);
+        }
     } catch (error) {
       console.error('Error fetching geofences:', error);
       setGeofences(dummyGeofences);
@@ -57,8 +61,8 @@ const GeofenceSelector = ({
 
   return (
     <Box>
-      <Box display={'flex'} alignItems="center" gap={2} my={2}>
-        <Box flex={1} width="50%">
+      <Box display={'flex'} flexDirection={{lg:'row', md:'row', sm:'column', xs:'column'}} alignItems="center" gap={2} my={2}>
+        <Box flex={1} width={{lg:"50.5%", md:"50.5%", sm:"100%", xs:"100%"}} >
           <AutocompleteField
             label={t('geofence')}
             name="geofence"
@@ -73,7 +77,7 @@ const GeofenceSelector = ({
             // valueKey='zoneId'
           />
         </Box>
-        <Box width="50%" display="flex" >
+        <Box width={{lg:'49.5%', md:"49.5%", sm:"100%", xs:"100%"}} display="flex" >
           <FormControlLabel
             control={
               <Switch
@@ -89,7 +93,10 @@ const GeofenceSelector = ({
         </Box>
       </Box>
       {addNewGeofence && (
-        <GeofenceDrawer />
+        <GeofenceDrawer 
+          onGeofenceCreated={() => fetchGeofences(customerId)}
+          customerId={customerId}
+        />
       )}
     </Box>
   );
