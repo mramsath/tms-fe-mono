@@ -28,6 +28,7 @@
     "product": "නිෂ්පාදනය",
     "qty": "ප්‍රමාණය",
     "uom": "ඒකකය",
+    "selectUom": "මාන ඒකකය තෝරන්න",
     "selectCustomer": "පාරිභෝගිකයෙකු තෝරන්න",
     "selectBranch": "ශාඛාව තෝරන්න",
     "branchDetails": "ශාඛා විස්තර",

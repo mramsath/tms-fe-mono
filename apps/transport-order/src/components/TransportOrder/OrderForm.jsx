@@ -5,8 +5,11 @@ import {
   createTransportOrder,
   updateTransportOrder,
 } from '../../services/TransportOrderService';
-import { getProductMasterData } from '../../services/ProductService'; // Import the master data API
-
+import {
+  getProductMasterData,
+  getProductsByCategory,
+} from '../../services/ProductService'; // Import the master data API
+import { getAllCategories } from '../../services/CategoryService'; // Import the master data API
 import { Calendar } from 'primereact/calendar';
 
 import {
@@ -29,6 +32,13 @@ export const validationSchema = Yup.object({
   customerId: Yup.number()
     .min(1, 'Customer is required')
     .required('Customer is required'),
+  transportItemCreateDTOList: Yup.array().min(
+    1,
+    'At least one product is required'
+  ),
+  branchId: Yup.number()
+    .min(1, 'Branch is required')
+    .required('Branch is required'),
   transportItemCreateDTOList: Yup.array().min(
     1,
     'At least one product is required'
@@ -60,7 +70,8 @@ const OrderForm = ({ customers, order }) => {
     message: '',
     severity: 'success',
   });
-
+  const [categories, setCategories] = useState([]); // Store categories
+  const [products, setProducts] = useState([]); // Store products for selected category
   // const isMobile = useMediaQuery('(max-width: 690px)');
   // const isMobile = useMediaQuery('(max-width: 1300px)')
   const theme = useTheme();
@@ -69,32 +80,54 @@ const OrderForm = ({ customers, order }) => {
   const { t } = useTranslation('transportOrder');
 
   // Fetch master data on component mount
-  useEffect(() => {
-    const fetchMasterData = async () => {
-      try {
-        const data = await getProductMasterData();
-        setMasterData(data);
-      } catch (error) {
-        console.error('Error fetching master data:', error);
-      }
-    };
-    fetchMasterData();
-  }, []);
+  // useEffect(() => {
+  //   const fetchMasterData = async () => {
+  //     try {
+  //       const data = await getProductMasterData();
+  //       setMasterData(data);
+  //     } catch (error) {
+  //       console.error('Error fetching master data:', error);
+  //     }
+  //   };
+  //   fetchMasterData();
+  // }, []);
 
+  const fetchAllCategories = async () => {
+    try {
+      const data = await getAllCategories();
+      console.log('Fetched categories:', data);
+
+      setCategories(data.content);
+    } catch (error) {
+      console.error('Error fetching master data:', error);
+    }
+  };
+
+  const fetchAllProductsByCategory = async (categoryId) => {
+    try {
+      const data = await getProductsByCategory(categoryId);
+      console.log('Fetched products:', data);
+
+      setProducts(data);
+    } catch (error) {
+      console.error('Error fetching master data:', error);
+    }
+  };
   // Extract categories from master data
-  const categories = masterData.map((category) => ({
-    id: category.id,
-    name: category.name,
-  }));
+  // const categories = masterData.map((category) => ({
+  //   id: category.id,
+  //   name: category.name,
+  // }));
 
   // Extract products for the selected category
-  const products =
-    masterData.find((category) => category.id === productCategoryId)
-      ?.products || [];
+  // const products =
+  //   masterData.find((category) => category.id === productCategoryId)
+  //     ?.products || [];
 
   const formik = useFormik({
     initialValues: {
       customerId: order?.customerId || 0,
+      branchId: order?.branchId || 0,
       orderName: order?.orderName || '',
       orderDate: order?.orderDate || new Date().toISOString().slice(0, 16),
       pickupLocationId: order?.pickupLocationId || 0,
@@ -153,6 +186,16 @@ const OrderForm = ({ customers, order }) => {
       }
     },
   });
+
+  useEffect(() => {
+    fetchAllCategories();
+  }, []); // Fetch categories on mount
+
+  useEffect(() => {
+    if (productCategoryId) {
+      fetchAllProductsByCategory(productCategoryId);
+    } // Fetch products when category changes
+  }, [productCategoryId]);
 
   // Sync calendar state with Formik when it changes
   useEffect(() => {
@@ -242,16 +285,20 @@ const OrderForm = ({ customers, order }) => {
             formik={formik}
             setEditingProductIndex={setEditingProductIndex}
             editingProductIndex={editingProductIndex}
-            masterData={masterData} // Pass masterData directly
+            // masterData={masterData} // Pass masterData directly
             productCategoryId={productCategoryId}
             setProductCategoryId={setProductCategoryId}
             isMobile={isMobile}
+            products={products} // Pass products based on selected category
+            categories={categories} // Pass categories for selection
           />
           <AddedProductList
             formik={formik}
             setEditingProductIndex={setEditingProductIndex}
             editingProductIndex={editingProductIndex}
-            masterData={masterData} // Pass masterData directly
+            products={products} // Pass products based on selected category
+            categories={categories} // Pass categories for selection
+            // masterData={masterData} // Pass masterData directly
           />
 
           <ActionButtons
