@@ -80,17 +80,17 @@ const OrderForm = ({ customers, order }) => {
   const { t } = useTranslation('transportOrder');
 
   // Fetch master data on component mount
-  useEffect(() => {
-    const fetchMasterData = async () => {
-      try {
-        const data = await getProductMasterData();
-        setMasterData(data);
-      } catch (error) {
-        console.error('Error fetching master data:', error);
-      }
-    };
-    fetchMasterData();
-  }, []);
+  // useEffect(() => {
+  //   const fetchMasterData = async () => {
+  //     try {
+  //       const data = await getProductMasterData();
+  //       setMasterData(data);
+  //     } catch (error) {
+  //       console.error('Error fetching master data:', error);
+  //     }
+  //   };
+  //   fetchMasterData();
+  // }, []);
 
   const fetchAllCategories = async () => {
     try {
@@ -285,7 +285,7 @@ const OrderForm = ({ customers, order }) => {
             formik={formik}
             setEditingProductIndex={setEditingProductIndex}
             editingProductIndex={editingProductIndex}
-            masterData={masterData} // Pass masterData directly
+            // masterData={masterData} // Pass masterData directly
             productCategoryId={productCategoryId}
             setProductCategoryId={setProductCategoryId}
             isMobile={isMobile}
@@ -296,7 +296,9 @@ const OrderForm = ({ customers, order }) => {
             formik={formik}
             setEditingProductIndex={setEditingProductIndex}
             editingProductIndex={editingProductIndex}
-            masterData={masterData} // Pass masterData directly
+            products={products} // Pass products based on selected category
+            categories={categories} // Pass categories for selection
+            // masterData={masterData} // Pass masterData directly
           />
 
           <ActionButtons

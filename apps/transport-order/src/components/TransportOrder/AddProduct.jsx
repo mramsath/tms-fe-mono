@@ -8,7 +8,7 @@ const AddProduct = ({
   formik,
   setEditingProductIndex,
   editingProductIndex,
-  masterData,
+
   productCategoryId,
   setProductCategoryId,
   isMobile,
@@ -32,13 +32,14 @@ const AddProduct = ({
       const product =
         formik.values.transportItemCreateDTOList[editingProductIndex];
       if (product) {
-        const category = masterData.find((cat) =>
-          cat.products.some((prod) => prod.id === product.productId)
+        const product_data = products.find(
+          (prod) => prod.id === product.productId
         );
-        setProductCategoryId(category?.id || null);
+
+        setProductCategoryId(product_data.categoryId || null);
         setProductId(product.productId);
         setQuantity(product.quantity.toString());
-        setUom(product.uom || '');
+        setUom(product.uomId || '');
       }
     } else if (
       editingProductIndex === null &&
