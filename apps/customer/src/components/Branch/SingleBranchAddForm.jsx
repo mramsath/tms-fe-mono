@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useFormik } from 'formik';
@@ -16,15 +16,20 @@ import { useBranchForm } from './useBranchForm';
 
 const branchValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
+  // branchEmail: Yup.string().email('Invalid email format'),
+  // branchPhone: Yup.string().matches(/^\+?[\d\s\-\(\)]+$/, 'Invalid phone number format'),
 });
 
 const SingleBranchAddForm = ({ 
   customerId, 
   customerName, 
   onSaveComplete,
-  branch = null, // Add branch prop for edit mode
+  branch = null,
 }) => {
   const { t } = useTranslation('entity');
+  
+  // Add ref for timeout cleanup
+  const timeoutRef = useRef(null);
 
   console.log('customerId at form :', customerId);
 
@@ -50,6 +55,7 @@ const SingleBranchAddForm = ({
     handleGeofenceChange,
     handleToggleAddNewGeofence,
     clearFormState,
+    setGeofences
   } = useBranchForm();
 
   // Helper function to get initial values based on mode
@@ -124,7 +130,6 @@ const SingleBranchAddForm = ({
         
         let response;
         if (branch) {
-          // Update existing branch - only pass branchId and payload
           response = await updateBranchLocation(branch.branchId || branch.id, payload);
           setSnackbar({
             open: true,
@@ -132,7 +137,6 @@ const SingleBranchAddForm = ({
             severity: 'success',
           });
         } else {
-          // Create new branch
           response = await createBranchLocation(customerId, payload);
           setSnackbar({
             open: true,
@@ -141,8 +145,8 @@ const SingleBranchAddForm = ({
           });
         }
         
-        // Close the form after successful operation with delay to show success message
-        setTimeout(() => {
+        // Use ref for timeout cleanup
+        timeoutRef.current = setTimeout(() => {
           if (onSaveComplete) onSaveComplete(response);
         }, 1500);
         
@@ -154,7 +158,7 @@ const SingleBranchAddForm = ({
         console.error(`Error ${branch ? 'updating' : 'creating'} branch location:`, error);
         setSnackbar({
           open: true,
-          message: `Error ${branch ? 'updating' : 'creating'} branch location. Please try again.`,
+          message: error.response?.data?.message || `Error ${branch ? 'updating' : 'creating'} branch location. Please try again.`,
           severity: 'error',
         });
       } finally {
@@ -244,6 +248,15 @@ const SingleBranchAddForm = ({
     console.log('Selected geofence object:', selectedGeofence);
   }, [formik.values.branchGeofence, selectedGeofence]);
 
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
   return (
     <Box bgcolor="#F7F7F7" borderRadius={2} flex={1} >
       <form onSubmit={formik.handleSubmit}>
@@ -292,7 +305,7 @@ const SingleBranchAddForm = ({
         </Box>
 
         <Box height={'68vh'} overflow={'auto'} p={3}>
-          <Box mb={4}>
+          <Box mb={4} width={{ xs: '100%', sm: '100%', md:'50%', lg:'50%' }}>
             <InputField
               label="Branch Name"
               name="branchName"
@@ -332,6 +345,7 @@ const SingleBranchAddForm = ({
               onToggleAddNewGeofence={handleToggleAddNewGeofence}
               selectedGeofence={selectedGeofence}
               customerId={customerId}
+              setGeofences={setGeofences}
             />
           </Box>
 

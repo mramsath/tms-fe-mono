@@ -27,6 +27,7 @@ const AddressSection = ({
   addNewGeofence,
   onToggleAddNewGeofence,
   selectedGeofence,
+  setGeofences,
   
   // Other props
   disabled = false,
@@ -49,6 +50,7 @@ const AddressSection = ({
           onToggleAddNew={onToggleAddNewGeofence}
           disabled={disabled}
           customerId={customerId}
+          onFetchGeofences={setGeofences}
         />
       )}
 
