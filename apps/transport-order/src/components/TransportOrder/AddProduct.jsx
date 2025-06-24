@@ -68,7 +68,7 @@ const AddProduct = ({
     const newProduct = {
       productId: productId,
       quantity: parseInt(quantity, 10),
-      uom: uomOptions.length > 0 ? uom : selectedProduct?.uom || '',
+      uomId: uomOptions.length > 0 ? uom : selectedProduct?.uom || '',
     };
 
     if (editingProductIndex !== null) {
