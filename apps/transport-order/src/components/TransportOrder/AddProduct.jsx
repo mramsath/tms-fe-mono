@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Button, TextField, Typography } from '@mui/material';
+import { Box, Button, TextField, Typography, MenuItem } from '@mui/material';
 import Autocomplete from '@mui/material/Autocomplete';
 import { useTranslation } from 'react-i18next';
 import { AutocompleteField, InputField } from '@tms/shared';
@@ -19,18 +19,12 @@ const AddProduct = ({
 
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('');
+  const [uom, setUom] = useState('');
   const [errors, setErrors] = useState({});
 
-  // Extract categories from masterData
-  //   const categories = masterData.map((category) => ({
-  //     id: category.id,
-  //     name: category.name,
-  //   }));
-
-  //   // Extract products for the selected category
-  //   const products =
-  //     masterData.find((category) => category.id === productCategoryId)
-  //       ?.products || [];
+  // Find selected product and its uomData
+  const selectedProduct = products.find((prod) => prod.id === productId);
+  const uomOptions = selectedProduct?.uomData || [];
 
   // Populate fields when editingProductIndex changes
   useEffect(() => {
@@ -38,20 +32,19 @@ const AddProduct = ({
       const product =
         formik.values.transportItemCreateDTOList[editingProductIndex];
       if (product) {
-        // Find the categoryId from the masterData
         const category = masterData.find((cat) =>
           cat.products.some((prod) => prod.id === product.productId)
         );
         setProductCategoryId(category?.id || null);
         setProductId(product.productId);
         setQuantity(product.quantity.toString());
+        setUom(product.uom || '');
       }
     } else if (
       editingProductIndex === null &&
       productId === '' &&
       quantity === ''
     ) {
-      // Only clear fields if they are already empty
       handleClear();
     }
   }, [editingProductIndex, formik.values.transportItemCreateDTOList]);
@@ -64,6 +57,7 @@ const AddProduct = ({
     if (!quantity) newErrors.quantity = 'Quantity is required';
     else if (!/^\d+$/.test(quantity))
       newErrors.quantity = 'Quantity must be a number';
+    if (uomOptions.length > 0 && !uom) newErrors.uom = 'UOM is required';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -74,6 +68,7 @@ const AddProduct = ({
     const newProduct = {
       productId: productId,
       quantity: parseInt(quantity, 10),
+      uom: uomOptions.length > 0 ? uom : selectedProduct?.uom || '',
     };
 
     if (editingProductIndex !== null) {
@@ -95,6 +90,7 @@ const AddProduct = ({
     setProductCategoryId(null);
     setProductId('');
     setQuantity('');
+    setUom('');
     setErrors({});
     setEditingProductIndex(null);
   };
@@ -134,7 +130,10 @@ const AddProduct = ({
               label={t('orders.product')}
               options={products || []}
               value={productId}
-              onChange={(event, value) => setProductId(value || '')}
+              onChange={(event, value) => {
+                setProductId(value || '');
+                setUom(''); // Reset UOM when product changes
+              }}
               placeholder={t('orders.selectProduct')}
               error={!!errors.productId}
               required
@@ -165,23 +164,57 @@ const AddProduct = ({
               error={!!errors.quantity}
               required
               placeholder={t('orders.enterQuantity')}
-              // inputProps={{ inputMode: 'numeric', pattern: '[0-9]*' }}
             />
           </Box>
           <Box flex={1}>
-            <InputField
+            {/* {uomOptions.length > 0 ? ( */}
+            <AutocompleteField
+              label={t('orders.uom')}
+              options={uomOptions}
+              value={uom}
+              onChange={(event, value) => setUom(value)}
+              placeholder={t('orders.selectUom')}
+              error={!!errors.uom}
+              required
+              labelKey="uomCode"
+              valueKey="id"
+            />
+            {/* <TextField
+              select
               label={t('orders.uom')}
               name="uom"
-              value={
-                productId
-                  ? products.find((prod) => prod.id === productId)?.uom ||
-                    'Not Found'
-                  : ''
-              }
-              disabled
-              placeholder={t('orders.selectAProduct1st')}
-              // sx={{ bgcolor: '#CACACA' }}
-            />
+              value={uom}
+              onChange={(e) => setUom(e.target.value)}
+              error={!!errors.uom}
+              helperText={errors.uom}
+              required
+              fullWidth
+              placeholder={t('orders.selectUom')}
+              sx={{ backgroundColor: '#FFFFFF', borderRadius: '8px' }}
+              size="small"
+            >
+              <MenuItem value="">-- {t('orders.selectUom')} --</MenuItem>
+              {uomOptions.map((u) => (
+                <MenuItem key={u.id} value={u.uomCode}>
+                  {u.uomName}
+                </MenuItem>
+              ))}
+            </TextField> */}
+            {/* ) : (
+              <InputField
+                label={t('orders.uom')}
+                name="uom"
+                size="small"
+                value={
+                  productId
+                    ? products.find((prod) => prod.id === productId)?.uom ||
+                      'Not Found'
+                    : ''
+                }
+                disabled
+                placeholder={t('orders.selectAProduct1st')}
+              />
+            )} */}
           </Box>
         </Box>
 

@@ -23,6 +23,7 @@
     "product": "Product",
     "qty": "Qty",
     "uom": "UOM",
+    "selectUom": "Select Unit of Measure",
     "selectCustomer": "Select Customer",
     "selectBranch": "Select Branch",
     "branchDetails": "Branch Details",
