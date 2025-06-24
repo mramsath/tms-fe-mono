@@ -23,6 +23,7 @@ import ColorLensIcon from '@mui/icons-material/ColorLens';
 import ElectricBoltIcon from '@mui/icons-material/ElectricBolt';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import EditIcon from '@mui/icons-material/Edit';
 
 import VehicleCard from './VehicleCard';
 import VehicleForm from './VehicleFormV2';
@@ -304,6 +305,13 @@ const VehiclePageV2 = () => {
     setVehicleToView(null);
   };
 
+  // Add this handler to open update form from view modal
+  const handleEditFromView = () => {
+    setSelectedVehicle(vehicleToView);
+    setShowVehicleForm(true);
+    setViewModalOpen(false);
+  };
+
   if (showVehicleForm) {
     return (
       <VehicleForm
@@ -479,6 +487,14 @@ const VehiclePageV2 = () => {
           <Typography variant="h6" sx={{ flexGrow: 1 }}>
             Vehicle Details
           </Typography>
+          {/* Edit Icon */}
+          <IconButton
+            aria-label="edit"
+            onClick={handleEditFromView}
+            sx={{ mr: 1 }}
+          >
+            <EditIcon />
+          </IconButton>
           <IconButton aria-label="close" onClick={handleCloseViewModal}>
             <CloseIcon />
           </IconButton>
