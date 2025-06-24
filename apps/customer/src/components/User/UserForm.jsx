@@ -73,6 +73,29 @@ const UserForm = ({ tenants, onSaveComplete, onCancel, showSnackbar }) => {
           gap={2}
           p={2}
         >
+          <AutocompleteField
+            label="Tenant"
+            name="tenantId"
+            options={tenantOptions}
+            value={formik.values.tenantId}
+            onChange={(event, value) => formik.setFieldValue('tenantId', value)}
+            onBlur={formik.handleBlur}
+            error={formik.touched.tenantId && Boolean(formik.errors.tenantId)}
+            helperText={formik.touched.tenantId && formik.errors.tenantId}
+            required
+            placeholder="Select tenant"
+          />
+        </Box>
+        <Box
+          display="grid"
+          gridTemplateColumns={{
+            xs: '1fr',
+            sm: 'repeat(2, 1fr)',
+            md: 'repeat(3, 1fr)',
+          }}
+          gap={2}
+          p={2}
+        >
           <InputField
             label="User Name"
             name="userName"
@@ -136,7 +159,7 @@ const UserForm = ({ tenants, onSaveComplete, onCancel, showSnackbar }) => {
             required
             placeholder="Select roles"
           />
-          <AutocompleteField
+          {/* <AutocompleteField
             label="Tenant"
             name="tenantId"
             options={tenantOptions}
@@ -147,7 +170,7 @@ const UserForm = ({ tenants, onSaveComplete, onCancel, showSnackbar }) => {
             helperText={formik.touched.tenantId && formik.errors.tenantId}
             required
             placeholder="Select tenant"
-          />
+          /> */}
         </Box>
         <ActionButtons
           onCancel={onCancel}

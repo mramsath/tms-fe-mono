@@ -3,7 +3,6 @@ import {
   createPaginationParams,
   getPaginatedContent,
 } from '@tms/shared';
-import { log } from 'console';
 
 export const getAllUsers = async (params = {}) => {
   try {

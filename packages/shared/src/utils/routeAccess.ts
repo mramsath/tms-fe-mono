@@ -9,7 +9,17 @@ export const hasRouteAccess = (
 
   // If user is admin, allow access to all routes
   if (userRoles.includes('admin')) {
-    return true;
+    return [
+      'dashboard',
+      'customers',
+      'entities',
+      'drivers',
+      'transport-orders',
+      'vehicles',
+      'categories',
+      'items',
+      'warehouses',
+    ].includes(route.toLowerCase());
   }
 
   // Default deny access

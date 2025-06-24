@@ -6,16 +6,22 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import { LogoutButton, useAuth } from '@tms/shared';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import Entities from '../components/Entity/Entities';
-import { Box } from '@mui/material';
+import { Box, Tabs, Tab } from '@mui/material';
+import { useState } from 'react';
+import UserPage from '../components/User/UserPage';
 
 //kc configs
-  const kcUrl = import.meta.env.VITE_KC_URL;
-  const kcRealm = import.meta.env.VITE_KC_REALM;
-  const kcClientId = import.meta.env.VITE_KC_CLIENTID;
+const kcUrl = import.meta.env.VITE_KC_URL;
+const kcRealm = import.meta.env.VITE_KC_REALM;
+const kcClientId = import.meta.env.VITE_KC_CLIENTID;
 
 const App = () => {
-  const { isLoggedin, keycloak } = useAuth({kcUrl, kcRealm, kcClientId});
+  const { isLoggedin, keycloak } = useAuth({ kcUrl, kcRealm, kcClientId });
+  const [activeTab, setActiveTab] = useState(0);
 
+  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+    setActiveTab(newValue);
+  };
   if (!keycloak) {
     return <div>Loading...</div>; // Add a loading spinner or skeleton screen
   }
@@ -27,10 +33,9 @@ const App = () => {
           path="/"
           element={
             isLoggedin ? (
-           
               <Box>
                 {/* Header Section */}
-                <Box 
+                <Box
                   sx={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -45,11 +50,39 @@ const App = () => {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     <LanguageSwitcher />
                   </Box>
-
-                  {/* Center - Navigation Tabs */}
-                  <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-                    Customers
+                  <Box
+                    sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}
+                  >
+                    <Tabs
+                      value={activeTab}
+                      onChange={handleTabChange}
+                      sx={{
+                        '& .MuiTabs-indicator': {
+                          backgroundColor: '#1976d2',
+                          height: 3,
+                        },
+                        '& .MuiTab-root': {
+                          textTransform: 'none',
+                          fontSize: '16px',
+                          fontWeight: 500,
+                          minWidth: 120,
+                          '&:hover': {
+                            backgroundColor: 'rgba(25, 118, 210, 0.04)',
+                          },
+                        },
+                      }}
+                    >
+                      <Tab label="Customers" />
+                      <Tab label="Users" />
+                    </Tabs>
                   </Box>
+                  {/* Center - Navigation Tabs */}
+                  {/* <Box
+                    sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}
+                  >
+                    {activeTab === 0 && 'Customers'}
+                    {activeTab === 1 && 'Users'}
+                  </Box> */}
 
                   {/* Right Side - User Actions */}
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
@@ -58,8 +91,9 @@ const App = () => {
                 </Box>
 
                 {/* Content Section */}
-                <Box sx={{pt:1}} >
-                  <Entities />
+                <Box sx={{ pt: 1 }}>
+                  {activeTab === 0 && <Entities />}
+                  {activeTab === 1 && <UserPage />}
                 </Box>
               </Box>
             ) : (
