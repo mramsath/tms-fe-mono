@@ -141,6 +141,11 @@ const AddProduct = ({
               disabled={!productCategoryId}
               labelKey="name"
               valueKey="id"
+              renderOption={(props, option) => (
+                <li {...props} key={option.id}>
+                  {option.name}
+                </li>
+              )}
             />
           </Box>
         </Box>
