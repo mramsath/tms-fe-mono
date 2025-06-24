@@ -1,6 +1,11 @@
 import React from 'react';
-import { Box, TextField, Typography, MenuItem } from '@mui/material';
-import Autocomplete from '@mui/material/Autocomplete';
+import {
+  Box,
+  TextField,
+  Typography,
+  MenuItem,
+  Autocomplete,
+} from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 const SelectCustomer = ({ formik, customers }) => {
@@ -59,31 +64,41 @@ const SelectCustomer = ({ formik, customers }) => {
         )}
       />
 
-      {/* Branch selection */}
+      {/* Branch selection as Autocomplete */}
       {selectedCustomer && branchOptions.length > 0 && (
         <Box mt={2}>
           <Typography variant="subtitle2" gutterBottom>
             {t('orders.branch')}
           </Typography>
-          <TextField
-            select
-            fullWidth
-            name="branchId"
-            value={formik.values.branchId || ''}
-            onChange={(e) => formik.setFieldValue('branchId', e.target.value)}
+          <Autocomplete
+            options={branchOptions}
+            getOptionLabel={(option) => option.branchName || ''}
+            value={
+              branchOptions.find((b) => b.id === formik.values.branchId) || null
+            }
+            onChange={(event, newValue) => {
+              formik.setFieldValue('branchId', newValue?.id || '');
+            }}
             onBlur={formik.handleBlur}
-            error={formik.touched.branchId && Boolean(formik.errors.branchId)}
-            helperText={formik.touched.branchId && formik.errors.branchId}
-            sx={{ backgroundColor: '#FFFFFF', borderRadius: '8px' }}
-            placeholder={t('orders.selectBranch')}
-          >
-            <MenuItem value="">-- {t('orders.selectBranch')} --</MenuItem>
-            {branchOptions.map((branch) => (
-              <MenuItem key={branch.id} value={branch.id}>
-                {branch.branchName}
-              </MenuItem>
-            ))}
-          </TextField>
+            renderOption={(props, option) => (
+              <li {...props} key={option.id}>
+                {option.branchName}
+              </li>
+            )}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                placeholder={t('orders.selectBranch')}
+                fullWidth
+                name="branchId"
+                error={
+                  formik.touched.branchId && Boolean(formik.errors.branchId)
+                }
+                helperText={formik.touched.branchId && formik.errors.branchId}
+                style={{ backgroundColor: '#FFFFFF', borderRadius: '8px' }}
+              />
+            )}
+          />
         </Box>
       )}
 

@@ -7,7 +7,8 @@ const AddedProductList = ({
   formik,
   editingProductIndex,
   setEditingProductIndex,
-  masterData,
+  categories = [],
+  products = [],
 }) => {
   const { t } = useTranslation('transportOrder');
 
@@ -38,12 +39,12 @@ const AddedProductList = ({
             {formik.errors.transportItemCreateDTOList}
           </Typography>
         )}
-      <Box display="flex" flexWrap="wrap" gap={2}>
+      <Box display="flex" flexWrap="wrap" gap={2} mb={2}>
         {formik.values.transportItemCreateDTOList.map((item, index) => {
-          const matchingCategory = masterData.find((category) =>
-            category.products.some((product) => product.id === item.productId)
-          );
-          const matchingProduct = matchingCategory?.products.find(
+          // const matchingCategory = products.find((product) =>
+          //   product.products.some((product) => product.id === item.productId)
+          // );
+          const matchingProduct = products.find(
             (product) => product.id === item.productId
           );
 
