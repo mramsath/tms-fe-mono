@@ -581,7 +581,7 @@ const TransportOrderAllTabs = () => {
                   gap: '6px',
                   padding: '12px',
                   backgroundColor:
-                    selectedOrders.length > 0 ? '#d3d3d3' : '#0E4E97',
+                    selectedOrders.length > 0 ? '#d3d3d3' : '#313131',
                   color: '#ffffff',
                   fontSize: { xs: '9px', md: '12px' },
                 }}
