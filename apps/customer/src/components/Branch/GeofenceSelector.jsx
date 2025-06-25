@@ -59,6 +59,14 @@ const GeofenceSelector = ({
     onChange(newValue);
   };
 
+  const handleToggleChange = (e) => {
+    onToggleAddNew(e);
+    // Clear geofence selection when toggling to "add new"
+    if (e.target.checked) {
+      onChange(''); // Clear selected geofence
+    }
+  };
+
   return (
     <Box>
       <Box display={'flex'} flexDirection={{lg:'row', md:'row', sm:'column', xs:'column'}} alignItems="center" gap={2} my={2}>
@@ -82,7 +90,7 @@ const GeofenceSelector = ({
             control={
               <Switch
                 checked={addNewGeofence}
-                onChange={onToggleAddNew}
+                onChange={handleToggleChange}
                 color="primary"
                 disabled={disabled}
               />
