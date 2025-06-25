@@ -23,6 +23,7 @@ export default defineConfig(() => ({
         './Entities': './src/components/Entity/Entities.jsx',
         './Branches': './src/components/Branch/Branches.jsx',
         './UserPage': './src/components/User/UserPage.jsx',
+        './TenantPage': './src/components/User/TenantPage.jsx',
       },
       remotes: {
         // Example: 'driverApp': 'http://localhost:4200/remoteEntry.js'
