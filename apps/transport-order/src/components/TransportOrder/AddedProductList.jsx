@@ -48,6 +48,7 @@ const AddedProductList = ({
           const matchingProduct = allProducts.find(
             (product) => product.id === item.productId
           );
+          console.log({ matchingProduct });
 
           return (
             <Box

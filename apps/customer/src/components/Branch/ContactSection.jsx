@@ -6,12 +6,24 @@ import { InputField, CountryPhoneInput } from '@tms/shared';
 const ContactSection = ({
   formValues,
   onFormChange,
+  onBlur,
   errors = {},
   touched = {},
   disabled = false,
   title = 'Primary Contact Information'
 }) => {
   const { t } = useTranslation('entity');
+
+  const handlePhoneChange = (fieldName) => (value) => {
+    // Create a synthetic event to match the expected format
+    const syntheticEvent = {
+      target: {
+        name: fieldName,
+        value: value
+      }
+    };
+    onFormChange(syntheticEvent);
+  };
 
   return (
     <>
@@ -26,46 +38,49 @@ const ContactSection = ({
       >
         <InputField
           label={t('First Name')}
-          name="firstName"
-          value={formValues.firstName || ''}
+          name="branchFirstName"
+          value={formValues.branchFirstName || ''}
           onChange={onFormChange}
-          error={touched.firstName && Boolean(errors.firstName)}
+          error={touched.branchFirstName && Boolean(errors.branchFirstName)}
           disabled={disabled}
-          // required
-          helperText={touched.firstName && errors.firstName ? errors.firstName : ''}
+          helperText={touched.branchFirstName && errors.branchFirstName ? errors.branchFirstName : ''}
         />
         <InputField
           label={t('Last Name')}
-          name="lastName"
-          value={formValues.lastName || ''}
+          name="branchLastName"
+          value={formValues.branchLastName || ''}
           onChange={onFormChange}
-          error={touched.lastName && Boolean(errors.lastName)}
+          onBlur={onBlur}
+          error={touched.branchLastName && Boolean(errors.branchLastName)}
           disabled={disabled}
-          // required
         />
         <InputField
           label={t('email')}
-          name="email"
-          value={formValues.email || ''}
+          name="branchEmail"
+          value={formValues.branchEmail || ''}
           onChange={onFormChange}
-          error={touched.email && Boolean(errors.email)}
+          onBlur={onBlur}
+          error={touched.branchEmail && Boolean(errors.branchEmail)}
+          helperText={touched.branchEmail && errors.branchEmail ? errors.branchEmail : ''}
           disabled={disabled}
-          // required
         />
-        <InputField
+        <CountryPhoneInput
           label={t('phone')}
-          name="phone"
-          value={formValues.phone || ''}
-          onChange={onFormChange}
-          error={touched.phone && Boolean(errors.phone)}
+          name="branchPhone"
+          value={formValues.branchPhone || ''}
+          onChange={handlePhoneChange('branchPhone')}
+          error={touched.branchPhone && Boolean(errors.branchPhone)}
+          helperText={touched.branchPhone && errors.branchPhone ? errors.branchPhone : ''}
+          required={false}
           disabled={disabled}
-          // required
         />
-        <InputField
+        <CountryPhoneInput
           label={t('Alternate Phone Number')}
-          name="altPhone"
-          value={formValues.altPhone || ''}
-          onChange={onFormChange}
+          name="branchAltPhone"
+          value={formValues.branchAltPhone || ''}
+          onChange={handlePhoneChange('branchAltPhone')}
+          error={touched.branchAltPhone && Boolean(errors.branchAltPhone)}
+          helperText={touched.branchAltPhone && errors.branchAltPhone ? errors.branchAltPhone : ''}
           disabled={disabled}
         />
       </Box>

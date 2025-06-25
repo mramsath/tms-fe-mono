@@ -7,7 +7,7 @@ import UomTable from './UomTable';
 import { createProduct, updateProduct } from '../../services/ProductService';
 import { getAllCategories } from '../../services/CategoryService';
 import { useTranslation } from 'react-i18next';
-import { ActionButtons, AutocompleteField, CustomTabs, GenericHeader, InputField, SnackbarComponent, SnackbarComponentMUI, UnitInput } from '@tms/shared';
+import { ActionButtons, AutocompleteField, CustomTabs, GenericHeader, InputField, SnackbarComponent, SnackbarComponentMUI, UnitInput, DateInputField } from '@tms/shared';
 
 export const validationSchema = Yup.object({
     name: Yup.string().required('Product name is required'),
@@ -24,7 +24,15 @@ export const validationSchema = Yup.object({
     volumeUnit: Yup.string().required('Volume unit is required'),
     expiryDate: Yup.string().when('isPerishable', {
         is: true,
-        then: (schema) => schema.required('Expiry date is required for perishable products'),
+        then: (schema) => schema
+            .required('Expiry date is required for perishable products')
+            .test('is-future-date', 'Expiry date must be in the future', function(value) {
+                if (!value) return false;
+                const today = new Date();
+                today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
+                const expiryDate = new Date(value);
+                return expiryDate > today;
+            }),
         otherwise: (schema) => schema
     }),
     // erpReference: Yup.string().required('ERP reference is required'),
@@ -292,15 +300,17 @@ const ProductForm = ({ product }) => {
 
                     <Box display={"grid"} gridTemplateColumns={{ xs: "1fr", sm: "repeat(2,1fr)", md: "repeat(3, 1fr)" }} gap={2} borderRadius={2} p={2}>
                         {/* Expiry Date Field */}
-                        <InputField
+                        <DateInputField
                             label={t('products.expiryDate')}
                             name="expiryDate"
                             value={formik.values.expiryDate}
                             onChange={formik.handleChange}
                             onBlur={formik.handleBlur}
-                            error={formik.touched.expiryDate && Boolean(formik.errors.expiryDate)}
+                            error={formik.touched.expiryDate && formik.errors.expiryDate}
                             required={formik.values.isPerishable}
                             placeholder={t('products.enterExpiryDate')}
+                            minDate={new Date()} // Prevent selecting past dates
+                            dateFormat="yy-mm-dd"
                         />
 
                         {/* ERP Reference Field */}

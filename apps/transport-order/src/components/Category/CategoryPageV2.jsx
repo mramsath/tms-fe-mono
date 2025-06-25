@@ -118,10 +118,19 @@ const CategoryPageV2 = () => {
             });
             fetchCategories();
         } catch (error) {
-            console.error('Error deleting category:', error);
+            console.error('Error deleting category:', error.response.data.message);
+            
+            // Check if error is due to foreign key constraint
+            const errorMessage = error.response?.data?.message || '';
+            let displayMessage = 'Error deleting category: ' + errorMessage;
+            
+            if (errorMessage.includes('could not execute statement [ERROR: update or delete on table "product" violates foreign key constraint')) {
+                displayMessage = "Can't delete this category since it's still referenced by some products. Try removing the products or references first.";
+            }
+            
             setSnackbar({
                 open: true,
-                message: 'Error deleting category: ' + error.response.data.message,
+                message: displayMessage,
                 severity: 'error',
             });
         }
