@@ -8,6 +8,7 @@ const AddressSection = ({
   // Form values
   formValues,
   onFormChange,
+  onBlur,
   errors = {},
   touched = {},
   
@@ -116,49 +117,49 @@ const AddressSection = ({
         >
           <InputField
             label={t('addressLine1')}
-            name="addressLine1"
-            value={formValues.addressLine1 || ''}
+            name="branchAddressLine1"
+            value={formValues.branchAddressLine1 || ''}
             onChange={onFormChange}
-            error={touched.addressLine1 && Boolean(errors.addressLine1)}
+            error={touched.branchAddressLine1 && Boolean(errors.branchAddressLine1)}
             disabled={disabled}
             required
           />
           <InputField
             label={t('addressLine2')}
-            name="addressLine2"
-            value={formValues.addressLine2 || ''}
+            name="branchAddressLine2"
+            value={formValues.branchAddressLine2 || ''}
             onChange={onFormChange}
             disabled={disabled}
           />
           <InputField
             label={t('country', { defaultValue: 'Country' })}
-            name="country"
-            value={formValues.country || ''}
+            name="branchCountry"
+            value={formValues.branchCountry || ''}
             onChange={onFormChange}
             disabled={disabled}
           />
           <InputField
             label={t('city')}
-            name="city"
-            value={formValues.city || ''}
+            name="branchCity"
+            value={formValues.branchCity || ''}
             onChange={onFormChange}
-            error={touched.city && Boolean(errors.city)}
+            error={touched.branchCity && Boolean(errors.branchCity)}
             disabled={disabled}
             required
           />
           <InputField
             label={t('province')}
-            name="province"
-            value={formValues.province || ''}
+            name="branchProvince"
+            value={formValues.branchProvince || ''}
             onChange={onFormChange}
-            error={touched.province && Boolean(errors.province)}
+            error={touched.branchProvince && Boolean(errors.branchProvince)}
             disabled={disabled}
             required
           />
           <InputField
             label={t('zipCode')}
-            name="zipCode"
-            value={formValues.zipCode || ''}
+            name="branchZipCode"
+            value={formValues.branchZipCode || ''}
             onChange={onFormChange}
             disabled={disabled}
           />
