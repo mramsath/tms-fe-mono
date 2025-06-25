@@ -27,7 +27,11 @@ import AddProduct from './AddProduct';
 import AddedProductList from './AddedProductList';
 import TransportOrderAllTabs from '../TransportOrderAllTabsV2';
 import { useTranslation } from 'react-i18next';
-import { ActionButtons, GenericHeader, SnackbarComponent } from '@tms/shared';
+import {
+  ActionButtons,
+  GenericHeader,
+  SnackbarComponentMUI,
+} from '@tms/shared';
 
 export const validationSchema = Yup.object({
   // orderName: Yup.string().required('Order name is required'),
@@ -345,7 +349,7 @@ const OrderForm = ({ customers, order }) => {
         </Box>
       </Box>
 
-      <SnackbarComponent
+      <SnackbarComponentMUI
         open={snackbar.open}
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
         message={snackbar.message}

@@ -21,7 +21,7 @@ import {
   ConfirmationDialog,
   GenericSearch,
   PaginationComponent,
-  SnackbarComponent,
+  SnackbarComponentMUI,
   StatusDropdown,
   StatusIndicators,
 } from '@tms/shared';
@@ -623,7 +623,7 @@ const TransportOrderAllTabs = () => {
         empty={(selectedTab === 0 ? totalItems : totalJobItems) === 0}
       />
 
-      <SnackbarComponent
+      <SnackbarComponentMUI
         open={snackbar.open}
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
         message={snackbar.message}
