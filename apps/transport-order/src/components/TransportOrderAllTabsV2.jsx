@@ -68,6 +68,11 @@ const TransportOrderAllTabs = () => {
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
 
+  const dummyStatuses = [
+    { status: 'All', count: 10 },
+    { status: 'Completed', count: 5 },
+    { status: 'Pending', count: 3 },
+  ];
   const formatDate = (date) => {
     if (!date) return null;
     return date.toISOString().split('T')[0];
@@ -78,6 +83,7 @@ const TransportOrderAllTabs = () => {
       const params = {
         page: currentPage - 1,
         size: pageSize,
+        sort: 'orderDate,desc',
       };
 
       if (searchQuery.trim()) {
@@ -361,6 +367,8 @@ const TransportOrderAllTabs = () => {
   };
 
   const handleStatusClick = (status) => {
+    console.log(`Status clicked: ${status}`);
+
     setSelectedStatus(status);
   };
 
@@ -483,19 +491,19 @@ const TransportOrderAllTabs = () => {
             justifyContent={{ xs: 'flex-start', md: 'flex-start' }}
           >
             <StatusIndicators
-              statuses={currentStatuses}
+              statuses={dummyStatuses}
               selectedStatus={selectedStatus}
               handleStatusClick={handleStatusClick}
             />
             {/* {isStatusDropdown ? (
               <StatusDropdown
-                value={dropdownValue}
+                value={dummyStatuses}
                 onChange={handleDropdownChange}
                 options={currentStatuses}
               />
             ) : (
               <StatusIndicators
-                statuses={currentStatuses}
+                statuses={dummyStatuses}
                 selectedStatus={selectedStatus}
                 handleStatusClick={handleStatusClick}
               />
