@@ -6,12 +6,25 @@ import TransportOrderPage from './TransportOrder/TransportOrderPageV2';
 import TransportJobPage from './TransportJob/TransportJobPage';
 import OrderForm from './TransportOrder/OrderForm';
 import JobForm from './TransportJob/JobForm';
-import { deleteTransportOrder, getAllCustomers, getAllDrivers, getAllTransportOrders, getAllVehicles } from '../services/TransportOrderService';
-import { deleteTransportJob, getAllTransportJobs } from '../services/TransportJobService';
+import {
+  deleteTransportOrder,
+  getAllCustomers,
+  getAllDrivers,
+  getAllTransportOrders,
+  getAllVehicles,
+} from '../services/TransportOrderService';
+import {
+  deleteTransportJob,
+  getAllTransportJobs,
+} from '../services/TransportJobService';
 import { Box, Tab, Tabs, useMediaQuery } from '@mui/material';
 import { set } from 'date-fns';
-import { ConfirmationDialog, GenericSearch, PaginationComponent, SnackbarComponent } from '@tms/shared';
-
+import {
+  ConfirmationDialog,
+  GenericSearch,
+  PaginationComponent,
+  SnackbarComponentMUI,
+} from '@tms/shared';
 
 const statuses = [
   { status: 'All', count: 18 },
@@ -62,12 +75,11 @@ const TransportOrderAllTabs = () => {
     setSelectedTab(index);
   };
 
-
   const fetchTransportOrders = async () => {
     try {
       const response = await getAllTransportOrders({
         page: currentPage - 1, // Convert to 0-based for API
-        size: pageSize
+        size: pageSize,
       });
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
@@ -95,7 +107,6 @@ const TransportOrderAllTabs = () => {
       console.error('Error fetching transport jobs:', error);
     }
   };
-
 
   useEffect(() => {
     const fetchCustomers = async () => {
@@ -130,10 +141,10 @@ const TransportOrderAllTabs = () => {
     fetchVehicles();
   }, []);
 
-  useEffect(()=>{
+  useEffect(() => {
     fetchTransportOrders();
     fetchTransportJobs();
-  },[currentPage, pageSize])
+  }, [currentPage, pageSize]);
 
   // useEffect(() => {
   //   const fetchStatuses = async () => {
@@ -149,7 +160,6 @@ const TransportOrderAllTabs = () => {
   //   fetchStatuses();
   // }, []);
 
-
   const openConfirmation = (id) => {
     setSelectedId(id);
     setShowConfirm(true);
@@ -157,18 +167,27 @@ const TransportOrderAllTabs = () => {
 
   const handleDelete = async (id) => {
     try {
-      selectedTab == 0 ? await deleteTransportOrder(id) : await deleteTransportJob(id); // Call the delete service
+      selectedTab == 0
+        ? await deleteTransportOrder(id)
+        : await deleteTransportJob(id); // Call the delete service
       setSnackbar({
         open: true,
         message: `${selectedTab == 0 ? 'Order' : 'Job'} deleted successfully`,
         severity: 'success',
       });
-      selectedTab == 0 ? await fetchTransportOrders() : await fetchTransportJobs();
+      selectedTab == 0
+        ? await fetchTransportOrders()
+        : await fetchTransportJobs();
     } catch (error) {
-      console.error(`Error deleting ${selectedTab == 0 ? 'Order' : 'Job'}:`, error);
+      console.error(
+        `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'}:`,
+        error
+      );
       setSnackbar({
         open: true,
-        message: `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'} : ${error.response.data.message}`,
+        message: `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'} : ${
+          error.response.data.message
+        }`,
         severity: 'error',
       });
     }
@@ -187,10 +206,7 @@ const TransportOrderAllTabs = () => {
     }
   };
 
-
-  const handleSearch = (filteredData) => {
-
-  };
+  const handleSearch = (filteredData) => {};
 
   const handleSelectedOrdersChange = (orders) => {
     setSelectedOrders(orders);
@@ -223,14 +239,16 @@ const TransportOrderAllTabs = () => {
 
   const currentStatuses = selectedTab === 0 ? orderStatuses : jobStatuses;
 
-
-
   // Conditionally render OrderForm or JobForm based on FormType
   if (showForm) {
     return formType === 'order' ? (
       <OrderForm customers={customers} order={selectedItem} />
     ) : (
-      <JobForm selectedOrders={selectedOrders} vehicles={vehicles} drivers={drivers} /> // Pass selectedOrders to JobForm
+      <JobForm
+        selectedOrders={selectedOrders}
+        vehicles={vehicles}
+        drivers={drivers}
+      /> // Pass selectedOrders to JobForm
     );
   }
 
@@ -244,10 +262,32 @@ const TransportOrderAllTabs = () => {
   };
 
   return (
-    <div style={{ height: '85vh', position: 'relative', padding: '0px', backgroundColor: '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+    <div
+      style={{
+        height: '85vh',
+        position: 'relative',
+        padding: '0px',
+        backgroundColor: '#F7F7F7',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px',
+      }}
+    >
       {/* Header Section with Tabs and Controls */}
-      <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} justifyContent="space-between" gap={'8px'} alignItems="center" style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#F7F7F7' }}>
-
+      <Box
+        display="flex"
+        flexDirection={{ xs: 'column', md: 'row' }}
+        justifyContent="space-between"
+        gap={'8px'}
+        alignItems="center"
+        style={{
+          height: 'auto',
+          position: 'sticky',
+          top: 0,
+          zIndex: 10,
+          backgroundColor: '#F7F7F7',
+        }}
+      >
         {/* Custom Tabs Section */}
         <Box display="flex" gap={0} width={{ xs: '100%', md: 'auto' }}>
           {tabs.map((tab, index) => (
@@ -259,7 +299,12 @@ const TransportOrderAllTabs = () => {
                 whiteSpace: 'nowrap',
                 height: '38px',
                 padding: '12px',
-                borderRadius: index === 0 ? '4px 0 0 4px' : index === tabs.length - 1 ? '0 4px 4px 0' : '0',
+                borderRadius:
+                  index === 0
+                    ? '4px 0 0 4px'
+                    : index === tabs.length - 1
+                    ? '0 4px 4px 0'
+                    : '0',
                 borderWidth: index === 0 ? '1px 0 1px 1px' : '1px 1px 1px 0',
                 borderStyle: 'solid',
                 borderColor: '#CACACA',
@@ -302,10 +347,7 @@ const TransportOrderAllTabs = () => {
           </Box>
 
           <Box sx={{ width: { xs: '48.5%', md: 'auto' } }}>
-            <GenericSearch
-              placeholder="Search"
-              onSearch={handleSearch}
-            />
+            <GenericSearch placeholder="Search" onSearch={handleSearch} />
           </Box>
         </Box>
       </Box>
@@ -334,7 +376,7 @@ const TransportOrderAllTabs = () => {
         empty={totalItems === 0}
       />
 
-      <SnackbarComponent
+      <SnackbarComponentMUI
         open={snackbar.open}
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
         message={snackbar.message}
@@ -347,7 +389,7 @@ const TransportOrderAllTabs = () => {
         message="Do you really want to delete this item?"
         header="Delete Confirmation"
       />
-    </div >
+    </div>
   );
 };
 
