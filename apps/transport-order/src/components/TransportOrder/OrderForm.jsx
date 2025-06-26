@@ -111,7 +111,11 @@ const OrderForm = ({ customers, order }) => {
 
   const fetchAllProducts = async () => {
     try {
-      const data = await getAllProducts();
+      const params = {
+        page: 0,
+        size: 100,
+      };
+      const data = await getAllProducts(params);
       setAllProducts(data.content);
     } catch (error) {
       console.error('Error fetching master data:', error);
