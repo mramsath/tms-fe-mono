@@ -11,6 +11,7 @@ import {
   getAllDrivers,
   getAllTransportOrders,
   getAllVehicles,
+  getAllTransportOrdersByFilter,
 } from '../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -69,9 +70,9 @@ const TransportOrderAllTabs = () => {
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
 
   const dummyStatuses = [
-    { status: 'All', count: 10 },
-    { status: 'Completed', count: 5 },
-    { status: 'Pending', count: 3 },
+    { status: 'All', count: 5 },
+    { status: 'Completed', count: 8 },
+    { status: 'Pending', count: 8 },
   ];
   const formatDate = (date) => {
     if (!date) return null;
@@ -99,24 +100,38 @@ const TransportOrderAllTabs = () => {
         params.status = selectedStatus;
       }
 
-      const response = await getAllTransportOrders(params);
-      setTransportOrders(response.content || []);
-      setTotalItems(response.totalElements || 0);
+      if (selectedStatus === 'All') {
+        const response = await getAllTransportOrders(params);
+        setTransportOrders(response.content || []);
+        setTotalItems(response.totalElements || 0);
+        console.log('Response from getAllTransportOrders:', response);
 
-      if (response.statusCounts) {
-        const statusesWithCounts = response.statusCounts.map((status) => ({
-          status: status.status,
-          count: status.count,
-        }));
+        if (response.statusCounts) {
+          const statusesWithCounts = response.statusCounts.map((status) => ({
+            status: status.status,
+            count: status.count,
+          }));
 
-        const totalCount = statusesWithCounts.reduce(
-          (sum, status) => sum + status.count,
-          0
+          const totalCount = statusesWithCounts.reduce(
+            (sum, status) => sum + status.count,
+            0
+          );
+          setOrderStatuses([
+            { status: 'All', count: totalCount },
+            ...statusesWithCounts,
+          ]);
+        }
+      } else {
+        const response = await getAllTransportOrdersByFilter(
+          {
+            orderStatus: selectedStatus.toUpperCase(),
+          },
+          params
         );
-        setOrderStatuses([
-          { status: 'All', count: totalCount },
-          ...statusesWithCounts,
-        ]);
+        console.log('Response from getAllTransportOrdersByFilter:', response);
+
+        setTransportOrders(response.content || []);
+        setTotalItems(response.totalElements || 0);
       }
     } catch (error) {
       console.error('Error fetching transport orders:', error);
@@ -407,7 +422,7 @@ const TransportOrderAllTabs = () => {
     },
   ];
 
-  const currentStatuses = selectedTab === 0 ? orderStatuses : jobStatuses;
+  const currentStatuses = selectedTab === 0 ? dummyStatuses : jobStatuses;
 
   if (showForm) {
     return formType === 'order' ? (
@@ -490,6 +505,11 @@ const TransportOrderAllTabs = () => {
             width={isMobile ? '50%' : isStatusDropdown ? 'auto' : 'auto'}
             justifyContent={{ xs: 'flex-start', md: 'flex-start' }}
           >
+            {/* <StatusDropdown
+              value={selectedStatus}
+              onChange={handleDropdownChange}
+              options={currentStatuses}
+            /> */}
             <StatusIndicators
               statuses={dummyStatuses}
               selectedStatus={selectedStatus}
