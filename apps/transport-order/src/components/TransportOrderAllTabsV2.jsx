@@ -589,7 +589,7 @@ const TransportOrderAllTabs = () => {
               />
             </Box>
 
-            {(searchQuery || dateRange || selectedStatus !== 'All') && (
+            {(searchQuery || dateRange) && (
               <Button
                 variant="outlined"
                 onClick={clearAllFilters}

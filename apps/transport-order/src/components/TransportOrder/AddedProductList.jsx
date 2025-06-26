@@ -40,16 +40,21 @@ const AddedProductList = ({
             {formik.errors.transportItemCreateDTOList}
           </Typography>
         )}
+
       <Box display="flex" flexWrap="wrap" gap={2} mb={2}>
         {formik.values.transportItemCreateDTOList.map((item, index) => {
           // const matchingCategory = products.find((product) =>
           //   product.products.some((product) => product.id === item.productId)
           // );
+          console.log({ item, allProducts });
+
           const matchingProduct = allProducts.find(
             (product) => product.id === item.productId
           );
           console.log({ matchingProduct });
-
+          <Typography variant="body2" style={{ marginRight: '8px' }}>
+            t-- {JSON.stringify(matchingProduct)}
+          </Typography>;
           return (
             <Box
               key={index}
