@@ -12,6 +12,7 @@ import {
   getAllTransportOrders,
   getAllVehicles,
   getAllTransportOrdersByFilter,
+  getOrderStatusCount,
 } from '../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -106,21 +107,21 @@ const TransportOrderAllTabs = () => {
         setTotalItems(response.totalElements || 0);
         console.log('Response from getAllTransportOrders:', response);
 
-        if (response.statusCounts) {
-          const statusesWithCounts = response.statusCounts.map((status) => ({
-            status: status.status,
-            count: status.count,
-          }));
+        // if (response.statusCounts) {
+        //   const statusesWithCounts = response.statusCounts.map((status) => ({
+        //     status: status.status,
+        //     count: status.count,
+        //   }));
 
-          const totalCount = statusesWithCounts.reduce(
-            (sum, status) => sum + status.count,
-            0
-          );
-          setOrderStatuses([
-            { status: 'All', count: totalCount },
-            ...statusesWithCounts,
-          ]);
-        }
+        //   const totalCount = statusesWithCounts.reduce(
+        //     (sum, status) => sum + status.count,
+        //     0
+        //   );
+        //   setOrderStatuses([
+        //     { status: 'All', count: totalCount },
+        //     ...statusesWithCounts,
+        //   ]);
+        // }
       } else {
         const response = await getAllTransportOrdersByFilter(
           {
@@ -191,6 +192,30 @@ const TransportOrderAllTabs = () => {
       });
     }
   };
+
+  useEffect(() => {
+    const fetchStatusCounts = async () => {
+      try {
+        const res = await getOrderStatusCount();
+        // Always show All, Pending, Completed
+        const pendingCount = res.PENDING || 0;
+        const completedCount = res.COMPLETED || 0;
+        const totalCount = pendingCount + completedCount;
+        setOrderStatuses([
+          { status: 'All', count: totalCount },
+          { status: 'Pending', count: pendingCount },
+          { status: 'Completed', count: completedCount },
+        ]);
+      } catch (e) {
+        setOrderStatuses([
+          { status: 'All', count: 0 },
+          { status: 'Pending', count: 0 },
+          { status: 'Completed', count: 0 },
+        ]);
+      }
+    };
+    fetchStatusCounts();
+  }, []);
 
   useEffect(() => {
     const fetchCustomers = async () => {
@@ -511,7 +536,7 @@ const TransportOrderAllTabs = () => {
               options={currentStatuses}
             /> */}
             <StatusIndicators
-              statuses={dummyStatuses}
+              statuses={orderStatuses}
               selectedStatus={selectedStatus}
               handleStatusClick={handleStatusClick}
             />

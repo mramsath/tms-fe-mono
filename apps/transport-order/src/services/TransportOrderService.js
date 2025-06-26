@@ -162,3 +162,13 @@ export const getAllVehicles = async (params = {}) => {
     throw error;
   }
 };
+
+export const getOrderStatusCount = async () => {
+  try {
+    const response = await apiClient.get('/transport-orders/status-count');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching all customers:', error);
+    throw error;
+  }
+};
