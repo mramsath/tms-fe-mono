@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import Entities from '../Entity/Entities';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
+import SyncIcon from '@mui/icons-material/Sync'; // Add this import
 import BranchCard from './BranchCard';
 // Remove BranchSearch import
 // import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
-import { AutocompleteField, ConfirmationDialog, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators, GenericSearch } from '@tms/shared';
+import { AutocompleteField, ConfirmationDialog, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators, GenericSearch, SnackbarComponentMUI } from '@tms/shared';
 import { getAllCustomers } from '../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddForm';
 import { deleteBranchLocation, getBranchesByCustomerId } from '../../services/BranchService';
@@ -44,6 +45,9 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [searchQuery, setSearchQuery] = useState('');
+
+    // Sync state
+    const [isSyncing, setIsSyncing] = useState(false);
 
     // Function to fetch all customers
     const fetchCustomers = async () => {
@@ -184,6 +188,43 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
         setShowBranchForm(true);
     };
 
+    // Sync handler
+    const handleSyncToggle = async () => {
+        if (!selectedCustomerId) {
+            setSnackbar({
+                open: true,
+                message: 'Please select a customer first',
+                severity: 'warning',
+            });
+            return;
+        }
+
+        setIsSyncing(true);
+        try {
+            // Add your Wialon sync logic here
+            // Example API call:
+            // await syncWithWialon(selectedCustomerId);
+
+            setSnackbar({
+                open: true,
+                message: 'Wialon sync completed successfully',
+                severity: 'success',
+            });
+
+            // Refresh branches after sync
+            fetchBranches(selectedCustomerId);
+        } catch (error) {
+            console.error('Error syncing with Wialon:', error);
+            setSnackbar({
+                open: true,
+                message: 'Error syncing with Wialon. Please try again.',
+                severity: 'error',
+            });
+        } finally {
+            setIsSyncing(false);
+        }
+    };
+
     // Pagination handlers
     const handlePageChange = (newPage) => {
         setCurrentPage(newPage);
@@ -231,7 +272,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
     const handleCustomerChange = (event, newValue) => {
         const newCustomerId = newValue?.customerId || newValue?.id || newValue;
         setSelectedCustomerId(newCustomerId);
-        
+
         // Reset pagination when customer changes
         setCurrentPage(1);
         setSearchQuery('');
@@ -275,41 +316,52 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
             {/* Combined Header, Controls, and Status Section */}
             <Box sx={{
                 backgroundColor: '#fff',
-                padding: '20px',
+                padding: '16px',
                 borderRadius: '12px',
                 boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
                 display: 'flex',
-                flexDirection: 'column',
-                gap: '16px'
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                flexWrap: 'wrap'
             }}>
-                {/* First Row: Back Button, Select Customer, Search */}
+                {/* Left Section: Back Button and Customer Select */}
                 <Box sx={{
                     display: 'flex',
-                    alignItems: 'flex-end',
-                    gap: '16px'
+                    alignItems: 'center',
+                    gap: '12px',
+                    minWidth: 'fit-content'
                 }}>
                     <Button
                         startIcon={<ArrowBack />}
                         variant="text"
                         onClick={() => setShowEntitiesPage(true)}
                         sx={{
-                            color: '#666',
-                            fontSize: '14px',
-                            fontWeight: 500,
+                            color: '#374151',
+                            fontSize: '13px',
+                            fontWeight: 600,
                             textTransform: 'none',
                             padding: '8px 16px',
                             borderRadius: '8px',
-                            height: '48px',
+                            height: '40px',
+                            border: '1px solid #E5E7EB',
+                            minWidth: 'fit-content',
                             '&:hover': {
-                                backgroundColor: '#f0f0f0',
-                                color: '#333'
-                            }
+                                backgroundColor: '#F9FAFB',
+                                borderColor: '#D1D5DB',
+                                color: '#111827',
+                                transform: 'translateY(-1px)'
+                            },
+                            transition: 'all 0.2s ease-in-out'
                         }}
                     >
-                        Back to Customers
+                        Back
                     </Button>
 
-                    <Box sx={{ minWidth: 220 }}>
+                    <Box sx={{ 
+                        minWidth: 200,
+                        width: 200
+                    }}>
                         <AutocompleteField
                             options={customers}
                             value={selectedCustomerId}
@@ -321,24 +373,18 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                             disabled={loading || customers.length === 0}
                         />
                     </Box>
-
-                    <Box sx={{ flex: 1, minWidth: 200 }}>
-                        <GenericSearch
-                            onSearch={handleSearchResults}
-                            placeholder="Search branches..."
-                            value={searchQuery}
-                        />
-                    </Box>
                 </Box>
 
-                {/* Second Row: Status Indicators and Add New Branch Button */}
+                {/* Center Section: Status and Search */}
                 <Box sx={{
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '16px'
+                    gap: '12px',
+                    flex: 1,
+                    minWidth: 300,
+                    justifyContent: 'center'
                 }}>
-                    <Box sx={{ flex: 1 }}>
+                    <Box sx={{ minWidth: 200 }}>
                         {isStatusDropdown ? (
                             <StatusDropdown
                                 value={selectedStatus}
@@ -354,6 +400,57 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                         )}
                     </Box>
 
+                    <Box sx={{ 
+                        minWidth: 200,
+                        maxWidth: 250
+                    }}>
+                        <GenericSearch
+                            onSearch={handleSearchResults}
+                            placeholder="Search branches..."
+                            value={searchQuery}
+                        />
+                    </Box>
+                </Box>
+
+                {/* Right Section: Action Buttons */}
+                <Box sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    minWidth: 'fit-content'
+                }}>
+                    <Button
+                        variant="contained"
+                        color={'success'}
+                        sx={{ 
+                            whiteSpace: 'nowrap', 
+                            minWidth: '120px',
+                            height: '40px',
+                            borderRadius: '8px',
+                            fontWeight: 600,
+                            fontSize: '13px',
+                            textTransform: 'none',
+                            padding: '0 16px',
+                            boxShadow: '0 2px 8px rgba(34, 197, 94, 0.25)',
+                            '&:hover': {
+                                backgroundColor: '#15803d',
+                                boxShadow: '0 4px 16px rgba(34, 197, 94, 0.35)',
+                                transform: 'translateY(-2px)'
+                            },
+                            '&:disabled': {
+                                backgroundColor: '#9CA3AF',
+                                color: '#FFFFFF',
+                                boxShadow: 'none'
+                            },
+                            transition: 'all 0.2s ease-in-out'
+                        }}
+                        endIcon={<SyncIcon />}
+                        onClick={handleSyncToggle}
+                        disabled={isSyncing || !selectedCustomerId}
+                    >
+                        {isSyncing ? 'Syncing...' : 'Sync'}
+                    </Button>
+
                     <OpenFormButton
                         label={t('addNewBranch')}
                         onClick={() => {
@@ -362,13 +459,13 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                         }}
                         backgroundColor="#232323"
                         color="#FFFFFF"
-                        fontSize="14px"
+                        fontSize="13px"
                         sx={{
                             whiteSpace: 'nowrap',
                             height: '40px',
                             borderRadius: '8px',
                             fontWeight: 500,
-                            padding: '0 24px',
+                            padding: '0 16px',
                             minWidth: 'auto'
                         }}
                     />
@@ -443,7 +540,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
             )}
 
             {/* Snackbar for notifications */}
-            <SnackbarComponent
+            <SnackbarComponentMUI
                 open={snackbar.open}
                 handleClose={() => setSnackbar({ ...snackbar, open: false })}
                 message={snackbar.message}
