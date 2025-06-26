@@ -42,6 +42,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "update": "Update",
+    "view": "View",
     "status": {
       "pending": "Pending",
       "completed": "Completed",

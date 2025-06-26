@@ -73,7 +73,8 @@
     "createdAt": "உருவாக்கிய தேதி",
     "newProduct": "புதிய பொருள்",
     "update": "புதுப்பிக்க",
-    "delete": "நீக்க"
+    "delete": "நீக்க",
+    "view": "பார்க்கவும்"
   },
   "categories": {
     "category": "வகை",

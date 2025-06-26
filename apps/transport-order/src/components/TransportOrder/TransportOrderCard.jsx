@@ -3,7 +3,7 @@ import { Box, Typography, useMediaQuery, Button, Checkbox } from '@mui/material'
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
 
-const TransportOrderCard = ({ orderId, client, productCount, createdDateTime, status, isChecked, onCheckboxToggle, order, onDelete, onUpdate }) => {
+const TransportOrderCard = ({ orderId, client, productCount, createdDateTime, status, isChecked, onCheckboxToggle, order, onDelete, onUpdate, onView }) => {
     const normalizedStatus = status.toLowerCase();
 
     const { t } = useTranslation('transportOrder');
@@ -36,7 +36,8 @@ const TransportOrderCard = ({ orderId, client, productCount, createdDateTime, st
     };
 
     const menuOptions = [
-        { label: t('products.update'), action: () => onUpdate(order) }, // Pass the entire product object
+        { label: t('orders.view'), action: () => onView(order) },
+        { label: t('products.update'), action: () => onUpdate(order) },
         { label: t('products.delete'), action: () => onDelete(orderId) },
     ];
 
