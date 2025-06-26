@@ -157,25 +157,37 @@ const TransportOrderPage = ({
                 Order No:{' '}
                 <span style={{ color: '#276CB9' }}>{orderToView.orderNo}</span>
               </Typography>
-              <Grid container spacing={2} sx={{ mb: 2 }}>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
+              <Grid container justifyContent={'space-between'} sx={{ mb: 2 }}>
+                <Grid item>
+                  <Typography
+                    variant="subtitle2"
+                    color="text.secondary"
+                    sx={{ mb: 0.5 }}
+                  >
                     Customer
                   </Typography>
-                  <Typography variant="body1">
+                  <Typography variant="body1" sx={{ mb: 1 }}>
                     {orderToView.customerName}
                   </Typography>
                 </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
+                <Grid item>
+                  <Typography
+                    variant="subtitle2"
+                    color="text.secondary"
+                    sx={{ mb: 0.5 }}
+                  >
                     Branch
                   </Typography>
-                  <Typography variant="body1">
+                  <Typography variant="body1" sx={{ mb: 1 }}>
                     {orderToView.branchName}
                   </Typography>
                 </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
+                <Grid item>
+                  <Typography
+                    variant="subtitle2"
+                    color="text.secondary"
+                    sx={{ mb: 0.5 }}
+                  >
                     Status
                   </Typography>
                   <Chip
@@ -189,11 +201,15 @@ const TransportOrderPage = ({
                         ? 'error'
                         : 'default'
                     }
-                    sx={{ fontWeight: 600 }}
+                    sx={{ fontWeight: 600, mb: 1 }}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
+                <Grid item>
+                  <Typography
+                    variant="subtitle2"
+                    color="text.secondary"
+                    sx={{ mb: 0.5 }}
+                  >
                     Priority
                   </Typography>
                   <Chip
@@ -205,24 +221,32 @@ const TransportOrderPage = ({
                         ? 'warning'
                         : 'default'
                     }
-                    sx={{ fontWeight: 600 }}
+                    sx={{ fontWeight: 600, mb: 1 }}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
+                <Grid item>
+                  <Typography
+                    variant="subtitle2"
+                    color="text.secondary"
+                    sx={{ mb: 0.5 }}
+                  >
                     Created At
                   </Typography>
-                  <Typography variant="body1">
+                  <Typography variant="body1" sx={{ mb: 1 }}>
                     {orderToView.createdAt
                       ? new Date(orderToView.createdAt).toLocaleString()
                       : 'N/A'}
                   </Typography>
                 </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
+                <Grid item>
+                  <Typography
+                    variant="subtitle2"
+                    color="text.secondary"
+                    sx={{ mb: 0.5 }}
+                  >
                     Delivery Window
                   </Typography>
-                  <Typography variant="body1">
+                  <Typography variant="body1" sx={{ mb: 1 }}>
                     {orderToView.deliveryDateFrom} -{' '}
                     {orderToView.deliveryDateTo}
                   </Typography>
