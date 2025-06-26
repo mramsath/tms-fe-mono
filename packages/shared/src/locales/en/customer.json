@@ -33,6 +33,8 @@
   "geofence": "Geofence",
   "location": "Location",
 
+  "addNewBranch": "Add New Branch",
+
   "status": {
     "active": "Active",
     "inactive": "Inactive",

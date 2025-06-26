@@ -11,6 +11,8 @@ import { AutocompleteField, ConfirmationDialog, OpenFormButton, PaginationCompon
 import { getAllCustomers } from '../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddForm';
 import { deleteBranchLocation, getBranchesByCustomerId } from '../../services/BranchService';
+import { useTheme, useMediaQuery } from '@mui/material';
+
 
 const dummyStatuses = [
     { status: 'All', count: 10 },
@@ -48,6 +50,12 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
 
     // Sync state
     const [isSyncing, setIsSyncing] = useState(false);
+
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+    useEffect(() => {
+        setIsStatusDropdown(isMobile);
+    }, [isMobile]);
 
     // Function to fetch all customers
     const fetchCustomers = async () => {
@@ -299,7 +307,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                 justifyContent: 'center'
             }}>
                 <Typography variant="h6" color="textSecondary">
-                    Loading customers...
+                    Loading Branches...
                 </Typography>
             </Box>
         );
@@ -345,7 +353,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                             borderRadius: '8px',
                             height: '40px',
                             border: '1px solid #E5E7EB',
-                            minWidth: 'fit-content',
+                            minWidth: '120px    ',
                             '&:hover': {
                                 backgroundColor: '#F9FAFB',
                                 borderColor: '#D1D5DB',
@@ -358,7 +366,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                         Back
                     </Button>
 
-                    <Box sx={{ 
+                    <Box sx={{
                         minWidth: 200,
                         width: 200
                     }}>
@@ -384,7 +392,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                     minWidth: 300,
                     justifyContent: 'center'
                 }}>
-                    <Box sx={{ minWidth: 200 }}>
+                    <Box sx={{ minWidth: 120 }}>
                         {isStatusDropdown ? (
                             <StatusDropdown
                                 value={selectedStatus}
@@ -400,8 +408,8 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                         )}
                     </Box>
 
-                    <Box sx={{ 
-                        minWidth: 200,
+                    <Box sx={{
+                        minWidth: 120,
                         maxWidth: 250
                     }}>
                         <GenericSearch
@@ -422,8 +430,8 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                     <Button
                         variant="contained"
                         color={'success'}
-                        sx={{ 
-                            whiteSpace: 'nowrap', 
+                        sx={{
+                            whiteSpace: 'nowrap',
                             minWidth: '120px',
                             height: '40px',
                             borderRadius: '8px',
@@ -466,7 +474,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                             borderRadius: '8px',
                             fontWeight: 500,
                             padding: '0 16px',
-                            minWidth: 'auto'
+                            minWidth: '200px'
                         }}
                     />
                 </Box>
