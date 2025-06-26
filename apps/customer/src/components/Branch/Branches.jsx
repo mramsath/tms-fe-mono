@@ -208,6 +208,9 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
         }
 
         setIsSyncing(true);
+        // Wait for 2 seconds before proceeding
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
         try {
             // Add your Wialon sync logic here
             // Example API call:
