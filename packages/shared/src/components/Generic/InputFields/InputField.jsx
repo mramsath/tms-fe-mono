@@ -11,14 +11,25 @@ const InputField = ({
   helperText,
   required = false,
   allowPhoneOnly = false,
+  allowOnlyNumbers = false, // NEW PROP
   disabled = false,
   placeholder
 }) => {
   const allowOnlyPhoneCharacters = (e) => {
     const allowedChars = /^[0-9+]+$/;
     if (
-      e.key.length === 1 && // skip control keys like Backspace
+      e.key.length === 1 &&
       !allowedChars.test(e.key)
+    ) {
+      e.preventDefault();
+    }
+  };
+
+  // Only allow digits for numbers
+  const allowOnlyNumberCharacters = (e) => {
+    if (
+      e.key.length === 1 &&
+      !/[0-9]/.test(e.key)
     ) {
       e.preventDefault();
     }
@@ -44,10 +55,24 @@ const InputField = ({
             borderRadius: '4px',
           },
         }}
-        onKeyDown={allowPhoneOnly ? allowOnlyPhoneCharacters : undefined}
+        onKeyDown={
+          allowPhoneOnly
+            ? allowOnlyPhoneCharacters
+            : allowOnlyNumbers
+            ? allowOnlyNumberCharacters
+            : undefined
+        }
         inputProps={{
-          inputMode: allowPhoneOnly ? 'tel' : undefined,
-          pattern: allowPhoneOnly ? '[0-9+]*' : undefined,
+          inputMode: allowPhoneOnly
+            ? 'tel'
+            : allowOnlyNumbers
+            ? 'numeric'
+            : undefined,
+          pattern: allowPhoneOnly
+            ? '[0-9+]*'
+            : allowOnlyNumbers
+            ? '[0-9]*'
+            : undefined,
         }}
         placeholder={placeholder}
         disabled={disabled}
