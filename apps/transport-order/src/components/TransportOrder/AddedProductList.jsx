@@ -9,6 +9,7 @@ const AddedProductList = ({
   setEditingProductIndex,
   categories = [],
   products = [],
+  allProducts = [],
 }) => {
   const { t } = useTranslation('transportOrder');
 
@@ -44,9 +45,10 @@ const AddedProductList = ({
           // const matchingCategory = products.find((product) =>
           //   product.products.some((product) => product.id === item.productId)
           // );
-          const matchingProduct = products.find(
+          const matchingProduct = allProducts.find(
             (product) => product.id === item.productId
           );
+          console.log({ matchingProduct });
 
           return (
             <Box

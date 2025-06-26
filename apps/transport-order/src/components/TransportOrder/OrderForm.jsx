@@ -8,6 +8,8 @@ import {
 import {
   getProductMasterData,
   getProductsByCategory,
+  getProduct,
+  getAllProducts,
 } from '../../services/ProductService'; // Import the master data API
 import { getAllCategories } from '../../services/CategoryService'; // Import the master data API
 import { Calendar } from 'primereact/calendar';
@@ -25,7 +27,11 @@ import AddProduct from './AddProduct';
 import AddedProductList from './AddedProductList';
 import TransportOrderAllTabs from '../TransportOrderAllTabsV2';
 import { useTranslation } from 'react-i18next';
-import { ActionButtons, GenericHeader, SnackbarComponent } from '@tms/shared';
+import {
+  ActionButtons,
+  GenericHeader,
+  SnackbarComponentMUI,
+} from '@tms/shared';
 
 export const validationSchema = Yup.object({
   // orderName: Yup.string().required('Order name is required'),
@@ -72,6 +78,8 @@ const OrderForm = ({ customers, order }) => {
   });
   const [categories, setCategories] = useState([]); // Store categories
   const [products, setProducts] = useState([]); // Store products for selected category
+  const [allProducts, setAllProducts] = useState([]); // Store products for selected category
+
   // const isMobile = useMediaQuery('(max-width: 690px)');
   // const isMobile = useMediaQuery('(max-width: 1300px)')
   const theme = useTheme();
@@ -95,20 +103,33 @@ const OrderForm = ({ customers, order }) => {
   const fetchAllCategories = async () => {
     try {
       const data = await getAllCategories();
-      console.log('Fetched categories:', data);
-
       setCategories(data.content);
     } catch (error) {
       console.error('Error fetching master data:', error);
     }
   };
 
+  const fetchAllProducts = async () => {
+    try {
+      const data = await getAllProducts();
+      setAllProducts(data.content);
+    } catch (error) {
+      console.error('Error fetching master data:', error);
+    }
+  };
   const fetchAllProductsByCategory = async (categoryId) => {
     try {
       const data = await getProductsByCategory(categoryId);
-      console.log('Fetched products:', data);
-
       setProducts(data);
+    } catch (error) {
+      console.error('Error fetching master data:', error);
+    }
+  };
+
+  const fetchProductsById = async (productId) => {
+    try {
+      const data = await getProduct(productId);
+      setProductCategoryId(data.categoryId);
     } catch (error) {
       console.error('Error fetching master data:', error);
     }
@@ -136,7 +157,10 @@ const OrderForm = ({ customers, order }) => {
       transportItemCreateDTOList:
         order?.transportItems?.map((item) => ({
           productId: item.product?.id,
-          quantity: item.quantity,
+          name: item.product?.name,
+          categoryId: item.product?.categoryId,
+          uomId: item?.uomId,
+          quantity: item?.quantity,
         })) || [],
       deliveryDateFrom: order?.deliveryDateFrom
         ? new Date(order.deliveryDateFrom)
@@ -189,6 +213,7 @@ const OrderForm = ({ customers, order }) => {
 
   useEffect(() => {
     fetchAllCategories();
+    fetchAllProducts();
   }, []); // Fetch categories on mount
 
   useEffect(() => {
@@ -197,6 +222,13 @@ const OrderForm = ({ customers, order }) => {
     } // Fetch products when category changes
   }, [productCategoryId]);
 
+  useEffect(() => {
+    if (editingProductIndex !== null) {
+      const product =
+        formik.values.transportItemCreateDTOList[editingProductIndex];
+      fetchProductsById(product.productId);
+    }
+  }, [editingProductIndex]); // Fetch products when productId changes
   // Sync calendar state with Formik when it changes
   useEffect(() => {
     if (dateRange && dateRange[0] && dateRange[1]) {
@@ -291,6 +323,7 @@ const OrderForm = ({ customers, order }) => {
             isMobile={isMobile}
             products={products} // Pass products based on selected category
             categories={categories} // Pass categories for selection
+            allProducts={allProducts} // Pass all products for selection
           />
           <AddedProductList
             formik={formik}
@@ -298,6 +331,7 @@ const OrderForm = ({ customers, order }) => {
             editingProductIndex={editingProductIndex}
             products={products} // Pass products based on selected category
             categories={categories} // Pass categories for selection
+            allProducts={allProducts} // Pass all products for selection
             // masterData={masterData} // Pass masterData directly
           />
 
@@ -315,7 +349,7 @@ const OrderForm = ({ customers, order }) => {
         </Box>
       </Box>
 
-      <SnackbarComponent
+      <SnackbarComponentMUI
         open={snackbar.open}
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
         message={snackbar.message}

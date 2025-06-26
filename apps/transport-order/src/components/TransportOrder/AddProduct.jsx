@@ -8,7 +8,6 @@ const AddProduct = ({
   formik,
   setEditingProductIndex,
   editingProductIndex,
-
   productCategoryId,
   setProductCategoryId,
   isMobile,
@@ -31,12 +30,13 @@ const AddProduct = ({
     if (editingProductIndex !== null) {
       const product =
         formik.values.transportItemCreateDTOList[editingProductIndex];
+
       if (product) {
         const product_data = products.find(
           (prod) => prod.id === product.productId
         );
 
-        setProductCategoryId(product_data.categoryId || null);
+        setProductCategoryId(product.categoryId || null);
         setProductId(product.productId);
         setQuantity(product.quantity.toString());
         setUom(product.uomId || '');
