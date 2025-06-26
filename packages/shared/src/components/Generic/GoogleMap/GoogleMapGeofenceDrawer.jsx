@@ -349,24 +349,35 @@ const GoogleMapGeofenceDrawer = ({
       if (result && typeof result.then === 'function') {
         result
           .then(() => {
+            setErrorMessage(''); // Clear error first
             setSuccessMessage(`Geofence "${geofenceName}" saved successfully!`);
-            setErrorMessage('');
+            
+            // Only clear fields if not editing an existing geofence
             if (!initialGeofence) {
-              setGeofenceName('');
-              setGeofenceDescription('');
-              handleClearPolygon();
+              // Delay clearing fields to show success message
+              setTimeout(() => {
+                setGeofenceName('');
+                setGeofenceDescription('');
+                handleClearPolygon();
+              }, 3000); // Wait 2 seconds before clearing
             }
           })
           .catch((error) => {
+            setSuccessMessage(''); // Clear success message on error
             setErrorMessage(error.message || 'Failed to save geofence');
           });
       } else {
+        setErrorMessage(''); // Clear error first
         setSuccessMessage(`Geofence "${geofenceName}" saved successfully!`);
-        setErrorMessage('');
+        
+        // Only clear fields if not editing an existing geofence
         if (!initialGeofence) {
-          setGeofenceName('');
-          setGeofenceDescription('');
-          handleClearPolygon();
+          // Delay clearing fields to show success message
+          setTimeout(() => {
+            setGeofenceName('');
+            setGeofenceDescription('');
+            handleClearPolygon();
+          }, 3000); // Wait 2 seconds before clearing
         }
       }
     }
