@@ -134,7 +134,7 @@ const Sidebar = ({
               )}
             </ListItem>
             {item.children && !collapsed && expandedParent === item.text && (
-              <List sx={{ pl: 3, mt: 0.1, mb: 0.1 }}>
+              <List sx={{ pl: 3, mt: -1, mb: -1 }}>
                 {item.children.map((child) => (
                   <ListItem
                     key={child.text}
@@ -152,7 +152,7 @@ const Sidebar = ({
                       color:
                         activeMenuItem === child.text ? '#1e3a8a' : '#1e3a8a',
                       borderRadius: '6px',
-                      margin: '0.1px 0.1px',
+                      margin: '0px 0px',
                       padding: '4px 8px',
                       cursor: 'pointer',
                       '&:hover': {

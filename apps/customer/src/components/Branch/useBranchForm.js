@@ -11,14 +11,16 @@ export const useBranchForm = (initialValues = {}) => {
   // Geofence state
   const [addNewGeofence, setAddNewGeofence] = useState(false);
   const [selectedGeofence, setSelectedGeofence] = useState(null);
+  const [geofences, setGeofences] = useState([]); // Add this state
 
   const handleLocationSelect = (location) => {
     setSelectedLocation(location);
     setQuery(location.address || '');
   };
 
-  const handleGeofenceChange = (geofenceId) => {
-    const selectedGeofenceObject = dummyGeofences.find(geo => geo.id === geofenceId);
+  // Updated to use the actual geofences state
+  const handleGeofenceChange = (geofenceId, geofencesArray = geofences) => {
+    const selectedGeofenceObject = geofencesArray.find(geo => geo.id === geofenceId);
     setSelectedGeofence(selectedGeofenceObject || null);
     return geofenceId;
   };
@@ -55,6 +57,8 @@ export const useBranchForm = (initialValues = {}) => {
     setAddNewGeofence,
     selectedGeofence,
     setSelectedGeofence,
+    geofences,
+    setGeofences,
     handleGeofenceChange,
     handleToggleAddNewGeofence,
     

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useFormik } from 'formik';
@@ -16,15 +16,19 @@ import { useBranchForm } from './useBranchForm';
 
 const branchValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
+  branchEmail: Yup.string().email('Invalid email format'),
 });
 
-const SingleBranchAddForm = ({ 
-  customerId, 
-  customerName, 
+const SingleBranchAddForm = ({
+  customerId,
+  customerName,
   onSaveComplete,
-  branch = null, // Add branch prop for edit mode
+  branch = null,
 }) => {
   const { t } = useTranslation('entity');
+
+  // Add ref for timeout cleanup
+  const timeoutRef = useRef(null);
 
   console.log('customerId at form :', customerId);
 
@@ -50,6 +54,7 @@ const SingleBranchAddForm = ({
     handleGeofenceChange,
     handleToggleAddNewGeofence,
     clearFormState,
+    setGeofences
   } = useBranchForm();
 
   // Helper function to get initial values based on mode
@@ -71,7 +76,7 @@ const SingleBranchAddForm = ({
         branchAltPhone: branch.primaryContactDTO?.altPhoneNumber || '',
       };
     }
-    
+
     return {
       branchName: '',
       branchAddressLine1: '',
@@ -121,10 +126,9 @@ const SingleBranchAddForm = ({
             geofenceId: values.branchGeofence,
           },
         };
-        
+
         let response;
         if (branch) {
-          // Update existing branch - only pass branchId and payload
           response = await updateBranchLocation(branch.branchId || branch.id, payload);
           setSnackbar({
             open: true,
@@ -132,7 +136,6 @@ const SingleBranchAddForm = ({
             severity: 'success',
           });
         } else {
-          // Create new branch
           response = await createBranchLocation(customerId, payload);
           setSnackbar({
             open: true,
@@ -140,12 +143,12 @@ const SingleBranchAddForm = ({
             severity: 'success',
           });
         }
-        
-        // Close the form after successful operation with delay to show success message
-        setTimeout(() => {
+
+        // Use ref for timeout cleanup
+        timeoutRef.current = setTimeout(() => {
           if (onSaveComplete) onSaveComplete(response);
         }, 1500);
-        
+
         if (!branch) {
           resetForm();
           handleClear();
@@ -154,7 +157,7 @@ const SingleBranchAddForm = ({
         console.error(`Error ${branch ? 'updating' : 'creating'} branch location:`, error);
         setSnackbar({
           open: true,
-          message: `Error ${branch ? 'updating' : 'creating'} branch location. Please try again.`,
+          message: error.response?.data?.message || `Error ${branch ? 'updating' : 'creating'} branch location. Please try again.`,
           severity: 'error',
         });
       } finally {
@@ -163,29 +166,21 @@ const SingleBranchAddForm = ({
     },
   });
 
-  const handleFormChange = (e) => {
-    const { name, value } = e.target;
-    const fieldMap = {
-      'addressLine1': 'branchAddressLine1',
-      'addressLine2': 'branchAddressLine2',
-      'country': 'branchCountry',
-      'city': 'branchCity',
-      'province': 'branchProvince',
-      'zipCode': 'branchZipCode',
-      'firstName': 'branchFirstName',
-      'lastName': 'branchLastName',
-      'email': 'branchEmail',
-      'phone': 'branchPhone',
-      'altPhone': 'branchAltPhone',
-    };
+  // const handleFormChange = (e) => {
+  //   formik.handleChange(e);
+  // };
 
-    const mappedName = fieldMap[name] || name;
-    formik.setFieldValue(mappedName, value);
-  };
-
-  const handleGeofenceSelect = (geofenceId) => {
-    formik.setFieldValue('branchGeofence', geofenceId || '');
-    return handleGeofenceChange(geofenceId);
+  const handleGeofenceSelect = (geofenceValue) => {
+    // Check if geofenceValue is an object (full geofence) or just an ID
+    if (typeof geofenceValue === 'object' && geofenceValue !== null) {
+      // It's a full geofence object
+      formik.setFieldValue('branchGeofence', geofenceValue.id || '');
+      return handleGeofenceChange(geofenceValue.id, [geofenceValue]); // Pass the object in an array
+    } else {
+      // It's just an ID
+      formik.setFieldValue('branchGeofence', geofenceValue || '');
+      return handleGeofenceChange(geofenceValue);
+    }
   };
 
   // Initialize form with existing branch data when in edit mode
@@ -206,7 +201,7 @@ const SingleBranchAddForm = ({
         };
         handleLocationSelect(initialLocation);
       }
-      
+
       // Set initial geofence if exists
       if (branch.addressDTO.geofenceId) {
         handleGeofenceChange(branch.addressDTO.geofenceId);
@@ -223,7 +218,7 @@ const SingleBranchAddForm = ({
       formik.setFieldValue('branchCity', selectedLocation.city || '');
       formik.setFieldValue('branchProvince', selectedLocation.province || '');
       formik.setFieldValue('branchZipCode', selectedLocation.postalCode || '');
-      
+
       // Only set geofence from location if no geofence is currently selected
       if (!formik.values.branchGeofence && selectedLocation.geofence) {
         formik.setFieldValue('branchGeofence', selectedLocation.geofence);
@@ -244,78 +239,92 @@ const SingleBranchAddForm = ({
     console.log('Selected geofence object:', selectedGeofence);
   }, [formik.values.branchGeofence, selectedGeofence]);
 
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
   return (
-    <Box bgcolor="#F7F7F7" borderRadius={2} flex={1} >
+    <Box bgcolor="#ffffff" borderRadius={2} flex={1} >
       <form onSubmit={formik.handleSubmit}>
-        <Box display="flex" alignItems="center" justifyContent="center" position="relative" mb={2} bgcolor={'#fff'} p={2} borderRadius={2}>
-          <Button
-            startIcon={<ArrowBackIcon />}
-            variant="text"
-            onClick={onSaveComplete}
-            sx={{
-              position: 'absolute',
-              left: 0,
-              color: '#666',
-              fontSize: '14px',
-              fontWeight: 500,
-              textTransform: 'none',
-              padding: '8px 16px',
-              borderRadius: '8px',
-              height: '48px',
-              '&:hover': {
-                backgroundColor: '#f0f0f0',
-                color: '#333'
-              }
-            }}
-          >
-            Back to branches
-          </Button>
-          
-          <Box display="flex" alignItems="center" gap={2}>
-            <Typography fontWeight="bold" variant="h6">
-              {branch ? t('Update Branch for') : t('Add Branch for')} :
-            </Typography>
-            {customerName && (
-              <Typography 
-                variant="body2" 
-                color="textSecondary"
-                sx={{ 
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  mt: 0.5
-                }}
-              >
-              {customerName}
+        <Box p={3}>
+          <Box display="flex" alignItems="center" justifyContent="center" position="relative" bgcolor={'#fff'} p={0} borderRadius={2}>
+            <Button
+              startIcon={<ArrowBackIcon />}
+              variant="text"
+              onClick={onSaveComplete}
+              sx={{
+                position: 'absolute',
+                left: 0,
+                color: '#666',
+                fontSize: '14px',
+                fontWeight: 500,
+                textTransform: 'none',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                height: '48px',
+                '&:hover': {
+                  backgroundColor: '#f0f0f0',
+                  color: '#333'
+                }
+              }}
+            >
+              Back to branches
+            </Button>
+
+            <Box display="flex" alignItems="center" gap={2}>
+              <Typography fontWeight="bold" variant="subtitle1">
+                {branch ? t('Update Branch for') : t('Add Branch for')} :
               </Typography>
-            )}
+              {customerName && (
+                <Typography
+                  variant="body2"
+                  color="textSecondary"
+                  sx={{
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    mt: 0.5
+                  }}
+                >
+                  {customerName}
+                </Typography>
+              )}
+            </Box>
           </Box>
         </Box>
 
-        <Box height={'68vh'} overflow={'auto'} p={3}>
-          <Box mb={4}>
-            <InputField
-              label="Branch Name"
-              name="branchName"
-              value={formik.values.branchName}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              error={formik.touched.branchName && Boolean(formik.errors.branchName)}
-              helperText={formik.touched.branchName && formik.errors.branchName}
-              required
-            />
+        <Box height={'62vh'} overflow={'auto'} p={3}>
+          <Box bgcolor={'#F7F7F7'} p={2} borderRadius={2} >
+            <Box mb={2} width={{ xs: '100%', sm: '100%', md: '49.5%', lg: '49.5%' }} P={0}>
+              <InputField
+                label="Branch Name"
+                name="branchName"
+                value={formik.values.branchName}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={formik.touched.branchName && Boolean(formik.errors.branchName)}
+                helperText={formik.touched.branchName && formik.errors.branchName}
+                required
+              />
+            </Box>
           </Box>
 
-          <Box border={1} borderColor={'ActiveBorder'} p={2} borderRadius={2} mt={3}>
+          <Box bgcolor={'#F7F7F7'} p={2} borderRadius={2} mt={3}>
             <AddressSection
               formValues={{
-                addressLine1: formik.values.branchAddressLine1,
-                addressLine2: formik.values.branchAddressLine2,
-                country: formik.values.branchCountry,
-                city: formik.values.branchCity,
-                province: formik.values.branchProvince,
-                zipCode: formik.values.branchZipCode,
+                branchAddressLine1: formik.values.branchAddressLine1,
+                branchAddressLine2: formik.values.branchAddressLine2,
+                branchCountry: formik.values.branchCountry,
+                branchCity: formik.values.branchCity,
+                branchProvince: formik.values.branchProvince,
+                branchZipCode: formik.values.branchZipCode,
               }}
-              onFormChange={handleFormChange}
+              onFormChange={formik.handleChange}
+              onBlur={formik.handleBlur}
               errors={formik.errors}
               touched={formik.touched}
               isShowMap={isShowMap}
@@ -332,33 +341,37 @@ const SingleBranchAddForm = ({
               onToggleAddNewGeofence={handleToggleAddNewGeofence}
               selectedGeofence={selectedGeofence}
               customerId={customerId}
+              setGeofences={setGeofences}
             />
           </Box>
 
-          <Box border={1} borderColor={'ActiveBorder'} p={2} borderRadius={2} mt={3}>
+          <Box bgcolor={'#F7F7F7'} p={2} borderRadius={2} mt={3}>
             <ContactSection
               formValues={{
-                firstName: formik.values.branchFirstName,
-                lastName: formik.values.branchLastName,
-                email: formik.values.branchEmail,
-                phone: formik.values.branchPhone,
-                altPhone: formik.values.branchAltPhone,
+                branchFirstName: formik.values.branchFirstName,
+                branchLastName: formik.values.branchLastName,
+                branchEmail: formik.values.branchEmail,
+                branchPhone: formik.values.branchPhone,
+                branchAltPhone: formik.values.branchAltPhone,
               }}
-              onFormChange={handleFormChange}
+              onFormChange={formik.handleChange}
+              onBlur={formik.handleBlur}
               errors={formik.errors}
               touched={formik.touched}
             />
           </Box>
         </Box>
 
-        <ActionButtons
-          onCancel={onSaveComplete}
-          onClear={handleClear}
-          onSave={formik.handleSubmit}
-          isLastTab={true}
-          loading={formik.isSubmitting}
-          saveButtonText={branch ? 'Update Branch' : 'Save Branch'}
-        />
+        <Box p={3}>
+          <ActionButtons
+            onCancel={onSaveComplete}
+            onClear={handleClear}
+            onSave={formik.handleSubmit}
+            isLastTab={true}
+            loading={formik.isSubmitting}
+            saveButtonText={branch ? 'Update Branch' : 'Save Branch'}
+          />
+        </Box>
       </form>
 
       {/* Add SnackbarComponentMUI */}

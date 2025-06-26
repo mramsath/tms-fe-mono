@@ -84,6 +84,14 @@ const RemoteTransportOrderPage = React.lazy(() =>
   })
 );
 
+const RemoteTenantPage = React.lazy(() =>
+  import('mfe_customer/TenantPage').catch(() => {
+    return {
+      default: () => <div>Tenant Page not found, please try again.</div>,
+    };
+  })
+);
+
 const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const { t } = useTranslation('common');
   const location = useLocation();
@@ -197,6 +205,12 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteWarehousePage token={token} keycloak={keycloak} />
+          </Suspense>
+        );
+      case 'Tenant':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteTenantPage token={token} keycloak={keycloak} />
           </Suspense>
         );
       default:

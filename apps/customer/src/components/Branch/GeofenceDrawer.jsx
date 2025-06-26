@@ -1,21 +1,45 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { GoogleMapGeofenceDrawer } from '@tms/shared';
 import { dummyGeofences } from './dummyGeofences';
+import { createGeofenceByCustomerId } from '../../services/GeofenceService';
 
-const GeofenceDrawer = () => {
-  const handleGeofenceCreate = (geofence) => {
-    // Generate new ID
-    const newId = Math.max(...dummyGeofences.map(g => g.id)) + 1;
-    
-    // Add to dummy geofences array
-    const newGeofence = {
-      ...geofence,
-      id: newId,
-    };
-    
-    dummyGeofences.push(newGeofence);
-    
-    console.log('Geofence created:', newGeofence);
+const GeofenceDrawer = ({ onGeofenceCreated, customerId, existingGeofences }) => {
+  const [isCreating, setIsCreating] = useState(false);
+
+
+  const handleGeofenceCreate = async (geofence) => {
+    try {
+      setIsCreating(true);
+      
+      // Normalize geofence data for API (convert from internal format to API format)
+      const normalizedGeofence = {
+        ...geofence,
+        type: geofence.geofenceType,
+        points: geofence.geofencePoints
+      };
+      
+      // Remove internal properties that shouldn't be sent to API
+      delete normalizedGeofence.geofenceType;
+      delete normalizedGeofence.geofencePoints;
+      
+      const response = await createGeofenceByCustomerId(customerId, normalizedGeofence);
+
+      console.log('Geofence created successfully:', response);
+      
+      // Notify parent to refresh data
+      if (onGeofenceCreated) {
+        onGeofenceCreated(response);
+      }
+      
+      return Promise.resolve(response);
+    } catch (error) {
+      console.error('Failed to create geofence:', error);
+      
+      // Return rejected promise to trigger error message
+      return Promise.reject(new Error(error.message || 'Failed to create geofence'));
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const handleGeofenceUpdate = (coordinates) => {
@@ -31,10 +55,10 @@ const GeofenceDrawer = () => {
       onGeofenceCreate={handleGeofenceCreate}
       onGeofenceUpdate={handleGeofenceUpdate}
       onGeofenceClear={handleGeofenceClear}
-      existingGeofences={dummyGeofences}
+      existingGeofences={existingGeofences}
       initialCenter={{ lat: 6.9271, lng: 79.8612 }}
       initialZoom={12}
-      title="Draw New Geofence Polygon"
+      title={isCreating ? "Creating Geofence..." : "Draw New Geofence Polygon"}
       showNameField={true}
       validateName={true}
       customValidation={(name, polygon) => {

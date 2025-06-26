@@ -32,6 +32,7 @@ import DialogContent from '@mui/material/DialogContent';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import PersonIcon from '@mui/icons-material/Person';
+import EditIcon from '@mui/icons-material/Edit';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -261,6 +262,13 @@ const DriverPageV2 = () => {
     setDriverToView(null);
   };
 
+  // Add this handler to open update form from view modal
+  const handleEditFromView = () => {
+    setSelectedDriver(driverToView);
+    setShowNewDriverPage(true);
+    setViewModalOpen(false);
+  };
+
   if (showNewDriverPage) {
     return (
       <DriverForm
@@ -274,7 +282,7 @@ const DriverPageV2 = () => {
     <div
       style={{
         height: '82vh',
-        padding: '16px',
+        padding: 0,
         backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
@@ -439,6 +447,14 @@ const DriverPageV2 = () => {
           <Typography variant="h6" sx={{ flexGrow: 1 }}>
             Driver Details
           </Typography>
+          {/* Edit Icon */}
+          <IconButton
+            aria-label="edit"
+            onClick={handleEditFromView}
+            sx={{ mr: 1 }}
+          >
+            <EditIcon />
+          </IconButton>
           <IconButton aria-label="close" onClick={handleCloseViewModal}>
             <CloseIcon />
           </IconButton>
