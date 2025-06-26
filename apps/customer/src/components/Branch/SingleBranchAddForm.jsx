@@ -170,9 +170,17 @@ const SingleBranchAddForm = ({
   //   formik.handleChange(e);
   // };
 
-  const handleGeofenceSelect = (geofenceId) => {
-    formik.setFieldValue('branchGeofence', geofenceId || '');
-    return handleGeofenceChange(geofenceId);
+  const handleGeofenceSelect = (geofenceValue) => {
+    // Check if geofenceValue is an object (full geofence) or just an ID
+    if (typeof geofenceValue === 'object' && geofenceValue !== null) {
+      // It's a full geofence object
+      formik.setFieldValue('branchGeofence', geofenceValue.id || '');
+      return handleGeofenceChange(geofenceValue.id, [geofenceValue]); // Pass the object in an array
+    } else {
+      // It's just an ID
+      formik.setFieldValue('branchGeofence', geofenceValue || '');
+      return handleGeofenceChange(geofenceValue);
+    }
   };
 
   // Initialize form with existing branch data when in edit mode

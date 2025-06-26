@@ -23,6 +23,8 @@ const GeofenceDrawer = ({ onGeofenceCreated, customerId, existingGeofences }) =>
       delete normalizedGeofence.geofencePoints;
       
       const response = await createGeofenceByCustomerId(customerId, normalizedGeofence);
+
+      console.log('Geofence created successfully:', response);
       
       // Notify parent to refresh data
       if (onGeofenceCreated) {

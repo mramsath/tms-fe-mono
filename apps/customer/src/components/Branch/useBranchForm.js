@@ -11,7 +11,7 @@ export const useBranchForm = (initialValues = {}) => {
   // Geofence state
   const [addNewGeofence, setAddNewGeofence] = useState(false);
   const [selectedGeofence, setSelectedGeofence] = useState(null);
-  const [geofences, setGeofences] = useState(dummyGeofences); // Add this state
+  const [geofences, setGeofences] = useState([]); // Add this state
 
   const handleLocationSelect = (location) => {
     setSelectedLocation(location);
