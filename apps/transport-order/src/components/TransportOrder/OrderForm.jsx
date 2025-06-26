@@ -111,7 +111,11 @@ const OrderForm = ({ customers, order }) => {
 
   const fetchAllProducts = async () => {
     try {
-      const data = await getAllProducts();
+      const params = {
+        page: 0,
+        size: 100,
+      };
+      const data = await getAllProducts(params);
       setAllProducts(data.content);
     } catch (error) {
       console.error('Error fetching master data:', error);
@@ -276,7 +280,7 @@ const OrderForm = ({ customers, order }) => {
       <Box display="flex" gap={4} flexDirection={isMobile ? 'column' : 'row'}>
         <SelectCustomer formik={formik} customers={customers} />
         <Box flex={2} display={'flex'} flexDirection={'column'}>
-          <Box display="flex" gap={2} mb={2}>
+          <Box display="flex" justifyContent={'flex-end'} gap={2} mb={2}>
             {/* PrimeReact Date Range Picker */}
             <Calendar
               ref={calendarRef}
@@ -296,7 +300,7 @@ const OrderForm = ({ customers, order }) => {
               selectionMode="range"
               placeholder="Select Delivery Date Range"
               showIcon
-              style={{ width: '100%' }}
+              style={{ width: '50%' }}
               dateFormat="yy-mm-dd"
               readOnlyInput
             />
