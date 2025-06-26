@@ -7,6 +7,9 @@ import DialogContent from '@mui/material/DialogContent';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import Typography from '@mui/material/Typography';
+import Grid from '@mui/material/Grid';
+import Chip from '@mui/material/Chip';
+import Divider from '@mui/material/Divider';
 
 const TransportOrderPage = ({ onSelectedOrdersChange, customers, orders, handleDelete, handleUpdate }) => {
     const [selectedOrders, setSelectedOrders] = useState([]); // Track selected orders
@@ -122,36 +125,118 @@ const TransportOrderPage = ({ onSelectedOrdersChange, customers, orders, handleD
               <DialogContent dividers sx={{ bgcolor: '#f9fbfd' }}>
                 {orderToView && (
                   <Box>
+                    <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
+                      Order No: <span style={{ color: '#276CB9' }}>{orderToView.orderNo}</span>
+                    </Typography>
+                    <Grid container spacing={2} sx={{ mb: 2 }}>
+                      <Grid item xs={12} sm={6}>
+                        <Typography variant="subtitle2" color="text.secondary">
+                          Customer
+                        </Typography>
+                        <Typography variant="body1">{orderToView.customerName}</Typography>
+                      </Grid>
+                      <Grid item xs={12} sm={6}>
+                        <Typography variant="subtitle2" color="text.secondary">
+                          Branch
+                        </Typography>
+                        <Typography variant="body1">{orderToView.branchName}</Typography>
+                      </Grid>
+                      <Grid item xs={12} sm={6}>
+                        <Typography variant="subtitle2" color="text.secondary">
+                          Status
+                        </Typography>
+                        <Chip
+                          label={orderToView.orderStatus}
+                          color={
+                            orderToView.orderStatus === 'COMPLETED'
+                              ? 'success'
+                              : orderToView.orderStatus === 'PENDING'
+                              ? 'warning'
+                              : orderToView.orderStatus === 'CANCELLED'
+                              ? 'error'
+                              : 'default'
+                          }
+                          sx={{ fontWeight: 600 }}
+                        />
+                      </Grid>
+                      <Grid item xs={12} sm={6}>
+                        <Typography variant="subtitle2" color="text.secondary">
+                          Priority
+                        </Typography>
+                        <Chip
+                          label={orderToView.priority}
+                          color={
+                            orderToView.priority === 'HIGH'
+                              ? 'error'
+                              : orderToView.priority === 'MEDIUM'
+                              ? 'warning'
+                              : 'default'
+                          }
+                          sx={{ fontWeight: 600 }}
+                        />
+                      </Grid>
+                      <Grid item xs={12} sm={6}>
+                        <Typography variant="subtitle2" color="text.secondary">
+                          Created At
+                        </Typography>
+                        <Typography variant="body1">
+                          {orderToView.createdAt
+                            ? new Date(orderToView.createdAt).toLocaleString()
+                            : 'N/A'}
+                        </Typography>
+                      </Grid>
+                      <Grid item xs={12} sm={6}>
+                        <Typography variant="subtitle2" color="text.secondary">
+                          Delivery Window
+                        </Typography>
+                        <Typography variant="body1">
+                          {orderToView.deliveryDateFrom} - {orderToView.deliveryDateTo}
+                        </Typography>
+                      </Grid>
+                    </Grid>
+
+                    <Divider sx={{ my: 2 }} />
+
                     <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
-                      Order No: {orderToView.orderNo}
+                      Products
                     </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      Customer: {orderToView.customerName}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      Branch: {orderToView.branchName}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      Status: {orderToView.orderStatus}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      Priority: {orderToView.priority}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      Created At: {orderToView.createdAt ? new Date(orderToView.createdAt).toLocaleString() : 'N/A'}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                      Delivery Window: {orderToView.deliveryDateFrom} - {orderToView.deliveryDateTo}
-                    </Typography>
-                    <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
-                      Products:
-                    </Typography>
-                    <Box sx={{ pl: 2 }}>
+                    <Box sx={{ pl: 1 }}>
                       {orderToView.transportItems && orderToView.transportItems.length > 0 ? (
                         orderToView.transportItems.map((item) => (
-                          <Box key={item.id} sx={{ mb: 1 }}>
-                            <Typography variant="body2">
-                              {item.product?.name} - Qty: {item.quantity} {item.product?.uom || ''}
+                          <Box
+                            key={item.id}
+                            sx={{
+                              mb: 1,
+                              p: 1,
+                              bgcolor: '#f5f7fa',
+                              borderRadius: 1,
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 2,
+                            }}
+                          >
+                            <Typography variant="body2" sx={{ flex: 1 }}>
+                              <b>{item.product?.name}</b>
+                              {item.product?.itemCode && (
+                                <span style={{ color: '#888', marginLeft: 8 }}>
+                                  ({item.product.itemCode})
+                                </span>
+                              )}
+                            </Typography>
+                            <Typography variant="body2" sx={{ minWidth: 100 }}>
+                              Qty: <b>{item.quantity}</b>
+                            </Typography>
+                            <Typography variant="body2" sx={{ minWidth: 80 }}>
+                              UOM:{' '}
+                              <b>
+                                {item.product?.uomData
+                                  ? (
+                                      item.product.uomData.find(
+                                        (u) => u.id === item.uomId
+                                      )?.uomName || ''
+                                    )
+                                  : item.product?.uom || ''}
+                              </b>
                             </Typography>
                           </Box>
                         ))
