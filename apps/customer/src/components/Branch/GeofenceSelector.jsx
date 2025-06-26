@@ -36,9 +36,11 @@ const GeofenceSelector = ({
         // Normalize the data to always have an 'id' property
         const normalizedGeofences = response.content.map(geofence => ({
             ...geofence,
-            id: geofence.id || geofence.zoneId
+            // id: geofence.id || geofence.zoneId,
+            geofenceType: geofence.type,
+            geofencePoints: geofence.points
         }));
-        
+        console.log('Normalized geofences:', normalizedGeofences);
         setGeofences(normalizedGeofences);
         if (onFetchGeofences) {
           onFetchGeofences(normalizedGeofences);
@@ -104,6 +106,7 @@ const GeofenceSelector = ({
         <GeofenceDrawer 
           onGeofenceCreated={() => fetchGeofences(customerId)}
           customerId={customerId}
+          existingGeofences={geofences}
         />
       )}
     </Box>
