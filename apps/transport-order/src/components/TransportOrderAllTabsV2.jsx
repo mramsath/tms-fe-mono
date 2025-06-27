@@ -447,7 +447,7 @@ const TransportOrderAllTabs = () => {
     },
   ];
 
-  const currentStatuses = selectedTab === 0 ? dummyStatuses : jobStatuses;
+  const currentStatuses = selectedTab === 0 ? orderStatuses : jobStatuses;
 
   if (showForm) {
     return formType === 'order' ? (
