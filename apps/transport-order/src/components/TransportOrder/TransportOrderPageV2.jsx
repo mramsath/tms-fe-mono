@@ -108,10 +108,11 @@ const TransportOrderPage = ({
             key={index}
             orderId={item.id}
             order={item}
-            client={
-              customers.find((c) => c.customerId === item.customerId)
-                ?.customerName || 'Unknown'
-            }
+            // client={
+            //   customers.find((c) => c.customerId === item.customerId)
+            //     ?.customerName || 'Unknown'
+            // }
+            client={item?.customerName || 'Unknown'}
             productCount={item.productCount || 0}
             createdDateTime={
               item.orderDate
