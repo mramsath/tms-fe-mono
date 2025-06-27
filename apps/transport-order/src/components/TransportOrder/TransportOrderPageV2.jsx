@@ -158,8 +158,8 @@ const TransportOrderPage = ({
                 Order No:{' '}
                 <span style={{ color: '#276CB9' }}>{orderToView.orderNo}</span>
               </Typography>
-              <Grid container justifyContent={'space-between'} sx={{ mb: 2 }}>
-                <Grid item>
+              <Grid container spacing={3} sx={{ mb: 2 }}>
+                <Grid item xs={12} sm={6}>
                   <Typography
                     variant="subtitle2"
                     color="text.secondary"
@@ -171,7 +171,7 @@ const TransportOrderPage = ({
                     {orderToView.customerName}
                   </Typography>
                 </Grid>
-                <Grid item>
+                <Grid item xs={12} sm={6}>
                   <Typography
                     variant="subtitle2"
                     color="text.secondary"
@@ -183,7 +183,7 @@ const TransportOrderPage = ({
                     {orderToView.branchName}
                   </Typography>
                 </Grid>
-                <Grid item>
+                <Grid item xs={12} sm={6}>
                   <Typography
                     variant="subtitle2"
                     color="text.secondary"
@@ -202,10 +202,10 @@ const TransportOrderPage = ({
                         ? 'error'
                         : 'default'
                     }
-                    sx={{ fontWeight: 600, mb: 1 }}
+                    sx={{ fontWeight: 600, mb: 1, minWidth: 100 }}
                   />
                 </Grid>
-                <Grid item>
+                <Grid item xs={12} sm={6}>
                   <Typography
                     variant="subtitle2"
                     color="text.secondary"
@@ -222,10 +222,10 @@ const TransportOrderPage = ({
                         ? 'warning'
                         : 'default'
                     }
-                    sx={{ fontWeight: 600, mb: 1 }}
+                    sx={{ fontWeight: 600, mb: 1, minWidth: 100 }}
                   />
                 </Grid>
-                <Grid item>
+                <Grid item xs={12} sm={6}>
                   <Typography
                     variant="subtitle2"
                     color="text.secondary"
@@ -239,7 +239,7 @@ const TransportOrderPage = ({
                       : 'N/A'}
                   </Typography>
                 </Grid>
-                <Grid item>
+                <Grid item xs={12} sm={6}>
                   <Typography
                     variant="subtitle2"
                     color="text.secondary"
