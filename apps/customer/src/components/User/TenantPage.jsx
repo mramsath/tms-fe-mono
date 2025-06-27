@@ -1,14 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   Box,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
+  Grid, // Import Grid for responsive layout
+  Card, // Import Card for individual tenant cards
+  CardContent, // Import CardContent for card content
   Typography,
+  CircularProgress, // Import CircularProgress for better loading indicator
 } from '@mui/material';
 import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
 import TenantForm from './TenantForm';
@@ -29,12 +26,19 @@ const TenantPage = () => {
     try {
       const data = await getAllTenants();
       console.log('getAllTenants response:', data); // Debug: log the response
-      setTenants(data?.data || []);
+      // Filter out tenants where tenantName is null before setting the state
+      const filteredTenants =
+        data?.data?.filter(
+          (tenant) =>
+            tenant.tenantName !== null && tenant.tenantName !== undefined
+        ) || [];
+      setTenants(filteredTenants);
     } catch (error) {
       console.error('getAllTenants error:', error); // Debug: log the error
       setTenants([]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -67,6 +71,7 @@ const TenantPage = () => {
           onSaveComplete={() => {
             setShowTenantForm(false);
             fetchTenants();
+            handleShowSnackbar('Tenant saved successfully!', 'success');
           }}
           onCancel={() => setShowTenantForm(false)}
           showSnackbar={handleShowSnackbar}
@@ -74,48 +79,52 @@ const TenantPage = () => {
       )}
       {!showTenantForm &&
         (loading ? (
-          <Typography align="center" color="text.secondary" sx={{ my: 4 }}>
-            Loading tenants...
-          </Typography>
-        ) : (
-          <TableContainer component={Paper}>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>
-                    <b>Tenant ID</b>
-                  </TableCell>
-                  <TableCell>
-                    <b>Name</b>
-                  </TableCell>
-                  <TableCell>
-                    <b>Description</b>
-                  </TableCell>
-                  {/* Add more columns as needed */}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {tenants && tenants.length > 0 ? (
-                  tenants.map((tenant) => (
-                    <TableRow key={tenant.tenantId}>
-                      <TableCell>{tenant.tenantId}</TableCell>
-                      <TableCell>{tenant.tenantName}</TableCell>
-                      <TableCell>{tenant.tenantDescription}</TableCell>
-                      {/* Add more cells as needed */}
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={3}>
-                      <Typography align="center" color="text.secondary">
-                        No tenants found.
+          <Box
+            display="flex"
+            justifyContent="center"
+            alignItems="center"
+            sx={{ my: 4 }}
+          >
+            <CircularProgress />
+            <Typography ml={2} color="text.secondary">
+              Loading tenants...
+            </Typography>
+          </Box>
+        ) : tenants.length > 0 ? (
+          <Grid container spacing={3}>
+            {tenants.map((tenant) => (
+              <Grid item xs={12} sm={6} md={4} lg={3} key={tenant.tenantId}>
+                <Card
+                  variant="outlined"
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    height: '100%',
+                    width: '450px',
+                  }}
+                >
+                  <CardContent>
+                    <Typography variant="body1" color="text.secondary">
+                      Tenant ID: {tenant.tenantId}
+                    </Typography>
+                    <Typography variant="h6" component="div" gutterBottom>
+                      Name: {tenant.tenantName}
+                    </Typography>
+                    {tenant.tenantDescription && (
+                      <Typography variant="body2" color="text.secondary">
+                        Description: {tenant.tenantDescription}
                       </Typography>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                    )}
+                    {/* Add more tenant details here as needed */}
+                  </CardContent>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+        ) : (
+          <Typography align="center" color="text.secondary" sx={{ my: 4 }}>
+            No tenants found.
+          </Typography>
         ))}
       <SnackbarComponentMUI
         open={snackbar.open}
