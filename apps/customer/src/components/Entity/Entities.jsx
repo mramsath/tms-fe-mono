@@ -172,54 +172,106 @@ const Entities = () => {
 
   return (
     <Box style={{ height: '87vh', padding: 0, backgroundColor: '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <Box display={'flex'} gap={2} justifyContent={'space-between'} alignItems={'flex-end'}>
-        <Box flex={1}>
-          <GenericSearch
-            onSearch={handleSearch}
-            placeholder="Search customers..."
-            isMobile={isMobile}
-            value={searchQuery}
-          />
-        </Box>
+      {/* Combined Header, Controls, and Status Section */}
+      <Box sx={{
+          backgroundColor: '#fff',
+          padding: '16px',
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap'
+      }}>
+          {/* Left Section: Status and Clear Filters */}
+          <Box sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              minWidth: 'fit-content'
+          }}>
+              {isStatusDropdown ? (
+                  <Box sx={{ width: 215 }}>
+                      <StatusDropdown
+                          value={selectedStatus}
+                          onChange={(e) => handleStatusClick(e.target.value)}
+                          options={statuses}
+                          sx={{ 
+                              width: '215px',
+                              height: '40px'
+                          }}
+                      />
+                  </Box>
+              ) : (
+                  <StatusIndicators
+                      statuses={statuses}
+                      selectedStatus={selectedStatus}
+                      handleStatusClick={handleStatusClick}
+                  />
+              )}
 
-        {/* Clear Filters Button */}
-        {(searchQuery || selectedStatus !== 'All') && (
-          <Button
-            variant="outlined"
-            onClick={clearAllFilters}
-            size="small"
-            sx={{ whiteSpace: 'nowrap' }}
-          >
-            Clear Filters
-          </Button>
-        )}
-
-        <OpenFormButton
-          label={t('addNewEntity')}
-          onClick={() => setShowEntityForm(true)}
-          backgroundColor="#313131"
-          color="#FFFFFF"
-          fontSize={{ xs: '9px', md: '12px' }}
-          sx={{ whiteSpace: 'nowrap', height: '40px' }}
-        />
-      </Box>
-
-      <Box display={'flex'} gap={2} justifyContent={'space-between'}>
-        {isStatusDropdown ? (
-          <Box width={300}>
-            <StatusDropdown
-              value={selectedStatus}
-              onChange={(e) => handleStatusClick(e.target.value)}
-              options={statuses}
-            />
+              {/* Clear Filters Button */}
+              {(searchQuery || selectedStatus !== 'All') && (
+                  <Button
+                      variant="outlined"
+                      onClick={clearAllFilters}
+                      sx={{
+                          whiteSpace: 'nowrap',
+                          height: '40px',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          textTransform: 'none',
+                          minWidth: '10px'
+                      }}
+                  >
+                      Clear Filters
+                  </Button>
+              )}
           </Box>
-        ) : (
-          <StatusIndicators
-            statuses={statuses}
-            selectedStatus={selectedStatus}
-            handleStatusClick={handleStatusClick}
-          />
-        )}
+
+          {/* Center Section: Search */}
+          <Box sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              flex: 1,
+              minWidth: 200,
+              justifyContent: 'center'
+          }}>
+              <Box sx={{ flex: 1, maxWidth: 400 }}>
+                  <GenericSearch
+                      onSearch={handleSearch}
+                      placeholder="Search customers..."
+                      isMobile={isMobile}
+                      value={searchQuery}
+                  />
+              </Box>
+          </Box>
+
+          {/* Right Section: Add Button */}
+          <Box sx={{
+              display: 'flex',
+              alignItems: 'center',
+              minWidth: 'fit-content'
+          }}>
+              <OpenFormButton
+                  label={t('addNewEntity')}
+                  onClick={() => setShowEntityForm(true)}
+                  backgroundColor="#232323"
+                  color="#FFFFFF"
+                  fontSize="13px"
+                  sx={{
+                      whiteSpace: 'nowrap',
+                      height: '40px',
+                      borderRadius: '8px',
+                      fontWeight: 500,
+                      padding: '0 16px',
+                      minWidth: '100px'
+                  }}
+              />
+          </Box>
       </Box>
 
       {loading ? (
