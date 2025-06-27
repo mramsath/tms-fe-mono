@@ -131,7 +131,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
       try {
         let payload;
 
-        if (entity?.customerId || entity.id) {
+        if (entity?.customerId || entity?.id) {
           // Update payload - typically includes ID and only changed fields
           payload = {
             customerName: values.customerName,
@@ -189,10 +189,10 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
         }
 
         console.log('Form submission payload:', payload);
-        console.log('id:', entity?.customerId || entity.id);
+        console.log('id:', entity?.customerId || entity?.id);
 
-        if (entity?.customerId || entity.id) {
-          await updateCustomer(entity.customerId || entity.id, payload);
+        if (entity?.customerId || entity?.id) {
+          await updateCustomer(entity.customerId || entity?.id, payload);
           setSnackbar({
             open: true,
             message: 'Customer updated successfully!',

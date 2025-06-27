@@ -165,6 +165,7 @@ const AddProduct = ({
               error={!!errors.quantity}
               required
               placeholder={t('orders.enterQuantity')}
+              allowOnlyNumbers
             />
           </Box>
           <Box flex={1}>

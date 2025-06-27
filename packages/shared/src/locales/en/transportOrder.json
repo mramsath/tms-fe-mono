@@ -1,7 +1,7 @@
 {
   "orders": {
     "transportOrders": "Transport Orders",
-    "newOrder": "New Order",
+    "newOrder": "Order",
     "orderId": "Order ID",
     "client": "Client",
     "productQuantity": "Product Quantity",
@@ -42,6 +42,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "update": "Update",
+    "view": "View",
     "status": {
       "pending": "Pending",
       "completed": "Completed",
@@ -56,7 +57,7 @@
 
   "jobs": {
     "transportJobs": "Transport Jobs",
-    "newTransportJob": "Make Transport Job",
+    "newTransportJob": "Transport Job",
     "jobId": "Job ID",
     "orderId": "Order ID",
     "vehicle": "Vehicle",
