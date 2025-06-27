@@ -13,7 +13,6 @@ import Divider from '@mui/material/Divider';
 
 const TransportOrderPage = ({
   onSelectedOrdersChange,
-  customers,
   orders,
   handleDelete,
   handleUpdate,

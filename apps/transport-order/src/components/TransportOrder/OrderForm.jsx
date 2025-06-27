@@ -11,6 +11,7 @@ import {
   getProduct,
   getAllProducts,
 } from '../../services/ProductService'; // Import the master data API
+import { getAllCustomers } from '../../services/TransportOrderService';
 import { getAllCategories } from '../../services/CategoryService'; // Import the master data API
 import { Calendar } from 'primereact/calendar';
 
@@ -63,7 +64,7 @@ export const validationSchema = Yup.object({
     .required('End delivery date is required'),
 });
 
-const OrderForm = ({ customers, order }) => {
+const OrderForm = ({ order }) => {
   const [isEditingOrderName, setIsEditingOrderName] = useState(false);
   const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
   const [editingProductIndex, setEditingProductIndex] = useState(null);
@@ -79,6 +80,7 @@ const OrderForm = ({ customers, order }) => {
   const [categories, setCategories] = useState([]); // Store categories
   const [products, setProducts] = useState([]); // Store products for selected category
   const [allProducts, setAllProducts] = useState([]); // Store products for selected category
+  const [customers, setCustomers] = useState([]);
 
   // const isMobile = useMediaQuery('(max-width: 690px)');
   // const isMobile = useMediaQuery('(max-width: 1300px)')
@@ -138,6 +140,7 @@ const OrderForm = ({ customers, order }) => {
       console.error('Error fetching master data:', error);
     }
   };
+
   // Extract categories from master data
   // const categories = masterData.map((category) => ({
   //   id: category.id,
@@ -219,6 +222,18 @@ const OrderForm = ({ customers, order }) => {
     fetchAllCategories();
     fetchAllProducts();
   }, []); // Fetch categories on mount
+
+  useEffect(() => {
+    const fetchCustomers = async () => {
+      try {
+        const res = await getAllCustomers();
+        setCustomers(res.content);
+      } catch (error) {
+        console.error('Error fetching customers:', error);
+      }
+    };
+    fetchCustomers();
+  }, []);
 
   useEffect(() => {
     if (productCategoryId) {
