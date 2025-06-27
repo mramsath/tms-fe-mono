@@ -57,3 +57,14 @@ export const deleteBranchLocation = async (id) => {
         throw error;
     }
 };
+
+
+export const syncBranchesWithWialon = async (customerId) => {
+    try {
+        const response = await apiClient.post(`/branch-location/sync/${customerId}`);
+        return response.data;
+    } catch (error) {
+        console.error('Error syncing branches with Wialon:', error);
+        throw error;
+    }
+}

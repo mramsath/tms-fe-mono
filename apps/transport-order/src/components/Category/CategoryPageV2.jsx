@@ -160,7 +160,13 @@ const CategoryPageV2 = () => {
     }
 
     return (
-        <div style={{ height: '82vh', position: 'relative', padding: '0px', backgroundColor: '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <Box sx={{
+            height: '84vh',
+            backgroundColor: '#F7F7F7',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px'
+        }}>
             {/* Header Section with Tabs and Controls */}
             <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#F7F7F7' }}>
                 {/* Controls Section */}
@@ -211,32 +217,35 @@ const CategoryPageV2 = () => {
                 />
             </Box>
 
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'flex-start', alignItems: 'stretch', overflow: 'auto', padding: '2px' }}>
-                {categories.length === 0 ? (
-                    <Box sx={{ 
-                        width: "100%", 
-                        display: "flex", 
-                        justifyContent: "center", 
-                        alignItems: "center",
-                        color: "#666",
-                        fontSize: "1.1rem"
-                    }}>
-                        {searchQuery || dateRange 
-                            ? "No categories found matching your criteria" 
-                            : "No categories found"
-                        }
-                    </Box>
-                ) : (
-                    categories.map((category) => (
-                        <CategoryCard
-                            key={category.id}
-                            category={category}
-                            onDelete={openConfirmation}
-                            onUpdate={handleUpdate}
-                        />
-                    ))
-                )}
-            </div>
+            {/* Content Section */}
+            <Box sx={{ flex: 1, overflow: 'auto' }}>
+                <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
+                    {categories.length === 0 ? (
+                        <Box sx={{ 
+                            width: "100%", 
+                            display: "flex", 
+                            justifyContent: "center", 
+                            alignItems: "center",
+                            color: "#666",
+                            fontSize: "1.1rem"
+                        }}>
+                            {searchQuery || dateRange 
+                                ? "No categories found matching your criteria" 
+                                : "No categories found"
+                            }
+                        </Box>
+                    ) : (
+                        categories.map((category) => (
+                            <CategoryCard
+                                key={category.id}
+                                category={category}
+                                onDelete={openConfirmation}
+                                onUpdate={handleUpdate}
+                            />
+                        ))
+                    )}
+                </Box>
+            </Box>
 
             <PaginationComponent
                 totalItems={totalItems}
@@ -263,7 +272,7 @@ const CategoryPageV2 = () => {
                 message="Do you really want to delete this category?"
                 header="Delete Confirmation"
             />
-        </div>
+        </Box>
     );
 };
 

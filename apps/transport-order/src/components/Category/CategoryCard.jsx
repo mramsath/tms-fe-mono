@@ -31,7 +31,8 @@ const CategoryCard = ({ category, onDelete, onUpdate }) => {
         <Box
             sx={{
                 width: getWidth(),
-                height: 'auto',
+                // height: 'auto',
+                maxHeight: '200px',
                 borderRadius: '8px',
                 backgroundColor: '#FFFFFF',
                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
