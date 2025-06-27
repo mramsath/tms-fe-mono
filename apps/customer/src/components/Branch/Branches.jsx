@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { AutocompleteField, ConfirmationDialog, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators, GenericSearch, SnackbarComponentMUI } from '@tms/shared';
 import { getAllCustomers } from '../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddForm';
-import { deleteBranchLocation, getBranchesByCustomerId } from '../../services/BranchService';
+import { deleteBranchLocation, getBranchesByCustomerId, syncBranchesWithWialon } from '../../services/BranchService';
 import { useTheme, useMediaQuery } from '@mui/material';
 
 
@@ -209,12 +209,12 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
 
         setIsSyncing(true);
         // Wait for 2 seconds before proceeding
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        await new Promise(resolve => setTimeout(resolve, 1000));
         
         try {
             // Add your Wialon sync logic here
             // Example API call:
-            // await syncWithWialon(selectedCustomerId);
+            await syncBranchesWithWialon(selectedCustomerId);
 
             setSnackbar({
                 open: true,
@@ -318,7 +318,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
 
     return (
         <Box sx={{
-            height: '82vh',
+            height: '87vh',
             backgroundColor: '#F7F7F7',
             display: 'flex',
             flexDirection: 'column',
