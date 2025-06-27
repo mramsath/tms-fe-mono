@@ -3,14 +3,28 @@ import { GoogleMapGeofenceDrawer } from '@tms/shared';
 import { dummyGeofences } from './dummyGeofences';
 import { createGeofenceByCustomerId } from '../../services/GeofenceService';
 
-const GeofenceDrawer = ({ onGeofenceCreated, customerId }) => {
+const GeofenceDrawer = ({ onGeofenceCreated, customerId, existingGeofences }) => {
   const [isCreating, setIsCreating] = useState(false);
 
 
   const handleGeofenceCreate = async (geofence) => {
     try {
       setIsCreating(true);
-      const response = await createGeofenceByCustomerId(customerId, geofence);
+      
+      // Normalize geofence data for API (convert from internal format to API format)
+      const normalizedGeofence = {
+        ...geofence,
+        type: geofence.geofenceType,
+        points: geofence.geofencePoints
+      };
+      
+      // Remove internal properties that shouldn't be sent to API
+      delete normalizedGeofence.geofenceType;
+      delete normalizedGeofence.geofencePoints;
+      
+      const response = await createGeofenceByCustomerId(customerId, normalizedGeofence);
+
+      console.log('Geofence created successfully:', response);
       
       // Notify parent to refresh data
       if (onGeofenceCreated) {
@@ -41,7 +55,7 @@ const GeofenceDrawer = ({ onGeofenceCreated, customerId }) => {
       onGeofenceCreate={handleGeofenceCreate}
       onGeofenceUpdate={handleGeofenceUpdate}
       onGeofenceClear={handleGeofenceClear}
-      existingGeofences={dummyGeofences}
+      existingGeofences={existingGeofences}
       initialCenter={{ lat: 6.9271, lng: 79.8612 }}
       initialZoom={12}
       title={isCreating ? "Creating Geofence..." : "Draw New Geofence Polygon"}

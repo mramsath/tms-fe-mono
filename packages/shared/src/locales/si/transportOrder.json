@@ -69,7 +69,8 @@
     "createdAt": "නිර්මාණය කළ දිනය",
     "newProduct": "නව නිෂ්පාදනය",
     "update": "යාවත්කාලීන කරන්න",
-    "delete": "මකන්න"
+    "delete": "මකන්න",
+    "view": "පෙන්වන්න"
   },
   "categories": {
     "category": "කාණ්ඩය",
