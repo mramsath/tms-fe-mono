@@ -295,7 +295,12 @@ const OrderForm = ({ order }) => {
       <Box display="flex" gap={4} flexDirection={isMobile ? 'column' : 'row'}>
         <SelectCustomer formik={formik} customers={customers} />
         <Box flex={2} display={'flex'} flexDirection={'column'}>
-          <Box display="flex" justifyContent={'flex-end'} gap={2} mb={2}>
+          <Box
+            display="flex"
+            flexDirection={'column'}
+            alignItems={'flex-end'}
+            mb={2}
+          >
             {/* PrimeReact Date Range Picker */}
             <Calendar
               ref={calendarRef}
@@ -315,21 +320,27 @@ const OrderForm = ({ order }) => {
               selectionMode="range"
               placeholder="Select Delivery Date Range"
               showIcon
-              style={{ width: '50%' }}
+              style={{ width: '27%', marginBottom: '8px' }}
               dateFormat="yy-mm-dd"
               readOnlyInput
+              minDate={new Date()} // <-- Disable past dates
             />
-            {formik.touched.deliveryDateFrom &&
-              formik.errors.deliveryDateFrom && (
-                <Typography color="error" variant="body2" gutterBottom>
-                  {formik.errors.deliveryDateFrom}
-                </Typography>
-              )}
-            {formik.touched.deliveryDateTo && formik.errors.deliveryDateTo && (
-              <Typography color="error" variant="body2" gutterBottom>
-                {formik.errors.deliveryDateTo}
-              </Typography>
-            )}
+            <Box sx={{ width: '27%' }}>
+              {formik.touched.deliveryDateFrom &&
+                formik.errors.deliveryDateFrom && (
+                  <Typography color="error" variant="body2">
+                    {formik.errors.deliveryDateFrom}
+                  </Typography>
+                )}
+            </Box>
+            <Box sx={{ width: '27%' }}>
+              {formik.touched.deliveryDateTo &&
+                formik.errors.deliveryDateTo && (
+                  <Typography color="error" variant="body2">
+                    {formik.errors.deliveryDateTo}
+                  </Typography>
+                )}
+            </Box>
           </Box>
 
           <AddProduct
