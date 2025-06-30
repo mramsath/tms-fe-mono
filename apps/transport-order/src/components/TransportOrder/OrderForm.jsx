@@ -320,12 +320,12 @@ const OrderForm = ({ order }) => {
               selectionMode="range"
               placeholder="Select Delivery Date Range"
               showIcon
-              style={{ width: '27%', marginBottom: '8px' }}
+              style={{ width: '30%', marginBottom: '8px' }}
               dateFormat="yy-mm-dd"
               readOnlyInput
               minDate={new Date()} // <-- Disable past dates
             />
-            <Box sx={{ width: '27%' }}>
+            <Box sx={{ width: '30%' }}>
               {formik.touched.deliveryDateFrom &&
                 formik.errors.deliveryDateFrom && (
                   <Typography color="error" variant="body2">
@@ -333,7 +333,7 @@ const OrderForm = ({ order }) => {
                   </Typography>
                 )}
             </Box>
-            <Box sx={{ width: '27%' }}>
+            <Box sx={{ width: '30%' }}>
               {formik.touched.deliveryDateTo &&
                 formik.errors.deliveryDateTo && (
                   <Typography color="error" variant="body2">
