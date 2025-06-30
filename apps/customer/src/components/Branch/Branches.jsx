@@ -210,7 +210,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
         setIsSyncing(true);
         // Wait for 2 seconds before proceeding
         await new Promise(resolve => setTimeout(resolve, 1000));
-        
+
         try {
             // Add your Wialon sync logic here
             // Example API call:
@@ -300,6 +300,17 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
         setCurrentPage(1); // Reset to first page when search changes
     };
 
+
+    const handleBackToEntities = () => {
+        // Use global function if available
+        if (window.setActiveTab) {
+            window.setActiveTab('Customers');
+        }
+
+        setShowEntitiesPage(true);
+    };
+
+
     if (loading) {
         return (
             <Box sx={{
@@ -346,7 +357,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                     <Button
                         startIcon={<ArrowBack />}
                         variant="text"
-                        onClick={() => setShowEntitiesPage(true)}
+                        onClick={handleBackToEntities}
                         sx={{
                             color: '#374151',
                             fontSize: '13px',
@@ -356,7 +367,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                             borderRadius: '8px',
                             height: '40px',
                             border: '1px solid #E5E7EB',
-                            minWidth: '120px    ',
+                            minWidth: '120px',
                             '&:hover': {
                                 backgroundColor: '#F9FAFB',
                                 borderColor: '#D1D5DB',
@@ -440,26 +451,26 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                             borderRadius: '8px',
                             fontWeight: 600,
                             fontSize: '13px',
-                            textTransform: 'none',
+                            // textTransform: 'none',
                             padding: '0 16px',
-                            boxShadow: '0 2px 8px rgba(34, 197, 94, 0.25)',
-                            '&:hover': {
-                                backgroundColor: '#15803d',
-                                boxShadow: '0 4px 16px rgba(34, 197, 94, 0.35)',
-                                transform: 'translateY(-2px)'
-                            },
-                            '&:disabled': {
-                                backgroundColor: '#9CA3AF',
-                                color: '#FFFFFF',
-                                boxShadow: 'none'
-                            },
-                            transition: 'all 0.2s ease-in-out'
+                            // boxShadow: '0 2px 8px rgba(34, 197, 94, 0.25)',
+                            // '&:hover': {
+                            //     backgroundColor: '#15803d',
+                            //     boxShadow: '0 4px 16px rgba(34, 197, 94, 0.35)',
+                            //     transform: 'translateY(-2px)'
+                            // },
+                            // '&:disabled': {
+                            //     backgroundColor: '#9CA3AF',
+                            //     color: '#FFFFFF',
+                            //     boxShadow: 'none'
+                            // },
+                            // transition: 'all 0.2s ease-in-out'
                         }}
                         endIcon={<SyncIcon />}
                         onClick={handleSyncToggle}
                         disabled={isSyncing || !selectedCustomerId}
                     >
-                        {isSyncing ? 'Syncing...' : 'Sync'}
+                        {isSyncing ? 'Syncing...' : 'Sync Wialon'}
                     </Button>
 
                     <OpenFormButton
@@ -477,7 +488,7 @@ const Branches = ({ selectedCustomerId: propSelectedCustomerId, onCustomerChange
                             borderRadius: '8px',
                             fontWeight: 500,
                             padding: '0 16px',
-                            minWidth: '200px'
+                            minWidth: '173px'
                         }}
                     />
                 </Box>

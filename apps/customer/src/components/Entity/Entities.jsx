@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import EntityCard from './EntityCard';
 import Branches from '../Branch/Branches';
 import { deleteCustomer, getAllCustomers } from '../../services/CustomerService';
-import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, StatusDropdown, StatusIndicators } from '@tms/shared';
+import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, StatusDropdown, StatusIndicators } from '@tms/shared';
 import EntityAddForm from './CustomerFormV2';
 
 const dummyStatuses = [
@@ -315,7 +315,7 @@ const Entities = () => {
         empty={totalItems === 0}
       />
 
-      <SnackbarComponent
+      <SnackbarComponentMUI
         open={snackbar.open}
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
         message={snackbar.message}

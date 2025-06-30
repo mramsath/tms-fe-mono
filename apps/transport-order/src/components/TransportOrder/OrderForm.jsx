@@ -11,6 +11,7 @@ import {
   getProduct,
   getAllProducts,
 } from '../../services/ProductService'; // Import the master data API
+import { getAllCustomers } from '../../services/TransportOrderService';
 import { getAllCategories } from '../../services/CategoryService'; // Import the master data API
 import { Calendar } from 'primereact/calendar';
 
@@ -63,7 +64,7 @@ export const validationSchema = Yup.object({
     .required('End delivery date is required'),
 });
 
-const OrderForm = ({ customers, order }) => {
+const OrderForm = ({ order }) => {
   const [isEditingOrderName, setIsEditingOrderName] = useState(false);
   const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
   const [editingProductIndex, setEditingProductIndex] = useState(null);
@@ -79,6 +80,7 @@ const OrderForm = ({ customers, order }) => {
   const [categories, setCategories] = useState([]); // Store categories
   const [products, setProducts] = useState([]); // Store products for selected category
   const [allProducts, setAllProducts] = useState([]); // Store products for selected category
+  const [customers, setCustomers] = useState([]);
 
   // const isMobile = useMediaQuery('(max-width: 690px)');
   // const isMobile = useMediaQuery('(max-width: 1300px)')
@@ -138,6 +140,7 @@ const OrderForm = ({ customers, order }) => {
       console.error('Error fetching master data:', error);
     }
   };
+
   // Extract categories from master data
   // const categories = masterData.map((category) => ({
   //   id: category.id,
@@ -221,6 +224,18 @@ const OrderForm = ({ customers, order }) => {
   }, []); // Fetch categories on mount
 
   useEffect(() => {
+    const fetchCustomers = async () => {
+      try {
+        const res = await getAllCustomers();
+        setCustomers(res.content);
+      } catch (error) {
+        console.error('Error fetching customers:', error);
+      }
+    };
+    fetchCustomers();
+  }, []);
+
+  useEffect(() => {
     if (productCategoryId) {
       fetchAllProductsByCategory(productCategoryId);
     } // Fetch products when category changes
@@ -280,7 +295,12 @@ const OrderForm = ({ customers, order }) => {
       <Box display="flex" gap={4} flexDirection={isMobile ? 'column' : 'row'}>
         <SelectCustomer formik={formik} customers={customers} />
         <Box flex={2} display={'flex'} flexDirection={'column'}>
-          <Box display="flex" justifyContent={'flex-end'} gap={2} mb={2}>
+          <Box
+            display="flex"
+            flexDirection={'column'}
+            alignItems={'flex-end'}
+            mb={2}
+          >
             {/* PrimeReact Date Range Picker */}
             <Calendar
               ref={calendarRef}
@@ -300,21 +320,27 @@ const OrderForm = ({ customers, order }) => {
               selectionMode="range"
               placeholder="Select Delivery Date Range"
               showIcon
-              style={{ width: '50%' }}
+              style={{ width: '27%', marginBottom: '8px' }}
               dateFormat="yy-mm-dd"
               readOnlyInput
+              minDate={new Date()} // <-- Disable past dates
             />
-            {formik.touched.deliveryDateFrom &&
-              formik.errors.deliveryDateFrom && (
-                <Typography color="error" variant="body2" gutterBottom>
-                  {formik.errors.deliveryDateFrom}
-                </Typography>
-              )}
-            {formik.touched.deliveryDateTo && formik.errors.deliveryDateTo && (
-              <Typography color="error" variant="body2" gutterBottom>
-                {formik.errors.deliveryDateTo}
-              </Typography>
-            )}
+            <Box sx={{ width: '27%' }}>
+              {formik.touched.deliveryDateFrom &&
+                formik.errors.deliveryDateFrom && (
+                  <Typography color="error" variant="body2">
+                    {formik.errors.deliveryDateFrom}
+                  </Typography>
+                )}
+            </Box>
+            <Box sx={{ width: '27%' }}>
+              {formik.touched.deliveryDateTo &&
+                formik.errors.deliveryDateTo && (
+                  <Typography color="error" variant="body2">
+                    {formik.errors.deliveryDateTo}
+                  </Typography>
+                )}
+            </Box>
           </Box>
 
           <AddProduct

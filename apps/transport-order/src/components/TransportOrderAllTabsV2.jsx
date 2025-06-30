@@ -33,9 +33,6 @@ const TransportOrderAllTabs = () => {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedOrders, setSelectedOrders] = useState([]);
 
-  const [customers, setCustomers] = useState([]);
-  const [drivers, setDrivers] = useState([]);
-  const [vehicles, setVehicles] = useState([]);
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
   const [orderStatuses, setOrderStatuses] = useState([]);
@@ -69,6 +66,7 @@ const TransportOrderAllTabs = () => {
   const isMobile = useMediaQuery('(max-width: 885px)');
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
+  const [loading, setLoading] = useState(false); // Add loading state
 
   const dummyStatuses = [
     { status: 'All', count: 5 },
@@ -82,6 +80,8 @@ const TransportOrderAllTabs = () => {
 
   const fetchTransportOrders = async () => {
     try {
+      setLoading(true); // Start loader
+
       const params = {
         page: currentPage - 1,
         size: pageSize,
@@ -141,6 +141,8 @@ const TransportOrderAllTabs = () => {
         message: 'Error fetching transport orders',
         severity: 'error',
       });
+    } finally {
+      setLoading(false); // Stop loader
     }
   };
 
@@ -218,93 +220,36 @@ const TransportOrderAllTabs = () => {
   }, []);
 
   useEffect(() => {
-    const fetchCustomers = async () => {
-      try {
-        const res = await getAllCustomers();
-        setCustomers(res.content);
-      } catch (error) {
-        console.error('Error fetching customers:', error);
-      }
-    };
-
-    const fetchDrivers = async () => {
-      try {
-        const res = await getAllDrivers();
-        setDrivers(res.content);
-      } catch (error) {
-        console.error('Error fetching drivers:', error);
-      }
-    };
-
-    const fetchVehicles = async () => {
-      try {
-        const res = await getAllVehicles();
-        setVehicles(res.content);
-      } catch (error) {
-        console.error('Error fetching vehicles:', error);
-      }
-    };
-
-    fetchCustomers();
-    fetchDrivers();
-    fetchVehicles();
-  }, []);
+    // When filters change, always reset to page 1 (but don't fetch here)
+    if (selectedTab === 0) setCurrentPage(1);
+    if (selectedTab === 1) setJobCurrentPage(1);
+    // eslint-disable-next-line
+  }, [searchQuery, dateRange, selectedStatus, selectedTab]);
 
   useEffect(() => {
+    // Only fetch when currentPage, pageSize, or selectedTab changes for Orders
     if (selectedTab === 0) {
       fetchTransportOrders();
     }
-  }, [currentPage, pageSize]);
+    // eslint-disable-next-line
+  }, [selectedTab, currentPage, pageSize, selectedStatus]);
 
   useEffect(() => {
+    // Only fetch when jobCurrentPage, jobPageSize, or selectedTab changes for Jobs
     if (selectedTab === 1) {
       fetchTransportJobs();
     }
-  }, [jobCurrentPage, jobPageSize]);
+    // eslint-disable-next-line
+  }, [selectedTab, jobCurrentPage, jobPageSize]);
 
+  // Debounced search (optional, for better UX)
   useEffect(() => {
-    const delayedSearch = setTimeout(() => {
-      if (selectedTab === 0) {
-        if (currentPage !== 1) {
-          setCurrentPage(1);
-        } else {
-          fetchTransportOrders();
-        }
-      } else {
-        if (jobCurrentPage !== 1) {
-          setJobCurrentPage(1);
-        } else {
-          fetchTransportJobs();
-        }
-      }
-    }, 500);
-
-    return () => clearTimeout(delayedSearch);
+    const handler = setTimeout(() => {
+      if (selectedTab === 0) setCurrentPage(1);
+      if (selectedTab === 1) setJobCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(handler);
   }, [searchQuery]);
-
-  useEffect(() => {
-    if (selectedTab === 0) {
-      if (currentPage !== 1) {
-        setCurrentPage(1);
-      } else {
-        fetchTransportOrders();
-      }
-    } else {
-      if (jobCurrentPage !== 1) {
-        setJobCurrentPage(1);
-      } else {
-        fetchTransportJobs();
-      }
-    }
-  }, [dateRange, selectedStatus]);
-
-  useEffect(() => {
-    if (selectedTab === 0) {
-      fetchTransportOrders();
-    } else {
-      fetchTransportJobs();
-    }
-  }, [selectedTab]);
 
   const handleTabClick = (index) => {
     setSelectedTab(index);
@@ -428,22 +373,16 @@ const TransportOrderAllTabs = () => {
       component: (
         <TransportOrderPage
           onSelectedOrdersChange={handleSelectedOrdersChange}
-          customers={customers}
           orders={transportOrders}
           handleDelete={openConfirmation}
           handleUpdate={handleUpdate}
+          loading={loading}
         />
       ),
     },
     {
       label: t('jobs.transportJobs'),
-      component: (
-        <TransportJobPage
-          jobs={transportJobs}
-          drivers={drivers}
-          vehicles={vehicles}
-        />
-      ),
+      component: <TransportJobPage jobs={transportJobs} />,
     },
   ];
 
@@ -451,13 +390,9 @@ const TransportOrderAllTabs = () => {
 
   if (showForm) {
     return formType === 'order' ? (
-      <OrderForm customers={customers} order={selectedItem} />
+      <OrderForm order={selectedItem} />
     ) : (
-      <JobForm
-        selectedOrders={selectedOrders}
-        vehicles={vehicles}
-        drivers={drivers}
-      />
+      <JobForm selectedOrders={selectedOrders} />
     );
   }
 
