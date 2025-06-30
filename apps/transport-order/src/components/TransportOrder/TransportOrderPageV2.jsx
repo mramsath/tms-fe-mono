@@ -10,12 +10,13 @@ import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Grid';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
-
+import { ContentLoader } from '@tms/shared';
 const TransportOrderPage = ({
   onSelectedOrdersChange,
   orders,
   handleDelete,
   handleUpdate,
+  loading = false, // Accept loading as a prop (default false)
 }) => {
   const [selectedOrders, setSelectedOrders] = useState([]); // Track selected orders
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -88,7 +89,18 @@ const TransportOrderPage = ({
         height: { xs: '60vh', md: '70vh' },
       }}
     >
-      {orders.length === 0 ? (
+      {loading ? (
+        <Box
+          sx={{
+            width: '100%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          <ContentLoader />
+        </Box>
+      ) : orders.length === 0 ? (
         <Box
           sx={{
             width: '100%',
@@ -107,10 +119,6 @@ const TransportOrderPage = ({
             key={index}
             orderId={item.id}
             order={item}
-            // client={
-            //   customers.find((c) => c.customerId === item.customerId)
-            //     ?.customerName || 'Unknown'
-            // }
             client={item?.customerName || 'Unknown'}
             productCount={item.productCount || 0}
             createdDateTime={
@@ -123,7 +131,7 @@ const TransportOrderPage = ({
             onCheckboxToggle={handleCheckboxToggle}
             onDelete={handleDelete}
             onUpdate={handleUpdate}
-            onView={handleView} // <-- Add this
+            onView={handleView}
           />
         ))
       )}

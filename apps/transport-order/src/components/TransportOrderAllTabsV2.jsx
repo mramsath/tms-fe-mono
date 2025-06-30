@@ -66,6 +66,7 @@ const TransportOrderAllTabs = () => {
   const isMobile = useMediaQuery('(max-width: 885px)');
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
+  const [loading, setLoading] = useState(false); // Add loading state
 
   const dummyStatuses = [
     { status: 'All', count: 5 },
@@ -79,6 +80,8 @@ const TransportOrderAllTabs = () => {
 
   const fetchTransportOrders = async () => {
     try {
+      setLoading(true); // Start loader
+
       const params = {
         page: currentPage - 1,
         size: pageSize,
@@ -138,6 +141,8 @@ const TransportOrderAllTabs = () => {
         message: 'Error fetching transport orders',
         severity: 'error',
       });
+    } finally {
+      setLoading(false); // Stop loader
     }
   };
 
@@ -395,6 +400,7 @@ const TransportOrderAllTabs = () => {
           orders={transportOrders}
           handleDelete={openConfirmation}
           handleUpdate={handleUpdate}
+          loading={loading}
         />
       ),
     },
