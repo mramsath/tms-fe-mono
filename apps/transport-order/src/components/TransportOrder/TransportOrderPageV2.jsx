@@ -120,7 +120,7 @@ const TransportOrderPage = ({
             orderId={item.id}
             order={item}
             customerName={item?.customerName || 'Unknown'}
-            branchName={item?.branchName || 'Unknown'}
+            branchName={item?.branchAddress?.street || 'Unknown'}
             productCount={item.productCount || 0}
             createdDateTime={
               item.orderDate
@@ -261,6 +261,35 @@ const TransportOrderPage = ({
                   </Typography>
                 </Grid>
               </Grid>
+
+              {/* Branch Address Details */}
+              {orderToView.branchAddress && (
+                <Box
+                  sx={{
+                    mb: 2,
+                    p: 2,
+                    bgcolor: '#E3F2FD',
+                    borderRadius: 2,
+                    border: '1px solid #90CAF9',
+                  }}
+                >
+                  <Typography variant="subtitle2" fontWeight={600} gutterBottom>
+                    Branch Location Details
+                  </Typography>
+                  <Typography variant="body2">
+                    <strong>Address:</strong>
+                    <br />
+                    {orderToView.branchAddress.street},{' '}
+                    {orderToView.branchAddress.area},
+                    <br />
+                    {orderToView.branchAddress.city},{' '}
+                    {orderToView.branchAddress.state},
+                    <br />
+                    {orderToView.branchAddress.postalCode},{' '}
+                    {orderToView.branchAddress.country}
+                  </Typography>
+                </Box>
+              )}
 
               <Divider sx={{ my: 2 }} />
 

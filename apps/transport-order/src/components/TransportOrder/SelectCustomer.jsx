@@ -33,6 +33,7 @@ const SelectCustomer = ({ formik, customers }) => {
           formik.setFieldValue('customerId', value || '');
           formik.setFieldValue('branchId', ''); // Reset branch when customer changes
         }}
+        size="medium"
         onBlur={formik.handleBlur}
         error={formik.touched.customerId && Boolean(formik.errors.customerId)}
         helperText={formik.touched.customerId && formik.errors.customerId}
@@ -58,6 +59,7 @@ const SelectCustomer = ({ formik, customers }) => {
             onChange={(_, value) => {
               formik.setFieldValue('branchId', value || '');
             }}
+            size="medium"
             onBlur={formik.handleBlur}
             error={formik.touched.branchId && Boolean(formik.errors.branchId)}
             helperText={formik.touched.branchId && formik.errors.branchId}
