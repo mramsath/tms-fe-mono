@@ -30,6 +30,16 @@ export const createGeofenceByCustomerId = async (customerId, geofenceData) => {
   }
 };
 
+export const createMultipleGeofencesFromKML = async (payload) => {
+  try {
+    const response = await apiClient.post('/geo-fences/bulk-create-from-kml', payload);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating geofences from KML:', error);
+    throw error;
+  }
+};
+
 export const updateGeofence = async (geofenceId, geofenceData) => {
   try {
     const response = await apiClient.put(`/geo-fences/${geofenceId}`, geofenceData);
