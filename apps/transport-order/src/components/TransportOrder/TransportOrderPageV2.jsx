@@ -120,6 +120,7 @@ const TransportOrderPage = ({
             orderId={item.id}
             order={item}
             client={item?.customerName || 'Unknown'}
+            branchName={item?.branchName || 'Unknown'}
             productCount={item.productCount || 0}
             createdDateTime={
               item.orderDate
