@@ -220,60 +220,36 @@ const TransportOrderAllTabs = () => {
   }, []);
 
   useEffect(() => {
+    // When filters change, always reset to page 1 (but don't fetch here)
+    if (selectedTab === 0) setCurrentPage(1);
+    if (selectedTab === 1) setJobCurrentPage(1);
+    // eslint-disable-next-line
+  }, [searchQuery, dateRange, selectedStatus, selectedTab]);
+
+  useEffect(() => {
+    // Only fetch when currentPage, pageSize, or selectedTab changes for Orders
     if (selectedTab === 0) {
       fetchTransportOrders();
     }
-  }, [currentPage, pageSize]);
+    // eslint-disable-next-line
+  }, [selectedTab, currentPage, pageSize, selectedStatus]);
 
   useEffect(() => {
+    // Only fetch when jobCurrentPage, jobPageSize, or selectedTab changes for Jobs
     if (selectedTab === 1) {
       fetchTransportJobs();
     }
-  }, [jobCurrentPage, jobPageSize]);
+    // eslint-disable-next-line
+  }, [selectedTab, jobCurrentPage, jobPageSize]);
 
+  // Debounced search (optional, for better UX)
   useEffect(() => {
-    const delayedSearch = setTimeout(() => {
-      if (selectedTab === 0) {
-        if (currentPage !== 1) {
-          setCurrentPage(1);
-        } else {
-          fetchTransportOrders();
-        }
-      } else {
-        if (jobCurrentPage !== 1) {
-          setJobCurrentPage(1);
-        } else {
-          fetchTransportJobs();
-        }
-      }
-    }, 500);
-
-    return () => clearTimeout(delayedSearch);
+    const handler = setTimeout(() => {
+      if (selectedTab === 0) setCurrentPage(1);
+      if (selectedTab === 1) setJobCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(handler);
   }, [searchQuery]);
-
-  useEffect(() => {
-    if (selectedTab === 0) {
-      if (currentPage !== 1) {
-        setCurrentPage(1);
-      } else {
-        fetchTransportOrders();
-      }
-    } else {
-      if (jobCurrentPage !== 1) {
-        setJobCurrentPage(1);
-      } else {
-        fetchTransportJobs();
-      }
-    }
-  }, [dateRange, selectedStatus]);
-
-  useEffect(() => {
-    if (selectedTab === 0) {
-      fetchTransportOrders();
-    } else {
-      fetchTransportJobs();
-    }
-  }, [selectedTab]);
 
   const handleTabClick = (index) => {
     setSelectedTab(index);
