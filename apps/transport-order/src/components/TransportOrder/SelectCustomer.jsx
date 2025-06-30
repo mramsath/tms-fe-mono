@@ -74,10 +74,18 @@ const SelectCustomer = ({ formik, customers }) => {
         </Box>
       )}
 
+      {selectedCustomer && branchOptions.length === 0 && (
+        <Box mt={2}>
+          <Typography variant="body2" color="#d32f2f">
+            {t('orders.noBranchesAvailable')}
+          </Typography>
+        </Box>
+      )}
+
       {/* Show branch details if selected */}
       {selectedBranch && (
         <Box mt={2}>
-          <Typography variant="subtitle2" gutterBottom>
+          <Typography variant="subtitle2" gutterBottom fontWeight={600}>
             {t('orders.branchDetails')}
           </Typography>
           <Box
@@ -113,7 +121,7 @@ const SelectCustomer = ({ formik, customers }) => {
       {/* Show main customer address/contact if no branch selected */}
       {selectedCustomer && !selectedBranch && (
         <Box mt={2}>
-          <Typography variant="subtitle2" gutterBottom>
+          <Typography variant="subtitle2" gutterBottom fontWeight={600}>
             {t('orders.customerDetails')}
           </Typography>
           <Box

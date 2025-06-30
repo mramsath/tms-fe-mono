@@ -52,7 +52,8 @@
       "urgent": "Urgent",
       "normal": "Normal",
       "low": "Low"
-    }
+    },
+    "noBranchesAvailable": "No branches for this customer, Please  create a branch first"
   },
 
   "jobs": {
