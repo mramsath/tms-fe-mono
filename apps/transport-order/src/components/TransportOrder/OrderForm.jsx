@@ -320,7 +320,7 @@ const OrderForm = ({ order }) => {
               selectionMode="range"
               placeholder="Select Delivery Date Range"
               showIcon
-              style={{ width: '27%', marginBottom: '8px' }}
+              style={{ width: '30%', marginBottom: '8px' }}
               dateFormat="yy-mm-dd"
               readOnlyInput
               minDate={new Date()} // <-- Disable past dates
