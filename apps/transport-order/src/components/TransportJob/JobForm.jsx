@@ -6,151 +6,192 @@ import TransportOrderAllTabs from '../TransportOrderAllTabs';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { createTransportJob } from '../../services/TransportJobService'; // Import the service
-import { useState } from 'react';
-import { ActionButtons, GenericHeader, GoogleMapComponent, SnackbarComponent } from '@tms/shared';
-
-
+import { useEffect, useState } from 'react';
+import {
+  ActionButtons,
+  GenericHeader,
+  GoogleMapComponent,
+  SnackbarComponent,
+} from '@tms/shared';
+import {
+  getAllDrivers,
+  getAllVehicles,
+} from '../../services/TransportOrderService';
 
 export const validationSchema = Yup.object({
-    // jobName: Yup.string().required('Job name is required'),
-    selectedDriver: Yup.string().required('Driver is required'),
-    startDateTime: Yup.date().required('Start date and time are required'),
+  // jobName: Yup.string().required('Job name is required'),
+  selectedDriver: Yup.string().required('Driver is required'),
+  startDateTime: Yup.date().required('Start date and time are required'),
 });
 
-const JobForm = ({ selectedOrders, vehicles, drivers }) => {
-    const [isEditingJobName, setIsEditingJobName] = useState(false);
-    const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
-    const [snackbar, setSnackbar] = useState({
-        open: false,
-        message: '',
-        severity: 'success',
-    });
+const JobForm = ({ selectedOrders }) => {
+  const [isEditingJobName, setIsEditingJobName] = useState(false);
+  const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
 
-    const [selectedLocation, setSelectedLocation] = useState(null);
-    const [query, setQuery] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [query, setQuery] = useState('');
+  const [drivers, setDrivers] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
 
-    const handleLocationSelect = (location) => {
-        console.log('Selected Location:', location);
-        setSelectedLocation(location);
+  const handleLocationSelect = (location) => {
+    console.log('Selected Location:', location);
+    setSelectedLocation(location);
+  };
+
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md'));
+
+  const formik = useFormik({
+    initialValues: {
+      jobName: '',
+      driverId: 0,
+      vehicleId: 0,
+      selectedDeliveryOrders: [],
+      startDateTime: new Date().toISOString().slice(0, 16),
+      jobStatus: 'PENDING',
+      createdBy: 'system',
+      updatedBy: 'system',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    validationSchema,
+    onSubmit: async (values) => {
+      try {
+        console.log('Form values:', values);
+        const response = await createTransportJob(values); // Call the service
+        // console.log('Transport job created successfully:', response);
+        // alert('Transport job created successfully!');
+        setSnackbar({
+          open: true,
+          message: 'Transport Job created successfully!',
+          severity: 'success',
+        });
+      } catch (error) {
+        // console.error('Error creating transport job:', error);
+        // alert('Failed to create transport job. Please try again.');
+        setSnackbar({
+          open: true,
+          message: 'Error creating transport job. Please try again.',
+          severity: 'error',
+        });
+      }
+    },
+  });
+
+  useEffect(() => {
+    const fetchDrivers = async () => {
+      try {
+        const res = await getAllDrivers();
+        setDrivers(res.content);
+      } catch (error) {
+        console.error('Error fetching drivers:', error);
+      }
     };
 
-    const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md'));
+    const fetchVehicles = async () => {
+      try {
+        const res = await getAllVehicles();
+        setVehicles(res.content);
+      } catch (error) {
+        console.error('Error fetching vehicles:', error);
+      }
+    };
 
-    const formik = useFormik({
-        initialValues: {
-            jobName: '',
-            driverId: 0,
-            vehicleId: 0,
-            selectedDeliveryOrders: [],
-            startDateTime: new Date().toISOString().slice(0, 16),
-            jobStatus: 'PENDING',
-            createdBy: 'system',
-            updatedBy: 'system',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-        },
-        validationSchema,
-        onSubmit: async (values) => {
-            try {
-                console.log('Form values:', values);
-                const response = await createTransportJob(values); // Call the service
-                // console.log('Transport job created successfully:', response);
-                // alert('Transport job created successfully!');
-                setSnackbar({
-                    open: true,
-                    message: 'Transport Job created successfully!',
-                    severity: 'success',
-                });
-            } catch (error) {
-                // console.error('Error creating transport job:', error);
-                // alert('Failed to create transport job. Please try again.');
-                setSnackbar({
-                    open: true,
-                    message: 'Error creating transport job. Please try again.',
-                    severity: 'error',
-                });
-            }
-        },
-    });
+    fetchDrivers();
+    fetchVehicles();
+  }, []);
 
-    if (showTransportOrderTabs) {
-        return <TransportOrderAllTabs />;
-    }
+  if (showTransportOrderTabs) {
+    return <TransportOrderAllTabs />;
+  }
 
-    return (
-        <Box
+  return (
+    <Box
+      display={'flex'}
+      flexDirection="column"
+      gap={2}
+      padding={2}
+      sx={{
+        width: '100%',
+        height: isMobile ? '82vh' : '87vh',
+        backgroundColor: '#ffffff',
+      }}
+      overflow={'auto'}
+    >
+      <GenericHeader
+        title="Job Name"
+        isEditing={isEditingJobName}
+        setIsEditing={setIsEditingJobName}
+        formik={formik}
+        fieldName="jobName"
+        placeholder="Click here to add Job name"
+        onBackClick={() => setShowTransportOrderTabs(true)}
+        additionalInfo={[{ text: 'Volume: 800kg' }, { text: 'Total Qty: 10' }]}
+        dateTime={{ date: '2025-01-20', time: '09:30 AM' }}
+      />
+
+      <Box
+        display={'flex'}
+        flexDirection={isMobile ? 'column' : 'row'}
+        gap={2}
+        flex={1}
+      >
+        <DeliveryOrderListComponent
+          selectedOrders={selectedOrders}
+          formik={formik}
+        />
+        <Box display={'flex'} flexDirection="column" gap={2} sx={{ flex: 1 }}>
+          <Box
             display={'flex'}
-            flexDirection="column"
+            flexDirection={isMobile || isTablet ? 'column' : 'row'}
             gap={2}
-            padding={2}
-            sx={{ width: '100%', height: isMobile ? '82vh' : '87vh', backgroundColor: '#ffffff' }}
-            overflow={'auto'}
-        >
-            <GenericHeader
-                title="Job Name"
-                isEditing={isEditingJobName}
-                setIsEditing={setIsEditingJobName}
-                formik={formik}
-                fieldName="jobName"
-                placeholder="Click here to add Job name"
-                onBackClick={() => setShowTransportOrderTabs(true)}
-                additionalInfo={[
-                    { text: 'Volume: 800kg' },
-                    { text: 'Total Qty: 10' },
-                ]}
-                dateTime={{ date: '2025-01-20', time: '09:30 AM' }}
-            />
-
-            <Box display={'flex'} flexDirection={isMobile ? 'column' : 'row'} gap={2} flex={1}>
-                <DeliveryOrderListComponent selectedOrders={selectedOrders} formik={formik} />
-                <Box
-                    display={'flex'}
-                    flexDirection="column"
-                    gap={2}
-                    sx={{ flex: 1 }}
-                >
-                    <Box display={'flex'} flexDirection={isMobile || isTablet ? 'column' : 'row'} gap={2} sx={{ flex: 1 }}>
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: 2,
-                                flex: 1,
-                                maxHeight: 'auto',
-                            }}
-                        >
-                            <VehicleSuggestionComponent vehicles={vehicles} formik={formik} />
-                            <DriverSuggestionComponent drivers={drivers} formik={formik} />
-                        </Box>
-                        <GoogleMapComponent
-                            onLocationSelect={handleLocationSelect}
-                            selectedLocation={selectedLocation}
-                            setSelectedLocation={setSelectedLocation}
-                            query={query}
-                            setQuery={setQuery}
-                            mapHeight="400px"
-                            style={{ flex: 1 }}
-                        />
-                    </Box>
-
-                    <ActionButtons
-                        onCancel={() => setShowTransportOrderTabs(true)}
-                        onClear={() => formik.resetForm()}
-                        onSave={formik.handleSubmit}
-                    />
-                </Box>
+            sx={{ flex: 1 }}
+          >
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                flex: 1,
+                maxHeight: 'auto',
+              }}
+            >
+              <VehicleSuggestionComponent vehicles={vehicles} formik={formik} />
+              <DriverSuggestionComponent drivers={drivers} formik={formik} />
             </Box>
-
-            <SnackbarComponent
-                open={snackbar.open}
-                handleClose={() => setSnackbar({ ...snackbar, open: false })}
-                message={snackbar.message}
-                severity={snackbar.severity}
+            <GoogleMapComponent
+              onLocationSelect={handleLocationSelect}
+              selectedLocation={selectedLocation}
+              setSelectedLocation={setSelectedLocation}
+              query={query}
+              setQuery={setQuery}
+              mapHeight="400px"
+              style={{ flex: 1 }}
             />
+          </Box>
+
+          <ActionButtons
+            onCancel={() => setShowTransportOrderTabs(true)}
+            onClear={() => formik.resetForm()}
+            onSave={formik.handleSubmit}
+          />
         </Box>
-    );
+      </Box>
+
+      <SnackbarComponent
+        open={snackbar.open}
+        handleClose={() => setSnackbar({ ...snackbar, open: false })}
+        message={snackbar.message}
+        severity={snackbar.severity}
+      />
+    </Box>
+  );
 };
 
 export default JobForm;
