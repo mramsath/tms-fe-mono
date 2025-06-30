@@ -14,6 +14,11 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
   const { t } = useTranslation("entity");
 
   const handleViewBranches = () => {
+    // Use global function if available
+    if (window.setActiveTab) {
+      window.setActiveTab('Customer Branches');
+    }
+    
     setShowBranchesPage(true);
     setSelectedId(entity.customerId || entity.id);
   };
