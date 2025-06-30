@@ -315,7 +315,7 @@ const OrderForm = ({ order }) => {
               selectionMode="range"
               placeholder="Select Delivery Date Range"
               showIcon
-              style={{ width: '26%' }}
+              style={{ width: '27%' }}
               dateFormat="yy-mm-dd"
               readOnlyInput
             />
