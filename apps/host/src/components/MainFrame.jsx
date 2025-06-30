@@ -129,6 +129,15 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     avatar: 'https://via.placeholder.com/150',
   };
 
+  // Expose setActiveMenuItem globally
+  useEffect(() => {
+    window.setActiveTab = setActiveMenuItem;
+
+    return () => {
+      delete window.setActiveTab;
+    };
+  }, []);
+
   const renderContent = () => {
     const route = activeMenuItem.toLowerCase();
     if (!hasRouteAccess(route, userRoles)) {
