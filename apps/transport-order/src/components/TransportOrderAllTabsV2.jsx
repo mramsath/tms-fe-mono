@@ -33,9 +33,6 @@ const TransportOrderAllTabs = () => {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedOrders, setSelectedOrders] = useState([]);
 
-  const [customers, setCustomers] = useState([]);
-  const [drivers, setDrivers] = useState([]);
-  const [vehicles, setVehicles] = useState([]);
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
   const [orderStatuses, setOrderStatuses] = useState([]);
@@ -218,39 +215,6 @@ const TransportOrderAllTabs = () => {
   }, []);
 
   useEffect(() => {
-    const fetchCustomers = async () => {
-      try {
-        const res = await getAllCustomers();
-        setCustomers(res.content);
-      } catch (error) {
-        console.error('Error fetching customers:', error);
-      }
-    };
-
-    const fetchDrivers = async () => {
-      try {
-        const res = await getAllDrivers();
-        setDrivers(res.content);
-      } catch (error) {
-        console.error('Error fetching drivers:', error);
-      }
-    };
-
-    const fetchVehicles = async () => {
-      try {
-        const res = await getAllVehicles();
-        setVehicles(res.content);
-      } catch (error) {
-        console.error('Error fetching vehicles:', error);
-      }
-    };
-
-    fetchCustomers();
-    fetchDrivers();
-    fetchVehicles();
-  }, []);
-
-  useEffect(() => {
     if (selectedTab === 0) {
       fetchTransportOrders();
     }
@@ -428,7 +392,6 @@ const TransportOrderAllTabs = () => {
       component: (
         <TransportOrderPage
           onSelectedOrdersChange={handleSelectedOrdersChange}
-          customers={customers}
           orders={transportOrders}
           handleDelete={openConfirmation}
           handleUpdate={handleUpdate}
@@ -437,13 +400,7 @@ const TransportOrderAllTabs = () => {
     },
     {
       label: t('jobs.transportJobs'),
-      component: (
-        <TransportJobPage
-          jobs={transportJobs}
-          drivers={drivers}
-          vehicles={vehicles}
-        />
-      ),
+      component: <TransportJobPage jobs={transportJobs} />,
     },
   ];
 
@@ -451,13 +408,9 @@ const TransportOrderAllTabs = () => {
 
   if (showForm) {
     return formType === 'order' ? (
-      <OrderForm customers={customers} order={selectedItem} />
+      <OrderForm order={selectedItem} />
     ) : (
-      <JobForm
-        selectedOrders={selectedOrders}
-        vehicles={vehicles}
-        drivers={drivers}
-      />
+      <JobForm selectedOrders={selectedOrders} />
     );
   }
 
