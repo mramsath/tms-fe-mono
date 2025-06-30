@@ -11,7 +11,7 @@ import { ThreeDotMenu } from '@tms/shared';
 
 const TransportOrderCard = ({
   orderId,
-  client,
+  customerName,
   productCount,
   createdDateTime,
   status,
@@ -155,7 +155,7 @@ const TransportOrderCard = ({
             whiteSpace: 'nowrap',
           }}
         >
-          {client}
+          {customerName}
         </Typography>
       </Box>
 
