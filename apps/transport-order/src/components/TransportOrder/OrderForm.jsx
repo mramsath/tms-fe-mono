@@ -318,6 +318,7 @@ const OrderForm = ({ order }) => {
               style={{ width: '27%' }}
               dateFormat="yy-mm-dd"
               readOnlyInput
+              minDate={new Date()} // <-- Disable past dates
             />
             {formik.touched.deliveryDateFrom &&
               formik.errors.deliveryDateFrom && (
