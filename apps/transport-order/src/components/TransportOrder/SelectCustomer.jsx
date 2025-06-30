@@ -1,12 +1,7 @@
 import React from 'react';
-import {
-  Box,
-  TextField,
-  Typography,
-  MenuItem,
-  Autocomplete,
-} from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { AutocompleteField } from '@tms/shared';
 
 const SelectCustomer = ({ formik, customers }) => {
   const { t } = useTranslation('transportOrder');
@@ -29,74 +24,51 @@ const SelectCustomer = ({ formik, customers }) => {
       boxShadow={1}
       sx={{ border: '1px solid #E0E0E0' }}
     >
-      <Typography variant="subtitle1" gutterBottom>
-        {t('orders.customer')}{' '}
-        {formik.errors.customerId && (
-          <span style={{ color: 'red' }}>(Required)</span>
-        )}
-      </Typography>
-      <Autocomplete
+      <AutocompleteField
+        label={t('orders.customer')}
+        name="customerId"
         options={customers}
-        getOptionLabel={(option) => option.customerName || ''}
-        value={customers.find((c) => c.id === formik.values.customerId) || null}
-        onChange={(event, newValue) => {
-          formik.setFieldValue('customerId', newValue?.id || '');
+        value={formik.values.customerId}
+        onChange={(_, value) => {
+          formik.setFieldValue('customerId', value || '');
           formik.setFieldValue('branchId', ''); // Reset branch when customer changes
         }}
         onBlur={formik.handleBlur}
+        error={formik.touched.customerId && Boolean(formik.errors.customerId)}
+        helperText={formik.touched.customerId && formik.errors.customerId}
+        required
+        placeholder={t('orders.selectCustomer')}
+        labelKey="customerName"
+        valueKey="id"
         renderOption={(props, option) => (
           <li {...props} key={option.id}>
             {option.customerName}
           </li>
         )}
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            placeholder={t('orders.selectCustomer')}
-            fullWidth
-            name="customerId"
-            error={
-              formik.touched.customerId && Boolean(formik.errors.customerId)
-            }
-            helperText={formik.touched.customerId && formik.errors.customerId}
-            style={{ backgroundColor: '#FFFFFF', borderRadius: '8px' }}
-          />
-        )}
       />
 
-      {/* Branch selection as Autocomplete */}
+      {/* Branch selection as AutocompleteField */}
       {selectedCustomer && branchOptions.length > 0 && (
         <Box mt={2}>
-          <Typography variant="subtitle2" gutterBottom>
-            {t('orders.branch')}
-          </Typography>
-          <Autocomplete
+          <AutocompleteField
+            label={t('orders.branch')}
+            name="branchId"
             options={branchOptions}
-            getOptionLabel={(option) => option.branchName || ''}
-            value={
-              branchOptions.find((b) => b.id === formik.values.branchId) || null
-            }
-            onChange={(event, newValue) => {
-              formik.setFieldValue('branchId', newValue?.id || '');
+            value={formik.values.branchId}
+            onChange={(_, value) => {
+              formik.setFieldValue('branchId', value || '');
             }}
             onBlur={formik.handleBlur}
+            error={formik.touched.branchId && Boolean(formik.errors.branchId)}
+            helperText={formik.touched.branchId && formik.errors.branchId}
+            required
+            placeholder={t('orders.selectBranch')}
+            labelKey="branchName"
+            valueKey="id"
             renderOption={(props, option) => (
               <li {...props} key={option.id}>
                 {option.branchName}
               </li>
-            )}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                placeholder={t('orders.selectBranch')}
-                fullWidth
-                name="branchId"
-                error={
-                  formik.touched.branchId && Boolean(formik.errors.branchId)
-                }
-                helperText={formik.touched.branchId && formik.errors.branchId}
-                style={{ backgroundColor: '#FFFFFF', borderRadius: '8px' }}
-              />
             )}
           />
         </Box>
