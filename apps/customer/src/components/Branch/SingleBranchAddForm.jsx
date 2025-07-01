@@ -30,7 +30,7 @@ const SingleBranchAddForm = ({
   // Add ref for timeout cleanup
   const timeoutRef = useRef(null);
 
-  console.log('customerId at form :', customerId);
+  // console.log('customerId at form :', customerId);
 
   // Add snackbar state
   const [snackbar, setSnackbar] = useState({
@@ -60,6 +60,9 @@ const SingleBranchAddForm = ({
   // Helper function to get initial values based on mode
   const getInitialValues = () => {
     if (branch) {
+
+      // console.log('geofenceId in branch:', branch.geofenceId);
+
       return {
         branchName: branch.branchName || '',
         branchAddressLine1: branch.addressDTO?.street || '',
@@ -68,7 +71,7 @@ const SingleBranchAddForm = ({
         branchCity: branch.addressDTO?.city || '',
         branchProvince: branch.addressDTO?.state || '',
         branchZipCode: branch.addressDTO?.postalCode || '',
-        branchGeofence: branch.addressDTO?.geofenceId || '',
+        branchGeofence: branch.geofenceId || '',
         branchFirstName: branch.primaryContactDTO?.firstName || '',
         branchLastName: branch.primaryContactDTO?.lastName || '',
         branchEmail: branch.primaryContactDTO?.email || '',
@@ -123,8 +126,8 @@ const SingleBranchAddForm = ({
             country: values.branchCountry,
             latitude: selectedLocation?.latitude || (branch?.addressDTO?.latitude || 0),
             longitude: selectedLocation?.longitude || (branch?.addressDTO?.longitude || 0),
-            geofenceId: values.branchGeofence,
           },
+          geofenceId: values.branchGeofence,
         };
 
         let response;
@@ -203,8 +206,8 @@ const SingleBranchAddForm = ({
       }
 
       // Set initial geofence if exists
-      if (branch.addressDTO.geofenceId) {
-        handleGeofenceChange(branch.addressDTO.geofenceId);
+      if (branch.geofenceId) {
+        handleGeofenceChange(branch.geofenceId);
       }
     }
   }, [branch]);
@@ -235,8 +238,8 @@ const SingleBranchAddForm = ({
 
   // Add debugging to see what's happening
   useEffect(() => {
-    console.log('Formik geofence value:', formik.values.branchGeofence);
-    console.log('Selected geofence object:', selectedGeofence);
+    // console.log('Formik geofence value:', formik.values.branchGeofence);
+    // console.log('Selected geofence object:', selectedGeofence);
   }, [formik.values.branchGeofence, selectedGeofence]);
 
   // Cleanup timeout on unmount
@@ -342,6 +345,7 @@ const SingleBranchAddForm = ({
               selectedGeofence={selectedGeofence}
               customerId={customerId}
               setGeofences={setGeofences}
+              initialGeofenceId={branch?.geofenceId} // Pass the branch's geofence ID
             />
           </Box>
 

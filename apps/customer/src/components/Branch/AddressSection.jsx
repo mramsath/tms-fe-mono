@@ -29,6 +29,7 @@ const AddressSection = ({
   onToggleAddNewGeofence,
   selectedGeofence,
   setGeofences,
+  initialGeofenceId, // Add this prop
   
   // Other props
   disabled = false,
@@ -36,6 +37,8 @@ const AddressSection = ({
   customerId = null,
 }) => {
   const { t } = useTranslation('entity');
+
+  // console.log('initialGeofenceId:', initialGeofenceId);
 
   return (
     <>
@@ -52,6 +55,7 @@ const AddressSection = ({
           disabled={disabled}
           customerId={customerId}
           onFetchGeofences={setGeofences}
+          initialGeofenceId={initialGeofenceId} // Pass the initial ID
         />
       )}
 

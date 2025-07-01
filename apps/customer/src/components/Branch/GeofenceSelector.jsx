@@ -16,17 +16,21 @@ const GeofenceSelector = ({
   onToggleAddNew,
   disabled = false,
   customerId = null,
-  onFetchGeofences
+  onFetchGeofences,
+  initialGeofenceId = null // Add this prop
 }) => {
+
+  console.log('initialGeofenceId:', initialGeofenceId);
+  
   const { t } = useTranslation('entity');
 
-  const [geofences, setGeofences] = useState();
+  const [geofences, setGeofences] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
   const [showKmlModal, setShowKmlModal] = useState(false);
   const [parsedGeofenceData, setParsedGeofenceData] = useState(null);
 
   const fetchGeofences = async (customerId) => {
-    console.log('Fetching geofences for customerId:', customerId);
+    // console.log('Fetching geofences for customerId:', customerId);
     try {
       const params = {
         page: 0,
@@ -34,7 +38,7 @@ const GeofenceSelector = ({
         customerId: customerId
       };
 
-      console.log('API params:', params);
+      // console.log('API params:', params);
       const response = await getGeofencesByCustomerId(params);
       console.log('API response:', response);
 
@@ -59,6 +63,18 @@ const GeofenceSelector = ({
   useEffect(() => {
     fetchGeofences(customerId);
   }, [customerId]);
+
+  // Add this useEffect to handle initial geofence selection
+  useEffect(() => {
+    if (initialGeofenceId && geofences.length > 0) { // Add length check
+      const matchingGeofence = geofences.find(geo => geo.id === initialGeofenceId);
+      console.log('Matching geofence for initialGeofenceId:', matchingGeofence);
+      if (matchingGeofence) {
+        console.log('Setting initial geofence:', matchingGeofence);
+        onChange(matchingGeofence);
+      }
+    }
+  }, [initialGeofenceId, geofences]); // Add geofences to dependency array
 
   const handleGeofenceChange = (event, newValue) => {
     onChange(newValue);
