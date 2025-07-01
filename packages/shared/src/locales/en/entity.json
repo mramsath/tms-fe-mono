@@ -28,6 +28,14 @@
   "phone": "Phone",
   "email": "Email",
   "geofence": "Geofence",
+  "country": "Country",
+  "Address": "Address",
+  "Update Branch for": "Update Branch for",
+  "Add Branch for": "Add Branch for",
+  "First Name": "First Name",
+  "Last Name": "Last Name",
+  "Invalid phone number format": "Invalid phone number format",
+  "Alternate Phone Number": "Alternate Phone Number",
 
   "messages": {
     "deleteConfirm": "Do you really want to delete this customer?",
