@@ -122,11 +122,7 @@ const TransportOrderPage = ({
             customerName={item?.customerName || 'Unknown'}
             branchName={item?.branchAddress?.street || 'Unknown'}
             productCount={item.productCount || 0}
-            createdDateTime={
-              item.orderDate
-                ? new Date(item.orderDate).toISOString()
-                : 'Invalid Date'
-            }
+            createdDateTime={item.orderDate ? item.orderDate : 'Invalid Date'}
             status={item.orderStatus}
             isChecked={selectedOrders.some((order) => order.id === item.id)}
             onCheckboxToggle={handleCheckboxToggle}
