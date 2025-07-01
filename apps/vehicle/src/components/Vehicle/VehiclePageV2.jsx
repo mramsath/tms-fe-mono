@@ -387,11 +387,17 @@ const VehiclePageV2 = () => {
           <OpenFormButton
             label={t('addVehicle')}
             onClick={() => setShowVehicleForm(true)}
-            backgroundColor="#313131"
+            backgroundColor="#232323"
             color="#FFFFFF"
-            fontSize={{ xs: '9px', md: '12px' }}
-            endIcon={<AddIcon />}
-            sx={{ whiteSpace: 'nowrap' }}
+            fontSize="13px"
+            sx={{
+              whiteSpace: 'nowrap',
+              height: '40px',
+              borderRadius: '8px',
+              fontWeight: 500,
+              padding: '0 16px',
+              minWidth: '200px',
+            }}
           />
         </Box>
       </Box>

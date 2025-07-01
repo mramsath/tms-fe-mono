@@ -6,7 +6,7 @@ import { AutocompleteField } from '@tms/shared';
 import { dummyGeofences } from './dummyGeofences';
 import GeofenceDrawer from './GeofenceDrawer';
 import KmlPreviewModal from './KmlPreviewModal';
-import { getGeofencesByCustomerId, createMultipleGeofencesFromKML } from '../../services/GeofenceService';
+import { getGeofencesByCustomerId, createMultipleGeofencesFromKML, getGeofencesByCustomerIdAndBranchId } from '../../services/GeofenceService';
 import { kml } from '@tmcw/togeojson';
 
 const GeofenceSelector = ({
@@ -16,26 +16,34 @@ const GeofenceSelector = ({
   onToggleAddNew,
   disabled = false,
   customerId = null,
-  onFetchGeofences
+  onFetchGeofences,
+  initialGeofenceId = null // Add this prop
+  , branchId = null // Add branchId prop if needed
 }) => {
+
+  console.log('initialGeofenceId:', initialGeofenceId);
+  
   const { t } = useTranslation('entity');
 
-  const [geofences, setGeofences] = useState();
+  const [geofences, setGeofences] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
   const [showKmlModal, setShowKmlModal] = useState(false);
   const [parsedGeofenceData, setParsedGeofenceData] = useState(null);
 
-  const fetchGeofences = async (customerId) => {
-    console.log('Fetching geofences for customerId:', customerId);
+  const fetchGeofences = async (customerId, branchId) => {
+    // console.log('Fetching geofences for customerId:', customerId);
     try {
       const params = {
         page: 0,
         size: 1000,
-        customerId: customerId
+        customerId: customerId,
+        branchId: branchId // Include branchId if provided
+
       };
 
-      console.log('API params:', params);
-      const response = await getGeofencesByCustomerId(params);
+      // console.log('API params:', params);
+      // const response = await getGeofencesByCustomerId(params);
+      const response = await getGeofencesByCustomerIdAndBranchId(params);
       console.log('API response:', response);
 
       // Normalize the data to always have an 'id' property
@@ -57,8 +65,20 @@ const GeofenceSelector = ({
   };
 
   useEffect(() => {
-    fetchGeofences(customerId);
+    fetchGeofences(customerId, branchId);
   }, [customerId]);
+
+  // Add this useEffect to handle initial geofence selection
+  useEffect(() => {
+    if (initialGeofenceId && geofences.length > 0) { // Add length check
+      const matchingGeofence = geofences.find(geo => geo.id === initialGeofenceId);
+      console.log('Matching geofence for initialGeofenceId:', matchingGeofence);
+      if (matchingGeofence) {
+        console.log('Setting initial geofence:', matchingGeofence);
+        onChange(matchingGeofence);
+      }
+    }
+  }, [initialGeofenceId, geofences]); // Add geofences to dependency array
 
   const handleGeofenceChange = (event, newValue) => {
     onChange(newValue);
