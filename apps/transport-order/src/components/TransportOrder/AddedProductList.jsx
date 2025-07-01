@@ -30,7 +30,12 @@ const AddedProductList = ({
   return (
     <>
       <Box display={'flex'} gap={2} mb={2} mt={4}>
-        <Typography width={'100%'} variant="subtitle1" gutterBottom>
+        <Typography
+          width={'100%'}
+          variant="subtitle1"
+          gutterBottom
+          fontWeight={600}
+        >
           {t('orders.productList')}
         </Typography>
       </Box>

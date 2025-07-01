@@ -24,17 +24,28 @@ const GenericHeader = ({
     >
       <Box display="flex" alignItems="center" p={0.5}>
         <Button
+          startIcon={<ArrowBackIcon />}
+          variant="text"
           onClick={onBackClick}
-          style={{
+          sx={{
             marginRight: '12px',
             backgroundColor: '#F7F7F7',
-            height: { xs: '30px', sm: '40px', md: '40px' },
-            width: { xs: '30px', sm: '40px', md: '40px' },
+            height: { xs: '40px', sm: '40px', md: '40px' },
+            minWidth: { xs: 'auto', sm: 'auto' }, // allow width to fit content
+            border: '1px solid #ccc',
+            borderRadius: '4px',
+            paddingLeft: '8px',
+            paddingRight: '8px',
+            paddingTop: '2px',
+            paddingBottom: '2px',
+            gap: '3px', // space between icon and text
+            fontSize: '0.75rem', // Smaller text size (you can adjust this value)
           }}
           color="primary"
         >
-          <ArrowBackIcon />
+          Back
         </Button>
+
         <Box
           display="flex"
           flexDirection="column"

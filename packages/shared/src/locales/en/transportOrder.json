@@ -3,7 +3,7 @@
     "transportOrders": "Transport Orders",
     "newOrder": "Order",
     "orderId": "Order ID",
-    "client": "Client",
+    "client": "Customer",
     "productQuantity": "Product Quantity",
     "dropLocation": "Drop Location",
     "pickupLocation": "Pickup Location",
@@ -52,7 +52,8 @@
       "urgent": "Urgent",
       "normal": "Normal",
       "low": "Low"
-    }
+    },
+    "noBranchesAvailable": "No branches for this customer, Please  create a branch first"
   },
 
   "jobs": {
