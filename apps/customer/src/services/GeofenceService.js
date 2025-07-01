@@ -20,6 +20,28 @@ export const getGeofencesByCustomerId = async (params = {}) => {
   }
 };
 
+
+export const getGeofencesByCustomerIdAndBranchId = async (params = {}) => {
+  try {
+    const queryParams = createPaginationParams(params);
+
+    if (params.customerId) {
+      queryParams.customerId = params.customerId;
+    }
+
+    if (params.branchId) {
+      queryParams.branchId = params.branchId;
+    }
+
+    const response = await apiClient.get('/geo-fences/unassigned', { params: queryParams });
+    return getPaginatedContent(response);
+  } catch (error) {
+    console.error('Error fetching all geofences:', error);
+    throw error;
+  }
+};
+
+
 export const createGeofenceByCustomerId = async (customerId, geofenceData) => {
   try {
     const response = await apiClient.post(`/geo-fences/create/${customerId}`, geofenceData);

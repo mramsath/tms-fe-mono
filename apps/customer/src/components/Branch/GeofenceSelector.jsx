@@ -6,7 +6,7 @@ import { AutocompleteField } from '@tms/shared';
 import { dummyGeofences } from './dummyGeofences';
 import GeofenceDrawer from './GeofenceDrawer';
 import KmlPreviewModal from './KmlPreviewModal';
-import { getGeofencesByCustomerId, createMultipleGeofencesFromKML } from '../../services/GeofenceService';
+import { getGeofencesByCustomerId, createMultipleGeofencesFromKML, getGeofencesByCustomerIdAndBranchId } from '../../services/GeofenceService';
 import { kml } from '@tmcw/togeojson';
 
 const GeofenceSelector = ({
@@ -18,6 +18,7 @@ const GeofenceSelector = ({
   customerId = null,
   onFetchGeofences,
   initialGeofenceId = null // Add this prop
+  , branchId = null // Add branchId prop if needed
 }) => {
 
   console.log('initialGeofenceId:', initialGeofenceId);
@@ -29,17 +30,20 @@ const GeofenceSelector = ({
   const [showKmlModal, setShowKmlModal] = useState(false);
   const [parsedGeofenceData, setParsedGeofenceData] = useState(null);
 
-  const fetchGeofences = async (customerId) => {
+  const fetchGeofences = async (customerId, branchId) => {
     // console.log('Fetching geofences for customerId:', customerId);
     try {
       const params = {
         page: 0,
         size: 1000,
-        customerId: customerId
+        customerId: customerId,
+        branchId: branchId // Include branchId if provided
+
       };
 
       // console.log('API params:', params);
-      const response = await getGeofencesByCustomerId(params);
+      // const response = await getGeofencesByCustomerId(params);
+      const response = await getGeofencesByCustomerIdAndBranchId(params);
       console.log('API response:', response);
 
       // Normalize the data to always have an 'id' property
@@ -61,7 +65,7 @@ const GeofenceSelector = ({
   };
 
   useEffect(() => {
-    fetchGeofences(customerId);
+    fetchGeofences(customerId, branchId);
   }, [customerId]);
 
   // Add this useEffect to handle initial geofence selection

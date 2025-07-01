@@ -344,6 +344,7 @@ const SingleBranchAddForm = ({
               onToggleAddNewGeofence={handleToggleAddNewGeofence}
               selectedGeofence={selectedGeofence}
               customerId={customerId}
+              branchId={branch ? branch.branchId || branch.id : null}
               setGeofences={setGeofences}
               initialGeofenceId={branch?.geofenceId} // Pass the branch's geofence ID
             />
