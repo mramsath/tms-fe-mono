@@ -35,6 +35,7 @@ const AddressSection = ({
   disabled = false,
   showGeofenceSelector = true,
   customerId = null,
+  branchId = null, // Add branchId prop if needed
 }) => {
   const { t } = useTranslation('entity');
 
@@ -56,6 +57,7 @@ const AddressSection = ({
           customerId={customerId}
           onFetchGeofences={setGeofences}
           initialGeofenceId={initialGeofenceId} // Pass the initial ID
+          branchId={branchId} // Pass branchId if needed
         />
       )}
 
