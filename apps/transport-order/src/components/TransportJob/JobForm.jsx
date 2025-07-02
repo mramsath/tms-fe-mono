@@ -2,7 +2,7 @@ import { Box, Button, useMediaQuery, useTheme } from '@mui/material';
 import VehicleSuggestionComponent from './VehicleSuggestionComponent';
 import DriverSuggestionComponent from './DriverSuggestionComponent';
 import DeliveryOrderListComponent from './DeliveryOrderListComponent';
-import TransportOrderAllTabs from '../TransportOrderAllTabs';
+import TransportOrderAllTabs from '../TransportOrderAllTabsV2';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { createTransportJob } from '../../services/TransportJobService'; // Import the service
@@ -39,7 +39,6 @@ const JobForm = ({ selectedOrders }) => {
   const [vehicles, setVehicles] = useState([]);
 
   const handleLocationSelect = (location) => {
-    console.log('Selected Location:', location);
     setSelectedLocation(location);
   };
 
