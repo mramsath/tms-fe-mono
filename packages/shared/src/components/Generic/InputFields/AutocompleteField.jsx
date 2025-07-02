@@ -18,6 +18,7 @@ const AutocompleteField = ({
     renderOption,
     labelKey = 'label',
     valueKey = 'value',
+    noOptionsText = 'No options', // Add this prop
     ...props
 }) => {
     // Default getOptionLabel function that uses the labelKey
@@ -36,6 +37,7 @@ const AutocompleteField = ({
             <Autocomplete
                 options={options}
                 getOptionLabel={finalGetOptionLabel}
+                noOptionsText={noOptionsText} // Use the prop
                 value={options.find(option => {
                     if (typeof option === 'string') return option === value;
                     return option[valueKey] === value;

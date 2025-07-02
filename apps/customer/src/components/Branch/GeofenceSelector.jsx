@@ -22,7 +22,7 @@ const GeofenceSelector = ({
 }) => {
 
   console.log('initialGeofenceId:', initialGeofenceId);
-  
+
   const { t } = useTranslation('entity');
 
   const [geofences, setGeofences] = useState([]);
@@ -97,7 +97,12 @@ const GeofenceSelector = ({
     if (response.id) {
       setTimeout(async () => {
         onToggleAddNew({ target: { checked: false } });
-        const updatedGeofences = await fetchGeofences(customerId);
+        
+        // const updatedGeofences = await fetchGeofences(customerId);
+        const normalizedGeofence = { ...response, geofenceType: response.type, geofencePoints: response.points };
+        const updatedGeofences = [...geofences, normalizedGeofence];
+        setGeofences(updatedGeofences);
+
         const newGeofence = updatedGeofences.find(geo => geo.id === response.id);
         if (newGeofence) {
           onChange(newGeofence);
@@ -121,17 +126,17 @@ const GeofenceSelector = ({
       const text = await file.text();
       const parser = new DOMParser();
       const kmlDoc = parser.parseFromString(text, 'text/xml');
-      
+
       const geoJson = kml(kmlDoc);
       console.log('Parsed GeoJSON:', geoJson);
-      
+
       if (geoJson.features && geoJson.features.length > 0) {
         const geofenceList = [];
-        
+
         geoJson.features.forEach((feature, index) => {
           if (feature.geometry) {
             const { geometry, properties } = feature;
-            
+
             let geofenceData = {
               name: properties?.name || `Imported KML ${index + 1} - ${new Date().toLocaleString()}`,
               description: properties?.description || `Imported from KML file - Feature ${index + 1}`,
@@ -139,7 +144,7 @@ const GeofenceSelector = ({
               geofenceType: geometry.type.toLowerCase(),
               geofencePoints: []
             };
-            
+
             if (geometry.type === 'Polygon') {
               const coordinates = geometry.coordinates[0];
               geofenceData.geofencePoints = coordinates.map(coord => ({
@@ -157,13 +162,13 @@ const GeofenceSelector = ({
                 longitude: coord[0]
               }));
             }
-            
+
             if (geofenceData.geofencePoints.length > 0) {
               geofenceList.push(geofenceData);
             }
           }
         });
-        
+
         if (geofenceList.length > 0) {
           console.log('Processed geofence data:', geofenceList);
           setParsedGeofenceData(geofenceList);
@@ -176,7 +181,7 @@ const GeofenceSelector = ({
         alert('No features found in KML file');
         clearFileSelection();
       }
-      
+
     } catch (error) {
       console.error('Error parsing KML file:', error);
       alert('Error parsing KML file: ' + error.message);
@@ -210,6 +215,7 @@ const GeofenceSelector = ({
             label={t('geofence')}
             name="geofence"
             options={geofences}
+            noOptionsText='No geofences. create one.'
             value={value}
             onChange={handleGeofenceChange}
             placeholder="Select or enter geofence"
@@ -255,7 +261,7 @@ const GeofenceSelector = ({
           </Box>
         </Box>
       </Box>
-      
+
       {addNewGeofence && (
         <GeofenceDrawer
           onGeofenceCreated={handleGeofenceCreated}
@@ -263,7 +269,7 @@ const GeofenceSelector = ({
           existingGeofences={geofences}
         />
       )}
-      
+
       <KmlPreviewModal
         open={showKmlModal}
         onClose={handleModalClose}
