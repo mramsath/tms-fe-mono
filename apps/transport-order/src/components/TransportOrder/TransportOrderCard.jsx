@@ -42,6 +42,8 @@ const TransportOrderCard = ({
   };
 
   const formatDateTime = (dateTime) => {
+    const fixedDate = dateTime.endsWith('Z') ? dateTime : `${dateTime}Z`;
+
     const options = {
       year: 'numeric',
       month: '2-digit',
@@ -51,7 +53,7 @@ const TransportOrderCard = ({
       hour12: true,
     };
     const formatted = new Intl.DateTimeFormat('en-US', options).format(
-      new Date(dateTime)
+      new Date(fixedDate)
     );
     return formatted.replace(',', ' |');
   };

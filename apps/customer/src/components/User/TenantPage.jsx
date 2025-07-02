@@ -9,7 +9,10 @@ import {
 } from '@mui/material';
 import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
 import TenantForm from './TenantForm';
-import { getAllTenants } from '../../services/UserService';
+import {
+  getAllTenants,
+  countUsersByTenantId,
+} from '../../services/UserService';
 
 const TenantPage = () => {
   const [showTenantForm, setShowTenantForm] = useState(false);
@@ -20,6 +23,27 @@ const TenantPage = () => {
     message: '',
     severity: 'success',
   });
+  const [userCounts, setUserCounts] = useState({}); // { [tenantId]: count }
+
+  const fetchUserCounts = async (tenantsList) => {
+    const counts = {};
+    await Promise.all(
+      tenantsList.map(async (tenant) => {
+        try {
+          // countUsersByTenantId expects tenantId as parameter
+          const res = await countUsersByTenantId(tenant.tenantId);
+          // Support both {data: count} and direct count
+          counts[tenant.tenantId] =
+            typeof res === 'object' && res !== null && 'data' in res
+              ? res.data
+              : res;
+        } catch {
+          counts[tenant.tenantId] = 0;
+        }
+      })
+    );
+    setUserCounts(counts);
+  };
 
   const fetchTenants = async () => {
     setLoading(true);
@@ -33,9 +57,12 @@ const TenantPage = () => {
             tenant.tenantName !== null && tenant.tenantName !== undefined
         ) || [];
       setTenants(filteredTenants);
+      // Fetch user counts after tenants are loaded
+      fetchUserCounts(filteredTenants);
     } catch (error) {
       console.error('getAllTenants error:', error); // Debug: log the error
       setTenants([]);
+      setUserCounts({});
     } finally {
       setLoading(false);
     }
@@ -115,7 +142,18 @@ const TenantPage = () => {
                         Description: {tenant.tenantDescription}
                       </Typography>
                     )}
-                    {/* Add more tenant details here as needed */}
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ mt: 1 }}
+                    >
+                      Users:{' '}
+                      {userCounts[tenant.tenantId] === undefined ? (
+                        <CircularProgress size={16} />
+                      ) : (
+                        userCounts[tenant.tenantId]
+                      )}
+                    </Typography>
                   </CardContent>
                 </Card>
               </Grid>
