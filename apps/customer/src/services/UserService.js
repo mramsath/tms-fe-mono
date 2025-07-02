@@ -30,6 +30,18 @@ export const getAllUsers = async (params = {}) => {
   }
 };
 
+export const countUsersByTenantId = async (tenantId) => {
+  try {
+    const response = await authApiClient.get('/countUsersByTenantId', {
+      params: { tenantId },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error counting users by tenant ID:', error);
+    throw error;
+  }
+};
+
 export const createUser = async (userData) => {
   try {
     const response = await authApiClient.post('/create', userData);
