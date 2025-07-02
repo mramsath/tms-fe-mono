@@ -377,6 +377,7 @@ const OrderForm = ({ order }) => {
             }}
             onSave={formik.handleSubmit}
             isLastTab={true}
+            isSaveDisabled={!formik.isValid || formik.isSubmitting} // <-- Pass disabled state
           />
         </Box>
       </Box>
