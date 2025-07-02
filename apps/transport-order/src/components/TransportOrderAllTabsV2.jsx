@@ -13,6 +13,7 @@ import {
   getAllVehicles,
   getAllTransportOrdersByFilter,
   getOrderStatusCount,
+  getAllTransportOrdersByDateRange,
 } from '../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -27,6 +28,7 @@ import {
   StatusDropdown,
   StatusIndicators,
 } from '@tms/shared';
+import dayjs from 'dayjs';
 
 const TransportOrderAllTabs = () => {
   const [selectedTab, setSelectedTab] = useState(0);
@@ -146,6 +148,24 @@ const TransportOrderAllTabs = () => {
     }
   };
 
+  const fetchTransportOrdersByDateRange = async (params) => {
+    try {
+      setLoading(true); // Start loader
+      const response = await getAllTransportOrdersByDateRange(params);
+      setTransportOrders(response.content || []);
+      setTotalItems(response.totalElements || 0);
+    } catch (error) {
+      console.error('Error fetching transport jobs by date range:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error fetching transport orders',
+        severity: 'error',
+      });
+    } finally {
+      setLoading(false); // Stop loader
+    }
+  };
+
   const fetchTransportJobs = async () => {
     try {
       const params = {
@@ -235,6 +255,29 @@ const TransportOrderAllTabs = () => {
   }, [selectedTab, currentPage, pageSize, selectedStatus]);
 
   useEffect(() => {
+    if (
+      selectedTab === 0 &&
+      Array.isArray(dateRange) &&
+      dateRange.length === 2 &&
+      dateRange[0] &&
+      dateRange[1]
+    ) {
+      const fromDate = dayjs(dateRange[0]).format('YYYY-MM-DD');
+      const toDate = dayjs(dateRange[1]).format('YYYY-MM-DD');
+
+      const params = {
+        page: currentPage - 1,
+        size: pageSize,
+        sort: 'orderDate,desc',
+        fromDate,
+        toDate,
+      };
+
+      fetchTransportOrdersByDateRange(params);
+    }
+  }, [dateRange, selectedTab]);
+
+  useEffect(() => {
     // Only fetch when jobCurrentPage, jobPageSize, or selectedTab changes for Jobs
     if (selectedTab === 1) {
       fetchTransportJobs();
@@ -292,8 +335,6 @@ const TransportOrderAllTabs = () => {
   };
 
   const handleUpdate = (item) => {
-    console.log({ item });
-
     setSelectedItem(item);
     if (selectedTab == 0) {
       setFormType('order');
@@ -352,8 +393,6 @@ const TransportOrderAllTabs = () => {
   };
 
   const handleStatusClick = (status) => {
-    console.log(`Status clicked: ${status}`);
-
     setSelectedStatus(status);
   };
 
@@ -505,6 +544,7 @@ const TransportOrderAllTabs = () => {
                 selectionMode="range"
                 placeholder="Select Date Range"
                 showIcon
+                dateFormat="yy-mm-dd"
                 style={{
                   width: '100%',
                   borderColor: '#0056b3',
