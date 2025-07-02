@@ -25,8 +25,6 @@ export const validationSchema = Yup.object({
 });
 
 const JobForm = ({ selectedOrders }) => {
-  console.log('Selected Orders:', selectedOrders);
-
   const [isEditingJobName, setIsEditingJobName] = useState(false);
   const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
   const [snackbar, setSnackbar] = useState({
@@ -41,7 +39,6 @@ const JobForm = ({ selectedOrders }) => {
   const [vehicles, setVehicles] = useState([]);
 
   const handleLocationSelect = (location) => {
-    console.log('Selected Location:', location);
     setSelectedLocation(location);
   };
 
