@@ -335,8 +335,6 @@ const TransportOrderAllTabs = () => {
   };
 
   const handleUpdate = (item) => {
-    console.log({ item });
-
     setSelectedItem(item);
     if (selectedTab == 0) {
       setFormType('order');

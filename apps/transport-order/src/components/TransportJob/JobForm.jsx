@@ -25,6 +25,8 @@ export const validationSchema = Yup.object({
 });
 
 const JobForm = ({ selectedOrders }) => {
+  console.log('Selected Orders:', selectedOrders);
+
   const [isEditingJobName, setIsEditingJobName] = useState(false);
   const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
   const [snackbar, setSnackbar] = useState({
