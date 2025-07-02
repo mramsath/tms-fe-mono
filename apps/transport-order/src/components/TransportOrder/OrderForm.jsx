@@ -251,6 +251,8 @@ const OrderForm = ({ order }) => {
   // Sync calendar state with Formik when it changes
   useEffect(() => {
     if (dateRange && dateRange[0] && dateRange[1]) {
+      console.log({ dateRange });
+
       formik.setFieldValue('deliveryDateFrom', dateRange[0]);
       formik.setFieldValue('deliveryDateTo', dateRange[1]);
     } else {
