@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { PhoneInput } from 'react-international-phone';
 // import 'react-international-phone/style.css';
 import { Box, Typography } from '@mui/material';
@@ -12,7 +12,32 @@ const CountryPhoneInput = ({
   required = false,
   error,
   helperText,
+  disabled = false,
 }) => {
+  const [country, setCountry] = useState('lk');
+
+  // Helper to get formatted value with max 10 digits for LK
+  const getSriLankaValue = (phone) => {
+    const match = phone.match(/^(\+94)(.*)$/);
+    if (match) {
+      const prefix = match[1];
+      const local = match[2].replace(/\D/g, '').slice(0, 10);
+      return prefix + (local ? ' ' + local : '');
+    }
+    return phone.replace(/\D/g, '').slice(0, 10);
+  };
+
+  const handleChange = (phone, countryData) => {
+    let newValue = phone;
+    if (country === 'lk') {
+      newValue = getSriLankaValue(phone);
+    }
+    onChange(newValue, countryData);
+  };
+
+  // Always pass trimmed value to input for LK
+  const displayValue = country === 'lk' ? getSriLankaValue(value || '') : value;
+
   return (
     <Box>
       {label && (
@@ -28,8 +53,17 @@ const CountryPhoneInput = ({
           style: {
             width: '100%',
           },
+          maxLength:
+            country === 'lk'
+              ? displayValue.startsWith('+94')
+                ? 14
+                : 10 // +94 + space + 10 digits
+              : undefined,
+          disabled: disabled,
         }}
         defaultCountry="lk"
+        country={country}
+        onCountryChange={setCountry}
         className={error ? 'phone-error-outline' : ''}
         countrySelectorStyleProps={{
           buttonContentWrapperStyle: {
@@ -56,8 +90,8 @@ const CountryPhoneInput = ({
           outline: 'none',
           borderRadius: 0,
         }}
-        onChange={onChange}
-        value={value}
+        onChange={handleChange}
+        value={displayValue}
       />
       {error && helperText && (
         <Typography variant="caption" color="error">
