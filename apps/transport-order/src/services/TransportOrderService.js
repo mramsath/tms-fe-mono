@@ -2,10 +2,22 @@
 
 import {
   createPaginationParams,
-  getPaginatedContent,
+  // getPaginatedContent,
   apiClient as adminApiClient,
 } from '@tms/shared';
 import apiClient from './apiClient';
+
+export const getPaginatedContent = (response) => {
+  const data = response?.data.orders || {};
+  return {
+    content: data.content || [],
+    totalElements: data.totalElements || 0,
+    currentPage: data.number || 0,
+    totalPages: data.totalPages || 0,
+    first: data.first || false,
+    last: data.last || false,
+  };
+};
 
 export const getTransportOrder = async (id) => {
   try {
@@ -41,6 +53,44 @@ export const getAllTransportOrders = async (params = {}) => {
     }
 
     const response = await apiClient.get('/transport-orders', {
+      params: queryParams,
+    });
+
+    // Return both paginated content and status counts
+    return {
+      ...getPaginatedContent(response),
+      statusCounts: response.data.statusCounts || [],
+    };
+  } catch (error) {
+    console.error('Error fetching all transport orders:', error);
+    throw error;
+  }
+};
+
+export const getAllTransportOrderData = async (params = {}) => {
+  try {
+    const queryParams = createPaginationParams(params);
+
+    // Add search parameter
+    if (params.search) {
+      queryParams.search = params.search;
+    }
+
+    // Add date range parameters
+    if (params.fromDate) {
+      queryParams.fromDate = params.fromDate;
+    }
+
+    if (params.toDate) {
+      queryParams.toDate = params.toDate;
+    }
+
+    // Add status filter
+    if (params.status && params.status !== 'All') {
+      queryParams.status = params.status;
+    }
+
+    const response = await apiClient.get('/transport-orders/filter', {
       params: queryParams,
     });
 

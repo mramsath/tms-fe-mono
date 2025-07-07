@@ -11,9 +11,8 @@ import {
   getAllDrivers,
   getAllTransportOrders,
   getAllVehicles,
-  getAllTransportOrdersByFilter,
+  getAllTransportOrderData, // <-- Import the new API
   getOrderStatusCount,
-  getAllTransportOrdersByDateRange,
 } from '../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -88,74 +87,29 @@ const TransportOrderAllTabs = () => {
         page: currentPage - 1,
         size: pageSize,
         sort: 'orderDate,desc',
+        search: searchQuery.trim() || undefined,
       };
 
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
-      }
-
+      // Date range
       if (dateRange && dateRange.length === 2) {
-        params.startDate = formatDate(dateRange[0]);
-        params.endDate = formatDate(dateRange[1]);
+        params.fromDate = formatDate(dateRange[0]);
+        params.toDate = formatDate(dateRange[1]);
       }
 
+      // Status
       if (selectedStatus && selectedStatus !== 'All') {
         params.status = selectedStatus;
       }
 
-      if (selectedStatus === 'All') {
-        const response = await getAllTransportOrders(params);
-        setTransportOrders(response.content || []);
-        setTotalItems(response.totalElements || 0);
-        console.log('Response from getAllTransportOrders:', response);
+      // Use the new API for all cases
+      const response = await getAllTransportOrderData(params);
 
-        // if (response.statusCounts) {
-        //   const statusesWithCounts = response.statusCounts.map((status) => ({
-        //     status: status.status,
-        //     count: status.count,
-        //   }));
-
-        //   const totalCount = statusesWithCounts.reduce(
-        //     (sum, status) => sum + status.count,
-        //     0
-        //   );
-        //   setOrderStatuses([
-        //     { status: 'All', count: totalCount },
-        //     ...statusesWithCounts,
-        //   ]);
-        // }
-      } else {
-        const response = await getAllTransportOrdersByFilter(
-          {
-            orderStatus: selectedStatus.toUpperCase(),
-          },
-          params
-        );
-        console.log('Response from getAllTransportOrdersByFilter:', response);
-
-        setTransportOrders(response.content || []);
-        setTotalItems(response.totalElements || 0);
-      }
-    } catch (error) {
-      console.error('Error fetching transport orders:', error);
-      setSnackbar({
-        open: true,
-        message: 'Error fetching transport orders',
-        severity: 'error',
-      });
-    } finally {
-      setLoading(false); // Stop loader
-    }
-  };
-
-  const fetchTransportOrdersByDateRange = async (params) => {
-    try {
-      setLoading(true); // Start loader
-      const response = await getAllTransportOrdersByDateRange(params);
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
+      // Optionally handle statusCounts if needed
+      // setOrderStatuses(response.statusCounts || []);
     } catch (error) {
-      console.error('Error fetching transport jobs by date range:', error);
+      console.error('Error fetching transport orders:', error);
       setSnackbar({
         open: true,
         message: 'Error fetching transport orders',
@@ -273,7 +227,7 @@ const TransportOrderAllTabs = () => {
         toDate,
       };
 
-      fetchTransportOrdersByDateRange(params);
+      fetchTransportOrders(params);
     }
   }, [dateRange, selectedTab]);
 
