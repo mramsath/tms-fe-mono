@@ -33,6 +33,10 @@ export const getGeofencesByCustomerIdAndBranchId = async (params = {}) => {
       queryParams.branchId = params.branchId;
     }
 
+    if (params.geofenceId) {
+      queryParams.geofenceId = params.geofenceId;
+    }
+
     const response = await apiClient.get('/geo-fences/unassigned', { params: queryParams });
     return getPaginatedContent(response);
   } catch (error) {

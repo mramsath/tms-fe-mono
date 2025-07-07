@@ -17,8 +17,8 @@ const GeofenceSelector = ({
   disabled = false,
   customerId = null,
   onFetchGeofences,
-  initialGeofenceId = null // Add this prop
-  , branchId = null // Add branchId prop if needed
+  initialGeofenceId = null, 
+  branchId = null,
 }) => {
 
   console.log('initialGeofenceId:', initialGeofenceId);
@@ -30,14 +30,15 @@ const GeofenceSelector = ({
   const [showKmlModal, setShowKmlModal] = useState(false);
   const [parsedGeofenceData, setParsedGeofenceData] = useState(null);
 
-  const fetchGeofences = async (customerId, branchId) => {
+  const fetchGeofences = async (customerId, branchId, assignedGeofenceId) => {
     // console.log('Fetching geofences for customerId:', customerId);
     try {
       const params = {
         page: 0,
         size: 1000,
         customerId: customerId,
-        branchId: branchId // Include branchId if provided
+        // branchId: branchId 
+        geofenceId: assignedGeofenceId 
 
       };
 
@@ -65,8 +66,8 @@ const GeofenceSelector = ({
   };
 
   useEffect(() => {
-    fetchGeofences(customerId, branchId);
-  }, [customerId]);
+    fetchGeofences(customerId, branchId, initialGeofenceId);
+  }, [customerId, initialGeofenceId]);
 
   // Add this useEffect to handle initial geofence selection
   useEffect(() => {
