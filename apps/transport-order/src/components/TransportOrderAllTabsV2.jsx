@@ -89,6 +89,7 @@ const TransportOrderAllTabs = () => {
   const [enabledFields, setEnabledFields] = useState(
     SEARCH_FIELDS.map((f) => f.value)
   ); // All enabled by default
+  const [groupBy, setGroupBy] = useState(''); // State for group by option
 
   const dummyStatuses = [
     { status: 'All', count: 5 },
@@ -680,52 +681,80 @@ const TransportOrderAllTabs = () => {
         }}
       >
         <DialogTitle sx={{ fontWeight: 700, pb: 1.5 }}>
-          Customize Search Fields
+          Search Options
         </DialogTitle>
         <DialogContent>
-          <Stack spacing={1} sx={{ mb: 2 }}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={enabledFields.length === SEARCH_FIELDS.length}
-                  onChange={() => {
-                    if (enabledFields.length === SEARCH_FIELDS.length) {
-                      setEnabledFields([]);
-                    } else {
-                      setEnabledFields(SEARCH_FIELDS.map((f) => f.value));
-                    }
-                  }}
-                  color="primary"
-                />
-              }
-              label="Select All"
-              sx={{ fontWeight: 600, pl: 1 }}
-            />
-            {SEARCH_FIELDS.map((field) => (
+          {/* --- Section 1: Customize Search Fields --- */}
+          <Box sx={{ mb: 3 }}>
+            <Box sx={{ fontWeight: 600, mb: 1, color: '#333', fontSize: 16 }}>
+              Customize Search Fields
+            </Box>
+            <Stack spacing={1}>
               <FormControlLabel
-                key={field.value}
                 control={
                   <Switch
-                    checked={enabledFields.includes(field.value)}
-                    onChange={() => handleToggleField(field.value)}
+                    checked={enabledFields.length === SEARCH_FIELDS.length}
+                    onChange={() => {
+                      if (enabledFields.length === SEARCH_FIELDS.length) {
+                        setEnabledFields([]);
+                      } else {
+                        setEnabledFields(SEARCH_FIELDS.map((f) => f.value));
+                      }
+                    }}
                     color="primary"
                   />
                 }
-                label={field.label}
-                sx={{
-                  pl: 1,
-                  fontWeight: 500,
-                  bgcolor: enabledFields.includes(field.value)
-                    ? '#e3f2fd'
-                    : undefined,
-                  borderRadius: 2,
-                  transition: 'all 0.2s',
-                }}
+                label="Select All"
+                sx={{ fontWeight: 600, pl: 1 }}
               />
-            ))}
-          </Stack>
-          <Box sx={{ fontSize: 13, color: '#888', mt: 1 }}>
-            Enable one or more fields to include in search.
+              {SEARCH_FIELDS.map((field) => (
+                <FormControlLabel
+                  key={field.value}
+                  control={
+                    <Switch
+                      checked={enabledFields.includes(field.value)}
+                      onChange={() => handleToggleField(field.value)}
+                      color="primary"
+                    />
+                  }
+                  label={field.label}
+                  sx={{
+                    pl: 1,
+                    fontWeight: 500,
+                    bgcolor: enabledFields.includes(field.value)
+                      ? '#e3f2fd'
+                      : undefined,
+                    borderRadius: 2,
+                    transition: 'all 0.2s',
+                  }}
+                />
+              ))}
+            </Stack>
+            <Box sx={{ fontSize: 13, color: '#888', mt: 1 }}>
+              Enable one or more fields to include in search.
+            </Box>
+          </Box>
+          {/* --- Section 2: Group By --- */}
+          <Box>
+            <Box sx={{ fontWeight: 600, mb: 1, color: '#333', fontSize: 16 }}>
+              Group By
+            </Box>
+            <select
+              value={groupBy}
+              onChange={(e) => setGroupBy(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '8px',
+                borderRadius: 6,
+                border: '1px solid #ccc',
+                fontSize: 15,
+                background: '#f8f8f8',
+              }}
+            >
+              <option value="">None</option>
+              <option value="location">Location</option>
+              {/* Add more group by options as needed */}
+            </select>
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
