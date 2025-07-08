@@ -670,12 +670,34 @@ const TransportOrderAllTabs = () => {
       <Dialog
         open={showFieldDialog}
         onClose={() => setShowFieldDialog(false)}
-        maxWidth="sm"
+        maxWidth="xs"
         fullWidth
+        PaperProps={{
+          sx: { borderRadius: 3, p: 1.5 },
+        }}
       >
-        <DialogTitle>Select Search Fields</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700, pb: 1.5 }}>
+          Customize Search Fields
+        </DialogTitle>
         <DialogContent>
-          <Stack spacing={2}>
+          <Stack spacing={1} sx={{ mb: 2 }}>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={enabledFields.length === SEARCH_FIELDS.length}
+                  onChange={() => {
+                    if (enabledFields.length === SEARCH_FIELDS.length) {
+                      setEnabledFields([]);
+                    } else {
+                      setEnabledFields(SEARCH_FIELDS.map((f) => f.value));
+                    }
+                  }}
+                  color="primary"
+                />
+              }
+              label="Select All"
+              sx={{ fontWeight: 600, pl: 1 }}
+            />
             {SEARCH_FIELDS.map((field) => (
               <FormControlLabel
                 key={field.value}
@@ -687,15 +709,28 @@ const TransportOrderAllTabs = () => {
                   />
                 }
                 label={field.label}
+                sx={{
+                  pl: 1,
+                  fontWeight: 500,
+                  bgcolor: enabledFields.includes(field.value)
+                    ? '#e3f2fd'
+                    : undefined,
+                  borderRadius: 2,
+                  transition: 'all 0.2s',
+                }}
               />
             ))}
           </Stack>
+          <Box sx={{ fontSize: 13, color: '#888', mt: 1 }}>
+            Enable one or more fields to include in search.
+          </Box>
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button
             onClick={() => setShowFieldDialog(false)}
             color="primary"
             variant="contained"
+            sx={{ borderRadius: 2, minWidth: 100, fontWeight: 600 }}
           >
             Apply
           </Button>
