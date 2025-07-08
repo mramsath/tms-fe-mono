@@ -28,6 +28,23 @@ import {
   StatusIndicators,
 } from '@tms/shared';
 import dayjs from 'dayjs';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Chip,
+  Stack,
+  Switch,
+  FormControlLabel,
+} from '@mui/material';
+
+const SEARCH_FIELDS = [
+  { label: 'Order No', value: 'orderNo' },
+  { label: 'Customer Name', value: 'customerName' },
+  { label: 'Branch Name', value: 'branchName' },
+  // Add more fields as needed
+];
 
 const TransportOrderAllTabs = () => {
   const [selectedTab, setSelectedTab] = useState(0);
@@ -68,6 +85,10 @@ const TransportOrderAllTabs = () => {
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
   const [loading, setLoading] = useState(false); // Add loading state
+  const [showFieldDialog, setShowFieldDialog] = useState(false);
+  const [enabledFields, setEnabledFields] = useState(
+    SEARCH_FIELDS.map((f) => f.value)
+  ); // All enabled by default
 
   const dummyStatuses = [
     { status: 'All', count: 5 },
@@ -377,6 +398,13 @@ const TransportOrderAllTabs = () => {
     setShowForm(true);
   };
 
+  // Handler for toggling fields
+  const handleToggleField = (field) => {
+    setEnabledFields((prev) =>
+      prev.includes(field) ? prev.filter((f) => f !== field) : [...prev, field]
+    );
+  };
+
   const tabs = [
     {
       label: t('orders.transportOrders'),
@@ -532,6 +560,7 @@ const TransportOrderAllTabs = () => {
                 onSearch={handleSearch}
                 value={searchQuery}
                 isMobile={isMobile}
+                onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
               />
             </Box>
 
@@ -636,6 +665,42 @@ const TransportOrderAllTabs = () => {
         message="Do you really want to delete this item?"
         header="Delete Confirmation"
       />
+
+      {/* Field Selection Dialog */}
+      <Dialog
+        open={showFieldDialog}
+        onClose={() => setShowFieldDialog(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Select Search Fields</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2}>
+            {SEARCH_FIELDS.map((field) => (
+              <FormControlLabel
+                key={field.value}
+                control={
+                  <Switch
+                    checked={enabledFields.includes(field.value)}
+                    onChange={() => handleToggleField(field.value)}
+                    color="primary"
+                  />
+                }
+                label={field.label}
+              />
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => setShowFieldDialog(false)}
+            color="primary"
+            variant="contained"
+          >
+            Apply
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   );
 };
