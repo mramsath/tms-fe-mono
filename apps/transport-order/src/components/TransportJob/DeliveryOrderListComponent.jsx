@@ -220,7 +220,7 @@ const DeliveryOrderListComponent = ({ selectedOrders, formik }) => {
                           <Typography color="#4A4A4A" variant="caption">
                             {' '}
                             {/* Reduced font size */}
-                            Client
+                            Customer
                           </Typography>
                           <Typography color="#276CB9" variant="caption">
                             {' '}
