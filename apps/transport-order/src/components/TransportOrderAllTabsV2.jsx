@@ -90,8 +90,13 @@ const TransportOrderAllTabs = () => {
         search: searchQuery.trim() || undefined,
       };
 
-      // Date range
-      if (dateRange && dateRange.length === 2) {
+      // Only add date range if both dates are valid
+      if (
+        Array.isArray(dateRange) &&
+        dateRange.length === 2 &&
+        dateRange[0] &&
+        dateRange[1]
+      ) {
         params.fromDate = formatDate(dateRange[0]);
         params.toDate = formatDate(dateRange[1]);
       }
@@ -202,11 +207,11 @@ const TransportOrderAllTabs = () => {
 
   useEffect(() => {
     // Only fetch when currentPage, pageSize, or selectedTab changes for Orders
-    if (selectedTab === 0) {
+    if (selectedTab === 0 && dateRange == null) {
       fetchTransportOrders();
     }
     // eslint-disable-next-line
-  }, [selectedTab, currentPage, pageSize, selectedStatus]);
+  }, [selectedTab, currentPage, pageSize, selectedStatus, dateRange]);
 
   useEffect(() => {
     if (
@@ -313,8 +318,10 @@ const TransportOrderAllTabs = () => {
     setSelectedStatus('All');
     if (selectedTab === 0) {
       setCurrentPage(1);
+      fetchTransportOrders(); // <-- Fetch updated orders after clearing filters
     } else {
       setJobCurrentPage(1);
+      fetchTransportJobs(); // <-- Fetch updated jobs after clearing filters
     }
   };
 
@@ -518,7 +525,7 @@ const TransportOrderAllTabs = () => {
               />
             </Box>
 
-            {(searchQuery || dateRange) && (
+            {(searchQuery || dateRange || selectedStatus !== 'All') && (
               <Button
                 variant="outlined"
                 onClick={clearAllFilters}
