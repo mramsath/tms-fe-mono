@@ -108,9 +108,19 @@ const TransportOrderAllTabs = () => {
 
       // Use the new API for all cases
       const response = await getAllTransportOrderData(params);
+      console.log({ response });
 
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
+      // const status = response.statusCounts;
+      // const pendingCount = status.PENDING || 0;
+      // const completedCount = status.COMPLETED || 0;
+      // const totalCount = pendingCount + completedCount;
+      // setOrderStatuses([
+      //   { status: 'All', count: totalCount },
+      //   { status: 'Pending', count: pendingCount },
+      //   { status: 'Completed', count: completedCount },
+      // ]);
       // Optionally handle statusCounts if needed
       // setOrderStatuses(response.statusCounts || []);
     } catch (error) {

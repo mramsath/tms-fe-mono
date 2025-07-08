@@ -97,7 +97,7 @@ export const getAllTransportOrderData = async (params = {}) => {
     // Return both paginated content and status counts
     return {
       ...getPaginatedContent(response),
-      statusCounts: response.data.statusCounts || [],
+      statusCounts: response.data.statusCount || [],
     };
   } catch (error) {
     console.error('Error fetching all transport orders:', error);
