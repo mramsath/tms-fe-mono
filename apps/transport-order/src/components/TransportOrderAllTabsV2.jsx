@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrder/TransportOrderPageV2';
@@ -11,9 +11,8 @@ import {
   getAllDrivers,
   getAllTransportOrders,
   getAllVehicles,
-  getAllTransportOrdersByFilter,
+  getAllTransportOrderData, // <-- Import the new API
   getOrderStatusCount,
-  getAllTransportOrdersByDateRange,
 } from '../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -29,6 +28,23 @@ import {
   StatusIndicators,
 } from '@tms/shared';
 import dayjs from 'dayjs';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Chip,
+  Stack,
+  Switch,
+  FormControlLabel,
+} from '@mui/material';
+
+const SEARCH_FIELDS = [
+  { label: 'Order No', value: 'orderNo' },
+  { label: 'Customer Name', value: 'customerName' },
+  { label: 'Branch Name', value: 'branchName' },
+  // Add more fields as needed
+];
 
 const TransportOrderAllTabs = () => {
   const [selectedTab, setSelectedTab] = useState(0);
@@ -69,12 +85,18 @@ const TransportOrderAllTabs = () => {
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
   const [loading, setLoading] = useState(false); // Add loading state
+  const [showFieldDialog, setShowFieldDialog] = useState(false);
+  const [enabledFields, setEnabledFields] = useState(
+    SEARCH_FIELDS.map((f) => f.value)
+  ); // All enabled by default
+  const [groupBy, setGroupBy] = useState(''); // State for group by option
 
   const dummyStatuses = [
     { status: 'All', count: 5 },
     { status: 'Completed', count: 8 },
     { status: 'Pending', count: 8 },
   ];
+  const calendarRef = useRef(null);
   const formatDate = (date) => {
     if (!date) return null;
     return date.toISOString().split('T')[0];
@@ -88,74 +110,44 @@ const TransportOrderAllTabs = () => {
         page: currentPage - 1,
         size: pageSize,
         sort: 'orderDate,desc',
+        search: searchQuery.trim() || undefined,
       };
 
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
+      // Only add date range if both dates are valid
+      if (
+        Array.isArray(dateRange) &&
+        dateRange.length === 2 &&
+        dateRange[0] &&
+        dateRange[1]
+      ) {
+        params.fromDate = formatDate(dateRange[0]);
+        params.toDate = formatDate(dateRange[1]);
       }
 
-      if (dateRange && dateRange.length === 2) {
-        params.startDate = formatDate(dateRange[0]);
-        params.endDate = formatDate(dateRange[1]);
-      }
-
+      // Status
       if (selectedStatus && selectedStatus !== 'All') {
         params.status = selectedStatus;
       }
 
-      if (selectedStatus === 'All') {
-        const response = await getAllTransportOrders(params);
-        setTransportOrders(response.content || []);
-        setTotalItems(response.totalElements || 0);
-        console.log('Response from getAllTransportOrders:', response);
+      // Use the new API for all cases
+      const response = await getAllTransportOrderData(params);
+      console.log({ response });
 
-        // if (response.statusCounts) {
-        //   const statusesWithCounts = response.statusCounts.map((status) => ({
-        //     status: status.status,
-        //     count: status.count,
-        //   }));
-
-        //   const totalCount = statusesWithCounts.reduce(
-        //     (sum, status) => sum + status.count,
-        //     0
-        //   );
-        //   setOrderStatuses([
-        //     { status: 'All', count: totalCount },
-        //     ...statusesWithCounts,
-        //   ]);
-        // }
-      } else {
-        const response = await getAllTransportOrdersByFilter(
-          {
-            orderStatus: selectedStatus.toUpperCase(),
-          },
-          params
-        );
-        console.log('Response from getAllTransportOrdersByFilter:', response);
-
-        setTransportOrders(response.content || []);
-        setTotalItems(response.totalElements || 0);
-      }
-    } catch (error) {
-      console.error('Error fetching transport orders:', error);
-      setSnackbar({
-        open: true,
-        message: 'Error fetching transport orders',
-        severity: 'error',
-      });
-    } finally {
-      setLoading(false); // Stop loader
-    }
-  };
-
-  const fetchTransportOrdersByDateRange = async (params) => {
-    try {
-      setLoading(true); // Start loader
-      const response = await getAllTransportOrdersByDateRange(params);
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
+      // const status = response.statusCounts;
+      // const pendingCount = status.PENDING || 0;
+      // const completedCount = status.COMPLETED || 0;
+      // const totalCount = pendingCount + completedCount;
+      // setOrderStatuses([
+      //   { status: 'All', count: totalCount },
+      //   { status: 'Pending', count: pendingCount },
+      //   { status: 'Completed', count: completedCount },
+      // ]);
+      // Optionally handle statusCounts if needed
+      // setOrderStatuses(response.statusCounts || []);
     } catch (error) {
-      console.error('Error fetching transport jobs by date range:', error);
+      console.error('Error fetching transport orders:', error);
       setSnackbar({
         open: true,
         message: 'Error fetching transport orders',
@@ -248,11 +240,11 @@ const TransportOrderAllTabs = () => {
 
   useEffect(() => {
     // Only fetch when currentPage, pageSize, or selectedTab changes for Orders
-    if (selectedTab === 0) {
+    if (selectedTab === 0 && dateRange == null) {
       fetchTransportOrders();
     }
     // eslint-disable-next-line
-  }, [selectedTab, currentPage, pageSize, selectedStatus]);
+  }, [selectedTab, currentPage, pageSize, selectedStatus, dateRange]);
 
   useEffect(() => {
     if (
@@ -273,7 +265,7 @@ const TransportOrderAllTabs = () => {
         toDate,
       };
 
-      fetchTransportOrdersByDateRange(params);
+      fetchTransportOrders(params);
     }
   }, [dateRange, selectedTab]);
 
@@ -351,6 +343,9 @@ const TransportOrderAllTabs = () => {
 
   const handleDateRangeChange = (e) => {
     setDateRange(e.value);
+    if (e.value && e.value[0] && e.value[1] && calendarRef.current) {
+      calendarRef.current.hide();
+    }
   };
 
   const clearAllFilters = () => {
@@ -404,6 +399,13 @@ const TransportOrderAllTabs = () => {
   const handleNewJobClick = () => {
     setFormType('job');
     setShowForm(true);
+  };
+
+  // Handler for toggling fields
+  const handleToggleField = (field) => {
+    setEnabledFields((prev) =>
+      prev.includes(field) ? prev.filter((f) => f !== field) : [...prev, field]
+    );
   };
 
   const tabs = [
@@ -539,6 +541,7 @@ const TransportOrderAllTabs = () => {
           >
             <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
               <Calendar
+                ref={calendarRef}
                 value={dateRange}
                 onChange={handleDateRangeChange}
                 selectionMode="range"
@@ -561,10 +564,11 @@ const TransportOrderAllTabs = () => {
                 onSearch={handleSearch}
                 value={searchQuery}
                 isMobile={isMobile}
+                onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
               />
             </Box>
 
-            {(searchQuery || dateRange) && (
+            {(searchQuery || dateRange || selectedStatus !== 'All') && (
               <Button
                 variant="outlined"
                 onClick={clearAllFilters}
@@ -665,6 +669,105 @@ const TransportOrderAllTabs = () => {
         message="Do you really want to delete this item?"
         header="Delete Confirmation"
       />
+
+      {/* Field Selection Dialog */}
+      <Dialog
+        open={showFieldDialog}
+        onClose={() => setShowFieldDialog(false)}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{
+          sx: { borderRadius: 3, p: 1.5 },
+        }}
+      >
+        <DialogTitle sx={{ fontWeight: 700, pb: 1.5 }}>
+          Search Options
+        </DialogTitle>
+        <DialogContent>
+          {/* --- Section 1: Customize Search Fields --- */}
+          <Box sx={{ mb: 3 }}>
+            <Box sx={{ fontWeight: 600, mb: 1, color: '#333', fontSize: 16 }}>
+              Customize Search Fields
+            </Box>
+            <Stack spacing={1}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={enabledFields.length === SEARCH_FIELDS.length}
+                    onChange={() => {
+                      if (enabledFields.length === SEARCH_FIELDS.length) {
+                        setEnabledFields([]);
+                      } else {
+                        setEnabledFields(SEARCH_FIELDS.map((f) => f.value));
+                      }
+                    }}
+                    color="primary"
+                  />
+                }
+                label="Select All"
+                sx={{ fontWeight: 600, pl: 1 }}
+              />
+              {SEARCH_FIELDS.map((field) => (
+                <FormControlLabel
+                  key={field.value}
+                  control={
+                    <Switch
+                      checked={enabledFields.includes(field.value)}
+                      onChange={() => handleToggleField(field.value)}
+                      color="primary"
+                    />
+                  }
+                  label={field.label}
+                  sx={{
+                    pl: 1,
+                    fontWeight: 500,
+                    bgcolor: enabledFields.includes(field.value)
+                      ? '#e3f2fd'
+                      : undefined,
+                    borderRadius: 2,
+                    transition: 'all 0.2s',
+                  }}
+                />
+              ))}
+            </Stack>
+            <Box sx={{ fontSize: 13, color: '#888', mt: 1 }}>
+              Enable one or more fields to include in search.
+            </Box>
+          </Box>
+          {/* --- Section 2: Group By --- */}
+          <Box>
+            <Box sx={{ fontWeight: 600, mb: 1, color: '#333', fontSize: 16 }}>
+              Group By
+            </Box>
+            <select
+              value={groupBy}
+              onChange={(e) => setGroupBy(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '8px',
+                borderRadius: 6,
+                border: '1px solid #ccc',
+                fontSize: 15,
+                background: '#f8f8f8',
+              }}
+            >
+              <option value="">None</option>
+              <option value="location">Location</option>
+              {/* Add more group by options as needed */}
+            </select>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => setShowFieldDialog(false)}
+            color="primary"
+            variant="contained"
+            sx={{ borderRadius: 2, minWidth: 100, fontWeight: 600 }}
+          >
+            Apply
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   );
 };
