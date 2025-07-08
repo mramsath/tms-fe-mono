@@ -353,10 +353,8 @@ const TransportOrderAllTabs = () => {
     setSelectedStatus('All');
     if (selectedTab === 0) {
       setCurrentPage(1);
-      fetchTransportOrders(); // <-- Fetch updated orders after clearing filters
     } else {
       setJobCurrentPage(1);
-      fetchTransportJobs(); // <-- Fetch updated jobs after clearing filters
     }
   };
 
