@@ -8,6 +8,8 @@ import {
   InputField,
   ActionButtons,
   SnackbarComponentMUI,
+  cleanPayload,
+  removeEmptyValues
 } from '@tms/shared';
 import { createBranchLocation, updateBranchLocation } from '../../services/BranchService';
 import AddressSection from './AddressSection';
@@ -130,16 +132,19 @@ const SingleBranchAddForm = ({
           geofenceId: values.branchGeofence,
         };
 
+        // Clean the payload to remove empty values
+        const cleanedPayload = cleanPayload(payload);
+
         let response;
         if (branch) {
-          response = await updateBranchLocation(branch.branchId || branch.id, payload);
+          response = await updateBranchLocation(branch.branchId || branch.id, cleanedPayload);
           setSnackbar({
             open: true,
             message: 'Branch location updated successfully!',
             severity: 'success',
           });
         } else {
-          response = await createBranchLocation(customerId, payload);
+          response = await createBranchLocation(customerId, cleanedPayload);
           setSnackbar({
             open: true,
             message: 'Branch location created successfully!',

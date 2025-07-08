@@ -38,7 +38,8 @@ export const getGeofencesByCustomerIdAndBranchId = async (params = {}) => {
     }
 
     const response = await apiClient.get('/geo-fences/unassigned', { params: queryParams });
-    return getPaginatedContent(response);
+    // return getPaginatedContent(response);
+    return response.data;
   } catch (error) {
     console.error('Error fetching all geofences:', error);
     throw error;

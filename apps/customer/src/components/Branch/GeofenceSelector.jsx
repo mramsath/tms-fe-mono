@@ -47,8 +47,10 @@ const GeofenceSelector = ({
       const response = await getGeofencesByCustomerIdAndBranchId(params);
       console.log('API response:', response);
 
+      const geofences = [ ...response.unassignedGeofences ];
+
       // Normalize the data to always have an 'id' property
-      const normalizedGeofences = response.content.map(geofence => ({
+      const normalizedGeofences = geofences.map(geofence => ({
         ...geofence,
         geofenceType: geofence.type,
         geofencePoints: geofence.points
