@@ -104,3 +104,5 @@ export {
 
 export { default as GoogleMapGeofenceDrawer } from './components/Generic/GoogleMap/GoogleMapGeofenceDrawer.jsx';
 export { hasRouteAccess } from './utils/routeAccess';
+
+export * from './utils/payloadUtils.js';
