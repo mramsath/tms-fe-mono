@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrder/TransportOrderPageV2';
@@ -95,6 +95,7 @@ const TransportOrderAllTabs = () => {
     { status: 'Completed', count: 8 },
     { status: 'Pending', count: 8 },
   ];
+  const calendarRef = useRef(null);
   const formatDate = (date) => {
     if (!date) return null;
     return date.toISOString().split('T')[0];
@@ -341,6 +342,9 @@ const TransportOrderAllTabs = () => {
 
   const handleDateRangeChange = (e) => {
     setDateRange(e.value);
+    if (e.value && e.value[0] && e.value[1] && calendarRef.current) {
+      calendarRef.current.hide();
+    }
   };
 
   const clearAllFilters = () => {
@@ -538,6 +542,7 @@ const TransportOrderAllTabs = () => {
           >
             <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
               <Calendar
+                ref={calendarRef}
                 value={dateRange}
                 onChange={handleDateRangeChange}
                 selectionMode="range"
