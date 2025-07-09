@@ -240,11 +240,11 @@ const TransportOrderAllTabs = () => {
 
   useEffect(() => {
     // Only fetch when currentPage, pageSize, or selectedTab changes for Orders
-    if (selectedTab === 0 && dateRange == null) {
+    if (selectedTab === 0) {
       fetchTransportOrders();
     }
     // eslint-disable-next-line
-  }, [selectedTab, currentPage, pageSize, selectedStatus, dateRange]);
+  }, [selectedTab, currentPage, pageSize, selectedStatus]);
 
   useEffect(() => {
     if (
