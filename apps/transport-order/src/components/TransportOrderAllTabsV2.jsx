@@ -210,7 +210,19 @@ const TransportOrderAllTabs = () => {
   useEffect(() => {
     const fetchStatusCounts = async () => {
       try {
-        const res = await getOrderStatusCount();
+        const params = {};
+        // Only add date range if both dates are valid
+        if (
+          Array.isArray(dateRange) &&
+          dateRange.length === 2 &&
+          dateRange[0] &&
+          dateRange[1]
+        ) {
+          params.fromDate = formatDate(dateRange[0]);
+          params.toDate = formatDate(dateRange[1]);
+        }
+
+        const res = await getOrderStatusCount(params);
         // Always show All, Pending, Completed
         const pendingCount = res.PENDING || 0;
         const completedCount = res.COMPLETED || 0;
@@ -228,8 +240,17 @@ const TransportOrderAllTabs = () => {
         ]);
       }
     };
-    fetchStatusCounts();
-  }, []);
+    if (
+      selectedTab === 0 &&
+      (dateRange === null ||
+        (Array.isArray(dateRange) &&
+          dateRange.length === 2 &&
+          dateRange[0] &&
+          dateRange[1]))
+    ) {
+      fetchStatusCounts();
+    }
+  }, [dateRange, selectedTab]);
 
   useEffect(() => {
     // When filters change, always reset to page 1 (but don't fetch here)
@@ -240,34 +261,41 @@ const TransportOrderAllTabs = () => {
 
   useEffect(() => {
     // Only fetch when currentPage, pageSize, or selectedTab changes for Orders
-    if (selectedTab === 0) {
+    if (
+      selectedTab === 0 &&
+      (dateRange === null ||
+        (Array.isArray(dateRange) &&
+          dateRange.length === 2 &&
+          dateRange[0] &&
+          dateRange[1]))
+    ) {
       fetchTransportOrders();
     }
     // eslint-disable-next-line
-  }, [selectedTab, currentPage, pageSize, selectedStatus]);
+  }, [selectedTab, currentPage, pageSize, selectedStatus, dateRange]);
 
-  useEffect(() => {
-    if (
-      selectedTab === 0 &&
-      Array.isArray(dateRange) &&
-      dateRange.length === 2 &&
-      dateRange[0] &&
-      dateRange[1]
-    ) {
-      const fromDate = dayjs(dateRange[0]).format('YYYY-MM-DD');
-      const toDate = dayjs(dateRange[1]).format('YYYY-MM-DD');
+  // useEffect(() => {
+  //   if (
+  //     selectedTab === 0 &&
+  //     Array.isArray(dateRange) &&
+  //     dateRange.length === 2 &&
+  //     dateRange[0] &&
+  //     dateRange[1]
+  //   ) {
+  //     const fromDate = dayjs(dateRange[0]).format('YYYY-MM-DD');
+  //     const toDate = dayjs(dateRange[1]).format('YYYY-MM-DD');
 
-      const params = {
-        page: currentPage - 1,
-        size: pageSize,
-        sort: 'orderDate,desc',
-        fromDate,
-        toDate,
-      };
+  //     const params = {
+  //       page: currentPage - 1,
+  //       size: pageSize,
+  //       sort: 'orderDate,desc',
+  //       fromDate,
+  //       toDate,
+  //     };
 
-      fetchTransportOrders(params);
-    }
-  }, [dateRange, selectedTab]);
+  //     fetchTransportOrders(params);
+  //   }
+  // }, [dateRange, selectedTab]);
 
   useEffect(() => {
     // Only fetch when jobCurrentPage, jobPageSize, or selectedTab changes for Jobs
