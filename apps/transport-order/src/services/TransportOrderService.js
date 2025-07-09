@@ -213,9 +213,21 @@ export const getAllVehicles = async (params = {}) => {
   }
 };
 
-export const getOrderStatusCount = async () => {
+export const getOrderStatusCount = async (params = {}) => {
   try {
-    const response = await apiClient.get('/transport-orders/status-count');
+    const queryParams = createPaginationParams(params);
+
+    // Add date range parameters
+    if (params.fromDate) {
+      queryParams.fromDate = params.fromDate;
+    }
+
+    if (params.toDate) {
+      queryParams.toDate = params.toDate;
+    }
+    const response = await apiClient.get('/transport-orders/status-count', {
+      params: queryParams,
+    });
     return response.data;
   } catch (error) {
     console.error('Error fetching all customers:', error);
