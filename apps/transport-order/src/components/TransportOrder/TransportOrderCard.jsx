@@ -68,7 +68,7 @@ const TransportOrderCard = ({
     <Box
       sx={{
         width: getWidth(),
-        // height: 'fit-content',
+        height: 'fit-content',
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
