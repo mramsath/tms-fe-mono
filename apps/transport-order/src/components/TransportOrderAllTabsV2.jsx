@@ -436,6 +436,24 @@ const TransportOrderAllTabs = () => {
     );
   };
 
+  const getSearchPlaceholder = () => {
+    if (enabledFields.length === 0) {
+      return 'No fields selected';
+    }
+    if (enabledFields.length === 1) {
+      const field = SEARCH_FIELDS.find((f) => f.value === enabledFields[0]);
+      return field ? `Search by ${field.label}` : 'Search';
+    }
+    if (enabledFields.length === SEARCH_FIELDS.length) {
+      return `Search all fields`;
+    }
+    // Multiple fields selected
+    const labels = SEARCH_FIELDS.filter((f) => enabledFields.includes(f.value))
+      .map((f) => f.label)
+      .join(', ');
+    return `Search by ${labels}`;
+  };
+
   const tabs = [
     {
       label: t('orders.transportOrders'),
@@ -588,7 +606,9 @@ const TransportOrderAllTabs = () => {
 
             <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
               <GenericSearch
-                placeholder={`Search ${selectedTab === 0 ? 'Orders' : 'Jobs'}`}
+                placeholder={`${
+                  selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+                }`}
                 onSearch={handleSearch}
                 value={searchQuery}
                 isMobile={isMobile}
