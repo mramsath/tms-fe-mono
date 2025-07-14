@@ -20,12 +20,18 @@ export default defineConfig(() => ({
       name: 'transportOrderApp',
       filename: 'remoteEntry.js',
       exposes: {
-        './TransportOrderPage': './src/components/BusinessType_1/TransportOrderAllTabsV2.jsx',
-        './ProductPage': './src/components/BusinessType_1/Product/ProductPageV2.jsx',
-        './CategoryPage': './src/components/BusinessType_1/Category/CategoryPageV2.jsx',
-        './WarehousePage': './src/components/BusinessType_1/Warehouse/WarehousePage.jsx',
+        './TransportOrderPage':
+          './src/components/BusinessType_1/TransportOrderAllTabsV2.jsx',
+        './TransportJobPage':
+          './src/components/BusinessType_1/TransportJob/TransportJobPage.jsx',
+        './ProductPage':
+          './src/components/BusinessType_1/Product/ProductPageV2.jsx',
+        './CategoryPage':
+          './src/components/BusinessType_1/Category/CategoryPageV2.jsx',
+        './WarehousePage':
+          './src/components/BusinessType_1/Warehouse/WarehousePage.jsx',
       },
-      shared: ['react', 'react-dom',  "react-i18next", "i18next"], 
+      shared: ['react', 'react-dom', 'react-i18next', 'i18next'],
     }),
   ],
   // Uncomment this if you are using workers.
