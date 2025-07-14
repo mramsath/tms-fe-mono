@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
-import { createCategory, updateCategory } from '../../services/CategoryService';
+import { createCategory, updateCategory } from '../../../services/CategoryService';
 import CategoryPageV2 from './CategoryPageV2';
 
 import { useTranslation } from 'react-i18next';

@@ -13,11 +13,11 @@ import {
   getAllVehicles,
   getAllTransportOrderData, // <-- Import the new API
   getOrderStatusCount,
-} from '../services/TransportOrderService';
+} from '../../services/TransportOrderService';
 import {
   deleteTransportJob,
   getAllTransportJobs,
-} from '../services/TransportJobService';
+} from '../../services/TransportJobService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import {
   ConfirmationDialog,

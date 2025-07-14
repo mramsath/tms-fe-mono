@@ -4,15 +4,15 @@ import * as Yup from 'yup';
 import {
   createTransportOrder,
   updateTransportOrder,
-} from '../../services/TransportOrderService';
+} from '../../../services/TransportOrderService';
 import {
   getProductMasterData,
   getProductsByCategory,
   getProduct,
   getAllProducts,
-} from '../../services/ProductService'; // Import the master data API
-import { getAllCustomers } from '../../services/TransportOrderService';
-import { getAllCategories } from '../../services/CategoryService'; // Import the master data API
+} from '../../../services/ProductService'; // Import the master data API
+import { getAllCustomers } from '../../../services/TransportOrderService';
+import { getAllCategories } from '../../../services/CategoryService'; // Import the master data API
 import { Calendar } from 'primereact/calendar';
 
 import {

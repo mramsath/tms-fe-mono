@@ -1,12 +1,12 @@
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // import LandingPage from 'mfe_host/LandingPage';
-import TransportOrderAllTabs from '../components/TransportOrderAllTabsV2';
-import LanguageSwitcher from '../components/LanguageSwitcher';
+import TransportOrderAllTabs from '../components/BusinessType_1/TransportOrderAllTabsV2';
+import LanguageSwitcher from '../components/BusinessType_1/LanguageSwitcher';
 import { LogoutButton, useAuth } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState } from 'react';
-import ProductPageV2 from '../components/Product/ProductPageV2';
-import CategoryPageV2 from '../components/Category/CategoryPageV2';
+import ProductPageV2 from '../components/BusinessType_1/Product/ProductPageV2';
+import CategoryPageV2 from '../components/BusinessType_1/Category/CategoryPageV2';
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
 //kc configs

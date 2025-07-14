@@ -1,21 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import ProductCard from './ProductCard';
-import { getAllProducts, deleteProduct } from '../../services/ProductService';
+import CategoryCard from './CategoryCard';
+import { getAllCategories, deleteCategory, updateCategory } from '../../../services/CategoryService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
-import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
+import CategoryForm from './CategoryForm';
 import AddIcon from '@mui/icons-material/Add';
 import { ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI } from '@tms/shared';
 
-const ProductPageV2 = () => {
-    const [products, setProducts] = useState([]);
+const CategoryPageV2 = () => {
+    const [categories, setCategories] = useState([]);
     const [totalItems, setTotalItems] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
-    const [selectedProduct, setSelectedProduct] = useState(null);
     const [dateRange, setDateRange] = useState(null);
-    const [showProductForm, setShowProductForm] = useState(false);
+    const [showCategoryForm, setShowCategoryForm] = useState(false);
+    const [selectedCategory, setSelectedCategory] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [snackbar, setSnackbar] = useState({
         open: false,
@@ -35,7 +35,7 @@ const ProductPageV2 = () => {
         return date.toISOString().split('T')[0]; // Format as YYYY-MM-DD
     };
 
-    const fetchProducts = async () => {
+    const fetchCategories = async () => {
         try {
             const params = {
                 page: currentPage - 1, // Convert to 0-based for API
@@ -53,40 +53,44 @@ const ProductPageV2 = () => {
                 params.endDate = formatDate(dateRange[1]);
             }
 
-            const response = await getAllProducts(params);
-            setProducts(response.content);
+            const response = await getAllCategories(params);
+            setCategories(response.content);
             setTotalItems(response.totalElements);
-            setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
+            // Don't update currentPage here to avoid loops
         } catch (error) {
-            console.error('Error fetching products:', error);
+            console.error('Error fetching categories:', error);
             // setSnackbar({
             //     open: true,
-            //     message: 'Error fetching products',
+            //     message: 'Error fetching categories',
             //     severity: 'error',
             // });
         }
     };
 
-    // Fetch products when filters change
+    // Main effect - fetch categories when page or pageSize changes
     useEffect(() => {
-        fetchProducts();
-    }, [currentPage, pageSize, searchQuery, dateRange]);
+        fetchCategories();
+    }, [currentPage, pageSize]);
 
-    // Debounced search - reset to first page when searching
+    // Debounced search effect
     useEffect(() => {
         const delayedSearch = setTimeout(() => {
-            if (currentPage !== 1 && searchQuery) {
-                setCurrentPage(1);
+            if (currentPage !== 1) {
+                setCurrentPage(1); // This will trigger fetchCategories via the main effect
+            } else {
+                fetchCategories(); // If already on page 1, fetch directly
             }
         }, 500);
 
         return () => clearTimeout(delayedSearch);
     }, [searchQuery]);
 
-    // Reset to first page when date range changes
+    // Date range effect
     useEffect(() => {
-        if (dateRange && currentPage !== 1) {
-            setCurrentPage(1);
+        if (currentPage !== 1) {
+            setCurrentPage(1); // This will trigger fetchCategories via the main effect
+        } else {
+            fetchCategories(); // If already on page 1, fetch directly
         }
     }, [dateRange]);
 
@@ -96,7 +100,7 @@ const ProductPageV2 = () => {
 
     const handlePageSizeChange = (newSize) => {
         setPageSize(newSize);
-        setCurrentPage(1);
+        setCurrentPage(1); // Reset to first page when changing page size
     };
 
     const openConfirmation = (id) => {
@@ -106,26 +110,35 @@ const ProductPageV2 = () => {
 
     const handleDelete = async (id) => {
         try {
-            await deleteProduct(id);
+            await deleteCategory(id);
             setSnackbar({
                 open: true,
-                message: 'Product deleted successfully',
+                message: 'Category deleted successfully',
                 severity: 'success',
             });
-            fetchProducts();
+            fetchCategories();
         } catch (error) {
-            console.error('Error deleting product:', error);
+            console.error('Error deleting category:', error.response.data.message);
+            
+            // Check if error is due to foreign key constraint
+            const errorMessage = error.response?.data?.message || '';
+            let displayMessage = 'Error deleting category: ' + errorMessage;
+            
+            if (errorMessage.includes('could not execute statement [ERROR: update or delete on table "product" violates foreign key constraint')) {
+                displayMessage = "Can't delete this category since it's still referenced by some products. Try removing the products or references first.";
+            }
+            
             setSnackbar({
                 open: true,
-                message: 'Error deleting product: ' + error.response.data.message,
+                message: displayMessage,
                 severity: 'error',
             });
         }
     };
 
-    const handleUpdate = (product) => {
-        setSelectedProduct(product);
-        setShowProductForm(true);
+    const handleUpdate = (category) => {
+        setSelectedCategory(category);
+        setShowCategoryForm(true);
     };
 
     const handleSearch = (query) => {
@@ -142,8 +155,8 @@ const ProductPageV2 = () => {
         setCurrentPage(1);
     };
 
-    if (showProductForm) {
-        return <ProductForm product={selectedProduct} />;
+    if (showCategoryForm) {
+        return <CategoryForm category={selectedCategory} />;
     }
 
     return (
@@ -175,11 +188,11 @@ const ProductPageV2 = () => {
 
                     <GenericSearch
                         onSearch={handleSearch}
-                        placeholder="Search Products"
+                        placeholder="Search Categories"
                         isMobile={isMobile}
                         value={searchQuery}
                     />
-                    
+
                     {/* Clear Filters Button */}
                     {(searchQuery || dateRange) && (
                         <Button 
@@ -194,8 +207,8 @@ const ProductPageV2 = () => {
                 </Box>
 
                 <OpenFormButton
-                    label={t('products.newProduct')}
-                    onClick={() => setShowProductForm(true)}
+                    label={t('categories.newCategory')}
+                    onClick={() => setShowCategoryForm(true)}
                     backgroundColor="#0E4E97"
                     color="#FFFFFF"
                     fontSize={{ xs: '9px', md: '12px' }}
@@ -207,7 +220,7 @@ const ProductPageV2 = () => {
             {/* Content Section */}
             <Box sx={{ flex: 1, overflow: 'auto' }}>
                 <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
-                    {products.length === 0 ? (
+                    {categories.length === 0 ? (
                         <Box sx={{ 
                             width: "100%", 
                             display: "flex", 
@@ -217,15 +230,15 @@ const ProductPageV2 = () => {
                             fontSize: "1.1rem"
                         }}>
                             {searchQuery || dateRange 
-                                ? "No products found matching your criteria" 
-                                : "No products found"
+                                ? "No categories found matching your criteria" 
+                                : "No categories found"
                             }
                         </Box>
                     ) : (
-                        products.map((product) => (
-                            <ProductCard
-                                key={product.id}
-                                product={product}
+                        categories.map((category) => (
+                            <CategoryCard
+                                key={category.id}
+                                category={category}
                                 onDelete={openConfirmation}
                                 onUpdate={handleUpdate}
                             />
@@ -256,11 +269,11 @@ const ProductPageV2 = () => {
                 visible={showConfirm}
                 onAccept={() => handleDelete(selectedId)}
                 onReject={() => setShowConfirm(false)}
-                message="Do you really want to delete this product?"
+                message="Do you really want to delete this category?"
                 header="Delete Confirmation"
             />
         </Box>
     );
 };
 
-export default ProductPageV2;
+export default CategoryPageV2;
