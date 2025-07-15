@@ -6,10 +6,9 @@ import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
-import BusinessIcon from '@mui/icons-material/Business';
 import { hasRouteAccess } from '@tms/shared';
 
-export const getMenuItems = (t, setActiveMenuItem, userRoles = []) => {
+export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
   const allMenuItems = [
     {
       text: t('menu.dashboard'),
@@ -17,6 +16,8 @@ export const getMenuItems = (t, setActiveMenuItem, userRoles = []) => {
       onClick: () => setActiveMenuItem('Dashboard'),
       route: 'dashboard',
     },
+
+
     {
       text: t('menu.entities'),
       icon: <PeopleIcon />,
@@ -31,6 +32,14 @@ export const getMenuItems = (t, setActiveMenuItem, userRoles = []) => {
         },
       ],
     },
+    {
+      text: t('menu.customers'),
+      icon: <SupervisorAccountOutlinedIcon />,
+      onClick: () => setActiveMenuItem('Customer Branches'),
+      route: 'branches',
+    },
+
+
     {
       text: t('menu.vehicles'),
       icon: <DirectionsCarIcon />,
@@ -128,20 +137,14 @@ export const getMenuItems = (t, setActiveMenuItem, userRoles = []) => {
       onClick: () => setActiveMenuItem('Users'),
       route: 'users',
     },
-    {
-      text: t('menu.businessTypes'),
-      icon: <BusinessIcon />,
-      onClick: () => setActiveMenuItem('Business Types'),
-      route: 'businessTypes',
-    },
   ];
 
-  // Filter menu items based on user roles
+  // Filter menu items based on user info
   return allMenuItems.filter((item) => {
-    const hasAccess = hasRouteAccess(item.route, userRoles);
+    const hasAccess = hasRouteAccess(item.route, userInfo);
     if (item.children) {
       item.children = item.children.filter((child) =>
-        hasRouteAccess(child.route, userRoles)
+        hasRouteAccess(child.route, userInfo)
       );
       return hasAccess || item.children.length > 0;
     }
