@@ -70,18 +70,38 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
     'New transport order #TO-2023-042 created',
     'Vehicle VH-001 is due for maintenance',
     'Driver John Doe completed delivery #TO-2023-038',
-    'Route optimization completed for 5 pending orders'
+    'Route optimization completed for 5 pending orders',
   ];
 
   // Sample messages data
   const messages = [
-    { sender: 'John Doe', message: 'Order #TO-2023-042 has been assigned to you', time: '2 mins ago' },
-    { sender: 'Sarah Smith', message: 'Please update the delivery status for order #TO-2023-041', time: '15 mins ago' },
-    { sender: 'Mike Johnson', message: 'New route optimization available for your next delivery', time: '1 hour ago' }
+    {
+      sender: 'John Doe',
+      message: 'Order #TO-2023-042 has been assigned to you',
+      time: '2 mins ago',
+    },
+    {
+      sender: 'Sarah Smith',
+      message: 'Please update the delivery status for order #TO-2023-041',
+      time: '15 mins ago',
+    },
+    {
+      sender: 'Mike Johnson',
+      message: 'New route optimization available for your next delivery',
+      time: '1 hour ago',
+    },
   ];
 
   return (
-    <AppBar position="fixed" sx={{ backgroundColor: '#ffffff', color: '#1e3a8a', height: '64px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+    <AppBar
+      position="fixed"
+      sx={{
+        backgroundColor: '#ffffff',
+        color: '#1e3a8a',
+        height: '64px',
+        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+      }}
+    >
       <Toolbar>
         {/* Logo */}
         <Box
@@ -92,17 +112,34 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
         />
 
         {/* Active Tab Name */}
-        <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <Typography
+          variant="h6"
+          noWrap
+          component="div"
+          sx={{
+            flexGrow: 1,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
           <HomeIcon sx={{ fontSize: '24px' }} />
           {activeTab}
         </Typography>
 
         {/* Icons */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '16px', ml: 'auto' }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '16px',
+            ml: 'auto',
+          }}
+        >
           {!isMobile && (
             <>
               {/* Messages Icon with Badge */}
-              <Tooltip title={t("messages")}>
+              <Tooltip title={t('messages')}>
                 <IconButton color="inherit" onClick={handleMessageOpen}>
                   <Badge badgeContent={messageCount} color="error">
                     <ChatIcon />
@@ -111,7 +148,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               </Tooltip>
 
               {/* Notifications Icon with Badge */}
-              <Tooltip title={t("notifications")}>
+              <Tooltip title={t('notifications')}>
                 <IconButton color="inherit" onClick={handleNotificationOpen}>
                   <Badge badgeContent={notificationCount} color="error">
                     <NotificationsIcon />
@@ -125,7 +162,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
           )}
 
           {/* Three Dots Menu */}
-          <Tooltip title={t("menu")}>
+          <Tooltip title={t('menu')}>
             <IconButton color="inherit" onClick={handleMenuOpen}>
               <MenuIcon />
             </IconButton>
@@ -138,20 +175,20 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             onClose={handleMenuClose}
             PaperProps={{
               elevation: 3,
-              sx: { minWidth: 200 }
+              sx: { minWidth: 200 },
             }}
           >
             <MenuItem onClick={handleMenuClose}>
               <ListItemIcon>
                 <PersonIcon fontSize="small" />
               </ListItemIcon>
-              {t("profile")}
+              {t('profile')}
             </MenuItem>
             <MenuItem onClick={handleMenuClose}>
               <ListItemIcon>
                 <SettingsIcon fontSize="small" />
               </ListItemIcon>
-              {t("settings")}
+              {t('settings')}
             </MenuItem>
             <Divider />
             <Box sx={{ p: 1 }}>
@@ -162,7 +199,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               <ListItemIcon>
                 <LogoutIcon fontSize="small" />
               </ListItemIcon>
-              {t("logout")}
+              {t('logout')}
             </MenuItem>
           </Menu>
         </Box>
@@ -183,9 +220,9 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
           }}
         >
           <Box sx={{ p: 2 }}>
-            <Notifications 
-              title={t("notifications")} 
-              notifications={notifications} 
+            <Notifications
+              title={t('notifications')}
+              notifications={notifications}
             />
           </Box>
         </Menu>
@@ -206,21 +243,35 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
           }}
         >
           <Box sx={{ p: 2 }}>
-            <Typography variant="h6" sx={{ mb: 2 }}>{t("messages")}</Typography>
+            <Typography variant="h6" sx={{ mb: 2 }}>
+              {t('messages')}
+            </Typography>
             <List>
               {messages.map((msg, index) => (
-                <ListItem key={index} sx={{ 
-                  borderBottom: index < messages.length - 1 ? '1px solid #eee' : 'none',
-                  py: 1.5
-                }}>
+                <ListItem
+                  key={index}
+                  sx={{
+                    borderBottom:
+                      index < messages.length - 1 ? '1px solid #eee' : 'none',
+                    py: 1.5,
+                  }}
+                >
                   <ListItemText
                     primary={msg.sender}
                     secondary={
                       <React.Fragment>
-                        <Typography component="span" variant="body2" color="text.primary">
+                        <Typography
+                          component="span"
+                          variant="body2"
+                          color="text.primary"
+                        >
                           {msg.message}
                         </Typography>
-                        <Typography variant="caption" display="block" color="text.secondary">
+                        <Typography
+                          variant="caption"
+                          display="block"
+                          color="text.secondary"
+                        >
                           {msg.time}
                         </Typography>
                       </React.Fragment>

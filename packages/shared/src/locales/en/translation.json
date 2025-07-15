@@ -1,5 +1,7 @@
 {
   "logout": "Log out",
+  "settings": "Settings",
+  "profile": "Profile",
   "customer": {
     "addCustomer": "Add Customer",
     "updateCustomer": "Update Customer",
