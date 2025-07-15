@@ -1,0 +1,220 @@
+// src/App.jsx
+import React, { useState, useMemo } from "react";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
+import { 
+  Box, 
+  Typography, 
+  Paper,
+  ThemeProvider,
+  createTheme,
+  CssBaseline,
+  Snackbar,
+  Alert,
+  Chip
+} from "@mui/material";
+import { vehicles, outlets } from "./data";
+import OutletSection from "./components/OutletSection";
+import RoutesSection from "./components/RoutesSection";
+
+const theme = createTheme({
+  palette: {
+    primary: {
+      main: '#1976d2',
+    },
+    secondary: {
+      main: '#dc004e',
+    },
+  },
+});
+
+export default function TransportJobPage() {
+  // Initialize routes with all vehicles
+  const [routes, setRoutes] = useState(
+    vehicles.map((vehicle, index) => ({
+      id: `route${index + 1}`,
+      routeName: `Route ${String.fromCharCode(65 + index)}`,
+      vehicle: vehicle,
+      branches: [],
+    }))
+  );
+  
+  const [activeId, setActiveId] = useState(null);
+  const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "error" });
+
+  // Get all branches from all outlets
+  const allBranches = useMemo(() => {
+    return outlets.flatMap(outlet => outlet.branches);
+  }, []);
+
+  // Calculate available branches (not assigned to any route)
+  const availableBranches = useMemo(() => {
+    const assignedBranchIds = routes
+      .flatMap(r => r.branches)
+      .map(b => b.id);
+    return allBranches.filter(b => !assignedBranchIds.includes(b.id));
+  }, [routes, allBranches]);
+
+  const onDragStart = ({ active }) => {
+    setActiveId(active.id);
+  };
+
+  const onDragEnd = ({ active, over }) => {
+    setActiveId(null);
+    
+    if (!over) return;
+    
+    const routeId = over.id;
+    const data = active.data.current;
+
+    if (data?.type === "branch") {
+      const targetRoute = routes.find(r => r.id === routeId);
+      
+      if (!targetRoute) {
+        console.log("Target route not found:", routeId);
+        return;
+      }
+
+      // Check if branch already exists in the route
+      const branchExists = targetRoute.branches.some(b => b.id === data.branch.id);
+      if (branchExists) {
+        setSnackbar({
+          open: true,
+          message: `${data.branch.name} is already assigned to this route.`,
+          severity: "warning"
+        });
+        return;
+      }
+
+      // Calculate current capacity usage
+      const currentItems = targetRoute.branches.reduce((sum, branch) => sum + branch.itemCount, 0);
+      const newTotalItems = currentItems + data.branch.itemCount;
+      const availableCapacity = targetRoute.vehicle.capacity - currentItems;
+
+      // Check capacity constraint
+      if (newTotalItems > targetRoute.vehicle.capacity) {
+        setSnackbar({
+          open: true,
+          message: `Cannot add ${data.branch.name} (${data.branch.itemCount} items). ${targetRoute.routeName} has only ${availableCapacity} items capacity remaining.`,
+          severity: "error"
+        });
+        return;
+      }
+
+      // Add branch to route
+      setRoutes((prev) =>
+        prev.map((r) => {
+          if (r.id !== routeId) return r;
+          return { ...r, branches: [...r.branches, data.branch] };
+        })
+      );
+
+      setSnackbar({
+        open: true,
+        message: `${data.branch.name} (${data.branch.itemCount} items) added to ${targetRoute.routeName}`,
+        severity: "success"
+      });
+    }
+  };
+
+  const removeBranch = (routeId, branchId) => {
+    const route = routes.find(r => r.id === routeId);
+    const branch = route?.branches.find(b => b.id === branchId);
+    
+    setRoutes((prev) =>
+      prev.map((r) =>
+        r.id === routeId
+          ? { ...r, branches: r.branches.filter((b) => b.id !== branchId) }
+          : r
+      )
+    );
+
+    if (branch) {
+      setSnackbar({
+        open: true,
+        message: `${branch.name} removed from route`,
+        severity: "info"
+      });
+    }
+  };
+
+  const handleCloseSnackbar = () => {
+    setSnackbar({ ...snackbar, open: false });
+  };
+
+  // Find the active dragging item for overlay
+  const activeBranch = activeId ? 
+    allBranches.find(branch => `branch-${branch.id}` === activeId) : null;
+
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <DndContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
+        <Box sx={{ display: "flex", p: 3, gap: 3, height: "85vh", bgcolor:'#f7f7f7' }}>
+          {/* Left Panel: Outlets with Branches */}
+          <Paper elevation={2} sx={{ flex: 0.6, p: 2 }}>
+            <Typography variant="h5" gutterBottom>
+              Outlets & Branches
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              Drag branches to assign them to vehicle routes
+            </Typography>
+            <Box sx={{ maxHeight: "60vh", overflowY: "auto" }}>
+              {outlets.map((outlet) => (
+                <OutletSection 
+                  key={outlet.id} 
+                  outlet={outlet} 
+                  availableBranches={availableBranches}
+                />
+              ))}
+            </Box>
+          </Paper>
+
+          {/* Right Panel: Vehicle Routes */}
+          <RoutesSection 
+            routes={routes} 
+            onRemoveBranch={removeBranch} 
+          />
+        </Box>
+        
+        <DragOverlay>
+          {activeBranch ? (
+            <Paper elevation={6} sx={{ 
+              p: 1.5, 
+              bgcolor: "primary.main", 
+              color: "primary.contrastText",
+              borderRadius: 1.5,
+              opacity: 0.9 
+            }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <span>🏢</span>
+                <Typography variant="body2" fontWeight="medium">
+                  {activeBranch.name}
+                </Typography>
+                <Chip
+                  label={activeBranch.itemCount}
+                  size="small"
+                  sx={{
+                    bgcolor: "background.paper",
+                    color: "primary.main",
+                    fontWeight: "bold",
+                  }}
+                />
+              </Box>
+            </Paper>
+          ) : null}
+        </DragOverlay>
+
+        <Snackbar
+          open={snackbar.open}
+          autoHideDuration={4000}
+          onClose={handleCloseSnackbar}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        >
+          <Alert onClose={handleCloseSnackbar} severity={snackbar.severity}>
+            {snackbar.message}
+          </Alert>
+        </Snackbar>
+      </DndContext>
+    </ThemeProvider>
+  );
+}

@@ -22,7 +22,7 @@ export default defineConfig(() => ({
       exposes: {
         './TransportOrderPage':
           './src/components/BusinessType_1/TransportOrderAllTabsV2.jsx',
-        './TransportJobPage':
+        './TransportJobPage_bt1':
           './src/components/BusinessType_1/TransportJob/TransportJobPage.jsx',
         './ProductPage':
           './src/components/BusinessType_1/Product/ProductPageV2.jsx',
@@ -30,6 +30,9 @@ export default defineConfig(() => ({
           './src/components/BusinessType_1/Category/CategoryPageV2.jsx',
         './WarehousePage':
           './src/components/BusinessType_1/Warehouse/WarehousePage.jsx',
+
+        './TransportJobPage_bt2':
+          './src/components/BusinessType_2/TransportJob/TransportJobPage.jsx',
       },
       shared: ['react', 'react-dom', 'react-i18next', 'i18next'],
     }),
