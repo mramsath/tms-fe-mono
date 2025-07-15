@@ -4,9 +4,10 @@ import TransportOrderAllTabs from '../components/BusinessType_1/TransportOrderAl
 import LanguageSwitcher from '../components/BusinessType_1/LanguageSwitcher';
 import { LogoutButton, useAuth } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import ProductPageV2 from '../components/BusinessType_1/Product/ProductPageV2';
 import CategoryPageV2 from '../components/BusinessType_1/Category/CategoryPageV2';
+import TransportJobPage from '../components/BusinessType_2/TransportJob/TransportJobPage';
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
 //kc configs
@@ -15,8 +16,72 @@ const kcRealm = import.meta.env.VITE_KC_REALM;
 const kcClientId = import.meta.env.VITE_KC_CLIENTID;
 
 const App = () => {
-  const { isLoggedin, keycloak } = useAuth({ kcUrl, kcRealm, kcClientId });
+  const { isLoggedin, keycloak, userInfo } = useAuth({ kcUrl, kcRealm, kcClientId });
   const [activeTab, setActiveTab] = useState(0);
+
+  // Define email sets for different user types
+  const type1Emails = [
+    'tmsadmin@gmail.com',
+    // Add more type1 email addresses here
+  ];
+
+  const type2Emails = [
+    'caravanadmin@gmail.com',
+    // Add more type2 email addresses here
+  ];
+
+  // Determine user type based on email
+  const userType = useMemo(() => {
+    if (!userInfo?.email) return 'type0';
+    
+    const email = userInfo.email.toLowerCase();
+    
+    if (type1Emails.includes(email)) {
+      return 'type1';
+    } else if (type2Emails.includes(email)) {
+      return 'type2';
+    } else {
+      return 'type0'; // Default for unknown emails
+    }
+  }, [userInfo?.email]);
+
+  // Define tab configurations for different user types
+  const tabConfigs = {
+    type0: {
+      tabs: [
+        { label: 'Home', index: 0 },
+        { label: 'Profile', index: 1 }
+      ],
+      content: {
+        0: <div>Welcome! Please contact admin for access.</div>,
+        1: <div>Profile Information</div>
+      }
+    },
+    type1: {
+      tabs: [
+        { label: 'Categories', index: 0 },
+        { label: 'Products', index: 1 },
+        { label: 'Orders', index: 2 }
+      ],
+      content: {
+        0: <CategoryPageV2 />,
+        1: <ProductPageV2 />,
+        2: <TransportOrderAllTabs />
+      }
+    },
+    type2: {
+      tabs: [
+        { label: 'Transport Jobs', index: 0 },
+        
+      ],
+      content: {
+        0: <TransportJobPage />, // Replace with actual component
+        
+      }
+    }
+  };
+
+  const currentConfig = tabConfigs[userType];
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
@@ -72,9 +137,9 @@ const App = () => {
                         },
                       }}
                     >
-                      <Tab label="Categories" />
-                      <Tab label="Products" />
-                      <Tab label="Orders" />
+                      {currentConfig.tabs.map((tab) => (
+                        <Tab key={tab.index} label={tab.label} />
+                      ))}
                     </Tabs>
                   </Box>
 
@@ -85,10 +150,8 @@ const App = () => {
                 </Box>
 
                 {/* Content Section */}
-                <Box >
-                  {activeTab === 0 && <CategoryPageV2 />}
-                  {activeTab === 1 && <ProductPageV2 />}
-                  {activeTab === 2 && <TransportOrderAllTabs />}
+                <Box>
+                  {currentConfig.content[activeTab] || <div>Page not found</div>}
                 </Box>
               </Box>
             ) : (
