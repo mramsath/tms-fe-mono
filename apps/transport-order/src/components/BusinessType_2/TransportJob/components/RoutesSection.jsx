@@ -4,7 +4,7 @@ import RouteCard from "./RouteCard";
 
 export default function RoutesSection({ routes, onRemoveBranch }) {
   return (
-    <Paper elevation={2} sx={{ flex: 2.3, p: 2 }}>
+    <Paper elevation={2} sx={{ flex: 2.4, p: 2 }}>
       <Typography variant="h5" gutterBottom>
         Vehicle Routes
       </Typography>
