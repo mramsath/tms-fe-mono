@@ -84,6 +84,14 @@ const RemoteTransportOrderPage = React.lazy(() =>
   })
 );
 
+const RemoteTransportJobPage = React.lazy(() =>
+  import('mfe_transport_order/TransportJobPage').catch(() => {
+    return {
+      default: () => <div>Transport Job Page not found, please try again.</div>,
+    };
+  })
+);
+
 const RemoteTenantPage = React.lazy(() =>
   import('mfe_customer/TenantPage').catch(() => {
     return {
@@ -196,6 +204,12 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteTransportOrderPage token={token} keycloak={keycloak} />
+          </Suspense>
+        );
+      case 'Transport Jobs':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteTransportJobPage token={token} keycloak={keycloak} />
           </Suspense>
         );
       case 'Categories':

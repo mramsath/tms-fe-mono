@@ -4,8 +4,8 @@ import * as Yup from 'yup';
 import { Box, useMediaQuery, useTheme, Checkbox, FormControlLabel } from '@mui/material';
 import ProductPageV2 from './ProductPageV2';
 import UomTable from './UomTable';
-import { createProduct, updateProduct } from '../../services/ProductService';
-import { getAllCategories } from '../../services/CategoryService';
+import { createProduct, updateProduct } from '../../../services/ProductService';
+import { getAllCategories } from '../../../services/CategoryService';
 import { useTranslation } from 'react-i18next';
 import { ActionButtons, AutocompleteField, CustomTabs, GenericHeader, InputField, SnackbarComponent, SnackbarComponentMUI, UnitInput, DateInputField } from '@tms/shared';
 

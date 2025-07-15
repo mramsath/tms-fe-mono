@@ -13,11 +13,11 @@ import {
   getAllVehicles,
   getAllTransportOrderData, // <-- Import the new API
   getOrderStatusCount,
-} from '../services/TransportOrderService';
+} from '../../services/TransportOrderService';
 import {
   deleteTransportJob,
   getAllTransportJobs,
-} from '../services/TransportJobService';
+} from '../../services/TransportJobService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import {
   ConfirmationDialog,
@@ -512,7 +512,7 @@ const TransportOrderAllTabs = () => {
       >
         <Box display="flex" gap={2}>
           {/* Tabs */}
-          <Box display="flex" gap={0} width={{ xs: '100%', md: 'auto' }}>
+          {/* <Box display="flex" gap={0} width={{ xs: '100%', md: 'auto' }}>
             {tabs.map((tab, index) => (
               <Box
                 key={index}
@@ -543,7 +543,7 @@ const TransportOrderAllTabs = () => {
                 {tab.label}
               </Box>
             ))}
-          </Box>
+          </Box> */}
 
           {/* StatusIndicators/Dropdown on the right of tabs */}
           <Box

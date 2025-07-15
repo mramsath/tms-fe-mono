@@ -3,8 +3,8 @@ import { useFormik } from 'formik'
 import * as Yup from 'yup';
 import { Box, TextField, Typography, useMediaQuery, useTheme, Autocomplete, Button, Select, MenuItem, InputAdornment } from '@mui/material'
 import ProductPageV2 from './ProductPageV2';
-import { createProduct, updateProduct } from '../../services/ProductService';
-import { getAllCategories } from '../../services/CategoryService';
+import { createProduct, updateProduct } from '../../../services/ProductService';
+import { getAllCategories } from '../../../services/CategoryService';
 import { useTranslation } from 'react-i18next';
 import { ActionButtons, AutocompleteField, DateInputField, GenericHeader, InputField, SnackbarComponent, UnitInput } from '@tms/shared';
 
