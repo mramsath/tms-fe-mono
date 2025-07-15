@@ -1,7 +1,19 @@
-export const hasRouteAccess = (
-  route: string,
-  userRoles: string[] = []
-): boolean => {
+export const hasRouteAccess = (route, userInfo = {}) => {
+  const userRoles = userInfo?.roles || [];
+
+  // If user email is caravanadmin@gmail.com, exclude specific routes
+  if (userInfo?.email === 'caravanadmin@gmail.com') {
+    const excludedRoutes = [
+      'categories',
+      'items',
+      'users',
+      'tenant',
+      'customers',
+      'warehouses',
+    ];
+    return !excludedRoutes.includes(route.toLowerCase());
+  }
+
   // If user is superadmin, only allow access to dashboard and users
   if (userRoles.includes('superadmin')) {
     return ['dashboard', 'users', 'tenant', 'business-types'].includes(

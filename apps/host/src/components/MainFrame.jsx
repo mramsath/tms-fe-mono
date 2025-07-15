@@ -84,8 +84,15 @@ const RemoteTransportOrderPage = React.lazy(() =>
   })
 );
 
-const RemoteTransportJobPage = React.lazy(() =>
-  import('mfe_transport_order/TransportJobPage').catch(() => {
+const RemoteTransportJobPageBt1 = React.lazy(() =>
+  import('mfe_transport_order/TransportJobPage_bt1').catch(() => {
+    return {
+      default: () => <div>Transport Job Page not found, please try again.</div>,
+    };
+  })
+);
+const RemoteTransportJobPageBt2 = React.lazy(() =>
+  import('mfe_transport_order/TransportJobPage_bt2').catch(() => {
     return {
       default: () => <div>Transport Job Page not found, please try again.</div>,
     };
@@ -128,7 +135,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     navigate(`?tab=${activeMenuItem}`, { replace: true });
   }, [activeMenuItem, navigate]);
 
-  const menuItems = getMenuItems(t, setActiveMenuItem, userRoles);
+  const menuItems = getMenuItems(t, setActiveMenuItem, userInfo);
 
   const logoutItem = {
     text: t('menu.logout'),
@@ -156,7 +163,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
 
   const renderContent = () => {
     const route = activeMenuItem.toLowerCase();
-    if (!hasRouteAccess(route, userRoles)) {
+    if (!hasRouteAccess(route, userInfo)) {
       return <div>Unauthorized Access</div>;
     }
 
@@ -214,12 +221,18 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             <RemoteTransportOrderPage token={token} keycloak={keycloak} />
           </Suspense>
         );
+
       case 'Transport Jobs':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteTransportJobPage token={token} keycloak={keycloak} />
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteTransportJobPageBt2 token={token} keycloak={keycloak} />
+            ) : (
+              <RemoteTransportJobPageBt1 token={token} keycloak={keycloak} />
+            )}
           </Suspense>
         );
+
       case 'Categories':
         return (
           <Suspense fallback={loadingFallback}>
