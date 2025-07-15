@@ -6,7 +6,6 @@ import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
-import BusinessIcon from '@mui/icons-material/Business';
 import { hasRouteAccess } from '@tms/shared';
 
 export const getMenuItems = (t, setActiveMenuItem, userRoles = []) => {
@@ -137,12 +136,6 @@ export const getMenuItems = (t, setActiveMenuItem, userRoles = []) => {
       icon: <PersonIcon />,
       onClick: () => setActiveMenuItem('Users'),
       route: 'users',
-    },
-    {
-      text: t('menu.businessTypes'),
-      icon: <BusinessIcon />,
-      onClick: () => setActiveMenuItem('Business Types'),
-      route: 'businessTypes',
     },
   ];
 
