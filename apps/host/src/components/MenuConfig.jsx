@@ -127,6 +127,12 @@ export const getMenuItems = (t, setActiveMenuItem, userRoles = []) => {
       onClick: () => setActiveMenuItem('Users'),
       route: 'users',
     },
+    {
+      text: t('menu.businessTypes'),
+      icon: <CategoryIcon />,
+      onClick: () => setActiveMenuItem('business-types'),
+      route: 'business-types',
+    },
   ];
 
   // Filter menu items based on user roles

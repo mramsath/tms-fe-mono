@@ -100,6 +100,14 @@ const RemoteTenantPage = React.lazy(() =>
   })
 );
 
+const RemoteBusinessTypePage = React.lazy(() =>
+  import('mfe_customer/BusinessTypePage').catch(() => {
+    return {
+      default: () => <div>Business Type Page not found, please try again.</div>,
+    };
+  })
+);
+
 const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const { t } = useTranslation('common');
   const location = useLocation();
@@ -234,6 +242,12 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteTenantPage token={token} keycloak={keycloak} />
+          </Suspense>
+        );
+      case 'business-types':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteBusinessTypePage token={token} keycloak={keycloak} />
           </Suspense>
         );
       default:
