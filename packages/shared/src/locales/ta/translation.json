@@ -7,8 +7,9 @@
   "completed": "முடிந்தது",
   "cancelled": "ரத்து செய்யப்பட்டது",
 
-  "logout": "sign out",
-
+  "logout": "வெளியேறு",
+  "settings": "அமைப்புகள்",
+  "profile": "ப்ரொஃபைல்",
   "vehicle": "வாகனம்",
   "driver": "ஓட்டுனர்",
   "customer": "வாடிக்கையாளர்",

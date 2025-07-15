@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import SignupPage from '../components/SignupPage';
 import MainFrame from '../components/MainFrame';
 import { useAuth } from '@tms/shared';
+import { use } from 'react';
 // import LandingPage from "./components/LandingPage";
 
 //kc configs
@@ -16,6 +17,7 @@ function App() {
     kcRealm,
     kcClientId,
   });
+  const userRoles = userInfo?.roles || [];
   console.log('User info:', userInfo);
 
   if (!keycloak) {
@@ -35,6 +37,7 @@ function App() {
                 token={token}
                 keycloak={keycloak}
                 userInfo={userInfo}
+                userRoles={userRoles}
               />
             ) : (
               <div>Redirecting to login...</div>

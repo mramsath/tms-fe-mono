@@ -84,21 +84,13 @@ const RemoteTransportOrderPage = React.lazy(() =>
   })
 );
 
-const RemoteTransportJobPageBt1 = React.lazy(() =>
-  import('mfe_transport_order/TransportJobPage_bt1').catch(() => {
+const RemoteTransportJobPage = React.lazy(() =>
+  import('mfe_transport_order/TransportJobPage').catch(() => {
     return {
       default: () => <div>Transport Job Page not found, please try again.</div>,
     };
   })
 );
-const RemoteTransportJobPageBt2 = React.lazy(() =>
-  import('mfe_transport_order/TransportJobPage_bt2').catch(() => {
-    return {
-      default: () => <div>Transport Job Page not found, please try again.</div>,
-    };
-  })
-);
-
 
 const RemoteTenantPage = React.lazy(() =>
   import('mfe_customer/TenantPage').catch(() => {
@@ -108,7 +100,7 @@ const RemoteTenantPage = React.lazy(() =>
   })
 );
 
-const MainFrame = ({ token, keycloak, userInfo }) => {
+const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const { t } = useTranslation('common');
   const location = useLocation();
   const navigate = useNavigate();
@@ -128,7 +120,7 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
     navigate(`?tab=${activeMenuItem}`, { replace: true });
   }, [activeMenuItem, navigate]);
 
-  const menuItems = getMenuItems(t, setActiveMenuItem, userInfo);
+  const menuItems = getMenuItems(t, setActiveMenuItem, userRoles);
 
   const logoutItem = {
     text: t('menu.logout'),
@@ -156,7 +148,7 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
 
   const renderContent = () => {
     const route = activeMenuItem.toLowerCase();
-    if (!hasRouteAccess(route, userInfo)) {
+    if (!hasRouteAccess(route, userRoles)) {
       return <div>Unauthorized Access</div>;
     }
 
@@ -214,20 +206,12 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
             <RemoteTransportOrderPage token={token} keycloak={keycloak} />
           </Suspense>
         );
-
-        
       case 'Transport Jobs':
         return (
           <Suspense fallback={loadingFallback}>
-            {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteTransportJobPageBt2 token={token} keycloak={keycloak} />
-            ) : (
-              <RemoteTransportJobPageBt1 token={token} keycloak={keycloak} />
-            )}
+            <RemoteTransportJobPage token={token} keycloak={keycloak} />
           </Suspense>
         );
-
-
       case 'Categories':
         return (
           <Suspense fallback={loadingFallback}>
