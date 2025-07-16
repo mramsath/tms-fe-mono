@@ -1,28 +1,31 @@
 // src/components/RouteCard.jsx
 import { useDroppable } from "@dnd-kit/core";
-import { 
-  Paper, 
-  Typography, 
-  Box, 
+import {
+  Paper,
+  Typography,
+  Box,
   Divider,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemSecondaryAction,
+  LinearProgress,
   IconButton,
-  Chip,
-  LinearProgress
+  Button
 } from "@mui/material";
-import { Close } from "@mui/icons-material";
+import {
+  Close,
+  Info,
+  LocationOn,
+  MoreHoriz,
+  Save
+} from "@mui/icons-material";
+import BranchItem from "./BranchItem";
 
-export default function RouteCard({ route, onRemoveBranch }) {
+export default function RouteCard({ route, onRemoveBranch, onSaveRoute, onShowInfo, onShowLocation, onShowMore }) {
   const { setNodeRef, isOver } = useDroppable({ id: route.id });
 
   // Safety check for vehicle
   if (!route.vehicle) {
     return (
       <Paper sx={{ p: 2, minHeight: 200 }}>
-        <Typography variant="h6">{route.routeName}</Typography>
+        <Typography variant="h6">No Vehicle Assigned</Typography>
         <Typography variant="body2" color="error">No vehicle assigned</Typography>
       </Paper>
     );
@@ -34,8 +37,8 @@ export default function RouteCard({ route, onRemoveBranch }) {
   const availableSpace = capacity - totalItems;
 
   const getCapacityColor = () => {
-    if (filledPercentage >= 100) return "error";
-    if (filledPercentage >= 80) return "warning";
+    if (filledPercentage >= 95) return "error";
+    if (filledPercentage >= 70) return "warning";
     return "success";
   };
 
@@ -45,62 +48,20 @@ export default function RouteCard({ route, onRemoveBranch }) {
       elevation={isOver ? 8 : 3}
       sx={{
         border: 2,
-        // borderStyle: "dashed",
         borderColor: isOver ? "primary.main" : "grey.300",
         bgcolor: isOver ? "primary.light" : "background.paper",
         p: 1.5,
-        width: 310,
-        height: 380,
-        borderRadius: 2,
+        width: 350,
+        height: 420,
+        borderRadius: 4,
         position: "relative",
         transition: "all 0.2s ease",
         display: "flex",
         flexDirection: "column",
       }}
     >
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-        <Typography variant="h6" component="h4">
-          {route.routeName}
-        </Typography>
-      </Box>
-
-      <Divider sx={{ mb: 2 }} />
-
-      {/* Vehicle Section */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-        <Typography variant="subtitle2" fontWeight="bold">
-          Vehicle:
-        </Typography>
-        <Chip 
-          label={`🚐 ${route.vehicle.name}`}
-          variant="outlined"
-          size="small"
-        />
-      </Box>
-
-      {/* Capacity Section */}
-      <Box sx={{ mb: 2 }}>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
-          <Typography variant="subtitle2" fontWeight="bold">
-            Capacity:
-          </Typography>
-          <Typography variant="body2" color={getCapacityColor()}>
-            {totalItems}/{capacity} items
-          </Typography>
-        </Box>
-        <LinearProgress 
-          variant="determinate" 
-          value={Math.min(filledPercentage, 100)}
-          color={getCapacityColor()}
-          sx={{ height: 8, borderRadius: 1 }}
-        />
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
-          Available: {availableSpace} items
-        </Typography>
-      </Box>
-
-      {/* Branches Section */}
-      <Box sx={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+      {/* Branches Section - Moved to Top */}
+      <Box sx={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, mb: 2 }}>
         <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
           Branches ({route.branches.length}):
         </Typography>
@@ -109,14 +70,13 @@ export default function RouteCard({ route, onRemoveBranch }) {
             Drop branches here to assign
           </Typography>
         ) : (
-          <Box sx={{ 
-            flex: 1, 
+          <Box sx={{
+            flex: 1,
             overflow: "hidden",
-            maxHeight: route.branches.length > 3 ? "120px" : "auto"
+            maxHeight: route.branches.length > 4 ? 'auto' : "auto"
           }}>
-            <List 
-              dense 
-              sx={{ 
+            <Box
+              sx={{
                 overflowY: route.branches.length > 3 ? "auto" : "visible",
                 maxHeight: "100%",
                 "&::-webkit-scrollbar": {
@@ -135,38 +95,191 @@ export default function RouteCard({ route, onRemoveBranch }) {
                 },
               }}
             >
-              {route.branches.map((branch) => (
-                <ListItem key={branch.id} sx={{ pl: 0, py: 0.5 }}>
-                  <ListItemText 
-                    primary={
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <span>🏢</span>
-                        <Typography variant="body2">{branch.name}</Typography>
-                        <Chip 
-                          label={branch.itemCount}
-                          size="small"
-                          variant="outlined"
-                          color="primary"
-                          sx={{ ml: 1 }}
-                        />
-                      </Box>
-                    }
-                  />
-                  <ListItemSecondaryAction>
-                    <IconButton
-                      edge="end"
-                      size="small"
-                      color="error"
-                      onClick={() => onRemoveBranch(route.id, branch.id)}
-                    >
-                      <Close fontSize="small" />
-                    </IconButton>
-                  </ListItemSecondaryAction>
-                </ListItem>
+              {route.branches.map((branch, index) => (
+                <Box
+                  key={branch.id}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    position: "relative"
+                  }}
+                >
+                  {/* Sequence Number */}
+                  <Typography
+                    sx={{
+                      minWidth: 20,
+                      height: 20,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "0.7rem",
+                      fontWeight: "bold",
+                      flexShrink: 0,
+                      color: "#4A4A4A"
+                    }}
+                  >
+                    {index + 1}
+                  </Typography>
+                  <Box sx={{ flex: 1 }}>
+                    <BranchItem branch={branch} />
+                  </Box>
+                  <IconButton
+                    size="small"
+                    color="error"
+                    onClick={() => onRemoveBranch(route.id, branch.id)}
+                    sx={{
+                      position: "absolute",
+                      right: 50,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      bgcolor: "background.paper",
+                      boxShadow: 1,
+                      "&:hover": {
+                        bgcolor: "error.light",
+                        color: "error.contrastText",
+                      },
+                    }}
+                  >
+                    <Close fontSize="small" />
+                  </IconButton>
+                </Box>
               ))}
-            </List>
+            </Box>
           </Box>
         )}
+      </Box>
+
+      {/* Dashed Divider */}
+      <Box
+        sx={{
+          mb: 2,
+          height: "2px",
+          borderTop: "2px dashed",
+          borderColor: "grey.400"
+        }}
+      />
+
+      {/* Vehicle Info Header */}
+      <Box sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 1,
+        mb: 1,
+        flexWrap: "wrap"
+      }}>
+        <Typography variant="body2" fontWeight="bold" color="text.primary">
+          {route.vehicle.vehicleNo}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          |
+        </Typography>
+        <Typography variant="body2" fontWeight="bold" color="text.primary">
+          {route.vehicle.driver}
+        </Typography>
+      </Box>
+
+      {/* Capacity Section */}
+      <Box sx={{ mb: 2 }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.5 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
+            Available: {availableSpace} items
+          </Typography>
+          <Typography variant="body2" color={getCapacityColor()}>
+            {totalItems}/{capacity} items
+          </Typography>
+        </Box>
+        <LinearProgress
+          variant="determinate"
+          value={Math.min(filledPercentage, 100)}
+          color={getCapacityColor()}
+          sx={{ height: 6, borderRadius: 1 }}
+        />
+      </Box>
+
+      {/* Action Icons and Save Route Button - Bottom Section */}
+      <Box
+        sx={{
+          mt: "auto",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1
+        }}
+      >
+        {/* Action Icons */}
+        <Box sx={{ display: "flex", gap: 1 }}>
+          <IconButton
+            size="small"
+            onClick={() => onShowInfo?.(route)}
+            sx={{
+              width: 28,
+              height: 28,
+              bgcolor: "#276CB9",
+              color: "white",
+              "&:hover": {
+                bgcolor: "#1e5a9e",
+              },
+            }}
+          >
+            <Info fontSize="small" />
+          </IconButton>
+
+          <IconButton
+            size="small"
+            onClick={() => onShowLocation?.(route)}
+            sx={{
+              width: 28,
+              height: 28,
+              bgcolor: "#8B322C",
+              color: "white",
+              "&:hover": {
+                bgcolor: "#7a2b24",
+              },
+            }}
+          >
+            <LocationOn fontSize="small" />
+          </IconButton>
+
+          <IconButton
+            size="small"
+            onClick={() => onShowMore?.(route)}
+            sx={{
+              width: 28,
+              height: 28,
+              bgcolor: "#313131",
+              color: "white",
+              "&:hover": {
+                bgcolor: "#252525",
+              },
+            }}
+          >
+            <MoreHoriz fontSize="small" />
+          </IconButton>
+        </Box>
+
+        {/* Save Route Button */}
+        <Button
+          variant="text"
+          onClick={() => onSaveRoute?.(route)}
+          disabled={route.branches.length === 0}
+          sx={{
+            color: "#276CB9",
+            textTransform: "none",
+            fontWeight: 500,
+            fontSize: "0.875rem",
+            minWidth: "auto",
+            padding: "4px 8px",
+            "&:hover": {
+              bgcolor: "rgba(39, 108, 185, 0.04)",
+            },
+            "&:disabled": {
+              color: "grey.400",
+            },
+          }}
+        >
+          Save Route
+        </Button>
       </Box>
     </Paper>
   );
