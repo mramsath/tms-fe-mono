@@ -1,7 +1,7 @@
 // src/components/BranchItem.jsx
 import { useDraggable } from "@dnd-kit/core";
 import { Paper, Typography, Box, Chip } from "@mui/material";
-import { Business, MoreHoriz } from "@mui/icons-material";
+import { Business, DragIndicator } from "@mui/icons-material";
 
 export default function BranchItem({ branch }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -59,7 +59,7 @@ export default function BranchItem({ branch }) {
             fontSize: "0.75rem",
           }}
         />
-        <MoreHoriz fontSize="small" sx={{ opacity: 0.8 }} />
+        <DragIndicator fontSize="small" sx={{ opacity: 0.8 }} />
       </Box>
     </Paper>
   );
