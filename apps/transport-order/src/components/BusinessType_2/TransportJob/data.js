@@ -1,10 +1,10 @@
 // src/data.js
 export const vehicles = [
-    { id: "veh1", name: "Van 1", capacity: 500 },
-    { id: "veh2", name: "Bus A", capacity: 800 },
-    { id: "veh3", name: "Truck B", capacity: 1200 },
-    { id: "veh4", name: "Van 2", capacity: 450 },
-    { id: "veh5", name: "Mini Bus", capacity: 600 },
+    { id: "veh1", name: "Van 1", vehicleNo: "WP-CAB-1234", capacity: 500, driver: "John Silva" },
+    { id: "veh2", name: "Bus A", vehicleNo: "WP-BUS-5678", capacity: 800, driver: "Pradeep Kumar" },
+    { id: "veh3", name: "Truck B", vehicleNo: "WP-TRK-9012", capacity: 1200, driver: "Sunil Fernando" },
+    { id: "veh4", name: "Van 2", vehicleNo: "WP-CAB-3456", capacity: 450, driver: "Rajesh Perera" },
+    { id: "veh5", name: "Mini Bus", vehicleNo: "WP-MB-7890", capacity: 600, driver: "Kamal Jayasinghe" },
 ];
 
 export const outlets = [

@@ -13,7 +13,7 @@ import {
   Chip
 } from "@mui/material";
 import { vehicles, outlets } from "./data";
-import OutletSection from "./components/OutletSection";
+import OutletsSection from "./components/OutletsSection";
 import RoutesSection from "./components/RoutesSection";
 
 const theme = createTheme({
@@ -151,23 +151,10 @@ export default function TransportJobPage() {
       <DndContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
         <Box sx={{ display: "flex", p: 3, gap: 3, height: "85vh", bgcolor:'#f7f7f7' }}>
           {/* Left Panel: Outlets with Branches */}
-          <Paper elevation={2} sx={{ flex: 0.6, p: 2 }}>
-            <Typography variant="h5" gutterBottom>
-              Outlets & Branches
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Drag branches to assign them to vehicle routes
-            </Typography>
-            <Box sx={{ maxHeight: "60vh", overflowY: "auto" }}>
-              {outlets.map((outlet) => (
-                <OutletSection 
-                  key={outlet.id} 
-                  outlet={outlet} 
-                  availableBranches={availableBranches}
-                />
-              ))}
-            </Box>
-          </Paper>
+          <OutletsSection 
+            outlets={outlets}
+            availableBranches={availableBranches}
+          />
 
           {/* Right Panel: Vehicle Routes */}
           <RoutesSection 
