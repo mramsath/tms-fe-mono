@@ -12,7 +12,7 @@ import TenantForm from './TenantForm';
 import {
   getAllTenants,
   countUsersByTenantId,
-} from '../../services/UserService';
+} from '../../services/TenentService';
 
 const TenantPage = () => {
   const [showTenantForm, setShowTenantForm] = useState(false);
