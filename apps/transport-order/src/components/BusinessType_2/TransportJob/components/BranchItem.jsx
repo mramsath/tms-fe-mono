@@ -31,6 +31,11 @@ export default function BranchItem({ branch }) {
         transition: "all 0.2s ease",
         border: "1px solid rgb(255, 255, 255)",
         boxShadow: (theme) => `1px 1px 1.8px 0px ${theme.palette.primary.main}`,
+        // Prevent text selection
+        userSelect: "none",
+        WebkitUserSelect: "none",
+        MozUserSelect: "none",
+        msUserSelect: "none",
         "&:hover": {
           borderColor: "secondary.main",
           boxShadow: (theme) => `2px 2px 3px 0px ${theme.palette.primary.main}`, // Enhanced shadow on hover

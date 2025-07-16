@@ -40,6 +40,11 @@ export default function OutletCard({ outlet, availableBranches }) {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          // Prevent text selection
+          userSelect: "none",
+          WebkitUserSelect: "none",
+          MozUserSelect: "none",
+          msUserSelect: "none",
           "&:hover": {
             bgcolor: "grey.50",
           },
