@@ -13,13 +13,13 @@
       "path": "./apps/driver"
     },
     {
-      "path": "./apps/vehicle"
-    },
-    {
       "path": "./apps/transport-order"
     },
     {
       "path": "./packages/shared"
+    },
+    {
+      "path": "./apps/vehicle"
     }
   ]
 }

@@ -12,6 +12,8 @@
     "warehouses": "Warehouses",
     "tenant": "Tenant",
     "users": "Users",
-    "logout": "Logout"
+    "logout": "Logout",
+    "businessTypes": "Business Types",
+    "businessType": "Business Type"
   }
 }
