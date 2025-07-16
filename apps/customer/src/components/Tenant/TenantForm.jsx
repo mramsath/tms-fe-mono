@@ -1,26 +1,52 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { InputField, ActionButtons, GenericHeader } from '@tms/shared';
+import {
+  InputField,
+  ActionButtons,
+  GenericHeader,
+  AutocompleteField,
+} from '@tms/shared';
 import { createTenant } from '../../services/TenentService';
+import { getAllBusinessTypes } from '../../services/BusinessTypeServices';
 
 const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
+  const [businessTypes, setBusinessTypes] = useState([]);
+  const [loadingBusinessTypes, setLoadingBusinessTypes] = useState(false);
+
+  useEffect(() => {
+    const fetchBusinessTypes = async () => {
+      setLoadingBusinessTypes(true);
+      try {
+        const data = await getAllBusinessTypes();
+        // API returns array directly
+        setBusinessTypes(Array.isArray(data) ? data : []);
+      } catch {
+        setBusinessTypes([]);
+      } finally {
+        setLoadingBusinessTypes(false);
+      }
+    };
+    fetchBusinessTypes();
+  }, []);
+
   const formik = useFormik({
     initialValues: {
       tenantName: '',
       tenantDescription: '',
       resourceId: '',
       wialonAccessTokenId: '',
+      businessTypeId: '',
     },
-
     validationSchema: Yup.object({
       tenantName: Yup.string().required('Tenant name is required'),
       tenantDescription: Yup.string().required(
         'Tenant description is required'
       ),
-      resourceId: Yup.string(), // Now optional and string
-      wialonAccessTokenId: Yup.string(), // Now optional
+      resourceId: Yup.string(),
+      wialonAccessTokenId: Yup.string(),
+      businessTypeId: Yup.string().required('Business type is required'),
     }),
     onSubmit: async (values) => {
       try {
@@ -73,6 +99,35 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
               formik.errors.tenantDescription
             }
             required
+          />
+          {/* Business Type Dropdown */}
+          <AutocompleteField
+            label="Business Type"
+            name="businessTypeId"
+            options={businessTypes}
+            value={formik.values.businessTypeId}
+            onChange={(event, value) =>
+              formik.setFieldValue('businessTypeId', value)
+            }
+            onBlur={formik.handleBlur}
+            error={
+              formik.touched.businessTypeId &&
+              Boolean(formik.errors.businessTypeId)
+            }
+            helperText={
+              formik.touched.businessTypeId && formik.errors.businessTypeId
+            }
+            required
+            placeholder={
+              loadingBusinessTypes ? 'Loading...' : 'Select business type'
+            }
+            getOptionLabel={(option) => option?.name || ''}
+            valueKey="id"
+            labelKey="name"
+            noOptionsText={
+              loadingBusinessTypes ? 'Loading...' : 'No business types'
+            }
+            disabled={loadingBusinessTypes}
           />
           {/* Resource ID as optional text input */}
           <InputField

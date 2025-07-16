@@ -137,6 +137,12 @@ const TenantPage = () => {
                     <Typography variant="h6" component="div" gutterBottom>
                       Name: {tenant.tenantName}
                     </Typography>
+                    {/* Show business type name if available */}
+                    {tenant.businessType && tenant.businessType.name && (
+                      <Typography variant="body2" color="text.secondary">
+                        Business Type: {tenant.businessType.name}
+                      </Typography>
+                    )}
                     {tenant.tenantDescription && (
                       <Typography variant="body2" color="text.secondary">
                         Description: {tenant.tenantDescription}
