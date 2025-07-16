@@ -1,20 +1,21 @@
 // src/App.jsx
-import React, { useState, useMemo } from "react";
-import { DndContext, DragOverlay } from "@dnd-kit/core";
-import { 
-  Box, 
-  Typography, 
+import React, { useState, useMemo } from 'react';
+import { DndContext, DragOverlay } from '@dnd-kit/core';
+import {
+  Box,
+  Typography,
   Paper,
   ThemeProvider,
   createTheme,
   CssBaseline,
   Snackbar,
   Alert,
-  Chip
-} from "@mui/material";
-import { vehicles, outlets } from "./data";
-import OutletsSection from "./components/OutletsSection";
-import RoutesSection from "./components/RoutesSection";
+  Chip,
+} from '@mui/material';
+import { vehicles, outlets } from './data';
+import OutletsSection from './components/OutletsSection';
+import RoutesSection from './components/RoutesSection';
+import { StatusIndicators } from '@tms/shared';
 
 const theme = createTheme({
   palette: {
@@ -37,21 +38,31 @@ export default function TransportJobPage() {
       branches: [],
     }))
   );
-  
-  const [activeId , setActiveId] = useState(null);
-  const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "error" });
 
+  const [activeId, setActiveId] = useState(null);
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'error',
+  });
+  const [selectedShift, setSelectedShift] = useState('Morning');
+
+  const shiftStatuses = [{ status: 'Morning' }, { status: 'Night' }];
+
+  const handleShiftClick = (shift) => {
+    setSelectedShift(shift);
+  };
   // Get all branches from all outlets
   const allBranches = useMemo(() => {
-    return outlets.flatMap(outlet => outlet.branches);
+    return outlets.flatMap((outlet) => outlet.branches);
   }, []);
 
   // Calculate available branches (not assigned to any route)
   const availableBranches = useMemo(() => {
     const assignedBranchIds = routes
-      .flatMap(r => r.branches)
-      .map(b => b.id);
-    return allBranches.filter(b => !assignedBranchIds.includes(b.id));
+      .flatMap((r) => r.branches)
+      .map((b) => b.id);
+    return allBranches.filter((b) => !assignedBranchIds.includes(b.id));
   }, [routes, allBranches]);
 
   const onDragStart = ({ active }) => {
@@ -60,33 +71,38 @@ export default function TransportJobPage() {
 
   const onDragEnd = ({ active, over }) => {
     setActiveId(null);
-    
+
     if (!over) return;
-    
+
     const routeId = over.id;
     const data = active.data.current;
 
-    if (data?.type === "branch") {
-      const targetRoute = routes.find(r => r.id === routeId);
-      
+    if (data?.type === 'branch') {
+      const targetRoute = routes.find((r) => r.id === routeId);
+
       if (!targetRoute) {
-        console.log("Target route not found:", routeId);
+        console.log('Target route not found:', routeId);
         return;
       }
 
       // Check if branch already exists in the route
-      const branchExists = targetRoute.branches.some(b => b.id === data.branch.id);
+      const branchExists = targetRoute.branches.some(
+        (b) => b.id === data.branch.id
+      );
       if (branchExists) {
         setSnackbar({
           open: true,
           message: `${data.branch.name} is already assigned to this route.`,
-          severity: "warning"
+          severity: 'warning',
         });
         return;
       }
 
       // Calculate current capacity usage
-      const currentItems = targetRoute.branches.reduce((sum, branch) => sum + branch.itemCount, 0);
+      const currentItems = targetRoute.branches.reduce(
+        (sum, branch) => sum + branch.itemCount,
+        0
+      );
       const newTotalItems = currentItems + data.branch.itemCount;
       const availableCapacity = targetRoute.vehicle.capacity - currentItems;
 
@@ -95,7 +111,7 @@ export default function TransportJobPage() {
         setSnackbar({
           open: true,
           message: `Cannot add ${data.branch.name} (${data.branch.itemCount} items). ${targetRoute.routeName} has only ${availableCapacity} items capacity remaining.`,
-          severity: "error"
+          severity: 'error',
         });
         return;
       }
@@ -111,15 +127,15 @@ export default function TransportJobPage() {
       setSnackbar({
         open: true,
         message: `${data.branch.name} (${data.branch.itemCount} items) added to ${targetRoute.routeName}`,
-        severity: "success"
+        severity: 'success',
       });
     }
   };
 
   const removeBranch = (routeId, branchId) => {
-    const route = routes.find(r => r.id === routeId);
-    const branch = route?.branches.find(b => b.id === branchId);
-    
+    const route = routes.find((r) => r.id === routeId);
+    const branch = route?.branches.find((b) => b.id === branchId);
+
     setRoutes((prev) =>
       prev.map((r) =>
         r.id === routeId
@@ -132,7 +148,7 @@ export default function TransportJobPage() {
       setSnackbar({
         open: true,
         message: `${branch.name} removed from route`,
-        severity: "info"
+        severity: 'info',
       });
     }
   };
@@ -142,37 +158,56 @@ export default function TransportJobPage() {
   };
 
   // Find the active dragging item for overlay
-  const activeBranch = activeId ? 
-    allBranches.find(branch => `branch-${branch.id}` === activeId) : null;
+  const activeBranch = activeId
+    ? allBranches.find((branch) => `branch-${branch.id}` === activeId)
+    : null;
 
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <DndContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
-        <Box sx={{ display: "flex", p: 3, gap: 3, height: "85vh", bgcolor:'#f7f7f7' }}>
+        <Box
+          sx={{
+            display: 'flex',
+            p: 3,
+            gap: 3,
+            height: '85vh',
+            bgcolor: '#f7f7f7',
+          }}
+        >
           {/* Left Panel: Outlets with Branches */}
-          <OutletsSection 
-            outlets={outlets}
-            availableBranches={availableBranches}
-          />
+          <Box display={'flex'} flexDirection={'column'}>
+            <Box sx={{ mb: 2 }}>
+              <StatusIndicators
+                statuses={shiftStatuses}
+                selectedStatus={selectedShift}
+                handleStatusClick={handleShiftClick}
+              />
+            </Box>
+
+            <OutletsSection
+              outlets={outlets}
+              availableBranches={availableBranches}
+            />
+          </Box>
 
           {/* Right Panel: Vehicle Routes */}
-          <RoutesSection 
-            routes={routes} 
-            onRemoveBranch={removeBranch} 
-          />
+          <RoutesSection routes={routes} onRemoveBranch={removeBranch} />
         </Box>
-        
+
         <DragOverlay>
           {activeBranch ? (
-            <Paper elevation={6} sx={{ 
-              p: 1.5, 
-              bgcolor: "primary.main", 
-              color: "primary.contrastText",
-              borderRadius: 1.5,
-              opacity: 0.9 
-            }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Paper
+              elevation={6}
+              sx={{
+                p: 1.5,
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                borderRadius: 1.5,
+                opacity: 0.9,
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <span>🏢</span>
                 <Typography variant="body2" fontWeight="medium">
                   {activeBranch.name}
@@ -181,9 +216,9 @@ export default function TransportJobPage() {
                   label={activeBranch.itemCount}
                   size="small"
                   sx={{
-                    bgcolor: "background.paper",
-                    color: "primary.main",
-                    fontWeight: "bold",
+                    bgcolor: 'background.paper',
+                    color: 'primary.main',
+                    fontWeight: 'bold',
                   }}
                 />
               </Box>
@@ -195,7 +230,7 @@ export default function TransportJobPage() {
           open={snackbar.open}
           autoHideDuration={4000}
           onClose={handleCloseSnackbar}
-          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         >
           <Alert onClose={handleCloseSnackbar} severity={snackbar.severity}>
             {snackbar.message}
