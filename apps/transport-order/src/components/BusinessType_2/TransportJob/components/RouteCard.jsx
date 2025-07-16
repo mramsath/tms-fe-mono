@@ -58,6 +58,11 @@ export default function RouteCard({ route, onRemoveBranch, onSaveRoute, onShowIn
         transition: "all 0.2s ease",
         display: "flex",
         flexDirection: "column",
+        // Prevent text selection
+        userSelect: "none",
+        WebkitUserSelect: "none",
+        MozUserSelect: "none",
+        msUserSelect: "none",
       }}
     >
       {/* Branches Section - Moved to Top */}
