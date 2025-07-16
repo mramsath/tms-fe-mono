@@ -9,7 +9,7 @@ import Entities from '../components/Entity/Entities';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState } from 'react';
 import UserPage from '../components/User/UserPage';
-import BusinessTypePage from '../components/User/BusinessTypePage';
+import BusinessTypePage from '../components/BusinessType/BusinessTypePage';
 
 //kc configs
 const kcUrl = import.meta.env.VITE_KC_URL;

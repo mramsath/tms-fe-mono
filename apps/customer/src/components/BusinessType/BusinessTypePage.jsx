@@ -9,50 +9,30 @@ import {
 } from '@mui/material';
 import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
 import BusinessTypeForm from './BusinessTypeForm';
-// import { getAllBusinessTypes } from '../../services/BusinessTypeService';
+import { getAllBusinessTypes } from '../../services/BusinessTypeServices';
 
 const BusinessTypePage = () => {
   const [showBusinessTypeForm, setShowBusinessTypeForm] = useState(false);
-  // Use dummy data instead of fetching from a service
-  const [businessTypes, setBusinessTypes] = useState([
-    {
-      id: 1,
-      businessTypeName: 'Retail',
-      businessTypeDescription: 'Retail business type description',
-    },
-    {
-      id: 2,
-      businessTypeName: 'Wholesale',
-      businessTypeDescription: 'Wholesale business type description',
-    },
-    {
-      id: 3,
-      businessTypeName: 'Manufacturing',
-      businessTypeDescription: 'Manufacturing business type description',
-    },
-  ]);
-  // Remove loading state
-  // const [loading, setLoading] = useState(false);
+  const [businessTypes, setBusinessTypes] = useState([]);
+  const [loading, setLoading] = useState(false); // Restore loading state
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
     severity: 'success',
   });
 
-  // Remove fetchBusinessTypes and useEffect
-  /*
+  // Restore fetchBusinessTypes and useEffect
   const fetchBusinessTypes = async () => {
     setLoading(true);
     try {
       const data = await getAllBusinessTypes();
-      const filteredBusinessTypes =
-        data?.content?.filter(
-          (bt) =>
-            bt.businessTypeName !== null && bt.businessTypeName !== undefined
-        ) || [];
+      const filteredBusinessTypes = (
+        Array.isArray(data) ? data : data?.content || []
+      ).filter((bt) => bt.name !== null && bt.name !== undefined);
       setBusinessTypes(filteredBusinessTypes);
     } catch (error) {
       setBusinessTypes([]);
+      handleShowSnackbar('Failed to fetch business types', 'error');
     } finally {
       setLoading(false);
     }
@@ -61,7 +41,6 @@ const BusinessTypePage = () => {
   useEffect(() => {
     fetchBusinessTypes();
   }, []);
-  */
 
   const handleShowSnackbar = (message, severity = 'success') => {
     setSnackbar({ open: true, message, severity });
@@ -85,7 +64,7 @@ const BusinessTypePage = () => {
         <BusinessTypeForm
           onSaveComplete={() => {
             setShowBusinessTypeForm(false);
-            // Optionally, you can add logic to update the dummy data here
+            fetchBusinessTypes(); // Refresh list after save
             handleShowSnackbar('Business type saved successfully!', 'success');
           }}
           onCancel={() => setShowBusinessTypeForm(false)}
@@ -93,7 +72,16 @@ const BusinessTypePage = () => {
         />
       )}
       {!showBusinessTypeForm &&
-        (businessTypes.length > 0 ? (
+        (loading ? (
+          <Box
+            display="flex"
+            justifyContent="center"
+            alignItems="center"
+            minHeight="200px"
+          >
+            <CircularProgress />
+          </Box>
+        ) : businessTypes.length > 0 ? (
           <Grid container spacing={3}>
             {businessTypes.map((bt) => (
               <Grid item xs={12} sm={6} md={4} lg={3} key={bt.id}>
@@ -111,11 +99,11 @@ const BusinessTypePage = () => {
                       Business Type ID: {bt.id}
                     </Typography>
                     <Typography variant="h6" component="div" gutterBottom>
-                      Name: {bt.businessTypeName}
+                      Name: {bt.name}
                     </Typography>
-                    {bt.businessTypeDescription && (
+                    {bt.description && (
                       <Typography variant="body2" color="text.secondary">
-                        Description: {bt.businessTypeDescription}
+                        Description: {bt.description}
                       </Typography>
                     )}
                   </CardContent>

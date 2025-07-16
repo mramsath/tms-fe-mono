@@ -3,7 +3,8 @@ import { Box } from '@mui/material';
 import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
 import UserForm from './UserForm';
 import UserTable from './UserTable';
-import { getAllUsers, getAllTenants } from '../../services/UserService';
+import { getAllUsers } from '../../services/UserService';
+import { getAllTenants } from '../../services/TenentService';
 
 const UserPage = () => {
   const [showUserForm, setShowUserForm] = useState(false);

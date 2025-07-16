@@ -10,8 +10,8 @@ import {
 import { ExpandMore, ExpandLess } from "@mui/icons-material";
 import BranchItem from "./BranchItem";
 
-export default function OutletSection({ outlet, availableBranches }) {
-  const [isExpanded, setIsExpanded] = useState(true);
+export default function OutletCard({ outlet, availableBranches }) {
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const outletBranches = outlet.branches.filter(branch => 
     availableBranches.some(available => available.id === branch.id)
@@ -22,7 +22,16 @@ export default function OutletSection({ outlet, availableBranches }) {
   }
 
   return (
-    <Paper elevation={1} sx={{ mb: 2 }}>
+    <Paper 
+      elevation={1} 
+      sx={{ 
+        mb: 2, 
+        border: '1px solid',
+        borderColor: 'grey.300',
+        bgcolor: 'background.paper',
+        borderRadius: 2,
+      }}
+    >
       <Box
         onClick={() => setIsExpanded(!isExpanded)}
         sx={{
@@ -31,6 +40,11 @@ export default function OutletSection({ outlet, availableBranches }) {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          // Prevent text selection
+          userSelect: "none",
+          WebkitUserSelect: "none",
+          MozUserSelect: "none",
+          msUserSelect: "none",
           "&:hover": {
             bgcolor: "grey.50",
           },

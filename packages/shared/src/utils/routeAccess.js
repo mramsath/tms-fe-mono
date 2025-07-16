@@ -10,6 +10,7 @@ export const hasRouteAccess = (route, userInfo = {}) => {
       'tenant',
       'customers',
       'warehouses',
+      'business-types',
     ];
     return !excludedRoutes.includes(route.toLowerCase());
   }

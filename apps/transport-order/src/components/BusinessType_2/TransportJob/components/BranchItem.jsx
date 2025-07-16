@@ -14,11 +14,12 @@ export default function BranchItem({ branch }) {
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      elevation={isDragging ? 6 : 2}
+      elevation={0} // Remove default elevation
       sx={{
+        width:'250px',
         bgcolor: "primary.main",
         color: "primary.contrastText",
-        p: 1.5,
+        p: 1,
         my: 0.5,
         borderRadius: 1.5,
         cursor: "grab",
@@ -28,8 +29,16 @@ export default function BranchItem({ branch }) {
         opacity: isDragging ? 0.5 : 1,
         transform: isDragging ? "scale(1.05)" : "scale(1)",
         transition: "all 0.2s ease",
+        border: "1px solid rgb(255, 255, 255)",
+        boxShadow: (theme) => `1px 1px 1.8px 0px ${theme.palette.primary.main}`,
+        // Prevent text selection
+        userSelect: "none",
+        WebkitUserSelect: "none",
+        MozUserSelect: "none",
+        msUserSelect: "none",
         "&:hover": {
-          elevation: 4,
+          borderColor: "secondary.main",
+          boxShadow: (theme) => `2px 2px 3px 0px ${theme.palette.primary.main}`, // Enhanced shadow on hover
         },
       }}
     >
