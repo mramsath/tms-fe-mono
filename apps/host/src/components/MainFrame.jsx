@@ -99,7 +99,6 @@ const RemoteTransportJobPageBt2 = React.lazy(() =>
   })
 );
 
-
 const RemoteTenantPage = React.lazy(() =>
   import('mfe_customer/TenantPage').catch(() => {
     return {
@@ -108,7 +107,15 @@ const RemoteTenantPage = React.lazy(() =>
   })
 );
 
-const MainFrame = ({ token, keycloak, userInfo }) => {
+const RemoteBusinessTypePage = React.lazy(() =>
+  import('mfe_customer/BusinessTypePage').catch(() => {
+    return {
+      default: () => <div>Business Type Page not found, please try again.</div>,
+    };
+  })
+);
+
+const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const { t } = useTranslation('common');
   const location = useLocation();
   const navigate = useNavigate();
@@ -215,7 +222,6 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
           </Suspense>
         );
 
-        
       case 'Transport Jobs':
         return (
           <Suspense fallback={loadingFallback}>
@@ -226,7 +232,6 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
             )}
           </Suspense>
         );
-
 
       case 'Categories':
         return (
@@ -250,6 +255,12 @@ const MainFrame = ({ token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteTenantPage token={token} keycloak={keycloak} />
+          </Suspense>
+        );
+      case 'business-types':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteBusinessTypePage token={token} keycloak={keycloak} />
           </Suspense>
         );
       default:
