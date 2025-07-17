@@ -433,7 +433,7 @@ const ProfilePage = ({ userInfo }) => {
                   },
                 }}
               >
-                Cancel
+                Clear
               </Button>
               <Button
                 variant="contained"
@@ -448,7 +448,7 @@ const ProfilePage = ({ userInfo }) => {
                   '&:hover': {
                     background: `linear-gradient(135deg, ${blue[600]} 0%, ${blue[600]} 100%)`,
                   },
-                  '&:disabled': { background: grey[800] },
+                  '&:disabled': { background: grey[500] },
                 }}
               >
                 Save Changes
