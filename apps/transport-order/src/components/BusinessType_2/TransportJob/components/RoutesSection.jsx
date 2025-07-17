@@ -32,7 +32,7 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
   return (
     <Paper elevation={2} sx={{ flex: 2.4, p: 2 }}>
       <Box display={'flex'} sx={{ mb: 2 }} justifyContent={'space-between'}>
-        <Box display={'flex'}>
+        <Box display={'flex'} alignItems={'center'}>
           <Typography fontWeight={600} mr={2}>
             {t('jobPlanner.planYourRoute')}
           </Typography>
