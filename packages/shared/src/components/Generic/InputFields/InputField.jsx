@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, TextField, Typography } from '@mui/material';
+import { Box, TextField, Typography, useTheme } from '@mui/material';
 
 const InputField = ({
   label,
@@ -13,27 +13,31 @@ const InputField = ({
   allowPhoneOnly = false,
   allowOnlyNumbers = false, // NEW PROP
   disabled = false,
-  placeholder
+  placeholder,
 }) => {
+  const theme = useTheme();
+
   const allowOnlyPhoneCharacters = (e) => {
     const allowedChars = /^[0-9+]+$/;
-    if (
-      e.key.length === 1 &&
-      !allowedChars.test(e.key)
-    ) {
+    if (e.key.length === 1 && !allowedChars.test(e.key)) {
       e.preventDefault();
     }
   };
 
   // Only allow digits for numbers
   const allowOnlyNumberCharacters = (e) => {
-    if (
-      e.key.length === 1 &&
-      !/[0-9]/.test(e.key)
-    ) {
+    if (e.key.length === 1 && !/[0-9]/.test(e.key)) {
       e.preventDefault();
     }
   };
+
+  // Set background and text color based on theme mode
+  const inputBgColor = disabled
+    ? theme.palette.action.disabledBackground
+    : theme.palette.mode === 'dark'
+    ? theme.palette.background.paper
+    : '#fff';
+  const inputTextColor = theme.palette.text.primary;
 
   return (
     <Box>
@@ -51,7 +55,8 @@ const InputField = ({
         fullWidth
         sx={{
           '& .MuiInputBase-input': {
-            backgroundColor: '#fff',
+            backgroundColor: inputBgColor,
+            color: inputTextColor,
             borderRadius: '4px',
           },
         }}

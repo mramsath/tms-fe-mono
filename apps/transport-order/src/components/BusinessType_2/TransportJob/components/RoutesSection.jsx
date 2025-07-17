@@ -3,17 +3,19 @@ import { Grid, Typography, Paper, Box } from '@mui/material';
 import { StatusIndicators } from '@tms/shared';
 import RouteCard from './RouteCard';
 import { Calendar } from 'primereact/calendar';
+import { useTranslation } from 'react-i18next';
 
 export default function RoutesSection({ routes, onRemoveBranch }) {
+  const { t } = useTranslation('transportOrder');
   const [selectedStatus, setSelectedStatus] = useState('Morning');
   const calendarRef = useRef(null);
   const [dateRange, setDateRange] = useState(null);
 
   const statuses = [
-    { status: 'All', count: 10 },
-    { status: 'Large', count: 5 },
-    { status: 'Medium', count: 2 },
-    { status: 'Small', count: 3 },
+    { status: t('jobPlanner.all'), count: 10 },
+    { status: t('jobPlanner.large'), count: 5 },
+    { status: t('jobPlanner.medium'), count: 2 },
+    { status: t('jobPlanner.small'), count: 3 },
   ];
 
   const handleStatusClick = (shift) => {
@@ -30,9 +32,9 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
   return (
     <Paper elevation={2} sx={{ flex: 2.4, p: 2 }}>
       <Box display={'flex'} sx={{ mb: 2 }} justifyContent={'space-between'}>
-        <Box display={'flex'}>
+        <Box display={'flex'} alignItems={'center'}>
           <Typography fontWeight={600} mr={2}>
-            Plan Your Route
+            {t('jobPlanner.planYourRoute')}
           </Typography>
           <StatusIndicators
             statuses={statuses}
@@ -46,7 +48,7 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
             value={dateRange}
             onChange={handleDateRangeChange}
             selectionMode="range"
-            placeholder="Select Date Range"
+            placeholder={t('jobPlanner.selectDateRange')}
             showIcon
             dateFormat="yy-mm-dd"
             style={{

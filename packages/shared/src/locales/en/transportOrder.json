@@ -136,5 +136,28 @@
     "deleteSuccess": "Order deleted successfully",
     "updateSuccess": "Order updated successfully",
     "error": "An error occurred"
+  },
+
+  "jobPlanner": {
+    "planYourRoute": "Plan Your Route",
+    "selectDateRange": "Select Date Range",
+    "outletsAndBranches": "Outlets & Branches",
+    "dragBranchesToAssign": "Drag branches to assign them to vehicle routes",
+    "branches": "Branches",
+    "dropBranchesHere": "Drop branches here to assign",
+    "noVehicleAssigned": "No Vehicle Assigned",
+    "noVehicleAssignedDesc": "No vehicle assigned",
+    "available": "Available",
+    "items": "items",
+    "addedToRoute": "{branch} ({count} items) added to {route}",
+    "alreadyAssigned": "{branch} is already assigned to this route.",
+    "cannotAddBranch": "Cannot add {branch} ({count} items). {route} has only {capacity} items capacity remaining.",
+    "removedFromRoute": "{branch} removed from route",
+    "morning": "Morning",
+    "night": "Night",
+    "all": "All",
+    "large": "Large",
+    "medium": "Medium",
+    "small": "Small"
   }
 }

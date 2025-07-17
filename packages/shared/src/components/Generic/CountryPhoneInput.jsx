@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { PhoneInput } from 'react-international-phone';
 // import 'react-international-phone/style.css';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 
 const CountryPhoneInput = ({
   name,
@@ -15,6 +15,7 @@ const CountryPhoneInput = ({
   disabled = false,
 }) => {
   const [country, setCountry] = useState('lk');
+  const theme = useTheme();
 
   // Helper to get formatted value with max 10 digits for LK
   const getSriLankaValue = (phone) => {
@@ -38,6 +39,17 @@ const CountryPhoneInput = ({
   // Always pass trimmed value to input for LK
   const displayValue = country === 'lk' ? getSriLankaValue(value || '') : value;
 
+  // Set background and text color based on theme mode
+  const inputBgColor = disabled
+    ? theme.palette.action.disabledBackground
+    : theme.palette.mode === 'dark'
+    ? theme.palette.background.paper
+    : '#fff';
+  const inputTextColor = theme.palette.text.primary;
+  const selectorBgColor =
+    theme.palette.mode === 'dark' ? theme.palette.background.paper : '#f5f5f5';
+  const selectorTextColor = theme.palette.text.primary;
+
   return (
     <Box>
       {label && (
@@ -52,6 +64,8 @@ const CountryPhoneInput = ({
           onError: error,
           style: {
             width: '100%',
+            backgroundColor: inputBgColor,
+            color: inputTextColor,
           },
           maxLength:
             country === 'lk'
@@ -71,9 +85,12 @@ const CountryPhoneInput = ({
             minWidth: '65px',
             paddingLeft: '8px',
             paddingRight: '8px',
+            background: selectorBgColor,
+            color: selectorTextColor,
           },
           buttonStyle: {
-            background: '#f5f5f5',
+            background: selectorBgColor,
+            color: selectorTextColor,
             padding: 0,
             fontSize: '14px',
             border: 'none',
@@ -81,7 +98,8 @@ const CountryPhoneInput = ({
           },
         }}
         inputStyle={{
-          backgroundColor: 'white',
+          backgroundColor: inputBgColor,
+          color: inputTextColor,
           width: '100%',
           // height: '47px',
           padding: '0 12px',
