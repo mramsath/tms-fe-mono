@@ -1,9 +1,6 @@
-import {
-  authApiClient,
-  createPaginationParams,
-  getPaginatedContent,
-} from '@tms/shared';
 // BusinessTypeServices
+
+import authApiClient from "./authApiClient";
 
 // Get all business types (optionally paginated)
 export const getAllBusinessTypes = async () => {
@@ -42,10 +39,20 @@ export const updateBusinessType = async (id, data) => {
   return response.data;
 };
 
+
 // Delete a business type
 export const deleteBusinessType = async (id) => {
   const response = await authApiClient.delete('/business-type/delete', {
     params: { id },
+  });
+  return response.data;
+};
+
+
+// Get business type ID by tenant ID
+export const getBusinessTypeByTenantId = async (tenantId) => {
+  const response = await authApiClient.get('/business-type/by-tenant-id', {
+    params: { tenantId },
   });
   return response.data;
 };

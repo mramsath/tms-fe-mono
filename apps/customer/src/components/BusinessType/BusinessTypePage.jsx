@@ -7,9 +7,9 @@ import {
   Typography,
   CircularProgress,
 } from '@mui/material';
-import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
+import { getAllBusinessTypes, OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
 import BusinessTypeForm from './BusinessTypeForm';
-import { getAllBusinessTypes } from '../../services/BusinessTypeServices';
+
 
 const BusinessTypePage = () => {
   const [showBusinessTypeForm, setShowBusinessTypeForm] = useState(false);

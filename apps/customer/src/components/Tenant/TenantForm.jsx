@@ -7,9 +7,10 @@ import {
   ActionButtons,
   GenericHeader,
   AutocompleteField,
+  createTenant,
+  getAllBusinessTypes,
 } from '@tms/shared';
-import { createTenant } from '../../services/TenentService';
-import { getAllBusinessTypes } from '../../services/BusinessTypeServices';
+
 
 const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
   const [businessTypes, setBusinessTypes] = useState([]);
