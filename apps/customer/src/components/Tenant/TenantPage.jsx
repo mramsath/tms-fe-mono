@@ -7,12 +7,9 @@ import {
   Typography,
   CircularProgress, // Import CircularProgress for better loading indicator
 } from '@mui/material';
-import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
+import { countUsersByTenantId, getAllTenants, OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
 import TenantForm from './TenantForm';
-import {
-  getAllTenants,
-  countUsersByTenantId,
-} from '../../services/TenentService';
+
 
 const TenantPage = () => {
   const [showTenantForm, setShowTenantForm] = useState(false);

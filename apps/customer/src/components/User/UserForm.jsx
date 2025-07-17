@@ -8,8 +8,8 @@ import {
   ActionButtons,
   GenericHeader,
   AutocompleteField,
+  createUser,
 } from '@tms/shared';
-import { createUser } from '../../services/UserService';
 
 const roleOptions = [
   { label: 'Admin', value: 'admin' },
