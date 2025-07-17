@@ -11,15 +11,22 @@ export const hasRouteAccess = (route, userInfo = {}) => {
       'customers',
       'warehouses',
       'business-types',
+      'settings',
+      'profile',
     ];
     return !excludedRoutes.includes(route.toLowerCase());
   }
 
   // If user is superadmin, only allow access to dashboard and users
   if (userRoles.includes('superadmin')) {
-    return ['dashboard', 'users', 'tenant', 'business-types'].includes(
-      route.toLowerCase()
-    );
+    return [
+      'dashboard',
+      'users',
+      'tenant',
+      'business-types',
+      'settings',
+      'profile',
+    ].includes(route.toLowerCase());
   }
 
   // If user is admin, allow access to all routes except 'users' and 'tenant'

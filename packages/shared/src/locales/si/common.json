@@ -13,5 +13,11 @@
     "tenant": "කුලීකරු",
     "users": "පරිශීලකයන්",
     "logout": "පිටවීම"
+  },
+  "settings": {
+    "title": "සැකසුම්",
+    "notifications": "දැනුම්දීම්",
+    "preferences": "ප්‍රශ්න",
+    "darkMode": "අඳුරු මාරුව"
   }
 }

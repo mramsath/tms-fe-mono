@@ -1,0 +1,464 @@
+import React, { useState } from 'react';
+import {
+  Avatar,
+  Typography,
+  Box,
+  Card,
+  CardContent,
+  Chip,
+  Divider,
+  Stack,
+  Paper,
+  Button,
+  Grid,
+  Badge,
+  IconButton,
+  Snackbar,
+  Alert,
+  InputAdornment,
+} from '@mui/material';
+import { blue, grey } from '@mui/material/colors';
+import EmailIcon from '@mui/icons-material/Email';
+import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
+import SecurityIcon from '@mui/icons-material/Security';
+import PhotoCamera from '@mui/icons-material/PhotoCamera';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import SaveIcon from '@mui/icons-material/Save';
+import CancelIcon from '@mui/icons-material/Cancel';
+import { useFormik } from 'formik';
+import { InputField, CountryPhoneInput } from '@tms/shared';
+import { editUser, changePassword } from '@tms/shared';
+
+const ProfilePage = ({ userInfo }) => {
+  const [selectedImage, setSelectedImage] = useState(
+    userInfo?.avatar ||
+      'https://i.pinimg.com/564x/28/c5/54/28c55499f5401efd54ff75339bc63331.jpg'
+  );
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    success: true,
+    message: '',
+  });
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
+  const [passwordChangeStatus, setPasswordChangeStatus] = useState({
+    open: false,
+    success: false,
+    message: '',
+  });
+
+  const formik = useFormik({
+    initialValues: {
+      fullname: userInfo?.username || '',
+      email: userInfo?.email || '',
+      mobile: userInfo?.mobile || '',
+      current_password: '',
+      new_password: '',
+      confirm_password: '',
+    },
+    validate: (values) => {
+      const errors = {};
+      if (!values.fullname) errors.fullname = 'Full name is required';
+      if (values.new_password && values.new_password.length < 8)
+        errors.new_password = 'Password must be at least 8 characters';
+      if (
+        values.new_password &&
+        values.new_password !== values.confirm_password
+      )
+        errors.confirm_password = 'Passwords must match';
+      if (values.new_password && !values.current_password)
+        errors.current_password = 'Current password is required';
+      return errors;
+    },
+    onSubmit: async (values, { setSubmitting, setErrors, resetForm }) => {
+      let profileSuccess = false;
+      let passwordSuccess = false;
+      let errorMsg = '';
+      try {
+        const payload = {
+          userName: userInfo?.username || '',
+          email: values.email,
+          mobile: values.mobile,
+        };
+        await editUser(payload);
+        profileSuccess = true;
+        // Handle password change separately
+        if (values.new_password) {
+          try {
+            await changePassword(userInfo?.userId, values.new_password);
+            passwordSuccess = true;
+          } catch (err) {
+            errorMsg =
+              err?.response?.data?.message || 'Failed to change password.';
+          }
+        }
+        resetForm({
+          values: {
+            ...values,
+            current_password: '',
+            new_password: '',
+            confirm_password: '',
+          },
+        });
+      } catch (error) {
+        errorMsg =
+          error?.response?.data?.message ||
+          error?.message ||
+          'Failed to update profile. Please check your current password.';
+        setErrors({
+          current_password: errorMsg,
+        });
+        console.error('Edit user error:', error);
+      } finally {
+        setSubmitting(false);
+        // Show unified Snackbar
+        if (profileSuccess && (passwordSuccess || !values.new_password)) {
+          setSnackbar({
+            open: true,
+            success: true,
+            message: passwordSuccess
+              ? 'Profile and password updated successfully!'
+              : 'Profile updated successfully!',
+          });
+        } else if (!profileSuccess && errorMsg) {
+          setSnackbar({ open: true, success: false, message: errorMsg });
+        } else if (profileSuccess && !passwordSuccess && values.new_password) {
+          setSnackbar({
+            open: true,
+            success: false,
+            message: errorMsg || 'Password change failed.',
+          });
+        }
+      }
+    },
+  });
+
+  const handleImageChange = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      const imageURL = URL.createObjectURL(file);
+      setSelectedImage(imageURL);
+    }
+  };
+
+  const togglePasswordVisibility = (field) => {
+    setShowPasswords((prev) => ({ ...prev, [field]: !prev[field] }));
+  };
+
+  return (
+    <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: '900px', mx: 'auto' }}>
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      >
+        <Alert
+          severity={snackbar.success ? 'success' : 'error'}
+          sx={{ width: '100%' }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+      <Snackbar
+        open={passwordChangeStatus.open}
+        autoHideDuration={3000}
+        onClose={() =>
+          setPasswordChangeStatus({ ...passwordChangeStatus, open: false })
+        }
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      >
+        <Alert
+          severity={passwordChangeStatus.success ? 'success' : 'error'}
+          sx={{ width: '100%' }}
+        >
+          {passwordChangeStatus.message}
+        </Alert>
+      </Snackbar>
+
+      {/* Profile Card */}
+      <Paper
+        elevation={0}
+        sx={{
+          borderRadius: 4,
+          p: 4,
+          background: blue[300],
+          boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
+        }}
+      >
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          alignItems="center"
+          spacing={4}
+        >
+          <Badge
+            overlap="circular"
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            badgeContent={
+              <IconButton
+                component="label"
+                sx={{
+                  backgroundColor: '#1e3a8a',
+                  color: 'white',
+                  border: '3px solid white',
+                  '&:hover': { backgroundColor: blue[600] },
+                }}
+              >
+                <PhotoCamera />
+                <input
+                  type="file"
+                  hidden
+                  accept="image/*"
+                  onChange={handleImageChange}
+                />
+              </IconButton>
+            }
+          >
+            <Avatar
+              src={selectedImage}
+              sx={{
+                width: 120,
+                height: 120,
+                border: `4px solid ${blue[100]}`,
+                boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+              }}
+            />
+          </Badge>
+          <Box>
+            <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
+              {formik.values.fullname || 'User Name'}
+            </Typography>
+            <Chip
+              icon={<VerifiedUserIcon />}
+              label={userInfo?.role || 'Administrator'}
+              color="primary"
+              size="medium"
+              sx={{ fontWeight: 600, mb: 1 }}
+            />
+            <Divider sx={{ width: '100%', my: 2 }} />
+            <Stack direction="row" spacing={2} alignItems="center">
+              <EmailIcon color="action" />
+              <Typography variant="body1" color="text.secondary">
+                {formik.values.email || 'user@email.com'}
+              </Typography>
+            </Stack>
+          </Box>
+        </Stack>
+      </Paper>
+      {/* Editable Profile Info Section */}
+      <Card
+        elevation={0}
+        sx={{ mt: 4, borderRadius: 3, border: `1px solid ${grey[200]}` }}
+      >
+        <CardContent>
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+            Personal Information
+          </Typography>
+          <form onSubmit={formik.handleSubmit} autoComplete="off">
+            <Grid container spacing={3}>
+              <Grid item xs={12} md={6}>
+                <InputField
+                  fullWidth
+                  label="Full Name"
+                  name="fullname"
+                  value={formik.values.fullname}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={
+                    formik.touched.fullname && Boolean(formik.errors.fullname)
+                  }
+                  helperText={formik.touched.fullname && formik.errors.fullname}
+                />
+              </Grid>
+
+              <Grid item xs={12} md={6}>
+                {/* Use CountryPhoneInput if you want country code selection, otherwise InputField */}
+                <CountryPhoneInput
+                  fullWidth
+                  label="Mobile Number"
+                  name="mobile"
+                  value={formik.values.mobile}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={
+                    formik.touched.mobile && Boolean(formik.errors.mobile)
+                      ? true
+                      : undefined
+                  }
+                  helperText={formik.touched.mobile && formik.errors.mobile}
+                />
+              </Grid>
+            </Grid>
+            {/* Security Section */}
+            <Divider sx={{ my: 4 }} />
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 600,
+                mb: 2,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+              }}
+            >
+              <SecurityIcon color="primary" /> Security
+            </Typography>
+            <Grid container spacing={3} alignItems="center">
+              <Grid item xs={12} md={4}>
+                <InputField
+                  fullWidth
+                  label="Current Password"
+                  name="current_password"
+                  type={showPasswords.current ? 'text' : 'password'}
+                  value={formik.values.current_password}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={
+                    formik.touched.current_password &&
+                    Boolean(formik.errors.current_password)
+                  }
+                  helperText={
+                    formik.touched.current_password &&
+                    formik.errors.current_password
+                  }
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => togglePasswordVisibility('current')}
+                        >
+                          {showPasswords.current ? (
+                            <VisibilityOff />
+                          ) : (
+                            <Visibility />
+                          )}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <InputField
+                  fullWidth
+                  label="New Password"
+                  name="new_password"
+                  type={showPasswords.new ? 'text' : 'password'}
+                  value={formik.values.new_password}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={
+                    formik.touched.new_password &&
+                    Boolean(formik.errors.new_password)
+                  }
+                  helperText={
+                    formik.touched.new_password && formik.errors.new_password
+                  }
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => togglePasswordVisibility('new')}
+                        >
+                          {showPasswords.new ? (
+                            <VisibilityOff />
+                          ) : (
+                            <Visibility />
+                          )}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <InputField
+                  fullWidth
+                  label="Confirm Password"
+                  name="confirm_password"
+                  type={showPasswords.confirm ? 'text' : 'password'}
+                  value={formik.values.confirm_password}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={
+                    formik.touched.confirm_password &&
+                    Boolean(formik.errors.confirm_password)
+                  }
+                  helperText={
+                    formik.touched.confirm_password &&
+                    formik.errors.confirm_password
+                  }
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => togglePasswordVisibility('confirm')}
+                        >
+                          {showPasswords.confirm ? (
+                            <VisibilityOff />
+                          ) : (
+                            <Visibility />
+                          )}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+              </Grid>
+            </Grid>
+            {/* Action Buttons */}
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={2}
+              justifyContent="flex-end"
+              sx={{ mt: 4 }}
+            >
+              <Button
+                variant="outlined"
+                startIcon={<CancelIcon />}
+                onClick={() => formik.resetForm()}
+                sx={{
+                  borderRadius: 2,
+                  px: 4,
+                  py: 1.5,
+                  borderColor: blue[400],
+                  color: blue[700],
+                  '&:hover': {
+                    borderColor: blue[600],
+                    backgroundColor: blue[50],
+                  },
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<SaveIcon />}
+                type="submit"
+                disabled={!formik.dirty}
+                sx={{
+                  borderRadius: 2,
+                  px: 4,
+                  py: 1.5,
+                  background: `linear-gradient(135deg, ${blue[500]} 0%, ${blue[500]} 100%)`,
+                  '&:hover': {
+                    background: `linear-gradient(135deg, ${blue[600]} 0%, ${blue[600]} 100%)`,
+                  },
+                  '&:disabled': { background: grey[800] },
+                }}
+              >
+                Save Changes
+              </Button>
+            </Stack>
+          </form>
+        </CardContent>
+      </Card>
+    </Box>
+  );
+};
+
+export default ProfilePage;

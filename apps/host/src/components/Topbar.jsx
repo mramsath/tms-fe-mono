@@ -26,8 +26,10 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
 import { logo } from '@tms/shared';
+import { useTheme } from '@mui/material/styles';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
+  const theme = useTheme();
   const [anchorEl, setAnchorEl] = useState(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState(null);
   const [messageAnchorEl, setMessageAnchorEl] = useState(null);
@@ -65,6 +67,21 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
     logoutItem.onClick();
   };
 
+  const handleSettings = () => {
+    handleMenuClose();
+    // Set the active tab to Settings
+    if (window.setActiveTab) {
+      window.setActiveTab('Settings');
+    }
+  };
+
+  const handleProfile = () => {
+    handleMenuClose();
+    if (window.setActiveTab) {
+      window.setActiveTab('Profile');
+    }
+  };
+
   // Sample notifications data
   const notifications = [
     'New transport order #TO-2023-042 created',
@@ -96,10 +113,11 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
     <AppBar
       position="fixed"
       sx={{
-        backgroundColor: '#ffffff',
-        color: '#1e3a8a',
+        backgroundColor: theme.palette.background.paper,
+        color: theme.palette.text.primary,
         height: '64px',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+        boxShadow: theme.shadows[1],
+        borderBottom: `1px solid ${theme.palette.divider}`,
       }}
     >
       <Toolbar>
@@ -121,6 +139,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
+            color: '#1e3a8a',
           }}
         >
           <HomeIcon sx={{ fontSize: '24px' }} />
@@ -140,7 +159,10 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             <>
               {/* Messages Icon with Badge */}
               <Tooltip title={t('messages')}>
-                <IconButton color="inherit" onClick={handleMessageOpen}>
+                <IconButton
+                  sx={{ color: '#1e3a8a' }}
+                  onClick={handleMessageOpen}
+                >
                   <Badge badgeContent={messageCount} color="error">
                     <ChatIcon />
                   </Badge>
@@ -149,7 +171,10 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
 
               {/* Notifications Icon with Badge */}
               <Tooltip title={t('notifications')}>
-                <IconButton color="inherit" onClick={handleNotificationOpen}>
+                <IconButton
+                  sx={{ color: '#1e3a8a' }}
+                  onClick={handleNotificationOpen}
+                >
                   <Badge badgeContent={notificationCount} color="error">
                     <NotificationsIcon />
                   </Badge>
@@ -163,7 +188,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
 
           {/* Three Dots Menu */}
           <Tooltip title={t('menu')}>
-            <IconButton color="inherit" onClick={handleMenuOpen}>
+            <IconButton sx={{ color: '#1e3a8a' }} onClick={handleMenuOpen}>
               <MenuIcon />
             </IconButton>
           </Tooltip>
@@ -175,16 +200,20 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             onClose={handleMenuClose}
             PaperProps={{
               elevation: 3,
-              sx: { minWidth: 200 },
+              sx: {
+                minWidth: 200,
+                backgroundColor: theme.palette.background.paper,
+                color: theme.palette.text.primary,
+              },
             }}
           >
-            <MenuItem onClick={handleMenuClose}>
+            <MenuItem onClick={handleProfile}>
               <ListItemIcon>
                 <PersonIcon fontSize="small" />
               </ListItemIcon>
               {t('profile')}
             </MenuItem>
-            <MenuItem onClick={handleMenuClose}>
+            <MenuItem onClick={handleSettings}>
               <ListItemIcon>
                 <SettingsIcon fontSize="small" />
               </ListItemIcon>
@@ -202,86 +231,100 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               {t('logout')}
             </MenuItem>
           </Menu>
-        </Box>
 
-        {/* Notifications Menu */}
-        <Menu
-          anchorEl={notificationAnchorEl}
-          open={Boolean(notificationAnchorEl)}
-          onClose={handleNotificationClose}
-          PaperProps={{
-            sx: {
-              mt: 1.5,
-              width: 350,
-              maxHeight: 400,
-              borderRadius: '8px',
-              boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-            },
-          }}
-        >
-          <Box sx={{ p: 2 }}>
-            <Notifications
-              title={t('notifications')}
-              notifications={notifications}
-            />
-          </Box>
-        </Menu>
-
-        {/* Messages Menu */}
-        <Menu
-          anchorEl={messageAnchorEl}
-          open={Boolean(messageAnchorEl)}
-          onClose={handleMessageClose}
-          PaperProps={{
-            sx: {
-              mt: 1.5,
-              width: 350,
-              maxHeight: 400,
-              borderRadius: '8px',
-              boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-            },
-          }}
-        >
-          <Box sx={{ p: 2 }}>
-            <Typography variant="h6" sx={{ mb: 2 }}>
-              {t('messages')}
-            </Typography>
-            <List>
-              {messages.map((msg, index) => (
+          {/* Notifications Menu */}
+          <Menu
+            anchorEl={notificationAnchorEl}
+            open={Boolean(notificationAnchorEl)}
+            onClose={handleNotificationClose}
+            PaperProps={{
+              elevation: 3,
+              sx: {
+                width: 350,
+                maxHeight: 400,
+                backgroundColor: theme.palette.background.paper,
+                color: theme.palette.text.primary,
+              },
+            }}
+          >
+            <Box
+              sx={{ p: 2, borderBottom: `1px solid ${theme.palette.divider}` }}
+            >
+              <Typography variant="h6">{t('notifications')}</Typography>
+            </Box>
+            <List sx={{ p: 0 }}>
+              {notifications.map((notification, index) => (
                 <ListItem
                   key={index}
-                  sx={{
-                    borderBottom:
-                      index < messages.length - 1 ? '1px solid #eee' : 'none',
-                    py: 1.5,
-                  }}
+                  sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}
                 >
                   <ListItemText
-                    primary={msg.sender}
-                    secondary={
-                      <React.Fragment>
-                        <Typography
-                          component="span"
-                          variant="body2"
-                          color="text.primary"
-                        >
-                          {msg.message}
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          display="block"
-                          color="text.secondary"
-                        >
-                          {msg.time}
-                        </Typography>
-                      </React.Fragment>
-                    }
+                    primary={notification}
+                    primaryTypographyProps={{
+                      fontSize: '0.875rem',
+                      color: theme.palette.text.primary,
+                    }}
                   />
                 </ListItem>
               ))}
             </List>
-          </Box>
-        </Menu>
+          </Menu>
+
+          {/* Messages Menu */}
+          <Menu
+            anchorEl={messageAnchorEl}
+            open={Boolean(messageAnchorEl)}
+            onClose={handleMessageClose}
+            PaperProps={{
+              elevation: 3,
+              sx: {
+                width: 350,
+                maxHeight: 400,
+                backgroundColor: theme.palette.background.paper,
+                color: theme.palette.text.primary,
+              },
+            }}
+          >
+            <Box
+              sx={{ p: 2, borderBottom: `1px solid ${theme.palette.divider}` }}
+            >
+              <Typography variant="h6">{t('messages')}</Typography>
+            </Box>
+            <List sx={{ p: 0 }}>
+              {messages.map((message, index) => (
+                <ListItem
+                  key={index}
+                  sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}
+                >
+                  <ListItemText
+                    primary={message.sender}
+                    secondary={
+                      <Box>
+                        <Typography
+                          variant="body2"
+                          color={theme.palette.text.secondary}
+                        >
+                          {message.message}
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          color={theme.palette.text.secondary}
+                        >
+                          {message.time}
+                        </Typography>
+                      </Box>
+                    }
+                    primaryTypographyProps={{
+                      fontSize: '0.875rem',
+                      fontWeight: 600,
+                      color: theme.palette.text.primary,
+                    }}
+                  />
+                </ListItem>
+              ))}
+            </List>
+          </Menu>
+        </Box>
       </Toolbar>
     </AppBar>
   );

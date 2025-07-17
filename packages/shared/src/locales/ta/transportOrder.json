@@ -100,5 +100,27 @@
     "deleteSuccess": "ஆர்டர் வெற்றிகரமாக நீக்கப்பட்டது",
     "updateSuccess": "ஆர்டர் வெற்றிகரமாக புதுப்பிக்கப்பட்டது",
     "error": "பிழை ஏற்பட்டது"
+  },
+  "jobPlanner": {
+    "planYourRoute": "உங்கள் பாதையை திட்டமிடுங்கள்",
+    "selectDateRange": "தேதி வரம்பைத் தேர்ந்தெடுக்கவும்",
+    "outletsAndBranches": "அவுட்லெட்கள் மற்றும் கிளைகள்",
+    "dragBranchesToAssign": "வாகன பாதைகளுக்கு கிளைகளை ஒதுக்க இழுக்கவும்",
+    "branches": "கிளைகள்",
+    "dropBranchesHere": "ஒதுக்க கிளைகளை இங்கே இழுத்து விடவும்",
+    "noVehicleAssigned": "வாகனம் ஒதுக்கப்படவில்லை",
+    "noVehicleAssignedDesc": "வாகனம் ஒதுக்கப்படவில்லை",
+    "available": "கிடைக்கும்",
+    "items": "உருப்படிகள்",
+    "addedToRoute": "{branch} ({count} உருப்படிகள்) {route}க்கு சேர்க்கப்பட்டது",
+    "alreadyAssigned": "{branch} ஏற்கனவே இந்த பாதைக்கு ஒதுக்கப்பட்டுள்ளது.",
+    "cannotAddBranch": "{branch} ({count} உருப்படிகள்) சேர்க்க முடியாது. {route}க்கு மீதமுள்ள திறன் {capacity} உருப்படிகள் மட்டுமே.",
+    "removedFromRoute": "{branch} பாதையிலிருந்து அகற்றப்பட்டது",
+    "morning": "காலை",
+    "night": "இரவு",
+    "all": "அனைத்தும்",
+    "large": "பெரியது",
+    "medium": "நடுத்தர",
+    "small": "சிறியது"
   }
 }

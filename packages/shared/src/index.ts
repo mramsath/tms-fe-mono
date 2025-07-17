@@ -104,5 +104,8 @@ export {
 
 export { default as GoogleMapGeofenceDrawer } from './components/Generic/GoogleMap/GoogleMapGeofenceDrawer.jsx';
 export { hasRouteAccess } from './utils/routeAccess';
+export { default as ProtectedRoute } from './components/ProtectedRoute';
+export { ROLE_ROUTES } from './constants/roleRoutes';
+export { ThemeProviderWrapper, useTheme } from './contexts/ThemeContext.jsx';
 
 export * from './utils/payloadUtils.js';
