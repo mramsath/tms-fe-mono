@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import SignupPage from '../components/SignupPage';
 import MainFrame from '../components/MainFrame';
 import { useAuth } from '@tms/shared';
+import { ThemeProviderWrapper } from '@tms/shared';
 // import LandingPage from "./components/LandingPage";
 
 //kc configs
@@ -23,27 +24,33 @@ function App() {
   }
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/unauthorized" element={<div>Unauthorized Access</div>} />
-        <Route
-          path="/"
-          element={
-            isLoggedin ? (
-              <MainFrame
-                token={token}
-                keycloak={keycloak}
-                userInfo={userInfo}
-              />
-            ) : (
-              <div>Redirecting to login...</div>
-            )
-          }
-        />
-        <Route path="*" element={<div>404 Not Found</div>} />
-      </Routes>
-    </BrowserRouter>
+    <ThemeProviderWrapper>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/signup" element={<SignupPage />} />
+          <Route
+            path="/unauthorized"
+            element={<div>Unauthorized Access</div>}
+          />
+          <Route
+            path="/"
+            element={
+              isLoggedin ? (
+                <MainFrame
+                  token={token}
+                  keycloak={keycloak}
+                  userInfo={userInfo}
+                  userRoles={userInfo.roles}
+                />
+              ) : (
+                <div>Redirecting to login...</div>
+              )
+            }
+          />
+          <Route path="*" element={<div>404 Not Found</div>} />
+        </Routes>
+      </BrowserRouter>
+    </ThemeProviderWrapper>
   );
 }
 

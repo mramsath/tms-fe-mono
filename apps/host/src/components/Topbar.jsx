@@ -126,7 +126,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
           component="img"
           src={logo}
           alt="Logo"
-          sx={{ height: '46px', width: '121.83px', marginRight: 2 }}
+          sx={{ height: '38px', width: '120px', marginRight: 2 }}
         />
 
         {/* Active Tab Name */}
