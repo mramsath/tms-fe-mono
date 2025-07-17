@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
-import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
+import { getAllUsers, OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
 import UserForm from './UserForm';
 import UserTable from './UserTable';
-import { getAllUsers } from '../../services/UserService';
-import { getAllTenants } from '../../services/TenentService';
+import { getAllTenants } from '../../../../../packages/shared/src/services/TenentService';
 
 const UserPage = () => {
   const [showUserForm, setShowUserForm] = useState(false);

@@ -158,6 +158,7 @@
     "all": "All",
     "large": "Large",
     "medium": "Medium",
-    "small": "Small"
+    "small": "Small",
+    "saveRoute": "Save Route"
   }
 }

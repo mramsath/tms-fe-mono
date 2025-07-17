@@ -2,8 +2,7 @@ import React from 'react';
 import { Box } from '@mui/material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { InputField, ActionButtons, GenericHeader } from '@tms/shared';
-import { createBusinessType } from '../../services/BusinessTypeServices'; // Import the service
+import { InputField, ActionButtons, GenericHeader, createBusinessType } from '@tms/shared';
 
 const BusinessTypeForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
   const formik = useFormik({

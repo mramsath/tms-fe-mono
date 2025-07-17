@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Keycloak from 'keycloak-js';
 import { jwtDecode } from 'jwt-decode';
+import { de } from 'date-fns/locale';
 
 const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
   const isRun = useRef(false);
@@ -67,6 +68,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
             // @ts-ignore
             username: decodedToken.preferred_username,
             roles: userRoles,
+            tenet_id: decodedToken.tenet_id,
           });
 
           // Schedule token refresh every minute.

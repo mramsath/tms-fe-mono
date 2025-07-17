@@ -1,8 +1,6 @@
-import {
-  authApiClient,
-  createPaginationParams,
-  getPaginatedContent,
-} from '@tms/shared';
+import { createPaginationParams } from "../utils/paginationUtils";
+import authApiClient from "./authApiClient";
+
 
 export const getAllUsers = async (params = {}) => {
   try {

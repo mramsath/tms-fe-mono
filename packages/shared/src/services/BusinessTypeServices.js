@@ -1,9 +1,7 @@
-import {
-  authApiClient,
-  createPaginationParams,
-  getPaginatedContent,
-} from '@tms/shared';
+
 // BusinessTypeServices
+
+import authApiClient from "./authApiClient";
 
 // Get all business types (optionally paginated)
 export const getAllBusinessTypes = async () => {
