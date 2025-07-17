@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { ClipLoader } from 'react-spinners';
 import { getBusinessTypeByTenantId, hasRouteAccess } from '@tms/shared';
 import Dashboard from './Dashboard';
