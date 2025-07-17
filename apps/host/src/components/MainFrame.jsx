@@ -11,6 +11,8 @@ import BottomBar from './BottomBar';
 import Drawer from '@mui/material/Drawer'; // Import Drawer component
 import { ClipLoader } from 'react-spinners'; // Import the spinner
 import { getMenuItems } from './MenuConfig';
+import SettingsPage from './SettingsPage';
+import ProfilePage from './ProfilePage';
 
 const RemoteDriverPage = React.lazy(() =>
   import('mfe_driver/DriverPage').catch(() => {
@@ -263,6 +265,18 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             <RemoteBusinessTypePage token={token} keycloak={keycloak} />
           </Suspense>
         );
+      case 'Settings':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <SettingsPage userInfo={userInfo} />
+          </Suspense>
+        );
+      case 'Profile':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <ProfilePage userInfo={userInfo} />
+          </Suspense>
+        );
       default:
         return <Dashboard />;
     }
@@ -274,7 +288,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
         display: 'flex',
         flexDirection: 'column', // Stack Topbar and Main Content vertically
         height: '97.7vh',
-        backgroundColor: '#f5f5f5',
+        backgroundColor: '',
       }}
     >
       {/* Topbar */}

@@ -16,6 +16,7 @@ import { vehicles, outlets } from './data';
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { StatusIndicators } from '@tms/shared';
+import { useTranslation } from 'react-i18next';
 
 const theme = createTheme({
   palette: {
@@ -29,6 +30,7 @@ const theme = createTheme({
 });
 
 export default function TransportJobPage() {
+  const { t } = useTranslation('transportOrder');
   // Initialize routes with all vehicles
   const [routes, setRoutes] = useState(
     vehicles.map((vehicle, index) => ({
@@ -47,7 +49,10 @@ export default function TransportJobPage() {
   });
   const [selectedShift, setSelectedShift] = useState('Morning');
 
-  const shiftStatuses = [{ status: 'Morning' }, { status: 'Night' }];
+  const shiftStatuses = [
+    { status: t('jobPlanner.morning') },
+    { status: t('jobPlanner.night') },
+  ];
 
   const handleShiftClick = (shift) => {
     setSelectedShift(shift);
@@ -92,7 +97,9 @@ export default function TransportJobPage() {
       if (branchExists) {
         setSnackbar({
           open: true,
-          message: `${data.branch.name} is already assigned to this route.`,
+          message: t('jobPlanner.alreadyAssigned', {
+            branch: data.branch.name,
+          }),
           severity: 'warning',
         });
         return;
@@ -110,7 +117,12 @@ export default function TransportJobPage() {
       if (newTotalItems > targetRoute.vehicle.capacity) {
         setSnackbar({
           open: true,
-          message: `Cannot add ${data.branch.name} (${data.branch.itemCount} items). ${targetRoute.routeName} has only ${availableCapacity} items capacity remaining.`,
+          message: t('jobPlanner.cannotAddBranch', {
+            branch: data.branch.name,
+            count: data.branch.itemCount,
+            route: targetRoute.routeName,
+            capacity: availableCapacity,
+          }),
           severity: 'error',
         });
         return;
@@ -126,7 +138,11 @@ export default function TransportJobPage() {
 
       setSnackbar({
         open: true,
-        message: `${data.branch.name} (${data.branch.itemCount} items) added to ${targetRoute.routeName}`,
+        message: t('jobPlanner.addedToRoute', {
+          branch: data.branch.name,
+          count: data.branch.itemCount,
+          route: targetRoute.routeName,
+        }),
         severity: 'success',
       });
     }
@@ -147,7 +163,7 @@ export default function TransportJobPage() {
     if (branch) {
       setSnackbar({
         open: true,
-        message: `${branch.name} removed from route`,
+        message: t('jobPlanner.removedFromRoute', { branch: branch.name }),
         severity: 'info',
       });
     }

@@ -3,7 +3,7 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
-import { Box, IconButton } from '@mui/material';
+import { Box, IconButton, useTheme } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -16,6 +16,7 @@ const Sidebar = ({
   collapsed,
   setCollapsed,
 }) => {
+  const theme = useTheme();
   const toggleSidebar = () => {
     setCollapsed((prev) => !prev);
   };
@@ -40,12 +41,13 @@ const Sidebar = ({
         width: collapsed ? '64px' : '168px',
         height: 'calc(100vh - 64px)',
         padding: collapsed ? '8px' : '12px',
-        backgroundColor: '#ffffff',
-        color: '#1e3a8a',
-        boxShadow: '2px 0 5px rgba(0, 0, 0, 0.1)',
+        backgroundColor: theme.palette.background.paper,
+        color: theme.palette.text.primary,
+        boxShadow: theme.shadows[1],
         display: 'flex',
         flexDirection: 'column',
         transition: 'width 0.3s ease',
+        borderRight: `1px solid ${theme.palette.divider}`,
       }}
     >
       {/* Toggle Button */}
@@ -58,9 +60,13 @@ const Sidebar = ({
               top: '50%',
               right: '-16px',
               transform: 'translateY(-50%)',
-              backgroundColor: '#ffffff',
-              boxShadow: '0 0 5px rgba(0, 0, 0, 0.2)',
+              backgroundColor: theme.palette.background.paper,
+              color: '#1e3a8a',
+              boxShadow: theme.shadows[2],
               zIndex: 1,
+              '&:hover': {
+                backgroundColor: theme.palette.action.hover,
+              },
             }}
           >
             {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
@@ -80,7 +86,7 @@ const Sidebar = ({
                 color: activeMenuItem === item.text ? '#1e3a8a' : '#1e3a8a',
                 cursor: 'pointer',
                 '&:hover': {
-                  backgroundColor: '#e0f2ff',
+                  backgroundColor: theme.palette.action.hover,
                 },
                 borderRadius: '6px',
                 margin: '0.25rem 0',
@@ -110,6 +116,7 @@ const Sidebar = ({
                       size="small"
                       edge="end"
                       sx={{
+                        color: '#1e3a8a',
                         ml: 1,
                         transition: 'transform 0.2s',
                         transform:
@@ -147,7 +154,7 @@ const Sidebar = ({
                     sx={{
                       backgroundColor:
                         activeMenuItem === child.text
-                          ? '#e0f2ff'
+                          ? theme.palette.primary.light
                           : 'transparent',
                       color:
                         activeMenuItem === child.text ? '#1e3a8a' : '#1e3a8a',
@@ -156,7 +163,7 @@ const Sidebar = ({
                       padding: '4px 8px',
                       cursor: 'pointer',
                       '&:hover': {
-                        backgroundColor: '#e0f2ff',
+                        backgroundColor: theme.palette.action.hover,
                       },
                       display: 'flex',
                       alignItems: 'center',

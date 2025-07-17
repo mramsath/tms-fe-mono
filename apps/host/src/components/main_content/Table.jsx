@@ -1,25 +1,25 @@
 import React from 'react';
-import { 
-  Table as MuiTable, 
-  TableBody, 
-  TableCell, 
-  TableContainer, 
-  TableHead, 
-  TableRow, 
+import {
+  Table as MuiTable,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Paper,
   Typography,
-  Chip
+  Chip,
 } from '@mui/material';
 
 const Table = ({ columns, rows, title }) => {
   // Function to render cell content based on field type
   const renderCellContent = (row, column) => {
     const value = row[column.field];
-    
+
     // Special handling for status field
     if (column.field === 'status') {
       let color = 'default';
-      
+
       if (value === 'Completed') {
         color = 'success';
       } else if (value === 'In Progress') {
@@ -27,31 +27,34 @@ const Table = ({ columns, rows, title }) => {
       } else if (value === 'Pending') {
         color = 'warning';
       }
-      
+
       return (
-        <Chip 
-          label={value} 
-          color={color} 
-          size="small" 
+        <Chip
+          label={value}
+          color={color}
+          size="small"
           sx={{ fontWeight: 500 }}
         />
       );
     }
-    
+
     return value;
   };
 
   return (
-    <Paper 
-      elevation={1} 
-      sx={{ 
+    <Paper
+      elevation={1}
+      sx={{
         borderRadius: '8px',
         boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-        overflow: 'hidden'
+        overflow: 'hidden',
       }}
     >
       {title && (
-        <Typography variant="h6" sx={{ p: 2, borderBottom: '1px solid rgba(0, 0, 0, 0.12)' }}>
+        <Typography
+          variant="h6"
+          sx={{ p: 2, borderBottom: '1px solid rgba(0, 0, 0, 0.12)' }}
+        >
           {title}
         </Typography>
       )}
@@ -60,13 +63,13 @@ const Table = ({ columns, rows, title }) => {
           <TableHead>
             <TableRow sx={{ backgroundColor: 'rgba(0, 0, 0, 0.04)' }}>
               {columns.map((column) => (
-                <TableCell 
+                <TableCell
                   key={column.field}
                   align={column.align || 'left'}
-                  sx={{ 
+                  sx={{
                     fontWeight: 600,
                     color: 'text.secondary',
-                    borderBottom: '2px solid rgba(0, 0, 0, 0.12)'
+                    borderBottom: '2px solid rgba(0, 0, 0, 0.12)',
                   }}
                 >
                   {column.headerName}
@@ -76,15 +79,15 @@ const Table = ({ columns, rows, title }) => {
           </TableHead>
           <TableBody>
             {rows.map((row, index) => (
-              <TableRow 
+              <TableRow
                 key={row.id || index}
-                sx={{ 
+                sx={{
                   '&:last-child td, &:last-child th': { border: 0 },
-                  '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' }
+                  '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' },
                 }}
               >
                 {columns.map((column) => (
-                  <TableCell 
+                  <TableCell
                     key={`${row.id || index}-${column.field}`}
                     align={column.align || 'left'}
                     sx={{ py: 1.5 }}

@@ -96,5 +96,27 @@
     "deleteSuccess": "ඇණවුම සාර්ථකව මකා දමන ලදී",
     "updateSuccess": "ඇණවුම සාර්ථකව යාවත්කාලීන කරන ලදී",
     "error": "දෝෂයක් ඇති විය"
+  },
+  "jobPlanner": {
+    "planYourRoute": "මාර්ගය සැලසුම් කරන්න",
+    "selectDateRange": "දිනය පරාසය තෝරන්න",
+    "outletsAndBranches": "අලෙවිසැල් සහ ශාඛා",
+    "dragBranchesToAssign": "ශාඛා වාහන මාර්ග වෙත පැවරීමට ඇදගෙන යන්න",
+    "branches": "ශාඛා",
+    "dropBranchesHere": "ශාඛා පැවරීමට මෙහි ඇද දමන්න",
+    "noVehicleAssigned": "වාහනයක් පවරා නැත",
+    "noVehicleAssignedDesc": "වාහනයක් පවරා නැත",
+    "available": "ලබා ගත හැකි",
+    "items": "අයිතම",
+    "addedToRoute": "{branch} ({count} අයිතම) {route} වෙත එකතු කරන ලදී",
+    "alreadyAssigned": "{branch} දැනටමත් මෙම මාර්ගයට පැවරා ඇත.",
+    "cannotAddBranch": "{branch} ({count} අයිතම) එකතු කළ නොහැක. {route} සතුව ඉතිරි ධාරිතාව {capacity} අයිතම පමණි.",
+    "removedFromRoute": "{branch} මාර්ගයෙන් ඉවත් කරන ලදී",
+    "morning": "උදෑසන",
+    "night": "රාත්‍රී",
+    "all": "සියල්ල",
+    "large": "විශාල",
+    "medium": "මධ්‍යම",
+    "small": "කුඩා"
   }
 }
