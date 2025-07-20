@@ -22,6 +22,8 @@ export default defineConfig(() => ({
       exposes: {
         './Entities': './src/components/Entity/Entities.jsx',
         './Branches': './src/components/Branch/Branches.jsx',
+        './BranchV2Page':
+          './src/components/Branch/BusinessType_2/BranchV2Page.jsx',
         './UserPage': './src/components/User/UserPage.jsx',
         './TenantPage': './src/components/Tenant/TenantPage.jsx',
         './BusinessTypePage':
