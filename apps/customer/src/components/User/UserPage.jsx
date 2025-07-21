@@ -56,10 +56,12 @@ const UserPage = () => {
         gap={2}
         mb={2}
       >
-        <OpenFormButton
-          label="Add User"
-          onClick={() => setShowUserForm(true)}
-        />
+        {!showUserForm && (
+          <OpenFormButton
+            label="Add User"
+            onClick={() => setShowUserForm(true)}
+          />
+        )}
       </Box>
       {showUserForm && (
         <UserForm

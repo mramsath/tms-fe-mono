@@ -14,6 +14,8 @@
     "users": "Users",
     "logout": "Logout",
     "businessTypes": "Business Types",
-    "businessType": "Business Type"
+    "businessType": "Business Type",
+    "uiComponents": "UI Components",
+    "uiTypes": "UI Types"
   }
 }
