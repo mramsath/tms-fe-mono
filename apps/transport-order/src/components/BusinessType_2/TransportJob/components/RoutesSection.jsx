@@ -30,7 +30,7 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
   };
 
   return (
-    <Paper elevation={2} sx={{ flex: 2.4, p: 2 }}>
+    <Paper elevation={2} sx={{ flex: 2.2, p: 2 }}>
       <Box display={'flex'} sx={{ mb: 2 }} justifyContent={'space-between'}>
         <Box display={'flex'} alignItems={'center'}>
           <Typography fontWeight={600} mr={2}>
@@ -62,9 +62,9 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
         </Box>
       </Box>
 
-      <Grid container spacing={3} sx={{ maxHeight: '65vh', overflowY: 'auto' }}>
+      <Grid container spacing={2} sx={{ maxHeight: {lg:'65vh', md:'77vh'}, overflowY: 'auto' }}>
         {routes.map((route) => (
-          <Grid item xs={12} md={6} key={route.id}>
+          <Grid item xs={12} sm={6} md={4} lg={4} key={route.id}>
             <RouteCard
               route={route}
               onRemoveBranch={onRemoveBranch}

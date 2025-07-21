@@ -26,6 +26,7 @@ export default function OutletCard({ outlet, availableBranches }) {
       elevation={1} 
       sx={{ 
         mb: 2, 
+        width:'200px',
         border: '1px solid',
         borderColor: 'grey.300',
         bgcolor: 'background.paper',
@@ -62,7 +63,7 @@ export default function OutletCard({ outlet, availableBranches }) {
       </Box>
       
       <Collapse in={isExpanded}>
-        <Box sx={{ pl: 2, pr: 2, pb: 2 }}>
+        <Box sx={{ pl: 1, pr: 1, pb: 2 }}>
           {outletBranches.map((branch) => (
             <BranchItem key={branch.id} branch={branch} />
           ))}
