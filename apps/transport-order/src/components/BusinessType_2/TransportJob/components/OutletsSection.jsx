@@ -6,14 +6,14 @@ import { useTranslation } from 'react-i18next';
 export default function OutletsSection({ outlets, availableBranches }) {
   const { t } = useTranslation('transportOrder');
   return (
-    <Paper elevation={2} sx={{ flex: 0.6, p: 2 }}>
+    <Paper elevation={2} sx={{ flex: 0.8, p: 2, width: '240px' }}>
       <Typography variant="h5" gutterBottom>
         {t('jobPlanner.outletsAndBranches')}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {t('jobPlanner.dragBranchesToAssign')}
       </Typography>
-      <Box sx={{ maxHeight: '60vh', overflowY: 'auto' }}>
+      <Box sx={{ maxHeight: {lg:'55vh', md:'75vh'}, overflowY: 'auto' }}>
         {outlets.map((outlet) => (
           <OutletCard
             key={outlet.id}

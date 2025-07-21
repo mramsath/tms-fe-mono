@@ -47,9 +47,19 @@ export default function RouteCard({
   const availableSpace = capacity - totalItems;
 
   const getCapacityColor = () => {
-    if (filledPercentage >= 95) return 'error';
-    if (filledPercentage >= 70) return 'warning';
-    return 'success';
+    if (filledPercentage > 100) return 'error';
+    if (filledPercentage === 100) return 'success'; // Dark green for exactly 100%
+    return 'warning'; // Yellow for anything less than 100%
+  };
+
+  const getBackgroundColor = () => {
+    if (isOver) return 'primary.light';
+    
+    // No background color when empty (0%)
+    if (filledPercentage === 0) return 'transparent';
+    
+    if (filledPercentage > 100) return 'rgba(211, 47, 47, 0.08)'; // Light red for over 100%
+    if (filledPercentage === 100) return 'rgba(46, 125, 50, 0.08)'; // Light green for exactly 100%
   };
 
   return (
@@ -59,11 +69,11 @@ export default function RouteCard({
       sx={{
         border: 2,
         borderColor: isOver ? 'primary.main' : 'grey.300',
-        bgcolor: isOver ? 'primary.light' : 'background.paper',
-        p: 1.5,
-        width: 350,
-        height: 420,
-        borderRadius: 4,
+        bgcolor: getBackgroundColor(),
+        p: 1,
+        width: 272,
+        height: 290,
+        borderRadius: 3,
         position: 'relative',
         transition: 'all 0.2s ease',
         display: 'flex',
@@ -75,24 +85,24 @@ export default function RouteCard({
         msUserSelect: 'none',
       }}
     >
-      {/* Branches Section - Moved to Top */}
+      {/* Branches Section - Top */}
       <Box
         sx={{
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
           minHeight: 0,
-          mb: 2,
+          mb: 1,
         }}
       >
-        <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
+        <Typography variant="caption" fontWeight="bold" gutterBottom sx={{ fontSize: '0.7rem' }}>
           {t('jobPlanner.branches')} ({route.branches.length}):
         </Typography>
         {route.branches.length === 0 ? (
           <Typography
-            variant="body2"
+            variant="caption"
             color="text.secondary"
-            sx={{ fontStyle: 'italic' }}
+            sx={{ fontStyle: 'italic', fontSize: '0.65rem' }}
           >
             {t('jobPlanner.dropBranchesHere')}
           </Typography>
@@ -101,7 +111,7 @@ export default function RouteCard({
             sx={{
               flex: 1,
               overflow: 'hidden',
-              maxHeight: route.branches.length > 4 ? 'auto' : 'auto',
+              maxHeight: 150,
             }}
           >
             <Box
@@ -109,15 +119,15 @@ export default function RouteCard({
                 overflowY: route.branches.length > 3 ? 'auto' : 'visible',
                 maxHeight: '100%',
                 '&::-webkit-scrollbar': {
-                  width: '6px',
+                  width: '4px',
                 },
                 '&::-webkit-scrollbar-track': {
                   background: '#f1f1f1',
-                  borderRadius: '3px',
+                  borderRadius: '2px',
                 },
                 '&::-webkit-scrollbar-thumb': {
                   background: '#c1c1c1',
-                  borderRadius: '3px',
+                  borderRadius: '2px',
                 },
                 '&::-webkit-scrollbar-thumb:hover': {
                   background: '#a8a8a8',
@@ -130,19 +140,20 @@ export default function RouteCard({
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 1,
+                    gap: 0.5,
                     position: 'relative',
+                    mb: 0.25,
                   }}
                 >
                   {/* Sequence Number */}
                   <Typography
                     sx={{
-                      minWidth: 20,
-                      height: 20,
+                      minWidth: 16,
+                      height: 16,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '0.7rem',
+                      fontSize: '0.6rem',
                       fontWeight: 'bold',
                       flexShrink: 0,
                       color: '#4A4A4A',
@@ -159,18 +170,20 @@ export default function RouteCard({
                     onClick={() => onRemoveBranch(route.id, branch.id)}
                     sx={{
                       position: 'absolute',
-                      right: 50,
+                      right: 25,
                       top: '50%',
                       transform: 'translateY(-50%)',
                       bgcolor: 'background.paper',
                       boxShadow: 1,
+                      width: 20,
+                      height: 20,
                       '&:hover': {
                         bgcolor: 'error.light',
                         color: 'error.contrastText',
                       },
                     }}
                   >
-                    <Close fontSize="small" />
+                    <Close sx={{ fontSize: 12 }} />
                   </IconButton>
                 </Box>
               ))}
@@ -182,9 +195,9 @@ export default function RouteCard({
       {/* Dashed Divider */}
       <Box
         sx={{
-          mb: 2,
-          height: '2px',
-          borderTop: '2px dashed',
+          mb: 1,
+          height: '1px',
+          borderTop: '1px dashed',
           borderColor: 'grey.400',
         }}
       />
@@ -194,49 +207,53 @@ export default function RouteCard({
         sx={{
           display: 'flex',
           alignItems: 'center',
-          gap: 1,
+          gap: 0.5,
           mb: 1,
           flexWrap: 'wrap',
         }}
       >
-        <Typography variant="body2" fontWeight="bold" color="text.primary">
+        <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
           {route.vehicle.vehicleNo}
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
           |
         </Typography>
-        <Typography variant="body2" fontWeight="bold" color="text.primary">
+        <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
           {route.vehicle.driver}
         </Typography>
       </Box>
 
       {/* Capacity Section */}
-      <Box sx={{ mb: 2 }}>
+      <Box sx={{ mb: 1 }}>
         <Box
           sx={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            mb: 0.5,
+            mb: 0.25,
           }}
         >
           <Typography
             variant="caption"
             color="text.secondary"
-            sx={{ mt: 0.5, display: 'block' }}
+            sx={{ fontSize: '0.65rem' }}
           >
-            {t('jobPlanner.available')}: {availableSpace}{' '}
-            {t('jobPlanner.items')}
+            {t('jobPlanner.available')}: {availableSpace} {t('jobPlanner.items')}
           </Typography>
-          <Typography variant="body2" color={getCapacityColor()}>
+          <Typography variant="caption" color={getCapacityColor()} sx={{ fontSize: '0.7rem' }}>
             {totalItems}/{capacity} {t('jobPlanner.items')}
+            {filledPercentage > 100 && (
+              <span style={{ color: 'red', fontWeight: 'bold' }}>
+                {' '}(+{totalItems - capacity})
+              </span>
+            )}
           </Typography>
         </Box>
         <LinearProgress
           variant="determinate"
-          value={Math.min(filledPercentage, 100)}
+          value={Math.min(filledPercentage, 100)} // This caps the visual progress at 100%
           color={getCapacityColor()}
-          sx={{ height: 6, borderRadius: 1 }}
+          sx={{ height: 4, borderRadius: 1 }}
         />
       </Box>
 
@@ -247,17 +264,17 @@ export default function RouteCard({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 1,
+          gap: 0.5,
         }}
       >
         {/* Action Icons */}
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ display: 'flex', gap: 0.5 }}>
           <IconButton
             size="small"
             onClick={() => onShowInfo?.(route)}
             sx={{
-              width: 28,
-              height: 28,
+              width: 24,
+              height: 24,
               bgcolor: '#276CB9',
               color: 'white',
               '&:hover': {
@@ -265,15 +282,15 @@ export default function RouteCard({
               },
             }}
           >
-            <Info fontSize="small" />
+            <Info sx={{ fontSize: 14 }} />
           </IconButton>
 
           <IconButton
             size="small"
             onClick={() => onShowLocation?.(route)}
             sx={{
-              width: 28,
-              height: 28,
+              width: 24,
+              height: 24,
               bgcolor: '#8B322C',
               color: 'white',
               '&:hover': {
@@ -281,15 +298,15 @@ export default function RouteCard({
               },
             }}
           >
-            <LocationOn fontSize="small" />
+            <LocationOn sx={{ fontSize: 14 }} />
           </IconButton>
 
           <IconButton
             size="small"
             onClick={() => onShowMore?.(route)}
             sx={{
-              width: 28,
-              height: 28,
+              width: 24,
+              height: 24,
               bgcolor: '#313131',
               color: 'white',
               '&:hover': {
@@ -297,7 +314,7 @@ export default function RouteCard({
               },
             }}
           >
-            <MoreHoriz fontSize="small" />
+            <MoreHoriz sx={{ fontSize: 14 }} />
           </IconButton>
         </Box>
 
@@ -310,9 +327,9 @@ export default function RouteCard({
             color: '#276CB9',
             textTransform: 'none',
             fontWeight: 500,
-            fontSize: '0.875rem',
+            fontSize: '0.75rem',
             minWidth: 'auto',
-            padding: '4px 8px',
+            padding: '2px 6px',
             '&:hover': {
               bgcolor: 'rgba(39, 108, 185, 0.04)',
             },
