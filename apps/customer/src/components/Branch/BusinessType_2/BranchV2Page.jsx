@@ -19,7 +19,7 @@ import {
   SnackbarComponentMUI,
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
-import SingleBranchAddForm from '../SingleBranchAddForm';
+import SingleBranchAddForm from './SingleBranchAddFormV2';
 import {
   deleteBranchLocation,
   getBranchesByCustomerId,
