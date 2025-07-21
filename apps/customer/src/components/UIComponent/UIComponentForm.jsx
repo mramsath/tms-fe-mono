@@ -12,25 +12,25 @@ import {
 const UIComponentForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
   const formik = useFormik({
     initialValues: {
-      businessTypeName: '',
-      businessTypeDescription: '',
+      uiComponentName: '',
+      uiComponentDescription: '',
     },
     validationSchema: Yup.object({
-      businessTypeName: Yup.string().required('Business type name is required'),
-      businessTypeDescription: Yup.string().required(
-        'Business type description is required'
+      uiComponentName: Yup.string().required('UI Component name is required'),
+      uiComponentDescription: Yup.string().required(
+        'UI Component description is required'
       ),
     }),
     onSubmit: async (values) => {
       try {
         await createBusinessType(values);
         if (showSnackbar)
-          showSnackbar('Business type created successfully!', 'success');
+          showSnackbar('UI Component created successfully!', 'success');
         if (onSaveComplete) onSaveComplete();
       } catch (error) {
         if (showSnackbar)
           showSnackbar(
-            error.message || 'Failed to create business type',
+            error.message || 'Failed to create ui component ',
             'error'
           );
       }
@@ -46,36 +46,36 @@ const UIComponentForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
       minHeight="30vh"
     >
       <form onSubmit={formik.handleSubmit}>
-        <GenericHeader title="Add Business Type" onBackClick={onCancel} />
+        <GenericHeader title="Add UI Component" onBackClick={onCancel} />
         <Box display="grid" gridTemplateColumns="1fr" gap={2} p={2}>
           <InputField
-            label="Business Type Name"
-            name="businessTypeName"
-            value={formik.values.businessTypeName}
+            label="UI Component Name"
+            name="uiComponentName"
+            value={formik.values.uiComponentName}
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             error={
-              formik.touched.businessTypeName &&
-              Boolean(formik.errors.businessTypeName)
+              formik.touched.uiComponentName &&
+              Boolean(formik.errors.uiComponentName)
             }
             helperText={
-              formik.touched.businessTypeName && formik.errors.businessTypeName
+              formik.touched.uiComponentName && formik.errors.uiComponentName
             }
             required
           />
           <InputField
-            label="Business Type Description"
-            name="businessTypeDescription"
-            value={formik.values.businessTypeDescription}
+            label="UI Component Description"
+            name="uiComponentDescription"
+            value={formik.values.uiComponentDescription}
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             error={
-              formik.touched.businessTypeDescription &&
-              Boolean(formik.errors.businessTypeDescription)
+              formik.touched.uiComponentDescription &&
+              Boolean(formik.errors.uiComponentDescription)
             }
             helperText={
-              formik.touched.businessTypeDescription &&
-              formik.errors.businessTypeDescription
+              formik.touched.uiComponentDescription &&
+              formik.errors.uiComponentDescription
             }
             required
           />

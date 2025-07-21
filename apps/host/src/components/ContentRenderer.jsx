@@ -127,7 +127,7 @@ const RemoteUITypePage = React.lazy(() =>
 );
 
 const RemoteUIComponentPage = React.lazy(() =>
-  import('mfe_customer/UIComponentPagePage').catch(() => {
+  import('mfe_customer/UIComponentPage').catch(() => {
     return {
       default: () => <div>UI Component Page not found, please try again.</div>,
     };

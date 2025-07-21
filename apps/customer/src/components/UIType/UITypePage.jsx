@@ -15,8 +15,8 @@ import {
 import UITypeForm from './UITypeForm';
 
 const UIComponentPage = () => {
-  const [showBusinessTypeForm, setShowBusinessTypeForm] = useState(false);
-  const [businessTypes, setBusinessTypes] = useState([]);
+  const [showUITypeForm, setShowUITypeForm] = useState(false);
+  const [uiTypes, setUITypes] = useState([]);
   const [loading, setLoading] = useState(false); // Restore loading state
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -32,10 +32,10 @@ const UIComponentPage = () => {
       const filteredBusinessTypes = (
         Array.isArray(data) ? data : data?.content || []
       ).filter((bt) => bt.name !== null && bt.name !== undefined);
-      setBusinessTypes(filteredBusinessTypes);
+      setUITypes(filteredBusinessTypes);
     } catch (error) {
-      setBusinessTypes([]);
-      handleShowSnackbar('Failed to fetch business types', 'error');
+      setUITypes([]);
+      handleShowSnackbar('Failed to fetch ui types', 'error');
     } finally {
       setLoading(false);
     }
@@ -59,22 +59,22 @@ const UIComponentPage = () => {
         mb={2}
       >
         <OpenFormButton
-          label="Add Business Type"
-          onClick={() => setShowBusinessTypeForm(true)}
+          label="Add UI Type"
+          onClick={() => setShowUITypeForm(true)}
         />
       </Box>
-      {showBusinessTypeForm && (
+      {showUITypeForm && (
         <UITypeForm
           onSaveComplete={() => {
-            setShowBusinessTypeForm(false);
+            setShowUITypeForm(false);
             fetchBusinessTypes(); // Refresh list after save
-            handleShowSnackbar('Business type saved successfully!', 'success');
+            handleShowSnackbar('UI type saved successfully!', 'success');
           }}
-          onCancel={() => setShowBusinessTypeForm(false)}
+          onCancel={() => setShowUITypeForm(false)}
           showSnackbar={handleShowSnackbar}
         />
       )}
-      {!showBusinessTypeForm &&
+      {!showUITypeForm &&
         (loading ? (
           <Box
             display="flex"
@@ -84,9 +84,9 @@ const UIComponentPage = () => {
           >
             <CircularProgress />
           </Box>
-        ) : businessTypes.length > 0 ? (
+        ) : uiTypes.length > 0 ? (
           <Grid container spacing={3}>
-            {businessTypes.map((bt) => (
+            {uiTypes.map((bt) => (
               <Grid item xs={12} sm={6} md={4} lg={3} key={bt.id}>
                 <Card
                   variant="outlined"
@@ -99,7 +99,7 @@ const UIComponentPage = () => {
                 >
                   <CardContent>
                     <Typography variant="body1" color="text.secondary">
-                      Business Type ID: {bt.id}
+                      UI Type ID: {bt.id}
                     </Typography>
                     <Typography variant="h6" component="div" gutterBottom>
                       Name: {bt.name}
@@ -116,7 +116,7 @@ const UIComponentPage = () => {
           </Grid>
         ) : (
           <Typography align="center" color="text.secondary" sx={{ my: 4 }}>
-            No business types found.
+            No ui types found.
           </Typography>
         ))}
       <SnackbarComponentMUI
