@@ -7,9 +7,12 @@ import {
   Typography,
   CircularProgress,
 } from '@mui/material';
-import { getAllBusinessTypes, OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
+import {
+  getAllBusinessTypes,
+  OpenFormButton,
+  SnackbarComponentMUI,
+} from '@tms/shared';
 import BusinessTypeForm from './BusinessTypeForm';
-
 
 const BusinessTypePage = () => {
   const [showBusinessTypeForm, setShowBusinessTypeForm] = useState(false);
@@ -55,10 +58,12 @@ const BusinessTypePage = () => {
         gap={2}
         mb={2}
       >
-        <OpenFormButton
-          label="Add Business Type"
-          onClick={() => setShowBusinessTypeForm(true)}
-        />
+        {!showBusinessTypeForm && (
+          <OpenFormButton
+            label="Add Business Type"
+            onClick={() => setShowBusinessTypeForm(true)}
+          />
+        )}
       </Box>
       {showBusinessTypeForm && (
         <BusinessTypeForm
