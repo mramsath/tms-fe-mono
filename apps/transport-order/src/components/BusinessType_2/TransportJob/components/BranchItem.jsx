@@ -18,12 +18,14 @@ export default function BranchItem({ branch }) {
       {...listeners}
       elevation={0} // Remove default elevation
       sx={{
-        width: '250px',
-        bgcolor: 'primary.main',
+        width: 180, // Fixed width
+        height: 32, // Fixed height
+        bgcolor: '#488DDA',
         color: 'primary.contrastText',
-        p: 1,
+        px: 1, // Reduced horizontal padding
+        py: 0.25, // Reduced vertical padding
         my: 0.5,
-        borderRadius: 1.5,
+        borderRadius: '6px',
         cursor: 'grab',
         display: 'flex',
         justifyContent: 'space-between',
@@ -44,13 +46,23 @@ export default function BranchItem({ branch }) {
         },
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Business fontSize="small" />
-        <Typography variant="body2" fontWeight="medium">
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, flex: 1 }}>
+        <Business sx={{ fontSize: 16 }} />
+        <Typography 
+          variant="body2" 
+          fontWeight="medium"
+          sx={{ 
+            fontSize: '0.75rem',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            lineHeight: 1
+          }}
+        >
           {branch.name}
         </Typography>
       </Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Chip
           label={branch.itemCount}
           size="small"
@@ -58,10 +70,16 @@ export default function BranchItem({ branch }) {
             bgcolor: 'background.paper',
             color: 'primary.main',
             fontWeight: 'bold',
-            fontSize: '0.75rem',
+            fontSize: '0.65rem',
+            height: 20,
+            minHeight: 20,
+            '& .MuiChip-label': {
+              px: 0.5,
+              py: 0
+            }
           }}
         />
-        <DragIndicator fontSize="small" sx={{ opacity: 0.8 }} />
+        <DragIndicator sx={{ fontSize: 14, opacity: 0.8 }} />
       </Box>
     </Paper>
   );

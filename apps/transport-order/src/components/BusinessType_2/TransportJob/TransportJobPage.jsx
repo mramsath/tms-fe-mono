@@ -185,9 +185,9 @@ export default function TransportJobPage() {
         <Box
           sx={{
             display: 'flex',
-            p: 3,
-            gap: 3,
-            height: '85vh',
+            p: 2,
+            gap: 2,
+            height: {lg:'85vh', md: '90vh'},
             bgcolor: '#f7f7f7',
           }}
         >
