@@ -58,10 +58,12 @@ const UIComponentPage = () => {
         gap={2}
         mb={2}
       >
-        <OpenFormButton
-          label="Add UI Type"
-          onClick={() => setShowUITypeForm(true)}
-        />
+        {!showUITypeForm && (
+          <OpenFormButton
+            label="Add UI Type"
+            onClick={() => setShowUITypeForm(true)}
+          />
+        )}
       </Box>
       {showUITypeForm && (
         <UITypeForm
