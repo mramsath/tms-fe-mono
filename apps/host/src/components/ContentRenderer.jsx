@@ -118,6 +118,22 @@ const RemoteBusinessTypePage = React.lazy(() =>
   })
 );
 
+const RemoteUITypePage = React.lazy(() =>
+  import('mfe_customer/UITypePage').catch(() => {
+    return {
+      default: () => <div>UI Type Page not found, please try again.</div>,
+    };
+  })
+);
+
+const RemoteUIComponentPage = React.lazy(() =>
+  import('mfe_customer/UIComponentPagePage').catch(() => {
+    return {
+      default: () => <div>UI Component Page not found, please try again.</div>,
+    };
+  })
+);
+
 const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   const [businessType, setBusinessType] = useState(null);
   const [businessTypeLoading, setBusinessTypeLoading] = useState(false);
@@ -247,6 +263,20 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteBusinessTypePage token={token} keycloak={keycloak} />
+          </Suspense>
+        );
+
+      case 'ui-types':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteUITypePage token={token} keycloak={keycloak} />
+          </Suspense>
+        );
+
+      case 'ui-components':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteUIComponentPage token={token} keycloak={keycloak} />
           </Suspense>
         );
       case 'Settings':

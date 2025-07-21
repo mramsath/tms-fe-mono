@@ -17,7 +17,6 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       route: 'dashboard',
     },
 
-
     {
       text: t('menu.entities'),
       icon: <PeopleIcon />,
@@ -38,7 +37,6 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       onClick: () => setActiveMenuItem('Customer Branches'),
       route: 'branches',
     },
-
 
     {
       text: t('menu.vehicles'),
@@ -142,6 +140,18 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <CategoryIcon />,
       onClick: () => setActiveMenuItem('business-types'),
       route: 'business-types',
+    },
+    {
+      text: t('menu.uiTypes'),
+      icon: <CategoryIcon />,
+      onClick: () => setActiveMenuItem('ui-types'),
+      route: 'ui-types',
+    },
+    {
+      text: t('menu.uiComponents'),
+      icon: <CategoryIcon />,
+      onClick: () => setActiveMenuItem('ui-components'),
+      route: 'ui-components',
     },
   ];
 

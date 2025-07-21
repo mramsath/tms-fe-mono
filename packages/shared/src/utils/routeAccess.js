@@ -26,12 +26,20 @@ export const hasRouteAccess = (route, userInfo = {}) => {
       'business-types',
       'settings',
       'profile',
+      'ui-types',
+      'ui-components',
     ].includes(route.toLowerCase());
   }
 
   // If user is admin, allow access to all routes except 'users' and 'tenant'
   if (userRoles.includes('admin')) {
-    return !['users', 'tenant', 'business-types'].includes(route.toLowerCase());
+    return ![
+      'users',
+      'tenant',
+      'business-types',
+      'ui-types',
+      'ui-components',
+    ].includes(route.toLowerCase());
   }
 
   // Default deny access

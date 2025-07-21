@@ -28,6 +28,8 @@ export default defineConfig(() => ({
         './TenantPage': './src/components/Tenant/TenantPage.jsx',
         './BusinessTypePage':
           './src/components/BusinessType/BusinessTypePage.jsx',
+        './UIComponentPage': './src/components/UIComponent/UIComponentPage.jsx',
+        './UITypePage': './src/components/UIType/UITypePage.jsx',
       },
       remotes: {
         // Example: 'driverApp': 'http://localhost:4200/remoteEntry.js'
