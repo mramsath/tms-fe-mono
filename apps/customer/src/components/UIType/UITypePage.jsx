@@ -21,7 +21,7 @@ import UITypeForm from './UITypeForm';
 import DeleteIcon from '@mui/icons-material/Delete';
 import IconButton from '@mui/material/IconButton';
 
-const UIComponentPage = () => {
+const UITypePage = () => {
   const [showUITypeForm, setShowUITypeForm] = useState(false);
   const [uiTypes, setUITypes] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -202,4 +202,4 @@ const UIComponentPage = () => {
   );
 };
 
-export default UIComponentPage;
+export default UITypePage;
