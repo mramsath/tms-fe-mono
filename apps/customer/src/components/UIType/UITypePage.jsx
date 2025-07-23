@@ -7,9 +7,19 @@ import {
   Typography,
   CircularProgress,
 } from '@mui/material';
-import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
-import { getAllUITypes, getUIType } from '../../services/UITypeService';
+import {
+  OpenFormButton,
+  SnackbarComponentMUI,
+  ConfirmationDialog,
+} from '@tms/shared';
+import {
+  getAllUITypes,
+  getUIType,
+  deleteUIType,
+} from '../../services/UITypeService';
 import UITypeForm from './UITypeForm';
+import DeleteIcon from '@mui/icons-material/Delete';
+import IconButton from '@mui/material/IconButton';
 
 const UIComponentPage = () => {
   const [showUITypeForm, setShowUITypeForm] = useState(false);
@@ -22,6 +32,8 @@ const UIComponentPage = () => {
   });
   const [selectedUIType, setSelectedUIType] = useState(null);
   const [formMode, setFormMode] = useState('add'); // 'add' or 'edit'
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
 
   const fetchUITypes = async () => {
     setLoading(true);
@@ -44,6 +56,16 @@ const UIComponentPage = () => {
 
   const handleShowSnackbar = (message, severity = 'success') => {
     setSnackbar({ open: true, message, severity });
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await deleteUIType(id);
+      handleShowSnackbar('UI type deleted successfully!', 'success');
+      fetchUITypes();
+    } catch (error) {
+      handleShowSnackbar(error.message || 'Failed to delete UI type', 'error');
+    }
   };
 
   return (
@@ -112,6 +134,7 @@ const UIComponentPage = () => {
                     height: '100%',
                     width: '450px',
                     cursor: 'pointer',
+                    position: 'relative',
                   }}
                   onClick={() => {
                     setSelectedUIType(bt);
@@ -119,6 +142,24 @@ const UIComponentPage = () => {
                     setShowUITypeForm(true);
                   }}
                 >
+                  <IconButton
+                    size="small"
+                    sx={{
+                      position: 'absolute',
+                      top: 8,
+                      right: 8,
+                      zIndex: 2,
+                      bgcolor: '#fff',
+                      '&:hover': { bgcolor: '#ffeaea' },
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedId(bt.id);
+                      setShowConfirm(true);
+                    }}
+                  >
+                    <DeleteIcon color="error" fontSize="small" />
+                  </IconButton>
                   <CardContent>
                     <Typography variant="body1" color="text.secondary">
                       UI Type ID: {bt.id}
@@ -146,6 +187,16 @@ const UIComponentPage = () => {
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
         message={snackbar.message}
         severity={snackbar.severity}
+      />
+      <ConfirmationDialog
+        visible={showConfirm}
+        onAccept={() => {
+          handleDelete(selectedId);
+          setShowConfirm(false);
+        }}
+        onReject={() => setShowConfirm(false)}
+        message="Do you really want to delete this UI type?"
+        header="Delete Confirmation"
       />
     </Box>
   );

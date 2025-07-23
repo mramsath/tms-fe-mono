@@ -112,24 +112,13 @@ const UITypeForm = ({
             required
           />
         </Box>
-        <Box display="flex" justifyContent="space-between" alignItems="center">
-          <ActionButtons
-            onCancel={onCancel}
-            onClear={() => formik.resetForm()}
-            onSave={formik.handleSubmit}
-            isLastTab={true}
-          />
-          {mode === 'edit' && (
-            <Button
-              variant="outlined"
-              color="error"
-              onClick={handleDelete}
-              sx={{ ml: 2, height: 40 }}
-            >
-              Delete
-            </Button>
-          )}
-        </Box>
+
+        <ActionButtons
+          onCancel={onCancel}
+          onClear={() => formik.resetForm()}
+          onSave={formik.handleSubmit}
+          isLastTab={true}
+        />
       </form>
     </Box>
   );
