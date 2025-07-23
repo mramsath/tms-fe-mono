@@ -7,21 +7,20 @@ import {
   ActionButtons,
   GenericHeader,
   AutocompleteField,
-  createTenant,
-  getAllBusinessTypes,
+  CustomTabs,
 } from '@tms/shared';
-
+import { createTenant, getAllBusinessTypes } from '@tms/shared';
 
 const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
   const [businessTypes, setBusinessTypes] = useState([]);
   const [loadingBusinessTypes, setLoadingBusinessTypes] = useState(false);
+  const [tabIndex, setTabIndex] = useState(0);
 
   useEffect(() => {
     const fetchBusinessTypes = async () => {
       setLoadingBusinessTypes(true);
       try {
         const data = await getAllBusinessTypes();
-        // API returns array directly
         setBusinessTypes(Array.isArray(data) ? data : []);
       } catch {
         setBusinessTypes([]);
@@ -31,6 +30,51 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
     };
     fetchBusinessTypes();
   }, []);
+
+  const tabs = [{ label: 'Tenant Info' }, { label: 'UI Info' }];
+
+  // Fields for each tab
+  const stepFields = [
+    ['tenantName', 'tenantDescription', 'resourceId', 'wialonAccessTokenId'],
+    ['resourceId', 'wialonAccessTokenId'],
+  ];
+
+  // Step-level validation for tab change
+  const handleTabChange = async (event, newValue) => {
+    if (newValue > tabIndex) {
+      const fieldsToValidate = stepFields[tabIndex];
+      await formik.setTouched(
+        fieldsToValidate.reduce(
+          (acc, field) => ({ ...acc, [field]: true }),
+          {}
+        ),
+        true
+      );
+      const errors = await formik.validateForm();
+      const hasStepErrors = fieldsToValidate.some((field) => errors[field]);
+      if (!hasStepErrors) {
+        setTabIndex(newValue);
+      }
+    } else {
+      setTabIndex(newValue);
+    }
+  };
+
+  // Step-level validation for "Next" button
+  const handleNext = async () => {
+    const fieldsToValidate = stepFields[tabIndex];
+    await formik.setTouched(
+      fieldsToValidate.reduce((acc, field) => ({ ...acc, [field]: true }), {}),
+      true
+    );
+    const errors = await formik.validateForm();
+    const hasStepErrors = fieldsToValidate.some((field) => errors[field]);
+    if (!hasStepErrors && tabIndex < tabs.length - 1) {
+      setTabIndex(tabIndex + 1);
+    }
+  };
+
+  const isLastTab = tabIndex === tabs.length - 1;
 
   const formik = useFormik({
     initialValues: {
@@ -72,102 +116,138 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
     >
       <form onSubmit={formik.handleSubmit}>
         <GenericHeader title="Add Tenant" onBackClick={onCancel} />
-        <Box display="grid" gridTemplateColumns="1fr" gap={2} p={2}>
-          <InputField
-            label="Tenant Name"
-            name="tenantName"
-            value={formik.values.tenantName}
-            onChange={formik.handleChange}
-            onBlur={formik.handleBlur}
-            error={
-              formik.touched.tenantName && Boolean(formik.errors.tenantName)
-            }
-            helperText={formik.touched.tenantName && formik.errors.tenantName}
-            required
-          />
-          <InputField
-            label="Tenant Description"
-            name="tenantDescription"
-            value={formik.values.tenantDescription}
-            onChange={formik.handleChange}
-            onBlur={formik.handleBlur}
-            error={
-              formik.touched.tenantDescription &&
-              Boolean(formik.errors.tenantDescription)
-            }
-            helperText={
-              formik.touched.tenantDescription &&
-              formik.errors.tenantDescription
-            }
-            required
-          />
-          {/* Business Type Dropdown */}
-          <AutocompleteField
-            label="Business Type"
-            name="businessTypeId"
-            options={businessTypes}
-            value={formik.values.businessTypeId}
-            onChange={(event, value) =>
-              formik.setFieldValue('businessTypeId', value)
-            }
-            onBlur={formik.handleBlur}
-            error={
-              formik.touched.businessTypeId &&
-              Boolean(formik.errors.businessTypeId)
-            }
-            helperText={
-              formik.touched.businessTypeId && formik.errors.businessTypeId
-            }
-            required
-            placeholder={
-              loadingBusinessTypes ? 'Loading...' : 'Select business type'
-            }
-            getOptionLabel={(option) => option?.name || ''}
-            valueKey="id"
-            labelKey="name"
-            noOptionsText={
-              loadingBusinessTypes ? 'Loading...' : 'No business types'
-            }
-            disabled={loadingBusinessTypes}
-          />
-          {/* Resource ID as optional text input */}
-          <InputField
-            label="Resource ID"
-            name="resourceId"
-            value={formik.values.resourceId}
-            onChange={formik.handleChange}
-            onBlur={formik.handleBlur}
-            error={
-              formik.touched.resourceId && Boolean(formik.errors.resourceId)
-            }
-            helperText={formik.touched.resourceId && formik.errors.resourceId}
-            required={false}
-            placeholder="Enter Resource ID (optional)"
-          />
-          {/* Wialon Access Token ID as optional text input */}
-          <InputField
-            label="Wialon Access Token ID"
-            name="wialonAccessTokenId"
-            value={formik.values.wialonAccessTokenId}
-            onChange={formik.handleChange}
-            onBlur={formik.handleBlur}
-            error={
-              formik.touched.wialonAccessTokenId &&
-              Boolean(formik.errors.wialonAccessTokenId)
-            }
-            helperText={
-              formik.touched.wialonAccessTokenId &&
-              formik.errors.wialonAccessTokenId
-            }
-            required={false}
-            placeholder="Enter Wialon Access Token ID (optional)"
-          />
-        </Box>
+        <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
+
+        {tabIndex === 0 && (
+          <Box display="grid" gridTemplateColumns="1fr" gap={2} p={2}>
+            <InputField
+              label="Tenant Name"
+              name="tenantName"
+              value={formik.values.tenantName}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={
+                formik.touched.tenantName && Boolean(formik.errors.tenantName)
+              }
+              helperText={formik.touched.tenantName && formik.errors.tenantName}
+              required
+            />
+            <InputField
+              label="Tenant Description"
+              name="tenantDescription"
+              value={formik.values.tenantDescription}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={
+                formik.touched.tenantDescription &&
+                Boolean(formik.errors.tenantDescription)
+              }
+              helperText={
+                formik.touched.tenantDescription &&
+                formik.errors.tenantDescription
+              }
+              required
+            />
+            <InputField
+              label="Resource ID"
+              name="resourceId"
+              value={formik.values.resourceId}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={
+                formik.touched.resourceId && Boolean(formik.errors.resourceId)
+              }
+              helperText={formik.touched.resourceId && formik.errors.resourceId}
+              required={false}
+              placeholder="Enter Resource ID (optional)"
+            />
+            <InputField
+              label="Wialon Access Token ID"
+              name="wialonAccessTokenId"
+              value={formik.values.wialonAccessTokenId}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={
+                formik.touched.wialonAccessTokenId &&
+                Boolean(formik.errors.wialonAccessTokenId)
+              }
+              helperText={
+                formik.touched.wialonAccessTokenId &&
+                formik.errors.wialonAccessTokenId
+              }
+              required={false}
+              placeholder="Enter Wialon Access Token ID (optional)"
+            />
+          </Box>
+        )}
+
+        {tabIndex === 1 && (
+          <Box display="grid" gridTemplateColumns="1fr" gap={2} p={2}>
+            <AutocompleteField
+              label="UI Component"
+              name="businessTypeId"
+              options={businessTypes}
+              value={formik.values.businessTypeId}
+              onChange={(event, value) =>
+                formik.setFieldValue('businessTypeId', value)
+              }
+              onBlur={formik.handleBlur}
+              error={
+                formik.touched.businessTypeId &&
+                Boolean(formik.errors.businessTypeId)
+              }
+              helperText={
+                formik.touched.businessTypeId && formik.errors.businessTypeId
+              }
+              required
+              placeholder={
+                loadingBusinessTypes ? 'Loading...' : 'Select ui component'
+              }
+              getOptionLabel={(option) => option?.name || ''}
+              valueKey="id"
+              labelKey="name"
+              noOptionsText={
+                loadingBusinessTypes ? 'Loading...' : 'No ui components'
+              }
+              disabled={loadingBusinessTypes}
+            />
+            <AutocompleteField
+              label="UI Type"
+              name="businessTypeId"
+              options={businessTypes}
+              value={formik.values.businessTypeId}
+              onChange={(event, value) =>
+                formik.setFieldValue('businessTypeId', value)
+              }
+              onBlur={formik.handleBlur}
+              error={
+                formik.touched.businessTypeId &&
+                Boolean(formik.errors.businessTypeId)
+              }
+              helperText={
+                formik.touched.businessTypeId && formik.errors.businessTypeId
+              }
+              required
+              placeholder={
+                loadingBusinessTypes ? 'Loading...' : 'Select ui type'
+              }
+              getOptionLabel={(option) => option?.name || ''}
+              valueKey="id"
+              labelKey="name"
+              noOptionsText={
+                loadingBusinessTypes ? 'Loading...' : 'No ui types'
+              }
+              disabled={loadingBusinessTypes}
+            />
+          </Box>
+        )}
+
         <ActionButtons
           onCancel={onCancel}
           onClear={() => formik.resetForm()}
           onSave={formik.handleSubmit}
-          isLastTab={true}
+          onNext={handleNext}
+          isLastTab={isLastTab}
         />
       </form>
     </Box>

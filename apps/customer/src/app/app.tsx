@@ -12,6 +12,7 @@ import UserPage from '../components/User/UserPage';
 import BusinessTypePage from '../components/BusinessType/BusinessTypePage';
 import UITypePage from '../components/UIType/UITypePage';
 import UIComponentPage from '../components/UIComponent/UIComponentPage';
+import TenantPage from '../components/Tenant/TenantPage';
 
 //kc configs
 const kcUrl = import.meta.env.VITE_KC_URL;
@@ -76,6 +77,7 @@ const App = () => {
                       }}
                     >
                       <Tab label="Customers" />
+                      <Tab label="Tenants" />
                       <Tab label="Users" />
                       <Tab label="Business Types" />
                       <Tab label="UI Types" />
@@ -99,10 +101,11 @@ const App = () => {
                 {/* Content Section */}
                 <Box sx={{ pt: 1 }}>
                   {activeTab === 0 && <Entities />}
-                  {activeTab === 1 && <UserPage />}
-                  {activeTab === 2 && <BusinessTypePage />}
-                  {activeTab === 3 && <UITypePage />}
-                  {activeTab === 4 && <UIComponentPage />}
+                  {activeTab === 1 && <TenantPage />}
+                  {activeTab === 2 && <UserPage />}
+                  {activeTab === 3 && <BusinessTypePage />}
+                  {activeTab === 4 && <UITypePage />}
+                  {activeTab === 5 && <UIComponentPage />}
                 </Box>
               </Box>
             ) : (
