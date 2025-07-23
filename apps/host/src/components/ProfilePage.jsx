@@ -53,16 +53,18 @@ const ProfilePage = ({ userInfo }) => {
 
   const formik = useFormik({
     initialValues: {
-      fullname: userInfo?.username || '',
-      email: userInfo?.email || '',
-      mobile: userInfo?.mobile || '',
-      current_password: '',
+      firstName: userInfo?.firstName || '',
+      lastName: userInfo?.lastName || '',
+      // email: userInfo?.email || '',
+      // mobile: userInfo?.mobile || '',
+      // current_password: '',
       new_password: '',
       confirm_password: '',
     },
     validate: (values) => {
       const errors = {};
-      if (!values.fullname) errors.fullname = 'Full name is required';
+      if (!values.firstName) errors.firstName = 'Full name is required';
+      if (!values.lastName) errors.lastName = 'Last name is required';
       if (values.new_password && values.new_password.length < 8)
         errors.new_password = 'Password must be at least 8 characters';
       if (
@@ -70,8 +72,8 @@ const ProfilePage = ({ userInfo }) => {
         values.new_password !== values.confirm_password
       )
         errors.confirm_password = 'Passwords must match';
-      if (values.new_password && !values.current_password)
-        errors.current_password = 'Current password is required';
+      // if (values.new_password && !values.current_password)
+      //   errors.current_password = 'Current password is required';
       return errors;
     },
     onSubmit: async (values, { setSubmitting, setErrors, resetForm }) => {
@@ -80,9 +82,9 @@ const ProfilePage = ({ userInfo }) => {
       let errorMsg = '';
       try {
         const payload = {
-          userName: userInfo?.username || '',
-          email: values.email,
-          mobile: values.mobile,
+          firstName: values.firstName || '',
+          lastName: values.lastName || '',
+          userId: userInfo.userId,
         };
         await editUser(payload);
         profileSuccess = true;
@@ -99,7 +101,7 @@ const ProfilePage = ({ userInfo }) => {
         resetForm({
           values: {
             ...values,
-            current_password: '',
+            // current_password: '',
             new_password: '',
             confirm_password: '',
           },
@@ -230,11 +232,16 @@ const ProfilePage = ({ userInfo }) => {
           </Badge>
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-              {formik.values.fullname || 'User Name'}
+              {formik.values.firstName || 'User Name'}
             </Typography>
             <Chip
               icon={<VerifiedUserIcon />}
-              label={userInfo?.role || 'Administrator'}
+              label={
+                userInfo?.roles[0]
+                  ? userInfo.roles[0].charAt(0).toUpperCase() +
+                    userInfo.roles[0].slice(1).toLowerCase()
+                  : 'Administrator'
+              }
               color="primary"
               size="medium"
               sx={{ fontWeight: 600, mb: 1 }}
@@ -243,7 +250,7 @@ const ProfilePage = ({ userInfo }) => {
             <Stack direction="row" spacing={2} alignItems="center">
               <EmailIcon color="action" />
               <Typography variant="body1" color="text.secondary">
-                {formik.values.email || 'user@email.com'}
+                {userInfo.email || 'user@email.com'}
               </Typography>
             </Stack>
           </Box>
@@ -259,24 +266,61 @@ const ProfilePage = ({ userInfo }) => {
             Personal Information
           </Typography>
           <form onSubmit={formik.handleSubmit} autoComplete="off">
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
-                <InputField
-                  fullWidth
-                  label="Full Name"
-                  name="fullname"
-                  value={formik.values.fullname}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  error={
-                    formik.touched.fullname && Boolean(formik.errors.fullname)
-                  }
-                  helperText={formik.touched.fullname && formik.errors.fullname}
-                />
-              </Grid>
+            <Box
+              display={'grid'}
+              gridTemplateColumns={{
+                xs: '1fr',
+                sm: 'repeat(2,1fr)',
+                md: 'repeat(2, 1fr)',
+              }}
+              gap={2}
+              p={2}
+            >
+              {/* <InputField
+                fullWidth
+                label="Email"
+                name="email"
+                value={formik.values.email}
+                disabled
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={
+                  formik.touched.firstName && Boolean(formik.errors.firstName)
+                }
+                helperText={
+                  formik.touched.firstName && formik.errors.firstName
+                }
+              /> */}
 
-              <Grid item xs={12} md={6}>
-                {/* Use CountryPhoneInput if you want country code selection, otherwise InputField */}
+              <InputField
+                fullWidth
+                label="First Name"
+                name="firstName"
+                value={formik.values.firstName}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={
+                  formik.touched.firstName && Boolean(formik.errors.firstName)
+                }
+                helperText={formik.touched.firstName && formik.errors.firstName}
+              />
+
+              <InputField
+                fullWidth
+                label="Last Name"
+                name="lastName"
+                value={formik.values.lastName}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={
+                  formik.touched.lastName && Boolean(formik.errors.lastName)
+                }
+                helperText={formik.touched.lastName && formik.errors.lastName}
+              />
+
+              {/* Use CountryPhoneInput if you want country code selection, otherwise InputField */}
+              {/* <Grid item xs={12} md={6}>
+               
                 <CountryPhoneInput
                   fullWidth
                   label="Mobile Number"
@@ -291,8 +335,8 @@ const ProfilePage = ({ userInfo }) => {
                   }
                   helperText={formik.touched.mobile && formik.errors.mobile}
                 />
-              </Grid>
-            </Grid>
+              </Grid> */}
+            </Box>
             {/* Security Section */}
             <Divider sx={{ my: 4 }} />
             <Typography
@@ -307,8 +351,17 @@ const ProfilePage = ({ userInfo }) => {
             >
               <SecurityIcon color="primary" /> Security
             </Typography>
-            <Grid container spacing={3} alignItems="center">
-              <Grid item xs={12} md={4}>
+            <Box
+              display={'grid'}
+              gridTemplateColumns={{
+                xs: '1fr',
+                sm: 'repeat(2,1fr)',
+                md: 'repeat(2, 1fr)',
+              }}
+              gap={2}
+              p={2}
+            >
+              {/* <Grid item xs={12} md={4}>
                 <InputField
                   fullWidth
                   label="Current Password"
@@ -341,75 +394,69 @@ const ProfilePage = ({ userInfo }) => {
                     ),
                   }}
                 />
-              </Grid>
-              <Grid item xs={12} md={4}>
-                <InputField
-                  fullWidth
-                  label="New Password"
-                  name="new_password"
-                  type={showPasswords.new ? 'text' : 'password'}
-                  value={formik.values.new_password}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  error={
-                    formik.touched.new_password &&
-                    Boolean(formik.errors.new_password)
-                  }
-                  helperText={
-                    formik.touched.new_password && formik.errors.new_password
-                  }
-                  InputProps={{
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          onClick={() => togglePasswordVisibility('new')}
-                        >
-                          {showPasswords.new ? (
-                            <VisibilityOff />
-                          ) : (
-                            <Visibility />
-                          )}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </Grid>
-              <Grid item xs={12} md={4}>
-                <InputField
-                  fullWidth
-                  label="Confirm Password"
-                  name="confirm_password"
-                  type={showPasswords.confirm ? 'text' : 'password'}
-                  value={formik.values.confirm_password}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  error={
-                    formik.touched.confirm_password &&
-                    Boolean(formik.errors.confirm_password)
-                  }
-                  helperText={
-                    formik.touched.confirm_password &&
-                    formik.errors.confirm_password
-                  }
-                  InputProps={{
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          onClick={() => togglePasswordVisibility('confirm')}
-                        >
-                          {showPasswords.confirm ? (
-                            <VisibilityOff />
-                          ) : (
-                            <Visibility />
-                          )}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </Grid>
-            </Grid>
+              </Grid> */}
+
+              <InputField
+                fullWidth
+                label="New Password"
+                name="new_password"
+                type={showPasswords.new ? 'text' : 'password'}
+                value={formik.values.new_password}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={
+                  formik.touched.new_password &&
+                  Boolean(formik.errors.new_password)
+                }
+                helperText={
+                  formik.touched.new_password && formik.errors.new_password
+                }
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        onClick={() => togglePasswordVisibility('new')}
+                      >
+                        {showPasswords.new ? <VisibilityOff /> : <Visibility />}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
+              />
+
+              <InputField
+                fullWidth
+                label="Confirm Password"
+                name="confirm_password"
+                type={showPasswords.confirm ? 'text' : 'password'}
+                value={formik.values.confirm_password}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={
+                  formik.touched.confirm_password &&
+                  Boolean(formik.errors.confirm_password)
+                }
+                helperText={
+                  formik.touched.confirm_password &&
+                  formik.errors.confirm_password
+                }
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        onClick={() => togglePasswordVisibility('confirm')}
+                      >
+                        {showPasswords.confirm ? (
+                          <VisibilityOff />
+                        ) : (
+                          <Visibility />
+                        )}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </Box>
             {/* Action Buttons */}
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
