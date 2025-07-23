@@ -11,8 +11,8 @@ export const hasRouteAccess = (route, userInfo = {}) => {
       'customers',
       'warehouses',
       'business-types',
-      'settings',
-      'profile',
+      'ui-types',
+      'ui-components',
     ];
     return !excludedRoutes.includes(route.toLowerCase());
   }
