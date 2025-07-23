@@ -20,6 +20,7 @@ export default function RouteCard({
   onShowInfo,
   onShowLocation,
   onShowMore,
+  width = 272,
 }) {
   const { t } = useTranslation('transportOrder');
   const { setNodeRef, isOver } = useDroppable({ id: route.id });
@@ -71,7 +72,7 @@ export default function RouteCard({
         borderColor: isOver ? 'primary.main' : 'grey.300',
         bgcolor: getBackgroundColor(),
         p: 1,
-        width: 272,
+        width: width,
         height: 290,
         borderRadius: 3,
         position: 'relative',
@@ -170,7 +171,7 @@ export default function RouteCard({
                     onClick={() => onRemoveBranch(route.id, branch.id)}
                     sx={{
                       position: 'absolute',
-                      right: 25,
+                      right: 33,
                       top: '50%',
                       transform: 'translateY(-50%)',
                       bgcolor: 'background.paper',

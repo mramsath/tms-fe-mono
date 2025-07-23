@@ -8,14 +8,12 @@ import {
   ThemeProvider,
   createTheme,
   CssBaseline,
-  Snackbar,
-  Alert,
   Chip,
 } from '@mui/material';
 import { vehicles, outlets } from './data';
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
-import { StatusIndicators } from '@tms/shared';
+import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 
 const theme = createTheme({
@@ -242,16 +240,12 @@ export default function TransportJobPage() {
           ) : null}
         </DragOverlay>
 
-        <Snackbar
+        <SnackbarComponentMUI
           open={snackbar.open}
-          autoHideDuration={4000}
-          onClose={handleCloseSnackbar}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        >
-          <Alert onClose={handleCloseSnackbar} severity={snackbar.severity}>
-            {snackbar.message}
-          </Alert>
-        </Snackbar>
+          handleClose={handleCloseSnackbar}
+          message={snackbar.message}
+          severity={snackbar.severity}
+        />
       </DndContext>
     </ThemeProvider>
   );
