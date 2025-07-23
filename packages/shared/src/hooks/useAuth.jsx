@@ -55,7 +55,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
           setToken(kc.token);
 
           localStorage.setItem('authToken', kc.token);
-          localStorage.setItem('tenentId', kc.idTokenParsed.tenet_id);
+          localStorage.setItem('tenentId', kc.idTokenParsed.tenant_id);
           localStorage.setItem('userId', kc.idTokenParsed.sub);
           // Decode token to extract user info
           const decodedToken = jwtDecode(kc.token);
@@ -68,9 +68,10 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
             // @ts-ignore
             username: decodedToken.preferred_username,
             roles: userRoles,
-            tenet_id: decodedToken.tenet_id,
+            tenet_id: decodedToken.tenant_id,
             firstName: decodedToken.given_name || '',
             lastName: decodedToken.family_name || '',
+            userId: decodedToken.sub,
           });
 
           // Schedule token refresh every minute.
@@ -83,7 +84,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                   console.log('Token refreshed:', kc.token);
                   setToken(kc.token);
                   localStorage.setItem('authToken', kc.token);
-                  localStorage.setItem('tenentId', kc.idTokenParsed.tenet_id);
+                  localStorage.setItem('tenentId', kc.idTokenParsed.tenant_id);
                   localStorage.setItem('userId', kc.idTokenParsed.sub);
                   const decoded = jwtDecode(kc.token);
                   const updatedRoles = processUserRoles(decoded);
@@ -94,6 +95,10 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                     // @ts-ignore
                     username: decoded.preferred_username,
                     roles: updatedRoles,
+                    firstName: decoded.given_name || '',
+                    lastName: decoded.family_name || '',
+                    userId: decoded.sub,
+                    tenet_id: decodedToken.tenant_id,
                   });
                 } else {
                   // console.log("Token is still valid; no refresh needed.");

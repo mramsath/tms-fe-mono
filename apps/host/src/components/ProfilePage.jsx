@@ -55,9 +55,9 @@ const ProfilePage = ({ userInfo }) => {
     initialValues: {
       firstName: userInfo?.firstName || '',
       lastName: userInfo?.lastName || '',
-      email: userInfo?.email || '',
-      mobile: userInfo?.mobile || '',
-      current_password: '',
+      // email: userInfo?.email || '',
+      // mobile: userInfo?.mobile || '',
+      // current_password: '',
       new_password: '',
       confirm_password: '',
     },
@@ -72,8 +72,8 @@ const ProfilePage = ({ userInfo }) => {
         values.new_password !== values.confirm_password
       )
         errors.confirm_password = 'Passwords must match';
-      if (values.new_password && !values.current_password)
-        errors.current_password = 'Current password is required';
+      // if (values.new_password && !values.current_password)
+      //   errors.current_password = 'Current password is required';
       return errors;
     },
     onSubmit: async (values, { setSubmitting, setErrors, resetForm }) => {
@@ -82,9 +82,9 @@ const ProfilePage = ({ userInfo }) => {
       let errorMsg = '';
       try {
         const payload = {
-          firstName: userInfo?.username || '',
-          lastName: values.email,
-          userId: values.mobile,
+          firstName: values.firstName || '',
+          lastName: values.lastName || '',
+          userId: userInfo.userId,
         };
         await editUser(payload);
         profileSuccess = true;
@@ -101,7 +101,7 @@ const ProfilePage = ({ userInfo }) => {
         resetForm({
           values: {
             ...values,
-            current_password: '',
+            // current_password: '',
             new_password: '',
             confirm_password: '',
           },
@@ -236,7 +236,12 @@ const ProfilePage = ({ userInfo }) => {
             </Typography>
             <Chip
               icon={<VerifiedUserIcon />}
-              label={userInfo?.role || 'Administrator'}
+              label={
+                userInfo?.roles[0]
+                  ? userInfo.roles[0].charAt(0).toUpperCase() +
+                    userInfo.roles[0].slice(1).toLowerCase()
+                  : 'Administrator'
+              }
               color="primary"
               size="medium"
               sx={{ fontWeight: 600, mb: 1 }}
@@ -245,7 +250,7 @@ const ProfilePage = ({ userInfo }) => {
             <Stack direction="row" spacing={2} alignItems="center">
               <EmailIcon color="action" />
               <Typography variant="body1" color="text.secondary">
-                {formik.values.email || 'user@email.com'}
+                {userInfo.email || 'user@email.com'}
               </Typography>
             </Stack>
           </Box>
@@ -304,13 +309,13 @@ const ProfilePage = ({ userInfo }) => {
                 fullWidth
                 label="Last Name"
                 name="lastName"
-                value={formik.values.firstName}
+                value={formik.values.lastName}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
                 error={
-                  formik.touched.firstName && Boolean(formik.errors.firstName)
+                  formik.touched.lastName && Boolean(formik.errors.lastName)
                 }
-                helperText={formik.touched.firstName && formik.errors.firstName}
+                helperText={formik.touched.lastName && formik.errors.lastName}
               />
 
               {/* Use CountryPhoneInput if you want country code selection, otherwise InputField */}
