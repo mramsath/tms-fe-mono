@@ -69,6 +69,8 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
             username: decodedToken.preferred_username,
             roles: userRoles,
             tenet_id: decodedToken.tenet_id,
+            firstName: decodedToken.given_name || '',
+            lastName: decodedToken.family_name || '',
           });
 
           // Schedule token refresh every minute.

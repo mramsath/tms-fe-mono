@@ -53,7 +53,8 @@ const ProfilePage = ({ userInfo }) => {
 
   const formik = useFormik({
     initialValues: {
-      fullname: userInfo?.username || '',
+      firstName: userInfo?.firstName || '',
+      lastName: userInfo?.lastName || '',
       email: userInfo?.email || '',
       mobile: userInfo?.mobile || '',
       current_password: '',
@@ -62,7 +63,8 @@ const ProfilePage = ({ userInfo }) => {
     },
     validate: (values) => {
       const errors = {};
-      if (!values.fullname) errors.fullname = 'Full name is required';
+      if (!values.firstName) errors.firstName = 'Full name is required';
+      if (!values.lastName) errors.lastName = 'Last name is required';
       if (values.new_password && values.new_password.length < 8)
         errors.new_password = 'Password must be at least 8 characters';
       if (
@@ -80,9 +82,9 @@ const ProfilePage = ({ userInfo }) => {
       let errorMsg = '';
       try {
         const payload = {
-          userName: userInfo?.username || '',
-          email: values.email,
-          mobile: values.mobile,
+          firstName: userInfo?.username || '',
+          lastName: values.email,
+          userId: values.mobile,
         };
         await editUser(payload);
         profileSuccess = true;
@@ -230,7 +232,7 @@ const ProfilePage = ({ userInfo }) => {
           </Badge>
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-              {formik.values.fullname || 'User Name'}
+              {formik.values.firstName || 'User Name'}
             </Typography>
             <Chip
               icon={<VerifiedUserIcon />}
@@ -259,24 +261,60 @@ const ProfilePage = ({ userInfo }) => {
             Personal Information
           </Typography>
           <form onSubmit={formik.handleSubmit} autoComplete="off">
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+            <Grid container justifyContent={'space-between'}>
+              <Grid item xs={12}>
                 <InputField
                   fullWidth
-                  label="Full Name"
-                  name="fullname"
-                  value={formik.values.fullname}
+                  label="Email"
+                  name="email"
+                  value={formik.values.email}
+                  disabled
+                  // onChange={formik.handleChange}
+                  // onBlur={formik.handleBlur}
+                  // error={
+                  //   formik.touched.firstName && Boolean(formik.errors.firstName)
+                  // }
+                  // helperText={
+                  //   formik.touched.firstName && formik.errors.firstName
+                  // }
+                />
+              </Grid>
+              <Grid item xs={12}>
+                <InputField
+                  fullWidth
+                  label="First Name"
+                  name="firstName"
+                  value={formik.values.firstName}
                   onChange={formik.handleChange}
                   onBlur={formik.handleBlur}
                   error={
-                    formik.touched.fullname && Boolean(formik.errors.fullname)
+                    formik.touched.firstName && Boolean(formik.errors.firstName)
                   }
-                  helperText={formik.touched.fullname && formik.errors.fullname}
+                  helperText={
+                    formik.touched.firstName && formik.errors.firstName
+                  }
+                />
+              </Grid>
+              <Grid item xs={12}>
+                <InputField
+                  fullWidth
+                  label="Last Name"
+                  name="lastName"
+                  value={formik.values.firstName}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={
+                    formik.touched.firstName && Boolean(formik.errors.firstName)
+                  }
+                  helperText={
+                    formik.touched.firstName && formik.errors.firstName
+                  }
                 />
               </Grid>
 
-              <Grid item xs={12} md={6}>
-                {/* Use CountryPhoneInput if you want country code selection, otherwise InputField */}
+              {/* Use CountryPhoneInput if you want country code selection, otherwise InputField */}
+              {/* <Grid item xs={12} md={6}>
+               
                 <CountryPhoneInput
                   fullWidth
                   label="Mobile Number"
@@ -291,7 +329,7 @@ const ProfilePage = ({ userInfo }) => {
                   }
                   helperText={formik.touched.mobile && formik.errors.mobile}
                 />
-              </Grid>
+              </Grid> */}
             </Grid>
             {/* Security Section */}
             <Divider sx={{ my: 4 }} />
@@ -307,8 +345,8 @@ const ProfilePage = ({ userInfo }) => {
             >
               <SecurityIcon color="primary" /> Security
             </Typography>
-            <Grid container spacing={3} alignItems="center">
-              <Grid item xs={12} md={4}>
+            <Grid container justifyContent={'space-between'}>
+              {/* <Grid item xs={12} md={4}>
                 <InputField
                   fullWidth
                   label="Current Password"
@@ -341,8 +379,8 @@ const ProfilePage = ({ userInfo }) => {
                     ),
                   }}
                 />
-              </Grid>
-              <Grid item xs={12} md={4}>
+              </Grid> */}
+              <Grid item xs={12} md={6}>
                 <InputField
                   fullWidth
                   label="New Password"
@@ -375,7 +413,7 @@ const ProfilePage = ({ userInfo }) => {
                   }}
                 />
               </Grid>
-              <Grid item xs={12} md={4}>
+              <Grid item xs={12} md={6}>
                 <InputField
                   fullWidth
                   label="Confirm Password"
