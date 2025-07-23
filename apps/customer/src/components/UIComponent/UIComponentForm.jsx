@@ -1,20 +1,27 @@
 import React from 'react';
-import { Box } from '@mui/material';
+import { Box, Button } from '@mui/material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
+import { InputField, ActionButtons, GenericHeader } from '@tms/shared';
 import {
-  InputField,
-  ActionButtons,
-  GenericHeader,
-  createBusinessType,
-} from '@tms/shared';
+  createUIComponent,
+  updateUIComponent,
+  deleteUIComponent,
+} from '../../services/UIComponentService';
 
-const UIComponentForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
+const UIComponentForm = ({
+  onSaveComplete,
+  onCancel,
+  showSnackbar,
+  uiComponent = null, // Pass for edit
+  mode = 'add', // 'add' or 'edit'
+}) => {
   const formik = useFormik({
     initialValues: {
-      uiComponentName: '',
-      uiComponentDescription: '',
+      uiComponentName: uiComponent?.name || '',
+      uiComponentDescription: uiComponent?.description || '',
     },
+    enableReinitialize: true,
     validationSchema: Yup.object({
       uiComponentName: Yup.string().required('UI Component name is required'),
       uiComponentDescription: Yup.string().required(
@@ -23,19 +30,47 @@ const UIComponentForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
     }),
     onSubmit: async (values) => {
       try {
-        await createBusinessType(values);
-        if (showSnackbar)
-          showSnackbar('UI Component created successfully!', 'success');
-        if (onSaveComplete) onSaveComplete();
+        if (mode === 'edit' && uiComponent?.id) {
+          await updateUIComponent(uiComponent.id, {
+            name: values.uiComponentName,
+            description: values.uiComponentDescription,
+          });
+          showSnackbar &&
+            showSnackbar('UI Component updated successfully!', 'success');
+        } else {
+          await createUIComponent({
+            name: values.uiComponentName,
+            description: values.uiComponentDescription,
+          });
+          showSnackbar &&
+            showSnackbar('UI Component created successfully!', 'success');
+        }
+        onSaveComplete && onSaveComplete();
       } catch (error) {
-        if (showSnackbar)
-          showSnackbar(
-            error.message || 'Failed to create ui component ',
-            'error'
-          );
+        showSnackbar &&
+          showSnackbar(error.message || 'Failed to save UI Component', 'error');
       }
     },
   });
+
+  // Delete handler
+  const handleDelete = async () => {
+    if (!uiComponent?.id) return;
+    if (window.confirm('Are you sure you want to delete this UI Component?')) {
+      try {
+        await deleteUIComponent(uiComponent.id);
+        showSnackbar &&
+          showSnackbar('UI Component deleted successfully!', 'success');
+        onSaveComplete && onSaveComplete();
+      } catch (error) {
+        showSnackbar &&
+          showSnackbar(
+            error.message || 'Failed to delete UI Component',
+            'error'
+          );
+      }
+    }
+  };
 
   return (
     <Box
@@ -46,7 +81,10 @@ const UIComponentForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
       minHeight="30vh"
     >
       <form onSubmit={formik.handleSubmit}>
-        <GenericHeader title="Add UI Component" onBackClick={onCancel} />
+        <GenericHeader
+          title={mode === 'edit' ? 'Edit UI Component' : 'Add UI Component'}
+          onBackClick={onCancel}
+        />
         <Box display="grid" gridTemplateColumns="1fr" gap={2} p={2}>
           <InputField
             label="UI Component Name"
@@ -80,6 +118,7 @@ const UIComponentForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
             required
           />
         </Box>
+
         <ActionButtons
           onCancel={onCancel}
           onClear={() => formik.resetForm()}
