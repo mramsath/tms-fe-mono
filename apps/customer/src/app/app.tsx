@@ -10,6 +10,8 @@ import { Box, Tabs, Tab } from '@mui/material';
 import { useState } from 'react';
 import UserPage from '../components/User/UserPage';
 import BusinessTypePage from '../components/BusinessType/BusinessTypePage';
+import UITypePage from '../components/UIType/UITypePage';
+import UIComponentPage from '../components/UIComponent/UIComponentPage';
 
 //kc configs
 const kcUrl = import.meta.env.VITE_KC_URL;
@@ -76,6 +78,8 @@ const App = () => {
                       <Tab label="Customers" />
                       <Tab label="Users" />
                       <Tab label="Business Types" />
+                      <Tab label="UI Types" />
+                      <Tab label="UI Components" />
                     </Tabs>
                   </Box>
                   {/* Center - Navigation Tabs */}
@@ -97,6 +101,8 @@ const App = () => {
                   {activeTab === 0 && <Entities />}
                   {activeTab === 1 && <UserPage />}
                   {activeTab === 2 && <BusinessTypePage />}
+                  {activeTab === 3 && <UITypePage />}
+                  {activeTab === 4 && <UIComponentPage />}
                 </Box>
               </Box>
             ) : (

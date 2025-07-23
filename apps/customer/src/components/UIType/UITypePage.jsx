@@ -7,11 +7,8 @@ import {
   Typography,
   CircularProgress,
 } from '@mui/material';
-import {
-  getAllBusinessTypes,
-  OpenFormButton,
-  SnackbarComponentMUI,
-} from '@tms/shared';
+import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
+import { getAllUITypes } from '../../services/UITypeService';
 import UITypeForm from './UITypeForm';
 
 const UIComponentPage = () => {
@@ -25,14 +22,16 @@ const UIComponentPage = () => {
   });
 
   // Restore fetchBusinessTypes and useEffect
-  const fetchBusinessTypes = async () => {
+  const fetchUITypes = async () => {
     setLoading(true);
     try {
-      const data = await getAllBusinessTypes();
-      const filteredBusinessTypes = (
-        Array.isArray(data) ? data : data?.content || []
-      ).filter((bt) => bt.name !== null && bt.name !== undefined);
-      setUITypes(filteredBusinessTypes);
+      const data = await getAllUITypes();
+      console.log({ data });
+
+      // const filteredBusinessTypes = (
+      //   Array.isArray(data) ? data : data?.content || []
+      // ).filter((bt) => bt.name !== null && bt.name !== undefined);
+      setUITypes(data || []); // Ensure we set the data correctly
     } catch (error) {
       setUITypes([]);
       handleShowSnackbar('Failed to fetch ui types', 'error');
@@ -42,7 +41,7 @@ const UIComponentPage = () => {
   };
 
   useEffect(() => {
-    fetchBusinessTypes();
+    fetchUITypes();
   }, []);
 
   const handleShowSnackbar = (message, severity = 'success') => {
@@ -69,7 +68,7 @@ const UIComponentPage = () => {
         <UITypeForm
           onSaveComplete={() => {
             setShowUITypeForm(false);
-            fetchBusinessTypes(); // Refresh list after save
+            fetchUITypes(); // Refresh list after save
             handleShowSnackbar('UI type saved successfully!', 'success');
           }}
           onCancel={() => setShowUITypeForm(false)}
