@@ -1,6 +1,5 @@
-import { createPaginationParams } from "../utils/paginationUtils";
-import authApiClient from "./authApiClient";
-
+import { createPaginationParams } from '../utils/paginationUtils';
+import authApiClient from './authApiClient';
 
 export const getAllUsers = async (params = {}) => {
   try {
@@ -51,10 +50,9 @@ export const changePassword = async (userId, newPassword) => {
   }
 };
 
-
 export const editUser = async (userData) => {
   try {
-    const response = await authApiClient.post('/auth/api/v1/edit', userData);
+    const response = await authApiClient.post('/edit', userData);
     return response.data;
   } catch (error) {
     console.error('Error editing user:', error);
@@ -74,7 +72,6 @@ export const disableUser = async (userId) => {
   }
 };
 
-
 export const getUserByEmail = async (email) => {
   try {
     const response = await authApiClient.get(
@@ -86,7 +83,6 @@ export const getUserByEmail = async (email) => {
     throw error;
   }
 };
-
 
 export const getUserById = async (userId) => {
   try {
@@ -100,7 +96,6 @@ export const getUserById = async (userId) => {
   }
 };
 
-
 export const signup = async (userData) => {
   try {
     const response = await authApiClient.post('/auth/api/v1/create', userData);
@@ -112,7 +107,6 @@ export const signup = async (userData) => {
     throw error;
   }
 };
-
 
 export const searchByUsername = async (username) => {
   try {
