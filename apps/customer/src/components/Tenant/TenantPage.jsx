@@ -7,9 +7,13 @@ import {
   Typography,
   CircularProgress, // Import CircularProgress for better loading indicator
 } from '@mui/material';
-import { countUsersByTenantId, getAllTenants, OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
+import {
+  countUsersByTenantId,
+  getAllTenants,
+  OpenFormButton,
+  SnackbarComponentMUI,
+} from '@tms/shared';
 import TenantForm from './TenantForm';
-
 
 const TenantPage = () => {
   const [showTenantForm, setShowTenantForm] = useState(false);
@@ -85,10 +89,12 @@ const TenantPage = () => {
         gap={2}
         mb={2}
       >
-        <OpenFormButton
-          label="Add Tenant"
-          onClick={() => setShowTenantForm(true)}
-        />
+        {!showTenantForm && (
+          <OpenFormButton
+            label="Add Tenant"
+            onClick={() => setShowTenantForm(true)}
+          />
+        )}
       </Box>
       {showTenantForm && (
         <TenantForm
