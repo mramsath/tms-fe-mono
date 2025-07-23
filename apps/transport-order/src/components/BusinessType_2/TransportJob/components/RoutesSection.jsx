@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Grid, Typography, Paper, Box } from '@mui/material';
 import { StatusIndicators } from '@tms/shared';
 import RouteCard from './RouteCard';
@@ -10,6 +10,8 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
   const [selectedStatus, setSelectedStatus] = useState('Morning');
   const calendarRef = useRef(null);
   const [dateRange, setDateRange] = useState(null);
+  const containerRef = useRef(null);
+  const [width, setWidth] = useState(272);
 
   const statuses = [
     { status: t('jobPlanner.all'), count: 10 },
@@ -29,8 +31,41 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
     }
   };
 
+  useEffect(() => {
+    const updateWidth = () => {
+      if (containerRef.current) {
+        const width = containerRef.current.offsetWidth;
+        if (width < 520) {
+          setWidth(400);
+        } else if (width < 645) {
+          setWidth(250);
+        } else if (width < 900) {
+          setWidth(300);
+        } else if (width < 1200) {
+          setWidth(250);
+        } else {
+          setWidth(270);
+        }
+      }
+    };
+
+    const resizeObserver = new ResizeObserver(updateWidth);
+    if (containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+
+    // Initial calculation
+    updateWidth();
+
+    return () => {
+      if (containerRef.current) {
+        resizeObserver.unobserve(containerRef.current);
+      }
+    };
+  }, []);
+
   return (
-    <Paper elevation={2} sx={{ flex: 2.2, p: 2 }}>
+    <Paper elevation={2} sx={{ flex: 2.2, p: 2 }} ref={containerRef}>
       <Box display={'flex'} sx={{ mb: 2 }} justifyContent={'space-between'}>
         <Box display={'flex'} alignItems={'center'}>
           <Typography fontWeight={600} mr={2}>
@@ -68,7 +103,7 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
             <RouteCard
               route={route}
               onRemoveBranch={onRemoveBranch}
-              showVehicleRemove={false}
+              width={width}
             />
           </Grid>
         ))}

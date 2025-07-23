@@ -1,5 +1,5 @@
 // src/App.jsx
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
   Box,
@@ -8,15 +8,14 @@ import {
   ThemeProvider,
   createTheme,
   CssBaseline,
-  Snackbar,
-  Alert,
   Chip,
 } from '@mui/material';
-import { vehicles, outlets } from './data';
+import { vehicles } from './data'; // Remove outlets from this import
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
-import { StatusIndicators } from '@tms/shared';
+import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
+import { getAllOutlets, getAllRoutes } from '../../../services/CaravanFreshType/RouteService';
 
 const theme = createTheme({
   palette: {
@@ -31,16 +30,11 @@ const theme = createTheme({
 
 export default function TransportJobPage() {
   const { t } = useTranslation('transportOrder');
-  // Initialize routes with all vehicles
-  const [routes, setRoutes] = useState(
-    vehicles.map((vehicle, index) => ({
-      id: `route${index + 1}`,
-      routeName: `Route ${String.fromCharCode(65 + index)}`,
-      vehicle: vehicle,
-      branches: [],
-    }))
-  );
-
+  // Initialize routes and outlets as empty arrays, will be populated via API or fallback
+  const [routes, setRoutes] = useState([]);
+  const [outlets, setOutlets] = useState([]);
+  const [routesLoading, setRoutesLoading] = useState(true);
+  const [outletsLoading, setOutletsLoading] = useState(true);
   const [activeId, setActiveId] = useState(null);
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -57,10 +51,11 @@ export default function TransportJobPage() {
   const handleShiftClick = (shift) => {
     setSelectedShift(shift);
   };
+
   // Get all branches from all outlets
   const allBranches = useMemo(() => {
     return outlets.flatMap((outlet) => outlet.branches);
-  }, []);
+  }, [outlets]);
 
   // Calculate available branches (not assigned to any route)
   const availableBranches = useMemo(() => {
@@ -111,24 +106,9 @@ export default function TransportJobPage() {
         0
       );
       const newTotalItems = currentItems + data.branch.itemCount;
-      const availableCapacity = targetRoute.vehicle.capacity - currentItems;
+      const availableCapacity = targetRoute.capacity - currentItems;
 
-      // Check capacity constraint
-      if (newTotalItems > targetRoute.vehicle.capacity) {
-        setSnackbar({
-          open: true,
-          message: t('jobPlanner.cannotAddBranch', {
-            branch: data.branch.name,
-            count: data.branch.itemCount,
-            route: targetRoute.routeName,
-            capacity: availableCapacity,
-          }),
-          severity: 'error',
-        });
-        return;
-      }
-
-      // Add branch to route
+      // Add branch to route (regardless of capacity)
       setRoutes((prev) =>
         prev.map((r) => {
           if (r.id !== routeId) return r;
@@ -136,15 +116,31 @@ export default function TransportJobPage() {
         })
       );
 
-      setSnackbar({
-        open: true,
-        message: t('jobPlanner.addedToRoute', {
-          branch: data.branch.name,
-          count: data.branch.itemCount,
-          route: targetRoute.routeName,
-        }),
-        severity: 'success',
-      });
+      // Show appropriate message based on capacity
+      if (newTotalItems > targetRoute.capacity) {
+        const overCapacity = newTotalItems - targetRoute.capacity;
+        setSnackbar({
+          open: true,
+          message:
+            t('jobPlanner.addedOverCapacity', {
+              branch: data.branch.name,
+              route: targetRoute.routeName,
+              overCapacity: overCapacity,
+            }) ||
+            `${data.branch.name} added to ${targetRoute.routeName} (${overCapacity} items over capacity)`,
+          severity: 'warning',
+        });
+      } else {
+        setSnackbar({
+          open: true,
+          message: t('jobPlanner.addedToRoute', {
+            branch: data.branch.name,
+            count: data.branch.itemCount,
+            route: targetRoute.routeName,
+          }),
+          severity: 'success',
+        });
+      }
     }
   };
 
@@ -178,6 +174,82 @@ export default function TransportJobPage() {
     ? allBranches.find((branch) => `branch-${branch.id}` === activeId)
     : null;
 
+  // Fetch routes on component mount
+  useEffect(() => {
+    const fetchRoutes = async () => {
+      try {
+        setRoutesLoading(true);
+        const routesData = await getAllRoutes();
+        setRoutes(routesData.content || routesData); // Handle both paginated and non-paginated responses
+      } catch (error) {
+        console.error('Failed to fetch routes, falling back to vehicles:', error);
+        // Fallback to vehicles data if API call fails
+        setRoutes(vehicles);
+        setSnackbar({
+          open: true,
+          message: t('jobPlanner.routesApiError') || 'Failed to load routes from server, using default data',
+          severity: 'warning',
+        });
+      } finally {
+        setRoutesLoading(false);
+      }
+    };
+
+    fetchRoutes();
+  }, []); // Empty dependency array - only run on mount
+
+  // Fetch outlets on component mount (separate useEffect)
+  useEffect(() => {
+    const fetchOutlets = async () => {
+      try {
+        setOutletsLoading(true);
+        const outletsData = await getAllOutlets();
+        setOutlets(outletsData.content || outletsData); // Handle both paginated and non-paginated responses
+      } catch (error) {
+        console.error('Failed to fetch outlets, falling back to default data:', error);
+        // Fallback to outlets data from file if API call fails
+        const { outlets: fallbackOutlets } = await import('./data');
+        setOutlets(fallbackOutlets);
+        setSnackbar(prev => ({
+          open: true,
+          message: prev.open
+            ? `${prev.message}. Also failed to load outlets from server, using default data`
+            : t('jobPlanner.outletsApiError') || 'Failed to load outlets from server, using default data',
+          severity: 'warning',
+        }));
+      } finally {
+        setOutletsLoading(false);
+      }
+    };
+
+    fetchOutlets();
+  }, []); // Empty dependency array - only run on mount
+
+  // Show loading state while fetching both routes and outlets
+  const isLoading = routesLoading || outletsLoading;
+
+  if (isLoading) {
+    const loadingMessages = [];
+    if (routesLoading) loadingMessages.push('routes');
+    if (outletsLoading) loadingMessages.push('outlets');
+
+    return (
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            height: '85vh',
+          }}
+        >
+          <Typography>Loading {loadingMessages.join(' and ')}...</Typography>
+        </Box>
+      </ThemeProvider>
+    );
+  }
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
@@ -187,7 +259,7 @@ export default function TransportJobPage() {
             display: 'flex',
             p: 2,
             gap: 2,
-            height: {lg:'85vh', md: '90vh'},
+            height: { lg: '85vh', md: '90vh' },
             bgcolor: '#f7f7f7',
           }}
         >
@@ -242,16 +314,12 @@ export default function TransportJobPage() {
           ) : null}
         </DragOverlay>
 
-        <Snackbar
+        <SnackbarComponentMUI
           open={snackbar.open}
-          autoHideDuration={4000}
-          onClose={handleCloseSnackbar}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        >
-          <Alert onClose={handleCloseSnackbar} severity={snackbar.severity}>
-            {snackbar.message}
-          </Alert>
-        </Snackbar>
+          handleClose={handleCloseSnackbar}
+          message={snackbar.message}
+          severity={snackbar.severity}
+        />
       </DndContext>
     </ThemeProvider>
   );
