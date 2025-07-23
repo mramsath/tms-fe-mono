@@ -8,31 +8,40 @@ import {
   CircularProgress,
 } from '@mui/material';
 import {
-  getAllBusinessTypes,
   OpenFormButton,
   SnackbarComponentMUI,
+  ConfirmationDialog,
 } from '@tms/shared';
+import {
+  getAllUITypes,
+  getUIType,
+  deleteUIType,
+} from '../../services/UITypeService';
 import UITypeForm from './UITypeForm';
+import DeleteIcon from '@mui/icons-material/Delete';
+import IconButton from '@mui/material/IconButton';
 
-const UIComponentPage = () => {
+const UITypePage = () => {
   const [showUITypeForm, setShowUITypeForm] = useState(false);
   const [uiTypes, setUITypes] = useState([]);
-  const [loading, setLoading] = useState(false); // Restore loading state
+  const [loading, setLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
     severity: 'success',
   });
+  const [selectedUIType, setSelectedUIType] = useState(null);
+  const [formMode, setFormMode] = useState('add'); // 'add' or 'edit'
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
 
-  // Restore fetchBusinessTypes and useEffect
-  const fetchBusinessTypes = async () => {
+  const fetchUITypes = async () => {
     setLoading(true);
     try {
-      const data = await getAllBusinessTypes();
-      const filteredBusinessTypes = (
-        Array.isArray(data) ? data : data?.content || []
-      ).filter((bt) => bt.name !== null && bt.name !== undefined);
-      setUITypes(filteredBusinessTypes);
+      const data = await getAllUITypes();
+      console.log({ data });
+
+      setUITypes(data || []); // Ensure we set the data correctly
     } catch (error) {
       setUITypes([]);
       handleShowSnackbar('Failed to fetch ui types', 'error');
@@ -42,11 +51,21 @@ const UIComponentPage = () => {
   };
 
   useEffect(() => {
-    fetchBusinessTypes();
+    fetchUITypes();
   }, []);
 
   const handleShowSnackbar = (message, severity = 'success') => {
     setSnackbar({ open: true, message, severity });
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await deleteUIType(id);
+      handleShowSnackbar('UI type deleted successfully!', 'success');
+      fetchUITypes();
+    } catch (error) {
+      handleShowSnackbar(error.message || 'Failed to delete UI type', 'error');
+    }
   };
 
   return (
@@ -61,18 +80,35 @@ const UIComponentPage = () => {
         {!showUITypeForm && (
           <OpenFormButton
             label="Add UI Type"
-            onClick={() => setShowUITypeForm(true)}
+            onClick={() => {
+              setSelectedUIType(null);
+              setFormMode('add');
+              setShowUITypeForm(true);
+            }}
           />
         )}
       </Box>
       {showUITypeForm && (
         <UITypeForm
+          uiType={selectedUIType}
+          mode={formMode}
           onSaveComplete={() => {
             setShowUITypeForm(false);
-            fetchBusinessTypes(); // Refresh list after save
-            handleShowSnackbar('UI type saved successfully!', 'success');
+            setSelectedUIType(null);
+            setFormMode('add');
+            fetchUITypes();
+            handleShowSnackbar(
+              formMode === 'edit'
+                ? 'UI type updated successfully!'
+                : 'UI type saved successfully!',
+              'success'
+            );
           }}
-          onCancel={() => setShowUITypeForm(false)}
+          onCancel={() => {
+            setShowUITypeForm(false);
+            setSelectedUIType(null);
+            setFormMode('add');
+          }}
           showSnackbar={handleShowSnackbar}
         />
       )}
@@ -97,8 +133,33 @@ const UIComponentPage = () => {
                     flexDirection: 'column',
                     height: '100%',
                     width: '450px',
+                    cursor: 'pointer',
+                    position: 'relative',
+                  }}
+                  onClick={() => {
+                    setSelectedUIType(bt);
+                    setFormMode('edit');
+                    setShowUITypeForm(true);
                   }}
                 >
+                  <IconButton
+                    size="small"
+                    sx={{
+                      position: 'absolute',
+                      top: 8,
+                      right: 8,
+                      zIndex: 2,
+                      bgcolor: '#fff',
+                      '&:hover': { bgcolor: '#ffeaea' },
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedId(bt.id);
+                      setShowConfirm(true);
+                    }}
+                  >
+                    <DeleteIcon color="error" fontSize="small" />
+                  </IconButton>
                   <CardContent>
                     <Typography variant="body1" color="text.secondary">
                       UI Type ID: {bt.id}
@@ -127,8 +188,18 @@ const UIComponentPage = () => {
         message={snackbar.message}
         severity={snackbar.severity}
       />
+      <ConfirmationDialog
+        visible={showConfirm}
+        onAccept={() => {
+          handleDelete(selectedId);
+          setShowConfirm(false);
+        }}
+        onReject={() => setShowConfirm(false)}
+        message="Do you really want to delete this UI type?"
+        header="Delete Confirmation"
+      />
     </Box>
   );
 };
 
-export default UIComponentPage;
+export default UITypePage;

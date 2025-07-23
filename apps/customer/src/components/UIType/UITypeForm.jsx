@@ -1,20 +1,27 @@
 import React from 'react';
-import { Box } from '@mui/material';
+import { Box, Button } from '@mui/material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
+import { InputField, ActionButtons, GenericHeader } from '@tms/shared';
 import {
-  InputField,
-  ActionButtons,
-  GenericHeader,
-  createBusinessType,
-} from '@tms/shared';
+  createUIType,
+  updateUIType,
+  deleteUIType,
+} from '../../services/UITypeService';
 
-const UITypeForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
+const UITypeForm = ({
+  onSaveComplete,
+  onCancel,
+  showSnackbar,
+  uiType = null, // <-- Pass the UI type object for edit
+  mode = 'add', // 'add' or 'edit'
+}) => {
   const formik = useFormik({
     initialValues: {
-      uiTypeName: '',
-      uiTypeDescription: '',
+      uiTypeName: uiType?.name || '',
+      uiTypeDescription: uiType?.description || '',
     },
+    enableReinitialize: true,
     validationSchema: Yup.object({
       uiTypeName: Yup.string().required('UI type name is required'),
       uiTypeDescription: Yup.string().required(
@@ -23,16 +30,44 @@ const UITypeForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
     }),
     onSubmit: async (values) => {
       try {
-        await createBusinessType(values);
-        if (showSnackbar)
-          showSnackbar('UI type created successfully!', 'success');
-        if (onSaveComplete) onSaveComplete();
+        if (mode === 'edit' && uiType?.id) {
+          await updateUIType(uiType.id, {
+            name: values.uiTypeName,
+            description: values.uiTypeDescription,
+          });
+          showSnackbar &&
+            showSnackbar('UI type updated successfully!', 'success');
+        } else {
+          await createUIType({
+            name: values.uiTypeName,
+            description: values.uiTypeDescription,
+          });
+          showSnackbar &&
+            showSnackbar('UI type created successfully!', 'success');
+        }
+        onSaveComplete && onSaveComplete();
       } catch (error) {
-        if (showSnackbar)
-          showSnackbar(error.message || 'Failed to create ui type', 'error');
+        showSnackbar &&
+          showSnackbar(error.message || 'Failed to save ui type', 'error');
       }
     },
   });
+
+  // Delete handler
+  const handleDelete = async () => {
+    if (!uiType?.id) return;
+    if (window.confirm('Are you sure you want to delete this UI type?')) {
+      try {
+        await deleteUIType(uiType.id);
+        showSnackbar &&
+          showSnackbar('UI type deleted successfully!', 'success');
+        onSaveComplete && onSaveComplete();
+      } catch (error) {
+        showSnackbar &&
+          showSnackbar(error.message || 'Failed to delete ui type', 'error');
+      }
+    }
+  };
 
   return (
     <Box
@@ -43,7 +78,10 @@ const UITypeForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
       minHeight="30vh"
     >
       <form onSubmit={formik.handleSubmit}>
-        <GenericHeader title="Add UI Type" onBackClick={onCancel} />
+        <GenericHeader
+          title={mode === 'edit' ? 'Edit UI Type' : 'Add UI Type'}
+          onBackClick={onCancel}
+        />
         <Box display="grid" gridTemplateColumns="1fr" gap={2} p={2}>
           <InputField
             label="UI Type Name"
@@ -74,6 +112,7 @@ const UITypeForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
             required
           />
         </Box>
+
         <ActionButtons
           onCancel={onCancel}
           onClear={() => formik.resetForm()}
