@@ -6,43 +6,44 @@ import {
   CardContent,
   Typography,
   CircularProgress,
+  IconButton,
 } from '@mui/material';
-import {
-  getAllBusinessTypes,
-  OpenFormButton,
-  SnackbarComponentMUI,
-} from '@tms/shared';
+import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
 import UIComponentForm from './UIComponentForm';
+import { getAllUIComponents } from '../../services/UIComponentService';
+import DeleteIcon from '@mui/icons-material/Delete';
 
 const UIComponentPage = () => {
-  const [showUIFormForm, setShowUIForm] = useState(false);
+  const [showUIForm, setShowUIForm] = useState(false);
   const [uiComponents, setUIComponents] = useState([]);
-  const [loading, setLoading] = useState(false); // Restore loading state
+  const [loading, setLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
     severity: 'success',
   });
+  const [selectedUIComponent, setSelectedUIComponent] = useState(null);
+  const [formMode, setFormMode] = useState('add'); // 'add' or 'edit'
 
-  // Restore fetchBusinessTypes and useEffect
-  const fetchBusinessTypes = async () => {
+  // Fetch UI Components
+  const fetchUIComponents = async () => {
     setLoading(true);
     try {
-      const data = await getAllBusinessTypes();
-      const filteredBusinessTypes = (
+      const data = await getAllUIComponents();
+      const filtered = (
         Array.isArray(data) ? data : data?.content || []
       ).filter((bt) => bt.name !== null && bt.name !== undefined);
-      setUIComponents(filteredBusinessTypes);
+      setUIComponents(filtered);
     } catch (error) {
       setUIComponents([]);
-      handleShowSnackbar('Failed to fetch business types', 'error');
+      handleShowSnackbar('Failed to fetch UI Components', 'error');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchBusinessTypes();
+    fetchUIComponents();
   }, []);
 
   const handleShowSnackbar = (message, severity = 'success') => {
@@ -58,25 +59,42 @@ const UIComponentPage = () => {
         gap={2}
         mb={2}
       >
-        {!showUIFormForm && (
+        {!showUIForm && (
           <OpenFormButton
-            label="Add UI Components"
-            onClick={() => setShowUIForm(true)}
+            label="Add UI Component"
+            onClick={() => {
+              setSelectedUIComponent(null);
+              setFormMode('add');
+              setShowUIForm(true);
+            }}
           />
         )}
       </Box>
-      {showUIFormForm && (
+      {showUIForm && (
         <UIComponentForm
+          uiComponent={selectedUIComponent}
+          mode={formMode}
           onSaveComplete={() => {
             setShowUIForm(false);
-            fetchBusinessTypes(); // Refresh list after save
-            handleShowSnackbar('UI components saved successfully!', 'success');
+            setSelectedUIComponent(null);
+            setFormMode('add');
+            fetchUIComponents();
+            handleShowSnackbar(
+              formMode === 'edit'
+                ? 'UI Component updated successfully!'
+                : 'UI Component saved successfully!',
+              'success'
+            );
           }}
-          onCancel={() => setShowUIForm(false)}
+          onCancel={() => {
+            setShowUIForm(false);
+            setSelectedUIComponent(null);
+            setFormMode('add');
+          }}
           showSnackbar={handleShowSnackbar}
         />
       )}
-      {!showUIFormForm &&
+      {!showUIForm &&
         (loading ? (
           <Box
             display="flex"
@@ -97,8 +115,35 @@ const UIComponentPage = () => {
                     flexDirection: 'column',
                     height: '100%',
                     width: '450px',
+                    cursor: 'pointer',
+                    position: 'relative',
+                  }}
+                  onClick={() => {
+                    setSelectedUIComponent(bt);
+                    setFormMode('edit');
+                    setShowUIForm(true);
                   }}
                 >
+                  {/* Delete Icon */}
+                  <IconButton
+                    size="small"
+                    sx={{
+                      position: 'absolute',
+                      top: 8,
+                      right: 8,
+                      zIndex: 2,
+                      bgcolor: '#fff',
+                      '&:hover': { bgcolor: '#ffeaea' },
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedUIComponent(bt);
+                      setFormMode('edit');
+                      setShowUIForm(true);
+                    }}
+                  >
+                    <DeleteIcon color="error" fontSize="small" />
+                  </IconButton>
                   <CardContent>
                     <Typography variant="body1" color="text.secondary">
                       UI Component ID: {bt.id}
@@ -118,7 +163,7 @@ const UIComponentPage = () => {
           </Grid>
         ) : (
           <Typography align="center" color="text.secondary" sx={{ my: 4 }}>
-            No ui components found.
+            No UI Components found.
           </Typography>
         ))}
       <SnackbarComponentMUI
