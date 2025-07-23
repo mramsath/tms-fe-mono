@@ -8,29 +8,27 @@ import {
   CircularProgress,
 } from '@mui/material';
 import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
-import { getAllUITypes } from '../../services/UITypeService';
+import { getAllUITypes, getUIType } from '../../services/UITypeService';
 import UITypeForm from './UITypeForm';
 
 const UIComponentPage = () => {
   const [showUITypeForm, setShowUITypeForm] = useState(false);
   const [uiTypes, setUITypes] = useState([]);
-  const [loading, setLoading] = useState(false); // Restore loading state
+  const [loading, setLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
     severity: 'success',
   });
+  const [selectedUIType, setSelectedUIType] = useState(null);
+  const [formMode, setFormMode] = useState('add'); // 'add' or 'edit'
 
-  // Restore fetchBusinessTypes and useEffect
   const fetchUITypes = async () => {
     setLoading(true);
     try {
       const data = await getAllUITypes();
       console.log({ data });
 
-      // const filteredBusinessTypes = (
-      //   Array.isArray(data) ? data : data?.content || []
-      // ).filter((bt) => bt.name !== null && bt.name !== undefined);
       setUITypes(data || []); // Ensure we set the data correctly
     } catch (error) {
       setUITypes([]);
@@ -60,18 +58,35 @@ const UIComponentPage = () => {
         {!showUITypeForm && (
           <OpenFormButton
             label="Add UI Type"
-            onClick={() => setShowUITypeForm(true)}
+            onClick={() => {
+              setSelectedUIType(null);
+              setFormMode('add');
+              setShowUITypeForm(true);
+            }}
           />
         )}
       </Box>
       {showUITypeForm && (
         <UITypeForm
+          uiType={selectedUIType}
+          mode={formMode}
           onSaveComplete={() => {
             setShowUITypeForm(false);
-            fetchUITypes(); // Refresh list after save
-            handleShowSnackbar('UI type saved successfully!', 'success');
+            setSelectedUIType(null);
+            setFormMode('add');
+            fetchUITypes();
+            handleShowSnackbar(
+              formMode === 'edit'
+                ? 'UI type updated successfully!'
+                : 'UI type saved successfully!',
+              'success'
+            );
           }}
-          onCancel={() => setShowUITypeForm(false)}
+          onCancel={() => {
+            setShowUITypeForm(false);
+            setSelectedUIType(null);
+            setFormMode('add');
+          }}
           showSnackbar={handleShowSnackbar}
         />
       )}
@@ -96,6 +111,12 @@ const UIComponentPage = () => {
                     flexDirection: 'column',
                     height: '100%',
                     width: '450px',
+                    cursor: 'pointer',
+                  }}
+                  onClick={() => {
+                    setSelectedUIType(bt);
+                    setFormMode('edit');
+                    setShowUITypeForm(true);
                   }}
                 >
                   <CardContent>
