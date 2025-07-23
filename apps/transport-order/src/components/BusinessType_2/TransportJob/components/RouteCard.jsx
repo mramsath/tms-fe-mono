@@ -344,7 +344,7 @@ export default function RouteCard({
         <Button
           variant="text"
           onClick={handleSaveRoute}
-          disabled={route.branches.length === 0 || isSaving}
+          disabled={route.branches.length === 0 || isSaving || filledPercentage > 100}
           sx={{
             color: '#276CB9',
             textTransform: 'none',
