@@ -103,7 +103,6 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
             <RouteCard
               route={route}
               onRemoveBranch={onRemoveBranch}
-              showVehicleRemove={false}
               width={width}
             />
           </Grid>

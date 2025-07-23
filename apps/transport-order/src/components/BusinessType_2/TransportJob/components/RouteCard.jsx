@@ -12,11 +12,12 @@ import {
 import { Close, Info, LocationOn, MoreHoriz, Save } from '@mui/icons-material';
 import BranchItem from './BranchItem';
 import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
+import { updateBranchesOfRoute } from '../../../../services/CaravanFreshType/RouteService';
 
 export default function RouteCard({
   route,
   onRemoveBranch,
-  onSaveRoute,
   onShowInfo,
   onShowLocation,
   onShowMore,
@@ -24,9 +25,10 @@ export default function RouteCard({
 }) {
   const { t } = useTranslation('transportOrder');
   const { setNodeRef, isOver } = useDroppable({ id: route.id });
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Safety check for vehicle
-  if (!route.vehicle) {
+  // Safety check - route itself is the vehicle now
+  if (!route.capacity || !route.vehicleNo) {
     return (
       <Paper sx={{ p: 2, minHeight: 200 }}>
         <Typography variant="h6">
@@ -43,9 +45,28 @@ export default function RouteCard({
     (sum, branch) => sum + branch.itemCount,
     0
   );
-  const capacity = route.vehicle.capacity;
+  const capacity = route.capacity; // Direct access to capacity
   const filledPercentage = (totalItems / capacity) * 100;
   const availableSpace = capacity - totalItems;
+
+  // Handle save route with console logging and API call
+  const handleSaveRoute = async () => {
+    console.log('=== SAVE ROUTE ===');
+    console.log('Route ID:', route.id);
+    console.log('Updated Branches Array:', route.branches);
+    
+    setIsSaving(true);
+    try {
+      // Call the API to update branches
+      const result = await updateBranchesOfRoute(route.id, route.branches);
+      console.log('Route saved successfully:', result);
+    } catch (error) {
+      console.error('Failed to save route:', error);
+      // You might want to show a toast notification or error message here
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const getCapacityColor = () => {
     if (filledPercentage > 100) return 'error';
@@ -203,7 +224,7 @@ export default function RouteCard({
         }}
       />
 
-      {/* Vehicle Info Header */}
+      {/* Vehicle Info Header - Updated to use route properties directly */}
       <Box
         sx={{
           display: 'flex',
@@ -214,13 +235,13 @@ export default function RouteCard({
         }}
       >
         <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
-          {route.vehicle.vehicleNo}
+          {route.vehicleNo} {/* Direct access to vehicleNo */}
         </Typography>
         <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
           |
         </Typography>
         <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
-          {route.vehicle.driver}
+          {route.driver} {/* Direct access to driver */}
         </Typography>
       </Box>
 
@@ -322,8 +343,8 @@ export default function RouteCard({
         {/* Save Route Button */}
         <Button
           variant="text"
-          onClick={() => onSaveRoute?.(route)}
-          disabled={route.branches.length === 0}
+          onClick={handleSaveRoute}
+          disabled={route.branches.length === 0 || isSaving}
           sx={{
             color: '#276CB9',
             textTransform: 'none',
@@ -339,7 +360,7 @@ export default function RouteCard({
             },
           }}
         >
-          {t('jobPlanner.saveRoute')}
+          {isSaving ? t('jobPlanner.saving') : t('jobPlanner.saveRoute')}
         </Button>
       </Box>
     </Paper>

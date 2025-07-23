@@ -159,6 +159,9 @@
     "large": "Large",
     "medium": "Medium",
     "small": "Small",
-    "saveRoute": "Save Route"
+    "saveRoute": "Save Route",
+    "routesApiError": "Failed to load routes from server, using default data",
+    "outletsApiError": "Failed to load outlets from server, using default data",
+    "cannotAddBranch": "Cannot add {{branch}} ({{count}} items) to {{route}} - exceeds capacity by {{excess}} items"
   }
 }
