@@ -33,6 +33,9 @@
   "geofence": "புவி வேலி",
   "location": "இடம்",
 
+  "addNewBranch": "புதிய கிளையைச் சேர்க்க",
+  "addNewOutlet": "புதிய விற்பனை நிலையத்தைச் சேர்க்க",
+
   "status": {
     "active": "செயலில்",
     "inactive": "செயலற்றது",

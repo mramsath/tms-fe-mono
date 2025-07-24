@@ -34,6 +34,7 @@
   "location": "Location",
 
   "addNewBranch": "Add New Branch",
+  "addNewOutlet": "Add New Outlet",
 
   "status": {
     "active": "Active",
