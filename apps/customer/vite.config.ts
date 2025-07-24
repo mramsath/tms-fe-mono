@@ -21,6 +21,8 @@ export default defineConfig(() => ({
       filename: 'remoteEntry.js',
       exposes: {
         './Entities': './src/components/Entity/Entities.jsx',
+        './EntitiesV2Page':
+          './src/components/Entity/BusinessType_2/EntityPage.jsx',
         './Branches': './src/components/Branch/Branches.jsx',
         './BranchV2Page':
           './src/components/Branch/BusinessType_2/BranchV2Page.jsx',

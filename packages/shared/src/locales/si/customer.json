@@ -33,6 +33,9 @@
   "geofence": "භූගෝලීය මායිම",
   "location": "ස්ථානය",
 
+  "addNewBranch": "නව ශාඛාව එක් කරන්න",
+  "addNewOutlet": "නව වෙළඳසැල එක් කරන්න",
+
   "status": {
     "active": "සක්‍රිය",
     "inactive": "අක්‍රිය",
