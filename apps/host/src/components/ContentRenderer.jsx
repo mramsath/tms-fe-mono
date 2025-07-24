@@ -38,6 +38,14 @@ const RemoteEntityPage = React.lazy(() =>
   })
 );
 
+const RemoteEntityV2Page = React.lazy(() =>
+  import('mfe_customer/EntitiesV2Page').catch(() => {
+    return {
+      default: () => <div>Entities Page not found, please try again.</div>,
+    };
+  })
+);
+
 const RemoteUserPage = React.lazy(() =>
   import('mfe_customer/UserPage').catch(() => {
     return {
@@ -185,26 +193,30 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     switch (activeMenuItem) {
       case 'Dashboard':
         return <Dashboard />;
-      case 'Customer Branches':
-        return (
-          <Suspense fallback={loadingFallback}>
-            <RemoteCustomerPage token={token} keycloak={keycloak} />
-          </Suspense>
-        );
       // case 'Customer Branches':
       //   return (
       //     <Suspense fallback={loadingFallback}>
-      //       {userInfo.email === 'caravanadmin@gmail.com' ? (
-      //         <RemoteBranchV2Page token={token} keycloak={keycloak} />
-      //       ) : (
-      //         <RemoteCustomerPage token={token} keycloak={keycloak} />
-      //       )}
+      //       <RemoteCustomerPage token={token} keycloak={keycloak} />
       //     </Suspense>
       //   );
+      case 'Customer Branches':
+        return (
+          <Suspense fallback={loadingFallback}>
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteBranchV2Page token={token} keycloak={keycloak} />
+            ) : (
+              <RemoteCustomerPage token={token} keycloak={keycloak} />
+            )}
+          </Suspense>
+        );
       case 'Customers':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteEntityPage token={token} keycloak={keycloak} />
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteEntityV2Page token={token} keycloak={keycloak} />
+            ) : (
+              <RemoteEntityPage token={token} keycloak={keycloak} />
+            )}
           </Suspense>
         );
       case 'Users':
