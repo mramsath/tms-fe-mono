@@ -122,7 +122,7 @@ export default function TransportJobPage() {
         setSnackbar({
           open: true,
           message:
-            t('jobPlanner.addedOverCapacity', {
+            t('jobPlanner.addedToRouteOverCapacity', {
               branch: data.branch.name,
               route: targetRoute.routeName,
               overCapacity: overCapacity,
