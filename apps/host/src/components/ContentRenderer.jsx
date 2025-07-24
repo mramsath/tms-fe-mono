@@ -188,13 +188,19 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Customer Branches':
         return (
           <Suspense fallback={loadingFallback}>
-            {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteBranchV2Page token={token} keycloak={keycloak} />
-            ) : (
-              <RemoteCustomerPage token={token} keycloak={keycloak} />
-            )}
+            <RemoteCustomerPage token={token} keycloak={keycloak} />
           </Suspense>
         );
+      // case 'Customer Branches':
+      //   return (
+      //     <Suspense fallback={loadingFallback}>
+      //       {userInfo.email === 'caravanadmin@gmail.com' ? (
+      //         <RemoteBranchV2Page token={token} keycloak={keycloak} />
+      //       ) : (
+      //         <RemoteCustomerPage token={token} keycloak={keycloak} />
+      //       )}
+      //     </Suspense>
+      //   );
       case 'Customers':
         return (
           <Suspense fallback={loadingFallback}>
