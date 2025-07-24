@@ -8,9 +8,16 @@ import {
   CircularProgress,
   IconButton,
 } from '@mui/material';
-import { OpenFormButton, SnackbarComponentMUI } from '@tms/shared';
+import {
+  OpenFormButton,
+  SnackbarComponentMUI,
+  ConfirmationDialog,
+} from '@tms/shared';
 import UIComponentForm from './UIComponentForm';
-import { getAllUIComponents } from '../../services/UIComponentService';
+import {
+  getAllUIComponents,
+  deleteUIComponent,
+} from '../../services/UIComponentService';
 import DeleteIcon from '@mui/icons-material/Delete';
 
 const UIComponentPage = () => {
@@ -24,6 +31,8 @@ const UIComponentPage = () => {
   });
   const [selectedUIComponent, setSelectedUIComponent] = useState(null);
   const [formMode, setFormMode] = useState('add'); // 'add' or 'edit'
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
 
   // Fetch UI Components
   const fetchUIComponents = async () => {
@@ -39,6 +48,19 @@ const UIComponentPage = () => {
       handleShowSnackbar('Failed to fetch UI Components', 'error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await deleteUIComponent(id);
+      handleShowSnackbar('UI component deleted successfully!', 'success');
+      fetchUIComponents();
+    } catch (error) {
+      handleShowSnackbar(
+        error.message || 'Failed to delete UI component',
+        'error'
+      );
     }
   };
 
@@ -137,9 +159,8 @@ const UIComponentPage = () => {
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSelectedUIComponent(bt);
-                      setFormMode('edit');
-                      setShowUIForm(true);
+                      setSelectedId(bt.id);
+                      setShowConfirm(true);
                     }}
                   >
                     <DeleteIcon color="error" fontSize="small" />
@@ -171,6 +192,16 @@ const UIComponentPage = () => {
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
         message={snackbar.message}
         severity={snackbar.severity}
+      />
+      <ConfirmationDialog
+        visible={showConfirm}
+        onAccept={() => {
+          handleDelete(selectedId);
+          setShowConfirm(false);
+        }}
+        onReject={() => setShowConfirm(false)}
+        message="Do you really want to delete this UI type?"
+        header="Delete Confirmation"
       />
     </Box>
   );
