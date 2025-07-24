@@ -8,7 +8,6 @@ export const hasRouteAccess = (route, userInfo = {}) => {
       'items',
       'users',
       'tenant',
-      'customers',
       'warehouses',
       'business-types',
       'ui-types',
