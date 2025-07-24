@@ -342,7 +342,7 @@ const SingleBranchAddFormV2 = ({
               P={0}
             >
               <InputField
-                label="Branch Name"
+                label="Outlet Name"
                 name="branchName"
                 value={formik.values.branchName}
                 onChange={formik.handleChange}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import Entities from '../../Entity/Entities';
+import EntityPage from '../../Entity/BusinessType_2/EntityPage';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import SyncIcon from '@mui/icons-material/Sync'; // Add this import
@@ -295,7 +295,7 @@ const Branches = ({
   }
 
   if (showEntitiesPage) {
-    return <Entities />;
+    return <EntityPage />;
   }
 
   const handleStatusClick = (status) => {
@@ -513,7 +513,7 @@ const Branches = ({
           </Button>
 
           <OpenFormButton
-            label={t('addNewBranch')}
+            label={t('addNewOutlet')}
             onClick={() => {
               setSelectedBranch(null);
               setShowBranchForm(true);

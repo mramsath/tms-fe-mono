@@ -3,7 +3,7 @@ import { Box, Button, Typography, useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 import EntityCard from './EntityCard';
-import Branches from '../../Branch/Branches';
+import BranchV2Page from '../../Branch/BusinessType_2/BranchV2Page';
 import {
   deleteCustomer,
   getAllCustomers,
@@ -199,7 +199,7 @@ const Entities = () => {
 
   if (showBranchesPage) {
     return (
-      <Branches
+      <BranchV2Page
         selectedCustomerId={selectedId}
         onCustomerChange={setSelectedId}
       />
