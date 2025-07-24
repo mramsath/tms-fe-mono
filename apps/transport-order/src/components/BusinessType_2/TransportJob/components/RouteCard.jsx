@@ -14,6 +14,7 @@ import BranchItem from './BranchItem';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { updateBranchesOfRoute } from '../../../../services/CaravanFreshType/RouteService';
+import RouteInfoModal from './RouteInfoModal';
 
 export default function RouteCard({
   route,
@@ -26,6 +27,7 @@ export default function RouteCard({
   const { t } = useTranslation('transportOrder');
   const { setNodeRef, isOver } = useDroppable({ id: route.id });
   const [isSaving, setIsSaving] = useState(false);
+  const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
 
   // Safety check - route itself is the vehicle now
   if (!route.capacity || !route.vehicleNo) {
@@ -82,6 +84,10 @@ export default function RouteCard({
     
     if (filledPercentage > 100) return 'rgba(211, 47, 47, 0.08)'; // Light red for over 100%
     if (filledPercentage === 100) return 'rgba(46, 125, 50, 0.08)'; // Light green for exactly 100%
+  };
+
+  const handleInfoClick = () => {
+    setIsInfoModalOpen(true);
   };
 
   return (
@@ -293,7 +299,7 @@ export default function RouteCard({
         <Box sx={{ display: 'flex', gap: 0.5 }}>
           <IconButton
             size="small"
-            onClick={() => onShowInfo?.(route)}
+            onClick={handleInfoClick}
             sx={{
               width: 24,
               height: 24,
@@ -342,7 +348,7 @@ export default function RouteCard({
 
         {/* Save Route Button */}
         <Button
-          variant="text"
+          variant="outlined"
           onClick={handleSaveRoute}
           disabled={route.branches.length === 0 || isSaving || filledPercentage > 100}
           sx={{
@@ -363,6 +369,13 @@ export default function RouteCard({
           {isSaving ? t('jobPlanner.saving') : t('jobPlanner.saveRoute')}
         </Button>
       </Box>
+
+      {/* Route Info Modal */}
+      <RouteInfoModal
+        open={isInfoModalOpen}
+        onClose={() => setIsInfoModalOpen(false)}
+        route={route}
+      />
     </Paper>
   );
 }
