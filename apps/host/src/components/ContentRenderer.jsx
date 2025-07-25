@@ -94,6 +94,16 @@ const RemoteTransportOrderPage = React.lazy(() =>
   })
 );
 
+const RemoteTransportOrderV2Page = React.lazy(() =>
+  import('mfe_transport_order/TransportOrderV2Page').catch(() => {
+    return {
+      default: () => (
+        <div>Transport Order Page not found, please try again.</div>
+      ),
+    };
+  })
+);
+
 const RemoteTransportJobPageBt1 = React.lazy(() =>
   import('mfe_transport_order/TransportJobPage_bt1').catch(() => {
     return {
@@ -240,7 +250,11 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Transport Orders':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteTransportOrderPage token={token} keycloak={keycloak} />
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteTransportOrderV2Page token={token} keycloak={keycloak} />
+            ) : (
+              <RemoteTransportOrderPage token={token} keycloak={keycloak} />
+            )}
           </Suspense>
         );
       case 'Transport Jobs':

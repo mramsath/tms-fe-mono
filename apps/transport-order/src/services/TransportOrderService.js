@@ -19,6 +19,17 @@ export const getPaginatedContent = (response) => {
   };
 };
 
+export const getPaginatedContentV2 = (data = {}) => {
+  return {
+    content: data.content || [],
+    totalElements: data.totalElements || 0,
+    currentPage: data.number || 0,
+    totalPages: data.totalPages || 0,
+    first: data.first || false,
+    last: data.last || false,
+  };
+};
+
 export const getTransportOrder = async (id) => {
   try {
     const response = await apiClient.get(`/transport-orders/${id}`);
@@ -180,7 +191,7 @@ export const getAllCustomers = async (params = {}) => {
     const response = await adminApiClient.get('/customers', {
       params: queryParams,
     });
-    return getPaginatedContent(response);
+    return getPaginatedContentV2(response.data);
   } catch (error) {
     console.error('Error fetching all customers:', error);
     throw error;

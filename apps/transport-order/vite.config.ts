@@ -22,6 +22,8 @@ export default defineConfig(() => ({
       exposes: {
         './TransportOrderPage':
           './src/components/BusinessType_1/TransportOrderAllTabsV2.jsx',
+        './TransportOrderV2Page':
+          './src/components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2.jsx',
         './TransportJobPage_bt1':
           './src/components/BusinessType_1/TransportJob/TransportJobPage.jsx',
         './ProductPage':
