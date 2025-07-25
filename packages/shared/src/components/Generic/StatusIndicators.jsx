@@ -32,13 +32,13 @@ const StatusIndicators = ({ statuses, selectedStatus, handleStatusClick }) => {
         >
           <span
             style={{
-              marginRight: count ? '8px' : '0px',
+              marginRight: typeof count !== 'undefined' ? '8px' : '0px',
               fontSize: isSmallScreen ? '10px' : '13px',
             }}
           >
             {status}
           </span>
-          {count && (
+          {typeof count !== 'undefined' && (
             <span
               style={{
                 backgroundColor:
