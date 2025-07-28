@@ -10,6 +10,7 @@
     "createdAt": "Created At",
     "customer": "Customer",
     "branch": "Branch",
+    "outlet": "Outlet",
     "statuses": {
       "all": "All",
       "pending": "Pending",
