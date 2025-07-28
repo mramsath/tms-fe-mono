@@ -9,6 +9,8 @@
     "pickupLocation": "பிக்அப் இடம்",
     "createdAt": "உருவாக்கப்பட்ட நேரம்",
     "customer": "வாடிக்கையாளர்",
+    "branch": "கிளை",
+    "outlet": "அவுட்லெட்",
     "statuses": {
       "all": "அனைத்தும்",
       "pending": "நிலுவையில்",

@@ -131,7 +131,7 @@ const TransportOrderAllTabs = () => {
 
       // Use the new API for all cases
       const response = await getAllTransportOrderData(params);
-      console.log({ response });
+      // console.log({ response });s
 
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
