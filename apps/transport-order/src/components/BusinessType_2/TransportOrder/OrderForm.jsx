@@ -154,7 +154,7 @@ const OrderForm = ({ order }) => {
 
   const formik = useFormik({
     initialValues: {
-      customerId: order?.customerId || 0,
+      customerId: customers[0]?.id || '',
       branchId: order?.branchId || 0,
       orderName: order?.orderName || '',
       orderDate: order?.orderDate || new Date().toISOString().slice(0, 16),

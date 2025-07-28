@@ -1,15 +1,13 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { AutocompleteField } from '@tms/shared';
+import { AutocompleteField, InputField } from '@tms/shared';
 
 const SelectCustomer = ({ formik, customers }) => {
   const { t } = useTranslation('transportOrder');
 
   // Use id/customerName for new structure
-  const selectedCustomer = customers.find(
-    (c) => c.id === formik.values.customerId
-  );
+  const selectedCustomer = customers[0];
 
   // Branch selection logic
   const branchOptions = selectedCustomer?.branchLocations || [];
@@ -24,7 +22,7 @@ const SelectCustomer = ({ formik, customers }) => {
       boxShadow={1}
       sx={{ border: '1px solid #E0E0E0' }}
     >
-      <AutocompleteField
+      {/* <AutocompleteField
         label={t('orders.customer')}
         name="customerId"
         options={customers}
@@ -46,13 +44,19 @@ const SelectCustomer = ({ formik, customers }) => {
             {option.customerName}
           </li>
         )}
+      /> */}
+      <InputField
+        label={t('orders.customer')}
+        name="customerId"
+        value={selectedCustomer?.customerName}
+        disabled
       />
 
       {/* Branch selection as AutocompleteField */}
       {selectedCustomer && branchOptions.length > 0 && (
         <Box mt={2}>
           <AutocompleteField
-            label={t('orders.branch')}
+            label={t('orders.outlet')}
             name="branchId"
             options={branchOptions}
             value={formik.values.branchId}
