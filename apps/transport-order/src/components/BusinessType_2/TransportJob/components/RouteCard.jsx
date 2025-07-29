@@ -25,7 +25,10 @@ export default function RouteCard({
   width = 272,
 }) {
   const { t } = useTranslation('transportOrder');
-  const { setNodeRef, isOver } = useDroppable({ id: route.id });
+  const { setNodeRef, isOver } = useDroppable({ 
+    id: route.id,
+    disabled: !route.active // Disable drop functionality when route is inactive
+  });
   const [isSaving, setIsSaving] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
 
@@ -77,6 +80,9 @@ export default function RouteCard({
   };
 
   const getBackgroundColor = () => {
+    // If route is inactive, use a disabled background
+    if (!route.active) return 'rgba(0, 0, 0, 0.12)';
+    
     if (isOver) return 'primary.light';
     
     // No background color when empty (0%)
@@ -87,6 +93,7 @@ export default function RouteCard({
   };
 
   const handleInfoClick = () => {
+    if (!route.active) return; // Prevent action if inactive
     setIsInfoModalOpen(true);
   };
 
@@ -111,6 +118,10 @@ export default function RouteCard({
         WebkitUserSelect: 'none',
         MozUserSelect: 'none',
         msUserSelect: 'none',
+        // Disable the entire card when route is inactive
+        opacity: route.active ? 1 : 0.5,
+        pointerEvents: route.active ? 'auto' : 'none',
+        filter: route.active ? 'none' : 'grayscale(50%)',
       }}
     >
       {/* Branches Section - Top */}
@@ -249,6 +260,17 @@ export default function RouteCard({
         <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
           {route.driver} {/* Direct access to driver */}
         </Typography>
+        {/* Show inactive status */}
+        {!route.active && (
+          <>
+            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+              |
+            </Typography>
+            <Typography variant="caption" color="error" sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}>
+              {t('jobPlanner.inactive')}
+            </Typography>
+          </>
+        )}
       </Box>
 
       {/* Capacity Section */}
@@ -300,13 +322,14 @@ export default function RouteCard({
           <IconButton
             size="small"
             onClick={handleInfoClick}
+            disabled={!route.active}
             sx={{
               width: 24,
               height: 24,
-              bgcolor: '#276CB9',
+              bgcolor: route.active ? '#276CB9' : 'grey.400',
               color: 'white',
               '&:hover': {
-                bgcolor: '#1e5a9e',
+                bgcolor: route.active ? '#1e5a9e' : 'grey.400',
               },
             }}
           >
@@ -315,14 +338,15 @@ export default function RouteCard({
 
           <IconButton
             size="small"
-            onClick={() => onShowLocation?.(route)}
+            onClick={() => route.active && onShowLocation?.(route)}
+            disabled={!route.active}
             sx={{
               width: 24,
               height: 24,
-              bgcolor: '#8B322C',
+              bgcolor: route.active ? '#8B322C' : 'grey.400',
               color: 'white',
               '&:hover': {
-                bgcolor: '#7a2b24',
+                bgcolor: route.active ? '#7a2b24' : 'grey.400',
               },
             }}
           >
@@ -331,14 +355,15 @@ export default function RouteCard({
 
           <IconButton
             size="small"
-            onClick={() => onShowMore?.(route)}
+            onClick={() => route.active && onShowMore?.(route)}
+            disabled={!route.active}
             sx={{
               width: 24,
               height: 24,
-              bgcolor: '#313131',
+              bgcolor: route.active ? '#313131' : 'grey.400',
               color: 'white',
               '&:hover': {
-                bgcolor: '#252525',
+                bgcolor: route.active ? '#252525' : 'grey.400',
               },
             }}
           >
@@ -350,16 +375,16 @@ export default function RouteCard({
         <Button
           variant="outlined"
           onClick={handleSaveRoute}
-          disabled={route.branches.length === 0 || isSaving || filledPercentage > 100}
+          disabled={!route.active || route.branches.length === 0 || isSaving || filledPercentage > 100}
           sx={{
-            color: '#276CB9',
+            color: route.active ? '#276CB9' : 'grey.400',
             textTransform: 'none',
             fontWeight: 500,
             fontSize: '0.75rem',
             minWidth: 'auto',
             padding: '2px 6px',
             '&:hover': {
-              bgcolor: 'rgba(39, 108, 185, 0.04)',
+              bgcolor: route.active ? 'rgba(39, 108, 185, 0.04)' : 'transparent',
             },
             '&:disabled': {
               color: 'grey.400',
