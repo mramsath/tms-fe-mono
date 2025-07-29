@@ -4,8 +4,6 @@ export const hasRouteAccess = (route, userInfo = {}) => {
   // If user email is caravanadmin@gmail.com, exclude specific routes
   if (userInfo?.email === 'caravanadmin@gmail.com') {
     const excludedRoutes = [
-      'categories',
-      'items',
       'users',
       'tenant',
       'warehouses',

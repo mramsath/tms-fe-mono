@@ -250,7 +250,7 @@ const BranchV2Form = ({
 
       <Box mb={2} mt={2}>
         <InputField
-          label="Branch Name"
+          label="Outlet Name"
           name="branchName"
           value={branchForm.branchName}
           onChange={handleInputChange}

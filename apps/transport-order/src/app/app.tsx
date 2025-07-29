@@ -8,6 +8,8 @@ import { useState, useMemo } from 'react';
 import ProductPageV2 from '../components/BusinessType_1/Product/ProductPageV2';
 import CategoryPageV2 from '../components/BusinessType_1/Category/CategoryPageV2';
 import TransportJobPage from '../components/BusinessType_2/TransportJob/TransportJobPage';
+import TransportOrderAllTabsV2 from '../components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2';
+
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
 //kc configs
@@ -16,7 +18,11 @@ const kcRealm = import.meta.env.VITE_KC_REALM;
 const kcClientId = import.meta.env.VITE_KC_CLIENTID;
 
 const App = () => {
-  const { isLoggedin, keycloak, userInfo } = useAuth({ kcUrl, kcRealm, kcClientId });
+  const { isLoggedin, keycloak, userInfo } = useAuth({
+    kcUrl,
+    kcRealm,
+    kcClientId,
+  });
   const [activeTab, setActiveTab] = useState(0);
 
   // Define email sets for different user types
@@ -33,9 +39,9 @@ const App = () => {
   // Determine user type based on email
   const userType = useMemo(() => {
     if (!userInfo?.email) return 'type0';
-    
+
     const email = userInfo.email.toLowerCase();
-    
+
     if (type1Emails.includes(email)) {
       return 'type1';
     } else if (type2Emails.includes(email)) {
@@ -50,35 +56,35 @@ const App = () => {
     type0: {
       tabs: [
         { label: 'Home', index: 0 },
-        { label: 'Profile', index: 1 }
+        { label: 'Profile', index: 1 },
       ],
       content: {
         0: <div>Welcome! Please contact admin for access.</div>,
-        1: <div>Profile Information</div>
-      }
+        1: <div>Profile Information</div>,
+      },
     },
     type1: {
       tabs: [
         { label: 'Categories', index: 0 },
         { label: 'Products', index: 1 },
-        { label: 'Orders', index: 2 }
+        { label: 'Orders', index: 2 },
       ],
       content: {
         0: <CategoryPageV2 />,
         1: <ProductPageV2 />,
-        2: <TransportOrderAllTabs />
-      }
+        2: <TransportOrderAllTabs />,
+      },
     },
     type2: {
       tabs: [
         { label: 'Transport Jobs', index: 0 },
-        
+        { label: 'Transport Orders', index: 1 },
       ],
       content: {
         0: <TransportJobPage />, // Replace with actual component
-        
-      }
-    }
+        1: <TransportOrderAllTabsV2 />,
+      },
+    },
   };
 
   const currentConfig = tabConfigs[userType];
@@ -100,7 +106,7 @@ const App = () => {
             isLoggedin ? (
               <Box>
                 {/* Header Section */}
-                <Box 
+                <Box
                   sx={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -117,9 +123,11 @@ const App = () => {
                   </Box>
 
                   {/* Center - Navigation Tabs */}
-                  <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-                    <Tabs 
-                      value={activeTab} 
+                  <Box
+                    sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}
+                  >
+                    <Tabs
+                      value={activeTab}
                       onChange={handleTabChange}
                       sx={{
                         '& .MuiTabs-indicator': {
@@ -151,7 +159,9 @@ const App = () => {
 
                 {/* Content Section */}
                 <Box>
-                  {currentConfig.content[activeTab] || <div>Page not found</div>}
+                  {currentConfig.content[activeTab] || (
+                    <div>Page not found</div>
+                  )}
                 </Box>
               </Box>
             ) : (

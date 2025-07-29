@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import Entities from '../../Entity/Entities';
+import EntityPage from '../../Entity/BusinessType_2/EntityPage';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import SyncIcon from '@mui/icons-material/Sync'; // Add this import
@@ -34,7 +34,7 @@ const dummyStatuses = [
   { status: 'Pending', count: 2 },
 ];
 
-const BranchV2Page = ({
+const Branches = ({
   selectedCustomerId: propSelectedCustomerId,
   onCustomerChange,
 }) => {
@@ -295,7 +295,7 @@ const BranchV2Page = ({
   }
 
   if (showEntitiesPage) {
-    return <Entities />;
+    return <EntityPage />;
   }
 
   const handleStatusClick = (status) => {
@@ -408,22 +408,8 @@ const BranchV2Page = ({
           >
             Back
           </Button>
-          <Box sx={{ minWidth: 120 }}>
-            {isStatusDropdown ? (
-              <StatusDropdown
-                value={selectedStatus}
-                onChange={(e) => handleStatusClick(e.target.value)}
-                options={statuses}
-              />
-            ) : (
-              <StatusIndicators
-                statuses={statuses}
-                selectedStatus={selectedStatus}
-                handleStatusClick={handleStatusClick}
-              />
-            )}
-          </Box>
-          {/* <Box
+
+          <Box
             sx={{
               minWidth: 200,
               width: 200,
@@ -441,11 +427,11 @@ const BranchV2Page = ({
               labelKey="customerName"
               disabled={loading || customers.length === 0}
             />
-          </Box> */}
+          </Box>
         </Box>
 
         {/* Center Section: Status and Search */}
-        {/* <Box
+        <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
@@ -455,6 +441,22 @@ const BranchV2Page = ({
             justifyContent: 'center',
           }}
         >
+          <Box sx={{ minWidth: 120 }}>
+            {isStatusDropdown ? (
+              <StatusDropdown
+                value={selectedStatus}
+                onChange={(e) => handleStatusClick(e.target.value)}
+                options={statuses}
+              />
+            ) : (
+              <StatusIndicators
+                statuses={statuses}
+                selectedStatus={selectedStatus}
+                handleStatusClick={handleStatusClick}
+              />
+            )}
+          </Box>
+
           <Box
             sx={{
               minWidth: 120,
@@ -467,7 +469,7 @@ const BranchV2Page = ({
               value={searchQuery}
             />
           </Box>
-        </Box> */}
+        </Box>
 
         {/* Right Section: Action Buttons */}
         <Box
@@ -478,11 +480,6 @@ const BranchV2Page = ({
             minWidth: 'fit-content',
           }}
         >
-          <GenericSearch
-            onSearch={handleSearchResults}
-            placeholder="Search branches..."
-            value={searchQuery}
-          />
           <Button
             variant="contained"
             color={'success'}
@@ -516,7 +513,7 @@ const BranchV2Page = ({
           </Button>
 
           <OpenFormButton
-            label={t('addNewBranch')}
+            label={t('addNewOutlet')}
             onClick={() => {
               setSelectedBranch(null);
               setShowBranchForm(true);
@@ -552,10 +549,10 @@ const BranchV2Page = ({
             }}
           >
             <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
-              No Branches found
+              No customers found
             </Typography>
             <Typography variant="body2" sx={{ color: '#999' }}>
-              Please add some branches first
+              Please add some customers first
             </Typography>
           </Box>
         ) : filteredBranches.length > 0 ? (
@@ -638,4 +635,4 @@ const BranchV2Page = ({
   );
 };
 
-export default BranchV2Page;
+export default Branches;
