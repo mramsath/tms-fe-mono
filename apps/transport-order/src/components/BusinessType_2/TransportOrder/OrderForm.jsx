@@ -31,8 +31,11 @@ import { useTranslation } from 'react-i18next';
 import {
   ActionButtons,
   GenericHeader,
+  InputField,
   SnackbarComponentMUI,
 } from '@tms/shared';
+import AddPackage from './AddPackage';
+import { is } from 'date-fns/locale';
 
 export const validationSchema = Yup.object({
   // orderName: Yup.string().required('Order name is required'),
@@ -81,6 +84,9 @@ const OrderForm = ({ order }) => {
   const [products, setProducts] = useState([]); // Store products for selected category
   const [allProducts, setAllProducts] = useState([]); // Store products for selected category
   const [customers, setCustomers] = useState([]);
+  const [packageType, setPackageType] = useState('');
+  const [packageQuantity, setPackageQuantity] = useState('');
+  const [packageErrors, setPackageErrors] = useState({});
 
   // const isMobile = useMediaQuery('(max-width: 690px)');
   // const isMobile = useMediaQuery('(max-width: 1300px)')
@@ -273,6 +279,17 @@ const OrderForm = ({ order }) => {
 
   const calendarRef = useRef(null);
 
+  const validatePackageFields = () => {
+    const errors = {};
+    if (!packageType) errors.packageType = 'Package type is required';
+    if (!packageQuantity)
+      errors.packageQuantity = 'Package quantity is required';
+    else if (!/^\d+$/.test(packageQuantity))
+      errors.packageQuantity = 'Quantity must be a number';
+    setPackageErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   if (showTransportOrderTabs) {
     return <TransportOrderAllTabs />;
   }
@@ -345,6 +362,14 @@ const OrderForm = ({ order }) => {
             </Box>
           </Box>
 
+          <AddPackage
+            packageType={packageType}
+            setPackageType={setPackageType}
+            packageErrors={packageErrors}
+            packageQuantity={packageQuantity}
+            setPackageQuantity={setPackageQuantity}
+            isMobile={isMobile}
+          />
           <AddProduct
             formik={formik}
             setEditingProductIndex={setEditingProductIndex}
