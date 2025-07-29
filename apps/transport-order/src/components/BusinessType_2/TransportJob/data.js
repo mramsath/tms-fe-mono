@@ -49,7 +49,7 @@ export const vehicles = [
         vehicleNo: "WP-MB-7890", 
         capacity: 600, 
         driver: "Kamal Jayasinghe",
-        active: true,
+        active: false,
         branches: []
     },
 ];
