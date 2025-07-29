@@ -29,7 +29,7 @@ const AddedProductList = ({
 
   return (
     <>
-      <Box display={'flex'} gap={2} mb={2} mt={4}>
+      <Box display={'flex'} gap={2} mb={2} mt={2}>
         <Typography
           width={'100%'}
           variant="subtitle1"

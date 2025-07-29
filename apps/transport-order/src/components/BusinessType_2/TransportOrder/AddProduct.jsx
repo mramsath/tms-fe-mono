@@ -97,7 +97,7 @@ const AddProduct = ({
   };
 
   return (
-    <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
+    <Box display={'flex'} flexDirection="column" flex={1}>
       <Typography variant="subtitle1" gutterBottom fontWeight={600}>
         {t('orders.addProducts')}
       </Typography>
