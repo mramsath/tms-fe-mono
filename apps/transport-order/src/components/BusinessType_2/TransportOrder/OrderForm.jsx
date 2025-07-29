@@ -38,14 +38,9 @@ import AddPackage from './AddPackage';
 import { is } from 'date-fns/locale';
 
 export const validationSchema = Yup.object({
-  // orderName: Yup.string().required('Order name is required'),
   customerId: Yup.number()
     .min(1, 'Customer is required')
     .required('Customer is required'),
-  transportItemCreateDTOList: Yup.array().min(
-    1,
-    'At least one product is required'
-  ),
   branchId: Yup.number()
     .min(1, 'Branch is required')
     .required('Branch is required'),
@@ -54,17 +49,22 @@ export const validationSchema = Yup.object({
     'At least one product is required'
   ),
   deliveryDateFrom: Yup.date()
-    .nullable() // Allow null values initially
+    .nullable()
     .typeError('Invalid start date')
     .required('Start delivery date is required'),
   deliveryDateTo: Yup.date()
-    .nullable() // Allow null values initially
+    .nullable()
     .typeError('Invalid end date')
     .min(
       Yup.ref('deliveryDateFrom'),
       'End delivery date must be after start delivery date'
     )
     .required('End delivery date is required'),
+  packageType: Yup.string().required('Package type is required'),
+  packageQuantity: Yup.number()
+    .typeError('Package quantity must be a number')
+    .required('Package quantity is required')
+    .min(1, 'Package quantity must be at least 1'),
 });
 
 const OrderForm = ({ order }) => {
@@ -84,9 +84,6 @@ const OrderForm = ({ order }) => {
   const [products, setProducts] = useState([]); // Store products for selected category
   const [allProducts, setAllProducts] = useState([]); // Store products for selected category
   const [customers, setCustomers] = useState([]);
-  const [packageType, setPackageType] = useState('');
-  const [packageQuantity, setPackageQuantity] = useState('');
-  const [packageErrors, setPackageErrors] = useState({});
 
   // const isMobile = useMediaQuery('(max-width: 690px)');
   // const isMobile = useMediaQuery('(max-width: 1300px)')
@@ -181,6 +178,8 @@ const OrderForm = ({ order }) => {
       deliveryDateTo: order?.deliveryDateTo
         ? new Date(order.deliveryDateTo)
         : null,
+      packageType: order?.packageType || '',
+      packageQuantity: order?.packageQuantity || '',
     },
     validationSchema,
     onSubmit: async (values) => {
@@ -279,17 +278,6 @@ const OrderForm = ({ order }) => {
 
   const calendarRef = useRef(null);
 
-  const validatePackageFields = () => {
-    const errors = {};
-    if (!packageType) errors.packageType = 'Package type is required';
-    if (!packageQuantity)
-      errors.packageQuantity = 'Package quantity is required';
-    else if (!/^\d+$/.test(packageQuantity))
-      errors.packageQuantity = 'Quantity must be a number';
-    setPackageErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
   if (showTransportOrderTabs) {
     return <TransportOrderAllTabs />;
   }
@@ -363,11 +351,21 @@ const OrderForm = ({ order }) => {
           </Box>
 
           <AddPackage
-            packageType={packageType}
-            setPackageType={setPackageType}
-            packageErrors={packageErrors}
-            packageQuantity={packageQuantity}
-            setPackageQuantity={setPackageQuantity}
+            formik={formik}
+            packageType={formik.values.packageType}
+            setPackageType={(value) =>
+              formik.setFieldValue('packageType', value)
+            }
+            packageErrors={{
+              packageType:
+                formik.touched.packageType && formik.errors.packageType,
+              packageQuantity:
+                formik.touched.packageQuantity && formik.errors.packageQuantity,
+            }}
+            packageQuantity={formik.values.packageQuantity}
+            setPackageQuantity={(value) =>
+              formik.setFieldValue('packageQuantity', value)
+            }
             isMobile={isMobile}
           />
           <AddProduct
