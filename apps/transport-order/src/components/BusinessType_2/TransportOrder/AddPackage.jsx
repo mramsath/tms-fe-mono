@@ -2,6 +2,13 @@ import { Box, Typography } from '@mui/material';
 import React from 'react';
 import { AutocompleteField, InputField } from '@tms/shared';
 
+const PACKAGE_TYPE_OPTIONS = [
+  { label: 'Box', value: 'Box' },
+  { label: 'Pallet', value: 'Pallet' },
+  { label: 'Envelope', value: 'Envelope' },
+  { label: 'Crate', value: 'Crate' },
+];
+
 const AddPackage = ({
   packageType,
   setPackageType,
@@ -24,16 +31,19 @@ const AddPackage = ({
       style={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}
     >
       <Box flex={1}>
-        <InputField
+        <AutocompleteField
           label="Package Type"
           name="packageType"
+          options={PACKAGE_TYPE_OPTIONS}
           value={packageType}
-          onChange={(e) => setPackageType(e.target.value)}
+          onChange={(_, value) => setPackageType(value)}
           onBlur={formik.handleBlur}
           error={Boolean(packageErrors.packageType)}
           helperText={packageErrors.packageType}
           required
-          placeholder="Enter package type"
+          placeholder="Select package type"
+          labelKey="label"
+          valueKey="value"
         />
       </Box>
       <Box flex={1}>

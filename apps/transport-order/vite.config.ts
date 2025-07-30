@@ -35,6 +35,8 @@ export default defineConfig(() => ({
 
         './TransportJobPage_bt2':
           './src/components/BusinessType_2/TransportJob/TransportJobPage.jsx',
+        './PackageType':
+          './src/components/BusinessType_2/PackageType/PackageType.jsx',
       },
       shared: ['react', 'react-dom', 'react-i18next', 'i18next'],
     }),
