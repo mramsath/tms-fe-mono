@@ -4,7 +4,7 @@ import { getBusinessTypeByTenantId, hasRouteAccess } from '@tms/shared';
 import Dashboard from './Dashboard';
 import SettingsPage from './SettingsPage';
 import ProfilePage from './ProfilePage';
-
+import SetupPage from './SetupPage';
 // Remote component imports
 const RemoteDriverPage = React.lazy(() =>
   import('mfe_driver/DriverPage').catch(() => {
@@ -321,6 +321,12 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <ProfilePage userInfo={userInfo} />
+          </Suspense>
+        );
+      case 'setup':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <SetupPage userInfo={userInfo} />
           </Suspense>
         );
       default:

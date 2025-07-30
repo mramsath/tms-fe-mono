@@ -19,6 +19,7 @@ const AutocompleteField = ({
   labelKey = 'label',
   valueKey = 'value',
   noOptionsText = 'No options', // Add this prop
+  disabled = false,
   ...props
 }) => {
   // Default getOptionLabel function that uses the labelKey
@@ -68,6 +69,7 @@ const AutocompleteField = ({
             helperText={helperText}
           />
         )}
+        disabled={disabled}
         {...props}
       />
     </div>

@@ -425,7 +425,9 @@ const Branches = ({
               }
               valueKey="id"
               labelKey="customerName"
-              disabled={loading || customers.length === 0}
+              disabled={
+                loading || customers.length === 0 || customers.length === 1
+              }
             />
           </Box>
         </Box>
