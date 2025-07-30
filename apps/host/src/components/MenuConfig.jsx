@@ -153,6 +153,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       onClick: () => setActiveMenuItem('ui-components'),
       route: 'ui-components',
     },
+    {
+      text: 'Setup',
+      icon: <CategoryIcon />,
+      onClick: () => setActiveMenuItem('setup'),
+      route: 'setup',
+    },
   ];
 
   // Filter menu items based on user info
