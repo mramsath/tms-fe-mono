@@ -17,20 +17,20 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       route: 'dashboard',
     },
 
-    {
-      text: t('menu.entities'),
-      icon: <PeopleIcon />,
-      onClick: () => setActiveMenuItem('Customers'),
-      route: 'customers',
-      children: [
-        {
-          text: t('menu.customers'),
-          icon: <SupervisorAccountOutlinedIcon />,
-          onClick: () => setActiveMenuItem('Customer Branches'),
-          route: 'customers',
-        },
-      ],
-    },
+    // {
+    //   text: t('menu.entities'),
+    //   icon: <PeopleIcon />,
+    //   onClick: () => setActiveMenuItem('Customers'),
+    //   route: 'customers',
+    //   children: [
+    //     {
+    //       text: t('menu.customers'),
+    //       icon: <SupervisorAccountOutlinedIcon />,
+    //       onClick: () => setActiveMenuItem('Customer Branches'),
+    //       route: 'customers',
+    //     },
+    //   ],
+    // },
     {
       text: t('menu.customers'),
       icon: <SupervisorAccountOutlinedIcon />,
@@ -92,31 +92,31 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       onClick: () => setActiveMenuItem('Transport Jobs'),
       route: 'transport-jobs',
     },
-    {
-      text: t('menu.categories'),
-      icon: <CategoryIcon />,
-      onClick: () => setActiveMenuItem('Categories'),
-      route: 'categories',
-    },
-    {
-      text: t('menu.items'),
-      icon: (
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-5h-2v5H7v-6h6v6h-2zm6-2h-2v2h-2v-6h4v4z"
-            fill="#053E7F"
-          />
-        </svg>
-      ),
-      onClick: () => setActiveMenuItem('Items'),
-      route: 'items',
-    },
+    // {
+    //   text: t('menu.categories'),
+    //   icon: <CategoryIcon />,
+    //   onClick: () => setActiveMenuItem('Categories'),
+    //   route: 'categories',
+    // },
+    // {
+    //   text: t('menu.items'),
+    //   icon: (
+    //     <svg
+    //       width="24"
+    //       height="24"
+    //       viewBox="0 0 24 24"
+    //       fill="none"
+    //       xmlns="http://www.w3.org/2000/svg"
+    //     >
+    //       <path
+    //         d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-5h-2v5H7v-6h6v6h-2zm6-2h-2v2h-2v-6h4v4z"
+    //         fill="#053E7F"
+    //       />
+    //     </svg>
+    //   ),
+    //   onClick: () => setActiveMenuItem('Items'),
+    //   route: 'items',
+    // },
     {
       text: t('menu.warehouses'),
       icon: <WarehouseIcon />,
