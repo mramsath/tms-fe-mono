@@ -81,9 +81,14 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
           Package Type Details
         </Typography>
         <Box
-          p={2}
-          display={'flex'}
+          display={'grid'}
+          gridTemplateColumns={{
+            xs: '1fr',
+            sm: 'repeat(2,1fr)',
+            md: 'repeat(2, 1fr)',
+          }}
           gap={2}
+          p={2}
           style={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}
         >
           <InputField
