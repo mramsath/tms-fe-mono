@@ -287,7 +287,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             <RemoteItemPage token={token} keycloak={keycloak} />
           </Suspense>
         );
-      case 'packages':
+      case 'Packages':
         return (
           <Suspense fallback={loadingFallback}>
             <RemotePackagePage userInfo={userInfo} />

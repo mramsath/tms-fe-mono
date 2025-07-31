@@ -48,7 +48,7 @@ const AddPackage = ({
       </Box>
       <Box flex={1}>
         <InputField
-          label="Package Quantity"
+          label="Quantity"
           name="packageQuantity"
           value={packageQuantity}
           onChange={(e) => setPackageQuantity(e.target.value)}
@@ -56,7 +56,7 @@ const AddPackage = ({
           error={Boolean(packageErrors.packageQuantity)}
           helperText={packageErrors.packageQuantity}
           required
-          placeholder="Enter package quantity"
+          placeholder="Enter quantity"
           allowOnlyNumbers
         />
       </Box>
