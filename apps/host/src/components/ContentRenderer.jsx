@@ -76,6 +76,14 @@ const RemoteCategoryPage = React.lazy(() =>
   })
 );
 
+const RemotePackagePage = React.lazy(() =>
+  import('mfe_transport_order/PackageType').catch(() => {
+    return {
+      default: () => <div>Package Page not found, please try again.</div>,
+    };
+  })
+);
+
 const RemoteWarehousePage = React.lazy(() =>
   import('mfe_transport_order/WarehousePage').catch(() => {
     return {
@@ -279,6 +287,12 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             <RemoteItemPage token={token} keycloak={keycloak} />
           </Suspense>
         );
+      case 'packages':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemotePackagePage userInfo={userInfo} />
+          </Suspense>
+        );
       case 'Warehouses':
         return (
           <Suspense fallback={loadingFallback}>
@@ -323,12 +337,12 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             <ProfilePage userInfo={userInfo} />
           </Suspense>
         );
-      case 'setup':
-        return (
-          <Suspense fallback={loadingFallback}>
-            <SetupPage userInfo={userInfo} />
-          </Suspense>
-        );
+      // case 'setup':
+      //   return (
+      //     <Suspense fallback={loadingFallback}>
+      //       <SetupPage userInfo={userInfo} />
+      //     </Suspense>
+      //   );
       default:
         return <Dashboard />;
     }
