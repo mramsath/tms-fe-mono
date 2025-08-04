@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import PackageTypeCard from './PackageCard';
 import {
-  getAllPackageTypes,
-  deletePackageType,
+  getAllPackages,
+  deletePackage,
 } from '../../../services/packageService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
@@ -46,7 +46,7 @@ const PackageTypePageV2 = () => {
         params.startDate = dateRange[0]?.toISOString().split('T')[0];
         params.endDate = dateRange[1]?.toISOString().split('T')[0];
       }
-      const response = await getAllPackageTypes(params);
+      const response = await getAllPackages(params);
       setPackageTypes(response.content);
       setTotalItems(response.totalElements);
     } catch (error) {
@@ -80,7 +80,7 @@ const PackageTypePageV2 = () => {
   };
   const handleDelete = async (id) => {
     try {
-      await deletePackageType(id);
+      await deletePackage(id);
       setSnackbar({
         open: true,
         message: 'Package type deleted successfully',
