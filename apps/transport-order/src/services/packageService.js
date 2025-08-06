@@ -1,78 +1,70 @@
-// Dummy API for Package Types
+import { createPaginationParams, getPaginatedContent } from '@tms/shared';
+import apiClient from './apiClient';
 
-// Simulated in-memory data
-let packageTypes = [
-  {
-    id: 1,
-    name: 'Box',
-    description: 'Standard box',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 2,
-    name: 'Pallet',
-    description: 'Wooden pallet',
-    createdAt: new Date().toISOString(),
-  },
-];
-
-// Simulate async delay
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Get all package types (with pagination and search simulation)
-export const getAllPackageTypes = async (params = {}) => {
-  await delay(300);
-  let filtered = [...packageTypes];
-  if (params.search) {
-    filtered = filtered.filter(
-      (pt) =>
-        pt.name.toLowerCase().includes(params.search.toLowerCase()) ||
-        pt.description.toLowerCase().includes(params.search.toLowerCase())
-    );
+export const getPackage = async (id) => {
+  try {
+    const response = await apiClient.get(`/packages/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching package:', error);
+    throw error;
   }
-  const page = params.page || 0;
-  const size = params.size || 10;
-  const content = filtered.slice(page * size, (page + 1) * size);
-  return {
-    content,
-    totalElements: filtered.length,
-  };
 };
 
-// Create a new package type
-export const createPackageType = async (data) => {
-  await delay(300);
-  const newId = packageTypes.length
-    ? Math.max(...packageTypes.map((pt) => pt.id)) + 1
-    : 1;
-  const newPackageType = {
-    id: newId,
-    name: data.name,
-    description: data.description,
-    createdAt: new Date().toISOString(),
-  };
-  packageTypes.push(newPackageType);
-  return newPackageType;
+export const getAllPackages = async (params = {}) => {
+  try {
+    const queryParams = createPaginationParams(params);
+
+    // Add search parameter
+    if (params.search) {
+      queryParams.search = params.search;
+    }
+
+    // Add date range parameters
+    if (params.startDate) {
+      queryParams.startDate = params.startDate;
+    }
+
+    if (params.endDate) {
+      queryParams.endDate = params.endDate;
+    }
+
+    const response = await apiClient.get('/packages', { params: queryParams });
+    return getPaginatedContent(response);
+  } catch (error) {
+    console.error('Error fetching all packages:', error);
+    throw error;
+  }
 };
 
-// Update a package type by ID
-export const updatePackageType = async (id, data) => {
-  await delay(300);
-  const idx = packageTypes.findIndex((pt) => pt.id === id);
-  if (idx === -1) throw new Error('Package type not found');
-  packageTypes[idx] = {
-    ...packageTypes[idx],
-    name: data.name,
-    description: data.description,
-  };
-  return packageTypes[idx];
+export const createPackage = async (packageData) => {
+  try {
+    const response = await apiClient.post('/packages', packageData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating package:', error);
+    throw error;
+  }
 };
 
-// Delete a package type by ID
-export const deletePackageType = async (id) => {
-  await delay(300);
-  const idx = packageTypes.findIndex((pt) => pt.id === id);
-  if (idx === -1) throw new Error('Package type not found');
-  packageTypes.splice(idx, 1);
-  return { success: true };
+export const updatePackage = async (id, packageData) => {
+  try {
+    console.log('id:', id);
+    const response = await apiClient.put(`/packages/${id}`, packageData);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating package:', error);
+    throw error;
+  }
+};
+
+export const deletePackage = async (id) => {
+  try {
+    console.log('Deleting package with id:', id);
+    const response = await apiClient.delete(`/packages/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting package:', error);
+    throw error;
+  }
 };

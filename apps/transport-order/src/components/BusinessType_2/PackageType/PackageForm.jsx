@@ -2,10 +2,7 @@ import React, { useState } from 'react';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
-import {
-  createPackageType,
-  updatePackageType,
-} from '../../../services/packageService';
+import { createPackage, updatePackage } from '../../../services/packageService';
 import {
   ActionButtons,
   GenericHeader,
@@ -36,14 +33,17 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     onSubmit: async (values) => {
       try {
         if (packageType) {
-          await updatePackageType(packageType.id, values);
+          await updatePackage(packageType.id, values);
           setSnackbar({
             open: true,
             message: 'Package type updated successfully!',
             severity: 'success',
           });
         } else {
-          await createPackageType(values);
+          await createPackage({
+            type: values.name,
+            description: values.description,
+          });
           setSnackbar({
             open: true,
             message: 'Package type created successfully!',
