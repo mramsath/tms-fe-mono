@@ -283,3 +283,16 @@ export const getAllTransportOrdersByDateRange = async (params = {}) => {
     throw error;
   }
 };
+
+export const searchTransportOrder = async (transportOrderData) => {
+  try {
+    const response = await apiClient.post(
+      '/transport-orders/filter/searchAPI',
+      transportOrderData
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error creating transport order:', error);
+    throw error;
+  }
+};

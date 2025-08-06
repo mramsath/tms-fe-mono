@@ -61,6 +61,7 @@ const SelectCustomer = ({ formik, customers }) => {
             options={branchOptions}
             value={formik.values.branchId}
             onChange={(_, value) => {
+              formik.setFieldValue('customerId', selectedCustomer.id);
               formik.setFieldValue('branchId', value || '');
             }}
             size="medium"

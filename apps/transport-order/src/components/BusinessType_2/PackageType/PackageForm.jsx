@@ -40,7 +40,10 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             severity: 'success',
           });
         } else {
-          await createPackage(values);
+          await createPackage({
+            type: values.name,
+            description: values.description,
+          });
           setSnackbar({
             open: true,
             message: 'Package type created successfully!',
