@@ -39,7 +39,7 @@ import {
   AutocompleteField,
   ConfirmationDialog,
   GenericSearch,
-  OpenFormButton,
+  SplitButton,
   PaginationComponent,
   SnackbarComponent,
   SnackbarComponentMUI,
@@ -384,20 +384,10 @@ const VehiclePageV2 = () => {
             </Button>
           )}
 
-          <OpenFormButton
-            label={t('addVehicle')}
-            onClick={() => setShowVehicleForm(true)}
-            backgroundColor="#232323"
-            color="#FFFFFF"
-            fontSize="13px"
-            sx={{
-              whiteSpace: 'nowrap',
-              height: '40px',
-              borderRadius: '8px',
-              fontWeight: 500,
-              padding: '0 16px',
-              minWidth: '200px',
-            }}
+          <SplitButton
+            label="Add Vehicle"
+            onLabelClick={() => setShowVehicleForm(true)}
+            onBulkClick={() => setShowBulkUpload(true)}
           />
         </Box>
       </Box>
