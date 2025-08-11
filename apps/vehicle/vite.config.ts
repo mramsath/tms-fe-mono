@@ -20,12 +20,15 @@ export default defineConfig(() => ({
       name: 'vehicleApp',
       filename: 'remoteEntry.js',
       exposes: {
-        './VehiclePage': './src/components/Vehicle/VehiclePageV2.jsx', // Replace with your actual component path
+        './VehiclePage':
+          './src/components/BusinessType_1/Vehicle/VehiclePageV2.jsx', // Replace with your actual component path
+        './VehiclePageV2':
+          './src/components/BusinessType_2/Vehicle/VehiclePageV2.jsx',
       },
       remotes: {
         // Example: 'hostApp': 'http://localhost:5173/remoteEntry.js'
       },
-      shared: ['react', 'react-dom', "react-i18next", "i18next"], // Shared dependencies
+      shared: ['react', 'react-dom', 'react-i18next', 'i18next'], // Shared dependencies
     }),
   ],
   // Uncomment this if you are using workers.
