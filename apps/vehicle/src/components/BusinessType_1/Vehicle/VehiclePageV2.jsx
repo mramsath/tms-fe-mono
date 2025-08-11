@@ -33,7 +33,7 @@ import {
   deleteVehicle,
   updateVehicle,
   getAllWialonVehicles,
-} from '../../services/VehicleService';
+} from '../../../services/VehicleService';
 import AddIcon from '@mui/icons-material/Add';
 import {
   AutocompleteField,
@@ -51,7 +51,7 @@ import WialonCard from './WialonCard';
 import {
   dutyOptions,
   vehicleCategoryOptions,
-} from '../../constants/vehicleOptions';
+} from '../../../constants/vehicleOptions';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },

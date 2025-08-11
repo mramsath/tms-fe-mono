@@ -6,7 +6,7 @@ import {
   dutyOptions,
   vehicleCategoryOptions,
   modelOptions,
-} from '../../constants/vehicleOptions'; // Import duty options from a separate file
+} from '../../../constants/vehicleOptions'; // Import duty options from a separate file
 
 export const getOptionLabel = (options, value) => {
   if (!value) return 'N/A';

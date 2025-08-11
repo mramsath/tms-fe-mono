@@ -62,6 +62,14 @@ const RemoteVehiclePage = React.lazy(() =>
   })
 );
 
+const RemoteVehiclePageV2 = React.lazy(() =>
+  import('mfe_vehicle/VehiclePageV2').catch(() => {
+    return {
+      default: () => <div>Vehicle Page V2 not found, please try again.</div>,
+    };
+  })
+);
+
 const RemoteItemPage = React.lazy(() =>
   import('mfe_transport_order/ProductPage').catch(() => {
     return { default: () => <div>Item Page not found, please try again.</div> };
@@ -246,7 +254,11 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Vehicles':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteVehiclePage token={token} keycloak={keycloak} />
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteVehiclePageV2 token={token} keycloak={keycloak} />
+            ) : (
+              <RemoteVehiclePage token={token} keycloak={keycloak} />
+            )}
           </Suspense>
         );
       case 'Drivers':
