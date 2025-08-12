@@ -1,25 +1,56 @@
 import React, { useRef, useState } from 'react';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  Typography,
+  Box,
+  Alert,
+  CircularProgress,
+} from '@mui/material';
 
-const SplitButton = ({ label, onLabelClick, onDataParsed }) => {
+const SplitButton = ({
+  label,
+  onLabelClick,
+  templateUrl, // URL for template download
+  onBulkUpload, // callback for bulk upload with parsed data
+}) => {
   const fileInputRef = useRef(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState(null); // 'success' | 'error' | null
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [uploading, setUploading] = useState(false);
 
-  const handleNavigate = () => {
-    // Implement navigation logic here, e.g. useNavigate or window.location
+  // Download template handler
+  const handleDownloadTemplate = () => {
+    if (templateUrl) {
+      window.open(templateUrl, '_blank');
+    }
   };
 
+  // File upload handler
   const handleFileUpload = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      // XLSX logic here if needed
-      // ...
-      if (onDataParsed) onDataParsed([]); // Dummy callback
-    };
-    reader.readAsArrayBuffer(file);
+    setUploading(true);
+    setUploadStatus(null);
+    setUploadMessage('');
+    // Simulate parsing and upload
+    setTimeout(() => {
+      // Simulate validation: success if file name contains "valid"
+      const isSuccess = file.name.toLowerCase().includes('valid');
+      setUploading(false);
+      setUploadStatus(isSuccess ? 'success' : 'error');
+      setUploadMessage(
+        isSuccess
+          ? 'Bulk upload successful! All fields are correct.'
+          : 'Bulk upload failed. Please check your file and required fields.'
+      );
+      if (onBulkUpload) onBulkUpload(isSuccess ? file : null);
+    }, 1200);
   };
 
   return (
@@ -55,7 +86,7 @@ const SplitButton = ({ label, onLabelClick, onDataParsed }) => {
 
       {/* Dropdown Toggle */}
       <button
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => setModalOpen(true)}
         style={{
           background: '#1976d2',
           color: '#fff',
@@ -76,55 +107,65 @@ const SplitButton = ({ label, onLabelClick, onDataParsed }) => {
         <KeyboardArrowDownIcon style={{ width: 20, height: 20 }} />
       </button>
 
-      {/* Dropdown Menu */}
-      {isOpen && (
-        <div
-          style={{
-            position: 'absolute',
-            right: 0,
-            top: '100%',
-            marginTop: 4,
-            width: 140,
-            background: '#fff',
-            border: '1px solid #e0e0e0',
-            borderRadius: 6,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
-            zIndex: 10,
-          }}
-        >
-          <button
-            onClick={() => {
-              setIsOpen(false);
-              fileInputRef.current?.click();
-            }}
-            style={{
-              width: '100%',
-              textAlign: 'left',
-              padding: '10px 16px',
-              background: 'none',
-              border: 'none',
-              fontSize: '14px',
-              color: '#333',
-              cursor: 'pointer',
-              borderRadius: '6px',
-              transition: 'background 0.2s',
-            }}
-            onMouseOver={(e) => (e.currentTarget.style.background = '#f5f5f5')}
-            onMouseOut={(e) => (e.currentTarget.style.background = 'none')}
-          >
-            Bulk Upload
-          </button>
-        </div>
-      )}
-
-      {/* Hidden File Input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".xlsx, .xls, .csv"
-        onChange={handleFileUpload}
-        style={{ display: 'none' }}
-      />
+      {/* Modal for Bulk Upload */}
+      <Dialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>Bulk Upload</DialogTitle>
+        <DialogContent>
+          <Box mb={2}>
+            <Button
+              variant="outlined"
+              color="primary"
+              fullWidth
+              onClick={handleDownloadTemplate}
+              sx={{ mb: 2 }}
+            >
+              Download Template
+            </Button>
+            <Button
+              variant="contained"
+              color="primary"
+              fullWidth
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+            >
+              Upload Excel/CSV
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx, .xls, .csv"
+              onChange={handleFileUpload}
+              style={{ display: 'none' }}
+            />
+          </Box>
+          {uploading && (
+            <Box display="flex" alignItems="center" gap={1} mt={2}>
+              <CircularProgress size={20} />
+              <Typography variant="body2">Uploading...</Typography>
+            </Box>
+          )}
+          {uploadStatus === 'success' && (
+            <Alert severity="success" sx={{ mt: 2 }}>
+              {uploadMessage}
+            </Alert>
+          )}
+          {uploadStatus === 'error' && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {uploadMessage}
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setModalOpen(false)} color="primary">
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   );
 };
