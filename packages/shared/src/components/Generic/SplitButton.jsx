@@ -17,21 +17,25 @@ import {
   TableHead,
   TableRow,
   Paper,
+  IconButton,
+  TextField,
 } from '@mui/material';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import SaveIcon from '@mui/icons-material/Save';
+import CancelIcon from '@mui/icons-material/Cancel';
 import * as XLSX from 'xlsx';
 
-const SplitButton = ({
-  label,
-  onLabelClick,
-  templateUrl, // URL for template download
-  onBulkUpload, // callback for bulk upload with parsed data
-}) => {
+const SplitButton = ({ label, onLabelClick, templateUrl, onBulkUpload }) => {
   const fileInputRef = useRef(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState(null); // 'success' | 'error' | null
+  const [uploadStatus, setUploadStatus] = useState(null);
   const [uploadMessage, setUploadMessage] = useState('');
   const [uploading, setUploading] = useState(false);
   const [previewData, setPreviewData] = useState(null); // Array of rows
+  const [editRowIdx, setEditRowIdx] = useState(null);
+  const [editRowData, setEditRowData] = useState([]);
+  const [tableData, setTableData] = useState(null); // For editing/deleting
 
   // Download template handler
   const handleDownloadTemplate = () => {
@@ -48,6 +52,7 @@ const SplitButton = ({
     setUploadStatus(null);
     setUploadMessage('');
     setPreviewData(null);
+    setTableData(null);
 
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -58,6 +63,7 @@ const SplitButton = ({
           const text = e.target.result;
           const rows = text.split('\n').map((row) => row.split(','));
           setPreviewData(rows);
+          setTableData(rows);
         } else {
           // Parse Excel
           const workbook = XLSX.read(e.target.result, { type: 'array' });
@@ -65,6 +71,7 @@ const SplitButton = ({
           const worksheet = workbook.Sheets[sheetName];
           data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
           setPreviewData(data);
+          setTableData(data);
         }
         setUploading(false);
         setUploadStatus('success');
@@ -77,6 +84,7 @@ const SplitButton = ({
           'Bulk upload failed. Please check your file and required fields.'
         );
         setPreviewData(null);
+        setTableData(null);
       }
     };
     if (file.name.endsWith('.csv')) {
@@ -84,6 +92,51 @@ const SplitButton = ({
     } else {
       reader.readAsArrayBuffer(file);
     }
+  };
+
+  // Edit row
+  const handleEditRow = (rowIdx) => {
+    setEditRowIdx(rowIdx);
+    setEditRowData([...tableData[rowIdx]]);
+  };
+
+  // Save edited row
+  const handleSaveRow = (rowIdx) => {
+    const updated = tableData.map((row, idx) =>
+      idx === rowIdx ? editRowData : row
+    );
+    setTableData(updated);
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  // Cancel edit
+  const handleCancelEdit = () => {
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  // Delete row
+  const handleDeleteRow = (rowIdx) => {
+    const updated = tableData.filter((_, idx) => idx !== rowIdx);
+    setTableData(updated);
+  };
+
+  // Send to backend as JSON
+  const handleSendToBackend = () => {
+    if (!tableData || tableData.length < 2) return;
+    // Convert to array of objects using header row
+    const headers = tableData[0];
+    const jsonData = tableData.slice(1).map((row) => {
+      const obj = {};
+      headers.forEach((header, idx) => {
+        obj[header] = row[idx];
+      });
+      return obj;
+    });
+    if (onBulkUpload) onBulkUpload(jsonData);
+    setUploadMessage('Data sent to backend as JSON!');
+    setUploadStatus('success');
   };
 
   return (
@@ -193,32 +246,94 @@ const SplitButton = ({
               {uploadMessage}
             </Alert>
           )}
-          {/* Preview Table */}
-          {previewData && previewData.length > 0 && (
+          {/* Editable Preview Table */}
+          {tableData && tableData.length > 0 && (
             <Box mt={3}>
               <Typography variant="subtitle2" mb={1}>
-                Preview:
+                Preview & Edit:
               </Typography>
               <TableContainer component={Paper} sx={{ maxHeight: 300 }}>
                 <Table size="small" stickyHeader>
                   <TableHead>
                     <TableRow>
-                      {previewData[0].map((cell, idx) => (
+                      {tableData[0].map((cell, idx) => (
                         <TableCell key={idx}>{cell}</TableCell>
                       ))}
+                      <TableCell>Actions</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {previewData.slice(1).map((row, rIdx) => (
+                    {tableData.slice(1).map((row, rIdx) => (
                       <TableRow key={rIdx}>
-                        {row.map((cell, cIdx) => (
-                          <TableCell key={cIdx}>{cell}</TableCell>
-                        ))}
+                        {editRowIdx === rIdx + 1
+                          ? row.map((cell, cIdx) => (
+                              <TableCell key={cIdx}>
+                                <TextField
+                                  value={editRowData[cIdx]}
+                                  onChange={(e) => {
+                                    const updated = [...editRowData];
+                                    updated[cIdx] = e.target.value;
+                                    setEditRowData(updated);
+                                  }}
+                                  size="small"
+                                />
+                              </TableCell>
+                            ))
+                          : row.map((cell, cIdx) => (
+                              <TableCell key={cIdx}>{cell}</TableCell>
+                            ))}
+                        <TableCell>
+                          {editRowIdx === rIdx + 1 ? (
+                            <>
+                              <IconButton
+                                color="primary"
+                                onClick={() => handleSaveRow(rIdx + 1)}
+                                size="small"
+                              >
+                                <SaveIcon />
+                              </IconButton>
+                              <IconButton
+                                color="secondary"
+                                onClick={handleCancelEdit}
+                                size="small"
+                              >
+                                <CancelIcon />
+                              </IconButton>
+                            </>
+                          ) : (
+                            <>
+                              <IconButton
+                                color="primary"
+                                onClick={() => handleEditRow(rIdx + 1)}
+                                size="small"
+                              >
+                                <EditIcon />
+                              </IconButton>
+                              <IconButton
+                                color="error"
+                                onClick={() => handleDeleteRow(rIdx + 1)}
+                                size="small"
+                              >
+                                <DeleteIcon />
+                              </IconButton>
+                            </>
+                          )}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </TableContainer>
+              <Box mt={2} display="flex" justifyContent="flex-end">
+                <Button
+                  variant="contained"
+                  color="success"
+                  onClick={handleSendToBackend}
+                  disabled={tableData.length < 2}
+                >
+                  Send to Backend
+                </Button>
+              </Box>
             </Box>
           )}
         </DialogContent>
