@@ -330,6 +330,7 @@ const VehiclePageV2 = () => {
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
+        paddingRight: '10px',
       }}
     >
       <Box
