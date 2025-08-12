@@ -167,6 +167,13 @@
     "cannotAddBranch": "Cannot add {{branch}} ({{count}} items) to {{route}} - exceeds capacity by {{excess}} items",
     "routeInfo": "Route Information",
     "assignedBranches": "Assigned Branches",
-    "noBranchesAssigned": "No branches assigned to this route"
+    "noBranchesAssigned": "No branches assigned to this route",
+    "createRoute": "Create Route",
+    "createNewRoute": "Create New Route",
+    "routeName": "Route Name",
+    "selectVehicle": "Select Vehicle",
+    "routeNameRequired": "Route name is required",
+    "vehicleRequired": "Please select a vehicle",
+    "cancel": "Cancel"
   }
 }

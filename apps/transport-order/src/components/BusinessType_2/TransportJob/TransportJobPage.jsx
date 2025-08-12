@@ -85,7 +85,7 @@ export default function TransportJobPage() {
         return;
       }
 
-      // Check if branch already exists in the route
+      // Check if branch already exists in the target route
       const branchExists = targetRoute.branches.some(
         (b) => b.id === data.branch.id
       );
@@ -100,23 +100,36 @@ export default function TransportJobPage() {
         return;
       }
 
+      // Check if the branch is currently in another route (for move operation)
+      const sourceRoute = routes.find(route =>
+        route.branches.some(branch => branch.id === data.branch.id)
+      );
+
       // Calculate current capacity usage
       const currentItems = targetRoute.branches.reduce(
         (sum, branch) => sum + branch.itemCount,
         0
       );
       const newTotalItems = currentItems + data.branch.itemCount;
-      const availableCapacity = targetRoute.capacity - currentItems;
 
-      // Add branch to route (regardless of capacity)
+      // Update routes - either move from source route or add from outlets
       setRoutes((prev) =>
         prev.map((r) => {
-          if (r.id !== routeId) return r;
-          return { ...r, branches: [...r.branches, data.branch] };
+          if (r.id === routeId) {
+            // Add to target route
+            return { ...r, branches: [...r.branches, data.branch] };
+          } else if (sourceRoute && r.id === sourceRoute.id) {
+            // Remove from source route if this is a move operation
+            return { ...r, branches: r.branches.filter(b => b.id !== data.branch.id) };
+          }
+          return r;
         })
       );
 
-      // Show appropriate message based on capacity
+      // Show appropriate message based on operation type and capacity
+      const operationType = sourceRoute ? 'moved' : 'added';
+      const sourceInfo = sourceRoute ? ` from ${sourceRoute.routeName}` : '';
+
       if (newTotalItems > targetRoute.capacity) {
         const overCapacity = newTotalItems - targetRoute.capacity;
         setSnackbar({
