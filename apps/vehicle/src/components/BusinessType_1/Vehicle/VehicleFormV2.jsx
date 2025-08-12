@@ -12,7 +12,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import VehiclePageV2 from './VehiclePageV2';
 import { useTranslation } from 'react-i18next';
-import { createVehicle, updateVehicle } from '../../services/VehicleService';
+import { createVehicle, updateVehicle } from '../../../services/VehicleService';
 import {
   ActionButtons,
   AutocompleteField,
@@ -25,7 +25,7 @@ import {
   CountryPhoneInput,
 } from '@tms/shared';
 import { PhoneNumberUtil } from 'google-libphonenumber';
-import { dutyOptions, modelOptions } from '../../constants/vehicleOptions'; // Import duty options from a separate file
+import { dutyOptions, modelOptions } from '../../../constants/vehicleOptions'; // Import duty options from a separate file
 // Options arrays for all autocomplete fields
 const unitTypeOptions = [
   { label: 'Vehicle', value: 'vehicle' },
