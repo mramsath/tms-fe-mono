@@ -389,6 +389,7 @@ const VehiclePageV2 = () => {
             label="Add Vehicle"
             onLabelClick={() => setShowVehicleForm(true)}
             onBulkClick={() => setShowBulkUpload(true)}
+            templateUrl={'/vehicle_keys_template.xlsx'}
           />
         </Box>
       </Box>
