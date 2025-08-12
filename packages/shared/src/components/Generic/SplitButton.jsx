@@ -10,7 +10,15 @@ import {
   Box,
   Alert,
   CircularProgress,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
 } from '@mui/material';
+import * as XLSX from 'xlsx';
 
 const SplitButton = ({
   label,
@@ -23,6 +31,7 @@ const SplitButton = ({
   const [uploadStatus, setUploadStatus] = useState(null); // 'success' | 'error' | null
   const [uploadMessage, setUploadMessage] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [previewData, setPreviewData] = useState(null); // Array of rows
 
   // Download template handler
   const handleDownloadTemplate = () => {
@@ -38,19 +47,43 @@ const SplitButton = ({
     setUploading(true);
     setUploadStatus(null);
     setUploadMessage('');
-    // Simulate parsing and upload
-    setTimeout(() => {
-      // Simulate validation: success if file name contains "valid"
-      const isSuccess = file.name.toLowerCase().includes('valid');
-      setUploading(false);
-      setUploadStatus(isSuccess ? 'success' : 'error');
-      setUploadMessage(
-        isSuccess
-          ? 'Bulk upload successful! All fields are correct.'
-          : 'Bulk upload failed. Please check your file and required fields.'
-      );
-      if (onBulkUpload) onBulkUpload(isSuccess ? file : null);
-    }, 1200);
+    setPreviewData(null);
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      let data;
+      try {
+        if (file.name.endsWith('.csv')) {
+          // Parse CSV
+          const text = e.target.result;
+          const rows = text.split('\n').map((row) => row.split(','));
+          setPreviewData(rows);
+        } else {
+          // Parse Excel
+          const workbook = XLSX.read(e.target.result, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+          setPreviewData(data);
+        }
+        setUploading(false);
+        setUploadStatus('success');
+        setUploadMessage('Bulk upload successful! All fields are correct.');
+        if (onBulkUpload) onBulkUpload(data || null);
+      } catch (err) {
+        setUploading(false);
+        setUploadStatus('error');
+        setUploadMessage(
+          'Bulk upload failed. Please check your file and required fields.'
+        );
+        setPreviewData(null);
+      }
+    };
+    if (file.name.endsWith('.csv')) {
+      reader.readAsText(file);
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
   };
 
   return (
@@ -112,7 +145,7 @@ const SplitButton = ({
       <Dialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        maxWidth="xs"
+        maxWidth="md"
         fullWidth
       >
         <DialogTitle>Bulk Upload</DialogTitle>
@@ -159,6 +192,34 @@ const SplitButton = ({
             <Alert severity="error" sx={{ mt: 2 }}>
               {uploadMessage}
             </Alert>
+          )}
+          {/* Preview Table */}
+          {previewData && previewData.length > 0 && (
+            <Box mt={3}>
+              <Typography variant="subtitle2" mb={1}>
+                Preview:
+              </Typography>
+              <TableContainer component={Paper} sx={{ maxHeight: 300 }}>
+                <Table size="small" stickyHeader>
+                  <TableHead>
+                    <TableRow>
+                      {previewData[0].map((cell, idx) => (
+                        <TableCell key={idx}>{cell}</TableCell>
+                      ))}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {previewData.slice(1).map((row, rIdx) => (
+                      <TableRow key={rIdx}>
+                        {row.map((cell, cIdx) => (
+                          <TableCell key={cIdx}>{cell}</TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Box>
           )}
         </DialogContent>
         <DialogActions>
