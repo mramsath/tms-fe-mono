@@ -77,6 +77,7 @@ const SplitButton = ({
           outline: 'none',
           fontSize: '15px',
           transition: 'background 0.2s',
+          height: '38px',
         }}
         onMouseOver={(e) => (e.currentTarget.style.background = '#1565c0')}
         onMouseOut={(e) => (e.currentTarget.style.background = '#1976d2')}
