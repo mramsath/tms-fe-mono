@@ -1,4 +1,4 @@
-import { createPaginationParams, getPaginatedContent } from "@tms/shared";
+import { createPaginationParams, getPaginatedContent, apiClient as adminApiClient } from "@tms/shared";
 import apiClient from "../apiClient";
 
 
@@ -76,3 +76,37 @@ export const getAllOutlets = async (params = {}) => {
         throw error;
     }
 }
+
+
+
+export const getAllVehicles = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+        
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+        
+        // Add status filter
+        if (params.status && params.status !== 'All') {
+            queryParams.status = params.status;
+        }
+        
+        const response = await adminApiClient.get('/vehicles', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all vehicles:', error);
+        throw error;
+    }
+};
+
+export const createRoute = async (routeData) => {
+    try {
+        const response = await apiClient.post('/routes', routeData);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating route:', error);
+        throw error;
+    }
+};

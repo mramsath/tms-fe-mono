@@ -1,17 +1,19 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Grid, Typography, Paper, Box } from '@mui/material';
-import { StatusIndicators } from '@tms/shared';
+import { StatusIndicators, OpenFormButton } from '@tms/shared';
 import RouteCard from './RouteCard';
+import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
 
-export default function RoutesSection({ routes, onRemoveBranch }) {
+export default function RoutesSection({ routes, onRemoveBranch, onRouteCreated }) {
   const { t } = useTranslation('transportOrder');
   const [selectedStatus, setSelectedStatus] = useState('Morning');
   const calendarRef = useRef(null);
   const [dateRange, setDateRange] = useState(null);
   const containerRef = useRef(null);
   const [width, setWidth] = useState(272);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const statuses = [
     { status: t('jobPlanner.all'), count: 10 },
@@ -64,6 +66,12 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
     };
   }, []);
 
+  const handleCreateRoute = (routeData) => {
+    console.log('Creating route:', routeData);
+    // Add your route creation logic here
+    // You might want to call an API or update state in parent component
+  };
+
   return (
     <Paper elevation={2} sx={{ flex: 2.2, p: 2 }} ref={containerRef}>
       <Box display={'flex'} sx={{ mb: 2 }} justifyContent={'space-between'}>
@@ -78,7 +86,13 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
           />
         </Box>
         <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
-          <Calendar
+          <OpenFormButton
+            label={t('jobPlanner.createRoute')}
+            onClick={() => setIsModalOpen(true)}
+            backgroundColor="#1976d2"
+            color="#ffffff"
+          />
+          {/* <Calendar
             ref={calendarRef}
             value={dateRange}
             onChange={handleDateRangeChange}
@@ -93,11 +107,11 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
               backgroundColor: 'transparent',
             }}
             inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
-          />
+          /> */}
         </Box>
       </Box>
 
-      <Grid container spacing={2} sx={{ maxHeight: {lg:'65vh', md:'77vh'}, overflowY: 'auto' }}>
+      <Grid container spacing={2} sx={{ maxHeight: { lg: '65vh', md: '77vh' }, overflowY: 'auto' }}>
         {routes.map((route) => (
           <Grid item xs={12} sm={6} md={4} lg={4} key={route.id}>
             <RouteCard
@@ -108,6 +122,12 @@ export default function RoutesSection({ routes, onRemoveBranch }) {
           </Grid>
         ))}
       </Grid>
+
+      <AddRouteModal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onRouteCreated={onRouteCreated}
+      />
     </Paper>
   );
 }

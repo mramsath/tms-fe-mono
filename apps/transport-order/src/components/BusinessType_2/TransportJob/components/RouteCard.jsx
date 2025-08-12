@@ -124,7 +124,14 @@ export default function RouteCard({
         filter: route.active ? 'none' : 'grayscale(50%)',
       }}
     >
-      {/* Branches Section - Top */}
+      {/* Route Name Section - Top */}
+      <Box sx={{ mb: 1 }}>
+        <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
+          Route name : {route.name || route.routeName || `Route id : ${route.id}`}
+        </Typography>
+      </Box>
+
+      {/* Branches Section */}
       <Box
         sx={{
           flex: 1,
