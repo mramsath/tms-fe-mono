@@ -343,6 +343,7 @@ const VehiclePageV2 = () => {
             value={selectedStatus}
             onChange={(e) => handleStatusClick(e.target.value)}
             options={statuses}
+            sx={{ width: 'auto' }}
           />
         ) : (
           <StatusIndicators
