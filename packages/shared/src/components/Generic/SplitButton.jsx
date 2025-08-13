@@ -198,7 +198,7 @@ const SplitButton = ({ label, onLabelClick, templateUrl, onBulkUpload }) => {
       <Dialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        maxWidth="md"
+        maxWidth={tableData ? 'md' : 'sm'}
         fullWidth
       >
         <DialogTitle>Bulk Upload</DialogTitle>
@@ -283,41 +283,43 @@ const SplitButton = ({ label, onLabelClick, templateUrl, onBulkUpload }) => {
                               <TableCell key={cIdx}>{cell}</TableCell>
                             ))}
                         <TableCell>
-                          {editRowIdx === rIdx + 1 ? (
-                            <>
-                              <IconButton
-                                color="primary"
-                                onClick={() => handleSaveRow(rIdx + 1)}
-                                size="small"
-                              >
-                                <SaveIcon />
-                              </IconButton>
-                              <IconButton
-                                color="secondary"
-                                onClick={handleCancelEdit}
-                                size="small"
-                              >
-                                <CancelIcon />
-                              </IconButton>
-                            </>
-                          ) : (
-                            <>
-                              <IconButton
-                                color="primary"
-                                onClick={() => handleEditRow(rIdx + 1)}
-                                size="small"
-                              >
-                                <EditIcon />
-                              </IconButton>
-                              <IconButton
-                                color="error"
-                                onClick={() => handleDeleteRow(rIdx + 1)}
-                                size="small"
-                              >
-                                <DeleteIcon />
-                              </IconButton>
-                            </>
-                          )}
+                          <Box display="flex" gap={1} alignItems="center">
+                            {editRowIdx === rIdx + 1 ? (
+                              <>
+                                <IconButton
+                                  color="primary"
+                                  onClick={() => handleSaveRow(rIdx + 1)}
+                                  size="small"
+                                >
+                                  <SaveIcon />
+                                </IconButton>
+                                <IconButton
+                                  color="secondary"
+                                  onClick={handleCancelEdit}
+                                  size="small"
+                                >
+                                  <CancelIcon />
+                                </IconButton>
+                              </>
+                            ) : (
+                              <>
+                                <IconButton
+                                  color="primary"
+                                  onClick={() => handleEditRow(rIdx + 1)}
+                                  size="small"
+                                >
+                                  <EditIcon />
+                                </IconButton>
+                                <IconButton
+                                  color="error"
+                                  onClick={() => handleDeleteRow(rIdx + 1)}
+                                  size="small"
+                                >
+                                  <DeleteIcon />
+                                </IconButton>
+                              </>
+                            )}
+                          </Box>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -331,7 +333,7 @@ const SplitButton = ({ label, onLabelClick, templateUrl, onBulkUpload }) => {
                   onClick={handleSendToBackend}
                   disabled={tableData.length < 2}
                 >
-                  Send to Backend
+                  Save All
                 </Button>
               </Box>
             </Box>
