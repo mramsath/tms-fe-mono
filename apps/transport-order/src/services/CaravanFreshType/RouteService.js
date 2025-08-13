@@ -21,7 +21,7 @@ export const getAllRoutes = async (params = {}) => {
         //     queryParams.endDate = params.endDate;
         // }
         
-        const response = await apiClient.get('/routes', { params: queryParams });
+        const response = await adminApiClient.get('/routes', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching all routes:', error);
@@ -103,7 +103,7 @@ export const getAllVehicles = async (params = {}) => {
 
 export const createRoute = async (routeData) => {
     try {
-        const response = await apiClient.post('/routes', routeData);
+        const response = await adminApiClient.post('/routes', routeData);
         return response.data;
     } catch (error) {
         console.error('Error creating route:', error);

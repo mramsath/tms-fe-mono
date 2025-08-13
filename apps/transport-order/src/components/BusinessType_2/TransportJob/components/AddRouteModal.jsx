@@ -13,7 +13,9 @@ import {
   Box,
   Typography,
   IconButton,
-  CircularProgress
+  CircularProgress,
+  FormControlLabel,
+  Switch
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
@@ -31,14 +33,26 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
     routeName: Yup.string()
       .trim()
       .required(t('jobPlanner.routeNameRequired')),
+    description: Yup.string()
+      .trim()
+      .max(500, t('jobPlanner.descriptionTooLong'))
+      .optional(),
     vehicleId: Yup.string()
-      .required(t('jobPlanner.vehicleRequired'))
+      .required(t('jobPlanner.vehicleRequired')),
+    capacity: Yup.number()
+      .min(1, t('jobPlanner.capacityMinimum'))
+      .max(10000, t('jobPlanner.capacityMaximum'))
+      .required(t('jobPlanner.capacityRequired')),
+    active: Yup.boolean()
   });
 
   const formik = useFormik({
     initialValues: {
       routeName: '',
-      vehicleId: ''
+      description: '',
+      vehicleId: '',
+      capacity: '',
+      active: true
     },
     validationSchema,
     onSubmit: async (values) => {
@@ -46,7 +60,10 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
       try {
         const routeData = {
           name: values.routeName.trim(),
-          vehicleId: values.vehicleId
+          description: values.description.trim(),
+          vehicleId: values.vehicleId,
+          capacity: parseInt(values.capacity),
+          active: values.active
         };
         
         const createdRoute = await createRoute(routeData);
@@ -146,6 +163,32 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
               }}
             />
 
+            <TextField
+              fullWidth
+              name="description"
+              label={t('jobPlanner.description')}
+              value={formik.values.description}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.description && Boolean(formik.errors.description)}
+              helperText={formik.touched.description && formik.errors.description}
+              disabled={creatingRoute}
+              variant="outlined"
+              multiline
+              rows={3}
+              placeholder={t('jobPlanner.descriptionPlaceholder')}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  '&:hover fieldset': {
+                    borderColor: '#1976d2',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#1976d2',
+                  },
+                },
+              }}
+            />
+
             <FormControl 
               fullWidth 
               error={formik.touched.vehicleId && Boolean(formik.errors.vehicleId)}
@@ -197,6 +240,51 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 </Typography>
               )}
             </FormControl>
+
+            <TextField
+              fullWidth
+              name="capacity"
+              label={t('jobPlanner.capacity')}
+              type="number"
+              value={formik.values.capacity}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.capacity && Boolean(formik.errors.capacity)}
+              helperText={formik.touched.capacity && formik.errors.capacity}
+              disabled={creatingRoute}
+              variant="outlined"
+              placeholder={t('jobPlanner.capacityPlaceholder')}
+              inputProps={{ min: 1, max: 10000 }}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  '&:hover fieldset': {
+                    borderColor: '#1976d2',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#1976d2',
+                  },
+                },
+              }}
+            />
+
+            <FormControlLabel
+              control={
+                <Switch
+                  name="active"
+                  checked={formik.values.active}
+                  onChange={formik.handleChange}
+                  disabled={creatingRoute}
+                  color="primary"
+                />
+              }
+              label={t('jobPlanner.activeRoute')}
+              sx={{
+                '& .MuiFormControlLabel-label': {
+                  fontSize: '0.875rem',
+                  fontWeight: 500,
+                },
+              }}
+            />
           </Box>
         </DialogContent>
 

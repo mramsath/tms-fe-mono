@@ -89,8 +89,8 @@ export default function RoutesSection({ routes, onRemoveBranch, onRouteCreated }
           <OpenFormButton
             label={t('jobPlanner.createRoute')}
             onClick={() => setIsModalOpen(true)}
-            backgroundColor="#1976d2"
-            color="#ffffff"
+            // backgroundColor="#1976d2"
+            // color="#ffffff"
           />
           {/* <Calendar
             ref={calendarRef}
