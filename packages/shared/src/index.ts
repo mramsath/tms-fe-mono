@@ -52,6 +52,8 @@ export { default as ConfirmationDialog } from './components/Generic/Confirmation
 export { default as StatusDropdown } from './components/Generic/StatusDropdown.jsx';
 export { default as StatusIndicators } from './components/Generic/StatusIndicators.jsx';
 export { default as OpenFormButton } from './components/Generic/OpenFormButton.jsx';
+export { default as SplitButton } from './components/Generic/SplitButton.jsx';
+export { default as ModalView } from './components/Generic/ModalView.jsx';
 export { default as AutocompleteField } from './components/Generic/InputFields/AutocompleteField.jsx';
 export { default as AutocompleteMultiple } from './components/Generic/InputFields/AutocompleteMultiple.jsx';
 export { default as CountryPhoneInput } from './components/Generic/CountryPhoneInput.jsx';
@@ -113,4 +115,3 @@ export * from './utils/payloadUtils.js';
 export * from './services/UserService.js';
 export * from './services/BusinessTypeServices.js';
 export * from './services/TenentService.js';
-

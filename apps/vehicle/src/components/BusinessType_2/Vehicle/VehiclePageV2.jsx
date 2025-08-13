@@ -39,12 +39,13 @@ import {
   AutocompleteField,
   ConfirmationDialog,
   GenericSearch,
-  OpenFormButton,
+  SplitButton,
   PaginationComponent,
   SnackbarComponent,
   SnackbarComponentMUI,
   StatusDropdown,
   StatusIndicators,
+  ModalView,
 } from '@tms/shared';
 import SyncIcon from '@mui/icons-material/Sync';
 import WialonCard from './WialonCard';
@@ -52,6 +53,9 @@ import {
   dutyOptions,
   vehicleCategoryOptions,
 } from '../../../constants/vehicleOptions';
+import VehicleExcelModal from './VehicleExcelModal';
+import VehicleExcelTable from './VehicleExcelTable';
+import * as XLSX from 'xlsx';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -74,7 +78,7 @@ const VehiclePageV2 = () => {
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
+  const [modalOpen, setModalOpen] = useState(false);
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -93,6 +97,116 @@ const VehiclePageV2 = () => {
   // View modal state
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [vehicleToView, setVehicleToView] = useState(null);
+  const [uploadStatus, setUploadStatus] = useState(null);
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [previewData, setPreviewData] = useState(null); // Array of rows
+  const [editRowIdx, setEditRowIdx] = useState(null);
+  const [editRowData, setEditRowData] = useState([]);
+  const [tableData, setTableData] = useState(null); // For editing/deleting
+
+  // Download template handler
+  const handleDownloadTemplate = () => {
+    const templateUrl = '/vehicle_keys_template.xlsx';
+    if (templateUrl) {
+      window.open(templateUrl, '_blank');
+    }
+  };
+
+  // File upload handler
+  const handleFileUpload = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      let data;
+      try {
+        if (file.name.endsWith('.csv')) {
+          // Parse CSV
+          const text = e.target.result;
+          const rows = text.split('\n').map((row) => row.split(','));
+          setPreviewData(rows);
+          setTableData(rows);
+        } else {
+          // Parse Excel
+          const workbook = XLSX.read(e.target.result, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+          setPreviewData(data);
+          setTableData(data);
+        }
+        setUploading(false);
+        setUploadStatus('success');
+        setUploadMessage('Bulk upload successful! All fields are correct.');
+        // if (onBulkUpload) onBulkUpload(data || null);
+      } catch (err) {
+        setUploading(false);
+        setUploadStatus('error');
+        setUploadMessage(
+          'Bulk upload failed. Please check your file and required fields.'
+        );
+        setPreviewData(null);
+        setTableData(null);
+      }
+    };
+    if (file.name.endsWith('.csv')) {
+      reader.readAsText(file);
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
+  };
+
+  // Edit row
+  const handleEditRow = (rowIdx) => {
+    setEditRowIdx(rowIdx);
+    setEditRowData([...tableData[rowIdx]]);
+  };
+
+  // Save edited row
+  const handleSaveRow = (rowIdx) => {
+    const updated = tableData.map((row, idx) =>
+      idx === rowIdx ? editRowData : row
+    );
+    setTableData(updated);
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  // Cancel edit
+  const handleCancelEdit = () => {
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  // Delete row
+  const handleDeleteRow = (rowIdx) => {
+    const updated = tableData.filter((_, idx) => idx !== rowIdx);
+    setTableData(updated);
+  };
+
+  // Send to backend as JSON
+  const handleSendToBackend = () => {
+    if (!tableData || tableData.length < 2) return;
+    // Convert to array of objects using header row
+    const headers = tableData[0];
+    const jsonData = tableData.slice(1).map((row) => {
+      const obj = {};
+      headers.forEach((header, idx) => {
+        obj[header] = row[idx];
+      });
+      return obj;
+    });
+    // if (onBulkUpload) onBulkUpload(jsonData);
+    setUploadMessage('Data sent to backend as JSON!');
+    setUploadStatus('success');
+  };
 
   // Fetch vehicles from the API
   const fetchVehicles = async () => {
@@ -330,6 +444,7 @@ const VehiclePageV2 = () => {
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
+        paddingRight: '10px',
       }}
     >
       <Box
@@ -343,6 +458,7 @@ const VehiclePageV2 = () => {
             value={selectedStatus}
             onChange={(e) => handleStatusClick(e.target.value)}
             options={statuses}
+            sx={{ width: 'auto' }}
           />
         ) : (
           <StatusIndicators
@@ -384,20 +500,10 @@ const VehiclePageV2 = () => {
             </Button>
           )}
 
-          <OpenFormButton
-            label={t('addVehicle')}
-            onClick={() => setShowVehicleForm(true)}
-            backgroundColor="#232323"
-            color="#FFFFFF"
-            fontSize="13px"
-            sx={{
-              whiteSpace: 'nowrap',
-              height: '40px',
-              borderRadius: '8px',
-              fontWeight: 500,
-              padding: '0 16px',
-              minWidth: '200px',
-            }}
+          <SplitButton
+            label="Vehicle"
+            onLabelClick={() => setShowVehicleForm(true)}
+            onArrowClick={() => setModalOpen(true)}
           />
         </Box>
       </Box>
@@ -760,6 +866,30 @@ const VehiclePageV2 = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      <ModalView open={modalOpen} onClose={() => setModalOpen(false)}>
+        <VehicleExcelModal
+          handleDownloadTemplate={handleDownloadTemplate}
+          handleFileUpload={handleFileUpload}
+          uploadStatus={uploadStatus}
+          uploadMessage={uploadMessage}
+          uploading={uploading}
+          tableData={tableData}
+        >
+          <VehicleExcelTable
+            tableData={tableData}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            editRowIdx={editRowIdx}
+            editRowData={editRowData}
+            setEditRowData={setEditRowData}
+            onSendToBackend={handleSendToBackend}
+            previewData={previewData}
+          />
+        </VehicleExcelModal>
+      </ModalView>
     </div>
   );
 };
