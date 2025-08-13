@@ -5,33 +5,57 @@ import {
   DialogContent,
   DialogActions,
   Button,
-  Typography,
   Box,
-  Alert,
-  CircularProgress,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  IconButton,
-  TextField,
 } from '@mui/material';
+
+const mainBg = '#313131';
+const hoverBg = '#222';
+const textColor = '#fff';
 
 const ModalView = ({ children, open, onClose }) => {
   return (
     <Dialog
       open={open}
-      onClose={() => setModalOpen(false)}
+      onClose={onClose}
       maxWidth={'md'}
       fullWidth
+      PaperProps={{
+        sx: {
+          borderRadius: 2,
+          backgroundColor: '#fafafa',
+        },
+      }}
     >
-      <DialogTitle>Bulk Upload</DialogTitle>
-      <DialogContent>{children}</DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} color="primary">
+      <DialogTitle
+        sx={{
+          backgroundColor: mainBg,
+          color: textColor,
+          fontWeight: 700,
+          fontSize: '1.2rem',
+          letterSpacing: 0.5,
+        }}
+      >
+        Bulk Upload
+      </DialogTitle>
+      <DialogContent sx={{ backgroundColor: '#fafafa', p: 3, mt: 2 }}>
+        {children}
+      </DialogContent>
+      <DialogActions sx={{ backgroundColor: '#fafafa', pb: 2, pr: 3 }}>
+        <Box flex={1} />
+        <Button
+          onClick={onClose}
+          sx={{
+            backgroundColor: mainBg,
+            color: textColor,
+            fontWeight: 600,
+            px: 3,
+            borderRadius: 1,
+            '&:hover': {
+              backgroundColor: hoverBg,
+              color: textColor,
+            },
+          }}
+        >
           Close
         </Button>
       </DialogActions>

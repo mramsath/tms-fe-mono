@@ -1,62 +1,78 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
+import { Button, ButtonGroup, useMediaQuery } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import AddIcon from '@mui/icons-material/Add';
 
-const SplitButton = ({ label, onLabelClick, onArrowClick }) => {
+const SplitButton = ({
+  label,
+  onLabelClick,
+  onArrowClick,
+  labelIcon = <AddIcon />,
+  disabled = false,
+  sx = {},
+}) => {
+  const isXs = useMediaQuery('(max-width:900px)');
+
+  // Main color variables
+  const mainBg = '#313131';
+  const hoverBg = '#222';
+  const borderColor = '#fff';
+  const textColor = '#fff';
+  const disabledBg = '#d3d3d3';
+  const disabledText = '#fff';
+
   return (
-    <div
-      style={{
-        display: 'inline-flex',
-        position: 'relative',
-        borderRadius: 6,
+    <ButtonGroup
+      variant="contained"
+      sx={{
+        borderRadius: 2,
         boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-        overflow: 'visible',
+        ...sx,
       }}
+      disableElevation
     >
-      {/* Main Button */}
-      <button
+      <Button
         onClick={onLabelClick}
-        style={{
-          background: '#1976d2',
-          color: '#fff',
+        disabled={disabled}
+        startIcon={!isXs && labelIcon}
+        sx={{
+          backgroundColor: disabled ? disabledBg : mainBg,
+          color: disabled ? disabledText : textColor,
           fontWeight: 600,
-          padding: '8px 20px',
-          border: 'none',
+          fontSize: '15px',
           borderRadius: '6px 0 0 6px',
-          cursor: 'pointer',
-          outline: 'none',
-          fontSize: '15px',
-          transition: 'background 0.2s',
-          height: '38px',
+          px: 2.5,
+          height: 38,
+          border: 'none !important',
+          borderColor: 'transparent !important',
+          boxShadow: 'none',
+          '&:hover': {
+            backgroundColor: disabled ? disabledBg : hoverBg,
+            border: 'none !important',
+            borderColor: 'transparent !important',
+          },
         }}
-        onMouseOver={(e) => (e.currentTarget.style.background = '#1565c0')}
-        onMouseOut={(e) => (e.currentTarget.style.background = '#1976d2')}
       >
-        {label}
-      </button>
-
-      {/* Dropdown Toggle */}
-      <button
+        {isXs ? labelIcon : label}
+      </Button>
+      <Button
         onClick={onArrowClick}
-        style={{
-          background: '#1976d2',
-          color: '#fff',
-          padding: '8px 12px',
-          border: 'none',
-          borderLeft: '1px solid #1565c0',
+        disabled={disabled}
+        sx={{
+          backgroundColor: disabled ? disabledBg : mainBg,
+          color: disabled ? disabledText : textColor,
+          minWidth: 40,
+          borderLeft: `1px solid ${borderColor}`,
           borderRadius: '0 6px 6px 0',
-          cursor: 'pointer',
-          outline: 'none',
-          fontSize: '15px',
-          transition: 'background 0.2s',
-          display: 'flex',
-          alignItems: 'center',
+          height: 38,
+          '&:hover': {
+            backgroundColor: disabled ? disabledBg : hoverBg,
+          },
         }}
-        onMouseOver={(e) => (e.currentTarget.style.background = '#1565c0')}
-        onMouseOut={(e) => (e.currentTarget.style.background = '#1976d2')}
       >
-        <KeyboardArrowDownIcon style={{ width: 20, height: 20 }} />
-      </button>
-    </div>
+        <KeyboardArrowDownIcon />
+      </Button>
+    </ButtonGroup>
   );
 };
 
