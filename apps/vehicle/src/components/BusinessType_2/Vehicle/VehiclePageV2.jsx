@@ -867,7 +867,11 @@ const VehiclePageV2 = () => {
         </DialogContent>
       </Dialog>
 
-      <ModalView open={modalOpen} onClose={() => setModalOpen(false)}>
+      <ModalView
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        maxWidth={tableData ? 'md' : 'sm'}
+      >
         <VehicleExcelModal
           handleDownloadTemplate={handleDownloadTemplate}
           handleFileUpload={handleFileUpload}
