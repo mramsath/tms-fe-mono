@@ -220,15 +220,45 @@ const VehiclePageV2 = () => {
   // Edit row
   const handleEditRow = (rowIdx) => {
     setEditRowIdx(rowIdx);
-    setEditRowData([...tableData[rowIdx]]);
+    setEditRowData([
+      ...previewData[rowIdx + 1].slice(0, previewData[0].length),
+    ]);
   };
 
   // Save edited row
-  const handleSaveRow = (rowIdx) => {
-    const updated = tableData.map((row, idx) =>
-      idx === rowIdx ? editRowData : row
+  const handleSaveRow = async (rowIdx) => {
+    const headers = previewData[0];
+    const rowObj = {};
+    headers.forEach((header, idx) => {
+      rowObj[header] = editRowData[idx];
+    });
+
+    let errors = {};
+    try {
+      await validationSchema.validate(rowObj, { abortEarly: false });
+    } catch (err) {
+      if (err.inner) {
+        err.inner.forEach((e) => {
+          errors[e.path] = e.message;
+        });
+      }
+    }
+
+    // Update previewData
+    const updatedPreviewData = previewData.map((row, idx) => {
+      if (idx === rowIdx + 1) {
+        return [...editRowData, errors];
+      }
+      return row;
+    });
+    setPreviewData(updatedPreviewData);
+
+    // Update tableData
+    const updatedTableData = tableData.map((row, idx) =>
+      idx === rowIdx + 1 ? editRowData : row
     );
-    setTableData(updated);
+    setTableData(updatedTableData);
+
     setEditRowIdx(null);
     setEditRowData([]);
   };
@@ -241,8 +271,13 @@ const VehiclePageV2 = () => {
 
   // Delete row
   const handleDeleteRow = (rowIdx) => {
-    const updated = tableData.filter((_, idx) => idx !== rowIdx);
-    setTableData(updated);
+    const updatedPreviewData = previewData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
+    setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+    setTableData(updatedTableData);
   };
 
   // Send to backend as JSON

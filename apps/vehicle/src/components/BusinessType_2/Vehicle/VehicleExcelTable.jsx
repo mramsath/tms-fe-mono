@@ -57,7 +57,7 @@ const VehicleExcelTable = ({
 
               return (
                 <TableRow key={rIdx}>
-                  {editRowIdx === rIdx + 1
+                  {editRowIdx === rIdx
                     ? headers.map((key, cIdx) => (
                         <TableCell key={cIdx}>
                           <TextField
@@ -95,11 +95,11 @@ const VehicleExcelTable = ({
                       })}
                   <TableCell>
                     <Box display="flex" gap={1} alignItems="center">
-                      {editRowIdx === rIdx + 1 ? (
+                      {editRowIdx === rIdx ? (
                         <>
                           <IconButton
                             color="primary"
-                            onClick={() => onSaveRow(rIdx + 1)}
+                            onClick={() => onSaveRow(rIdx)}
                             size="small"
                           >
                             <SaveIcon />
@@ -116,14 +116,14 @@ const VehicleExcelTable = ({
                         <>
                           <IconButton
                             color="primary"
-                            onClick={() => onEditRow(rIdx + 1)}
+                            onClick={() => onEditRow(rIdx)}
                             size="small"
                           >
                             <EditIcon />
                           </IconButton>
                           <IconButton
                             color="error"
-                            onClick={() => onDeleteRow(rIdx + 1)}
+                            onClick={() => onDeleteRow(rIdx)}
                             size="small"
                           >
                             <DeleteIcon />
