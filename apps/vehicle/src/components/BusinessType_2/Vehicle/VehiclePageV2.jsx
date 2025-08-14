@@ -57,6 +57,7 @@ import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
 import * as XLSX from 'xlsx';
 import * as Yup from 'yup';
+import { PhoneNumberUtil } from 'google-libphonenumber';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -106,18 +107,28 @@ const VehiclePageV2 = () => {
   const [editRowData, setEditRowData] = useState([]);
   const [tableData, setTableData] = useState(null); // For editing/deleting
 
+  const phoneUtil = PhoneNumberUtil.getInstance();
+  const isPhoneValid = (phone) => {
+    try {
+      const phoneNumber = phoneUtil.parseAndKeepRawInput(phone);
+      return phoneUtil.isValidNumber(phoneNumber);
+    } catch (error) {
+      return false;
+    }
+  };
+
   // Validation schema for uploaded vehicle data
   const validationSchema = Yup.object({
     name: Yup.string().required('Vehicle name is required'),
     unitType: Yup.string().required('Unit type is required'),
     deviceType: Yup.string().required('Device type is required'),
     uniqueId: Yup.string().required('Unique ID is required'),
-    // phoneNumber: Yup.string().required('Phone number is required'),
-    phoneNumber: Yup.string()
-      .required('Contact person phone is required')
-      .test('is-valid-phone', 'Invalid phone number', (value) =>
-        isPhoneValid(value)
-      ),
+    phoneNumber: Yup.string().required('Phone number is required'),
+    // phoneNumber: Yup.string()
+    //   .required('Contact person phone is required')
+    //   .test('is-valid-phone', 'Invalid phone number', (value) =>
+    //     isPhoneValid(value)
+    //   ),
     registrationPlate: Yup.string().required('Registration plate is required'),
     duty: Yup.string().required('Duty is required'),
     chassisNumber: Yup.string().required('Chassis number is required'),
@@ -134,7 +145,6 @@ const VehiclePageV2 = () => {
     }
   };
 
-  // File upload handler
   const handleFileUpload = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -161,11 +171,11 @@ const VehiclePageV2 = () => {
         const headers = rows[0].map((h) => h.trim());
         const dataRows = rows.slice(1);
         let hasError = false;
+        let failedRows = []; // <-- Track error rows here
 
         // Validate each row and attach errors
         const validatedRows = await Promise.all(
-          dataRows.map(async (row) => {
-            // Map row to object with schema keys
+          dataRows.map(async (row, rowIndex) => {
             const rowObj = {};
             Object.keys(validationSchema.fields).forEach((key) => {
               const idx = headers.findIndex(
@@ -173,6 +183,7 @@ const VehiclePageV2 = () => {
               );
               rowObj[key] = idx !== -1 ? row[idx] : '';
             });
+
             let errors = {};
             try {
               await validationSchema.validate(rowObj, { abortEarly: false });
@@ -183,24 +194,41 @@ const VehiclePageV2 = () => {
                   errors[e.path] = e.message;
                 });
               }
+              failedRows.push({
+                rowNumber: rowIndex + 2, // +2 because index 0 is headers, and rows start at Excel line 2
+                data: rowObj,
+                errors,
+              });
             }
+
             return [...row, errors];
           })
         );
 
         const previewWithErrors = [headers, ...validatedRows];
+        console.log({ previewWithErrors });
+
+        if (failedRows.length > 0) {
+          console.error('Validation failed for rows:', failedRows);
+        }
+
         setPreviewData(previewWithErrors);
         setTableData([headers, ...dataRows]);
         setUploading(false);
 
         if (hasError) {
           setUploadStatus('error');
-          setUploadMessage('Some rows have validation errors. Please review.');
+          setUploadMessage(
+            `Some rows have validation errors. Please review. (Rows: ${failedRows
+              .map((r) => r.rowNumber)
+              .join(', ')})`
+          );
         } else {
           setUploadStatus('success');
           setUploadMessage('Bulk upload successful! All fields are correct.');
         }
       } catch (err) {
+        console.error('Unexpected file upload error:', err);
         setUploading(false);
         setUploadStatus('error');
         setUploadMessage(
@@ -210,6 +238,7 @@ const VehiclePageV2 = () => {
         setTableData(null);
       }
     };
+
     if (file.name.endsWith('.csv')) {
       reader.readAsText(file);
     } else {
@@ -244,13 +273,14 @@ const VehiclePageV2 = () => {
       }
     }
 
-    // Update previewData
+    // Update previewData with new errors for this row
     const updatedPreviewData = previewData.map((row, idx) => {
       if (idx === rowIdx + 1) {
         return [...editRowData, errors];
       }
       return row;
     });
+
     setPreviewData(updatedPreviewData);
 
     // Update tableData
@@ -258,6 +288,29 @@ const VehiclePageV2 = () => {
       idx === rowIdx + 1 ? editRowData : row
     );
     setTableData(updatedTableData);
+
+    // ✅ Recalculate failed rows after save
+    const newFailedRows = updatedPreviewData
+      .slice(1)
+      .reduce((acc, row, index) => {
+        const rowErrors = row[row.length - 1];
+        if (rowErrors && Object.keys(rowErrors).length > 0) {
+          acc.push(index + 2); // Excel row number
+        }
+        return acc;
+      }, []);
+
+    if (newFailedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Some rows have validation errors. Please review. (Rows: ${newFailedRows.join(
+          ', '
+        )})`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage('Bulk upload successful! All fields are correct.');
+    }
 
     setEditRowIdx(null);
     setEditRowData([]);
