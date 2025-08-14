@@ -12,12 +12,12 @@ const mainBg = '#313131';
 const hoverBg = '#222';
 const textColor = '#fff';
 
-const ModalView = ({ children, open, onClose }) => {
+const ModalView = ({ children, open, onClose, maxWidth }) => {
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      maxWidth={'md'}
+      maxWidth={maxWidth}
       fullWidth
       PaperProps={{
         sx: {
@@ -27,13 +27,13 @@ const ModalView = ({ children, open, onClose }) => {
       }}
     >
       <DialogTitle
-        sx={{
-          backgroundColor: mainBg,
-          color: textColor,
-          fontWeight: 700,
-          fontSize: '1.2rem',
-          letterSpacing: 0.5,
-        }}
+      // sx={{
+      //   backgroundColor: mainBg,
+      //   color: textColor,
+      //   fontWeight: 700,
+      //   fontSize: '1.2rem',
+      //   letterSpacing: 0.5,
+      // }}
       >
         Bulk Upload
       </DialogTitle>

@@ -1,14 +1,5 @@
 import React from 'react';
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Typography,
-  Box,
-  Alert,
-  CircularProgress,
   Table,
   TableBody,
   TableCell,
@@ -18,23 +9,56 @@ import {
   Paper,
   IconButton,
   TextField,
+  Box,
+  Typography,
+  Button,
 } from '@mui/material';
-
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
+
+// Helper to get union of all keys
+function getAllKeys(tableData) {
+  if (!tableData || tableData.length < 2) return [];
+  const headers = Array.isArray(tableData[0])
+    ? tableData[0]
+    : Object.keys(tableData[0]);
+  const rows = tableData
+    .slice(1)
+    .map((row) =>
+      Array.isArray(row)
+        ? row.reduce((acc, val, idx) => ({ ...acc, [headers[idx]]: val }), {})
+        : row
+    );
+  const keySet = new Set(headers);
+  rows.forEach((row) => Object.keys(row).forEach((k) => keySet.add(k)));
+  return Array.from(keySet);
+}
+
 const VehicleExcelTable = ({
   tableData,
-  handleSendToBackend,
+  onSendToBackend,
   editRowIdx,
   setEditRowData,
   editRowData,
-  handleCancelEdit,
-  handleDeleteRow,
-  handleEditRow,
-  handleSaveRow,
+  onCancelEdit,
+  onDeleteRow,
+  onEditRow,
+  onSaveRow,
 }) => {
+  // Compute all columns
+  const allKeys = getAllKeys(tableData);
+
+  // Convert all rows to objects for easier access
+  const rows = tableData
+    .slice(1)
+    .map((row) =>
+      Array.isArray(row)
+        ? allKeys.reduce((acc, key, idx) => ({ ...acc, [key]: row[idx] }), {})
+        : row
+    );
+
   return (
     <Box mt={3}>
       <Typography variant="subtitle2" mb={1}>
@@ -44,20 +68,20 @@ const VehicleExcelTable = ({
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
-              {tableData[0].map((cell, idx) => (
-                <TableCell key={idx}>{cell}</TableCell>
+              {allKeys.map((key, idx) => (
+                <TableCell key={idx}>{key}</TableCell>
               ))}
               <TableCell>Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {tableData.slice(1).map((row, rIdx) => (
+            {rows.map((rowObj, rIdx) => (
               <TableRow key={rIdx}>
                 {editRowIdx === rIdx + 1
-                  ? row.map((cell, cIdx) => (
+                  ? allKeys.map((key, cIdx) => (
                       <TableCell key={cIdx}>
                         <TextField
-                          value={editRowData[cIdx]}
+                          value={editRowData[cIdx] ?? ''}
                           onChange={(e) => {
                             const updated = [...editRowData];
                             updated[cIdx] = e.target.value;
@@ -67,8 +91,8 @@ const VehicleExcelTable = ({
                         />
                       </TableCell>
                     ))
-                  : row.map((cell, cIdx) => (
-                      <TableCell key={cIdx}>{cell}</TableCell>
+                  : allKeys.map((key, cIdx) => (
+                      <TableCell key={cIdx}>{rowObj[key] ?? ''}</TableCell>
                     ))}
                 <TableCell>
                   <Box display="flex" gap={1} alignItems="center">
@@ -76,14 +100,14 @@ const VehicleExcelTable = ({
                       <>
                         <IconButton
                           color="primary"
-                          onClick={() => handleSaveRow(rIdx + 1)}
+                          onClick={() => onSaveRow(rIdx + 1)}
                           size="small"
                         >
                           <SaveIcon />
                         </IconButton>
                         <IconButton
                           color="secondary"
-                          onClick={handleCancelEdit}
+                          onClick={onCancelEdit}
                           size="small"
                         >
                           <CancelIcon />
@@ -93,14 +117,14 @@ const VehicleExcelTable = ({
                       <>
                         <IconButton
                           color="primary"
-                          onClick={() => handleEditRow(rIdx + 1)}
+                          onClick={() => onEditRow(rIdx + 1)}
                           size="small"
                         >
                           <EditIcon />
                         </IconButton>
                         <IconButton
                           color="error"
-                          onClick={() => handleDeleteRow(rIdx + 1)}
+                          onClick={() => onDeleteRow(rIdx + 1)}
                           size="small"
                         >
                           <DeleteIcon />
@@ -118,7 +142,7 @@ const VehicleExcelTable = ({
         <Button
           variant="contained"
           color="success"
-          onClick={handleSendToBackend}
+          onClick={onSendToBackend}
           disabled={tableData.length < 2}
         >
           Save All
