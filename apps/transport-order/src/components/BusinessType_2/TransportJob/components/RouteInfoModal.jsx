@@ -18,11 +18,22 @@ export default function RouteInfoModal({ open, onClose, route }) {
 
     if (!route) return null;
 
-    const totalItems = route.branches.reduce(
-        (sum, branch) => sum + branch.itemCount,
+    // Helper functions to handle both data structures
+    const getBranches = () => {
+        return route.branches || route.branchLocations || [];
+    };
+
+    const getCapacity = () => {
+        return route.capacity || 0;
+    };
+
+    const branches = getBranches();
+    const totalItems = branches.reduce(
+        (sum, branch) => sum + (branch.itemCount || 0),
         0
     );
-    const filledPercentage = (totalItems / route.capacity) * 100;
+    const capacity = getCapacity();
+    const filledPercentage = capacity > 0 ? (totalItems / capacity) * 100 : 0;
 
     const handleRemoveBranch = (branchId) => {
         // Remove logic will be added here
@@ -54,20 +65,19 @@ export default function RouteInfoModal({ open, onClose, route }) {
 
                 <Divider sx={{ mb: 3 }} />
 
-
                 {/* Branches List */}
                 <Box sx={{ flex: 1, overflow: 'hidden' }}>
                     <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 2 }}>
-                        {t('jobPlanner.assignedBranches')} ({route.branches.length})
+                        {t('jobPlanner.assignedBranches')} ({branches.length})
                     </Typography>
 
-                    {route.branches.length === 0 ? (
+                    {branches.length === 0 ? (
                         <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
                             {t('jobPlanner.noBranchesAssigned')}
                         </Typography>
                     ) : (
                         <List sx={{ overflow: 'auto', maxHeight: '100%' }}>
-                            {route.branches.map((branch, index) => (
+                            {branches.map((branch, index) => (
                                 <RouteInfoModalBranchItem
                                     key={branch.id}
                                     branch={branch}
