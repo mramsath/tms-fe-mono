@@ -56,6 +56,8 @@ import {
 import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
 import * as XLSX from 'xlsx';
+import * as Yup from 'yup';
+import { PhoneNumberUtil } from 'google-libphonenumber';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -105,6 +107,36 @@ const VehiclePageV2 = () => {
   const [editRowData, setEditRowData] = useState([]);
   const [tableData, setTableData] = useState(null); // For editing/deleting
 
+  const phoneUtil = PhoneNumberUtil.getInstance();
+  const isPhoneValid = (phone) => {
+    try {
+      const phoneNumber = phoneUtil.parseAndKeepRawInput(phone);
+      return phoneUtil.isValidNumber(phoneNumber);
+    } catch (error) {
+      return false;
+    }
+  };
+
+  // Validation schema for uploaded vehicle data
+  const validationSchema = Yup.object({
+    name: Yup.string().required('Vehicle name is required'),
+    unitType: Yup.string().required('Unit type is required'),
+    deviceType: Yup.string().required('Device type is required'),
+    uniqueId: Yup.string().required('Unique ID is required'),
+    phoneNumber: Yup.string().required('Phone number is required'),
+    // phoneNumber: Yup.string()
+    //   .required('Contact person phone is required')
+    //   .test('is-valid-phone', 'Invalid phone number', (value) =>
+    //     isPhoneValid(value)
+    //   ),
+    registrationPlate: Yup.string().required('Registration plate is required'),
+    duty: Yup.string().required('Duty is required'),
+    chassisNumber: Yup.string().required('Chassis number is required'),
+    serviceDate: Yup.date().nullable().required('Service date is required'),
+    // .min(new Date(), 'Service date cannot be in the future'),
+    // Add other validations as needed
+  });
+
   // Download template handler
   const handleDownloadTemplate = () => {
     const templateUrl = '/vehicle_keys_template.xlsx';
@@ -113,7 +145,6 @@ const VehiclePageV2 = () => {
     }
   };
 
-  // File upload handler
   const handleFileUpload = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -124,29 +155,80 @@ const VehiclePageV2 = () => {
     setTableData(null);
 
     const reader = new FileReader();
-    reader.onload = (e) => {
-      let data;
+    reader.onload = async (e) => {
       try {
+        let rows;
         if (file.name.endsWith('.csv')) {
-          // Parse CSV
           const text = e.target.result;
-          const rows = text.split('\n').map((row) => row.split(','));
-          setPreviewData(rows);
-          setTableData(rows);
+          rows = text.split('\n').map((row) => row.split(','));
         } else {
-          // Parse Excel
           const workbook = XLSX.read(e.target.result, { type: 'array' });
           const sheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[sheetName];
-          data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-          setPreviewData(data);
-          setTableData(data);
+          rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
         }
+
+        const headers = rows[0].map((h) => h.trim());
+        const dataRows = rows.slice(1);
+        let hasError = false;
+        let failedRows = []; // <-- Track error rows here
+
+        // Validate each row and attach errors
+        const validatedRows = await Promise.all(
+          dataRows.map(async (row, rowIndex) => {
+            const rowObj = {};
+            Object.keys(validationSchema.fields).forEach((key) => {
+              const idx = headers.findIndex(
+                (h) => h.toLowerCase() === key.toLowerCase()
+              );
+              rowObj[key] = idx !== -1 ? row[idx] : '';
+            });
+
+            let errors = {};
+            try {
+              await validationSchema.validate(rowObj, { abortEarly: false });
+            } catch (err) {
+              hasError = true;
+              if (err.inner) {
+                err.inner.forEach((e) => {
+                  errors[e.path] = e.message;
+                });
+              }
+              failedRows.push({
+                rowNumber: rowIndex + 2, // +2 because index 0 is headers, and rows start at Excel line 2
+                data: rowObj,
+                errors,
+              });
+            }
+
+            return [...row, errors];
+          })
+        );
+
+        const previewWithErrors = [headers, ...validatedRows];
+        console.log({ previewWithErrors });
+
+        if (failedRows.length > 0) {
+          console.error('Validation failed for rows:', failedRows);
+        }
+
+        setPreviewData(previewWithErrors);
+        setTableData([headers, ...dataRows]);
         setUploading(false);
-        setUploadStatus('success');
-        setUploadMessage('Bulk upload successful! All fields are correct.');
-        // if (onBulkUpload) onBulkUpload(data || null);
+
+        if (hasError) {
+          setUploadStatus('error');
+          setUploadMessage(
+            `Some rows have validation errors. Please review. (Rows: ${failedRows
+              .map((r) => r.rowNumber)
+              .join(', ')})`
+          );
+        } else {
+          setUploadStatus('success');
+          setUploadMessage('Bulk upload successful! All fields are correct.');
+        }
       } catch (err) {
+        console.error('Unexpected file upload error:', err);
         setUploading(false);
         setUploadStatus('error');
         setUploadMessage(
@@ -156,6 +238,7 @@ const VehiclePageV2 = () => {
         setTableData(null);
       }
     };
+
     if (file.name.endsWith('.csv')) {
       reader.readAsText(file);
     } else {
@@ -166,15 +249,69 @@ const VehiclePageV2 = () => {
   // Edit row
   const handleEditRow = (rowIdx) => {
     setEditRowIdx(rowIdx);
-    setEditRowData([...tableData[rowIdx]]);
+    setEditRowData([
+      ...previewData[rowIdx + 1].slice(0, previewData[0].length),
+    ]);
   };
 
   // Save edited row
-  const handleSaveRow = (rowIdx) => {
-    const updated = tableData.map((row, idx) =>
-      idx === rowIdx ? editRowData : row
+  const handleSaveRow = async (rowIdx) => {
+    const headers = previewData[0];
+    const rowObj = {};
+    headers.forEach((header, idx) => {
+      rowObj[header] = editRowData[idx];
+    });
+
+    let errors = {};
+    try {
+      await validationSchema.validate(rowObj, { abortEarly: false });
+    } catch (err) {
+      if (err.inner) {
+        err.inner.forEach((e) => {
+          errors[e.path] = e.message;
+        });
+      }
+    }
+
+    // Update previewData with new errors for this row
+    const updatedPreviewData = previewData.map((row, idx) => {
+      if (idx === rowIdx + 1) {
+        return [...editRowData, errors];
+      }
+      return row;
+    });
+
+    setPreviewData(updatedPreviewData);
+
+    // Update tableData
+    const updatedTableData = tableData.map((row, idx) =>
+      idx === rowIdx + 1 ? editRowData : row
     );
-    setTableData(updated);
+    setTableData(updatedTableData);
+
+    // ✅ Recalculate failed rows after save
+    const newFailedRows = updatedPreviewData
+      .slice(1)
+      .reduce((acc, row, index) => {
+        const rowErrors = row[row.length - 1];
+        if (rowErrors && Object.keys(rowErrors).length > 0) {
+          acc.push(index + 2); // Excel row number
+        }
+        return acc;
+      }, []);
+
+    if (newFailedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Some rows have validation errors. Please review. (Rows: ${newFailedRows.join(
+          ', '
+        )})`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage('Bulk upload successful! All fields are correct.');
+    }
+
     setEditRowIdx(null);
     setEditRowData([]);
   };
@@ -187,8 +324,13 @@ const VehiclePageV2 = () => {
 
   // Delete row
   const handleDeleteRow = (rowIdx) => {
-    const updated = tableData.filter((_, idx) => idx !== rowIdx);
-    setTableData(updated);
+    const updatedPreviewData = previewData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
+    setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+    setTableData(updatedTableData);
   };
 
   // Send to backend as JSON
@@ -881,16 +1023,15 @@ const VehiclePageV2 = () => {
           tableData={tableData}
         >
           <VehicleExcelTable
-            tableData={tableData}
-            onEditRow={handleEditRow}
-            onSaveRow={handleSaveRow}
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
             onCancelEdit={handleCancelEdit}
             onDeleteRow={handleDeleteRow}
-            editRowIdx={editRowIdx}
-            editRowData={editRowData}
-            setEditRowData={setEditRowData}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
-            previewData={previewData}
           />
         </VehicleExcelModal>
       </ModalView>
