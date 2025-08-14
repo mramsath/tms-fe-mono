@@ -32,8 +32,29 @@ export default function RouteCard({
   const [isSaving, setIsSaving] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
 
-  // Safety check - route itself is the vehicle now
-  if (!route.capacity || !route.vehicleNo) {
+  // Helper functions to handle both data structures
+  const getVehicleNo = () => {
+    return route.vehicleNo || route.vehicle?.plateNumber || route.vehicle?.registrationPlate || 'N/A';
+  };
+
+  const getDriver = () => {
+    return route.driver || route.vehicle?.driverId || 'N/A';
+  };
+
+  const getRouteName = () => {
+    return route.name || route.routeName || `Route id : ${route.id}`;
+  };
+
+  const getBranches = () => {
+    return route.branches || route.branchLocations || [];
+  };
+
+  const getCapacity = () => {
+    return route.capacity || 0;
+  };
+
+  // Safety check - ensure we have basic route data
+  if (!getCapacity() || (!route.vehicleNo && !route.vehicle)) {
     return (
       <Paper sx={{ p: 2, minHeight: 200 }}>
         <Typography variant="h6">
@@ -46,11 +67,12 @@ export default function RouteCard({
     );
   }
 
-  const totalItems = route.branches.reduce(
-    (sum, branch) => sum + branch.itemCount,
+  const branches = getBranches();
+  const totalItems = branches.reduce(
+    (sum, branch) => sum + (branch.itemCount || 0),
     0
   );
-  const capacity = route.capacity; // Direct access to capacity
+  const capacity = getCapacity();
   const filledPercentage = (totalItems / capacity) * 100;
   const availableSpace = capacity - totalItems;
 
@@ -58,12 +80,12 @@ export default function RouteCard({
   const handleSaveRoute = async () => {
     console.log('=== SAVE ROUTE ===');
     console.log('Route ID:', route.id);
-    console.log('Updated Branches Array:', route.branches);
+    console.log('Updated Branches Array:', branches);
     
     setIsSaving(true);
     try {
       // Call the API to update branches
-      const result = await updateBranchesOfRoute(route.id, route.branches);
+      const result = await updateBranchesOfRoute(route.id, branches);
       console.log('Route saved successfully:', result);
     } catch (error) {
       console.error('Failed to save route:', error);
@@ -127,7 +149,7 @@ export default function RouteCard({
       {/* Route Name Section - Top */}
       <Box sx={{ mb: 1 }}>
         <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
-          Route name : {route.name || route.routeName || `Route id : ${route.id}`}
+          Route name : {getRouteName()}
         </Typography>
       </Box>
 
@@ -142,9 +164,9 @@ export default function RouteCard({
         }}
       >
         <Typography variant="caption" fontWeight="bold" gutterBottom sx={{ fontSize: '0.7rem' }}>
-          {t('jobPlanner.branches')} ({route.branches.length}):
+          {t('jobPlanner.branches')} ({branches.length}):
         </Typography>
-        {route.branches.length === 0 ? (
+        {branches.length === 0 ? (
           <Typography
             variant="caption"
             color="text.secondary"
@@ -162,7 +184,7 @@ export default function RouteCard({
           >
             <Box
               sx={{
-                overflowY: route.branches.length > 3 ? 'auto' : 'visible',
+                overflowY: branches.length > 3 ? 'auto' : 'visible',
                 maxHeight: '100%',
                 '&::-webkit-scrollbar': {
                   width: '4px',
@@ -180,7 +202,7 @@ export default function RouteCard({
                 },
               }}
             >
-              {route.branches.map((branch, index) => (
+              {branches.map((branch, index) => (
                 <Box
                   key={branch.id}
                   sx={{
@@ -248,7 +270,7 @@ export default function RouteCard({
         }}
       />
 
-      {/* Vehicle Info Header - Updated to use route properties directly */}
+      {/* Vehicle Info Header - Updated to handle both data structures */}
       <Box
         sx={{
           display: 'flex',
@@ -259,13 +281,13 @@ export default function RouteCard({
         }}
       >
         <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
-          {route.vehicleNo} {/* Direct access to vehicleNo */}
+          {getVehicleNo()}
         </Typography>
         <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
           |
         </Typography>
         <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
-          {route.driver} {/* Direct access to driver */}
+          {getDriver()}
         </Typography>
         {/* Show inactive status */}
         {!route.active && (
@@ -382,7 +404,7 @@ export default function RouteCard({
         <Button
           variant="outlined"
           onClick={handleSaveRoute}
-          disabled={!route.active || route.branches.length === 0 || isSaving || filledPercentage > 100}
+          disabled={!route.active || branches.length === 0 || isSaving || filledPercentage > 100}
           sx={{
             color: route.active ? '#276CB9' : 'grey.400',
             textTransform: 'none',

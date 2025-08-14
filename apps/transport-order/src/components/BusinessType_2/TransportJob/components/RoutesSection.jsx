@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Grid, Typography, Paper, Box } from '@mui/material';
+import { Grid, Typography, Paper, Box, Button } from '@mui/material';
 import { StatusIndicators, OpenFormButton } from '@tms/shared';
 import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
@@ -86,6 +86,22 @@ export default function RoutesSection({ routes, onRemoveBranch, onRouteCreated }
           />
         </Box>
         <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
+          <Button
+            variant="contained"
+            color="primary"
+            onClick={() => {
+              // Add your update routes logic here
+              console.log('Updating all routes...');
+            }}
+            sx={{ 
+              mr: 1,
+              minWidth: '140px',
+              // textTransform: 'none',
+              fontSize : { xs: "9px", md: "12px" }
+            }}
+          >
+            {t('jobPlanner.updateAllRoutes') || 'Update all routes'}
+          </Button>
           <OpenFormButton
             label={t('jobPlanner.createRoute')}
             onClick={() => setIsModalOpen(true)}

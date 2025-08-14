@@ -59,7 +59,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
       setCreatingRoute(true);
       try {
         const routeData = {
-          name: values.routeName.trim(),
+          routeName: values.routeName.trim(),
           description: values.description.trim(),
           vehicleId: values.vehicleId,
           capacity: parseInt(values.capacity),

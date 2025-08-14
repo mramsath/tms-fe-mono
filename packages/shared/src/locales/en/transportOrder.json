@@ -184,6 +184,7 @@
     "capacityMinimum": "Capacity must be at least 1",
     "capacityMaximum": "Capacity cannot exceed 10,000",
     "activeRoute": "Active Route",
-    "creating": "Creating"
+    "creating": "Creating",
+    "updateAllRoutes": "Update All Routes"
   }
 }
