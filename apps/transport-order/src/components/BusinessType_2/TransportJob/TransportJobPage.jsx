@@ -52,15 +52,26 @@ export default function TransportJobPage() {
     setSelectedShift(shift);
   };
 
+  // Helper function to get branches from route (handles both data structures)
+  const getRouteBranches = (route) => {
+    return route.branches || route.branchLocations || [];
+  };
+
+  // Helper function to get route name (handles both data structures)
+  const getRouteName = (route) => {
+    return route.name || route.routeName || `Route ${route.id}`;
+  };
+
   // Get all branches from all outlets
   const allBranches = useMemo(() => {
-    return outlets.flatMap((outlet) => outlet.branches);
+    return outlets.flatMap((outlet) => outlet.branches || []); // Add fallback for undefined branches
   }, [outlets]);
 
   // Calculate available branches (not assigned to any route)
   const availableBranches = useMemo(() => {
     const assignedBranchIds = routes
-      .flatMap((r) => r.branches)
+      .flatMap((r) => getRouteBranches(r)) // Use helper function
+      .filter(Boolean) // Filter out any null/undefined branches
       .map((b) => b.id);
     return allBranches.filter((b) => !assignedBranchIds.includes(b.id));
   }, [routes, allBranches]);
@@ -85,8 +96,10 @@ export default function TransportJobPage() {
         return;
       }
 
+      const targetBranches = getRouteBranches(targetRoute);
+
       // Check if branch already exists in the target route
-      const branchExists = targetRoute.branches.some(
+      const branchExists = targetBranches.some(
         (b) => b.id === data.branch.id
       );
       if (branchExists) {
@@ -102,25 +115,39 @@ export default function TransportJobPage() {
 
       // Check if the branch is currently in another route (for move operation)
       const sourceRoute = routes.find(route =>
-        route.branches.some(branch => branch.id === data.branch.id)
+        getRouteBranches(route).some(branch => branch.id === data.branch.id)
       );
 
       // Calculate current capacity usage
-      const currentItems = targetRoute.branches.reduce(
-        (sum, branch) => sum + branch.itemCount,
+      const currentItems = targetBranches.reduce(
+        (sum, branch) => sum + (branch.itemCount || 0),
         0
       );
-      const newTotalItems = currentItems + data.branch.itemCount;
+      const newTotalItems = currentItems + (data.branch.itemCount || 0);
 
       // Update routes - either move from source route or add from outlets
       setRoutes((prev) =>
         prev.map((r) => {
           if (r.id === routeId) {
-            // Add to target route
-            return { ...r, branches: [...r.branches, data.branch] };
+            // Add to target route - handle both data structures
+            const currentBranches = getRouteBranches(r);
+            const updatedBranches = [...currentBranches, data.branch];
+            
+            if (r.branches !== undefined) {
+              return { ...r, branches: updatedBranches };
+            } else {
+              return { ...r, branchLocations: updatedBranches };
+            }
           } else if (sourceRoute && r.id === sourceRoute.id) {
             // Remove from source route if this is a move operation
-            return { ...r, branches: r.branches.filter(b => b.id !== data.branch.id) };
+            const currentBranches = getRouteBranches(r);
+            const updatedBranches = currentBranches.filter(b => b.id !== data.branch.id);
+            
+            if (r.branches !== undefined) {
+              return { ...r, branches: updatedBranches };
+            } else {
+              return { ...r, branchLocations: updatedBranches };
+            }
           }
           return r;
         })
@@ -128,7 +155,8 @@ export default function TransportJobPage() {
 
       // Show appropriate message based on operation type and capacity
       const operationType = sourceRoute ? 'moved' : 'added';
-      const sourceInfo = sourceRoute ? ` from ${sourceRoute.routeName}` : '';
+      const sourceInfo = sourceRoute ? ` from ${getRouteName(sourceRoute)}` : '';
+      const targetRouteName = getRouteName(targetRoute);
 
       if (newTotalItems > targetRoute.capacity) {
         const overCapacity = newTotalItems - targetRoute.capacity;
@@ -137,10 +165,10 @@ export default function TransportJobPage() {
           message:
             t('jobPlanner.addedToRouteOverCapacity', {
               branch: data.branch.name,
-              route: targetRoute.routeName,
+              route: targetRouteName,
               overCapacity: overCapacity,
             }) ||
-            `${data.branch.name} added to ${targetRoute.routeName} (${overCapacity} items over capacity)`,
+            `${data.branch.name} added to ${targetRouteName} (${overCapacity} items over capacity)`,
           severity: 'warning',
         });
       } else {
@@ -148,8 +176,8 @@ export default function TransportJobPage() {
           open: true,
           message: t('jobPlanner.addedToRoute', {
             branch: data.branch.name,
-            count: data.branch.itemCount,
-            route: targetRoute.routeName,
+            count: data.branch.itemCount || 0,
+            route: targetRouteName,
           }),
           severity: 'success',
         });
@@ -159,14 +187,23 @@ export default function TransportJobPage() {
 
   const removeBranch = (routeId, branchId) => {
     const route = routes.find((r) => r.id === routeId);
-    const branch = route?.branches.find((b) => b.id === branchId);
+    const routeBranches = getRouteBranches(route);
+    const branch = routeBranches?.find((b) => b.id === branchId);
 
     setRoutes((prev) =>
-      prev.map((r) =>
-        r.id === routeId
-          ? { ...r, branches: r.branches.filter((b) => b.id !== branchId) }
-          : r
-      )
+      prev.map((r) => {
+        if (r.id === routeId) {
+          const currentBranches = getRouteBranches(r);
+          const updatedBranches = currentBranches.filter((b) => b.id !== branchId);
+          
+          if (r.branches !== undefined) {
+            return { ...r, branches: updatedBranches };
+          } else {
+            return { ...r, branchLocations: updatedBranches };
+          }
+        }
+        return r;
+      })
     );
 
     if (branch) {
