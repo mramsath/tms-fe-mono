@@ -56,6 +56,7 @@ import {
 import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
 import * as XLSX from 'xlsx';
+import * as Yup from 'yup';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -105,6 +106,26 @@ const VehiclePageV2 = () => {
   const [editRowData, setEditRowData] = useState([]);
   const [tableData, setTableData] = useState(null); // For editing/deleting
 
+  // Validation schema for uploaded vehicle data
+  const validationSchema = Yup.object({
+    name: Yup.string().required('Vehicle name is required'),
+    unitType: Yup.string().required('Unit type is required'),
+    deviceType: Yup.string().required('Device type is required'),
+    uniqueId: Yup.string().required('Unique ID is required'),
+    // phoneNumber: Yup.string().required('Phone number is required'),
+    phoneNumber: Yup.string()
+      .required('Contact person phone is required')
+      .test('is-valid-phone', 'Invalid phone number', (value) =>
+        isPhoneValid(value)
+      ),
+    registrationPlate: Yup.string().required('Registration plate is required'),
+    duty: Yup.string().required('Duty is required'),
+    chassisNumber: Yup.string().required('Chassis number is required'),
+    serviceDate: Yup.date().nullable().required('Service date is required'),
+    // .min(new Date(), 'Service date cannot be in the future'),
+    // Add other validations as needed
+  });
+
   // Download template handler
   const handleDownloadTemplate = () => {
     const templateUrl = '/vehicle_keys_template.xlsx';
@@ -124,28 +145,61 @@ const VehiclePageV2 = () => {
     setTableData(null);
 
     const reader = new FileReader();
-    reader.onload = (e) => {
-      let data;
+    reader.onload = async (e) => {
       try {
+        let rows;
         if (file.name.endsWith('.csv')) {
-          // Parse CSV
           const text = e.target.result;
-          const rows = text.split('\n').map((row) => row.split(','));
-          setPreviewData(rows);
-          setTableData(rows);
+          rows = text.split('\n').map((row) => row.split(','));
         } else {
-          // Parse Excel
           const workbook = XLSX.read(e.target.result, { type: 'array' });
           const sheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[sheetName];
-          data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-          setPreviewData(data);
-          setTableData(data);
+          rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
         }
+
+        const headers = rows[0].map((h) => h.trim());
+        const dataRows = rows.slice(1);
+        let hasError = false;
+
+        // Validate each row and attach errors
+        const validatedRows = await Promise.all(
+          dataRows.map(async (row) => {
+            // Map row to object with schema keys
+            const rowObj = {};
+            Object.keys(validationSchema.fields).forEach((key) => {
+              const idx = headers.findIndex(
+                (h) => h.toLowerCase() === key.toLowerCase()
+              );
+              rowObj[key] = idx !== -1 ? row[idx] : '';
+            });
+            let errors = {};
+            try {
+              await validationSchema.validate(rowObj, { abortEarly: false });
+            } catch (err) {
+              hasError = true;
+              if (err.inner) {
+                err.inner.forEach((e) => {
+                  errors[e.path] = e.message;
+                });
+              }
+            }
+            return [...row, errors];
+          })
+        );
+
+        const previewWithErrors = [headers, ...validatedRows];
+        setPreviewData(previewWithErrors);
+        setTableData([headers, ...dataRows]);
         setUploading(false);
-        setUploadStatus('success');
-        setUploadMessage('Bulk upload successful! All fields are correct.');
-        // if (onBulkUpload) onBulkUpload(data || null);
+
+        if (hasError) {
+          setUploadStatus('error');
+          setUploadMessage('Some rows have validation errors. Please review.');
+        } else {
+          setUploadStatus('success');
+          setUploadMessage('Bulk upload successful! All fields are correct.');
+        }
       } catch (err) {
         setUploading(false);
         setUploadStatus('error');
@@ -881,16 +935,15 @@ const VehiclePageV2 = () => {
           tableData={tableData}
         >
           <VehicleExcelTable
-            tableData={tableData}
-            onEditRow={handleEditRow}
-            onSaveRow={handleSaveRow}
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
             onCancelEdit={handleCancelEdit}
             onDeleteRow={handleDeleteRow}
-            editRowIdx={editRowIdx}
-            editRowData={editRowData}
-            setEditRowData={setEditRowData}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
-            previewData={previewData}
           />
         </VehicleExcelModal>
       </ModalView>
