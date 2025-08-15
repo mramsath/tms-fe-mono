@@ -19,6 +19,7 @@ const AddPackage = ({
   formik,
 }) => (
   <Box display={'flex'} flexDirection={'column'}>
+    {JSON.stringify(formik.values.packageCreateDTOS)}
     <Typography variant="subtitle1" gutterBottom fontWeight={600}>
       Add Package
     </Typography>

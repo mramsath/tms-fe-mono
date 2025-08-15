@@ -44,10 +44,10 @@ export const validationSchema = Yup.object({
   branchId: Yup.number()
     .min(1, 'Branch is required')
     .required('Branch is required'),
-  transportItemCreateDTOList: Yup.array().min(
-    1,
-    'At least one product is required'
-  ),
+  // transportItemCreateDTOList: Yup.array().min(
+  //   1,
+  //   'At least one product is required'
+  // ),
   deliveryDateFrom: Yup.date()
     .nullable()
     .typeError('Invalid start date')
@@ -164,13 +164,18 @@ const OrderForm = ({ order }) => {
       pickupLocationId: order?.pickupLocationId || 0,
       deliveryLocationId: order?.deliveryLocationId || 0,
       priority: order?.priority || 'LOW',
-      transportItemCreateDTOList:
-        order?.transportItems?.map((item) => ({
-          productId: item.product?.id,
-          name: item.product?.name,
-          categoryId: item.product?.categoryId,
-          uomId: item?.uomId,
-          quantity: item?.quantity,
+      packageCreateDTOS:
+        order?.packageDTOS?.map((pkg) => ({
+          packageType: pkg.packageType,
+          packageQuantity: pkg.packageQuantity,
+          transportItemCreateDTOList:
+            pkg?.transportItemDTOS?.map((item) => ({
+              productId: item.product?.id,
+              name: item.product?.name,
+              categoryId: item.product?.categoryId,
+              uomId: item?.uomId,
+              quantity: item?.quantity,
+            })) || [],
         })) || [],
       deliveryDateFrom: order?.deliveryDateFrom
         ? new Date(order.deliveryDateFrom)
@@ -379,6 +384,7 @@ const OrderForm = ({ order }) => {
             products={products} // Pass products based on selected category
             categories={categories} // Pass categories for selection
             allProducts={allProducts} // Pass all products for selection
+            packageType={formik.values.packageType}
           />
           <AddedProductList
             formik={formik}

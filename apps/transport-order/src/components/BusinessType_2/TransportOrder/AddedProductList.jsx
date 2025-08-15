@@ -13,112 +13,114 @@ const AddedProductList = ({
 }) => {
   const { t } = useTranslation('transportOrder');
 
-  const handleEditProduct = (index) => {
-    setEditingProductIndex(index);
+  const handleEditProduct = (packageIndex, productIndex) => {
+    setEditingProductIndex({ packageIndex, productIndex });
   };
 
-  const handleRemoveProduct = (index) => {
-    const updatedList = formik.values.transportItemCreateDTOList.filter(
-      (_, i) => i !== index
-    );
-    formik.setFieldValue('transportItemCreateDTOList', updatedList);
-    if (editingProductIndex === index) {
+  const handleRemoveProduct = (packageIndex, productIndex) => {
+    const updatedPackages = [...formik.values.packageCreateDTOS];
+    updatedPackages[packageIndex].transportItemCreateDTOList = updatedPackages[
+      packageIndex
+    ].transportItemCreateDTOList.filter((_, i) => i !== productIndex);
+
+    formik.setFieldValue('packageCreateDTOS', updatedPackages);
+
+    if (
+      editingProductIndex?.packageIndex === packageIndex &&
+      editingProductIndex?.productIndex === productIndex
+    ) {
       setEditingProductIndex(null);
     }
   };
 
   return (
     <>
-      <Box display={'flex'} gap={2} mb={2} mt={2}>
-        <Typography
-          width={'100%'}
-          variant="subtitle1"
-          gutterBottom
-          fontWeight={600}
-        >
+      <Box mb={2} mt={2}>
+        <Typography variant="subtitle1" fontWeight={600}>
           {t('orders.productList')}
         </Typography>
       </Box>
-      {formik.errors.transportItemCreateDTOList &&
-        formik.touched.transportItemCreateDTOList && (
-          <Typography color="error" variant="body2" gutterBottom>
-            {formik.errors.transportItemCreateDTOList}
+
+      {formik.values.packageCreateDTOS.map((pkg, packageIndex) => (
+        <Box key={packageIndex} mb={3}>
+          {/* Package Type Header */}
+          <Typography
+            variant="subtitle2"
+            fontWeight={700}
+            color="primary"
+            gutterBottom
+          >
+            {pkg.packageType || 'Unnamed Package'}
           </Typography>
-        )}
 
-      <Box display="flex" flexWrap="wrap" gap={2} mb={2}>
-        {formik.values.transportItemCreateDTOList.map((item, index) => {
-          // const matchingCategory = products.find((product) =>
-          //   product.products.some((product) => product.id === item.productId)
-          // );
-          console.log({ item, allProducts });
+          {/* Product list under this package */}
+          <Box display="flex" flexWrap="wrap" gap={2}>
+            {pkg.transportItemCreateDTOList.map((item, productIndex) => {
+              const matchingProduct = allProducts.find(
+                (product) => product.id === item.productId
+              );
 
-          const matchingProduct = allProducts.find(
-            (product) => product.id === item.productId
-          );
-          console.log({ matchingProduct });
-          <Typography variant="body2" style={{ marginRight: '8px' }}>
-            t-- {JSON.stringify(matchingProduct)}
-          </Typography>;
-          return (
-            <Box
-              key={index}
-              display="flex"
-              alignItems="center"
-              p={1}
-              style={{
-                backgroundColor: '#DDEDFF',
-                borderRadius: '20px',
-                color: '#0E4E97',
-                padding: '8px 16px',
-                fontSize: '13px',
-                fontWeight: '500',
-                cursor: 'pointer',
-              }}
-              onClick={() => handleEditProduct(index)}
-            >
-              <Typography variant="body2" style={{ marginRight: '8px' }}>
-                {matchingProduct?.name || 'Unknown Item'}
-              </Typography>
-              <Box
-                display="flex"
-                alignItems="center"
-                justifyContent="center"
-                style={{
-                  width: '24px',
-                  height: '24px',
-                  borderRadius: '50%',
-                  backgroundColor: '#0E4E97',
-                  color: '#F7F7F7',
-                  fontSize: '12px',
-                  fontWeight: '500',
-                  marginRight: '8px',
-                }}
-              >
-                {item.quantity}
-              </Box>
-              <Button
-                size="small"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRemoveProduct(index);
-                }}
-                style={{
-                  minWidth: '24px',
-                  minHeight: '24px',
-                  borderRadius: '50%',
-                  backgroundColor: '#0E4E97',
-                  color: '#F7F7F7',
-                  padding: '0',
-                  fontSize: '12px',
-                }}
-              >
-                <CloseIcon fontSize="small" />
-              </Button>
-            </Box>
-          );
-        })}
-      </Box>
+              return (
+                <Box
+                  key={productIndex}
+                  display="flex"
+                  alignItems="center"
+                  p={1}
+                  style={{
+                    backgroundColor: '#DDEDFF',
+                    borderRadius: '20px',
+                    color: '#0E4E97',
+                    padding: '8px 16px',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    cursor: 'pointer',
+                  }}
+                  onClick={() => handleEditProduct(packageIndex, productIndex)}
+                >
+                  <Typography variant="body2" style={{ marginRight: '8px' }}>
+                    {matchingProduct?.name || 'Unknown Item'}
+                  </Typography>
+                  <Box
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '50%',
+                      backgroundColor: '#0E4E97',
+                      color: '#F7F7F7',
+                      fontSize: '12px',
+                      fontWeight: '500',
+                      marginRight: '8px',
+                    }}
+                  >
+                    {item.quantity}
+                  </Box>
+                  <Button
+                    size="small"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemoveProduct(packageIndex, productIndex);
+                    }}
+                    style={{
+                      minWidth: '24px',
+                      minHeight: '24px',
+                      borderRadius: '50%',
+                      backgroundColor: '#0E4E97',
+                      color: '#F7F7F7',
+                      padding: '0',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <CloseIcon fontSize="small" />
+                  </Button>
+                </Box>
+              );
+            })}
+          </Box>
+        </Box>
+      ))}
     </>
   );
 };

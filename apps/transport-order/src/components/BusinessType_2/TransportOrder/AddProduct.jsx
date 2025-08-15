@@ -13,6 +13,7 @@ const AddProduct = ({
   isMobile,
   categories = [],
   products = [],
+  packageType,
 }) => {
   const { t } = useTranslation('transportOrder');
 
@@ -72,16 +73,51 @@ const AddProduct = ({
       uomId: uomOptions.length > 0 ? uom : selectedProduct?.uom || '',
     };
 
-    if (editingProductIndex !== null) {
-      const updatedList = [...formik.values.transportItemCreateDTOList];
-      updatedList[editingProductIndex] = newProduct;
-      formik.setFieldValue('transportItemCreateDTOList', updatedList);
-      setEditingProductIndex(null);
+    // If packageType is passed via props or exists in initialValues
+    if (packageType) {
+      const updatedPackages = [...formik.values.packageCreateDTOS];
+      const packageIndex = updatedPackages.findIndex(
+        (pkg) => pkg.packageType === packageType
+      );
+
+      if (packageIndex > -1) {
+        // Package exists
+        const updatedTransportList = [
+          ...updatedPackages[packageIndex].transportItemCreateDTOList,
+        ];
+
+        if (editingProductIndex !== null) {
+          updatedTransportList[editingProductIndex] = newProduct;
+          setEditingProductIndex(null);
+        } else {
+          updatedTransportList.push(newProduct);
+        }
+
+        updatedPackages[packageIndex].transportItemCreateDTOList =
+          updatedTransportList;
+      } else {
+        // Package doesn't exist — create it
+        updatedPackages.push({
+          packageType: packageType,
+          packageQuantity: '', // or default value
+          transportItemCreateDTOList: [newProduct],
+        });
+      }
+
+      formik.setFieldValue('packageCreateDTOS', updatedPackages);
     } else {
-      formik.setFieldValue('transportItemCreateDTOList', [
-        ...formik.values.transportItemCreateDTOList,
-        newProduct,
-      ]);
+      // Fallback: old logic without packageType
+      if (editingProductIndex !== null) {
+        const updatedList = [...formik.values.transportItemCreateDTOList];
+        updatedList[editingProductIndex] = newProduct;
+        formik.setFieldValue('transportItemCreateDTOList', updatedList);
+        setEditingProductIndex(null);
+      } else {
+        formik.setFieldValue('transportItemCreateDTOList', [
+          ...formik.values.transportItemCreateDTOList,
+          newProduct,
+        ]);
+      }
     }
 
     handleClear();
