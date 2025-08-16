@@ -254,10 +254,15 @@ const OrderForm = ({ order }) => {
   useEffect(() => {
     if (editingProductIndex !== null) {
       const product =
-        formik.values.transportItemCreateDTOList[editingProductIndex];
-      fetchProductsById(product.productId);
+        formik.values.packageCreateDTOS[editingProductIndex.packageIndex]
+          ?.transportItemCreateDTOList[editingProductIndex.productIndex];
+
+      if (product) {
+        fetchProductsById(product.productId);
+      }
     }
-  }, [editingProductIndex]); // Fetch products when productId changes
+  }, [editingProductIndex]);
+
   // Sync calendar state with Formik when it changes
   useEffect(() => {
     if (dateRange && dateRange[0] && dateRange[1]) {
@@ -372,6 +377,7 @@ const OrderForm = ({ order }) => {
               formik.setFieldValue('packageQuantity', value)
             }
             isMobile={isMobile}
+            editingProductIndex={editingProductIndex}
           />
           <AddProduct
             formik={formik}

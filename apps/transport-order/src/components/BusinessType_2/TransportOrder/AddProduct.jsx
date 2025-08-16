@@ -30,7 +30,8 @@ const AddProduct = ({
   useEffect(() => {
     if (editingProductIndex !== null) {
       const product =
-        formik.values.transportItemCreateDTOList[editingProductIndex];
+        formik.values.packageCreateDTOS[editingProductIndex.packageIndex]
+          ?.transportItemCreateDTOList[editingProductIndex.productIndex];
 
       if (product) {
         const product_data = products.find(
@@ -105,20 +106,21 @@ const AddProduct = ({
       }
 
       formik.setFieldValue('packageCreateDTOS', updatedPackages);
-    } else {
-      // Fallback: old logic without packageType
-      if (editingProductIndex !== null) {
-        const updatedList = [...formik.values.transportItemCreateDTOList];
-        updatedList[editingProductIndex] = newProduct;
-        formik.setFieldValue('transportItemCreateDTOList', updatedList);
-        setEditingProductIndex(null);
-      } else {
-        formik.setFieldValue('transportItemCreateDTOList', [
-          ...formik.values.transportItemCreateDTOList,
-          newProduct,
-        ]);
-      }
     }
+    // else {
+    //   // Fallback: old logic without packageType
+    //   if (editingProductIndex !== null) {
+    //     const updatedList = [...formik.values.transportItemCreateDTOList];
+    //     updatedList[editingProductIndex] = newProduct;
+    //     formik.setFieldValue('transportItemCreateDTOList', updatedList);
+    //     setEditingProductIndex(null);
+    //   } else {
+    //     formik.setFieldValue('transportItemCreateDTOList', [
+    //       ...formik.values.transportItemCreateDTOList,
+    //       newProduct,
+    //     ]);
+    //   }
+    // }
 
     handleClear();
   };
