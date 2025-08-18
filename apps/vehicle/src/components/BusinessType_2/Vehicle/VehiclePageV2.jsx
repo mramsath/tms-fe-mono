@@ -140,7 +140,7 @@ const VehiclePageV2 = () => {
 
   // Download template handler
   const handleDownloadTemplate = () => {
-    const templateUrl = '/vehicle_keys_template.xlsx';
+    const templateUrl = '/vehicle_excel_sheet.xlsx';
     if (templateUrl) {
       window.open(templateUrl, '_blank');
     }
