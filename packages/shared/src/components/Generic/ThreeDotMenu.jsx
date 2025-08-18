@@ -2,7 +2,7 @@ import React, { useState, useCallback } from "react";
 import { IconButton, Menu, MenuItem } from "@mui/material";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 
-const ThreeDotMenu = ({ options = [] }) => {
+const ThreeDotMenu = ({ options = [], color = "#555555" }) => {
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
 
@@ -23,7 +23,7 @@ const ThreeDotMenu = ({ options = [] }) => {
     <>
       <IconButton
         sx={{
-          color: "#555555",
+          color: color,
           padding: 0,
           width: "fit-content",
           height: "fit-content",
