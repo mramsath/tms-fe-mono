@@ -8,7 +8,7 @@ import {
 import apiClient from './apiClient';
 
 export const getPaginatedContent = (response) => {
-  const data = response?.data.orders || {};
+  const data = response.data || {};
   return {
     content: data.content || [],
     totalElements: data.totalElements || 0,
@@ -284,13 +284,17 @@ export const getAllTransportOrdersByDateRange = async (params = {}) => {
   }
 };
 
-export const searchTransportOrder = async (transportOrderData) => {
+export const searchTransportOrder = async (params, transportOrderData) => {
   try {
+    const queryParams = createPaginationParams(params);
     const response = await apiClient.post(
       '/transport-orders/filter/searchAPI',
-      transportOrderData
+      transportOrderData,
+      {
+        params: queryParams,
+      }
     );
-    return response.data;
+    return getPaginatedContentV2(response.data);
   } catch (error) {
     console.error('Error creating transport order:', error);
     throw error;

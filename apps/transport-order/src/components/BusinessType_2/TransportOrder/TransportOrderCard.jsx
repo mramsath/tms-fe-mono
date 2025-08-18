@@ -23,7 +23,7 @@ const TransportOrderCard = ({
   onView,
   branchName,
 }) => {
-  const normalizedStatus = status.toLowerCase();
+  const normalizedStatus = status?.toLowerCase();
 
   const { t } = useTranslation('transportOrder');
 
@@ -212,22 +212,24 @@ const TransportOrderCard = ({
               // position: 'absolute',
               // top: '108px',
               // left: '100px',
-              backgroundColor:
-                normalizedStatus === 'pending'
-                  ? '#8B322C'
-                  : normalizedStatus === 'completed'
-                  ? '#8B322C'
-                  : normalizedStatus === 'cancelled'
-                  ? '#8B322C'
-                  : '#E3F2FD',
-              color:
-                normalizedStatus === 'pending'
-                  ? '#FFEBEA'
-                  : normalizedStatus === 'completed'
-                  ? '#FFEBEA'
-                  : normalizedStatus === 'cancelled'
-                  ? '#FFEBEA'
-                  : '#1976D2',
+              // backgroundColor:
+              //   normalizedStatus === 'pending'
+              //     ? '#8B322C'
+              //     : normalizedStatus === 'completed'
+              //     ? '#8B322C'
+              //     : normalizedStatus === 'cancelled'
+              //     ? '#8B322C'
+              //     : '#8B322C',
+              // color:
+              //   normalizedStatus === 'pending'
+              //     ? '#FFEBEA'
+              //     : normalizedStatus === 'completed'
+              //     ? '#FFEBEA'
+              //     : normalizedStatus === 'cancelled'
+              //     ? '#FFEBEA'
+              //     : '#FFEBEA',
+              backgroundColor: '#8B322C',
+              color: '#FFEBEA',
               padding: '4px 8px',
               borderRadius: '4px',
               fontSize: '12px',
@@ -270,7 +272,7 @@ const TransportOrderCard = ({
               height: 'fit-content',
             }}
           >
-            {status}
+            Pending
           </Typography>
         </Box>
       </Box>
