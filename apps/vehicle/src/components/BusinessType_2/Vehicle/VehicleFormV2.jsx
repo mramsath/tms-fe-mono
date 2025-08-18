@@ -160,6 +160,9 @@ const validationSchema = Yup.object({
   duty: Yup.string().required('Duty is required'),
   chassisNumber: Yup.string().required('Chassis number is required'),
   serviceDate: Yup.date().nullable().required('Service date is required'),
+  capacity: Yup.number()
+    .typeError('Capacity must be a number')
+    .required('Capacity is required'),
   // .min(new Date(), 'Service date cannot be in the future'),
   // Add other validations as needed
 });
@@ -204,6 +207,7 @@ const VehicleForm = ({ vehicle }) => {
       duty: vehicle?.duty || '', // or null if you use objects for AutocompleteField
       chassisNumber: vehicle?.chassisNumber || '',
       serviceDate: vehicle?.serviceDate ? new Date(vehicle.serviceDate) : null,
+      capacity: vehicle?.capacity || '', // <-- add this line
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
@@ -539,6 +543,18 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.serviceDate && formik.errors.serviceDate
               }
               // minDate={new Date()}
+            />
+            <InputField
+              label={t('capacity') || 'Capacity'}
+              name="capacity"
+              type="number"
+              value={formik.values.capacity}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.capacity && Boolean(formik.errors.capacity)}
+              required={true}
+              helperText={formik.touched.capacity && formik.errors.capacity}
+              allowOnlyNumbers={true}
             />
           </Box>
         )}
