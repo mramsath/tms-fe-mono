@@ -13,6 +13,7 @@ const AddProduct = ({
   isMobile,
   categories = [],
   products = [],
+  packageType,
 }) => {
   const { t } = useTranslation('transportOrder');
 
@@ -29,7 +30,8 @@ const AddProduct = ({
   useEffect(() => {
     if (editingProductIndex !== null) {
       const product =
-        formik.values.transportItemCreateDTOList[editingProductIndex];
+        formik.values.packageCreateDTOS[editingProductIndex.packageIndex]
+          ?.transportItemCreateDTOS[editingProductIndex.productIndex];
 
       if (product) {
         const product_data = products.find(
@@ -48,7 +50,7 @@ const AddProduct = ({
     ) {
       handleClear();
     }
-  }, [editingProductIndex, formik.values.transportItemCreateDTOList]);
+  }, [editingProductIndex, formik.values.transportItemCreateDTOS]);
 
   const validateFields = () => {
     const newErrors = {};
@@ -72,17 +74,53 @@ const AddProduct = ({
       uomId: uomOptions.length > 0 ? uom : selectedProduct?.uom || '',
     };
 
-    if (editingProductIndex !== null) {
-      const updatedList = [...formik.values.transportItemCreateDTOList];
-      updatedList[editingProductIndex] = newProduct;
-      formik.setFieldValue('transportItemCreateDTOList', updatedList);
-      setEditingProductIndex(null);
-    } else {
-      formik.setFieldValue('transportItemCreateDTOList', [
-        ...formik.values.transportItemCreateDTOList,
-        newProduct,
-      ]);
+    // If packageType is passed via props or exists in initialValues
+    if (packageType) {
+      const updatedPackages = [...formik.values.packageCreateDTOS];
+      const packageIndex = updatedPackages.findIndex(
+        (pkg) => pkg.type === packageType
+      );
+
+      if (packageIndex > -1) {
+        // Package exists
+        const updatedTransportList = [
+          ...updatedPackages[packageIndex].transportItemCreateDTOS,
+        ];
+
+        if (editingProductIndex !== null) {
+          updatedTransportList[editingProductIndex] = newProduct;
+          setEditingProductIndex(null);
+        } else {
+          updatedTransportList.push(newProduct);
+        }
+
+        updatedPackages[packageIndex].transportItemCreateDTOS =
+          updatedTransportList;
+      } else {
+        // Package doesn't exist — create it
+        updatedPackages.push({
+          type: packageType,
+          packageQty: '', // or default value
+          transportItemCreateDTOS: [newProduct],
+        });
+      }
+
+      formik.setFieldValue('packageCreateDTOS', updatedPackages);
     }
+    // else {
+    //   // Fallback: old logic without packageType
+    //   if (editingProductIndex !== null) {
+    //     const updatedList = [...formik.values.transportItemCreateDTOS];
+    //     updatedList[editingProductIndex] = newProduct;
+    //     formik.setFieldValue('transportItemCreateDTOS', updatedList);
+    //     setEditingProductIndex(null);
+    //   } else {
+    //     formik.setFieldValue('transportItemCreateDTOS', [
+    //       ...formik.values.transportItemCreateDTOS,
+    //       newProduct,
+    //     ]);
+    //   }
+    // }
 
     handleClear();
   };
