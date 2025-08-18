@@ -6,21 +6,21 @@ import apiClient from "../apiClient";
 export const getAllRoutes = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
-        
+
         // // Add search parameter
         // if (params.search) {
         //     queryParams.search = params.search;
         // }
-        
+
         // // Add date range parameters
         // if (params.startDate) {
         //     queryParams.startDate = params.startDate;
         // }
-        
+
         // if (params.endDate) {
         //     queryParams.endDate = params.endDate;
         // }
-        
+
         const response = await adminApiClient.get('/routes', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
@@ -54,21 +54,21 @@ export const updateBranchesOfRoute = async (routeId, branches) => {
 export const getAllOutlets = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
-        
+
         // // Add search parameter
         // if (params.search) {
         //     queryParams.search = params.search;
         // }
-        
+
         // // Add date range parameters
         // if (params.startDate) {
         //     queryParams.startDate = params.startDate;
         // }
-        
+
         // if (params.endDate) {
         //     queryParams.endDate = params.endDate;
         // }
-        
+
         const response = await apiClient.get('/outlets', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
@@ -82,18 +82,18 @@ export const getAllOutlets = async (params = {}) => {
 export const getAllVehicles = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
-        
+
         // Add search parameter
         if (params.search) {
             queryParams.search = params.search;
         }
-        
+
         // Add status filter
         if (params.status && params.status !== 'All') {
             queryParams.status = params.status;
         }
-        
-        const response = await adminApiClient.get('/vehicles', { params: queryParams });
+
+        const response = await adminApiClient.get('/vehicles/unassigned-to-routes', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching all vehicles:', error);
@@ -107,6 +107,16 @@ export const createRoute = async (routeData) => {
         return response.data;
     } catch (error) {
         console.error('Error creating route:', error);
+        throw error;
+    }
+};
+
+export const deleteRoute = async (routeId) => {
+    try {
+        const response = await adminApiClient.delete(`/routes/${routeId}`);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting route:', error);
         throw error;
     }
 };

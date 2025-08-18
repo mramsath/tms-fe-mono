@@ -15,7 +15,7 @@ import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { getAllOutlets, getAllRoutes } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, getAllOutlets, getAllRoutes } from '../../../services/CaravanFreshType/RouteService';
 
 const theme = createTheme({
   palette: {
@@ -219,6 +219,21 @@ export default function TransportJobPage() {
     setSnackbar({ ...snackbar, open: false });
   };
 
+  // Add this new function to handle route creation
+  const handleRouteCreated = (newRoute) => {
+    // Add the new route to the existing routes state
+    setRoutes(prevRoutes => [...prevRoutes, newRoute]);
+    
+    // Show success message
+    setSnackbar({
+      open: true,
+      message: t('jobPlanner.routeCreatedSuccessfully', { 
+        routeName: newRoute.routeName || newRoute.name 
+      }) || `Route "${newRoute.routeName || newRoute.name}" created successfully`,
+      severity: 'success',
+    });
+  };
+
   // Find the active dragging item for overlay
   const activeBranch = activeId
     ? allBranches.find((branch) => `branch-${branch.id}` === activeId)
@@ -300,6 +315,25 @@ export default function TransportJobPage() {
     );
   }
 
+  const handleDeleteRoute = async (route) => {
+    try {
+      // Call the API to delete the route
+      await deleteRoute(route.id);
+      
+      // Update the local state to remove the deleted route
+      setRoutes(prevRoutes => prevRoutes.filter(r => r.id !== route.id));
+      
+      // Show success message
+      console.log('Route deleted successfully');
+      // You might want to show a toast notification here
+      
+    } catch (error) {
+      console.error('Failed to delete route:', error);
+      // Show error message
+      // You might want to show a toast notification here
+    }
+  };
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
@@ -330,7 +364,12 @@ export default function TransportJobPage() {
           </Box>
 
           {/* Right Panel: Vehicle Routes */}
-          <RoutesSection routes={routes} onRemoveBranch={removeBranch} />
+          <RoutesSection 
+            routes={routes} 
+            onRemoveBranch={removeBranch} 
+            onDeleteRoute={handleDeleteRoute}
+            onRouteCreated={handleRouteCreated}
+          />
         </Box>
 
         <DragOverlay>

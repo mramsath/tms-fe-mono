@@ -6,7 +6,12 @@ import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
 
-export default function RoutesSection({ routes, onRemoveBranch, onRouteCreated }) {
+export default function RoutesSection({ 
+  routes, 
+  onRemoveBranch, 
+  onRouteCreated, 
+  onDeleteRoute 
+}) {
   const { t } = useTranslation('transportOrder');
   const [selectedStatus, setSelectedStatus] = useState('Morning');
   const calendarRef = useRef(null);
@@ -66,10 +71,17 @@ export default function RoutesSection({ routes, onRemoveBranch, onRouteCreated }
     };
   }, []);
 
-  const handleCreateRoute = (routeData) => {
-    console.log('Creating route:', routeData);
-    // Add your route creation logic here
-    // You might want to call an API or update state in parent component
+
+
+  const handleDeleteRoute = (route) => {
+    // Call the parent component's delete handler
+    onDeleteRoute?.(route);
+  };
+
+  const handleUpdateAllRoutes = () => {
+    // Add your update routes logic here
+    console.log('Updating all routes...');
+    // You might want to call an API to update all routes
   };
 
   return (
@@ -89,14 +101,10 @@ export default function RoutesSection({ routes, onRemoveBranch, onRouteCreated }
           <Button
             variant="contained"
             color="primary"
-            onClick={() => {
-              // Add your update routes logic here
-              console.log('Updating all routes...');
-            }}
+            onClick={handleUpdateAllRoutes}
             sx={{ 
               mr: 1,
               minWidth: '140px',
-              // textTransform: 'none',
               fontSize : { xs: "9px", md: "12px" }
             }}
           >
@@ -105,25 +113,7 @@ export default function RoutesSection({ routes, onRemoveBranch, onRouteCreated }
           <OpenFormButton
             label={t('jobPlanner.createRoute')}
             onClick={() => setIsModalOpen(true)}
-            // backgroundColor="#1976d2"
-            // color="#ffffff"
           />
-          {/* <Calendar
-            ref={calendarRef}
-            value={dateRange}
-            onChange={handleDateRangeChange}
-            selectionMode="range"
-            placeholder={t('jobPlanner.selectDateRange')}
-            showIcon
-            dateFormat="yy-mm-dd"
-            style={{
-              width: '100%',
-              borderColor: '#0056b3',
-              color: '#0056b3',
-              backgroundColor: 'transparent',
-            }}
-            inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
-          /> */}
         </Box>
       </Box>
 
@@ -133,6 +123,7 @@ export default function RoutesSection({ routes, onRemoveBranch, onRouteCreated }
             <RouteCard
               route={route}
               onRemoveBranch={onRemoveBranch}
+              onDeleteRoute={handleDeleteRoute}
               width={width}
             />
           </Grid>

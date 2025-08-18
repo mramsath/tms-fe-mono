@@ -1,20 +1,20 @@
 // src/components/RouteCard.jsx
+import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import {
   Paper,
   Typography,
   Box,
-  Divider,
   LinearProgress,
   IconButton,
   Button,
 } from '@mui/material';
-import { Close, Info, LocationOn, MoreHoriz, Save } from '@mui/icons-material';
+import { Close, Info, LocationOn, Delete } from '@mui/icons-material';
 import BranchItem from './BranchItem';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
 import { updateBranchesOfRoute } from '../../../../services/CaravanFreshType/RouteService';
 import RouteInfoModal from './RouteInfoModal';
+import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 
 export default function RouteCard({
   route,
@@ -22,15 +22,17 @@ export default function RouteCard({
   onShowInfo,
   onShowLocation,
   onShowMore,
+  onDeleteRoute,
   width = 272,
 }) {
   const { t } = useTranslation('transportOrder');
   const { setNodeRef, isOver } = useDroppable({ 
     id: route.id,
-    disabled: !route.active // Disable drop functionality when route is inactive
+    disabled: !route.active
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
 
   // Helper functions to handle both data structures
   const getVehicleNo = () => {
@@ -50,22 +52,8 @@ export default function RouteCard({
   };
 
   const getCapacity = () => {
-    return route.capacity || 0;
+    return route.vehicle?.capacity || route.capacity || 0;
   };
-
-  // Safety check - ensure we have basic route data
-  if (!getCapacity() || (!route.vehicleNo && !route.vehicle)) {
-    return (
-      <Paper sx={{ p: 2, minHeight: 200 }}>
-        <Typography variant="h6">
-          {t('jobPlanner.noVehicleAssigned')}
-        </Typography>
-        <Typography variant="body2" color="error">
-          {t('jobPlanner.noVehicleAssignedDesc')}
-        </Typography>
-      </Paper>
-    );
-  }
 
   const branches = getBranches();
   const totalItems = branches.reduce(
@@ -119,317 +107,362 @@ export default function RouteCard({
     setIsInfoModalOpen(true);
   };
 
-  return (
-    <Paper
-      ref={setNodeRef}
-      elevation={isOver ? 8 : 3}
-      sx={{
-        border: 2,
-        borderColor: isOver ? 'primary.main' : 'grey.300',
-        bgcolor: getBackgroundColor(),
-        p: 1,
-        width: width,
-        height: 290,
-        borderRadius: 3,
-        position: 'relative',
-        transition: 'all 0.2s ease',
-        display: 'flex',
-        flexDirection: 'column',
-        // Prevent text selection
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        MozUserSelect: 'none',
-        msUserSelect: 'none',
-        // Disable the entire card when route is inactive
-        opacity: route.active ? 1 : 0.5,
-        pointerEvents: route.active ? 'auto' : 'none',
-        filter: route.active ? 'none' : 'grayscale(50%)',
-      }}
-    >
-      {/* Route Name Section - Top */}
-      <Box sx={{ mb: 1 }}>
-        <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
-          Route name : {getRouteName()}
-        </Typography>
-      </Box>
+  const handleDeleteRoute = () => {
+    setShowDeleteConfirmation(true);
+  };
 
-      {/* Branches Section */}
-      <Box
+  const handleConfirmDelete = () => {
+    onDeleteRoute?.(route);
+    setShowDeleteConfirmation(false);
+  };
+
+  const handleCancelDelete = () => {
+    setShowDeleteConfirmation(false);
+  };
+
+  // Define menu options for ThreeDotMenu
+  const menuOptions = [
+    {
+      label: t('jobPlanner.deleteRoute') || 'Delete Route',
+      action: handleDeleteRoute,
+      disabled: !route.active,
+      icon: <Delete fontSize="small" color="error" />
+    },
+    // Add more options here as needed
+    // {
+    //   label: 'Edit Route',
+    //   action: () => console.log('Edit route'),
+    //   disabled: !route.active,
+    //   icon: <Edit fontSize="small" />
+    // }
+  ];
+
+  return (
+    <>
+      <Paper
+        ref={setNodeRef}
+        elevation={isOver ? 8 : 3}
         sx={{
-          flex: 1,
+          border: 2,
+          borderColor: isOver ? 'primary.main' : 'grey.300',
+          bgcolor: getBackgroundColor(),
+          p: 1,
+          width: width,
+          height: 290,
+          borderRadius: 3,
+          position: 'relative',
+          transition: 'all 0.2s ease',
           display: 'flex',
           flexDirection: 'column',
-          minHeight: 0,
-          mb: 1,
+          // Prevent text selection
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          MozUserSelect: 'none',
+          msUserSelect: 'none',
+          // Disable the entire card when route is inactive
+          opacity: route.active ? 1 : 0.5,
+          pointerEvents: route.active ? 'auto' : 'none',
+          filter: route.active ? 'none' : 'grayscale(50%)',
         }}
       >
-        <Typography variant="caption" fontWeight="bold" gutterBottom sx={{ fontSize: '0.7rem' }}>
-          {t('jobPlanner.branches')} ({branches.length}):
-        </Typography>
-        {branches.length === 0 ? (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ fontStyle: 'italic', fontSize: '0.65rem' }}
-          >
-            {t('jobPlanner.dropBranchesHere')}
+        {/* Route Name Section - Top */}
+        <Box sx={{ mb: 1 }}>
+          <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
+            Route name : {getRouteName()}
           </Typography>
-        ) : (
-          <Box
-            sx={{
-              flex: 1,
-              overflow: 'hidden',
-              maxHeight: 150,
-            }}
-          >
+        </Box>
+
+        {/* Branches Section */}
+        <Box
+          sx={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0,
+            mb: 1,
+          }}
+        >
+          <Typography variant="caption" fontWeight="bold" gutterBottom sx={{ fontSize: '0.7rem' }}>
+            {t('jobPlanner.branches')} ({branches.length}):
+          </Typography>
+          {branches.length === 0 ? (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontStyle: 'italic', fontSize: '0.65rem' }}
+            >
+              {t('jobPlanner.dropBranchesHere')}
+            </Typography>
+          ) : (
             <Box
               sx={{
-                overflowY: branches.length > 3 ? 'auto' : 'visible',
-                maxHeight: '100%',
-                '&::-webkit-scrollbar': {
-                  width: '4px',
-                },
-                '&::-webkit-scrollbar-track': {
-                  background: '#f1f1f1',
-                  borderRadius: '2px',
-                },
-                '&::-webkit-scrollbar-thumb': {
-                  background: '#c1c1c1',
-                  borderRadius: '2px',
-                },
-                '&::-webkit-scrollbar-thumb:hover': {
-                  background: '#a8a8a8',
-                },
+                flex: 1,
+                overflow: 'hidden',
+                maxHeight: 150,
               }}
             >
-              {branches.map((branch, index) => (
-                <Box
-                  key={branch.id}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 0.5,
-                    position: 'relative',
-                    mb: 0.25,
-                  }}
-                >
-                  {/* Sequence Number */}
-                  <Typography
+              <Box
+                sx={{
+                  overflowY: branches.length > 3 ? 'auto' : 'visible',
+                  maxHeight: '100%',
+                  '&::-webkit-scrollbar': {
+                    width: '4px',
+                  },
+                  '&::-webkit-scrollbar-track': {
+                    background: '#f1f1f1',
+                    borderRadius: '2px',
+                  },
+                  '&::-webkit-scrollbar-thumb': {
+                    background: '#c1c1c1',
+                    borderRadius: '2px',
+                  },
+                  '&::-webkit-scrollbar-thumb:hover': {
+                    background: '#a8a8a8',
+                  },
+                }}
+              >
+                {branches.map((branch, index) => (
+                  <Box
+                    key={branch.id}
                     sx={{
-                      minWidth: 16,
-                      height: 16,
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '0.6rem',
-                      fontWeight: 'bold',
-                      flexShrink: 0,
-                      color: '#4A4A4A',
+                      gap: 0.5,
+                      position: 'relative',
+                      mb: 0.25,
                     }}
                   >
-                    {index + 1}
-                  </Typography>
-                  <Box sx={{ flex: 1 }}>
-                    <BranchItem branch={branch} />
+                    {/* Sequence Number */}
+                    <Typography
+                      sx={{
+                        minWidth: 16,
+                        height: 16,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.6rem',
+                        fontWeight: 'bold',
+                        flexShrink: 0,
+                        color: '#4A4A4A',
+                      }}
+                    >
+                      {index + 1}
+                    </Typography>
+                    <Box sx={{ flex: 1 }}>
+                      <BranchItem branch={branch} />
+                    </Box>
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={() => onRemoveBranch(route.id, branch.id)}
+                      sx={{
+                        position: 'absolute',
+                        right: 33,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        bgcolor: 'background.paper',
+                        boxShadow: 1,
+                        width: 20,
+                        height: 20,
+                        '&:hover': {
+                          bgcolor: 'error.light',
+                          color: 'error.contrastText',
+                        },
+                      }}
+                    >
+                      <Close sx={{ fontSize: 12 }} />
+                    </IconButton>
                   </Box>
-                  <IconButton
-                    size="small"
-                    color="error"
-                    onClick={() => onRemoveBranch(route.id, branch.id)}
-                    sx={{
-                      position: 'absolute',
-                      right: 33,
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      bgcolor: 'background.paper',
-                      boxShadow: 1,
-                      width: 20,
-                      height: 20,
-                      '&:hover': {
-                        bgcolor: 'error.light',
-                        color: 'error.contrastText',
-                      },
-                    }}
-                  >
-                    <Close sx={{ fontSize: 12 }} />
-                  </IconButton>
-                </Box>
-              ))}
+                ))}
+              </Box>
             </Box>
-          </Box>
-        )}
-      </Box>
+          )}
+        </Box>
 
-      {/* Dashed Divider */}
-      <Box
-        sx={{
-          mb: 1,
-          height: '1px',
-          borderTop: '1px dashed',
-          borderColor: 'grey.400',
-        }}
-      />
+        {/* Dashed Divider */}
+        <Box
+          sx={{
+            mb: 1,
+            height: '1px',
+            borderTop: '1px dashed',
+            borderColor: 'grey.400',
+          }}
+        />
 
-      {/* Vehicle Info Header - Updated to handle both data structures */}
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.5,
-          mb: 1,
-          flexWrap: 'wrap',
-        }}
-      >
-        <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
-          {getVehicleNo()}
-        </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
-          |
-        </Typography>
-        <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
-          {getDriver()}
-        </Typography>
-        {/* Show inactive status */}
-        {!route.active && (
-          <>
-            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
-              |
-            </Typography>
-            <Typography variant="caption" color="error" sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}>
-              {t('jobPlanner.inactive')}
-            </Typography>
-          </>
-        )}
-      </Box>
-
-      {/* Capacity Section */}
-      <Box sx={{ mb: 1 }}>
+        {/* Vehicle Info Header - Updated to handle both data structures */}
         <Box
           sx={{
             display: 'flex',
-            justifyContent: 'space-between',
             alignItems: 'center',
-            mb: 0.25,
+            gap: 0.5,
+            mb: 1,
+            flexWrap: 'wrap',
           }}
         >
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ fontSize: '0.65rem' }}
-          >
-            {t('jobPlanner.available')}: {availableSpace} {t('jobPlanner.items')}
+          <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
+            {getVehicleNo()}
           </Typography>
-          <Typography variant="caption" color={getCapacityColor()} sx={{ fontSize: '0.7rem' }}>
-            {totalItems}/{capacity} {t('jobPlanner.items')}
-            {filledPercentage > 100 && (
-              <span style={{ color: 'red', fontWeight: 'bold' }}>
-                {' '}(+{totalItems - capacity})
-              </span>
-            )}
+          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+            |
           </Typography>
-        </Box>
-        <LinearProgress
-          variant="determinate"
-          value={Math.min(filledPercentage, 100)} // This caps the visual progress at 100%
-          color={getCapacityColor()}
-          sx={{ height: 4, borderRadius: 1 }}
-        />
-      </Box>
-
-      {/* Action Icons and Save Route Button - Bottom Section */}
-      <Box
-        sx={{
-          mt: 'auto',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 0.5,
-        }}
-      >
-        {/* Action Icons */}
-        <Box sx={{ display: 'flex', gap: 0.5 }}>
-          <IconButton
-            size="small"
-            onClick={handleInfoClick}
-            disabled={!route.active}
-            sx={{
-              width: 24,
-              height: 24,
-              bgcolor: route.active ? '#276CB9' : 'grey.400',
-              color: 'white',
-              '&:hover': {
-                bgcolor: route.active ? '#1e5a9e' : 'grey.400',
-              },
-            }}
-          >
-            <Info sx={{ fontSize: 14 }} />
-          </IconButton>
-
-          <IconButton
-            size="small"
-            onClick={() => route.active && onShowLocation?.(route)}
-            disabled={!route.active}
-            sx={{
-              width: 24,
-              height: 24,
-              bgcolor: route.active ? '#8B322C' : 'grey.400',
-              color: 'white',
-              '&:hover': {
-                bgcolor: route.active ? '#7a2b24' : 'grey.400',
-              },
-            }}
-          >
-            <LocationOn sx={{ fontSize: 14 }} />
-          </IconButton>
-
-          <IconButton
-            size="small"
-            onClick={() => route.active && onShowMore?.(route)}
-            disabled={!route.active}
-            sx={{
-              width: 24,
-              height: 24,
-              bgcolor: route.active ? '#313131' : 'grey.400',
-              color: 'white',
-              '&:hover': {
-                bgcolor: route.active ? '#252525' : 'grey.400',
-              },
-            }}
-          >
-            <MoreHoriz sx={{ fontSize: 14 }} />
-          </IconButton>
+          <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
+            {getDriver()}
+          </Typography>
+          {/* Show inactive status */}
+          {!route.active && (
+            <>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+                |
+              </Typography>
+              <Typography variant="caption" color="error" sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}>
+                {t('jobPlanner.inactive')}
+              </Typography>
+            </>
+          )}
         </Box>
 
-        {/* Save Route Button */}
-        <Button
-          variant="outlined"
-          onClick={handleSaveRoute}
-          disabled={!route.active || branches.length === 0 || isSaving || filledPercentage > 100}
+        {/* Capacity Section */}
+        <Box sx={{ mb: 1 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              mb: 0.25,
+            }}
+          >
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontSize: '0.65rem' }}
+            >
+              {t('jobPlanner.available')}: {availableSpace} {t('jobPlanner.items')}
+            </Typography>
+            <Typography variant="caption" color={getCapacityColor()} sx={{ fontSize: '0.7rem' }}>
+              {totalItems}/{capacity} {t('jobPlanner.items')}
+              {filledPercentage > 100 && (
+                <span style={{ color: 'red', fontWeight: 'bold' }}>
+                  {' '}(+{totalItems - capacity})
+                </span>
+              )}
+            </Typography>
+          </Box>
+          <LinearProgress
+            variant="determinate"
+            value={Math.min(filledPercentage, 100)} // This caps the visual progress at 100%
+            color={getCapacityColor()}
+            sx={{ height: 4, borderRadius: 1 }}
+          />
+        </Box>
+
+        {/* Action Icons and Save Route Button - Bottom Section */}
+        <Box
           sx={{
-            color: route.active ? '#276CB9' : 'grey.400',
-            textTransform: 'none',
-            fontWeight: 500,
-            fontSize: '0.75rem',
-            minWidth: 'auto',
-            padding: '2px 6px',
-            '&:hover': {
-              bgcolor: route.active ? 'rgba(39, 108, 185, 0.04)' : 'transparent',
-            },
-            '&:disabled': {
-              color: 'grey.400',
-            },
+            mt: 'auto',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 0.5,
           }}
         >
-          {isSaving ? t('jobPlanner.saving') : t('jobPlanner.saveRoute')}
-        </Button>
-      </Box>
+          {/* Action Icons */}
+          <Box sx={{ display: 'flex', gap: 0.5 }}>
+            <IconButton
+              size="small"
+              onClick={handleInfoClick}
+              disabled={!route.active}
+              sx={{
+                width: 24,
+                height: 24,
+                bgcolor: route.active ? '#276CB9' : 'grey.400',
+                color: 'white',
+                '&:hover': {
+                  bgcolor: route.active ? '#1e5a9e' : 'grey.400',
+                },
+              }}
+            >
+              <Info sx={{ fontSize: 14 }} />
+            </IconButton>
 
-      {/* Route Info Modal */}
-      <RouteInfoModal
-        open={isInfoModalOpen}
-        onClose={() => setIsInfoModalOpen(false)}
-        route={route}
+            <IconButton
+              size="small"
+              onClick={() => route.active && onShowLocation?.(route)}
+              disabled={!route.active}
+              sx={{
+                width: 24,
+                height: 24,
+                bgcolor: route.active ? '#8B322C' : 'grey.400',
+                color: 'white',
+                '&:hover': {
+                  bgcolor: route.active ? '#7a2b24' : 'grey.400',
+                },
+              }}
+            >
+              <LocationOn sx={{ fontSize: 14 }} />
+            </IconButton>
+
+            {/* Replace the custom menu with ThreeDotMenu */}
+            <Box 
+              sx={{
+                width: 24,
+                height: 24,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                bgcolor: route.active ? '#313131' : 'grey.400',
+                borderRadius: '20px',
+                '&:hover': {
+                  bgcolor: route.active ? '#252525' : 'grey.400',
+                },
+              }}
+            >
+              <ThreeDotMenu 
+                options={menuOptions} 
+                color={route.active ? "white" : "#555555"} 
+              />
+            </Box>
+          </Box>
+
+          {/* Save Route Button */}
+          <Button
+            variant="outlined"
+            onClick={handleSaveRoute}
+            disabled={!route.active || branches.length === 0 || isSaving || filledPercentage > 100}
+            sx={{
+              color: route.active ? '#276CB9' : 'grey.400',
+              textTransform: 'none',
+              fontWeight: 500,
+              fontSize: '0.75rem',
+              minWidth: 'auto',
+              padding: '2px 6px',
+              '&:hover': {
+                bgcolor: route.active ? 'rgba(39, 108, 185, 0.04)' : 'transparent',
+              },
+              '&:disabled': {
+                color: 'grey.400',
+              },
+            }}
+          >
+            {isSaving ? t('jobPlanner.saving') : t('jobPlanner.saveRoute')}
+          </Button>
+        </Box>
+
+        {/* Route Info Modal */}
+        <RouteInfoModal
+          open={isInfoModalOpen}
+          onClose={() => setIsInfoModalOpen(false)}
+          route={route}
+        />
+      </Paper>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        visible={showDeleteConfirmation}
+        onAccept={handleConfirmDelete}
+        onReject={handleCancelDelete}
+        message={t('jobPlanner.confirmDeleteRoute') || `Are you sure you want to delete route "${getRouteName()}"?`}
+        header={t('jobPlanner.deleteRoute') || 'Delete Route'}
       />
-    </Paper>
+    </>
   );
 }
