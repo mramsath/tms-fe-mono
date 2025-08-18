@@ -59,6 +59,7 @@ import VehicleExcelTable from './VehicleExcelTable';
 import * as XLSX from 'xlsx';
 import * as Yup from 'yup';
 import { PhoneNumberUtil } from 'google-libphonenumber';
+import { se } from 'date-fns/locale';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -146,6 +147,14 @@ const VehiclePageV2 = () => {
     }
   };
 
+  const handleModalClose = () => {
+    setModalOpen(false);
+    setUploading(false);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+  };
   const handleFileUpload = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -1016,7 +1025,7 @@ const VehiclePageV2 = () => {
 
       <ModalView
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={handleModalClose}
         maxWidth={tableData ? 'md' : 'sm'}
       >
         <VehicleExcelModal
