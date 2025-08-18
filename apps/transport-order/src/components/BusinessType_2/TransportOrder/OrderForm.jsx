@@ -44,7 +44,7 @@ export const validationSchema = Yup.object({
   branchId: Yup.number()
     .min(1, 'Branch is required')
     .required('Branch is required'),
-  // transportItemCreateDTOList: Yup.array().min(
+  // transportItemCreateDTOS: Yup.array().min(
   //   1,
   //   'At least one product is required'
   // ),
@@ -60,11 +60,11 @@ export const validationSchema = Yup.object({
       'End delivery date must be after start delivery date'
     )
     .required('End delivery date is required'),
-  packageType: Yup.string().required('Package type is required'),
-  packageQuantity: Yup.number()
-    .typeError('Package quantity must be a number')
-    .required('Package quantity is required')
-    .min(1, 'Package quantity must be at least 1'),
+  // packageType: Yup.string().required('Package type is required'),
+  // packageQuantity: Yup.number()
+  //   .typeError('Package quantity must be a number')
+  //   .required('Package quantity is required')
+  //   .min(1, 'Package quantity must be at least 1'),
 });
 
 const OrderForm = ({ order }) => {
@@ -166,9 +166,9 @@ const OrderForm = ({ order }) => {
       priority: order?.priority || 'LOW',
       packageCreateDTOS:
         order?.packageDTOS?.map((pkg) => ({
-          packageType: pkg.packageType,
-          packageQuantity: pkg.packageQuantity,
-          transportItemCreateDTOList:
+          type: pkg.type,
+          packageQty: pkg.packageQty,
+          transportItemCreateDTOS:
             pkg?.transportItemDTOS?.map((item) => ({
               productId: item.product?.id,
               name: item.product?.name,
@@ -183,8 +183,8 @@ const OrderForm = ({ order }) => {
       deliveryDateTo: order?.deliveryDateTo
         ? new Date(order.deliveryDateTo)
         : null,
-      packageType: order?.packageType || '',
-      packageQuantity: order?.packageQuantity || '',
+      // packageType: order?.packageType || '',
+      // packageQuantity: order?.packageQuantity || '',
     },
     validationSchema,
     onSubmit: async (values) => {
@@ -255,7 +255,7 @@ const OrderForm = ({ order }) => {
     if (editingProductIndex !== null) {
       const product =
         formik.values.packageCreateDTOS[editingProductIndex.packageIndex]
-          ?.transportItemCreateDTOList[editingProductIndex.productIndex];
+          ?.transportItemCreateDTOS[editingProductIndex.productIndex];
 
       if (product) {
         fetchProductsById(product.productId);

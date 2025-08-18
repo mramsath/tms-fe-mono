@@ -51,7 +51,7 @@ const AddPackage = ({
         <Box flex={1}>
           <AutocompleteField
             label="Package Type"
-            name="packageType"
+            name="type"
             options={PACKAGE_TYPE_OPTIONS}
             value={packageType}
             onChange={(_, value) => setPackageType(value)}
@@ -67,7 +67,7 @@ const AddPackage = ({
         <Box flex={1}>
           <InputField
             label="Quantity"
-            name="packageQuantity"
+            name="packageQty"
             value={packageQuantity}
             onChange={(e) => setPackageQuantity(e.target.value)}
             onBlur={formik.handleBlur}

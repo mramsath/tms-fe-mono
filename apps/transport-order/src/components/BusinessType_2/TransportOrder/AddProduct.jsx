@@ -31,7 +31,7 @@ const AddProduct = ({
     if (editingProductIndex !== null) {
       const product =
         formik.values.packageCreateDTOS[editingProductIndex.packageIndex]
-          ?.transportItemCreateDTOList[editingProductIndex.productIndex];
+          ?.transportItemCreateDTOS[editingProductIndex.productIndex];
 
       if (product) {
         const product_data = products.find(
@@ -50,7 +50,7 @@ const AddProduct = ({
     ) {
       handleClear();
     }
-  }, [editingProductIndex, formik.values.transportItemCreateDTOList]);
+  }, [editingProductIndex, formik.values.transportItemCreateDTOS]);
 
   const validateFields = () => {
     const newErrors = {};
@@ -78,13 +78,13 @@ const AddProduct = ({
     if (packageType) {
       const updatedPackages = [...formik.values.packageCreateDTOS];
       const packageIndex = updatedPackages.findIndex(
-        (pkg) => pkg.packageType === packageType
+        (pkg) => pkg.type === packageType
       );
 
       if (packageIndex > -1) {
         // Package exists
         const updatedTransportList = [
-          ...updatedPackages[packageIndex].transportItemCreateDTOList,
+          ...updatedPackages[packageIndex].transportItemCreateDTOS,
         ];
 
         if (editingProductIndex !== null) {
@@ -94,14 +94,14 @@ const AddProduct = ({
           updatedTransportList.push(newProduct);
         }
 
-        updatedPackages[packageIndex].transportItemCreateDTOList =
+        updatedPackages[packageIndex].transportItemCreateDTOS =
           updatedTransportList;
       } else {
         // Package doesn't exist — create it
         updatedPackages.push({
-          packageType: packageType,
-          packageQuantity: '', // or default value
-          transportItemCreateDTOList: [newProduct],
+          type: packageType,
+          packageQty: '', // or default value
+          transportItemCreateDTOS: [newProduct],
         });
       }
 
@@ -110,13 +110,13 @@ const AddProduct = ({
     // else {
     //   // Fallback: old logic without packageType
     //   if (editingProductIndex !== null) {
-    //     const updatedList = [...formik.values.transportItemCreateDTOList];
+    //     const updatedList = [...formik.values.transportItemCreateDTOS];
     //     updatedList[editingProductIndex] = newProduct;
-    //     formik.setFieldValue('transportItemCreateDTOList', updatedList);
+    //     formik.setFieldValue('transportItemCreateDTOS', updatedList);
     //     setEditingProductIndex(null);
     //   } else {
-    //     formik.setFieldValue('transportItemCreateDTOList', [
-    //       ...formik.values.transportItemCreateDTOList,
+    //     formik.setFieldValue('transportItemCreateDTOS', [
+    //       ...formik.values.transportItemCreateDTOS,
     //       newProduct,
     //     ]);
     //   }

@@ -19,9 +19,9 @@ const AddedProductList = ({
 
   const handleRemoveProduct = (packageIndex, productIndex) => {
     const updatedPackages = [...formik.values.packageCreateDTOS];
-    updatedPackages[packageIndex].transportItemCreateDTOList = updatedPackages[
+    updatedPackages[packageIndex].transportItemCreateDTOS = updatedPackages[
       packageIndex
-    ].transportItemCreateDTOList.filter((_, i) => i !== productIndex);
+    ].transportItemCreateDTOS.filter((_, i) => i !== productIndex);
 
     formik.setFieldValue('packageCreateDTOS', updatedPackages);
 
@@ -50,12 +50,12 @@ const AddedProductList = ({
             color="primary"
             gutterBottom
           >
-            {pkg.packageType || 'Unnamed Package'}
+            {pkg.type || 'Unnamed Package'}
           </Typography>
 
           {/* Product list under this package */}
           <Box display="flex" flexWrap="wrap" gap={2}>
-            {pkg.transportItemCreateDTOList.map((item, productIndex) => {
+            {pkg.transportItemCreateDTOS.map((item, productIndex) => {
               const matchingProduct = allProducts.find(
                 (product) => product.id === item.productId
               );
