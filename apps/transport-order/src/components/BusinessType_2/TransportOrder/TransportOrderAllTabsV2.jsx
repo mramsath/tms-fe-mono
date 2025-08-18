@@ -185,7 +185,7 @@ const TransportOrderAllTabs = () => {
 
   const handleSearch = (query) => {
     setSearchQuery(query);
-    fetchTransportOrders(query); // explicitly pass query
+    // fetchTransportOrders(query); // explicitly pass query
   };
 
   const fetchTransportOrders = async (searchTerm) => {
@@ -210,8 +210,8 @@ const TransportOrderAllTabs = () => {
 
   useEffect(() => {
     // Initial fetch → no searchTerm → payload = { allTrue: false }
-    fetchTransportOrders();
-  }, []);
+    fetchTransportOrders(searchQuery);
+  }, [searchQuery, currentPage, pageSize, selectedStatus, dateRange]);
 
   const fetchTransportJobs = async () => {
     try {
