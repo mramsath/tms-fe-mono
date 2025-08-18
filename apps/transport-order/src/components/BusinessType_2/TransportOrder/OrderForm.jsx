@@ -174,7 +174,7 @@ const OrderForm = ({ order }) => {
               name: item.product?.name,
               categoryId: item.product?.categoryId,
               uomId: item?.uomId,
-              quantity: item?.quantity,
+              totalItemQty: item?.totalItemQty,
             })) || [],
         })) || [],
       deliveryDateFrom: order?.deliveryDateFrom
