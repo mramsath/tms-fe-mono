@@ -44,10 +44,10 @@ export const validationSchema = Yup.object({
   branchId: Yup.number()
     .min(1, 'Branch is required')
     .required('Branch is required'),
-  transportItemCreateDTOList: Yup.array().min(
-    1,
-    'At least one product is required'
-  ),
+  // transportItemCreateDTOS: Yup.array().min(
+  //   1,
+  //   'At least one product is required'
+  // ),
   deliveryDateFrom: Yup.date()
     .nullable()
     .typeError('Invalid start date')
@@ -60,11 +60,11 @@ export const validationSchema = Yup.object({
       'End delivery date must be after start delivery date'
     )
     .required('End delivery date is required'),
-  packageType: Yup.string().required('Package type is required'),
-  packageQuantity: Yup.number()
-    .typeError('Package quantity must be a number')
-    .required('Package quantity is required')
-    .min(1, 'Package quantity must be at least 1'),
+  // packageType: Yup.string().required('Package type is required'),
+  // packageQuantity: Yup.number()
+  //   .typeError('Package quantity must be a number')
+  //   .required('Package quantity is required')
+  //   .min(1, 'Package quantity must be at least 1'),
 });
 
 const OrderForm = ({ order }) => {
@@ -164,13 +164,18 @@ const OrderForm = ({ order }) => {
       pickupLocationId: order?.pickupLocationId || 0,
       deliveryLocationId: order?.deliveryLocationId || 0,
       priority: order?.priority || 'LOW',
-      transportItemCreateDTOList:
-        order?.transportItems?.map((item) => ({
-          productId: item.product?.id,
-          name: item.product?.name,
-          categoryId: item.product?.categoryId,
-          uomId: item?.uomId,
-          quantity: item?.quantity,
+      packageCreateDTOS:
+        order?.packageDTOS?.map((pkg) => ({
+          type: pkg.type,
+          packageQty: pkg.packageQty,
+          transportItemCreateDTOS:
+            pkg?.transportItemDTOS?.map((item) => ({
+              productId: item.product?.id,
+              name: item.product?.name,
+              categoryId: item.product?.categoryId,
+              uomId: item?.uomId,
+              quantity: item?.quantity,
+            })) || [],
         })) || [],
       deliveryDateFrom: order?.deliveryDateFrom
         ? new Date(order.deliveryDateFrom)
@@ -178,8 +183,8 @@ const OrderForm = ({ order }) => {
       deliveryDateTo: order?.deliveryDateTo
         ? new Date(order.deliveryDateTo)
         : null,
-      packageType: order?.packageType || '',
-      packageQuantity: order?.packageQuantity || '',
+      // packageType: order?.packageType || '',
+      // packageQuantity: order?.packageQuantity || '',
     },
     validationSchema,
     onSubmit: async (values) => {
@@ -249,10 +254,15 @@ const OrderForm = ({ order }) => {
   useEffect(() => {
     if (editingProductIndex !== null) {
       const product =
-        formik.values.transportItemCreateDTOList[editingProductIndex];
-      fetchProductsById(product.productId);
+        formik.values.packageCreateDTOS[editingProductIndex.packageIndex]
+          ?.transportItemCreateDTOS[editingProductIndex.productIndex];
+
+      if (product) {
+        fetchProductsById(product.productId);
+      }
     }
-  }, [editingProductIndex]); // Fetch products when productId changes
+  }, [editingProductIndex]);
+
   // Sync calendar state with Formik when it changes
   useEffect(() => {
     if (dateRange && dateRange[0] && dateRange[1]) {
@@ -367,6 +377,7 @@ const OrderForm = ({ order }) => {
               formik.setFieldValue('packageQuantity', value)
             }
             isMobile={isMobile}
+            editingProductIndex={editingProductIndex}
           />
           <AddProduct
             formik={formik}
@@ -379,6 +390,7 @@ const OrderForm = ({ order }) => {
             products={products} // Pass products based on selected category
             categories={categories} // Pass categories for selection
             allProducts={allProducts} // Pass all products for selection
+            packageType={formik.values.packageType}
           />
           <AddedProductList
             formik={formik}
