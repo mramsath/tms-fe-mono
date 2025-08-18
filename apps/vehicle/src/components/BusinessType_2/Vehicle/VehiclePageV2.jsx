@@ -33,6 +33,7 @@ import {
   deleteVehicle,
   updateVehicle,
   getAllWialonVehicles,
+  createBulkVehicles,
 } from '../../../services/VehicleService';
 import AddIcon from '@mui/icons-material/Add';
 import {
@@ -334,7 +335,7 @@ const VehiclePageV2 = () => {
   };
 
   // Send to backend as JSON
-  const handleSendToBackend = () => {
+  const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
     // Convert to array of objects using header row
     const headers = tableData[0];
@@ -345,9 +346,13 @@ const VehiclePageV2 = () => {
       });
       return obj;
     });
-    // if (onBulkUpload) onBulkUpload(jsonData);
-    setUploadMessage('Data sent to backend as JSON!');
-    setUploadStatus('success');
+
+    const res = await createBulkVehicles(jsonData);
+    if (res) {
+      // if (onBulkUpload) onBulkUpload(jsonData);
+      setUploadMessage('Data sent to backend as JSON!');
+      setUploadStatus('success');
+    }
   };
 
   // Fetch vehicles from the API
