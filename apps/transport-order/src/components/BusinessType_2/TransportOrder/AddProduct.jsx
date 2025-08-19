@@ -268,6 +268,14 @@ const AddProduct = ({
             variant="contained"
             color="primary"
             onClick={handleAddProduct}
+            disabled={
+              !productCategoryId ||
+              !productId ||
+              !quantity ||
+              (uomOptions.length > 0 && !uom) ||
+              packageType === '' ||
+              packageQuantity === ''
+            }
           >
             {editingProductIndex !== null ? 'Update' : 'Add'}
           </Button>

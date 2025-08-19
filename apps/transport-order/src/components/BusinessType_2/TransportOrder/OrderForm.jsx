@@ -364,7 +364,6 @@ const OrderForm = ({ order }) => {
             </Box>
           </Box>
 
-          {JSON.stringify(formik.values)}
           <AddPackage
             formik={formik}
             packageType={packageType}
