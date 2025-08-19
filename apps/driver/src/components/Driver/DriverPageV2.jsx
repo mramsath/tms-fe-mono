@@ -19,9 +19,11 @@ import DriverForm from './DriverFormV2';
 import {
   ConfirmationDialog,
   GenericSearch,
+  ModalView,
   PaginationComponent,
   SnackbarComponent,
   SnackbarComponentMUI,
+  SplitButton,
   StatusIndicators,
 } from '@tms/shared';
 import SyncIcon from '@mui/icons-material/Sync';
@@ -54,6 +56,7 @@ const DriverPageV2 = () => {
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [modalOpen, setModalOpen] = useState(false);
 
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -69,6 +72,7 @@ const DriverPageV2 = () => {
   });
 
   const [isSynced, setIsSynced] = useState(false);
+  const [tableData, setTableData] = useState(null); // For editing/deleting
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -336,7 +340,7 @@ const DriverPageV2 = () => {
             </Button>
           )}
 
-          <Button
+          {/* <Button
             variant="contained"
             style={{
               backgroundColor: '#313131',
@@ -352,7 +356,12 @@ const DriverPageV2 = () => {
             }
           >
             {t('addDriver')}
-          </Button>
+          </Button> */}
+          <SplitButton
+            label={t('addDriver')}
+            onLabelClick={() => setShowNewDriverPage(true)}
+            onArrowClick={() => setModalOpen(true)}
+          />
         </Box>
       </Box>
 
@@ -427,6 +436,11 @@ const DriverPageV2 = () => {
         message="Do you really want to delete this driver?"
         header="Delete Confirmation"
       />
+      <ModalView
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        maxWidth={tableData ? 'md' : 'sm'}
+      ></ModalView>
 
       {/* View Modal */}
       <Dialog
