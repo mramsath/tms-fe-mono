@@ -89,7 +89,7 @@ const AddProduct = ({
         ];
 
         if (editingProductIndex !== null) {
-          updatedTransportList[editingProductIndex] = newProduct;
+          updatedTransportList[editingProductIndex.productIndex] = newProduct;
           setEditingProductIndex(null);
         } else {
           updatedTransportList.push(newProduct);
