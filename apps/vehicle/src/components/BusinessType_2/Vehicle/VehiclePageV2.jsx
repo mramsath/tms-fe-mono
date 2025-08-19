@@ -62,10 +62,10 @@ import * as Yup from 'yup';
 import { validationSchema } from './VehicleFormV2';
 
 const dummyStatuses = [
-  { status: 'All', count: 10 },
-  { status: 'Light Duty', count: 5 },
-  { status: 'Medium Duty', count: 3 },
-  { status: 'Heavy Duty', count: 2 },
+  { status: 'All' },
+  { status: 'Light Duty' },
+  { status: 'Medium Duty' },
+  { status: 'Heavy Duty' },
 ];
 
 const VehiclePageV2 = () => {
