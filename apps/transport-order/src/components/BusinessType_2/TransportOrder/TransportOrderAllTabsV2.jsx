@@ -23,8 +23,10 @@ import { Box, Button, useMediaQuery } from '@mui/material';
 import {
   ConfirmationDialog,
   GenericSearch,
+  ModalView,
   PaginationComponent,
   SnackbarComponentMUI,
+  SplitButton,
   StatusDropdown,
   StatusIndicators,
 } from '@tms/shared';
@@ -91,7 +93,7 @@ const TransportOrderAllTabs = () => {
     SEARCH_FIELDS.map((f) => f.value)
   ); // All enabled by default
   const [groupBy, setGroupBy] = useState(''); // State for group by option
-
+  const [modalOpen, setModalOpen] = useState(false);
   const dummyStatuses = [
     { status: 'All', count: 5 },
     { status: 'Completed', count: 8 },
@@ -159,27 +161,40 @@ const TransportOrderAllTabs = () => {
   //   }
   // };
 
+  const handleModalClose = () => {
+    setModalOpen(false);
+  };
   const buildSearchPayload = (searchTerm) => {
-    // If no search term → default
-    if (!searchTerm) {
-      return { allTrue: false };
-    }
-
-    // If all fields are enabled, search all
-    if (enabledFields.length === SEARCH_FIELDS.length) {
-      return {
-        value: searchTerm,
-        allTrue: true,
-      };
-    }
-
-    // If specific fields are enabled
     const payload = { allTrue: false };
-    SEARCH_FIELDS.forEach((field) => {
-      if (enabledFields.includes(field.value)) {
-        payload[field.value] = searchTerm;
+
+    // ✅ Handle search term
+    if (searchTerm) {
+      if (enabledFields.length === SEARCH_FIELDS.length) {
+        payload.value = searchTerm;
+        payload.allTrue = true;
+      } else {
+        SEARCH_FIELDS.forEach((field) => {
+          if (enabledFields.includes(field.value)) {
+            payload[field.value] = searchTerm;
+          }
+        });
       }
-    });
+    }
+
+    // ✅ Handle date range
+    if (dateRange && dateRange[0] && dateRange[1]) {
+      payload.deliveryDateFrom = dayjs(dateRange[0]).format('YYYY-MM-DD');
+      payload.deliveryDateTo = dayjs(dateRange[1]).format('YYYY-MM-DD');
+    }
+
+    // ✅ Handle status (only if not "All")
+    if (selectedStatus && selectedStatus !== 'All') {
+      if (selectedStatus === 'Pending') {
+        payload.orderStatus = 'PENDING';
+      } else {
+        payload.orderStatus = 'COMPLETED';
+      }
+    }
     return payload;
   };
 
@@ -209,7 +224,11 @@ const TransportOrderAllTabs = () => {
   };
 
   useEffect(() => {
-    // Initial fetch → no searchTerm → payload = { allTrue: false }
+    // If dateRange exists but only has start date → don't fetch yet
+    if (dateRange && dateRange[0] && !dateRange[1]) {
+      return;
+    }
+
     fetchTransportOrders(searchQuery);
   }, [searchQuery, currentPage, pageSize, selectedStatus, dateRange]);
 
@@ -262,50 +281,50 @@ const TransportOrderAllTabs = () => {
     }
   };
 
-  useEffect(() => {
-    const fetchStatusCounts = async () => {
-      try {
-        const params = {};
-        // Only add date range if both dates are valid
-        if (
-          Array.isArray(dateRange) &&
-          dateRange.length === 2 &&
-          dateRange[0] &&
-          dateRange[1]
-        ) {
-          params.fromDate = formatDate(dateRange[0]);
-          params.toDate = formatDate(dateRange[1]);
-        }
+  // useEffect(() => {
+  //   const fetchStatusCounts = async () => {
+  //     try {
+  //       const params = {};
+  //       // Only add date range if both dates are valid
+  //       if (
+  //         Array.isArray(dateRange) &&
+  //         dateRange.length === 2 &&
+  //         dateRange[0] &&
+  //         dateRange[1]
+  //       ) {
+  //         params.fromDate = formatDate(dateRange[0]);
+  //         params.toDate = formatDate(dateRange[1]);
+  //       }
 
-        const res = await getOrderStatusCount(params);
-        // Always show All, Pending, Completed
-        const pendingCount = res.PENDING || 0;
-        const completedCount = res.COMPLETED || 0;
-        const totalCount = pendingCount + completedCount;
-        setOrderStatuses([
-          { status: 'All', count: totalCount },
-          { status: 'Pending', count: pendingCount },
-          { status: 'Completed', count: completedCount },
-        ]);
-      } catch (e) {
-        setOrderStatuses([
-          { status: 'All', count: 0 },
-          { status: 'Pending', count: 0 },
-          { status: 'Completed', count: 0 },
-        ]);
-      }
-    };
-    if (
-      selectedTab === 0 &&
-      (dateRange === null ||
-        (Array.isArray(dateRange) &&
-          dateRange.length === 2 &&
-          dateRange[0] &&
-          dateRange[1]))
-    ) {
-      fetchStatusCounts();
-    }
-  }, [dateRange, selectedTab]);
+  //       const res = await getOrderStatusCount(params);
+  //       // Always show All, Pending, Completed
+  //       const pendingCount = res.PENDING || 0;
+  //       const completedCount = res.COMPLETED || 0;
+  //       const totalCount = pendingCount + completedCount;
+  //       setOrderStatuses([
+  //         { status: 'All', count: totalCount },
+  //         { status: 'Pending', count: pendingCount },
+  //         { status: 'Completed', count: completedCount },
+  //       ]);
+  //     } catch (e) {
+  //       setOrderStatuses([
+  //         { status: 'All', count: 0 },
+  //         { status: 'Pending', count: 0 },
+  //         { status: 'Completed', count: 0 },
+  //       ]);
+  //     }
+  //   };
+  //   if (
+  //     selectedTab === 0 &&
+  //     (dateRange === null ||
+  //       (Array.isArray(dateRange) &&
+  //         dateRange.length === 2 &&
+  //         dateRange[0] &&
+  //         dateRange[1]))
+  //   ) {
+  //     fetchStatusCounts();
+  //   }
+  // }, [dateRange, selectedTab]);
 
   useEffect(() => {
     // When filters change, always reset to page 1 (but don't fetch here)
@@ -609,7 +628,7 @@ const TransportOrderAllTabs = () => {
               options={currentStatuses}
             /> */}
             <StatusIndicators
-              statuses={orderStatuses}
+              statuses={dummyStatuses}
               selectedStatus={selectedStatus}
               handleStatusClick={handleStatusClick}
             />
@@ -705,7 +724,7 @@ const TransportOrderAllTabs = () => {
                 {isMobile ? 'New Job' : t('jobs.newTransportJob')}
               </Button>
 
-              <Button
+              {/* <Button
                 variant="contained"
                 sx={{
                   width: { xs: '50%', md: 'auto' },
@@ -725,7 +744,12 @@ const TransportOrderAllTabs = () => {
                 disabled={selectedOrders.length > 0}
               >
                 {t('orders.newOrder')}
-              </Button>
+              </Button> */}
+              <SplitButton
+                label={t('orders.newOrder')}
+                onLabelClick={handleNewOrderClick}
+                onArrowClick={() => setModalOpen(true)}
+              />
             </Box>
           </Box>
         </Box>
@@ -873,6 +897,11 @@ const TransportOrderAllTabs = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      <ModalView
+        open={modalOpen}
+        onClose={handleModalClose}
+        maxWidth={'sm'}
+      ></ModalView>
     </div>
   );
 };

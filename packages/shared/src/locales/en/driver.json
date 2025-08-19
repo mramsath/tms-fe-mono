@@ -1,7 +1,7 @@
 {
   "driver": "Driver",
   "drivers": "Drivers",
-  "addDriver": "Add Driver",
+  "addDriver": "Driver",
   "updateDriver": "Update Driver",
   "driverDetails": "Driver Details",
   "licenseAndEmployment": "License and Employment Details",

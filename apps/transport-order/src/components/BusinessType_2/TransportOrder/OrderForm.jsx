@@ -391,6 +391,7 @@ const OrderForm = ({ order }) => {
             categories={categories} // Pass categories for selection
             allProducts={allProducts} // Pass all products for selection
             packageType={formik.values.packageType}
+            packageQuantity={formik.values.packageQuantity}
           />
           <AddedProductList
             formik={formik}

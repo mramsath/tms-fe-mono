@@ -694,7 +694,7 @@ const VehiclePageV2 = () => {
           )}
 
           <SplitButton
-            label="Vehicle"
+            label={t('vehicle')}
             onLabelClick={() => setShowVehicleForm(true)}
             onArrowClick={() => setModalOpen(true)}
           />

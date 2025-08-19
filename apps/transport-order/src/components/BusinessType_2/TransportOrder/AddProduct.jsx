@@ -14,6 +14,7 @@ const AddProduct = ({
   categories = [],
   products = [],
   packageType,
+  packageQuantity,
 }) => {
   const { t } = useTranslation('transportOrder');
 
@@ -88,7 +89,7 @@ const AddProduct = ({
         ];
 
         if (editingProductIndex !== null) {
-          updatedTransportList[editingProductIndex] = newProduct;
+          updatedTransportList[editingProductIndex.productIndex] = newProduct;
           setEditingProductIndex(null);
         } else {
           updatedTransportList.push(newProduct);
@@ -100,7 +101,7 @@ const AddProduct = ({
         // Package doesn't exist — create it
         updatedPackages.push({
           type: packageType,
-          packageQty: '', // or default value
+          packageQty: packageQuantity, // or default value
           transportItemCreateDTOS: [newProduct],
         });
       }
