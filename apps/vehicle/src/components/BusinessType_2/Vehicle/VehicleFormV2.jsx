@@ -145,7 +145,7 @@ const isPhoneValid = (phone) => {
   }
 };
 
-const validationSchema = Yup.object({
+export const validationSchema = Yup.object({
   name: Yup.string().required('Vehicle name is required'),
   // unitType: Yup.string().required('Unit type is required'),
   // deviceType: Yup.string().required('Device type is required'),
