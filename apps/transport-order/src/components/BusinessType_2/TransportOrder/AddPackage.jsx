@@ -28,8 +28,8 @@ const AddPackage = ({
         formik.values.packageCreateDTOS[editingProductIndex.packageIndex];
 
       if (pkg) {
-        setPackageType(pkg.packageType || '');
-        setPackageQuantity(pkg.packageQuantity?.toString() || '');
+        setPackageType(pkg.type || '');
+        setPackageQuantity(pkg.packageQty?.toString() || '');
       }
     }
   }, [editingProductIndex, formik.values.packageCreateDTOS]);
