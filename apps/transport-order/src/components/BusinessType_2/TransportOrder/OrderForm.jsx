@@ -35,7 +35,7 @@ import {
   SnackbarComponentMUI,
 } from '@tms/shared';
 import AddPackage from './AddPackage';
-import { is } from 'date-fns/locale';
+import { is, se } from 'date-fns/locale';
 
 export const validationSchema = Yup.object({
   customerId: Yup.number()
@@ -84,7 +84,8 @@ const OrderForm = ({ order }) => {
   const [products, setProducts] = useState([]); // Store products for selected category
   const [allProducts, setAllProducts] = useState([]); // Store products for selected category
   const [customers, setCustomers] = useState([]);
-
+  const [packageType, setPackageType] = useState('');
+  const [packageQuantity, setPackageQuantity] = useState('');
   // const isMobile = useMediaQuery('(max-width: 690px)');
   // const isMobile = useMediaQuery('(max-width: 1300px)')
   const theme = useTheme();
@@ -215,6 +216,8 @@ const OrderForm = ({ order }) => {
           setEditingProductIndex(null);
           setProductCategoryId(null);
           setDateRange(null);
+          setPackageType('');
+          setPackageQuantity('');
         }
       } catch (error) {
         // console.error('Error creating transport order:', error);
@@ -238,6 +241,7 @@ const OrderForm = ({ order }) => {
       try {
         const res = await getAllCustomers();
         setCustomers(res.content);
+        formik.setFieldValue('customerId', res.content[0]?.id || ''); // Set first customer as default
       } catch (error) {
         console.error('Error fetching customers:', error);
       }
@@ -360,22 +364,19 @@ const OrderForm = ({ order }) => {
             </Box>
           </Box>
 
+          {JSON.stringify(formik.values)}
           <AddPackage
             formik={formik}
-            packageType={formik.values.packageType}
-            setPackageType={(value) =>
-              formik.setFieldValue('packageType', value)
-            }
+            packageType={packageType}
+            setPackageType={setPackageType}
             packageErrors={{
               packageType:
                 formik.touched.packageType && formik.errors.packageType,
               packageQuantity:
                 formik.touched.packageQuantity && formik.errors.packageQuantity,
             }}
-            packageQuantity={formik.values.packageQuantity}
-            setPackageQuantity={(value) =>
-              formik.setFieldValue('packageQuantity', value)
-            }
+            packageQuantity={packageQuantity}
+            setPackageQuantity={setPackageQuantity}
             isMobile={isMobile}
             editingProductIndex={editingProductIndex}
           />
@@ -390,8 +391,8 @@ const OrderForm = ({ order }) => {
             products={products} // Pass products based on selected category
             categories={categories} // Pass categories for selection
             allProducts={allProducts} // Pass all products for selection
-            packageType={formik.values.packageType}
-            packageQuantity={formik.values.packageQuantity}
+            packageType={packageType}
+            packageQuantity={packageQuantity}
           />
           <AddedProductList
             formik={formik}
