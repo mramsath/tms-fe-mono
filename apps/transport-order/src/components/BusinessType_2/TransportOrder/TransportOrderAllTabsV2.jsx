@@ -23,8 +23,10 @@ import { Box, Button, useMediaQuery } from '@mui/material';
 import {
   ConfirmationDialog,
   GenericSearch,
+  ModalView,
   PaginationComponent,
   SnackbarComponentMUI,
+  SplitButton,
   StatusDropdown,
   StatusIndicators,
 } from '@tms/shared';
@@ -91,7 +93,7 @@ const TransportOrderAllTabs = () => {
     SEARCH_FIELDS.map((f) => f.value)
   ); // All enabled by default
   const [groupBy, setGroupBy] = useState(''); // State for group by option
-
+  const [modalOpen, setModalOpen] = useState(false);
   const dummyStatuses = [
     { status: 'All', count: 5 },
     { status: 'Completed', count: 8 },
@@ -159,6 +161,9 @@ const TransportOrderAllTabs = () => {
   //   }
   // };
 
+  const handleModalClose = () => {
+    setModalOpen(false);
+  };
   const buildSearchPayload = (searchTerm) => {
     const payload = { allTrue: false };
 
@@ -719,7 +724,7 @@ const TransportOrderAllTabs = () => {
                 {isMobile ? 'New Job' : t('jobs.newTransportJob')}
               </Button>
 
-              <Button
+              {/* <Button
                 variant="contained"
                 sx={{
                   width: { xs: '50%', md: 'auto' },
@@ -739,7 +744,12 @@ const TransportOrderAllTabs = () => {
                 disabled={selectedOrders.length > 0}
               >
                 {t('orders.newOrder')}
-              </Button>
+              </Button> */}
+              <SplitButton
+                label={t('orders.newOrder')}
+                onLabelClick={handleNewOrderClick}
+                onArrowClick={() => setModalOpen(true)}
+              />
             </Box>
           </Box>
         </Box>
@@ -887,6 +897,11 @@ const TransportOrderAllTabs = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      <ModalView
+        open={modalOpen}
+        onClose={handleModalClose}
+        maxWidth={'sm'}
+      ></ModalView>
     </div>
   );
 };
