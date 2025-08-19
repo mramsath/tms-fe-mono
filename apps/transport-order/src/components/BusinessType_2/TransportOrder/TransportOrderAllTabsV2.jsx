@@ -182,6 +182,14 @@ const TransportOrderAllTabs = () => {
       payload.deliveryDateTo = dayjs(dateRange[1]).format('YYYY-MM-DD');
     }
 
+    // ✅ Handle status (only if not "All")
+    if (selectedStatus && selectedStatus !== 'All') {
+      if (selectedStatus === 'Pending') {
+        payload.orderStatus = 'PENDING';
+      } else {
+        payload.orderStatus = 'COMPLETED';
+      }
+    }
     return payload;
   };
 
