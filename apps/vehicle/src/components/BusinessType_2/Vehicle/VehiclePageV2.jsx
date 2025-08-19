@@ -403,6 +403,22 @@ const VehiclePageV2 = () => {
         page: currentPage - 1, // Convert to 0-based for API
         size: pageSize,
       };
+
+      // Add search query if present
+      if (searchQuery && searchQuery.trim()) {
+        payload.allSearchValue = searchQuery.trim();
+      }
+
+      // Add status filter if not "All"
+      if (selectedStatus && selectedStatus !== 'All') {
+        payload.filterFields = [
+          {
+            key: 'duty',
+            keyValue: { value: selectedStatus },
+          },
+        ];
+      }
+
       const response = await filterVehicles(payload);
       setVehicles(response.content);
       setTotalItems(response.totalElements);
@@ -497,7 +513,7 @@ const VehiclePageV2 = () => {
     // } else {
     //   fetchWialonVehicles();
     // }
-  }, [currentPage, pageSize]);
+  }, [currentPage, pageSize, searchQuery, selectedStatus]);
 
   // Debounced search effect
   useEffect(() => {
