@@ -40,7 +40,7 @@ const AddProduct = ({
 
         setProductCategoryId(product.categoryId || null);
         setProductId(product.productId);
-        setQuantity(product.quantity.toString());
+        setQuantity(product.totalItemQty.toString());
         setUom(product.uomId || '');
       }
     } else if (
@@ -70,7 +70,7 @@ const AddProduct = ({
 
     const newProduct = {
       productId: productId,
-      quantity: parseInt(quantity, 10),
+      totalItemQty: parseInt(quantity, 10),
       uomId: uomOptions.length > 0 ? uom : selectedProduct?.uom || '',
     };
 

@@ -95,7 +95,7 @@ const AddedProductList = ({
                       marginRight: '8px',
                     }}
                   >
-                    {item.quantity}
+                    {item.totalItemQty}
                   </Box>
                   <Button
                     size="small"
