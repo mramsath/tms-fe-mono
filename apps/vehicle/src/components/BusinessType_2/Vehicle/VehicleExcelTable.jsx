@@ -34,6 +34,10 @@ const VehicleExcelTable = ({
   const headers = previewData[0];
   const rows = previewData.slice(1);
 
+  const hasAnyErrors = rows.some(
+    (row) => row[row.length - 1] && Object.keys(row[row.length - 1]).length > 0
+  );
+
   return (
     <Box mt={3}>
       <Typography variant="subtitle2" mb={1}>
@@ -152,7 +156,7 @@ const VehicleExcelTable = ({
           variant="contained"
           color="success"
           onClick={onSendToBackend}
-          disabled={previewData.length < 2}
+          disabled={previewData.length < 2 || hasAnyErrors}
         >
           Save All
         </Button>

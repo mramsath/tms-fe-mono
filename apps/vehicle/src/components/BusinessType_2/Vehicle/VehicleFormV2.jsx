@@ -145,21 +145,27 @@ const isPhoneValid = (phone) => {
   }
 };
 
-const validationSchema = Yup.object({
+export const validationSchema = Yup.object({
   name: Yup.string().required('Vehicle name is required'),
-  unitType: Yup.string().required('Unit type is required'),
-  deviceType: Yup.string().required('Device type is required'),
-  uniqueId: Yup.string().required('Unique ID is required'),
+  // unitType: Yup.string().required('Unit type is required'),
+  // deviceType: Yup.string().required('Device type is required'),
+  // uniqueId: Yup.string().required('Unique ID is required'),
   // phoneNumber: Yup.string().required('Phone number is required'),
   phoneNumber: Yup.string()
     .required('Contact person phone is required')
     .test('is-valid-phone', 'Invalid phone number', (value) =>
       isPhoneValid(value)
     ),
-  registrationPlate: Yup.string().required('Registration plate is required'),
-  duty: Yup.string().required('Duty is required'),
-  chassisNumber: Yup.string().required('Chassis number is required'),
-  serviceDate: Yup.date().nullable().required('Service date is required'),
+  // registrationPlate: Yup.string().required('Registration plate is required'),
+  // duty: Yup.string().required('Duty is required'),
+  // chassisNumber: Yup.string().required('Chassis number is required'),
+  // serviceDate: Yup.date().nullable().required('Service date is required'),
+  capacity: Yup.number().typeError('Capacity must be a number'),
+  // .required('Capacity is required'),
+  averageCO2Emission: Yup.number().typeError('Capacity must be a number'),
+  mileageCounterValue: Yup.number().typeError('Capacity must be a number'),
+  engineHoursCounterValue: Yup.number().typeError('Capacity must be a number'),
+  gprsTrafficCounter: Yup.number().typeError('Capacity must be a number'),
   // .min(new Date(), 'Service date cannot be in the future'),
   // Add other validations as needed
 });
@@ -204,6 +210,7 @@ const VehicleForm = ({ vehicle }) => {
       duty: vehicle?.duty || '', // or null if you use objects for AutocompleteField
       chassisNumber: vehicle?.chassisNumber || '',
       serviceDate: vehicle?.serviceDate ? new Date(vehicle.serviceDate) : null,
+      capacity: vehicle?.capacity || '', // <-- add this line
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
@@ -299,6 +306,7 @@ const VehicleForm = ({ vehicle }) => {
       'duty',
       'chassisNumber',
       'serviceDate',
+      'capacity',
     ], // Tab 0
     [
       'vnCode',
@@ -429,7 +437,7 @@ const VehicleForm = ({ vehicle }) => {
               onBlur={formik.handleBlur}
               error={formik.touched.unitType && Boolean(formik.errors.unitType)}
               helperText={formik.touched.unitType && formik.errors.unitType}
-              required={true}
+              // required={true}
             />
             <AutocompleteField
               label={t('deviceType')}
@@ -444,7 +452,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.deviceType && Boolean(formik.errors.deviceType)
               }
               helperText={formik.touched.deviceType && formik.errors.deviceType}
-              required={true}
+              // required={true}
             />
             <InputField
               label={t('uniqueId')}
@@ -453,7 +461,7 @@ const VehicleForm = ({ vehicle }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.uniqueId && Boolean(formik.errors.uniqueId)}
-              required={true}
+              // required={true}
               helperText={formik.touched.uniqueId && formik.errors.uniqueId}
             />
             {/* <InputField
@@ -495,7 +503,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.registrationPlate &&
                 Boolean(formik.errors.registrationPlate)
               }
-              required={true}
+              // required={true}
               helperText={
                 formik.touched.registrationPlate &&
                 formik.errors.registrationPlate
@@ -510,7 +518,7 @@ const VehicleForm = ({ vehicle }) => {
               onBlur={formik.handleBlur}
               error={formik.touched.duty && Boolean(formik.errors.duty)}
               helperText={formik.touched.duty && formik.errors.duty}
-              required={true}
+              // required={true}
             />
             <InputField
               label={t('chassisNumber')}
@@ -522,7 +530,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.chassisNumber &&
                 Boolean(formik.errors.chassisNumber)
               }
-              required={true}
+              // required={true}
               helperText={
                 formik.touched.chassisNumber && formik.errors.chassisNumber
               }
@@ -534,11 +542,23 @@ const VehicleForm = ({ vehicle }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.serviceDate && formik.errors.serviceDate}
-              required={true}
+              // required={true}
               helperText={
                 formik.touched.serviceDate && formik.errors.serviceDate
               }
               // minDate={new Date()}
+            />
+            <InputField
+              label={t('capacity') || 'Capacity'}
+              name="capacity"
+              type="number"
+              value={formik.values.capacity}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.capacity && Boolean(formik.errors.capacity)}
+              // required={true}
+              helperText={formik.touched.capacity && formik.errors.capacity}
+              allowOnlyNumbers={true}
             />
           </Box>
         )}
@@ -694,6 +714,10 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.averageCO2Emission &&
                 Boolean(formik.errors.averageCO2Emission)
               }
+              helperText={
+                formik.touched.averageCO2Emission &&
+                formik.errors.averageCO2Emission
+              }
             />
           </Box>
         )}
@@ -719,6 +743,10 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.mileageCounterValue &&
                 Boolean(formik.errors.mileageCounterValue)
               }
+              helperText={
+                formik.touched.mileageCounterValue &&
+                formik.errors.mileageCounterValue
+              }
             />
             <InputField
               label={t('engineHoursCounterValue')}
@@ -730,6 +758,10 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.engineHoursCounterValue &&
                 Boolean(formik.errors.engineHoursCounterValue)
               }
+              helperText={
+                formik.touched.engineHoursCounterValue &&
+                formik.errors.engineHoursCounterValue
+              }
             />
             <InputField
               label={t('gprsTrafficCounter')}
@@ -740,6 +772,10 @@ const VehicleForm = ({ vehicle }) => {
               error={
                 formik.touched.gprsTrafficCounter &&
                 Boolean(formik.errors.gprsTrafficCounter)
+              }
+              helperText={
+                formik.touched.gprsTrafficCounter &&
+                formik.errors.gprsTrafficCounter
               }
             />
           </Box>

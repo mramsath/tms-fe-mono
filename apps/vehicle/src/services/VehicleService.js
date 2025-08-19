@@ -120,12 +120,22 @@ export const searchVehicles = async (query) => {
   }
 };
 
-export const bulkCreateVehicles = async (vehiclesData) => {
+// export const bulkCreateVehicles = async (vehiclesData) => {
+//   try {
+//     const response = await apiClient.post(
+//       '/admin/api/vehicles/bulk-creation',
+//       vehiclesData
+//     );
+//     return response.data;
+//   } catch (error) {
+//     console.error('Error creating vehicles in bulk:', error);
+//     throw error;
+//   }
+// };
+
+export const filterVehicles = async (vehiclesData) => {
   try {
-    const response = await apiClient.post(
-      '/admin/api/vehicles/bulk-creation',
-      vehiclesData
-    );
+    const response = await apiClient.post('/vehicles/filter', vehiclesData);
     return response.data;
   } catch (error) {
     console.error('Error creating vehicles in bulk:', error);

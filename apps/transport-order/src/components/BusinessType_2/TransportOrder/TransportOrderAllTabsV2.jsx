@@ -13,6 +13,7 @@ import {
   getAllVehicles,
   getAllTransportOrderData, // <-- Import the new API
   getOrderStatusCount,
+  searchTransportOrder,
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -40,7 +41,7 @@ import {
 } from '@mui/material';
 
 const SEARCH_FIELDS = [
-  { label: 'Order No', value: 'orderNo' },
+  { label: 'Order ID', value: 'id' },
   { label: 'Customer Name', value: 'customerName' },
   { label: 'Branch Name', value: 'branchName' },
   // Add more fields as needed
@@ -102,61 +103,115 @@ const TransportOrderAllTabs = () => {
     return date.toISOString().split('T')[0];
   };
 
-  const fetchTransportOrders = async () => {
-    try {
-      setLoading(true); // Start loader
+  // const fetchTransportOrders = async () => {
+  //   try {
+  //     setLoading(true); // Start loader
 
+  //     const params = {
+  //       page: currentPage - 1,
+  //       size: pageSize,
+  //       sort: 'orderDate,desc',
+  //       search: searchQuery.trim() || undefined,
+  //     };
+
+  //     // Only add date range if both dates are valid
+  //     if (
+  //       Array.isArray(dateRange) &&
+  //       dateRange.length === 2 &&
+  //       dateRange[0] &&
+  //       dateRange[1]
+  //     ) {
+  //       params.fromDate = formatDate(dateRange[0]);
+  //       params.toDate = formatDate(dateRange[1]);
+  //     }
+
+  //     // Status
+  //     if (selectedStatus && selectedStatus !== 'All') {
+  //       params.status = selectedStatus;
+  //     }
+
+  //     // Use the new API for all cases
+  //     const response = await getAllTransportOrderData(params);
+  //     // console.log({ response });
+
+  //     setTransportOrders(response.content || []);
+  //     setTotalItems(response.totalElements || 0);
+  //     // const status = response.statusCounts;
+  //     // const pendingCount = status.PENDING || 0;
+  //     // const completedCount = status.COMPLETED || 0;
+  //     // const totalCount = pendingCount + completedCount;
+  //     // setOrderStatuses([
+  //     //   { status: 'All', count: totalCount },
+  //     //   { status: 'Pending', count: pendingCount },
+  //     //   { status: 'Completed', count: completedCount },
+  //     // ]);
+  //     // Optionally handle statusCounts if needed
+  //     // setOrderStatuses(response.statusCounts || []);
+  //   } catch (error) {
+  //     console.error('Error fetching transport orders:', error);
+  //     setSnackbar({
+  //       open: true,
+  //       message: 'Error fetching transport orders',
+  //       severity: 'error',
+  //     });
+  //   } finally {
+  //     setLoading(false); // Stop loader
+  //   }
+  // };
+
+  const buildSearchPayload = (searchTerm) => {
+    // If no search term → default
+    if (!searchTerm) {
+      return { allTrue: false };
+    }
+
+    // If all fields are enabled, search all
+    if (enabledFields.length === SEARCH_FIELDS.length) {
+      return {
+        value: searchTerm,
+        allTrue: true,
+      };
+    }
+
+    // If specific fields are enabled
+    const payload = { allTrue: false };
+    SEARCH_FIELDS.forEach((field) => {
+      if (enabledFields.includes(field.value)) {
+        payload[field.value] = searchTerm;
+      }
+    });
+    return payload;
+  };
+
+  const handleSearch = (query) => {
+    setSearchQuery(query);
+    // fetchTransportOrders(query); // explicitly pass query
+  };
+
+  const fetchTransportOrders = async (searchTerm) => {
+    try {
       const params = {
         page: currentPage - 1,
         size: pageSize,
         sort: 'orderDate,desc',
-        search: searchQuery.trim() || undefined,
+        search: searchTerm?.trim() || undefined,
       };
 
-      // Only add date range if both dates are valid
-      if (
-        Array.isArray(dateRange) &&
-        dateRange.length === 2 &&
-        dateRange[0] &&
-        dateRange[1]
-      ) {
-        params.fromDate = formatDate(dateRange[0]);
-        params.toDate = formatDate(dateRange[1]);
-      }
-
-      // Status
-      if (selectedStatus && selectedStatus !== 'All') {
-        params.status = selectedStatus;
-      }
-
-      // Use the new API for all cases
-      const response = await getAllTransportOrderData(params);
-      // console.log({ response });
+      const payload = buildSearchPayload(searchTerm);
+      const response = await searchTransportOrder(params, payload);
+      console.log('response', response);
 
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
-      // const status = response.statusCounts;
-      // const pendingCount = status.PENDING || 0;
-      // const completedCount = status.COMPLETED || 0;
-      // const totalCount = pendingCount + completedCount;
-      // setOrderStatuses([
-      //   { status: 'All', count: totalCount },
-      //   { status: 'Pending', count: pendingCount },
-      //   { status: 'Completed', count: completedCount },
-      // ]);
-      // Optionally handle statusCounts if needed
-      // setOrderStatuses(response.statusCounts || []);
     } catch (error) {
       console.error('Error fetching transport orders:', error);
-      setSnackbar({
-        open: true,
-        message: 'Error fetching transport orders',
-        severity: 'error',
-      });
-    } finally {
-      setLoading(false); // Stop loader
     }
   };
+
+  useEffect(() => {
+    // Initial fetch → no searchTerm → payload = { allTrue: false }
+    fetchTransportOrders(searchQuery);
+  }, [searchQuery, currentPage, pageSize, selectedStatus, dateRange]);
 
   const fetchTransportJobs = async () => {
     try {
@@ -269,7 +324,7 @@ const TransportOrderAllTabs = () => {
           dateRange[0] &&
           dateRange[1]))
     ) {
-      fetchTransportOrders();
+      // fetchTransportOrders();
     }
     // eslint-disable-next-line
   }, [selectedTab, currentPage, pageSize, selectedStatus, dateRange]);
@@ -363,10 +418,6 @@ const TransportOrderAllTabs = () => {
       setFormType('job');
       setShowForm(true);
     }
-  };
-
-  const handleSearch = (query) => {
-    setSearchQuery(query);
   };
 
   const handleDateRangeChange = (e) => {
