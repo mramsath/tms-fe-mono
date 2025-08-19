@@ -34,6 +34,7 @@ import {
   updateVehicle,
   getAllWialonVehicles,
   createBulkVehicles,
+  filterVehicles,
 } from '../../../services/VehicleService';
 import AddIcon from '@mui/icons-material/Add';
 import {
@@ -364,24 +365,45 @@ const VehiclePageV2 = () => {
   };
 
   // Fetch vehicles from the API
+  // const fetchVehicles = async () => {
+  //   try {
+  //     const params = {
+  //       page: currentPage - 1, // Convert to 0-based for API
+  //       size: pageSize,
+  //     };
+
+  //     // Add search query
+  //     if (searchQuery.trim()) {
+  //       params.search = searchQuery.trim();
+  //     }
+
+  //     // Add status filter
+  //     if (selectedStatus && selectedStatus !== 'All') {
+  //       params.status = selectedStatus;
+  //     }
+
+  //     const response = await getAllVehicles(params);
+  //     setVehicles(response.content);
+  //     setTotalItems(response.totalElements);
+  //     // Don't update currentPage here to avoid loops
+  //   } catch (error) {
+  //     console.error('Error fetching vehicles: ', error);
+  //     // setSnackbar({
+  //     //     open: true,
+  //     //     message: 'Error fetching vehicles',
+  //     //     severity: 'error',
+  //     // });
+  //   }
+  // };
+
+  // Fetch vehicles from the API
   const fetchVehicles = async () => {
     try {
-      const params = {
+      const payload = {
         page: currentPage - 1, // Convert to 0-based for API
         size: pageSize,
       };
-
-      // Add search query
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
-      }
-
-      // Add status filter
-      if (selectedStatus && selectedStatus !== 'All') {
-        params.status = selectedStatus;
-      }
-
-      const response = await getAllVehicles(params);
+      const response = await filterVehicles(payload);
       setVehicles(response.content);
       setTotalItems(response.totalElements);
       // Don't update currentPage here to avoid loops
