@@ -58,6 +58,7 @@ const AddProduct = ({
     if (!productCategoryId)
       newErrors.productCategory = 'Product Category is required';
     if (!productId) newErrors.productId = 'Product is required';
+    //  if (!packageType) newErrors.productId = 'Package type is required';
     if (!quantity) newErrors.quantity = 'Quantity is required';
     else if (!/^\d+$/.test(quantity))
       newErrors.quantity = 'Quantity must be a number';
@@ -267,6 +268,14 @@ const AddProduct = ({
             variant="contained"
             color="primary"
             onClick={handleAddProduct}
+            disabled={
+              !productCategoryId ||
+              !productId ||
+              !quantity ||
+              (uomOptions.length > 0 && !uom) ||
+              packageType === '' ||
+              packageQuantity === ''
+            }
           >
             {editingProductIndex !== null ? 'Update' : 'Add'}
           </Button>
