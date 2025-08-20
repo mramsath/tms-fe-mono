@@ -300,3 +300,16 @@ export const searchTransportOrder = async (params, transportOrderData) => {
     throw error;
   }
 };
+
+export const createBulkTransportOrders = async (transportOrderData) => {
+  try {
+    const response = await apiClient.post(
+      '/transport-orders/bulk',
+      transportOrderData
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error creating bulk transport orders:', error);
+    throw error;
+  }
+};
