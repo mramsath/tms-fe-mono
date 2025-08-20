@@ -34,6 +34,7 @@ import {
   updateVehicle,
   getAllWialonVehicles,
   createBulkVehicles,
+  filterVehicles,
 } from '../../../services/VehicleService';
 import AddIcon from '@mui/icons-material/Add';
 import {
@@ -58,13 +59,13 @@ import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
 import * as XLSX from 'xlsx';
 import * as Yup from 'yup';
-import { PhoneNumberUtil } from 'google-libphonenumber';
+import { validationSchema } from './VehicleFormV2';
 
 const dummyStatuses = [
-  { status: 'All', count: 10 },
-  { status: 'Light Duty', count: 5 },
-  { status: 'Medium Duty', count: 3 },
-  { status: 'Heavy Duty', count: 2 },
+  { status: 'All' },
+  { status: 'Light Duty' },
+  { status: 'Medium Duty' },
+  { status: 'Heavy Duty' },
 ];
 
 const VehiclePageV2 = () => {
@@ -108,44 +109,22 @@ const VehiclePageV2 = () => {
   const [editRowData, setEditRowData] = useState([]);
   const [tableData, setTableData] = useState(null); // For editing/deleting
 
-  const phoneUtil = PhoneNumberUtil.getInstance();
-  const isPhoneValid = (phone) => {
-    try {
-      const phoneNumber = phoneUtil.parseAndKeepRawInput(phone);
-      return phoneUtil.isValidNumber(phoneNumber);
-    } catch (error) {
-      return false;
-    }
-  };
-
-  // Validation schema for uploaded vehicle data
-  const validationSchema = Yup.object({
-    name: Yup.string().required('Vehicle name is required'),
-    unitType: Yup.string().required('Unit type is required'),
-    deviceType: Yup.string().required('Device type is required'),
-    uniqueId: Yup.string().required('Unique ID is required'),
-    phoneNumber: Yup.string().required('Phone number is required'),
-    // phoneNumber: Yup.string()
-    //   .required('Contact person phone is required')
-    //   .test('is-valid-phone', 'Invalid phone number', (value) =>
-    //     isPhoneValid(value)
-    //   ),
-    registrationPlate: Yup.string().required('Registration plate is required'),
-    duty: Yup.string().required('Duty is required'),
-    chassisNumber: Yup.string().required('Chassis number is required'),
-    serviceDate: Yup.date().nullable().required('Service date is required'),
-    // .min(new Date(), 'Service date cannot be in the future'),
-    // Add other validations as needed
-  });
-
   // Download template handler
   const handleDownloadTemplate = () => {
-    const templateUrl = '/vehicle_keys_template.xlsx';
+    const templateUrl = '/vehicle_excel_sheet.xlsx';
     if (templateUrl) {
       window.open(templateUrl, '_blank');
     }
   };
 
+  const handleModalClose = () => {
+    setModalOpen(false);
+    setUploading(false);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+  };
   const handleFileUpload = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -347,33 +326,100 @@ const VehiclePageV2 = () => {
       return obj;
     });
 
-    const res = await createBulkVehicles(jsonData);
-    if (res) {
-      // if (onBulkUpload) onBulkUpload(jsonData);
-      setUploadMessage('Data sent to backend as JSON!');
-      setUploadStatus('success');
+    try {
+      const res = await createBulkVehicles(jsonData);
+      if (res && !res.error) {
+        setSnackbar({
+          open: true,
+          message: 'Vehicle created successfully!',
+          severity: 'success',
+        });
+        fetchVehicles();
+        handleModalClose();
+      } else {
+        // Backend responded with an error object
+        setSnackbar({
+          open: true,
+          message: res?.message || 'Bulk vehicle creation failed.',
+          severity: 'error',
+        });
+      }
+    } catch (error) {
+      // Network or server error
+      let message = 'Bulk vehicle creation failed.';
+      if (
+        error.response &&
+        error.response.data &&
+        error.response.data.message
+      ) {
+        message = error.response.data.message;
+      } else if (error.message) {
+        message = error.message;
+      }
+      setSnackbar({
+        open: true,
+        message,
+        severity: 'error',
+      });
     }
   };
 
   // Fetch vehicles from the API
+  // const fetchVehicles = async () => {
+  //   try {
+  //     const params = {
+  //       page: currentPage - 1, // Convert to 0-based for API
+  //       size: pageSize,
+  //     };
+
+  //     // Add search query
+  //     if (searchQuery.trim()) {
+  //       params.search = searchQuery.trim();
+  //     }
+
+  //     // Add status filter
+  //     if (selectedStatus && selectedStatus !== 'All') {
+  //       params.status = selectedStatus;
+  //     }
+
+  //     const response = await getAllVehicles(params);
+  //     setVehicles(response.content);
+  //     setTotalItems(response.totalElements);
+  //     // Don't update currentPage here to avoid loops
+  //   } catch (error) {
+  //     console.error('Error fetching vehicles: ', error);
+  //     // setSnackbar({
+  //     //     open: true,
+  //     //     message: 'Error fetching vehicles',
+  //     //     severity: 'error',
+  //     // });
+  //   }
+  // };
+
+  // Fetch vehicles from the API
   const fetchVehicles = async () => {
     try {
-      const params = {
+      const payload = {
         page: currentPage - 1, // Convert to 0-based for API
         size: pageSize,
       };
 
-      // Add search query
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
+      // Add search query if present
+      if (searchQuery && searchQuery.trim()) {
+        payload.allSearchValue = searchQuery.trim();
       }
 
-      // Add status filter
+      // Add status filter if not "All"
       if (selectedStatus && selectedStatus !== 'All') {
-        params.status = selectedStatus;
+        payload.filterFields = [
+          {
+            key: 'duty',
+            keyValue: { value: selectedStatus },
+          },
+        ];
       }
 
-      const response = await getAllVehicles(params);
+      const response = await filterVehicles(payload);
       setVehicles(response.content);
       setTotalItems(response.totalElements);
       // Don't update currentPage here to avoid loops
@@ -467,7 +513,7 @@ const VehiclePageV2 = () => {
     // } else {
     //   fetchWialonVehicles();
     // }
-  }, [currentPage, pageSize]);
+  }, [currentPage, pageSize, searchQuery, selectedStatus]);
 
   // Debounced search effect
   useEffect(() => {
@@ -648,7 +694,7 @@ const VehiclePageV2 = () => {
           )}
 
           <SplitButton
-            label="Vehicle"
+            label={t('vehicle')}
             onLabelClick={() => setShowVehicleForm(true)}
             onArrowClick={() => setModalOpen(true)}
           />
@@ -1016,7 +1062,7 @@ const VehiclePageV2 = () => {
 
       <ModalView
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={handleModalClose}
         maxWidth={tableData ? 'md' : 'sm'}
       >
         <VehicleExcelModal

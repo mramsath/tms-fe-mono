@@ -14,6 +14,7 @@ const AddProduct = ({
   categories = [],
   products = [],
   packageType,
+  packageQuantity,
 }) => {
   const { t } = useTranslation('transportOrder');
 
@@ -40,7 +41,7 @@ const AddProduct = ({
 
         setProductCategoryId(product.categoryId || null);
         setProductId(product.productId);
-        setQuantity(product.quantity.toString());
+        setQuantity(product.totalItemQty.toString());
         setUom(product.uomId || '');
       }
     } else if (
@@ -57,6 +58,7 @@ const AddProduct = ({
     if (!productCategoryId)
       newErrors.productCategory = 'Product Category is required';
     if (!productId) newErrors.productId = 'Product is required';
+    //  if (!packageType) newErrors.productId = 'Package type is required';
     if (!quantity) newErrors.quantity = 'Quantity is required';
     else if (!/^\d+$/.test(quantity))
       newErrors.quantity = 'Quantity must be a number';
@@ -70,7 +72,7 @@ const AddProduct = ({
 
     const newProduct = {
       productId: productId,
-      quantity: parseInt(quantity, 10),
+      totalItemQty: parseInt(quantity, 10),
       uomId: uomOptions.length > 0 ? uom : selectedProduct?.uom || '',
     };
 
@@ -88,7 +90,7 @@ const AddProduct = ({
         ];
 
         if (editingProductIndex !== null) {
-          updatedTransportList[editingProductIndex] = newProduct;
+          updatedTransportList[editingProductIndex.productIndex] = newProduct;
           setEditingProductIndex(null);
         } else {
           updatedTransportList.push(newProduct);
@@ -100,7 +102,7 @@ const AddProduct = ({
         // Package doesn't exist — create it
         updatedPackages.push({
           type: packageType,
-          packageQty: '', // or default value
+          packageQty: packageQuantity, // or default value
           transportItemCreateDTOS: [newProduct],
         });
       }
@@ -266,6 +268,14 @@ const AddProduct = ({
             variant="contained"
             color="primary"
             onClick={handleAddProduct}
+            disabled={
+              !productCategoryId ||
+              !productId ||
+              !quantity ||
+              (uomOptions.length > 0 && !uom) ||
+              packageType === '' ||
+              packageQuantity === ''
+            }
           >
             {editingProductIndex !== null ? 'Update' : 'Add'}
           </Button>

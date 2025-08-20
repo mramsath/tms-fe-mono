@@ -43,15 +43,17 @@ const AddedProductList = ({
 
       {formik.values.packageCreateDTOS.map((pkg, packageIndex) => (
         <Box key={packageIndex} mb={3}>
-          {/* Package Type Header */}
-          <Typography
-            variant="subtitle2"
-            fontWeight={700}
-            color="primary"
-            gutterBottom
-          >
-            {pkg.type || 'Unnamed Package'}
-          </Typography>
+          {/* ✅ Only show header if items exist */}
+          {pkg.transportItemCreateDTOS?.length > 0 && (
+            <Typography
+              variant="subtitle2"
+              fontWeight={700}
+              color="primary"
+              gutterBottom
+            >
+              {pkg.type || 'Unnamed Package'}
+            </Typography>
+          )}
 
           {/* Product list under this package */}
           <Box display="flex" flexWrap="wrap" gap={2}>
@@ -95,7 +97,7 @@ const AddedProductList = ({
                       marginRight: '8px',
                     }}
                   >
-                    {item.quantity}
+                    {item.totalItemQty}
                   </Box>
                   <Button
                     size="small"
