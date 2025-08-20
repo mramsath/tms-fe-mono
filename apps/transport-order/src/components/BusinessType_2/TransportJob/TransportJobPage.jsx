@@ -133,21 +133,27 @@ export default function TransportJobPage() {
             const currentBranches = getRouteBranches(r);
             const updatedBranches = [...currentBranches, data.branch];
             
-            if (r.branches !== undefined) {
-              return { ...r, branches: updatedBranches };
-            } else {
-              return { ...r, branchLocations: updatedBranches };
-            }
+            // Update both branches and branchIds arrays
+            const updatedBranchIds = updatedBranches.map(branch => branch.id);
+            
+            return {
+              ...r,
+              branches: updatedBranches,
+              branchIds: updatedBranchIds // Ensure branchIds is always updated
+            };
           } else if (sourceRoute && r.id === sourceRoute.id) {
             // Remove from source route if this is a move operation
             const currentBranches = getRouteBranches(r);
             const updatedBranches = currentBranches.filter(b => b.id !== data.branch.id);
             
-            if (r.branches !== undefined) {
-              return { ...r, branches: updatedBranches };
-            } else {
-              return { ...r, branchLocations: updatedBranches };
-            }
+            // Update both branches and branchIds arrays
+            const updatedBranchIds = updatedBranches.map(branch => branch.id);
+            
+            return {
+              ...r,
+              branches: updatedBranches,
+              branchIds: updatedBranchIds // Ensure branchIds is always updated
+            };
           }
           return r;
         })
@@ -196,11 +202,14 @@ export default function TransportJobPage() {
           const currentBranches = getRouteBranches(r);
           const updatedBranches = currentBranches.filter((b) => b.id !== branchId);
           
-          if (r.branches !== undefined) {
-            return { ...r, branches: updatedBranches };
-          } else {
-            return { ...r, branchLocations: updatedBranches };
-          }
+          // Update both branches and branchIds arrays
+          const updatedBranchIds = updatedBranches.map(branch => branch.id);
+          
+          return {
+            ...r,
+            branches: updatedBranches,
+            branchIds: updatedBranchIds // Ensure branchIds is always updated
+          };
         }
         return r;
       })

@@ -120,3 +120,13 @@ export const deleteRoute = async (routeId) => {
         throw error;
     }
 };
+
+export const updateBranchesOfRoutes = async (routes) => {
+    try {
+        const response = await adminApiClient.put('/routes/batch', { routes });
+        return response.data;
+    } catch (error) {
+        console.error('Error updating branches of routes:', error);
+        throw error;
+    }
+}
