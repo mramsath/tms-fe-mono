@@ -5,12 +5,14 @@ import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
+import { useFormik } from 'formik';
+import { updateBranchesOfRoutes } from '../../../../services/CaravanFreshType/RouteService';
 
-export default function RoutesSection({ 
-  routes, 
-  onRemoveBranch, 
-  onRouteCreated, 
-  onDeleteRoute 
+export default function RoutesSection({
+  routes,
+  onRemoveBranch,
+  onRouteCreated,
+  onDeleteRoute,
 }) {
   const { t } = useTranslation('transportOrder');
   const [selectedStatus, setSelectedStatus] = useState('Morning');
@@ -71,17 +73,46 @@ export default function RoutesSection({
     };
   }, []);
 
-
-
   const handleDeleteRoute = (route) => {
     // Call the parent component's delete handler
     onDeleteRoute?.(route);
   };
 
+  const formik = useFormik({
+    initialValues: {
+      routes: []
+    },
+    onSubmit: async (values) => {
+      try {
+        console.log('Updating all routes with payload:', values);
+
+        await updateBranchesOfRoutes(values.routes)
+
+      } catch (error) {
+        console.error('Error updating routes:', error);
+        // Handle error (show toast, etc.)
+      }
+    },
+  });
+
+  // Prepare the payload based on current routes
+  const prepareRoutesPayload = () => {
+    const routesPayload = routes.map(route => ({
+      routeId: route.id || route.routeId,
+      branchIds: route.branchIds || route.branches?.map(branch => branch.id) || []
+    }));
+
+    formik.setFieldValue('routes', routesPayload);
+    return routesPayload;
+  };
+
   const handleUpdateAllRoutes = () => {
-    // Add your update routes logic here
-    console.log('Updating all routes...');
-    // You might want to call an API to update all routes
+    const payload = prepareRoutesPayload();
+    console.log('Prepared payload:', { routes: payload });
+
+    // Submit the form with the prepared payload
+    formik.setFieldValue('routes', payload);
+    formik.submitForm();
   };
 
   return (
@@ -102,10 +133,10 @@ export default function RoutesSection({
             variant="contained"
             color="primary"
             onClick={handleUpdateAllRoutes}
-            sx={{ 
+            sx={{
               mr: 1,
               minWidth: '140px',
-              fontSize : { xs: "9px", md: "12px" }
+              fontSize: { xs: "9px", md: "12px" }
             }}
           >
             {t('jobPlanner.updateAllRoutes') || 'Update all routes'}
