@@ -406,7 +406,7 @@ const VehiclePageV2 = () => {
 
       // Add search query if present
       if (searchQuery && searchQuery.trim()) {
-        payload.allSearchValue = searchQuery.trim();
+        payload.allSearchValue = searchQuery.toLowerCase().trim();
       }
 
       // Add status filter if not "All"
