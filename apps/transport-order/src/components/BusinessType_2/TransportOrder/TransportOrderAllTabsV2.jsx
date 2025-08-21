@@ -1,3 +1,23 @@
+/**
+ * TransportOrderAllTabsV2 Component
+ * 
+ * Features:
+ * - Transport order management with search and filtering
+ * - Bulk order upload via Excel/CSV files
+ * - Excel format supports grouping multiple rows into single orders
+ * - Automatic validation of uploaded data
+ * - Real-time preview and editing of uploaded data
+ * 
+ * Bulk Upload Excel Format:
+ * Headers: customerId, branchId, orderName, orderDate, pickupLocationId, deliveryLocationId, 
+ *          priority, deliveryDateFrom, deliveryDateTo, packageType, packageQty, 
+ *          productId, totalItemQty, uomId
+ * 
+ * Grouping Logic:
+ * - Rows with same customerId + branchId + deliveryDateFrom + deliveryDateTo = One Order
+ * - Rows with same packageType within an order = One Package
+ * - Multiple products can be added to the same package
+ */
 import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
@@ -14,6 +34,7 @@ import {
   getAllTransportOrderData, // <-- Import the new API
   getOrderStatusCount,
   searchTransportOrder,
+  createBulkTransportOrders,
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -41,6 +62,11 @@ import {
   Switch,
   FormControlLabel,
 } from '@mui/material';
+import OrderExcelModal from './OrderExcelModal';
+import OrderExcelTable from './OrderExcelTable';
+import * as XLSX from 'xlsx';
+import * as Yup from 'yup';
+import { validationSchema } from './OrderForm';
 
 const SEARCH_FIELDS = [
   { label: 'Order ID', value: 'id' },
@@ -94,12 +120,389 @@ const TransportOrderAllTabs = () => {
   ); // All enabled by default
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
-  const dummyStatuses = [
-    { status: 'All', count: 5 },
-    { status: 'Completed', count: 8 },
-    { status: 'Pending', count: 8 },
+  const dummyOrderStatuses = [
+    { status: 'All', displayName: 'All', count: 5 },
+    { status: 'Completed', displayName: 'Completed', count: 8 },
+    { status: 'Pending', displayName: 'Pending', count: 8 },
   ];
   const calendarRef = useRef(null);
+
+  // 🔹 States
+  const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState(null); // success | error
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [tableData, setTableData] = useState(null);
+  const [previewData, setPreviewData] = useState(null); // Array of rows
+  const [editRowIdx, setEditRowIdx] = useState(null);
+  const [editRowData, setEditRowData] = useState([]);
+
+  // 🔹 Function: download template
+  const handleDownloadTemplate = () => {
+    const templateUrl = '/order_excel_sheet.xlsx';
+    if (templateUrl) {
+      window.open(templateUrl, '_blank');
+    }
+  };
+
+  // 🔹 Function: handle file upload
+  const handleFileUpload = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        let rows;
+        if (file.name.endsWith('.csv')) {
+          const text = e.target.result;
+          rows = text.split('\n').map((row) => row.split(','));
+        } else {
+          const workbook = XLSX.read(e.target.result, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        }
+
+        const headers = rows[0].map((h) => h.trim());
+        const dataRows = rows.slice(1);
+        let hasError = false;
+        const failedRows = []; // Track error rows here
+
+        // Validate each row and attach errors
+        const validatedRows = await Promise.all(
+          dataRows.map(async (row, rowIndex) => {
+            const rowObj = {};
+            Object.keys(validationSchema.fields).forEach((key) => {
+              const idx = headers.findIndex(
+                (h) => h.toLowerCase() === key.toLowerCase()
+              );
+              rowObj[key] = idx !== -1 ? row[idx] : '';
+            });
+
+            const errors = {};
+            try {
+              await validationSchema.validate(rowObj, { abortEarly: false });
+            } catch (err) {
+              hasError = true;
+              if (err.inner) {
+                err.inner.forEach((e) => {
+                  errors[e.path] = e.message;
+                });
+              }
+              failedRows.push({
+                rowNumber: rowIndex + 2, // +2 because index 0 is headers, and rows start at Excel line 2
+                data: rowObj,
+                errors,
+              });
+            }
+
+            return [...row, errors];
+          })
+        );
+
+        const previewWithErrors = [headers, ...validatedRows];
+        console.log({ previewWithErrors });
+
+        if (failedRows.length > 0) {
+          console.error('Validation failed for rows:', failedRows);
+        }
+
+        setPreviewData(previewWithErrors);
+        setTableData([headers, ...dataRows]);
+        setUploading(false);
+
+        if (hasError) {
+          setUploadStatus('error');
+          setUploadMessage(
+            `Some rows have validation errors. Please review. (Rows: ${failedRows
+              .map((r) => r.rowNumber)
+              .join(', ')})`
+          );
+        } else {
+          setUploadStatus('success');
+          setUploadMessage('Bulk upload successful! All fields are correct.');
+        }
+      } catch (err) {
+        console.error('Unexpected file upload error:', err);
+        setUploading(false);
+        setUploadStatus('error');
+        setUploadMessage(
+          'Bulk upload failed. Please check your file and required fields.'
+        );
+        setPreviewData(null);
+        setTableData(null);
+      }
+    };
+
+    if (file.name.endsWith('.csv')) {
+      reader.readAsText(file);
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
+  };
+
+  // Edit row
+  const handleEditRow = (rowIdx) => {
+    setEditRowIdx(rowIdx);
+    setEditRowData([
+      ...previewData[rowIdx + 1].slice(0, previewData[0].length),
+    ]);
+  };
+
+  // Save edited row
+  const handleSaveRow = async (rowIdx) => {
+    const headers = previewData[0];
+    const rowObj = {};
+    headers.forEach((header, idx) => {
+      rowObj[header] = editRowData[idx];
+    });
+
+    const errors = {};
+    try {
+      await validationSchema.validate(rowObj, { abortEarly: false });
+    } catch (err) {
+      if (err.inner) {
+        err.inner.forEach((e) => {
+          errors[e.path] = e.message;
+        });
+      }
+    }
+
+    // Update previewData with new errors for this row
+    const updatedPreviewData = previewData.map((row, idx) => {
+      if (idx === rowIdx + 1) {
+        return [...editRowData, errors];
+      }
+      return row;
+    });
+
+    setPreviewData(updatedPreviewData);
+
+    // Update tableData
+    const updatedTableData = tableData.map((row, idx) =>
+      idx === rowIdx + 1 ? editRowData : row
+    );
+    setTableData(updatedTableData);
+
+    // Recalculate failed rows after save
+    const newFailedRows = updatedPreviewData
+      .slice(1)
+      .reduce((acc, row, index) => {
+        const rowErrors = row[row.length - 1];
+        if (rowErrors && Object.keys(rowErrors).length > 0) {
+          acc.push(index + 2); // Excel row number
+        }
+        return acc;
+      }, []);
+
+    if (newFailedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Some rows have validation errors. Please review. (Rows: ${newFailedRows.join(
+          ', '
+        )})`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage('Bulk upload successful! All fields are correct.');
+    }
+
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  // Cancel edit
+  const handleCancelEdit = () => {
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  // Delete row
+  const handleDeleteRow = (rowIdx) => {
+    const updatedPreviewData = previewData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
+    setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+    setTableData(updatedTableData);
+  };
+
+  // Helper function to organize bulk upload data
+  // Expected Excel format:
+  // - customerId, branchId, orderName, orderDate, pickupLocationId, deliveryLocationId, priority
+  // - deliveryDateFrom, deliveryDateTo, packageType, packageQty, productId, totalItemQty, uomId
+  // - Multiple rows with same customerId/branchId/deliveryDates will be grouped into one order
+  // - Multiple rows with same packageType will be grouped into one package
+  const organizeBulkUploadData = (rawData) => {
+    const orderGroups = {};
+    
+    rawData.forEach((row) => {
+      // Create a unique key for each order based on customer, branch, and delivery dates
+      const orderKey = `${row.customerId || row.customer_id || ''}_${row.branchId || row.branch_id || ''}_${row.deliveryDateFrom || row.delivery_date_from || ''}_${row.deliveryDateTo || row.delivery_date_to || ''}`;
+      
+      if (!orderGroups[orderKey]) {
+        orderGroups[orderKey] = {
+          customerId: parseInt(row.customerId || row.customer_id) || 0,
+          branchId: parseInt(row.branchId || row.branch_id) || 0,
+          orderName: row.orderName || row.order_name || '',
+          orderDate: row.orderDate || row.order_date || new Date().toISOString().slice(0, 16),
+          pickupLocationId: parseInt(row.pickupLocationId || row.pickup_location_id) || 0,
+          deliveryLocationId: parseInt(row.deliveryLocationId || row.delivery_location_id) || 0,
+          priority: row.priority || 'LOW',
+          deliveryDateFrom: row.deliveryDateFrom || row.delivery_date_from || new Date().toISOString(),
+          deliveryDateTo: row.deliveryDateTo || row.delivery_date_to || new Date().toISOString(),
+          packageCreateDTOS: []
+        };
+      }
+      
+      // Add package data if it exists
+      if (row.packageType || row.package_type) {
+        const packageData = {
+          type: row.packageType || row.package_type,
+          packageQty: row.packageQty || row.package_qty || row.packageQuantity || row.package_quantity || '1',
+          transportItemCreateDTOS: []
+        };
+        
+        // Add transport item data if it exists
+        if (row.productId || row.product_id) {
+          const transportItem = {
+            productId: parseInt(row.productId || row.product_id) || 0,
+            totalItemQty: parseInt(row.totalItemQty || row.total_item_qty || row.quantity) || 0,
+            uomId: parseInt(row.uomId || row.uom_id) || 0
+          };
+          packageData.transportItemCreateDTOS.push(transportItem);
+        }
+        
+        // Check if this package type already exists in the order
+        const existingPackageIndex = orderGroups[orderKey].packageCreateDTOS.findIndex(
+          pkg => pkg.type === packageData.type
+        );
+        
+        if (existingPackageIndex >= 0) {
+          // Add transport items to existing package
+          orderGroups[orderKey].packageCreateDTOS[existingPackageIndex].transportItemCreateDTOS.push(
+            ...packageData.transportItemCreateDTOS
+          );
+        } else {
+          // Add new package
+          orderGroups[orderKey].packageCreateDTOS.push(packageData);
+        }
+      }
+    });
+
+    return Object.values(orderGroups);
+  };
+
+  // Send to backend as JSON
+  const handleSendToBackend = async () => {
+    if (!tableData || tableData.length < 2) return;
+    
+    // Convert to array of objects using header row
+    const headers = tableData[0];
+    const rawData = tableData.slice(1).map((row) => {
+      const obj = {};
+      headers.forEach((header, idx) => {
+        obj[header] = row[idx];
+      });
+      return obj;
+    });
+
+    // Organize data into proper structure
+    const jsonData = organizeBulkUploadData(rawData);
+
+    // Validate the organized data
+    const validationErrors = [];
+    jsonData.forEach((order, index) => {
+      if (!order.customerId || order.customerId <= 0) {
+        validationErrors.push(`Order ${index + 1}: Customer ID is required and must be greater than 0`);
+      }
+      if (!order.branchId || order.branchId <= 0) {
+        validationErrors.push(`Order ${index + 1}: Branch ID is required and must be greater than 0`);
+      }
+      if (!order.deliveryDateFrom || !order.deliveryDateTo) {
+        validationErrors.push(`Order ${index + 1}: Delivery date range is required`);
+      }
+      if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
+        validationErrors.push(`Order ${index + 1}: At least one package is required`);
+      }
+      
+      order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
+        if (!pkg.type) {
+          validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package type is required`);
+        }
+        if (!pkg.transportItemCreateDTOS || pkg.transportItemCreateDTOS.length === 0) {
+          validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: At least one transport item is required`);
+        }
+        
+        pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
+          if (!item.productId || item.productId <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Product ID is required and must be greater than 0`);
+          }
+          if (!item.totalItemQty || item.totalItemQty <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Total item quantity is required and must be greater than 0`);
+          }
+          if (!item.uomId || item.uomId <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: UOM ID is required and must be greater than 0`);
+          }
+        });
+      });
+    });
+
+    if (validationErrors.length > 0) {
+      setSnackbar({
+        open: true,
+        message: `Validation errors found: ${validationErrors.join('; ')}`,
+        severity: 'error',
+      });
+      return;
+    }
+
+    console.log('Organized bulk upload data:', jsonData);
+
+    try {
+      const res = await createBulkTransportOrders(jsonData);
+      if (res && !res.error) {
+        setSnackbar({
+          open: true,
+          message: 'Transport orders created successfully!',
+          severity: 'success',
+        });
+        fetchTransportOrders();
+        handleModalClose();
+      } else {
+        // Backend responded with an error object
+        setSnackbar({
+          open: true,
+          message: res?.message || 'Bulk transport order creation failed.',
+          severity: 'error',
+        });
+      }
+    } catch (error) {
+      // Network or server error
+      let message = 'Bulk transport order creation failed.';
+      if (
+        error.response &&
+        error.response.data &&
+        error.response.data.message
+      ) {
+        message = error.response.data.message;
+      } else if (error.message) {
+        message = error.message;
+      }
+      setSnackbar({
+        open: true,
+        message,
+        severity: 'error',
+      });
+    }
+  };
+
   const formatDate = (date) => {
     if (!date) return null;
     return date.toISOString().split('T')[0];
@@ -163,6 +566,11 @@ const TransportOrderAllTabs = () => {
 
   const handleModalClose = () => {
     setModalOpen(false);
+    setUploading(false);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
   };
   const buildSearchPayload = (searchTerm) => {
     const payload = { allTrue: false };
@@ -545,14 +953,17 @@ const TransportOrderAllTabs = () => {
 
   const currentStatuses = selectedTab === 0 ? orderStatuses : jobStatuses;
 
+  // if (showForm) {
+  //   return formType === 'order' ? (
+  //     <OrderForm order={selectedItem} />
+  //   ) : (
+  //     <JobForm selectedOrders={selectedOrders} />
+  //   );
+  // }
   if (showForm) {
-    return formType === 'order' ? (
-      <OrderForm order={selectedItem} />
-    ) : (
-      <JobForm selectedOrders={selectedOrders} />
-    );
-  }
+    return <OrderForm order={selectedItem} />}
 
+    
   return (
     <div
       style={{
@@ -627,11 +1038,14 @@ const TransportOrderAllTabs = () => {
               onChange={handleDropdownChange}
               options={currentStatuses}
             /> */}
-            <StatusIndicators
-              statuses={dummyStatuses}
-              selectedStatus={selectedStatus}
-              handleStatusClick={handleStatusClick}
-            />
+                         <StatusIndicators
+               statuses={dummyOrderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+               selectedStatus={selectedStatus === 'All' ? 'All' : dummyOrderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+               handleStatusClick={(displayName) => {
+                 const statusObj = dummyOrderStatuses.find(s => s.displayName === displayName || s.status === displayName);
+                 handleStatusClick(statusObj?.status || displayName);
+               }}
+             />
             {/* {isStatusDropdown ? (
               <StatusDropdown
                 value={dummyStatuses}
@@ -900,8 +1314,29 @@ const TransportOrderAllTabs = () => {
       <ModalView
         open={modalOpen}
         onClose={handleModalClose}
-        maxWidth={'sm'}
-      ></ModalView>
+        maxWidth={tableData ? 'md' : 'sm'}
+      >
+        <OrderExcelModal
+          handleDownloadTemplate={handleDownloadTemplate}
+          handleFileUpload={handleFileUpload}
+          uploadStatus={uploadStatus}
+          uploadMessage={uploadMessage}
+          uploading={uploading}
+          tableData={tableData}
+        >
+          <OrderExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+          />
+        </OrderExcelModal>
+      </ModalView>
     </div>
   );
 };
