@@ -120,10 +120,10 @@ const TransportOrderAllTabs = () => {
   ); // All enabled by default
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
-  const dummyStatuses = [
-    { status: 'All', count: 5 },
-    { status: 'Completed', count: 8 },
-    { status: 'Pending', count: 8 },
+  const dummyOrderStatuses = [
+    { status: 'All', displayName: 'All', count: 5 },
+    { status: 'Completed', displayName: 'Completed', count: 8 },
+    { status: 'Pending', displayName: 'Pending', count: 8 },
   ];
   const calendarRef = useRef(null);
 
@@ -1038,11 +1038,14 @@ const TransportOrderAllTabs = () => {
               onChange={handleDropdownChange}
               options={currentStatuses}
             /> */}
-            <StatusIndicators
-              statuses={dummyStatuses}
-              selectedStatus={selectedStatus}
-              handleStatusClick={handleStatusClick}
-            />
+                         <StatusIndicators
+               statuses={dummyOrderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+               selectedStatus={selectedStatus === 'All' ? 'All' : dummyOrderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+               handleStatusClick={(displayName) => {
+                 const statusObj = dummyOrderStatuses.find(s => s.displayName === displayName || s.status === displayName);
+                 handleStatusClick(statusObj?.status || displayName);
+               }}
+             />
             {/* {isStatusDropdown ? (
               <StatusDropdown
                 value={dummyStatuses}

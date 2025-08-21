@@ -294,7 +294,7 @@ export const searchTransportOrder = async (params, transportOrderData) => {
         params: queryParams,
       }
     );
-    return getPaginatedContentV2(response.data);
+    return getPaginatedContentV2(response.data.orderDTOS);
   } catch (error) {
     console.error('Error creating transport order:', error);
     throw error;
