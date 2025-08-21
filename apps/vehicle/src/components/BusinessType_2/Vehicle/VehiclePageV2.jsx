@@ -61,11 +61,11 @@ import * as XLSX from 'xlsx';
 import * as Yup from 'yup';
 import { validationSchema } from './VehicleFormV2';
 
-const dummyStatuses = [
+const orderStatuses = [
   { status: 'All' },
-  { status: 'Light Duty' },
-  { status: 'Medium Duty' },
-  { status: 'Heavy Duty' },
+  { status: 'LIGHT_DUTY' },
+  { status: 'MEDIUM_DUTY' },
+  { status: 'HEAVY_DUTY' },
 ];
 
 const VehiclePageV2 = () => {
@@ -75,7 +75,7 @@ const VehiclePageV2 = () => {
   const [wialonVehicles, setWialonVehicles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
-  const [statuses, setStatuses] = useState(dummyStatuses);
+  const [statuses, setStatuses] = useState(orderStatuses);
   const [viewType, setViewType] = useState('grid');
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
@@ -151,7 +151,7 @@ const VehiclePageV2 = () => {
         const headers = rows[0].map((h) => h.trim());
         const dataRows = rows.slice(1);
         let hasError = false;
-        let failedRows = []; // <-- Track error rows here
+        const failedRows = []; // <-- Track error rows here
 
         // Validate each row and attach errors
         const validatedRows = await Promise.all(
@@ -164,7 +164,7 @@ const VehiclePageV2 = () => {
               rowObj[key] = idx !== -1 ? row[idx] : '';
             });
 
-            let errors = {};
+            const errors = {};
             try {
               await validationSchema.validate(rowObj, { abortEarly: false });
             } catch (err) {
@@ -242,7 +242,7 @@ const VehiclePageV2 = () => {
       rowObj[header] = editRowData[idx];
     });
 
-    let errors = {};
+    const errors = {};
     try {
       await validationSchema.validate(rowObj, { abortEarly: false });
     } catch (err) {
@@ -414,7 +414,7 @@ const VehiclePageV2 = () => {
         payload.filterFields = [
           {
             key: 'duty',
-            keyValue: { value: selectedStatus },
+            keyValue: selectedStatus ,
           },
         ];
       }
