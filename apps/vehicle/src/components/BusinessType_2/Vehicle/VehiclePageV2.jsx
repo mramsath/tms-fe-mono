@@ -62,10 +62,10 @@ import * as Yup from 'yup';
 import { validationSchema } from './VehicleFormV2';
 
 const orderStatuses = [
-  { status: 'All' },
-  { status: 'LIGHT_DUTY' },
-  { status: 'MEDIUM_DUTY' },
-  { status: 'HEAVY_DUTY' },
+  { status: 'All', displayName: 'All' },
+  { status: 'LIGHT_DUTY', displayName: 'Light Duty' },
+  { status: 'MEDIUM_DUTY', displayName: 'Medium Duty' },
+  { status: 'HEAVY_DUTY', displayName: 'Heavy Duty' },
 ];
 
 const VehiclePageV2 = () => {
@@ -648,17 +648,23 @@ const VehiclePageV2 = () => {
       >
         {isStatusDropdown ? (
           <StatusDropdown
-            value={selectedStatus}
-            onChange={(e) => handleStatusClick(e.target.value)}
-            options={statuses}
+            value={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+            onChange={(e) => {
+              const statusObj = statuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
+              handleStatusClick(statusObj?.status || e.target.value);
+            }}
+            options={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
             sx={{ width: 'auto' }}
           />
         ) : (
-          <StatusIndicators
-            statuses={statuses}
-            selectedStatus={selectedStatus}
-            handleStatusClick={handleStatusClick}
-          />
+                      <StatusIndicators
+              statuses={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+              selectedStatus={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+              handleStatusClick={(displayName) => {
+                const statusObj = statuses.find(s => s.displayName === displayName || s.status === displayName);
+                handleStatusClick(statusObj?.status || displayName);
+              }}
+            />
         )}
 
         <Box display="flex" gap={2} alignItems="center">
