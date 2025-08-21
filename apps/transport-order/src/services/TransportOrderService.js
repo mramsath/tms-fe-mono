@@ -304,7 +304,7 @@ export const searchTransportOrder = async (params, transportOrderData) => {
 export const createBulkTransportOrders = async (transportOrderData) => {
   try {
     const response = await apiClient.post(
-      '/transport-orders/bulk',
+      '/transport-orders/bulk-creation',
       transportOrderData
     );
     return response.data;

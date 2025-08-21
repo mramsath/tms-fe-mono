@@ -1,3 +1,23 @@
+/**
+ * TransportOrderAllTabsV2 Component
+ * 
+ * Features:
+ * - Transport order management with search and filtering
+ * - Bulk order upload via Excel/CSV files
+ * - Excel format supports grouping multiple rows into single orders
+ * - Automatic validation of uploaded data
+ * - Real-time preview and editing of uploaded data
+ * 
+ * Bulk Upload Excel Format:
+ * Headers: customerId, branchId, orderName, orderDate, pickupLocationId, deliveryLocationId, 
+ *          priority, deliveryDateFrom, deliveryDateTo, packageType, packageQty, 
+ *          productId, totalItemQty, uomId
+ * 
+ * Grouping Logic:
+ * - Rows with same customerId + branchId + deliveryDateFrom + deliveryDateTo = One Order
+ * - Rows with same packageType within an order = One Package
+ * - Multiple products can be added to the same package
+ */
 import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
@@ -313,18 +333,137 @@ const TransportOrderAllTabs = () => {
     setTableData(updatedTableData);
   };
 
+  // Helper function to organize bulk upload data
+  // Expected Excel format:
+  // - customerId, branchId, orderName, orderDate, pickupLocationId, deliveryLocationId, priority
+  // - deliveryDateFrom, deliveryDateTo, packageType, packageQty, productId, totalItemQty, uomId
+  // - Multiple rows with same customerId/branchId/deliveryDates will be grouped into one order
+  // - Multiple rows with same packageType will be grouped into one package
+  const organizeBulkUploadData = (rawData) => {
+    const orderGroups = {};
+    
+    rawData.forEach((row) => {
+      // Create a unique key for each order based on customer, branch, and delivery dates
+      const orderKey = `${row.customerId || row.customer_id || ''}_${row.branchId || row.branch_id || ''}_${row.deliveryDateFrom || row.delivery_date_from || ''}_${row.deliveryDateTo || row.delivery_date_to || ''}`;
+      
+      if (!orderGroups[orderKey]) {
+        orderGroups[orderKey] = {
+          customerId: parseInt(row.customerId || row.customer_id) || 0,
+          branchId: parseInt(row.branchId || row.branch_id) || 0,
+          orderName: row.orderName || row.order_name || '',
+          orderDate: row.orderDate || row.order_date || new Date().toISOString().slice(0, 16),
+          pickupLocationId: parseInt(row.pickupLocationId || row.pickup_location_id) || 0,
+          deliveryLocationId: parseInt(row.deliveryLocationId || row.delivery_location_id) || 0,
+          priority: row.priority || 'LOW',
+          deliveryDateFrom: row.deliveryDateFrom || row.delivery_date_from || new Date().toISOString(),
+          deliveryDateTo: row.deliveryDateTo || row.delivery_date_to || new Date().toISOString(),
+          packageCreateDTOS: []
+        };
+      }
+      
+      // Add package data if it exists
+      if (row.packageType || row.package_type) {
+        const packageData = {
+          type: row.packageType || row.package_type,
+          packageQty: row.packageQty || row.package_qty || row.packageQuantity || row.package_quantity || '1',
+          transportItemCreateDTOS: []
+        };
+        
+        // Add transport item data if it exists
+        if (row.productId || row.product_id) {
+          const transportItem = {
+            productId: parseInt(row.productId || row.product_id) || 0,
+            totalItemQty: parseInt(row.totalItemQty || row.total_item_qty || row.quantity) || 0,
+            uomId: parseInt(row.uomId || row.uom_id) || 0
+          };
+          packageData.transportItemCreateDTOS.push(transportItem);
+        }
+        
+        // Check if this package type already exists in the order
+        const existingPackageIndex = orderGroups[orderKey].packageCreateDTOS.findIndex(
+          pkg => pkg.type === packageData.type
+        );
+        
+        if (existingPackageIndex >= 0) {
+          // Add transport items to existing package
+          orderGroups[orderKey].packageCreateDTOS[existingPackageIndex].transportItemCreateDTOS.push(
+            ...packageData.transportItemCreateDTOS
+          );
+        } else {
+          // Add new package
+          orderGroups[orderKey].packageCreateDTOS.push(packageData);
+        }
+      }
+    });
+
+    return Object.values(orderGroups);
+  };
+
   // Send to backend as JSON
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
+    
     // Convert to array of objects using header row
     const headers = tableData[0];
-    const jsonData = tableData.slice(1).map((row) => {
+    const rawData = tableData.slice(1).map((row) => {
       const obj = {};
       headers.forEach((header, idx) => {
         obj[header] = row[idx];
       });
       return obj;
     });
+
+    // Organize data into proper structure
+    const jsonData = organizeBulkUploadData(rawData);
+
+    // Validate the organized data
+    const validationErrors = [];
+    jsonData.forEach((order, index) => {
+      if (!order.customerId || order.customerId <= 0) {
+        validationErrors.push(`Order ${index + 1}: Customer ID is required and must be greater than 0`);
+      }
+      if (!order.branchId || order.branchId <= 0) {
+        validationErrors.push(`Order ${index + 1}: Branch ID is required and must be greater than 0`);
+      }
+      if (!order.deliveryDateFrom || !order.deliveryDateTo) {
+        validationErrors.push(`Order ${index + 1}: Delivery date range is required`);
+      }
+      if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
+        validationErrors.push(`Order ${index + 1}: At least one package is required`);
+      }
+      
+      order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
+        if (!pkg.type) {
+          validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package type is required`);
+        }
+        if (!pkg.transportItemCreateDTOS || pkg.transportItemCreateDTOS.length === 0) {
+          validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: At least one transport item is required`);
+        }
+        
+        pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
+          if (!item.productId || item.productId <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Product ID is required and must be greater than 0`);
+          }
+          if (!item.totalItemQty || item.totalItemQty <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Total item quantity is required and must be greater than 0`);
+          }
+          if (!item.uomId || item.uomId <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: UOM ID is required and must be greater than 0`);
+          }
+        });
+      });
+    });
+
+    if (validationErrors.length > 0) {
+      setSnackbar({
+        open: true,
+        message: `Validation errors found: ${validationErrors.join('; ')}`,
+        severity: 'error',
+      });
+      return;
+    }
+
+    console.log('Organized bulk upload data:', jsonData);
 
     try {
       const res = await createBulkTransportOrders(jsonData);
@@ -814,14 +953,17 @@ const TransportOrderAllTabs = () => {
 
   const currentStatuses = selectedTab === 0 ? orderStatuses : jobStatuses;
 
+  // if (showForm) {
+  //   return formType === 'order' ? (
+  //     <OrderForm order={selectedItem} />
+  //   ) : (
+  //     <JobForm selectedOrders={selectedOrders} />
+  //   );
+  // }
   if (showForm) {
-    return formType === 'order' ? (
-      <OrderForm order={selectedItem} />
-    ) : (
-      <JobForm selectedOrders={selectedOrders} />
-    );
-  }
+    return <OrderForm order={selectedItem} />}
 
+    
   return (
     <div
       style={{
