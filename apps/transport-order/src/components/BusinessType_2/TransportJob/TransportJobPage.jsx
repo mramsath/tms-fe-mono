@@ -64,7 +64,7 @@ export default function TransportJobPage() {
 
   // Get all branches from all outlets
   const allBranches = useMemo(() => {
-    return outlets.flatMap((outlet) => outlet.branches || []); // Add fallback for undefined branches
+    return outlets.flatMap((outlet) => outlet.branches || outlet.transportOrderDTOS || []); // Add fallback for undefined branches
   }, [outlets]);
 
   // Calculate available branches (not assigned to any route)
@@ -278,6 +278,7 @@ export default function TransportJobPage() {
       try {
         setOutletsLoading(true);
         const outletsData = await getAllOutlets();
+        console.log('Fetched outlets:', outletsData);
         setOutlets(outletsData.content || outletsData); // Handle both paginated and non-paginated responses
       } catch (error) {
         console.error('Failed to fetch outlets, falling back to default data:', error);

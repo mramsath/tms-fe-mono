@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
 
 export default function OutletsSection({ outlets, availableBranches }) {
   const { t } = useTranslation('transportOrder');
+
+  console.log('OutletsSection outlets:', outlets);
+  
   return (
     <Paper elevation={2} sx={{ flex: 0.8, p: 2, width: '240px' }}>
       <Typography variant="h5" gutterBottom>
@@ -16,7 +19,7 @@ export default function OutletsSection({ outlets, availableBranches }) {
       <Box sx={{ maxHeight: {lg:'55vh', md:'75vh'}, overflowY: 'auto' }}>
         {outlets.map((outlet) => (
           <OutletCard
-            key={outlet.id}
+            key={outlet.id || outlet.locationId}
             outlet={outlet}
             availableBranches={availableBranches}
           />
