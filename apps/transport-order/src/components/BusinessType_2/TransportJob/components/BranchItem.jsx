@@ -59,12 +59,12 @@ export default function BranchItem({ branch }) {
             lineHeight: 1
           }}
         >
-          {branch.name}
+          {branch.name || branch.branchName}
         </Typography>
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Chip
-          label={branch.itemCount}
+          label={branch.itemCount || "N/A"}
           size="small"
           sx={{
             bgcolor: 'background.paper',

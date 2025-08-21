@@ -13,7 +13,11 @@ import BranchItem from "./BranchItem";
 export default function OutletCard({ outlet, availableBranches }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const outletBranches = outlet.branches.filter(branch => 
+  // const outletBranches = outlet.branches.filter(branch => 
+  //   availableBranches.some(available => available.id === branch.id)
+  // );
+
+  const outletBranches = outlet.transportOrderDTOS.filter(branch => 
     availableBranches.some(available => available.id === branch.id)
   );
 
@@ -52,7 +56,7 @@ export default function OutletCard({ outlet, availableBranches }) {
         }}
       >
         <Typography variant="subtitle1" fontWeight="medium">
-          {outlet.name}
+          {outlet.name || outlet.locationName}
         </Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Badge badgeContent={outletBranches.length} color="primary" />

@@ -69,8 +69,11 @@ export const getAllOutlets = async (params = {}) => {
         //     queryParams.endDate = params.endDate;
         // }
 
-        const response = await apiClient.get('/outlets', { params: queryParams });
-        return getPaginatedContent(response);
+        const response = await apiClient.get('/transport-orders/grouped-by-delivery-location', { params: queryParams });
+        // return getPaginatedContent(response);
+
+        console.log('Fetched outlets:', response.data);
+        return response.data
     } catch (error) {
         console.error('Error fetching all outlets:', error);
         throw error;
