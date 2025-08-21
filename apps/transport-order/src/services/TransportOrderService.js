@@ -294,7 +294,7 @@ export const searchTransportOrder = async (params, transportOrderData) => {
         params: queryParams,
       }
     );
-    return getPaginatedContentV2(response.data);
+    return getPaginatedContentV2(response.data.orderDTOS);
   } catch (error) {
     console.error('Error creating transport order:', error);
     throw error;
@@ -304,7 +304,7 @@ export const searchTransportOrder = async (params, transportOrderData) => {
 export const createBulkTransportOrders = async (transportOrderData) => {
   try {
     const response = await apiClient.post(
-      '/transport-orders/bulk',
+      '/transport-orders/bulk-creation',
       transportOrderData
     );
     return response.data;
