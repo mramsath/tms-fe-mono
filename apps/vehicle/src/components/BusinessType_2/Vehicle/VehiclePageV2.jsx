@@ -61,11 +61,11 @@ import * as XLSX from 'xlsx';
 import * as Yup from 'yup';
 import { validationSchema } from './VehicleFormV2';
 
-const dummyStatuses = [
-  { status: 'All' },
-  { status: 'Light Duty' },
-  { status: 'Medium Duty' },
-  { status: 'Heavy Duty' },
+const orderStatuses = [
+  { status: 'All', displayName: 'All' },
+  { status: 'LIGHT_DUTY', displayName: 'Light Duty' },
+  { status: 'MEDIUM_DUTY', displayName: 'Medium Duty' },
+  { status: 'HEAVY_DUTY', displayName: 'Heavy Duty' },
 ];
 
 const VehiclePageV2 = () => {
@@ -75,7 +75,7 @@ const VehiclePageV2 = () => {
   const [wialonVehicles, setWialonVehicles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
-  const [statuses, setStatuses] = useState(dummyStatuses);
+  const [statuses, setStatuses] = useState(orderStatuses);
   const [viewType, setViewType] = useState('grid');
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
@@ -151,7 +151,7 @@ const VehiclePageV2 = () => {
         const headers = rows[0].map((h) => h.trim());
         const dataRows = rows.slice(1);
         let hasError = false;
-        let failedRows = []; // <-- Track error rows here
+        const failedRows = []; // <-- Track error rows here
 
         // Validate each row and attach errors
         const validatedRows = await Promise.all(
@@ -164,7 +164,7 @@ const VehiclePageV2 = () => {
               rowObj[key] = idx !== -1 ? row[idx] : '';
             });
 
-            let errors = {};
+            const errors = {};
             try {
               await validationSchema.validate(rowObj, { abortEarly: false });
             } catch (err) {
@@ -242,7 +242,7 @@ const VehiclePageV2 = () => {
       rowObj[header] = editRowData[idx];
     });
 
-    let errors = {};
+    const errors = {};
     try {
       await validationSchema.validate(rowObj, { abortEarly: false });
     } catch (err) {
@@ -406,7 +406,7 @@ const VehiclePageV2 = () => {
 
       // Add search query if present
       if (searchQuery && searchQuery.trim()) {
-        payload.allSearchValue = searchQuery.trim();
+        payload.allSearchValue = searchQuery.toLowerCase().trim();
       }
 
       // Add status filter if not "All"
@@ -414,7 +414,7 @@ const VehiclePageV2 = () => {
         payload.filterFields = [
           {
             key: 'duty',
-            keyValue: { value: selectedStatus },
+            keyValue: selectedStatus ,
           },
         ];
       }
@@ -648,17 +648,23 @@ const VehiclePageV2 = () => {
       >
         {isStatusDropdown ? (
           <StatusDropdown
-            value={selectedStatus}
-            onChange={(e) => handleStatusClick(e.target.value)}
-            options={statuses}
+            value={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+            onChange={(e) => {
+              const statusObj = statuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
+              handleStatusClick(statusObj?.status || e.target.value);
+            }}
+            options={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
             sx={{ width: 'auto' }}
           />
         ) : (
-          <StatusIndicators
-            statuses={statuses}
-            selectedStatus={selectedStatus}
-            handleStatusClick={handleStatusClick}
-          />
+                      <StatusIndicators
+              statuses={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+              selectedStatus={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+              handleStatusClick={(displayName) => {
+                const statusObj = statuses.find(s => s.displayName === displayName || s.status === displayName);
+                handleStatusClick(statusObj?.status || displayName);
+              }}
+            />
         )}
 
         <Box display="flex" gap={2} alignItems="center">
