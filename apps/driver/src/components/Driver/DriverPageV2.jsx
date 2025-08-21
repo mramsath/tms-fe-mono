@@ -3,6 +3,7 @@ import {
   getAllDrivers,
   deleteDriver,
   getAllWialonDrivers,
+  createBulkDrivers,
 } from '../../services/DriverService';
 import {
   Box,
@@ -35,6 +36,10 @@ import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import PersonIcon from '@mui/icons-material/Person';
 import EditIcon from '@mui/icons-material/Edit';
+import DriverExcelModal from './DriverExcelModal';
+import DriverExcelTable from './DriverExcelTable';
+import * as XLSX from 'xlsx';
+import { driverBulkValidationSchema } from '../../utils/driverValidation';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -58,10 +63,17 @@ const DriverPageV2 = () => {
   const [pageSize, setPageSize] = useState(10);
   const [modalOpen, setModalOpen] = useState(false);
 
-  // Add search state
   const [searchQuery, setSearchQuery] = useState('');
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [driverToView, setDriverToView] = useState(null);
+
+  const [uploadStatus, setUploadStatus] = useState(null);
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [previewData, setPreviewData] = useState(null);
+  const [editRowIdx, setEditRowIdx] = useState(null);
+  const [editRowData, setEditRowData] = useState([]);
+  const [tableData, setTableData] = useState(null);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
   const { t } = useTranslation('driver');
@@ -72,7 +84,6 @@ const DriverPageV2 = () => {
   });
 
   const [isSynced, setIsSynced] = useState(false);
-  const [tableData, setTableData] = useState(null); // For editing/deleting
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -92,16 +103,14 @@ const DriverPageV2 = () => {
     setLoading(true);
     try {
       const params = {
-        page: currentPage - 1, // Convert to 0-based for API
+        page: currentPage - 1,
         size: pageSize,
       };
 
-      // Add search query
       if (searchQuery.trim()) {
         params.search = searchQuery.trim();
       }
 
-      // Add status filter
       if (selectedStatus && selectedStatus !== 'All') {
         params.status = selectedStatus;
       }
@@ -109,7 +118,6 @@ const DriverPageV2 = () => {
       const response = await getAllDrivers(params);
       setDrivers(response.content);
       setTotalItems(response.totalElements);
-      // Don't update currentPage here to avoid loops
     } catch (error) {
       console.error('Error fetching drivers:', error);
       setSnackbar({
@@ -130,7 +138,6 @@ const DriverPageV2 = () => {
         size: pageSize,
       };
 
-      // Add search query for Wialon drivers too
       if (searchQuery.trim()) {
         params.search = searchQuery.trim();
       }
@@ -148,8 +155,6 @@ const DriverPageV2 = () => {
         setSearchQuery('');
         setCurrentPage(1);
       }
-      // setWialonDrivers(response.content);
-      // setTotalItems(response.totalElements);
     } catch (error) {
       console.error('Error fetching wialon drivers:', error);
       setSnackbar({
@@ -164,48 +169,29 @@ const DriverPageV2 = () => {
 
   const handleSyncToggle = () => {
     fetchWialonDrivers();
-    // setIsSynced((prev) => !prev);
-    // Clear search when switching sync modes
-    // setSearchQuery('');
-    // setCurrentPage(1);
   };
 
-  // Main effect - fetch data when page, pageSize, or isSynced changes
   useEffect(() => {
-    // if (!isSynced) {
     fetchDrivers();
-    // } else {
-    //   fetchWialonDrivers();
-    // }
   }, [currentPage, pageSize]);
 
-  // Debounced search effect
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) {
         setCurrentPage(1);
       } else {
-        // if (!isSynced) {
         fetchDrivers();
-        // } else {
-        //   fetchWialonDrivers();
-        // }
       }
     }, 500);
 
     return () => clearTimeout(delayedSearch);
   }, [searchQuery]);
 
-  // Status effect
   useEffect(() => {
     if (currentPage !== 1) {
       setCurrentPage(1);
     } else {
-      // if (!isSynced) {
       fetchDrivers();
-      // } else {
-      //   fetchWialonDrivers();
-      // }
     }
   }, [selectedStatus]);
 
@@ -266,11 +252,252 @@ const DriverPageV2 = () => {
     setDriverToView(null);
   };
 
-  // Add this handler to open update form from view modal
   const handleEditFromView = () => {
     setSelectedDriver(driverToView);
     setShowNewDriverPage(true);
     setViewModalOpen(false);
+  };
+
+  const handleDownloadTemplate = () => {
+    const templateUrl = '/driver_excel_sheet.xlsx';
+    if (templateUrl) {
+      window.open(templateUrl, '_blank');
+    }
+  };
+
+  const handleModalClose = () => {
+    setModalOpen(false);
+    setUploading(false);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+  };
+
+  const handleFileUpload = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        let rows;
+        if (file.name.endsWith('.csv')) {
+          const text = e.target.result;
+          rows = text.split('\n').map((row) => row.split(','));
+        } else {
+          const workbook = XLSX.read(e.target.result, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        }
+
+        const headers = rows[0].map((h) => h.trim());
+        const dataRows = rows.slice(1);
+        let hasError = false;
+        const failedRows = [];
+
+        const validatedRows = await Promise.all(
+          dataRows.map(async (row, rowIndex) => {
+            const rowObj = {};
+            Object.keys(driverBulkValidationSchema.fields).forEach((key) => {
+              const idx = headers.findIndex(
+                (h) => h.toLowerCase() === key.toLowerCase()
+              );
+              rowObj[key] = idx !== -1 ? row[idx] : '';
+            });
+
+            const errors = {};
+            try {
+              await driverBulkValidationSchema.validate(rowObj, { abortEarly: false });
+            } catch (err) {
+              hasError = true;
+              if (err.inner) {
+                err.inner.forEach((e) => {
+                  errors[e.path] = e.message;
+                });
+              }
+              failedRows.push({
+                rowNumber: rowIndex + 2,
+                data: rowObj,
+                errors,
+              });
+            }
+
+            return [...row, errors];
+          })
+        );
+
+        const previewWithErrors = [headers, ...validatedRows];
+
+        if (failedRows.length > 0) {
+          console.error('Validation failed for rows:', failedRows);
+        }
+
+        setPreviewData(previewWithErrors);
+        setTableData([headers, ...dataRows]);
+        setUploading(false);
+
+        if (hasError) {
+          setUploadStatus('error');
+          setUploadMessage(
+            `Some rows have validation errors. Please review. (Rows: ${failedRows
+              .map((r) => r.rowNumber)
+              .join(', ')})`
+          );
+        } else {
+          setUploadStatus('success');
+          setUploadMessage('Bulk upload successful! All fields are correct.');
+        }
+      } catch (err) {
+        console.error('Unexpected file upload error:', err);
+        setUploading(false);
+        setUploadStatus('error');
+        setUploadMessage(
+          'Bulk upload failed. Please check your file and required fields.'
+        );
+        setPreviewData(null);
+        setTableData(null);
+      }
+    };
+
+    if (file.name.endsWith('.csv')) {
+      reader.readAsText(file);
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
+  };
+
+  const handleEditRow = (rowIdx) => {
+    setEditRowIdx(rowIdx);
+    setEditRowData([
+      ...previewData[rowIdx + 1].slice(0, previewData[0].length),
+    ]);
+  };
+
+  const handleSaveRow = async (rowIdx) => {
+    const headers = previewData[0];
+    const rowObj = {};
+    headers.forEach((header, idx) => {
+      rowObj[header] = editRowData[idx];
+    });
+
+    const errors = {};
+    try {
+      await driverBulkValidationSchema.validate(rowObj, { abortEarly: false });
+    } catch (err) {
+      if (err.inner) {
+        err.inner.forEach((e) => {
+          errors[e.path] = e.message;
+        });
+      }
+    }
+
+    const updatedPreviewData = previewData.map((row, idx) => {
+      if (idx === rowIdx + 1) {
+        return [...editRowData, errors];
+      }
+      return row;
+    });
+
+    setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.map((row, idx) =>
+      idx === rowIdx + 1 ? editRowData : row
+    );
+    setTableData(updatedTableData);
+
+    const newFailedRows = updatedPreviewData
+      .slice(1)
+      .reduce((acc, row, index) => {
+        const rowErrors = row[row.length - 1];
+        if (rowErrors && Object.keys(rowErrors).length > 0) {
+          acc.push(index + 2);
+        }
+        return acc;
+      }, []);
+
+    if (newFailedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Some rows have validation errors. Please review. (Rows: ${newFailedRows.join(
+          ', '
+        )})`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage('Bulk upload successful! All fields are correct.');
+    }
+
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const handleCancelEdit = () => {
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const handleDeleteRow = (rowIdx) => {
+    const updatedPreviewData = previewData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
+    setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+    setTableData(updatedTableData);
+  };
+
+  const handleSendToBackend = async () => {
+    if (!tableData || tableData.length < 2) return;
+    const headers = tableData[0];
+    const jsonData = tableData.slice(1).map((row) => {
+      const obj = {};
+      headers.forEach((header, idx) => {
+        obj[header] = row[idx];
+      });
+      return obj;
+    });
+
+    try {
+      const res = await createBulkDrivers(jsonData);
+      if (res && !res.error) {
+        setSnackbar({
+          open: true,
+          message: 'Drivers created successfully!',
+          severity: 'success',
+        });
+        fetchDrivers();
+        handleModalClose();
+      } else {
+        setSnackbar({
+          open: true,
+          message: res?.message || 'Bulk driver creation failed.',
+          severity: 'error',
+        });
+      }
+    } catch (error) {
+      let message = 'Bulk driver creation failed.';
+      if (
+        error.response &&
+        error.response.data &&
+        error.response.data.message
+      ) {
+        message = error.response.data.message;
+      } else if (error.message) {
+        message = error.message;
+      }
+      setSnackbar({
+        open: true,
+        message,
+        severity: 'error',
+      });
+    }
   };
 
   if (showNewDriverPage) {
@@ -299,7 +526,6 @@ const DriverPageV2 = () => {
         alignItems="center"
         gap={2}
       >
-        {/* Status Indicators */}
         <StatusIndicators
           statuses={dummyStatuses}
           selectedStatus={selectedStatus}
@@ -328,7 +554,6 @@ const DriverPageV2 = () => {
             value={searchQuery}
           />
 
-          {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
             <Button
               variant="outlined"
@@ -340,23 +565,6 @@ const DriverPageV2 = () => {
             </Button>
           )}
 
-          {/* <Button
-            variant="contained"
-            style={{
-              backgroundColor: '#313131',
-              color: '#ffffff',
-              fontSize: isMobile ? '9px' : '12px',
-            }}
-            onClick={() => setShowNewDriverPage(true)}
-            endIcon={
-              <i
-                className="pi pi-plus"
-                style={{ fontSize: '1rem', color: '#ffffff' }}
-              ></i>
-            }
-          >
-            {t('addDriver')}
-          </Button> */}
           <SplitButton
             label={t('addDriver')}
             onLabelClick={() => setShowNewDriverPage(true)}
@@ -405,7 +613,7 @@ const DriverPageV2 = () => {
               driver={driver}
               onDelete={openConfirmation}
               onUpdate={handleUpdate}
-              onView={handleView} // <-- Pass the view handler
+              onView={handleView}
             />
           ))}
         </Box>
@@ -436,13 +644,34 @@ const DriverPageV2 = () => {
         message="Do you really want to delete this driver?"
         header="Delete Confirmation"
       />
+
       <ModalView
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={handleModalClose}
         maxWidth={tableData ? 'md' : 'sm'}
-      ></ModalView>
+      >
+        <DriverExcelModal
+          handleDownloadTemplate={handleDownloadTemplate}
+          handleFileUpload={handleFileUpload}
+          uploadStatus={uploadStatus}
+          uploadMessage={uploadMessage}
+          uploading={uploading}
+          tableData={tableData}
+        >
+          <DriverExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+          />
+        </DriverExcelModal>
+      </ModalView>
 
-      {/* View Modal */}
       <Dialog
         open={viewModalOpen}
         onClose={handleCloseViewModal}
@@ -461,7 +690,6 @@ const DriverPageV2 = () => {
           <Typography variant="h6" sx={{ flexGrow: 1 }}>
             Driver Details
           </Typography>
-          {/* Edit Icon */}
           <IconButton
             aria-label="edit"
             onClick={handleEditFromView}
@@ -476,7 +704,6 @@ const DriverPageV2 = () => {
         <DialogContent dividers sx={{ bgcolor: '#f9fbfd' }}>
           {driverToView && (
             <Box>
-              {/* Profile Section */}
               <Box
                 display="flex"
                 alignItems="center"
@@ -517,7 +744,6 @@ const DriverPageV2 = () => {
                 </Box>
               </Box>
 
-              {/* Basic Info */}
               <Typography
                 variant="subtitle1"
                 fontWeight={700}
@@ -568,7 +794,6 @@ const DriverPageV2 = () => {
                 </Grid>
               </Grid>
 
-              {/* License Info */}
               <Typography
                 variant="subtitle1"
                 fontWeight={700}
@@ -628,7 +853,6 @@ const DriverPageV2 = () => {
                 </Grid>
               </Grid>
 
-              {/* Contact Info */}
               <Typography
                 variant="subtitle1"
                 fontWeight={700}
