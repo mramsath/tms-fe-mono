@@ -637,7 +637,7 @@ const VehiclePageV2 = () => {
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
-        paddingRight: '10px',
+        // paddingRight: '10px',
       }}
     >
       <Box
@@ -645,6 +645,7 @@ const VehiclePageV2 = () => {
         justifyContent="space-between"
         alignItems="center"
         gap={2}
+        paddingRight= '10px'
       >
         {isStatusDropdown ? (
           <StatusDropdown
@@ -724,7 +725,7 @@ const VehiclePageV2 = () => {
           justifyContent="center"
           alignItems="center"
           height="100%"
-          padding={2}
+          // padding={2}
         >
           <Typography variant="h6" color="textSecondary">
             {searchQuery || selectedStatus !== 'All'
@@ -738,7 +739,7 @@ const VehiclePageV2 = () => {
           flexWrap="wrap"
           gap={2}
           overflow={'auto'}
-          padding={2}
+         
           flex={1}
         >
           {vehicles.map((vehicle) => (
