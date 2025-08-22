@@ -948,72 +948,23 @@ const TransportOrderAllTabs = () => {
   return (
     <div
       style={{
-        height: '85vh',
-        position: 'relative',
-        padding: '0px',
+        height: '82vh',
+        padding: 0,
         backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
+        gap: '16px',
       }}
     >
       {/* Tabs and StatusIndicators/Dropdown */}
       <Box
         display="flex"
-        flexDirection={{ xs: 'column', md: 'row' }}
         justifyContent="space-between"
-        gap={'8px'}
         alignItems="center"
-        style={{
-          height: 'auto',
-          position: 'sticky',
-          top: 0,
-          zIndex: 10,
-          backgroundColor: '#F7F7F7',
-        }}
+        gap={2}
+        paddingRight= '10px'
       >
-        <Box display="flex" gap={2}>
-          {/* Tabs */}
-          {/* <Box display="flex" gap={0} width={{ xs: '100%', md: 'auto' }}>
-            {tabs.map((tab, index) => (
-              <Box
-                key={index}
-                onClick={() => handleTabClick(index)}
-                sx={{
-                  width: { xs: '50%', md: 'fit-content' },
-                  whiteSpace: 'nowrap',
-                  height: '38px',
-                  padding: '12px',
-                  borderRadius:
-                    index === 0
-                      ? '4px 0 0 4px'
-                      : index === tabs.length - 1
-                      ? '0 4px 4px 0'
-                      : '0',
-                  borderWidth: index === 0 ? '1px 0 1px 1px' : '1px 1px 1px 0',
-                  borderStyle: 'solid',
-                  borderColor: '#CACACA',
-                  backgroundColor:
-                    selectedTab === index ? '#003c8f' : '#ffffff',
-                  color: selectedTab === index ? '#ffffff' : '#003c8f',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  cursor: 'pointer',
-                }}
-              >
-                {tab.label}
-              </Box>
-            ))}
-          </Box> */}
-
-                     {/* StatusIndicators/Dropdown on the right of tabs */}
-           <Box
-             display="flex"
-             gap="16px"
-             width={isMobile ? '50%' : isStatusDropdown ? 'auto' : 'auto'}
-             justifyContent={{ xs: 'flex-start', md: 'flex-start' }}
-           >
+       
              {isStatusDropdown ? (
                <StatusDropdown
                  value={selectedStatus === 'All' ? 'All' : dummyOrderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
@@ -1034,9 +985,8 @@ const TransportOrderAllTabs = () => {
                  }}
                />
              )}
-           </Box>
-        </Box>
-        <Box>
+          
+     
           <Box
             display="flex"
             justifyContent={{ xs: 'space-between', md: 'flex-end' }}
@@ -1141,7 +1091,7 @@ const TransportOrderAllTabs = () => {
               />
             </Box>
           </Box>
-        </Box>
+     
       </Box>
 
       {/* Filters, Search, and Action Buttons */}
