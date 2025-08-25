@@ -298,40 +298,43 @@ const DriverPageV2 = () => {
         }
 
         const headers = rows[0].map((h) => h.trim());
-        const dataRows = rows.slice(1);
+        const dataRows = rows.slice(1).filter(row => row.some(cell => cell !== null && cell !== undefined && cell !== ''));
         let hasError = false;
         const failedRows = [];
 
-        const validatedRows = await Promise.all(
-          dataRows.map(async (row, rowIndex) => {
-            const rowObj = {};
-            Object.keys(driverBulkValidationSchema.fields).forEach((key) => {
-              const idx = headers.findIndex(
-                (h) => h.toLowerCase() === key.toLowerCase()
-              );
-              rowObj[key] = idx !== -1 ? row[idx] : '';
-            });
+        // Validate each row and attach errors
+        const validatedRows = dataRows.map((row, rowIndex) => {
+          const rowObj = {};
+          headers.forEach((header, headerIndex) => {
+            const key = Object.keys(driverBulkValidationSchema.fields).find(
+              schemaKey => schemaKey.toLowerCase() === header.toLowerCase()
+            );
+            if (key) {
+              rowObj[key] = row[headerIndex] || '';
+            }
+          });
 
-            const errors = {};
-            try {
-              await driverBulkValidationSchema.validate(rowObj, { abortEarly: false });
-            } catch (err) {
-              hasError = true;
-              if (err.inner) {
-                err.inner.forEach((e) => {
-                  errors[e.path] = e.message;
-                });
-              }
-              failedRows.push({
-                rowNumber: rowIndex + 2,
-                data: rowObj,
-                errors,
+          const errors = {};
+          try {
+            driverBulkValidationSchema.validateSync(rowObj, { abortEarly: false });
+          } catch (err) {
+            hasError = true;
+            if (err.inner) {
+              err.inner.forEach((e) => {
+                // Only store serializable error information
+                errors[e.path] = e.message;
               });
             }
+            failedRows.push({
+              rowNumber: rowIndex + 2,
+              data: rowObj,
+              errors: { ...errors }, // Create a plain object copy
+            });
+          }
 
-            return [...row, errors];
-          })
-        );
+          // Return row with serializable errors object
+          return [...row, JSON.parse(JSON.stringify(errors))];
+        });
 
         const previewWithErrors = [headers, ...validatedRows];
 
@@ -384,12 +387,17 @@ const DriverPageV2 = () => {
     const headers = previewData[0];
     const rowObj = {};
     headers.forEach((header, idx) => {
-      rowObj[header] = editRowData[idx];
+      const key = Object.keys(driverBulkValidationSchema.fields).find(
+        schemaKey => schemaKey.toLowerCase() === header.toLowerCase()
+      );
+      if (key) {
+        rowObj[key] = editRowData[idx] || '';
+      }
     });
 
     const errors = {};
     try {
-      await driverBulkValidationSchema.validate(rowObj, { abortEarly: false });
+      driverBulkValidationSchema.validateSync(rowObj, { abortEarly: false });
     } catch (err) {
       if (err.inner) {
         err.inner.forEach((e) => {
@@ -398,9 +406,12 @@ const DriverPageV2 = () => {
       }
     }
 
+    // Create serializable errors object
+    const serializableErrors = JSON.parse(JSON.stringify(errors));
+
     const updatedPreviewData = previewData.map((row, idx) => {
       if (idx === rowIdx + 1) {
-        return [...editRowData, errors];
+        return [...editRowData, serializableErrors];
       }
       return row;
     });
@@ -455,11 +466,18 @@ const DriverPageV2 = () => {
 
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
+    
     const headers = tableData[0];
     const jsonData = tableData.slice(1).map((row) => {
       const obj = {};
       headers.forEach((header, idx) => {
-        obj[header] = row[idx];
+        // Map Excel headers to API field names
+        const key = Object.keys(driverBulkValidationSchema.fields).find(
+          schemaKey => schemaKey.toLowerCase() === header.toLowerCase()
+        );
+        if (key) {
+          obj[key] = row[idx] || '';
+        }
       });
       return obj;
     });

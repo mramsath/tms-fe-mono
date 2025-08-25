@@ -4,11 +4,11 @@ import { Paper, Typography, Box, Chip } from '@mui/material';
 import { Business, DragIndicator } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 
-export default function BranchItem({ branch }) {
+export default function TransportOrderItem({ transportOrder }) {
   const { t } = useTranslation('transportOrder');
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `branch-${branch.id}`,
-    data: { type: 'branch', branch },
+    id: `transportOrder-${transportOrder.id}`,
+    data: { type: 'transportOrder', transportOrder },
   });
 
   return (
@@ -59,12 +59,12 @@ export default function BranchItem({ branch }) {
             lineHeight: 1
           }}
         >
-          {branch.name || branch.branchName}
+          {transportOrder.name || transportOrder.branchName}
         </Typography>
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Chip
-          label={branch.itemCount || "N/A"}
+          label={transportOrder.itemCount || "N/A"}
           size="small"
           sx={{
             bgcolor: 'background.paper',
