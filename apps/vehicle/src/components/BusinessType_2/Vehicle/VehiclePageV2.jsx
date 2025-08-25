@@ -13,6 +13,7 @@ import {
   Chip,
   Tooltip,
   Stack,
+  CircularProgress,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
@@ -74,6 +75,7 @@ const VehiclePageV2 = () => {
   const [vehicles, setVehicles] = useState([]);
   const [wialonVehicles, setWialonVehicles] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [statuses, setStatuses] = useState(orderStatuses);
   const [vehicleCountByDuty, setVehicleCountByDuty] = useState([]);
@@ -426,8 +428,14 @@ const VehiclePageV2 = () => {
   // };
 
   // Fetch vehicles from the API
-  const fetchVehicles = async () => {
+  const fetchVehicles = async (isSearch = false) => {
     try {
+      if (isSearch) {
+        setSearchLoading(true);
+      } else {
+        setLoading(true);
+      }
+
       const payload = {
         page: currentPage - 1, // Convert to 0-based for API
         size: pageSize,
@@ -464,6 +472,12 @@ const VehiclePageV2 = () => {
       //     message: 'Error fetching vehicles',
       //     severity: 'error',
       // });
+    } finally {
+      if (isSearch) {
+        setSearchLoading(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
@@ -541,48 +555,35 @@ const VehiclePageV2 = () => {
     return 'Active';
   };
 
-  useEffect(() => {
-    // if (!isSynced) {
-    fetchVehicles();
-    // } else {
-    //   fetchWialonVehicles();
-    // }
-  }, [currentPage, pageSize, searchQuery, selectedStatus]);
-
   // Update statuses when vehicle count data changes
   useEffect(() => {
     setStatuses(getStatusesWithCounts());
   }, [vehicleCountByDuty]);
 
-  // Debounced search effect
+  // Debounced search effect - only trigger API call after user stops typing
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) {
         setCurrentPage(1);
       } else {
-        // if (!isSynced) {
-        fetchVehicles();
-        // } else {
-        //   fetchWialonVehicles();
-        // }
+        fetchVehicles(true); // Pass true to indicate this is a search
       }
-    }, 500);
+    }, 800); // Increased debounce time to 800ms
 
     return () => clearTimeout(delayedSearch);
   }, [searchQuery]);
 
-  // Status effect
+  // Clear search loading when search query is empty
   useEffect(() => {
-    if (currentPage !== 1) {
-      setCurrentPage(1);
-    } else {
-      // if (!isSynced) {
-      fetchVehicles();
-      // } else {
-      //   fetchWialonVehicles();
-      // }
+    if (!searchQuery.trim()) {
+      setSearchLoading(false);
     }
-  }, [selectedStatus]);
+  }, [searchQuery]);
+
+  // Main effect for pagination and status changes (without search)
+  useEffect(() => {
+    fetchVehicles();
+  }, [currentPage, pageSize, selectedStatus]);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -718,14 +719,27 @@ const VehiclePageV2 = () => {
             {isSynced ? 'Unsync wialon' : 'Sync wialon'}
           </Button>
 
-          <Box flex={1} sx={{ minWidth: '300px' }}>
-            <GenericSearch
-              onSearch={handleSearch}
-              placeholder={`Search ${isSynced ? 'Wialon ' : ''}vehicles...`}
-              isMobile={isMobile}
-              value={searchQuery}
-            />
-          </Box>
+                     <Box flex={1} sx={{ minWidth: '300px', position: 'relative' }}>
+             <GenericSearch
+               onSearch={handleSearch}
+               placeholder={`Search ${isSynced ? 'Wialon ' : ''}vehicles...`}
+               isMobile={isMobile}
+               value={searchQuery}
+             />
+             {searchLoading && (
+               <Box
+                 sx={{
+                   position: 'absolute',
+                   top: '50%',
+                   right: '60px',
+                   transform: 'translateY(-50%)',
+                   zIndex: 1,
+                 }}
+               >
+                 <CircularProgress size={16} />
+               </Box>
+             )}
+           </Box>
 
           {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
@@ -758,20 +772,22 @@ const VehiclePageV2 = () => {
             {t('loading')}...
           </Typography>
         </Box>
-      ) : vehicles.length === 0 ? (
-        <Box
-          display="flex"
-          justifyContent="center"
-          alignItems="center"
-          height="100%"
-          // padding={2}
-        >
-          <Typography variant="h6" color="textSecondary">
-            {searchQuery || selectedStatus !== 'All'
-              ? 'No vehicles found matching your criteria'
-              : t('noVehiclesFound')}
-          </Typography>
-        </Box>
+             ) : vehicles.length === 0 ? (
+         <Box
+           display="flex"
+           justifyContent="center"
+           alignItems="center"
+           height="100%"
+           // padding={2}
+         >
+           <Typography variant="h6" color="textSecondary">
+             {searchLoading && searchQuery.trim()
+               ? 'Searching...'
+               : searchQuery || selectedStatus !== 'All'
+               ? 'No vehicles found matching your criteria'
+               : t('noVehiclesFound')}
+           </Typography>
+         </Box>
       ) : (
         <Box
           display="flex"
