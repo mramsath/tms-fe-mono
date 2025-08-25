@@ -350,6 +350,11 @@ export default function TransportJobPage() {
     });
   };
 
+  // Add this function to handle snackbar from child components
+  const handleShowSnackbar = (snackbarData) => {
+    setSnackbar(snackbarData);
+  };
+
   // Find the active dragging item for overlay
   const activeBranch = activeId
     ? allBranches.find((branch) => `branch-${branch.id}` === activeId)
@@ -439,20 +444,19 @@ export default function TransportJobPage() {
 
   const handleDeleteRoute = async (route) => {
     try {
-      // Call the API to delete the route
+      console.log('Deleting route:', route);
       await deleteRoute(route.id);
       
-      // Update the local state to remove the deleted route
+      // Update the routes state by removing the deleted route
       setRoutes(prevRoutes => prevRoutes.filter(r => r.id !== route.id));
       
-      // Show success message
-      console.log('Route deleted successfully');
-      // You might want to show a toast notification here
+      // Note: Success snackbar will be shown by RouteCard component
+      // Don't show snackbar here to avoid duplicate messages
       
     } catch (error) {
-      console.error('Failed to delete route:', error);
-      // Show error message
-      // You might want to show a toast notification here
+      console.error('Error deleting route:', error);
+      // Error snackbar will be shown by RouteCard component
+      throw error; // Re-throw to let RouteCard handle the error snackbar
     }
   };
 
@@ -469,7 +473,7 @@ export default function TransportJobPage() {
             bgcolor: '#f7f7f7',
           }}
         >
-          {/* Left Panel: Outlets with Branches */}
+          {/* Left Panel: Outlets with Transport Orders */}
           <Box display={'flex'} flexDirection={'column'}>
             <Box sx={{ mb: 2 }}>
               <StatusIndicators
@@ -481,7 +485,6 @@ export default function TransportJobPage() {
 
             <OutletsSection
               outlets={outlets}
-              // availableBranches={availableBranches}
               availableTransportOrders={availableTransportOrders}
             />
           </Box>
@@ -493,6 +496,7 @@ export default function TransportJobPage() {
             onDeleteRoute={handleDeleteRoute}
             onRouteCreated={handleRouteCreated}
             onRemoveTransportOrder={removeTransportOrder}
+            onShowSnackbar={handleShowSnackbar} // Pass snackbar handler
           />
         </Box>
 

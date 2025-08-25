@@ -19,17 +19,17 @@ export default function RouteInfoModal({ open, onClose, route }) {
     if (!route) return null;
 
     // Helper functions to handle both data structures
-    const getBranches = () => {
-        return route.branches || route.branchLocations || [];
+    const getTransportOrders = () => {
+        return route.transportOrderDTOS || [];
     };
 
     const getCapacity = () => {
         return route.capacity || 0;
     };
 
-    const branches = getBranches();
-    const totalItems = branches.reduce(
-        (sum, branch) => sum + (branch.itemCount || 0),
+    const transportOrders = getTransportOrders();
+    const totalItems = transportOrders.reduce(
+        (sum, transportOrder) => sum + (transportOrder.itemCount || 0),
         0
     );
     const capacity = getCapacity();
@@ -65,22 +65,22 @@ export default function RouteInfoModal({ open, onClose, route }) {
 
                 <Divider sx={{ mb: 3 }} />
 
-                {/* Branches List */}
+                {/* Transport Orders List */}
                 <Box sx={{ flex: 1, overflow: 'hidden' }}>
                     <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 2 }}>
-                        {t('jobPlanner.assignedBranches')} ({branches.length})
+                        {t('jobPlanner.assignedBranches')} ({transportOrders.length})
                     </Typography>
 
-                    {branches.length === 0 ? (
+                    {transportOrders.length === 0 ? (
                         <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
                             {t('jobPlanner.noBranchesAssigned')}
                         </Typography>
                     ) : (
                         <List sx={{ overflow: 'auto', maxHeight: '100%' }}>
-                            {branches.map((branch, index) => (
+                            {transportOrders.map((transportOrder, index) => (
                                 <RouteInfoModaltransportOrderItem
-                                    key={branch.id}
-                                    branch={branch}
+                                    key={transportOrder.id}
+                                    transportOrder={transportOrder}
                                     index={index}
                                     onRemove={handleRemoveBranch}
                                 />

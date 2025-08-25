@@ -43,19 +43,22 @@ export default function RouteInfoModaltransportOrderItem({ transportOrder, index
                         Order Items
                     </Typography>
                     <Box sx={{ mb: 1, flex: 1 }}>
-                        {transportOrder.orderItems?.map((item, idx) => (
-                            <Typography key={idx} variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.3, mb: 0.25 }}>
-                                {item.name} - {item.quantity} 📦 ({item.pieces} pieces)
+                        {transportOrder.packageDTOS?.length > 0 ? (
+                            transportOrder.packageDTOS.map((pkg, pkgIdx) => 
+                                pkg.transportItemDTOS?.map((item, itemIdx) => (
+                                    <Typography key={`${pkgIdx}-${itemIdx}`} variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.3, mb: 0.25 }}>
+                                        {item.product?.name || pkg.description || 'Unknown Item'} - {pkg.packageQty?.parsedValue || 0} 📦 ({item.totalItemQty?.parsedValue || 0} pieces)
+                                    </Typography>
+                                )) || (
+                                    <Typography key={pkgIdx} variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.3, mb: 0.25 }}>
+                                        {pkg.description || 'Unknown Package'} - {pkg.packageQty?.parsedValue || 0} 📦 (0 pieces)
+                                    </Typography>
+                                )
+                            )
+                        ) : (
+                            <Typography variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.3, mb: 0.25, color: 'text.secondary' }}>
+                                No items found
                             </Typography>
-                        )) || (
-                            <>
-                                <Typography variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.3, mb: 0.25 }}>
-                                    Cake - 10 📦 (200 pieces)
-                                </Typography>
-                                <Typography variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.3, mb: 0.25 }}>
-                                    Cake - 10 📦 (200 pieces)
-                                </Typography>
-                            </>
                         )}
                     </Box>
                     
@@ -68,10 +71,16 @@ export default function RouteInfoModaltransportOrderItem({ transportOrder, index
                         mt: 'auto'
                     }}>
                         <Typography variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.2 }}>
-                            {transportOrder.address || 'No: 320, cross mount road, Colombo 05'}
+                            {transportOrder.branchAddress 
+                                ? `${transportOrder.branchAddress.street || 'Unknown Street'}, ${transportOrder.branchAddress.area || 'Unknown Area'}`
+                                : transportOrder.address || 'Unknown address'
+                            }
                         </Typography>
                         <Typography variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.2 }}>
-                            {transportOrder.province || 'Western Province'} {transportOrder.zipCode && `(zip code - ${transportOrder.zipCode})`}
+                            {transportOrder.branchAddress 
+                                ? `${transportOrder.branchAddress.city || 'Unknown City'}, ${transportOrder.branchAddress.state || 'Unknown State'}${transportOrder.branchAddress.postalCode ? ` (${transportOrder.branchAddress.postalCode})` : ''}`
+                                : `${transportOrder.province || 'Unknown Province'} ${transportOrder.zipCode ? `(${transportOrder.zipCode})` : '(00000)'}`
+                            }
                         </Typography>
                     </Box>
                 </Box>
@@ -138,12 +147,12 @@ export default function RouteInfoModaltransportOrderItem({ transportOrder, index
                                         lineHeight: 1
                                     }}
                                 >
-                                    {transportOrder.name}
+                                    {transportOrder.branchName || 'No branch name'}
                                 </Typography>
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                                 <Chip
-                                    label={transportOrder.itemCount}
+                                    label={transportOrder.itemCount ? `${transportOrder.itemCount}` : '0'}
                                     size="small"
                                     sx={{
                                         bgcolor: 'background.paper',
