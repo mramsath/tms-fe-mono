@@ -1,23 +1,4 @@
-/**
- * TransportOrderAllTabsV2 Component
- * 
- * Features:
- * - Transport order management with search and filtering
- * - Bulk order upload via Excel/CSV files
- * - Excel format supports grouping multiple rows into single orders
- * - Automatic validation of uploaded data
- * - Real-time preview and editing of uploaded data
- * 
- * Bulk Upload Excel Format:
- * Headers: customerId, branchId, orderName, orderDate, pickupLocationId, deliveryLocationId, 
- *          priority, deliveryDateFrom, deliveryDateTo, packageType, packageQty, 
- *          productId, totalItemQty, uomId
- * 
- * Grouping Logic:
- * - Rows with same customerId + branchId + deliveryDateFrom + deliveryDateTo = One Order
- * - Rows with same packageType within an order = One Package
- * - Multiple products can be added to the same package
- */
+
 import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
@@ -121,9 +102,9 @@ const TransportOrderAllTabs = () => {
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
   const dummyOrderStatuses = [
-    { status: 'All', displayName: 'All', count: 5 },
-    { status: 'Completed', displayName: 'Completed', count: 8 },
-    { status: 'Pending', displayName: 'Pending', count: 8 },
+    { status: 'All', displayName: 'All', },
+    { status: 'Completed', displayName: 'Completed',  },
+    { status: 'Pending', displayName: 'Pending',  },
   ];
   const calendarRef = useRef(null);
 
@@ -967,101 +948,45 @@ const TransportOrderAllTabs = () => {
   return (
     <div
       style={{
-        height: '85vh',
-        position: 'relative',
-        padding: '0px',
+        height: '82vh',
+        padding: 0,
         backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
+        gap: '16px',
       }}
     >
       {/* Tabs and StatusIndicators/Dropdown */}
       <Box
         display="flex"
-        flexDirection={{ xs: 'column', md: 'row' }}
         justifyContent="space-between"
-        gap={'8px'}
         alignItems="center"
-        style={{
-          height: 'auto',
-          position: 'sticky',
-          top: 0,
-          zIndex: 10,
-          backgroundColor: '#F7F7F7',
-        }}
+        gap={2}
+        paddingRight= '10px'
       >
-        <Box display="flex" gap={2}>
-          {/* Tabs */}
-          {/* <Box display="flex" gap={0} width={{ xs: '100%', md: 'auto' }}>
-            {tabs.map((tab, index) => (
-              <Box
-                key={index}
-                onClick={() => handleTabClick(index)}
-                sx={{
-                  width: { xs: '50%', md: 'fit-content' },
-                  whiteSpace: 'nowrap',
-                  height: '38px',
-                  padding: '12px',
-                  borderRadius:
-                    index === 0
-                      ? '4px 0 0 4px'
-                      : index === tabs.length - 1
-                      ? '0 4px 4px 0'
-                      : '0',
-                  borderWidth: index === 0 ? '1px 0 1px 1px' : '1px 1px 1px 0',
-                  borderStyle: 'solid',
-                  borderColor: '#CACACA',
-                  backgroundColor:
-                    selectedTab === index ? '#003c8f' : '#ffffff',
-                  color: selectedTab === index ? '#ffffff' : '#003c8f',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  cursor: 'pointer',
-                }}
-              >
-                {tab.label}
-              </Box>
-            ))}
-          </Box> */}
-
-          {/* StatusIndicators/Dropdown on the right of tabs */}
-          <Box
-            display="flex"
-            gap="16px"
-            width={isMobile ? '50%' : isStatusDropdown ? 'auto' : 'auto'}
-            justifyContent={{ xs: 'flex-start', md: 'flex-start' }}
-          >
-            {/* <StatusDropdown
-              value={selectedStatus}
-              onChange={handleDropdownChange}
-              options={currentStatuses}
-            /> */}
-                         <StatusIndicators
-               statuses={dummyOrderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-               selectedStatus={selectedStatus === 'All' ? 'All' : dummyOrderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
-               handleStatusClick={(displayName) => {
-                 const statusObj = dummyOrderStatuses.find(s => s.displayName === displayName || s.status === displayName);
-                 handleStatusClick(statusObj?.status || displayName);
-               }}
-             />
-            {/* {isStatusDropdown ? (
-              <StatusDropdown
-                value={dummyStatuses}
-                onChange={handleDropdownChange}
-                options={currentStatuses}
-              />
-            ) : (
-              <StatusIndicators
-                statuses={dummyStatuses}
-                selectedStatus={selectedStatus}
-                handleStatusClick={handleStatusClick}
-              />
-            )} */}
-          </Box>
-        </Box>
-        <Box>
+       
+             {isStatusDropdown ? (
+               <StatusDropdown
+                 value={selectedStatus === 'All' ? 'All' : dummyOrderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                 onChange={(e) => {
+                   const statusObj = dummyOrderStatuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
+                   handleStatusClick(statusObj?.status || e.target.value);
+                 }}
+                 options={dummyOrderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+                 sx={{ width: 'auto' }}
+               />
+             ) : (
+               <StatusIndicators
+                 statuses={dummyOrderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+                 selectedStatus={selectedStatus === 'All' ? 'All' : dummyOrderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                 handleStatusClick={(displayName) => {
+                   const statusObj = dummyOrderStatuses.find(s => s.displayName === displayName || s.status === displayName);
+                   handleStatusClick(statusObj?.status || displayName);
+                 }}
+               />
+             )}
+          
+     
           <Box
             display="flex"
             justifyContent={{ xs: 'space-between', md: 'flex-end' }}
@@ -1166,7 +1091,7 @@ const TransportOrderAllTabs = () => {
               />
             </Box>
           </Box>
-        </Box>
+     
       </Box>
 
       {/* Filters, Search, and Action Buttons */}
