@@ -57,6 +57,11 @@ export default function TransportJobPage() {
     return route.branches || route.branchLocations || [];
   };
 
+  // Helper function to get transport orders from route (handles both data structures)
+  const getRouteTransportOrders = (route) => {
+    return route.transportOrderDTOS || route.transportOrders || [];
+  };
+
   // Helper function to get route name (handles both data structures)
   const getRouteName = (route) => {
     return route.name || route.routeName || `Route ${route.id}`;
@@ -65,6 +70,11 @@ export default function TransportJobPage() {
   // Get all branches from all outlets
   const allBranches = useMemo(() => {
     return outlets.flatMap((outlet) => outlet.branches || outlet.transportOrderDTOS || []); // Add fallback for undefined branches
+  }, [outlets]);
+
+  // Get all transport orders from all outlets
+  const allTransportOrders = useMemo(() => {
+    return outlets.flatMap(outlet => outlet.transportOrderDTOS || []);
   }, [outlets]);
 
   // Calculate available branches (not assigned to any route)
@@ -76,117 +86,183 @@ export default function TransportJobPage() {
     return allBranches.filter((b) => !assignedBranchIds.includes(b.id));
   }, [routes, allBranches]);
 
+  // Calculate available transport orders (not assigned to any route)
+  const availableTransportOrders = useMemo(() => {
+    const assignedTransportOrderIds = routes.flatMap(route => 
+      getRouteTransportOrders(route).map(transportOrder => transportOrder.id)
+    );
+    
+    return allTransportOrders.filter(transportOrder => 
+      !assignedTransportOrderIds.includes(transportOrder.id)
+    );
+  }, [routes, allTransportOrders]);
+
   const onDragStart = ({ active }) => {
     setActiveId(active.id);
   };
 
   const onDragEnd = ({ active, over }) => {
-    setActiveId(null);
-
-    if (!over) return;
-
-    const routeId = over.id;
-    const data = active.data.current;
-
-    if (data?.type === 'branch') {
-      const targetRoute = routes.find((r) => r.id === routeId);
-
-      if (!targetRoute) {
-        console.log('Target route not found:', routeId);
-        return;
-      }
-
-      const targetBranches = getRouteBranches(targetRoute);
-
-      // Check if branch already exists in the target route
-      const branchExists = targetBranches.some(
-        (b) => b.id === data.branch.id
+    if (!over || active.id === over.id) {
+      setActiveId(null);
+      return;
+    }
+  
+    const { data } = active;
+    
+    // Check if dragging a transport order
+    if (data.current?.type === 'transportOrder') {
+      const transportOrder = data.current.transportOrder;
+      const routeId = over.id;
+  
+      // Find source route (if moving from another route)
+      const sourceRoute = routes.find(route => 
+        getRouteTransportOrders(route).some(to => to.id === transportOrder.id)
       );
-      if (branchExists) {
-        setSnackbar({
-          open: true,
-          message: t('jobPlanner.alreadyAssigned', {
-            branch: data.branch.name,
-          }),
-          severity: 'warning',
-        });
-        return;
-      }
-
-      // Check if the branch is currently in another route (for move operation)
-      const sourceRoute = routes.find(route =>
-        getRouteBranches(route).some(branch => branch.id === data.branch.id)
-      );
-
-      // Calculate current capacity usage
-      const currentItems = targetBranches.reduce(
-        (sum, branch) => sum + (branch.itemCount || 0),
-        0
-      );
-      const newTotalItems = currentItems + (data.branch.itemCount || 0);
-
+  
       // Update routes - either move from source route or add from outlets
       setRoutes((prev) =>
         prev.map((r) => {
           if (r.id === routeId) {
-            // Add to target route - handle both data structures
-            const currentBranches = getRouteBranches(r);
-            const updatedBranches = [...currentBranches, data.branch];
-            
-            // Update both branches and branchIds arrays
-            const updatedBranchIds = updatedBranches.map(branch => branch.id);
+            // Add to target route
+            const currentTransportOrders = getRouteTransportOrders(r);
+            const updatedTransportOrders = [...currentTransportOrders, transportOrder];
+            const updatedTransportIds = updatedTransportOrders.map(to => to.id);
             
             return {
               ...r,
-              branches: updatedBranches,
-              branchIds: updatedBranchIds // Ensure branchIds is always updated
+              transportOrderDTOS: updatedTransportOrders,
+              transportIds: updatedTransportIds
             };
-          } else if (sourceRoute && r.id === sourceRoute.id) {
-            // Remove from source route if this is a move operation
-            const currentBranches = getRouteBranches(r);
-            const updatedBranches = currentBranches.filter(b => b.id !== data.branch.id);
-            
-            // Update both branches and branchIds arrays
-            const updatedBranchIds = updatedBranches.map(branch => branch.id);
+          }
+          // Handle source route removal if moving from another route
+          else if (sourceRoute && r.id === sourceRoute.id) {
+            const currentTransportOrders = getRouteTransportOrders(r);
+            const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
+            const updatedTransportIds = updatedTransportOrders.map(to => to.id);
             
             return {
               ...r,
-              branches: updatedBranches,
-              branchIds: updatedBranchIds // Ensure branchIds is always updated
+              transportOrderDTOS: updatedTransportOrders,
+              transportIds: updatedTransportIds
             };
           }
           return r;
         })
       );
-
-      // Show appropriate message based on operation type and capacity
-      const operationType = sourceRoute ? 'moved' : 'added';
-      const sourceInfo = sourceRoute ? ` from ${getRouteName(sourceRoute)}` : '';
-      const targetRouteName = getRouteName(targetRoute);
-
-      if (newTotalItems > targetRoute.capacity) {
-        const overCapacity = newTotalItems - targetRoute.capacity;
-        setSnackbar({
-          open: true,
-          message:
-            t('jobPlanner.addedToRouteOverCapacity', {
+  
+      setSnackbar({
+        open: true,
+        message: `Transport order "${transportOrder.name}" assigned to route successfully!`,
+        severity: 'success',
+      });
+    } else {
+      setActiveId(null);
+  
+      if (!over) return;
+  
+      const routeId = over.id;
+      const data = active.data.current;
+  
+      if (data?.type === 'branch') {
+        const targetRoute = routes.find((r) => r.id === routeId);
+  
+        if (!targetRoute) {
+          console.log('Target route not found:', routeId);
+          return;
+        }
+  
+        const targetBranches = getRouteBranches(targetRoute);
+  
+        // Check if branch already exists in the target route
+        const branchExists = targetBranches.some(
+          (b) => b.id === data.branch.id
+        );
+        if (branchExists) {
+          setSnackbar({
+            open: true,
+            message: t('jobPlanner.alreadyAssigned', {
               branch: data.branch.name,
+            }),
+            severity: 'warning',
+          });
+          return;
+        }
+  
+        // Check if the branch is currently in another route (for move operation)
+        const sourceRoute = routes.find(route =>
+          getRouteBranches(route).some(branch => branch.id === data.branch.id)
+        );
+  
+        // Calculate current capacity usage
+        const currentItems = targetBranches.reduce(
+          (sum, branch) => sum + (branch.itemCount || 0),
+          0
+        );
+        const newTotalItems = currentItems + (data.branch.itemCount || 0);
+  
+        // Update routes - either move from source route or add from outlets
+        setRoutes((prev) =>
+          prev.map((r) => {
+            if (r.id === routeId) {
+              // Add to target route - handle both data structures
+              const currentBranches = getRouteBranches(r);
+              const updatedBranches = [...currentBranches, data.branch];
+              
+              // Update both branches and branchIds arrays
+              const updatedBranchIds = updatedBranches.map(branch => branch.id);
+              
+              return {
+                ...r,
+                branches: updatedBranches,
+                branchIds: updatedBranchIds // Ensure branchIds is always updated
+              };
+            } else if (sourceRoute && r.id === sourceRoute.id) {
+              // Remove from source route if this is a move operation
+              const currentBranches = getRouteBranches(r);
+              const updatedBranches = currentBranches.filter(b => b.id !== data.branch.id);
+              
+              // Update both branches and branchIds arrays
+              const updatedBranchIds = updatedBranches.map(branch => branch.id);
+              
+              return {
+                ...r,
+                branches: updatedBranches,
+                branchIds: updatedBranchIds // Ensure branchIds is always updated
+              };
+            }
+            return r;
+          })
+        );
+  
+        // Show appropriate message based on operation type and capacity
+        const operationType = sourceRoute ? 'moved' : 'added';
+        const sourceInfo = sourceRoute ? ` from ${getRouteName(sourceRoute)}` : '';
+        const targetRouteName = getRouteName(targetRoute);
+  
+        if (newTotalItems > targetRoute.capacity) {
+          const overCapacity = newTotalItems - targetRoute.capacity;
+          setSnackbar({
+            open: true,
+            message:
+              t('jobPlanner.addedToRouteOverCapacity', {
+                branch: data.branch.name,
+                route: targetRouteName,
+                overCapacity: overCapacity,
+              }) ||
+              `${data.branch.name} added to ${targetRouteName} (${overCapacity} items over capacity)`,
+            severity: 'warning',
+          });
+        } else {
+          setSnackbar({
+            open: true,
+            message: t('jobPlanner.addedToRoute', {
+              branch: data.branch.name,
+              count: data.branch.itemCount || 0,
               route: targetRouteName,
-              overCapacity: overCapacity,
-            }) ||
-            `${data.branch.name} added to ${targetRouteName} (${overCapacity} items over capacity)`,
-          severity: 'warning',
-        });
-      } else {
-        setSnackbar({
-          open: true,
-          message: t('jobPlanner.addedToRoute', {
-            branch: data.branch.name,
-            count: data.branch.itemCount || 0,
-            route: targetRouteName,
-          }),
-          severity: 'success',
-        });
+            }),
+            severity: 'success',
+          });
+        }
       }
     }
   };
@@ -224,6 +300,37 @@ export default function TransportJobPage() {
     }
   };
 
+  const removeTransportOrder = (routeId, transportOrderId) => {
+    const route = routes.find((r) => r.id === routeId);
+    const routeTransportOrders = getRouteTransportOrders(route);
+    const transportOrder = routeTransportOrders?.find((to) => to.id === transportOrderId);
+  
+    setRoutes((prev) =>
+      prev.map((r) => {
+        if (r.id === routeId) {
+          const currentTransportOrders = getRouteTransportOrders(r);
+          const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrderId);
+          const updatedTransportIds = updatedTransportOrders.map(to => to.id);
+          
+          return {
+            ...r,
+            transportOrderDTOS: updatedTransportOrders,
+            transportIds: updatedTransportIds
+          };
+        }
+        return r;
+      })
+    );
+  
+    if (transportOrder) {
+      setSnackbar({
+        open: true,
+        message: `Transport order "${transportOrder.name}" removed from route successfully!`,
+        severity: 'info',
+      });
+    }
+  };
+
   const handleCloseSnackbar = () => {
     setSnackbar({ ...snackbar, open: false });
   };
@@ -246,6 +353,11 @@ export default function TransportJobPage() {
   // Find the active dragging item for overlay
   const activeBranch = activeId
     ? allBranches.find((branch) => `branch-${branch.id}` === activeId)
+    : null;
+
+  // Find the active dragging item for overlay
+  const activeTransportOrder = activeId
+    ? allTransportOrders.find((transportOrder) => `transportOrder-${transportOrder.id}` === activeId)
     : null;
 
   // Fetch routes on component mount
@@ -369,7 +481,8 @@ export default function TransportJobPage() {
 
             <OutletsSection
               outlets={outlets}
-              availableBranches={availableBranches}
+              // availableBranches={availableBranches}
+              availableTransportOrders={availableTransportOrders}
             />
           </Box>
 
@@ -379,11 +492,12 @@ export default function TransportJobPage() {
             onRemoveBranch={removeBranch} 
             onDeleteRoute={handleDeleteRoute}
             onRouteCreated={handleRouteCreated}
+            onRemoveTransportOrder={removeTransportOrder}
           />
         </Box>
 
         <DragOverlay>
-          {activeBranch ? (
+          {activeTransportOrder ? (
             <Paper
               elevation={6}
               sx={{
@@ -395,12 +509,12 @@ export default function TransportJobPage() {
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <span>🏢</span>
+                <span>🚚</span>
                 <Typography variant="body2" fontWeight="medium">
-                  {activeBranch.name}
+                  {activeTransportOrder.name}
                 </Typography>
                 <Chip
-                  label={activeBranch.itemCount}
+                  label={activeTransportOrder.itemCount}
                   size="small"
                   sx={{
                     bgcolor: 'background.paper',

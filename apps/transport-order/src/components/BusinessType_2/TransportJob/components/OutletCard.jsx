@@ -8,21 +8,17 @@ import {
   Badge
 } from "@mui/material";
 import { ExpandMore, ExpandLess } from "@mui/icons-material";
-import BranchItem from "./BranchItem";
+import TransportOrderItem from "./TransportOrderItem";
 
-export default function OutletCard({ outlet, availableBranches }) {
+export default function OutletCard({ outlet, availableTransportOrders }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // const outletBranches = outlet.branches.filter(branch => 
-  //   availableBranches.some(available => available.id === branch.id)
-  // );
-
-  const outletBranches = outlet.transportOrderDTOS.filter(branch => 
-    availableBranches.some(available => available.id === branch.id)
+  const outletTransportOrders = outlet.transportOrderDTOS.filter(transportOrder => 
+    availableTransportOrders.some(available => available.id === transportOrder.id)
   );
 
-  if (outletBranches.length === 0) {
-    return null; // Don't show outlet if no branches are available
+  if (outletTransportOrders.length === 0) {
+    return null; // Don't show outlet if no transport orders are available
   }
 
   return (
@@ -45,7 +41,6 @@ export default function OutletCard({ outlet, availableBranches }) {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          // Prevent text selection
           userSelect: "none",
           WebkitUserSelect: "none",
           MozUserSelect: "none",
@@ -59,7 +54,7 @@ export default function OutletCard({ outlet, availableBranches }) {
           {outlet.name || outlet.locationName}
         </Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Badge badgeContent={outletBranches.length} color="primary" />
+          <Badge badgeContent={outletTransportOrders.length} color="primary" />
           <IconButton size="small">
             {isExpanded ? <ExpandLess /> : <ExpandMore />}
           </IconButton>
@@ -68,8 +63,8 @@ export default function OutletCard({ outlet, availableBranches }) {
       
       <Collapse in={isExpanded}>
         <Box sx={{ pl: 1, pr: 1, pb: 2 }}>
-          {outletBranches.map((branch) => (
-            <BranchItem key={branch.id} branch={branch} />
+          {outletTransportOrders.map((transportOrder) => (
+            <TransportOrderItem key={transportOrder.id} transportOrder={transportOrder} />
           ))}
         </Box>
       </Collapse>

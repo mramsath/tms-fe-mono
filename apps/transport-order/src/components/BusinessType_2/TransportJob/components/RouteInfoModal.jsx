@@ -11,7 +11,7 @@ import {
 } from '@mui/material';
 import { Close, DirectionsCar, Person } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
-import RouteInfoModalBranchItem from './RouteInfoModalBranchItem';
+import RouteInfoModaltransportOrderItem from './RouteInfoModalTransportOrderItem';
 
 export default function RouteInfoModal({ open, onClose, route }) {
     const { t } = useTranslation('transportOrder');
@@ -78,7 +78,7 @@ export default function RouteInfoModal({ open, onClose, route }) {
                     ) : (
                         <List sx={{ overflow: 'auto', maxHeight: '100%' }}>
                             {branches.map((branch, index) => (
-                                <RouteInfoModalBranchItem
+                                <RouteInfoModaltransportOrderItem
                                     key={branch.id}
                                     branch={branch}
                                     index={index}
