@@ -42,6 +42,7 @@ import {
   Stack,
   Switch,
   FormControlLabel,
+  CircularProgress,
 } from '@mui/material';
 import OrderExcelModal from './OrderExcelModal';
 import OrderExcelTable from './OrderExcelTable';
@@ -95,6 +96,7 @@ const TransportOrderAllTabs = () => {
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
   const [loading, setLoading] = useState(false); // Add loading state
+  const [searchLoading, setSearchLoading] = useState(false); // Add search-specific loading state
   const [showFieldDialog, setShowFieldDialog] = useState(false);
   const [enabledFields, setEnabledFields] = useState(
     SEARCH_FIELDS.map((f) => f.value)
@@ -592,8 +594,14 @@ const TransportOrderAllTabs = () => {
     // fetchTransportOrders(query); // explicitly pass query
   };
 
-  const fetchTransportOrders = async (searchTerm) => {
+  const fetchTransportOrders = async (searchTerm, isSearch = false) => {
     try {
+      if (isSearch) {
+        setSearchLoading(true);
+      } else {
+        setLoading(true);
+      }
+
       const params = {
         page: currentPage - 1,
         size: pageSize,
@@ -609,9 +617,41 @@ const TransportOrderAllTabs = () => {
       setTotalItems(response.totalElements || 0);
     } catch (error) {
       console.error('Error fetching transport orders:', error);
+    } finally {
+      if (isSearch) {
+        setSearchLoading(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
+  // Debounced search effect - only trigger API call after user stops typing
+  useEffect(() => {
+    const delayedSearch = setTimeout(() => {
+      // If dateRange exists but only has start date → don't fetch yet
+      if (dateRange && dateRange[0] && !dateRange[1]) {
+        return;
+      }
+
+      if (currentPage !== 1) {
+        setCurrentPage(1);
+      } else {
+        fetchTransportOrders(searchQuery, true); // Pass true to indicate this is a search
+      }
+    }, 800); // Increased debounce time to 800ms
+
+    return () => clearTimeout(delayedSearch);
+  }, [searchQuery]);
+
+  // Clear search loading when search query is empty
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchLoading(false);
+    }
+  }, [searchQuery]);
+
+  // Main effect for pagination and status changes (without search)
   useEffect(() => {
     // If dateRange exists but only has start date → don't fetch yet
     if (dateRange && dateRange[0] && !dateRange[1]) {
@@ -619,7 +659,7 @@ const TransportOrderAllTabs = () => {
     }
 
     fetchTransportOrders(searchQuery);
-  }, [searchQuery, currentPage, pageSize, selectedStatus, dateRange]);
+  }, [currentPage, pageSize, selectedStatus, dateRange]);
 
   const fetchTransportJobs = async () => {
     try {
@@ -768,7 +808,7 @@ const TransportOrderAllTabs = () => {
     // eslint-disable-next-line
   }, [selectedTab, jobCurrentPage, jobPageSize]);
 
-  // Debounced search (optional, for better UX)
+  // Debounced search for pagination reset (optional, for better UX)
   useEffect(() => {
     const handler = setTimeout(() => {
       if (selectedTab === 0) setCurrentPage(1);
@@ -1013,7 +1053,7 @@ const TransportOrderAllTabs = () => {
               />
             </Box>
 
-            <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
+            <Box sx={{ width: { xs: '30%', md: 'auto' }, position: 'relative' }}>
               <GenericSearch
                 placeholder={`${
                   selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
@@ -1023,6 +1063,19 @@ const TransportOrderAllTabs = () => {
                 isMobile={isMobile}
                 onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
               />
+              {searchLoading && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: '60px',
+                    transform: 'translateY(-50%)',
+                    zIndex: 1,
+                  }}
+                >
+                  <CircularProgress size={16} />
+                </Box>
+              )}
             </Box>
 
             {(searchQuery || dateRange || selectedStatus !== 'All') && (
@@ -1103,6 +1156,8 @@ const TransportOrderAllTabs = () => {
           handleDelete={openConfirmation}
           handleUpdate={handleUpdate}
           loading={loading}
+          searchLoading={searchLoading}
+          searchQuery={searchQuery}
         />
       </Box>
 
