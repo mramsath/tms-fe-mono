@@ -13,6 +13,7 @@ export default function RoutesSection({
   onRemoveTransportOrder,
   onRouteCreated,
   onDeleteRoute,
+  onShowSnackbar, // Add this prop to receive snackbar handler from parent
 }) {
   const { t } = useTranslation('transportOrder');
   const [selectedStatus, setSelectedStatus] = useState('Morning');
@@ -86,11 +87,24 @@ export default function RoutesSection({
       try {
         console.log('Updating all routes with payload:', values);
 
-        await updateTransportOrdersOfRoutes(values.routes)
+        await updateTransportOrdersOfRoutes(values.routes);
+
+        // Show success snackbar
+        onShowSnackbar?.({
+          open: true,
+          message: t('jobPlanner.updateAllRoutesSuccess') || 'All routes updated successfully!',
+          severity: 'success',
+        });
 
       } catch (error) {
         console.error('Error updating routes:', error);
-        // Handle error (show toast, etc.)
+        
+        // Show error snackbar
+        onShowSnackbar?.({
+          open: true,
+          message: t('jobPlanner.updateAllRoutesError') || 'Failed to update routes. Please try again.',
+          severity: 'error',
+        });
       }
     },
   });
@@ -156,6 +170,7 @@ export default function RoutesSection({
               route={route}
               onRemoveTransportOrder={onRemoveTransportOrder}
               onDeleteRoute={handleDeleteRoute}
+              onShowSnackbar={onShowSnackbar} // Add this missing prop
               width={width}
             />
           </Grid>

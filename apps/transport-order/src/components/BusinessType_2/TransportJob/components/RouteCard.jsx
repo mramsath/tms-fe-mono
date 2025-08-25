@@ -18,11 +18,12 @@ import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 
 export default function RouteCard({
   route,
-  onRemoveTransportOrder, // Changed from onRemoveBranch
+  onRemoveTransportOrder,
   onShowInfo,
   onShowLocation,
   onShowMore,
   onDeleteRoute,
+  onShowSnackbar, // Add this prop
   width = 272,
 }) {
   const { t } = useTranslation('transportOrder');
@@ -36,7 +37,7 @@ export default function RouteCard({
 
   // Helper functions to handle transport orders
   const getVehicleNo = () => {
-    return route.vehicleNumber || route.vehicle?.vehicleNumber || 'N/A';
+    return route.vehicleNumber || route.vehicle?.registrationPlate	 || 'N/A';
   };
 
   const getDriver = () => {
@@ -114,9 +115,31 @@ export default function RouteCard({
     setShowDeleteConfirmation(true);
   };
 
-  const handleConfirmDelete = () => {
-    onDeleteRoute?.(route);
-    setShowDeleteConfirmation(false);
+  const handleConfirmDelete = async () => {
+    try {
+      // Call the parent's delete handler
+      await onDeleteRoute?.(route);
+      
+      // Show success snackbar
+      onShowSnackbar?.({
+        open: true,
+        message: t('jobPlanner.routeDeleted') || 'Route deleted successfully',
+        severity: 'success',
+      });
+      
+      setShowDeleteConfirmation(false);
+    } catch (error) {
+      console.error('Error deleting route:', error);
+      
+      // Show error snackbar
+      onShowSnackbar?.({
+        open: true,
+        message: t('jobPlanner.deleteRouteFailed') || 'Failed to delete route',
+        severity: 'error',
+      });
+      
+      setShowDeleteConfirmation(false);
+    }
   };
 
   const handleCancelDelete = () => {
