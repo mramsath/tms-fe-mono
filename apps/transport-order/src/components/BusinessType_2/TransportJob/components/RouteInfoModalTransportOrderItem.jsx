@@ -9,7 +9,7 @@ import {
 } from '@mui/material';
 import { Business, Delete } from '@mui/icons-material';
 
-export default function RouteInfoModalBranchItem({ branch, index, onRemove }) {
+export default function RouteInfoModaltransportOrderItem({ transportOrder, index, onRemove }) {
     return (
         <ListItem
             sx={{
@@ -36,14 +36,14 @@ export default function RouteInfoModalBranchItem({ branch, index, onRemove }) {
                         Order ID
                     </Typography>
                     <Typography variant="body2" color="primary" sx={{ fontWeight: 'medium', mb: 1 }}>
-                        {branch.orderId || 'MC 123301978872991'}
+                        {transportOrder.orderId || 'MC 123301978872991'}
                     </Typography>
                     
                     <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5 }}>
                         Order Items
                     </Typography>
                     <Box sx={{ mb: 1, flex: 1 }}>
-                        {branch.orderItems?.map((item, idx) => (
+                        {transportOrder.orderItems?.map((item, idx) => (
                             <Typography key={idx} variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.3, mb: 0.25 }}>
                                 {item.name} - {item.quantity} 📦 ({item.pieces} pieces)
                             </Typography>
@@ -68,10 +68,10 @@ export default function RouteInfoModalBranchItem({ branch, index, onRemove }) {
                         mt: 'auto'
                     }}>
                         <Typography variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.2 }}>
-                            {branch.address || 'No: 320, cross mount road, Colombo 05'}
+                            {transportOrder.address || 'No: 320, cross mount road, Colombo 05'}
                         </Typography>
                         <Typography variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.2 }}>
-                            {branch.province || 'Western Province'} {branch.zipCode && `(zip code - ${branch.zipCode})`}
+                            {transportOrder.province || 'Western Province'} {transportOrder.zipCode && `(zip code - ${transportOrder.zipCode})`}
                         </Typography>
                     </Box>
                 </Box>
@@ -138,12 +138,12 @@ export default function RouteInfoModalBranchItem({ branch, index, onRemove }) {
                                         lineHeight: 1
                                     }}
                                 >
-                                    {branch.name}
+                                    {transportOrder.name}
                                 </Typography>
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                                 <Chip
-                                    label={branch.itemCount}
+                                    label={transportOrder.itemCount}
                                     size="small"
                                     sx={{
                                         bgcolor: 'background.paper',
@@ -163,7 +163,7 @@ export default function RouteInfoModalBranchItem({ branch, index, onRemove }) {
                         <IconButton
                             size="small"
                             color="error"
-                            onClick={() => onRemove && onRemove(branch.id)}
+                            onClick={() => onRemove && onRemove(transportOrder.id)}
                         >
                             <Delete fontSize="small" />
                         </IconButton>

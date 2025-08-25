@@ -40,7 +40,7 @@ export const getRoute = async (id) => {
     }
 }
 
-export const updateBranchesOfRoute = async (routeId, branches) => {
+export const updateTransportOrdersOfRoute = async (routeId, branches) => {
     try {
         const response = await apiClient.patch(`/routes/${routeId}/branches`, { branches });
         return response.data;
@@ -124,7 +124,7 @@ export const deleteRoute = async (routeId) => {
     }
 };
 
-export const updateBranchesOfRoutes = async (routes) => {
+export const updateTransportOrdersOfRoutes = async (routes) => {
     try {
         const response = await adminApiClient.put('/routes/batch', { routes });
         return response.data;

@@ -6,11 +6,11 @@ import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
-import { updateBranchesOfRoutes } from '../../../../services/CaravanFreshType/RouteService';
+import { updateTransportOrdersOfRoutes } from '../../../../services/CaravanFreshType/RouteService';
 
 export default function RoutesSection({
   routes,
-  onRemoveBranch,
+  onRemoveTransportOrder,
   onRouteCreated,
   onDeleteRoute,
 }) {
@@ -86,7 +86,7 @@ export default function RoutesSection({
       try {
         console.log('Updating all routes with payload:', values);
 
-        await updateBranchesOfRoutes(values.routes)
+        await updateTransportOrdersOfRoutes(values.routes)
 
       } catch (error) {
         console.error('Error updating routes:', error);
@@ -97,9 +97,10 @@ export default function RoutesSection({
 
   // Prepare the payload based on current routes
   const prepareRoutesPayload = () => {
+    console.log('Preparing routes payload from:', routes);
     const routesPayload = routes.map(route => ({
       routeId: route.id || route.routeId,
-      branchIds: route.branchIds || route.branches?.map(branch => branch.id) || []
+      transportIds: route.transportIds || route.transportOrderDTOS?.map(transportOrder => transportOrder.id) || [] // Changed from branchIds to transportIds
     }));
 
     formik.setFieldValue('routes', routesPayload);
@@ -153,7 +154,7 @@ export default function RoutesSection({
           <Grid item xs={12} sm={6} md={4} lg={4} key={route.id}>
             <RouteCard
               route={route}
-              onRemoveBranch={onRemoveBranch}
+              onRemoveTransportOrder={onRemoveTransportOrder}
               onDeleteRoute={handleDeleteRoute}
               width={width}
             />

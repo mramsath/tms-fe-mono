@@ -10,15 +10,15 @@ import {
   Button,
 } from '@mui/material';
 import { Close, Info, LocationOn, Delete } from '@mui/icons-material';
-import BranchItem from './BranchItem';
+import TransportOrderItem from './TransportOrderItem';
 import { useTranslation } from 'react-i18next';
-import { updateBranchesOfRoute } from '../../../../services/CaravanFreshType/RouteService';
+import { updateTransportOrdersOfRoute } from '../../../../services/CaravanFreshType/RouteService';
 import RouteInfoModal from './RouteInfoModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 
 export default function RouteCard({
   route,
-  onRemoveBranch,
+  onRemoveTransportOrder, // Changed from onRemoveBranch
   onShowInfo,
   onShowLocation,
   onShowMore,
@@ -34,30 +34,30 @@ export default function RouteCard({
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
 
-  // Helper functions to handle both data structures
+  // Helper functions to handle transport orders
   const getVehicleNo = () => {
-    return route.vehicleNo || route.vehicle?.plateNumber || route.vehicle?.registrationPlate || 'N/A';
+    return route.vehicleNumber || route.vehicle?.vehicleNumber || 'N/A';
   };
 
   const getDriver = () => {
-    return route.driver || route.vehicle?.driverId || 'N/A';
+    return route.driverName || route.driver?.name || 'Unassigned';
   };
 
   const getRouteName = () => {
-    return route.name || route.routeName || `Route id : ${route.id}`;
+    return route.name || route.routeName || `Route ${route.id}`;
   };
 
-  const getBranches = () => {
-    return route.branches || route.branchLocations || [];
+  const getTransportOrders = () => {
+    return route.transportOrderDTOS || route.transportOrders || [];
   };
 
   const getCapacity = () => {
-    return route.vehicle?.capacity || route.capacity || 0;
+    return route.capacity || route.vehicle?.capacity || 100;
   };
 
-  const branches = getBranches();
-  const totalItems = branches.reduce(
-    (sum, branch) => sum + (branch.itemCount || 0),
+  const transportOrders = getTransportOrders();
+  const totalItems = transportOrders.reduce(
+    (sum, transportOrder) => sum + (transportOrder.itemCount || 0),
     0
   );
   const capacity = getCapacity();
@@ -68,16 +68,19 @@ export default function RouteCard({
   const handleSaveRoute = async () => {
     console.log('=== SAVE ROUTE ===');
     console.log('Route ID:', route.id);
-    console.log('Updated Branches Array:', branches);
+    console.log('Updated Transport Orders Array:', transportOrders);
     
     setIsSaving(true);
     try {
-      // Call the API to update branches
-      const result = await updateBranchesOfRoute(route.id, branches);
+      // Prepare transportIds from transport orders
+      const transportIds = transportOrders.map(transportOrder => transportOrder.id);
+      console.log('Transport IDs to save:', transportIds);
+      
+      // Call the API to update transport orders
+      const result = await updateTransportOrdersOfRoute(route.id, transportIds);
       console.log('Route saved successfully:', result);
     } catch (error) {
       console.error('Failed to save route:', error);
-      // You might want to show a toast notification or error message here
     } finally {
       setIsSaving(false);
     }
@@ -183,9 +186,9 @@ export default function RouteCard({
           }}
         >
           <Typography variant="caption" fontWeight="bold" gutterBottom sx={{ fontSize: '0.7rem' }}>
-            {t('jobPlanner.branches')} ({branches.length}):
+            {t('jobPlanner.branches')} ({transportOrders.length}):
           </Typography>
-          {branches.length === 0 ? (
+          {transportOrders.length === 0 ? (
             <Typography
               variant="caption"
               color="text.secondary"
@@ -203,7 +206,7 @@ export default function RouteCard({
             >
               <Box
                 sx={{
-                  overflowY: branches.length > 3 ? 'auto' : 'visible',
+                  overflowY: transportOrders.length > 3 ? 'auto' : 'visible',
                   maxHeight: '100%',
                   '&::-webkit-scrollbar': {
                     width: '4px',
@@ -221,9 +224,9 @@ export default function RouteCard({
                   },
                 }}
               >
-                {branches.map((branch, index) => (
+                {transportOrders.map((transportOrder, index) => (
                   <Box
-                    key={branch.id}
+                    key={transportOrder.id}
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
@@ -249,12 +252,12 @@ export default function RouteCard({
                       {index + 1}
                     </Typography>
                     <Box sx={{ flex: 1 }}>
-                      <BranchItem branch={branch} />
+                      <TransportOrderItem transportOrder={transportOrder} />
                     </Box>
                     <IconButton
                       size="small"
                       color="error"
-                      onClick={() => onRemoveBranch(route.id, branch.id)}
+                      onClick={() => onRemoveTransportOrder(route.id, transportOrder.id)}
                       sx={{
                         position: 'absolute',
                         right: 33,
@@ -427,7 +430,7 @@ export default function RouteCard({
           <Button
             variant="outlined"
             onClick={handleSaveRoute}
-            disabled={!route.active || branches.length === 0 || isSaving || filledPercentage > 100}
+            disabled={!route.active || transportOrders.length === 0 || isSaving || filledPercentage > 100}
             sx={{
               color: route.active ? '#276CB9' : 'grey.400',
               textTransform: 'none',
