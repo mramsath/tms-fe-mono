@@ -5,14 +5,8 @@ import {
   createTransportOrder,
   updateTransportOrder,
 } from '../../../services/TransportOrderService';
-import {
-  getProductMasterData,
-  getProductsByCategory,
-  getProduct,
-  getAllProducts,
-} from '../../../services/ProductService'; // Import the master data API
+// Removed unused imports since we're using hardcoded data
 import { getAllCustomers } from '../../../services/TransportOrderService';
-import { getAllCategories } from '../../../services/CategoryService'; // Import the master data API
 import { Calendar } from 'primereact/calendar';
 
 import {
@@ -106,42 +100,179 @@ const OrderForm = ({ order }) => {
   //   fetchMasterData();
   // }, []);
 
+  // Hardcoded data
+  const hardcodedData = {
+    categories: [
+      {
+        categoryId: 1,
+        categoryName: "Beverages",
+        products: [
+          {
+            productId: 101,
+            productName: "Coca Cola",
+            uoms: [
+              { uomId: 1, uomName: "Bottle (500ml)" },
+              { uomId: 2, uomName: "Can (330ml)" },
+              { uomId: 3, uomName: "Pack (6 x 330ml)" }
+            ]
+          },
+          {
+            productId: 102,
+            productName: "Orange Juice",
+            uoms: [
+              { uomId: 1, uomName: "Bottle (1L)" },
+              { uomId: 4, uomName: "Carton (250ml)" }
+            ]
+          },
+          {
+            productId: 103,
+            productName: "Green Tea",
+            uoms: [
+              { uomId: 5, uomName: "Box (25 Bags)" },
+              { uomId: 6, uomName: "Box (100 Bags)" }
+            ]
+          }
+        ]
+      },
+      {
+        categoryId: 2,
+        categoryName: "Snacks",
+        products: [
+          {
+            productId: 201,
+            productName: "Potato Chips",
+            uoms: [
+              { uomId: 7, uomName: "Pack (50g)" },
+              { uomId: 8, uomName: "Pack (100g)" }
+            ]
+          },
+          {
+            productId: 202,
+            productName: "Chocolate Bar",
+            uoms: [
+              { uomId: 9, uomName: "Piece (40g)" },
+              { uomId: 10, uomName: "Box (12 x 40g)" }
+            ]
+          }
+        ]
+      },
+      {
+        categoryId: 3,
+        categoryName: "Dairy Products",
+        products: [
+          {
+            productId: 301,
+            productName: "Milk",
+            uoms: [
+              { uomId: 1, uomName: "Bottle (500ml)" },
+              { uomId: 11, uomName: "Carton (1L)" }
+            ]
+          },
+          {
+            productId: 302,
+            productName: "Cheese",
+            uoms: [
+              { uomId: 12, uomName: "Pack (200g)" },
+              { uomId: 13, uomName: "Pack (500g)" }
+            ]
+          }
+        ]
+      },
+      {
+        categoryId: 4,
+        categoryName: "Bakery",
+        products: [
+          {
+            productId: 401,
+            productName: "Bread",
+            uoms: [
+              { uomId: 14, uomName: "Loaf (400g)" },
+              { uomId: 15, uomName: "Loaf (800g)" }
+            ]
+          },
+          {
+            productId: 402,
+            productName: "Croissant",
+            uoms: [
+              { uomId: 16, uomName: "Piece" },
+              { uomId: 17, uomName: "Pack (6 Pieces)" }
+            ]
+          }
+        ]
+      }
+    ]
+  };
+
   const fetchAllCategories = async () => {
     try {
-      const data = await getAllCategories();
-      setCategories(data.content);
+      // Use hardcoded data instead of API call
+      const categoriesData = hardcodedData.categories.map(cat => ({
+        id: cat.categoryId,
+        name: cat.categoryName
+      }));
+      setCategories(categoriesData);
     } catch (error) {
-      console.error('Error fetching master data:', error);
+      console.error('Error setting categories:', error);
     }
   };
 
   const fetchAllProducts = async () => {
     try {
-      const params = {
-        page: 0,
-        size: 100,
-      };
-      const data = await getAllProducts(params);
-      setAllProducts(data.content);
+      // Use hardcoded data instead of API call
+      const allProductsData = hardcodedData.categories.flatMap(cat => 
+        cat.products.map(prod => ({
+          id: prod.productId,
+          name: prod.productName,
+          categoryId: cat.categoryId,
+          uomData: prod.uoms.map(uom => ({
+            id: uom.uomId,
+            uomCode: uom.uomName,
+            uomName: uom.uomName
+          }))
+        }))
+      );
+      setAllProducts(allProductsData);
     } catch (error) {
-      console.error('Error fetching master data:', error);
+      console.error('Error setting products:', error);
     }
   };
+
   const fetchAllProductsByCategory = async (categoryId) => {
     try {
-      const data = await getProductsByCategory(categoryId);
-      setProducts(data);
+      // Use hardcoded data instead of API call
+      const category = hardcodedData.categories.find(cat => cat.categoryId === categoryId);
+      if (category) {
+        const productsData = category.products.map(prod => ({
+          id: prod.productId,
+          name: prod.productName,
+          categoryId: category.categoryId,
+          uomData: prod.uoms.map(uom => ({
+            id: uom.uomId,
+            uomCode: uom.uomName,
+            uomName: uom.uomName
+          }))
+        }));
+        setProducts(productsData);
+      } else {
+        setProducts([]);
+      }
     } catch (error) {
-      console.error('Error fetching master data:', error);
+      console.error('Error setting products by category:', error);
     }
   };
 
   const fetchProductsById = async (productId) => {
     try {
-      const data = await getProduct(productId);
-      setProductCategoryId(data.categoryId);
+      // Use hardcoded data instead of API call
+      const product = hardcodedData.categories.flatMap(cat => cat.products).find(prod => prod.productId === productId);
+      if (product) {
+        const category = hardcodedData.categories.find(cat => 
+          cat.products.some(prod => prod.productId === productId)
+        );
+        setProductCategoryId(category?.categoryId || null);
+      }
     } catch (error) {
-      console.error('Error fetching master data:', error);
+      console.error('Error setting product category:', error);
     }
   };
 
