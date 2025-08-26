@@ -13,7 +13,8 @@ export default function RoutesSection({
   onRemoveTransportOrder,
   onRouteCreated,
   onDeleteRoute,
-  onShowSnackbar, // Add this prop to receive snackbar handler from parent
+  onShowSnackbar,
+  onRestoreInitialState, // Add this prop to handle restoration from parent
 }) {
   const { t } = useTranslation('transportOrder');
   const [selectedStatus, setSelectedStatus] = useState('Morning');
@@ -22,6 +23,10 @@ export default function RoutesSection({
   const containerRef = useRef(null);
   const [width, setWidth] = useState(272);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  // Track initial routes data and modifications
+  const [initialRoutesData, setInitialRoutesData] = useState(null);
+  const [hasModifications, setHasModifications] = useState(false);
 
   const statuses = [
     { status: t('jobPlanner.all'), count: 10 },
@@ -29,6 +34,66 @@ export default function RoutesSection({
     { status: t('jobPlanner.medium'), count: 2 },
     { status: t('jobPlanner.small'), count: 3 },
   ];
+
+  // Initialize and track initial routes data
+  useEffect(() => {
+    if (routes && routes.length > 0) {
+      const routesSnapshot = routes.map(route => ({
+        routeId: route.id || route.routeId,
+        transportIds: route.transportIds || route.transportOrderDTOS?.map(transportOrder => transportOrder.id) || []
+      }));
+      
+      // Only set initial data if it hasn't been set yet
+      if (!initialRoutesData) {
+        setInitialRoutesData(JSON.parse(JSON.stringify(routesSnapshot)));
+      }
+    }
+  }, [routes, initialRoutesData]);
+
+  // Check for modifications whenever routes change
+  useEffect(() => {
+    if (initialRoutesData && routes) {
+      const currentRoutesData = routes.map(route => ({
+        routeId: route.id || route.routeId,
+        transportIds: route.transportIds || route.transportOrderDTOS?.map(transportOrder => transportOrder.id) || []
+      }));
+
+      const hasChanges = checkForModifications(initialRoutesData, currentRoutesData);
+      setHasModifications(hasChanges);
+    }
+  }, [routes, initialRoutesData]);
+
+  // Function to compare initial and current routes data
+  const checkForModifications = (initial, current) => {
+    if (!initial || !current || initial.length !== current.length) {
+      return true;
+    }
+
+    for (let i = 0; i < initial.length; i++) {
+      const initialRoute = initial[i];
+      const currentRoute = current.find(r => r.routeId === initialRoute.routeId);
+      
+      if (!currentRoute) {
+        return true; // Route was removed
+      }
+
+      // Check if transportIds are different
+      const initialTransportIds = [...(initialRoute.transportIds || [])].sort();
+      const currentTransportIds = [...(currentRoute.transportIds || [])].sort();
+
+      if (initialTransportIds.length !== currentTransportIds.length) {
+        return true;
+      }
+
+      for (let j = 0; j < initialTransportIds.length; j++) {
+        if (initialTransportIds[j] !== currentTransportIds[j]) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  };
 
   const handleStatusClick = (shift) => {
     setSelectedStatus(shift);
@@ -79,6 +144,21 @@ export default function RoutesSection({
     onDeleteRoute?.(route);
   };
 
+  // Handle clearing changes and restoring initial state
+  const handleClearChanges = () => {
+    if (initialRoutesData && onRestoreInitialState) {
+      onRestoreInitialState(initialRoutesData);
+      setHasModifications(false);
+      
+      // Show info snackbar
+      onShowSnackbar?.({
+        open: true,
+        message: t('jobPlanner.changesCleared') || 'Changes cleared. Routes restored to initial state.',
+        severity: 'info',
+      });
+    }
+  };
+
   const formik = useFormik({
     initialValues: {
       routes: []
@@ -88,6 +168,14 @@ export default function RoutesSection({
         console.log('Updating all routes with payload:', values);
 
         await updateTransportOrdersOfRoutes(values.routes);
+
+        // Update initial data to current state after successful update
+        const updatedInitialData = routes.map(route => ({
+          routeId: route.id || route.routeId,
+          transportIds: route.transportIds || route.transportOrderDTOS?.map(transportOrder => transportOrder.id) || []
+        }));
+        setInitialRoutesData(JSON.parse(JSON.stringify(updatedInitialData)));
+        setHasModifications(false);
 
         // Show success snackbar
         onShowSnackbar?.({
@@ -114,7 +202,7 @@ export default function RoutesSection({
     console.log('Preparing routes payload from:', routes);
     const routesPayload = routes.map(route => ({
       routeId: route.id || route.routeId,
-      transportIds: route.transportIds || route.transportOrderDTOS?.map(transportOrder => transportOrder.id) || [] // Changed from branchIds to transportIds
+      transportIds: route.transportIds || route.transportOrderDTOS?.map(transportOrder => transportOrder.id) || []
     }));
 
     formik.setFieldValue('routes', routesPayload);
@@ -143,19 +231,37 @@ export default function RoutesSection({
             handleStatusClick={handleStatusClick}
           />
         </Box>
-        <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
+        <Box sx={{ width: { xs: '50%', md: 'auto' }, display: 'flex', gap: 1 }}>
+          {/* Clear Changes Button - only show when there are modifications */}
+          {hasModifications && (
+            <Button
+              variant="outlined"
+              color="secondary"
+              onClick={handleClearChanges}
+              sx={{
+                minWidth: '100px',
+                fontSize: { xs: "8px", md: "11px" },
+                py: { xs: 0.5, md: 1 }
+              }}
+            >
+              {t('jobPlanner.clearChanges') || 'Clear Changes'}
+            </Button>
+          )}
+          
           <Button
             variant="contained"
             color="primary"
             onClick={handleUpdateAllRoutes}
+            disabled={!hasModifications} // Enable only when there are modifications
             sx={{
-              mr: 1,
               minWidth: '140px',
-              fontSize: { xs: "9px", md: "12px" }
+              fontSize: { xs: "9px", md: "12px" },
+              opacity: hasModifications ? 1 : 0.6 // Visual indication of disabled state
             }}
           >
             {t('jobPlanner.updateAllRoutes') || 'Update all routes'}
           </Button>
+          
           <OpenFormButton
             label={t('jobPlanner.createRoute')}
             onClick={() => setIsModalOpen(true)}
@@ -170,7 +276,7 @@ export default function RoutesSection({
               route={route}
               onRemoveTransportOrder={onRemoveTransportOrder}
               onDeleteRoute={handleDeleteRoute}
-              onShowSnackbar={onShowSnackbar} // Add this missing prop
+              onShowSnackbar={onShowSnackbar}
               width={width}
             />
           </Grid>
