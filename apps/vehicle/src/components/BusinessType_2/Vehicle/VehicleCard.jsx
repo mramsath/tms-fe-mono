@@ -28,6 +28,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
     yearOfManufactor,
     serviceDate,
     status = 'N/A',
+    name = 'N/A',
   } = vehicle;
 
   const { t } = useTranslation('vehicle');
@@ -101,7 +102,8 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
               fontSize: '14px',
             }}
           >
-            {getOptionLabel(modelOptions, model) || 'N/A'}
+            {/* {getOptionLabel(modelOptions, model) || 'N/A'} */}
+            {name || 'N/A'}
           </Typography>
           <Typography
             variant="body1"
