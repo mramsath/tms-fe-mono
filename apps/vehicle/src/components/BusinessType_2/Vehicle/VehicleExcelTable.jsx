@@ -159,7 +159,7 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
   const config = getFieldConfig(fieldName);
   
   switch (config.type) {
-    case 'dropdown':
+    case 'dropdown': {
       const displayValue = getDisplayValue(value, config.options);
       return (
         <FormControl size={size} fullWidth>
@@ -179,6 +179,7 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
           </Select>
         </FormControl>
       );
+    }
     
     case 'number':
       return (

@@ -55,6 +55,7 @@ import WialonCard from './WialonCard';
 import {
   dutyOptions,
   vehicleCategoryOptions,
+  modelOptions,
 } from '../../../constants/vehicleOptions';
 import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
@@ -478,6 +479,8 @@ const VehiclePageV2 = () => {
 
   // Send to backend as JSON
   const handleSendToBackend = async () => {
+    console.log('tableData', tableData);
+    
     if (!tableData || tableData.length < 2) return;
     // Convert to array of objects using header row
     const headers = tableData[0];
