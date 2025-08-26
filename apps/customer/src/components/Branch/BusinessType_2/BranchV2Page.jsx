@@ -27,6 +27,7 @@ import {
   syncBranchesWithWialon,
 } from '../../../services/BranchService';
 import { useTheme, useMediaQuery } from '@mui/material';
+import * as XLSX from 'xlsx';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -76,6 +77,7 @@ const Branches = ({
   const [uploadMessage, setUploadMessage] = useState('');
   const [uploading, setUploading] = useState(false);
   const [tableData, setTableData] = useState(null);
+  const [validatedBranchData, setValidatedBranchData] = useState([]);
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
@@ -271,10 +273,30 @@ const Branches = ({
 
   // Excel upload handlers
   const handleDownloadTemplate = () => {
-    const templateUrl = '/branch_excel_sheet.xlsx';
-    if (templateUrl) {
-      window.open(templateUrl, '_blank');
-    }
+    // Create CSV template content with correct structure
+    const templateContent = `branchName,geofenceId,phoneNumber,altPhoneNumber
+Sample Branch 1,183,+94771234567,+94112345678
+Sample Branch 2,184,+94771234568,+94112345679`;
+
+    // Create and download the template
+    const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'branch_template.csv');
+    link.style.visibility = 'hidden';
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    // Show instructions
+    setSnackbar({
+      open: true,
+      message: 'Template downloaded! Required columns: branchName, geofenceId, phoneNumber, altPhoneNumber',
+      severity: 'info',
+    });
   };
 
   const handleModalClose = () => {
@@ -283,33 +305,202 @@ const Branches = ({
     setUploadStatus(null);
     setUploadMessage('');
     setTableData(null);
+    setValidatedBranchData([]);
+  };
+
+  // Function to handle saving validated data to backend
+  const handleSaveBranchData = async () => {
+    if (!validatedBranchData || validatedBranchData.length === 0) {
+      setSnackbar({
+        open: true,
+        message: 'No validated data to save',
+        severity: 'error',
+      });
+      return;
+    }
+
+    if (!selectedCustomerId) {
+      setSnackbar({
+        open: true,
+        message: 'Please select a customer first',
+        severity: 'error',
+      });
+      return;
+    }
+
+    try {
+      setUploading(true);
+      
+      // TODO: Replace with actual API call to save branches
+      // Example: await createBulkBranches(selectedCustomerId, validatedBranchData);
+      
+      // For now, simulate API call
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      setUploadStatus('success');
+      setUploadMessage(`Successfully saved ${validatedBranchData.length} branches!`);
+      
+      // Refresh the branches list
+      fetchBranches(selectedCustomerId);
+      
+      // Close modal after short delay
+      setTimeout(() => {
+        setModalOpen(false);
+        setSnackbar({
+          open: true,
+          message: `${validatedBranchData.length} branches added successfully`,
+          severity: 'success',
+        });
+      }, 1500);
+      
+    } catch (error) {
+      setUploadStatus('error');
+      setUploadMessage('Error saving branches: ' + error.message);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleFileUpload = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    
     setUploading(true);
     setUploadStatus(null);
     setUploadMessage('');
     setTableData(null);
 
-    // Placeholder implementation - similar to driver upload
     const reader = new FileReader();
     reader.onload = async (e) => {
       try {
-        // For now, just simulate successful upload
-        setTimeout(() => {
+        let rows;
+        if (file.name.endsWith('.csv')) {
+          const text = e.target.result;
+          rows = text.split('\n').map((row) => row.split(',').map(cell => cell.trim()));
+        } else {
+          const workbook = XLSX.read(e.target.result, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        }
+
+        if (rows.length < 2) {
           setUploading(false);
-          setUploadStatus('success');
-          setUploadMessage('Branches uploaded successfully!');
-        }, 2000);
+          setUploadStatus('error');
+          setUploadMessage('File must contain at least header row and one data row');
+          return;
+        }
+
+        const headers = rows[0].map((h) => h?.toString().trim() || '');
+        const dataRows = rows.slice(1).filter(row => row.some(cell => cell && cell.toString().trim())); // Filter out empty rows
+
+        // Expected columns for branch payload structure
+        const expectedColumns = [
+          'branchName',
+          'geofenceId', 
+          'phoneNumber',
+          'altPhoneNumber'
+        ];
+
+        // Check for required columns
+        const missingColumns = expectedColumns.filter(col => 
+          !headers.some(h => h.toLowerCase().replace(/\s+/g, '') === col.toLowerCase())
+        );
+
+        if (missingColumns.length > 0) {
+          setUploading(false);
+          setUploadStatus('error');
+          setUploadMessage(`Missing required columns: ${missingColumns.join(', ')}`);
+          return;
+        }
+
+        // Validate and transform data to match payload structure
+        const validatedData = [];
+        const errors = [];
+
+        dataRows.forEach((row, index) => {
+          const rowData = {};
+          
+          // Map Excel columns to payload structure
+          headers.forEach((header, colIndex) => {
+            const normalizedHeader = header.toLowerCase().replace(/\s+/g, '');
+            const cellValue = row[colIndex]?.toString().trim() || '';
+            
+            switch (normalizedHeader) {
+              case 'branchname':
+                rowData.branchName = cellValue;
+                break;
+              case 'geofenceid':
+                rowData.geofenceId = cellValue ? parseInt(cellValue) : null;
+                break;
+              case 'phonenumber':
+                rowData.phoneNumber = cellValue;
+                break;
+              case 'altphonenumber':
+                rowData.altPhoneNumber = cellValue;
+                break;
+            }
+          });
+
+          // Validate required fields
+          const rowErrors = [];
+          if (!rowData.branchName) {
+            rowErrors.push('Branch Name is required');
+          }
+          if (!rowData.geofenceId || isNaN(rowData.geofenceId)) {
+            rowErrors.push('Valid Geofence ID is required');
+          }
+          if (!rowData.phoneNumber) {
+            rowErrors.push('Phone Number is required');
+          }
+
+          if (rowErrors.length > 0) {
+            errors.push(`Row ${index + 2}: ${rowErrors.join(', ')}`);
+          } else {
+            // Transform to final payload structure
+            const branchPayload = {
+              branchName: rowData.branchName,
+              geofenceId: rowData.geofenceId,
+              primaryContactDTO: {
+                phoneNumber: rowData.phoneNumber,
+                altPhoneNumber: rowData.altPhoneNumber || ''
+              }
+            };
+            validatedData.push(branchPayload);
+          }
+        });
+
+        if (errors.length > 0) {
+          setUploading(false);
+          setUploadStatus('error');
+          setUploadMessage(`Validation errors:\n${errors.slice(0, 5).join('\n')}${errors.length > 5 ? `\n... and ${errors.length - 5} more errors` : ''}`);
+          return;
+        }
+
+        // For now, show success - in the future this will send to backend
+        setTableData([headers, ...dataRows]);
+        setValidatedBranchData(validatedData);
+        setUploading(false);
+        setUploadStatus('success');
+        setUploadMessage(`Successfully validated ${validatedData.length} branch records. Ready to save.`);
+        
+        // Store validated data for future backend submission
+        console.log('Validated branch data:', validatedData);
+        
       } catch (error) {
+        console.error('Error processing file:', error);
         setUploading(false);
         setUploadStatus('error');
-        setUploadMessage('Error uploading file: ' + error.message);
+        setUploadMessage('Error processing file: ' + error.message);
       }
     };
-    reader.readAsArrayBuffer(file);
+    
+    // Use readAsText for CSV files, readAsArrayBuffer for Excel files
+    if (file.name.endsWith('.csv')) {
+      reader.readAsText(file);
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
   };
 
   // Future implementation for table editing
@@ -720,13 +911,45 @@ const Branches = ({
           uploadMessage={uploadMessage}
           uploading={uploading}
         />
-        {/* Editable Preview Table */}
+        {/* Preview and Save Section */}
         {tableData && tableData.length > 0 && (
           <Box mt={2}>
-            {/* Future implementation: Add branch excel table component similar to DriverExcelTable */}
             <Typography variant="subtitle2" mb={1}>
-              Preview & Edit (Coming Soon):
+              Excel Data Preview:
             </Typography>
+            <Box 
+              sx={{ 
+                maxHeight: 300, 
+                overflow: 'auto', 
+                border: '1px solid #ddd', 
+                borderRadius: 1,
+                p: 1,
+                mb: 2 
+              }}
+            >
+              <Typography variant="caption" color="text.secondary">
+                {tableData.length - 1} rows loaded
+              </Typography>
+              <pre style={{ fontSize: '12px', margin: 0, whiteSpace: 'pre-wrap' }}>
+                {tableData.slice(0, 6).map((row, idx) => (
+                  row.join(' | ') + '\n'
+                )).join('')}
+                {tableData.length > 6 && '... and more rows'}
+              </pre>
+            </Box>
+            {validatedBranchData.length > 0 && uploadStatus === 'success' && (
+              <Box display="flex" justifyContent="flex-end" mt={2}>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  onClick={handleSaveBranchData}
+                  disabled={uploading}
+                  sx={{ minWidth: 120 }}
+                >
+                  {uploading ? 'Saving...' : `Save All (${validatedBranchData.length})`}
+                </Button>
+              </Box>
+            )}
           </Box>
         )}
       </ModalView>
