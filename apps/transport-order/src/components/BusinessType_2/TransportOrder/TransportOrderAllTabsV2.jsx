@@ -64,8 +64,11 @@ const TransportOrderAllTabs = () => {
 
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
-  const [orderStatuses, setOrderStatuses] = useState([]);
+  const [orderStatuses, setOrderStatuses] = useState([
+    { status: 'All', displayName: 'All', count: 0 }
+  ]);
   const [jobStatuses, setJobStatuses] = useState([]);
+  const [orderCountByStatus, setOrderCountByStatus] = useState([]);
 
   const [showForm, setShowForm] = useState(false);
   const [formType, setFormType] = useState(null);
@@ -103,11 +106,45 @@ const TransportOrderAllTabs = () => {
   ); // All enabled by default
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
-  const dummyOrderStatuses = [
-    { status: 'All', displayName: 'All', },
-    { status: 'Completed', displayName: 'Completed',  },
-    { status: 'Pending', displayName: 'Pending',  },
-  ];
+  // Function to get statuses with counts
+  const getStatusesWithCounts = () => {
+    const statusesWithCounts = [
+      { status: 'All', displayName: 'All' }
+    ];
+    
+    // Update counts for each status type
+    orderCountByStatus.forEach(countItem => {
+      const statusIndex = statusesWithCounts.findIndex(s => s.status === countItem.status);
+      if (statusIndex !== -1) {
+        statusesWithCounts[statusIndex] = {
+          ...statusesWithCounts[statusIndex],
+          count: countItem.count
+        };
+      } else {
+        // Add new status if not exists
+        statusesWithCounts.push({
+          status: countItem.status,
+          displayName: countItem.status === 'PENDING' ? 'Pending' : 
+                      countItem.status === 'IN_PROGRESS' ? 'In Progress' :
+                      countItem.status === 'COMPLETED' ? 'Completed' :
+                      countItem.status === 'CANCELLED' ? 'Cancelled' : countItem.status,
+          count: countItem.count
+        });
+      }
+    });
+    
+    // Calculate total count for "All" status
+    const totalCount = orderCountByStatus.reduce((sum, item) => sum + item.count, 0);
+    const allStatusIndex = statusesWithCounts.findIndex(s => s.status === 'All');
+    if (allStatusIndex !== -1) {
+      statusesWithCounts[allStatusIndex] = {
+        ...statusesWithCounts[allStatusIndex],
+        count: totalCount
+      };
+    }
+    
+    return statusesWithCounts;
+  };
   const calendarRef = useRef(null);
 
   // 🔹 States
@@ -580,11 +617,7 @@ const TransportOrderAllTabs = () => {
 
     // ✅ Handle status (only if not "All")
     if (selectedStatus && selectedStatus !== 'All') {
-      if (selectedStatus === 'Pending') {
-        payload.orderStatus = 'PENDING';
-      } else {
-        payload.orderStatus = 'COMPLETED';
-      }
+      payload.orderStatus = selectedStatus;
     }
     return payload;
   };
@@ -615,6 +648,11 @@ const TransportOrderAllTabs = () => {
 
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
+      
+      // Update order count by status if available
+      if (response.orderCountByStatusDTOS) {
+        setOrderCountByStatus(response.orderCountByStatusDTOS);
+      }
     } catch (error) {
       console.error('Error fetching transport orders:', error);
     } finally {
@@ -625,6 +663,11 @@ const TransportOrderAllTabs = () => {
       }
     }
   };
+
+  // Update order statuses when order count data changes
+  useEffect(() => {
+    setOrderStatuses(getStatusesWithCounts());
+  }, [orderCountByStatus]);
 
   // Debounced search effect - only trigger API call after user stops typing
   useEffect(() => {
@@ -915,7 +958,17 @@ const TransportOrderAllTabs = () => {
   };
 
   const handleStatusClick = (status) => {
-    setSelectedStatus(status);
+    // Map display names back to API status values
+    const statusMapping = {
+      'Pending': 'PENDING',
+      'In Progress': 'IN_PROGRESS', 
+      'Completed': 'COMPLETED',
+      'Cancelled': 'CANCELLED',
+      'All': 'All'
+    };
+    
+    const apiStatus = statusMapping[status] || status;
+    setSelectedStatus(apiStatus);
   };
 
   const handleNewOrderClick = () => {
@@ -1007,20 +1060,20 @@ const TransportOrderAllTabs = () => {
        
              {isStatusDropdown ? (
                <StatusDropdown
-                 value={selectedStatus === 'All' ? 'All' : dummyOrderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                 value={selectedStatus === 'All' ? 'All' : orderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
                  onChange={(e) => {
-                   const statusObj = dummyOrderStatuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
+                   const statusObj = orderStatuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
                    handleStatusClick(statusObj?.status || e.target.value);
                  }}
-                 options={dummyOrderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+                 options={orderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
                  sx={{ width: 'auto' }}
                />
              ) : (
                <StatusIndicators
-                 statuses={dummyOrderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-                 selectedStatus={selectedStatus === 'All' ? 'All' : dummyOrderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                 statuses={orderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+                 selectedStatus={selectedStatus === 'All' ? 'All' : orderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
                  handleStatusClick={(displayName) => {
-                   const statusObj = dummyOrderStatuses.find(s => s.displayName === displayName || s.status === displayName);
+                   const statusObj = orderStatuses.find(s => s.displayName === displayName || s.status === displayName);
                    handleStatusClick(statusObj?.status || displayName);
                  }}
                />
