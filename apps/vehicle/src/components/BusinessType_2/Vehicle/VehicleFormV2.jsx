@@ -170,6 +170,102 @@ export const validationSchema = Yup.object({
   // Add other validations as needed
 });
 
+// Helper function to get valid values from options
+const getValidValues = (options) => options.map(option => option.value);
+
+// Helper function to get valid labels from options
+const getValidLabels = (options) => options.map(option => option.label);
+
+// Helper function to validate against predefined values
+const validatePredefinedValue = (value, options, fieldName) => {
+  if (!value || value.trim() === '') return true; // Allow empty values for optional fields
+  
+  const validValues = getValidValues(options);
+  const validLabels = getValidLabels(options);
+  
+  // Check if value matches any valid value or label (case-insensitive)
+  const isValid = validValues.some(validValue => 
+    validValue.toLowerCase() === value.toLowerCase()
+  ) || validLabels.some(validLabel => 
+    validLabel.toLowerCase() === value.toLowerCase()
+  );
+  
+  return isValid || `${fieldName} must be one of: ${validLabels.join(', ')}`;
+};
+
+// Bulk upload validation schema with stricter validation
+export const bulkUploadValidationSchema = Yup.object({
+  name: Yup.string().required('Vehicle name is required'),
+  unitType: Yup.string()
+    .test('valid-unit-type', 'Invalid unit type', (value) => {
+      if (!value || value.trim() === '') return true;
+      return validatePredefinedValue(value, unitTypeOptions, 'Unit Type');
+    }),
+  deviceType: Yup.string()
+    .test('valid-device-type', 'Invalid device type', (value) => {
+      if (!value || value.trim() === '') return true;
+      return validatePredefinedValue(value, deviceTypeOptions, 'Device Type');
+    }),
+  uniqueId: Yup.string(),
+  phoneNumber: Yup.string()
+    .required('Contact person phone is required')
+    .test('is-valid-phone', 'Invalid phone number', (value) =>
+      isPhoneValid(value)
+    ),
+  registrationPlate: Yup.string(),
+  duty: Yup.string()
+    .test('valid-duty', 'Invalid duty', (value) => {
+      if (!value || value.trim() === '') return true;
+      return validatePredefinedValue(value, dutyOptions, 'Duty');
+    }),
+  chassisNumber: Yup.string(),
+  serviceDate: Yup.date().nullable(),
+  capacity: Yup.number().typeError('Capacity must be a number'),
+  averageCO2Emission: Yup.number().typeError('Average CO2 Emission must be a number'),
+  mileageCounterValue: Yup.number().typeError('Mileage Counter Value must be a number'),
+  engineHoursCounterValue: Yup.number().typeError('Engine Hours Counter Value must be a number'),
+  gprsTrafficCounter: Yup.number().typeError('GPRS Traffic Counter must be a number'),
+  vnCode: Yup.string(),
+  vehicleType: Yup.string()
+    .test('valid-vehicle-type', 'Invalid vehicle type', (value) => {
+      if (!value || value.trim() === '') return true;
+      return validatePredefinedValue(value, vehicleTypeOptions, 'Vehicle Type');
+    }),
+  brand: Yup.string()
+    .test('valid-brand', 'Invalid brand', (value) => {
+      if (!value || value.trim() === '') return true;
+      return validatePredefinedValue(value, brandOptions, 'Brand');
+    }),
+  model: Yup.string()
+    .test('valid-model', 'Invalid model', (value) => {
+      if (!value || value.trim() === '') return true;
+      return validatePredefinedValue(value, modelOptions, 'Model');
+    }),
+  yearOfManufactor: Yup.number()
+    .typeError('Year of Manufacture must be a number')
+    .min(1900, 'Year must be at least 1900')
+    .max(new Date().getFullYear(), 'Year cannot be in the future'),
+  color: Yup.string(),
+  engineModel: Yup.string(),
+  enginePower: Yup.string(),
+  engineDisplacement: Yup.string(),
+  fuelType: Yup.string()
+    .test('valid-fuel-type', 'Invalid fuel type', (value) => {
+      if (!value || value.trim() === '') return true;
+      return validatePredefinedValue(value, fuelTypeOptions, 'Fuel Type');
+    }),
+  cargoType: Yup.string()
+    .test('valid-cargo-type', 'Invalid cargo type', (value) => {
+      if (!value || value.trim() === '') return true;
+      return validatePredefinedValue(value, cargoTypeOptions, 'Cargo Type');
+    }),
+  vehicleCategory: Yup.string()
+    .test('valid-vehicle-category', 'Invalid vehicle category', (value) => {
+      if (!value || value.trim() === '') return true;
+      return validatePredefinedValue(value, vehicleCategoryOptions, 'Vehicle Category');
+    }),
+});
+
 const VehicleForm = ({ vehicle }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showVehiclePage, setShowVehiclePage] = useState(false);
