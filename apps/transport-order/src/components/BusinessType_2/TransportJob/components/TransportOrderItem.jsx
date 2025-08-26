@@ -64,7 +64,7 @@ export default function TransportOrderItem({ transportOrder }) {
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Chip
-          label={transportOrder.itemCount || "N/A"}
+          label={transportOrder.packageQty || "N/A"}
           size="small"
           sx={{
             bgcolor: 'background.paper',
