@@ -207,7 +207,7 @@ const VehicleForm = ({ vehicle }) => {
       engineHoursCounterValue: vehicle?.engineHoursCounterValue || '',
       gprsTrafficCounter: vehicle?.gprsTrafficCounter || '',
       vehicleCategory: vehicle?.vehicleCategory || 'pickup',
-      duty: vehicle?.duty || '', // or null if you use objects for AutocompleteField
+      duty: vehicle?.duty || 'LIGHT_DUTY', // or null if you use objects for AutocompleteField
       chassisNumber: vehicle?.chassisNumber || '',
       serviceDate: vehicle?.serviceDate ? new Date(vehicle.serviceDate) : null,
       capacity: vehicle?.capacity || '', // <-- add this line
