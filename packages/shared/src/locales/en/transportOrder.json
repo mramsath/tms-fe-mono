@@ -204,6 +204,7 @@
     "outletsApiFailedMessage": "Outlets service is currently unavailable. Please try again later.",
     "retryButton": "Retry",
     "continueWithFallbackButton": "Continue with Default dummy Data for UI demo",
-    "inactive": "Inactive"
+    "inactive": "Inactive",
+    "noVehiclesAvailable": "No vehicles available. Please add vehicles first."
   }
 }

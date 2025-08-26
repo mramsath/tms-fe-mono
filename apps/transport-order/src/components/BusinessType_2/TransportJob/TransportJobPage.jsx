@@ -359,6 +359,31 @@ export default function TransportJobPage() {
     setSnackbar(snackbarData);
   };
 
+  // Add this function to handle restoring initial state
+  const handleRestoreInitialState = (initialRoutesData) => {
+    // Restore routes based on initial routes data
+    setRoutes(prevRoutes => {
+      return prevRoutes.map(route => {
+        const initialRoute = initialRoutesData.find(initial => initial.routeId === (route.id || route.routeId));
+        
+        if (initialRoute) {
+          // Find all transport orders that should be in this route
+          const targetTransportOrders = allTransportOrders.filter(to => 
+            initialRoute.transportIds.includes(to.id)
+          );
+          
+          return {
+            ...route,
+            transportOrderDTOS: targetTransportOrders,
+            transportIds: initialRoute.transportIds
+          };
+        }
+        
+        return route;
+      });
+    });
+  };
+
   // Find the active dragging item for overlay
   const activeBranch = activeId
     ? allBranches.find((branch) => `branch-${branch.id}` === activeId)
@@ -571,6 +596,7 @@ export default function TransportJobPage() {
             onRouteCreated={handleRouteCreated}
             onRemoveTransportOrder={removeTransportOrder}
             onShowSnackbar={handleShowSnackbar} // Pass snackbar handler
+            onRestoreInitialState={handleRestoreInitialState} // Add this new prop
           />
         </Box>
 
