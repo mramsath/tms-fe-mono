@@ -262,7 +262,7 @@ const VehicleExcelTable = ({
       </Typography>
       
       {/* Error Summary */}
-      {hasAnyErrors && (
+      {/* {hasAnyErrors && (
         <Box 
           sx={{ 
             mb: 2, 
@@ -280,7 +280,7 @@ const VehicleExcelTable = ({
             Please fix the highlighted errors before saving. Rows with errors are highlighted in red.
           </Typography>
         </Box>
-      )}
+      )} */}
       
       <TableContainer component={Paper} sx={{ maxHeight: 400 }}>
         <Table size="small" stickyHeader>
