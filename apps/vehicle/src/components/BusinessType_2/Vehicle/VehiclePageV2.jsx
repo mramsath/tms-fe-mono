@@ -195,6 +195,11 @@ const VehiclePageV2 = () => {
               rowObj[key] = idx !== -1 ? row[idx] : '';
             });
 
+            // Set default duty value if empty
+            if (!rowObj.duty || rowObj.duty.trim() === '') {
+              rowObj.duty = 'LIGHT_DUTY';
+            }
+
             const errors = {};
             try {
               await validationSchema.validate(rowObj, { abortEarly: false });
@@ -354,6 +359,12 @@ const VehiclePageV2 = () => {
       headers.forEach((header, idx) => {
         obj[header] = row[idx];
       });
+      
+      // Set default duty value if empty
+      if (!obj.duty || obj.duty.trim() === '') {
+        obj.duty = 'LIGHT_DUTY';
+      }
+      
       return obj;
     });
 
