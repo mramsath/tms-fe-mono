@@ -49,6 +49,8 @@ import OrderExcelTable from './OrderExcelTable';
 import * as XLSX from 'xlsx';
 import * as Yup from 'yup';
 import { validationSchema } from './OrderForm';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
 
 const SEARCH_FIELDS = [
   { label: 'Order ID', value: 'id' },
@@ -158,9 +160,181 @@ const TransportOrderAllTabs = () => {
 
   // 🔹 Function: download template
   const handleDownloadTemplate = () => {
-    const templateUrl = '/order_excel_sheet.xlsx';
-    if (templateUrl) {
-      window.open(templateUrl, '_blank');
+    try {
+      generateExcel();
+    } catch (error) {
+      console.error('Error generating template:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error generating template. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
+  const generateExcel = async () => {
+    try {
+      const workbook = new ExcelJS.Workbook();
+
+      // Main sheet with required columns only
+      const uploadSheet = workbook.addWorksheet('OrderUpload');
+      uploadSheet.columns = [
+        { header: 'Branch Name *', key: 'branchName', width: 25 },
+        { header: 'Category *', key: 'categoryName', width: 20 },
+        { header: 'Product *', key: 'productName', width: 25 },
+        { header: 'Unit of Measure *', key: 'uomName', width: 22 },
+        { header: 'Delivery Date From *', key: 'deliveryDateFrom', width: 20 },
+        { header: 'Delivery Date To *', key: 'deliveryDateTo', width: 20 }
+      ];
+
+      // Style header
+      const headerRow = uploadSheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+
+      // Reference data
+      const hardcodedData = {
+        categories: [
+          {
+            categoryName: 'Beverages',
+            products: [
+              { productName: 'Coca Cola', uoms: ['Bottle (500ml)', 'Can (330ml)', 'Pack (6 x 330ml)'] },
+              { productName: 'Orange Juice', uoms: ['Bottle (1L)', 'Carton (250ml)'] },
+              { productName: 'Green Tea', uoms: ['Box (25 Bags)', 'Box (100 Bags)'] },
+            ],
+          },
+          {
+            categoryName: 'Snacks',
+            products: [
+              { productName: 'Potato Chips', uoms: ['Pack (50g)', 'Pack (100g)'] },
+              { productName: 'Chocolate Bar', uoms: ['Piece (40g)', 'Box (12 x 40g)'] },
+            ],
+          },
+          {
+            categoryName: 'Dairy Products',
+            products: [
+              { productName: 'Milk', uoms: ['Bottle (500ml)', 'Carton (1L)'] },
+              { productName: 'Cheese', uoms: ['Pack (200g)', 'Pack (500g)'] },
+            ],
+          },
+          {
+            categoryName: 'Bakery',
+            products: [
+              { productName: 'Bread', uoms: ['Loaf (400g)', 'Loaf (800g)'] },
+              { productName: 'Croissant', uoms: ['Piece', 'Pack (6 Pieces)'] },
+            ],
+          },
+        ],
+      };
+
+      const sampleBranches = [
+        { name: 'Main Branch' },
+        { name: 'North Branch' },
+        { name: 'South Branch' },
+        { name: 'East Branch' },
+        { name: 'West Branch' },
+      ];
+
+      // Hidden reference sheets
+      const branchesSheet = workbook.addWorksheet('Branches');
+      branchesSheet.state = 'veryHidden';
+      branchesSheet.addRow(['BranchName']);
+      sampleBranches.forEach((b) => branchesSheet.addRow([b.name]));
+
+      const categoriesSheet = workbook.addWorksheet('Categories');
+      categoriesSheet.state = 'veryHidden';
+      categoriesSheet.addRow(['CategoryName']);
+      hardcodedData.categories.forEach((cat) => categoriesSheet.addRow([cat.categoryName]));
+
+      const productsSheet = workbook.addWorksheet('Products');
+      productsSheet.state = 'veryHidden';
+      productsSheet.addRow(['CategoryName', 'ProductName']);
+      hardcodedData.categories.forEach((cat) => {
+        cat.products.forEach((prod) => {
+          productsSheet.addRow([cat.categoryName, prod.productName]);
+        });
+      });
+
+      const uomsSheet = workbook.addWorksheet('UOMs');
+      uomsSheet.state = 'veryHidden';
+      uomsSheet.addRow(['ProductName', 'UOMName']);
+      hardcodedData.categories.forEach((cat) => {
+        cat.products.forEach((prod) => {
+          prod.uoms.forEach((uom) => uomsSheet.addRow([prod.productName, uom]));
+        });
+      });
+
+      // Data validation for first N rows
+      const rowCount = 500; // allow up to 500 rows
+      const categoryNames = hardcodedData.categories.map((c) => c.categoryName);
+      const branchNames = sampleBranches.map((b) => b.name);
+
+      for (let row = 2; row <= rowCount + 1; row++) {
+        // Branch dropdown (static list)
+        uploadSheet.getCell(`A${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${branchNames.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Branch',
+          error: 'Please select a valid branch',
+        };
+
+        // Category dropdown (static list)
+        uploadSheet.getCell(`B${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${categoryNames.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Category',
+          error: 'Please select a valid category',
+        };
+
+        // Product dropdown, dependent on Category (uses OFFSET/MATCH)
+        const productFormula = `=OFFSET(Products!$B$2,MATCH(B${row},Products!$A$2:$A$1000,0)-1,0,COUNTIF(Products!$A$2:$A$1000,B${row}),1)`;
+        uploadSheet.getCell(`C${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [productFormula],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Product',
+          error: 'Please select a valid product for the chosen category',
+        };
+
+        // UOM dropdown, dependent on Product
+        const uomFormula = `=OFFSET(UOMs!$B$2,MATCH(C${row},UOMs!$A$2:$A$1000,0)-1,0,COUNTIF(UOMs!$A$2:$A$1000,C${row}),1)`;
+        uploadSheet.getCell(`D${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [uomFormula],
+          showErrorMessage: true,
+          errorTitle: 'Invalid UOM',
+          error: 'Please select a valid unit of measure for the chosen product',
+        };
+
+        // Date fields - allow any date (formatting left to user Excel)
+        uploadSheet.getCell(`E${row}`).numFmt = 'yyyy-mm-dd';
+        uploadSheet.getCell(`F${row}`).numFmt = 'yyyy-mm-dd';
+      }
+
+      // Borders for readability
+      uploadSheet.eachRow((row) => {
+        row.eachCell((cell) => {
+          cell.border = {
+            top: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' },
+          };
+        });
+      });
+
+      // Download
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), `Order_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
+    } catch (error) {
+      console.error('Error generating Excel file:', error);
+      setSnackbar({ open: true, message: 'Failed to generate Excel template', severity: 'error' });
     }
   };
 
