@@ -282,8 +282,14 @@ const VehiclePageV2 = () => {
             const errors = {};
             try {
               await bulkUploadValidationSchema.validate(rowObj, { abortEarly: false });
+              console.log(`Row ${rowIndex + 2} validation passed:`, rowObj);
             } catch (err) {
               hasError = true;
+              console.log(`Row ${rowIndex + 2} validation failed:`, {
+                rowObj,
+                validationError: err,
+                innerErrors: err.inner
+              });
               if (err.inner) {
                 err.inner.forEach((e) => {
                   errors[e.path] = e.message;
@@ -301,7 +307,21 @@ const VehiclePageV2 = () => {
         );
 
         const previewWithErrors = [headers, ...validatedRows];
-        console.log({ previewWithErrors });
+        console.log('Preview Data:', {
+          headers,
+          validatedRowsCount: validatedRows.length,
+          failedRowsCount: failedRows.length,
+          failedRows,
+          hasError,
+          previewWithErrors: previewWithErrors.map((row, idx) => ({
+            rowIndex: idx,
+            isHeader: idx === 0,
+            rowLength: row.length,
+            lastElement: idx > 0 ? row[row.length - 1] : null,
+            hasErrors: idx > 0 ? (row[row.length - 1] && typeof row[row.length - 1] === 'object' && Object.keys(row[row.length - 1]).length > 0) : false,
+            errorKeys: idx > 0 ? (row[row.length - 1] ? Object.keys(row[row.length - 1]) : []) : []
+          }))
+        });
 
         if (failedRows.length > 0) {
           console.error('Validation failed for rows:', failedRows);

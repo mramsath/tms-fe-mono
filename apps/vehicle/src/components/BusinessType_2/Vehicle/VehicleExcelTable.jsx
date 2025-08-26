@@ -231,15 +231,56 @@ const VehicleExcelTable = ({
   const headers = previewData[0];
   const rows = previewData.slice(1);
 
-  const hasAnyErrors = rows.some(
-    (row) => row[row.length - 1] && Object.keys(row[row.length - 1]).length > 0
-  );
+  // Check if any row has validation errors
+  const hasAnyErrors = rows.some((row) => {
+    const errors = row[row.length - 1];
+    return errors && typeof errors === 'object' && Object.keys(errors).length > 0;
+  });
+
+  // Debug: Log the structure to understand what's happening
+  console.log('VehicleExcelTable Debug:', {
+    headers,
+    rowsCount: rows.length,
+    hasAnyErrors,
+    allRowsErrors: rows.map((row, idx) => ({
+      rowIndex: idx,
+      errors: row[row.length - 1],
+      hasErrors: row[row.length - 1] && typeof row[row.length - 1] === 'object' && Object.keys(row[row.length - 1]).length > 0,
+      errorKeys: row[row.length - 1] ? Object.keys(row[row.length - 1]) : [],
+      rowLength: row.length,
+      lastElement: row[row.length - 1]
+    }))
+  });
+
+
 
   return (
     <Box mt={3}>
       <Typography variant="subtitle2" mb={1}>
         Preview & Edit:
       </Typography>
+      
+      {/* Error Summary */}
+      {hasAnyErrors && (
+        <Box 
+          sx={{ 
+            mb: 2, 
+            p: 2, 
+            backgroundColor: '#fff3f3', 
+            border: '1px solid #ffcdd2',
+            borderRadius: 1,
+            borderLeft: '4px solid #d32f2f'
+          }}
+        >
+          <Typography variant="subtitle2" color="#d32f2f" sx={{ mb: 1, fontWeight: 600 }}>
+            ⚠ Validation Errors Found
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Please fix the highlighted errors before saving. Rows with errors are highlighted in red.
+          </Typography>
+        </Box>
+      )}
+      
       <TableContainer component={Paper} sx={{ maxHeight: 400 }}>
         <Table size="small" stickyHeader>
           <TableHead>
@@ -252,12 +293,26 @@ const VehicleExcelTable = ({
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((row, rIdx) => {
-              const errors = row[row.length - 1] || {};
-              const rowValues = row.slice(0, headers.length);
+                         {rows.map((row, rIdx) => {
+               // Extract errors from the last element of the row
+               const errors = row[row.length - 1] || {};
+               const rowValues = row.slice(0, headers.length);
+
+               // Check if this row has any validation errors
+               const hasRowErrors = errors && typeof errors === 'object' && Object.keys(errors).length > 0;
+
+
 
               return (
-                <TableRow key={rIdx}>
+                <TableRow 
+                  key={rIdx}
+                  sx={{
+                    backgroundColor: hasRowErrors ? '#fff3f3' : 'inherit',
+                    '&:hover': {
+                      backgroundColor: hasRowErrors ? '#ffe8e8' : 'inherit',
+                    }
+                  }}
+                >
                   {editRowIdx === rIdx
                     ? headers.map((key, cIdx) => (
                         <TableCell key={cIdx}>
@@ -291,17 +346,22 @@ const VehicleExcelTable = ({
                           <TableCell
                             key={cIdx}
                             sx={{
-                              color: hasError ? 'red' : 'inherit',
+                              color: hasError ? '#d32f2f' : 'inherit',
                               fontWeight: hasError ? 600 : 'inherit',
                               cursor: hasError ? 'help' : 'default',
+                              borderLeft: hasError ? '3px solid #d32f2f' : 'none',
+                              backgroundColor: hasError ? '#fff5f5' : 'inherit',
                             }}
                           >
                             {hasError ? (
-                              <Tooltip title={errors[key]}>
-                                <span>{displayValue}</span>
+                              <Tooltip title={errors[key]} arrow>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                  <span style={{ color: '#d32f2f' }}>⚠</span>
+                                  <span>{displayValue || 'Empty'}</span>
+                                </Box>
                               </Tooltip>
                             ) : (
-                              displayValue
+                              displayValue || 'Empty'
                             )}
                           </TableCell>
                         );
@@ -346,13 +406,30 @@ const VehicleExcelTable = ({
                     </Box>
                   </TableCell>
                   <TableCell>
-                    {errors && Object.values(errors).length > 0
-                      ? Object.values(errors).map((err, i) => (
-                          <div key={i} style={{ color: 'red', fontSize: 12 }}>
-                            {err}
-                          </div>
-                        ))
-                      : null}
+                    {hasRowErrors ? (
+                      <Box sx={{ maxWidth: 200 }}>
+                        {Object.entries(errors).map(([fieldName, errorMessage], i) => (
+                          <Box 
+                            key={i} 
+                            sx={{ 
+                              color: '#d32f2f', 
+                              fontSize: 11, 
+                              mb: 0.5,
+                              p: 0.5,
+                              backgroundColor: '#fff5f5',
+                              borderRadius: 1,
+                              border: '1px solid #ffcdd2'
+                            }}
+                          >
+                            <strong>{fieldName}:</strong> {errorMessage}
+                          </Box>
+                        ))}
+                      </Box>
+                    ) : (
+                      <Box sx={{ color: 'green', fontSize: 11, fontStyle: 'italic' }}>
+                        ✓ Valid
+                      </Box>
+                    )}
                   </TableCell>
                 </TableRow>
               );
@@ -360,14 +437,20 @@ const VehicleExcelTable = ({
           </TableBody>
         </Table>
       </TableContainer>
-      <Box mt={2} display="flex" justifyContent="flex-end">
+      <Box mt={2} display="flex" justifyContent="space-between" alignItems="center">
+        {hasAnyErrors && (
+          <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
+            Please fix all validation errors before saving
+          </Typography>
+        )}
         <Button
           variant="contained"
-          color="success"
+          color={hasAnyErrors ? "error" : "success"}
           onClick={onSendToBackend}
           disabled={previewData.length < 2 || hasAnyErrors}
+          sx={{ ml: 'auto' }}
         >
-          Save All
+          {hasAnyErrors ? 'Fix Errors First' : 'Save All'}
         </Button>
       </Box>
     </Box>
