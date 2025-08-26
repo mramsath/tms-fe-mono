@@ -197,6 +197,13 @@
     "deleteRouteFailed": "Failed to delete route",
     "routeCreatedSuccessfully": "Route \"{{routeName}}\" created successfully",
     "updateAllRoutesSuccess": "All routes updated successfully!",
-    "updateAllRoutesError": "Failed to update routes. Please try again."
+    "updateAllRoutesError": "Failed to update routes. Please try again.",
+    "apiFailureTitle": "Service Unavailable",
+    "bothApisFailedMessage": "Both routes and outlets services are currently unavailable. Please try again later.",
+    "routesApiFailedMessage": "Routes service is currently unavailable. Please try again later.",
+    "outletsApiFailedMessage": "Outlets service is currently unavailable. Please try again later.",
+    "retryButton": "Retry",
+    "continueWithFallbackButton": "Continue with Default dummy Data for UI demo",
+    "inactive": "Inactive"
   }
 }

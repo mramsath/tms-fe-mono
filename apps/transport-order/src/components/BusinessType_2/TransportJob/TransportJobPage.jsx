@@ -35,6 +35,10 @@ export default function TransportJobPage() {
   const [outlets, setOutlets] = useState([]);
   const [routesLoading, setRoutesLoading] = useState(true);
   const [outletsLoading, setOutletsLoading] = useState(true);
+  const [apiFailures, setApiFailures] = useState({
+    routes: false,
+    outlets: false
+  });
   const [activeId, setActiveId] = useState(null);
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -371,11 +375,13 @@ export default function TransportJobPage() {
       try {
         setRoutesLoading(true);
         const routesData = await getAllRoutes();
-        setRoutes(routesData.content || routesData); // Handle both paginated and non-paginated responses
+        setRoutes(routesData.content || routesData);
+        setApiFailures(prev => ({ ...prev, routes: false }));
       } catch (error) {
         console.error('Failed to fetch routes, falling back to vehicles:', error);
         // Fallback to vehicles data if API call fails
         setRoutes(vehicles);
+        setApiFailures(prev => ({ ...prev, routes: true }));
         setSnackbar({
           open: true,
           message: t('jobPlanner.routesApiError') || 'Failed to load routes from server, using default data',
@@ -396,12 +402,14 @@ export default function TransportJobPage() {
         setOutletsLoading(true);
         const outletsData = await getAllOutlets();
         console.log('Fetched outlets:', outletsData);
-        setOutlets(outletsData.content || outletsData); // Handle both paginated and non-paginated responses
+        setOutlets(outletsData.content || outletsData);
+        setApiFailures(prev => ({ ...prev, outlets: false }));
       } catch (error) {
         console.error('Failed to fetch outlets, falling back to default data:', error);
         // Fallback to outlets data from file if API call fails
         const { outlets: fallbackOutlets } = await import('./data');
         setOutlets(fallbackOutlets);
+        setApiFailures(prev => ({ ...prev, outlets: true }));
         setSnackbar(prev => ({
           open: true,
           message: prev.open
@@ -416,6 +424,9 @@ export default function TransportJobPage() {
 
     fetchOutlets();
   }, []); // Empty dependency array - only run on mount
+
+  // Check if either API failed
+  const hasApiFailures = apiFailures.routes || apiFailures.outlets;
 
   // Show loading state while fetching both routes and outlets
   const isLoading = routesLoading || outletsLoading;
@@ -437,6 +448,69 @@ export default function TransportJobPage() {
           }}
         >
           <Typography>Loading {loadingMessages.join(' and ')}...</Typography>
+        </Box>
+      </ThemeProvider>
+    );
+  }
+
+  // Show fallback component if either API failed
+  if (hasApiFailures) {
+    return (
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            height: '85vh',
+            p: 3,
+            textAlign: 'center',
+          }}
+        >
+          <Typography variant="h5" color="error" gutterBottom>
+            {t('jobPlanner.apiFailureTitle') || 'Service Unavailable'}
+          </Typography>
+          <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+            {apiFailures.routes && apiFailures.outlets
+              ? t('jobPlanner.bothApisFailedMessage') || 'Both routes and outlets services are currently unavailable. Please try again later.'
+              : apiFailures.routes
+              ? t('jobPlanner.routesApiFailedMessage') || 'Routes service is currently unavailable. Please try again later.'
+              : t('jobPlanner.outletsApiFailedMessage') || 'Outlets service is currently unavailable. Please try again later.'
+            }
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <button
+              onClick={() => window.location.reload()}
+              style={{
+                padding: '8px 16px',
+                backgroundColor: '#1976d2',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+              }}
+            >
+              {t('jobPlanner.retryButton') || 'Retry'}
+            </button>
+            <button
+              onClick={() => {
+                setApiFailures({ routes: false, outlets: false });
+                // Continue with fallback data
+              }}
+              style={{
+                padding: '8px 16px',
+                backgroundColor: '#f57c00',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+              }}
+            >
+              {t('jobPlanner.continueWithFallbackButton') || 'Continue with Default Data'}
+            </button>
+          </Box>
         </Box>
       </ThemeProvider>
     );
