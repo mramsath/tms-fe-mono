@@ -55,12 +55,92 @@ import WialonCard from './WialonCard';
 import {
   dutyOptions,
   vehicleCategoryOptions,
+  modelOptions,
 } from '../../../constants/vehicleOptions';
 import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
 import * as XLSX from 'xlsx';
 import * as Yup from 'yup';
-import { validationSchema } from './VehicleFormV2';
+import { validationSchema, bulkUploadValidationSchema } from './VehicleFormV2';
+
+// Options arrays for validation (copied from VehicleFormV2.jsx)
+const unitTypeOptions = [
+  { label: 'Vehicle', value: 'vehicle' },
+  { label: 'Person', value: 'person' },
+  { label: 'Asset', value: 'asset' },
+  { label: 'Container', value: 'container' },
+];
+
+const deviceTypeOptions = [
+  { label: 'GPS Tracker', value: 'gps_tracker' },
+  { label: 'OBD Device', value: 'obd_device' },
+  { label: 'Fuel Sensor', value: 'fuel_sensor' },
+  { label: 'Temperature Sensor', value: 'temperature_sensor' },
+  { label: 'Camera', value: 'camera' },
+];
+
+const vehicleTypeOptions = [
+  { label: 'Car', value: 'car' },
+  { label: 'Truck', value: 'truck' },
+  { label: 'Van', value: 'van' },
+  { label: 'Bus', value: 'bus' },
+  { label: 'Motorcycle', value: 'motorcycle' },
+  { label: 'Bicycle', value: 'bicycle' },
+  { label: 'Boat', value: 'boat' },
+  { label: 'Plane', value: 'plane' },
+];
+
+const brandOptions = [
+  { label: 'Toyota', value: 'toyota' },
+  { label: 'Honda', value: 'honda' },
+  { label: 'Ford', value: 'ford' },
+  { label: 'Chevrolet', value: 'chevrolet' },
+  { label: 'BMW', value: 'bmw' },
+  { label: 'Mercedes-Benz', value: 'mercedes_benz' },
+  { label: 'Audi', value: 'audi' },
+  { label: 'Volkswagen', value: 'volkswagen' },
+  { label: 'Nissan', value: 'nissan' },
+  { label: 'Hyundai', value: 'hyundai' },
+  { label: 'Kia', value: 'kia' },
+  { label: 'Mazda', value: 'mazda' },
+  { label: 'Subaru', value: 'subaru' },
+  { label: 'Volvo', value: 'volvo' },
+  { label: 'Peugeot', value: 'peugeot' },
+  { label: 'Renault', value: 'renault' },
+  { label: 'Fiat', value: 'fiat' },
+  { label: 'Suzuki', value: 'suzuki' },
+  { label: 'Mitsubishi', value: 'mitsubishi' },
+  { label: 'Isuzu', value: 'isuzu' },
+  { label: 'Tata', value: 'tata' },
+  { label: 'Mahindra', value: 'mahindra' },
+  { label: 'Ashok Leyland', value: 'ashok_leyland' },
+];
+
+const fuelTypeOptions = [
+  { label: 'Petrol', value: 'petrol' },
+  { label: 'Diesel', value: 'diesel' },
+  { label: 'Electric', value: 'electric' },
+  { label: 'Hybrid', value: 'hybrid' },
+  { label: 'LPG', value: 'lpg' },
+  { label: 'CNG', value: 'cng' },
+  { label: 'Ethanol', value: 'ethanol' },
+  { label: 'Hydrogen', value: 'hydrogen' },
+];
+
+const cargoTypeOptions = [
+  { label: 'General Cargo', value: 'general_cargo' },
+  { label: 'Refrigerated', value: 'refrigerated' },
+  { label: 'Hazardous Materials', value: 'hazardous_materials' },
+  { label: 'Liquid', value: 'liquid' },
+  { label: 'Bulk', value: 'bulk' },
+  { label: 'Container', value: 'container' },
+  { label: 'Livestock', value: 'livestock' },
+  { label: 'Automotive', value: 'automotive' },
+  { label: 'Construction Materials', value: 'construction_materials' },
+  { label: 'Food & Beverages', value: 'food_beverages' },
+  { label: 'Electronics', value: 'electronics' },
+  { label: 'Textiles', value: 'textiles' },
+];
 
 const orderStatuses = [
   { status: 'All', displayName: 'All' },
@@ -188,7 +268,7 @@ const VehiclePageV2 = () => {
         const validatedRows = await Promise.all(
           dataRows.map(async (row, rowIndex) => {
             const rowObj = {};
-            Object.keys(validationSchema.fields).forEach((key) => {
+            Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
               const idx = headers.findIndex(
                 (h) => h.toLowerCase() === key.toLowerCase()
               );
@@ -200,11 +280,18 @@ const VehiclePageV2 = () => {
               rowObj.duty = 'LIGHT_DUTY';
             }
 
-            const errors = {};
+            let errors = null;
             try {
-              await validationSchema.validate(rowObj, { abortEarly: false });
+              await bulkUploadValidationSchema.validate(rowObj, { abortEarly: false });
+              console.log(`Row ${rowIndex + 2} validation passed:`, rowObj);
             } catch (err) {
               hasError = true;
+              console.log(`Row ${rowIndex + 2} validation failed:`, {
+                rowObj,
+                validationError: err,
+                innerErrors: err.inner
+              });
+              errors = {};
               if (err.inner) {
                 err.inner.forEach((e) => {
                   errors[e.path] = e.message;
@@ -217,12 +304,27 @@ const VehiclePageV2 = () => {
               });
             }
 
-            return [...row, errors];
+            // Only attach errors object if there are actual errors
+            return errors ? [...row, errors] : row;
           })
         );
 
         const previewWithErrors = [headers, ...validatedRows];
-        console.log({ previewWithErrors });
+        console.log('Preview Data:', {
+          headers,
+          validatedRowsCount: validatedRows.length,
+          failedRowsCount: failedRows.length,
+          failedRows,
+          hasError,
+          previewWithErrors: previewWithErrors.map((row, idx) => ({
+            rowIndex: idx,
+            isHeader: idx === 0,
+            rowLength: row.length,
+            lastElement: idx > 0 ? row[row.length - 1] : null,
+            hasErrors: idx > 0 ? (row[row.length - 1] && typeof row[row.length - 1] === 'object' && Object.keys(row[row.length - 1]).length > 0) : false,
+            errorKeys: idx > 0 ? (row[row.length - 1] ? Object.keys(row[row.length - 1]) : []) : []
+          }))
+        });
 
         if (failedRows.length > 0) {
           console.error('Validation failed for rows:', failedRows);
@@ -278,10 +380,11 @@ const VehiclePageV2 = () => {
       rowObj[header] = editRowData[idx];
     });
 
-    const errors = {};
+    let errors = null;
     try {
-      await validationSchema.validate(rowObj, { abortEarly: false });
+      await bulkUploadValidationSchema.validate(rowObj, { abortEarly: false });
     } catch (err) {
+      errors = {};
       if (err.inner) {
         err.inner.forEach((e) => {
           errors[e.path] = e.message;
@@ -292,7 +395,8 @@ const VehiclePageV2 = () => {
     // Update previewData with new errors for this row
     const updatedPreviewData = previewData.map((row, idx) => {
       if (idx === rowIdx + 1) {
-        return [...editRowData, errors];
+        // Only attach errors object if there are actual errors
+        return errors ? [...editRowData, errors] : editRowData;
       }
       return row;
     });
@@ -305,16 +409,16 @@ const VehiclePageV2 = () => {
     );
     setTableData(updatedTableData);
 
-    // ✅ Recalculate failed rows after save
-    const newFailedRows = updatedPreviewData
-      .slice(1)
-      .reduce((acc, row, index) => {
-        const rowErrors = row[row.length - 1];
-        if (rowErrors && Object.keys(rowErrors).length > 0) {
-          acc.push(index + 2); // Excel row number
-        }
-        return acc;
-      }, []);
+         // ✅ Recalculate failed rows after save
+     const newFailedRows = updatedPreviewData
+       .slice(1)
+       .reduce((acc, row, index) => {
+         const rowErrors = row[row.length - 1];
+         if (rowErrors && typeof rowErrors === 'object' && Object.keys(rowErrors).length > 0) {
+           acc.push(index + 2); // Excel row number
+         }
+         return acc;
+       }, []);
 
     if (newFailedRows.length > 0) {
       setUploadStatus('error');
@@ -349,8 +453,38 @@ const VehiclePageV2 = () => {
     setTableData(updatedTableData);
   };
 
+  // Helper function to normalize values to their correct format
+  const normalizeValue = (value, options) => {
+    if (!value || value.trim() === '') return value;
+    
+    const validValues = options.map(option => option.value);
+    const validLabels = options.map(option => option.label);
+    
+    // Check if value matches any valid label (case-insensitive)
+    const matchingLabel = validLabels.find(label => 
+      label.toLowerCase() === value.toLowerCase()
+    );
+    
+    if (matchingLabel) {
+      // Find the corresponding value for this label
+      const matchingOption = options.find(option => 
+        option.label.toLowerCase() === value.toLowerCase()
+      );
+      return matchingOption ? matchingOption.value : value;
+    }
+    
+    // Check if value already matches a valid value (case-insensitive)
+    const matchingValue = validValues.find(validValue => 
+      validValue.toLowerCase() === value.toLowerCase()
+    );
+    
+    return matchingValue || value;
+  };
+
   // Send to backend as JSON
   const handleSendToBackend = async () => {
+    console.log('tableData', tableData);
+    
     if (!tableData || tableData.length < 2) return;
     // Convert to array of objects using header row
     const headers = tableData[0];
@@ -363,6 +497,35 @@ const VehiclePageV2 = () => {
       // Set default duty value if empty
       if (!obj.duty || obj.duty.trim() === '') {
         obj.duty = 'LIGHT_DUTY';
+      }
+      
+      // Normalize predefined values to their correct format
+      if (obj.duty) {
+        obj.duty = normalizeValue(obj.duty, dutyOptions);
+      }
+      if (obj.unitType) {
+        obj.unitType = normalizeValue(obj.unitType, unitTypeOptions);
+      }
+      if (obj.deviceType) {
+        obj.deviceType = normalizeValue(obj.deviceType, deviceTypeOptions);
+      }
+      if (obj.vehicleType) {
+        obj.vehicleType = normalizeValue(obj.vehicleType, vehicleTypeOptions);
+      }
+      if (obj.brand) {
+        obj.brand = normalizeValue(obj.brand, brandOptions);
+      }
+      if (obj.model) {
+        obj.model = normalizeValue(obj.model, modelOptions);
+      }
+      if (obj.fuelType) {
+        obj.fuelType = normalizeValue(obj.fuelType, fuelTypeOptions);
+      }
+      if (obj.cargoType) {
+        obj.cargoType = normalizeValue(obj.cargoType, cargoTypeOptions);
+      }
+      if (obj.vehicleCategory) {
+        obj.vehicleCategory = normalizeValue(obj.vehicleCategory, vehicleCategoryOptions);
       }
       
       return obj;
