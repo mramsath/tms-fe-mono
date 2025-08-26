@@ -317,19 +317,22 @@ const VehicleExcelTable = ({
                         </TableCell>
                       ))
                     : headers.map((key, cIdx) => {
-                        const hasError = errors && errors[key];
-                        const cellValue = rowValues[cIdx] ?? '';
+                                                 const hasError = errors && errors[key];
+                         const cellValue = rowValues[cIdx] ?? '';
+                         
+                         // Ensure cellValue is a string to prevent React child errors
+                         const safeCellValue = typeof cellValue === 'string' ? cellValue : String(cellValue || '');
                         const config = getFieldConfig(key);
                         
-                        // For dropdown fields, show the label instead of value
-                        let displayValue = cellValue;
-                        if (config.type === 'dropdown') {
-                          const option = config.options.find(opt => 
-                            opt.value.toLowerCase() === cellValue.toLowerCase() || 
-                            opt.label.toLowerCase() === cellValue.toLowerCase()
-                          );
-                          displayValue = option ? option.label : cellValue;
-                        }
+                                                 // For dropdown fields, show the label instead of value
+                         let displayValue = safeCellValue || '';
+                         if (config.type === 'dropdown' && safeCellValue) {
+                           const option = config.options.find(opt => 
+                             opt.value.toLowerCase() === safeCellValue.toLowerCase() || 
+                             opt.label.toLowerCase() === safeCellValue.toLowerCase()
+                           );
+                           displayValue = option ? option.label : safeCellValue;
+                         }
                         
                         return (
                           <TableCell
@@ -342,16 +345,16 @@ const VehicleExcelTable = ({
                               backgroundColor: hasError ? '#fff5f5' : 'inherit',
                             }}
                           >
-                            {hasError ? (
-                              <Tooltip title={errors[key]} arrow>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                  <span style={{ color: '#d32f2f' }}>⚠</span>
-                                  <span>{displayValue || 'Empty'}</span>
-                                </Box>
-                              </Tooltip>
-                            ) : (
-                              displayValue || 'Empty'
-                            )}
+                                                         {hasError ? (
+                               <Tooltip title={typeof errors[key] === 'string' ? errors[key] : JSON.stringify(errors[key])} arrow>
+                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                   <span style={{ color: '#d32f2f' }}>⚠</span>
+                                   <span>{displayValue || ''}</span>
+                                 </Box>
+                               </Tooltip>
+                             ) : (
+                               displayValue || ''
+                             )}
                           </TableCell>
                         );
                       })}
@@ -410,7 +413,7 @@ const VehicleExcelTable = ({
                               border: '1px solid #ffcdd2'
                             }}
                           >
-                            <strong>{fieldName}:</strong> {errorMessage}
+                            <strong>{fieldName}:</strong> {typeof errorMessage === 'string' ? errorMessage : JSON.stringify(errorMessage)}
                           </Box>
                         ))}
                       </Box>
