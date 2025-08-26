@@ -42,6 +42,7 @@ import {
   Stack,
   Switch,
   FormControlLabel,
+  CircularProgress,
 } from '@mui/material';
 import OrderExcelModal from './OrderExcelModal';
 import OrderExcelTable from './OrderExcelTable';
@@ -63,8 +64,11 @@ const TransportOrderAllTabs = () => {
 
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
-  const [orderStatuses, setOrderStatuses] = useState([]);
+  const [orderStatuses, setOrderStatuses] = useState([
+    { status: 'All', displayName: 'All', count: 0 }
+  ]);
   const [jobStatuses, setJobStatuses] = useState([]);
+  const [orderCountByStatus, setOrderCountByStatus] = useState([]);
 
   const [showForm, setShowForm] = useState(false);
   const [formType, setFormType] = useState(null);
@@ -95,17 +99,52 @@ const TransportOrderAllTabs = () => {
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
   const [loading, setLoading] = useState(false); // Add loading state
+  const [searchLoading, setSearchLoading] = useState(false); // Add search-specific loading state
   const [showFieldDialog, setShowFieldDialog] = useState(false);
   const [enabledFields, setEnabledFields] = useState(
     SEARCH_FIELDS.map((f) => f.value)
   ); // All enabled by default
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
-  const dummyOrderStatuses = [
-    { status: 'All', displayName: 'All', },
-    { status: 'Completed', displayName: 'Completed',  },
-    { status: 'Pending', displayName: 'Pending',  },
-  ];
+  // Function to get statuses with counts
+  const getStatusesWithCounts = () => {
+    const statusesWithCounts = [
+      { status: 'All', displayName: 'All' }
+    ];
+    
+    // Update counts for each status type
+    orderCountByStatus.forEach(countItem => {
+      const statusIndex = statusesWithCounts.findIndex(s => s.status === countItem.status);
+      if (statusIndex !== -1) {
+        statusesWithCounts[statusIndex] = {
+          ...statusesWithCounts[statusIndex],
+          count: countItem.count
+        };
+      } else {
+        // Add new status if not exists
+        statusesWithCounts.push({
+          status: countItem.status,
+          displayName: countItem.status === 'PENDING' ? 'Pending' : 
+                      countItem.status === 'IN_PROGRESS' ? 'In Progress' :
+                      countItem.status === 'COMPLETED' ? 'Completed' :
+                      countItem.status === 'CANCELLED' ? 'Cancelled' : countItem.status,
+          count: countItem.count
+        });
+      }
+    });
+    
+    // Calculate total count for "All" status
+    const totalCount = orderCountByStatus.reduce((sum, item) => sum + item.count, 0);
+    const allStatusIndex = statusesWithCounts.findIndex(s => s.status === 'All');
+    if (allStatusIndex !== -1) {
+      statusesWithCounts[allStatusIndex] = {
+        ...statusesWithCounts[allStatusIndex],
+        count: totalCount
+      };
+    }
+    
+    return statusesWithCounts;
+  };
   const calendarRef = useRef(null);
 
   // 🔹 States
@@ -578,11 +617,7 @@ const TransportOrderAllTabs = () => {
 
     // ✅ Handle status (only if not "All")
     if (selectedStatus && selectedStatus !== 'All') {
-      if (selectedStatus === 'Pending') {
-        payload.orderStatus = 'PENDING';
-      } else {
-        payload.orderStatus = 'COMPLETED';
-      }
+      payload.orderStatus = selectedStatus;
     }
     return payload;
   };
@@ -592,8 +627,14 @@ const TransportOrderAllTabs = () => {
     // fetchTransportOrders(query); // explicitly pass query
   };
 
-  const fetchTransportOrders = async (searchTerm) => {
+  const fetchTransportOrders = async (searchTerm, isSearch = false) => {
     try {
+      if (isSearch) {
+        setSearchLoading(true);
+      } else {
+        setLoading(true);
+      }
+
       const params = {
         page: currentPage - 1,
         size: pageSize,
@@ -607,11 +648,53 @@ const TransportOrderAllTabs = () => {
 
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
+      
+      // Update order count by status if available
+      if (response.orderCountByStatusDTOS) {
+        setOrderCountByStatus(response.orderCountByStatusDTOS);
+      }
     } catch (error) {
       console.error('Error fetching transport orders:', error);
+    } finally {
+      if (isSearch) {
+        setSearchLoading(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
+  // Update order statuses when order count data changes
+  useEffect(() => {
+    setOrderStatuses(getStatusesWithCounts());
+  }, [orderCountByStatus]);
+
+  // Debounced search effect - only trigger API call after user stops typing
+  useEffect(() => {
+    const delayedSearch = setTimeout(() => {
+      // If dateRange exists but only has start date → don't fetch yet
+      if (dateRange && dateRange[0] && !dateRange[1]) {
+        return;
+      }
+
+      if (currentPage !== 1) {
+        setCurrentPage(1);
+      } else {
+        fetchTransportOrders(searchQuery, true); // Pass true to indicate this is a search
+      }
+    }, 800); // Increased debounce time to 800ms
+
+    return () => clearTimeout(delayedSearch);
+  }, [searchQuery]);
+
+  // Clear search loading when search query is empty
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchLoading(false);
+    }
+  }, [searchQuery]);
+
+  // Main effect for pagination and status changes (without search)
   useEffect(() => {
     // If dateRange exists but only has start date → don't fetch yet
     if (dateRange && dateRange[0] && !dateRange[1]) {
@@ -619,7 +702,7 @@ const TransportOrderAllTabs = () => {
     }
 
     fetchTransportOrders(searchQuery);
-  }, [searchQuery, currentPage, pageSize, selectedStatus, dateRange]);
+  }, [currentPage, pageSize, selectedStatus, dateRange]);
 
   const fetchTransportJobs = async () => {
     try {
@@ -768,7 +851,7 @@ const TransportOrderAllTabs = () => {
     // eslint-disable-next-line
   }, [selectedTab, jobCurrentPage, jobPageSize]);
 
-  // Debounced search (optional, for better UX)
+  // Debounced search for pagination reset (optional, for better UX)
   useEffect(() => {
     const handler = setTimeout(() => {
       if (selectedTab === 0) setCurrentPage(1);
@@ -875,7 +958,17 @@ const TransportOrderAllTabs = () => {
   };
 
   const handleStatusClick = (status) => {
-    setSelectedStatus(status);
+    // Map display names back to API status values
+    const statusMapping = {
+      'Pending': 'PENDING',
+      'In Progress': 'IN_PROGRESS', 
+      'Completed': 'COMPLETED',
+      'Cancelled': 'CANCELLED',
+      'All': 'All'
+    };
+    
+    const apiStatus = statusMapping[status] || status;
+    setSelectedStatus(apiStatus);
   };
 
   const handleNewOrderClick = () => {
@@ -967,20 +1060,20 @@ const TransportOrderAllTabs = () => {
        
              {isStatusDropdown ? (
                <StatusDropdown
-                 value={selectedStatus === 'All' ? 'All' : dummyOrderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                 value={selectedStatus === 'All' ? 'All' : orderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
                  onChange={(e) => {
-                   const statusObj = dummyOrderStatuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
+                   const statusObj = orderStatuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
                    handleStatusClick(statusObj?.status || e.target.value);
                  }}
-                 options={dummyOrderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+                 options={orderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
                  sx={{ width: 'auto' }}
                />
              ) : (
                <StatusIndicators
-                 statuses={dummyOrderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-                 selectedStatus={selectedStatus === 'All' ? 'All' : dummyOrderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                 statuses={orderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+                 selectedStatus={selectedStatus === 'All' ? 'All' : orderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
                  handleStatusClick={(displayName) => {
-                   const statusObj = dummyOrderStatuses.find(s => s.displayName === displayName || s.status === displayName);
+                   const statusObj = orderStatuses.find(s => s.displayName === displayName || s.status === displayName);
                    handleStatusClick(statusObj?.status || displayName);
                  }}
                />
@@ -1013,7 +1106,7 @@ const TransportOrderAllTabs = () => {
               />
             </Box>
 
-            <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
+            <Box sx={{ width: { xs: '30%', md: 'auto' }, position: 'relative' }}>
               <GenericSearch
                 placeholder={`${
                   selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
@@ -1023,6 +1116,19 @@ const TransportOrderAllTabs = () => {
                 isMobile={isMobile}
                 onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
               />
+              {searchLoading && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: '60px',
+                    transform: 'translateY(-50%)',
+                    zIndex: 1,
+                  }}
+                >
+                  <CircularProgress size={16} />
+                </Box>
+              )}
             </Box>
 
             {(searchQuery || dateRange || selectedStatus !== 'All') && (
@@ -1103,6 +1209,8 @@ const TransportOrderAllTabs = () => {
           handleDelete={openConfirmation}
           handleUpdate={handleUpdate}
           loading={loading}
+          searchLoading={searchLoading}
+          searchQuery={searchQuery}
         />
       </Box>
 

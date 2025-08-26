@@ -13,6 +13,7 @@ import {
   Chip,
   Tooltip,
   Stack,
+  CircularProgress,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
@@ -74,9 +75,39 @@ const VehiclePageV2 = () => {
   const [vehicles, setVehicles] = useState([]);
   const [wialonVehicles, setWialonVehicles] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [statuses, setStatuses] = useState(orderStatuses);
+  const [vehicleCountByDuty, setVehicleCountByDuty] = useState([]);
   const [viewType, setViewType] = useState('grid');
+  
+  // Function to get statuses with counts
+  const getStatusesWithCounts = () => {
+    const statusesWithCounts = [...orderStatuses];
+    
+    // Update counts for each duty type
+    vehicleCountByDuty.forEach(countItem => {
+      const statusIndex = statusesWithCounts.findIndex(s => s.status === countItem.duty);
+      if (statusIndex !== -1) {
+        statusesWithCounts[statusIndex] = {
+          ...statusesWithCounts[statusIndex],
+          count: countItem.size
+        };
+      }
+    });
+    
+    // Calculate total count for "All" status
+    const totalCount = vehicleCountByDuty.reduce((sum, item) => sum + item.size, 0);
+    const allStatusIndex = statusesWithCounts.findIndex(s => s.status === 'All');
+    if (allStatusIndex !== -1) {
+      statusesWithCounts[allStatusIndex] = {
+        ...statusesWithCounts[allStatusIndex],
+        count: totalCount
+      };
+    }
+    
+    return statusesWithCounts;
+  };
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
   const [totalItems, setTotalItems] = useState(0);
@@ -163,6 +194,11 @@ const VehiclePageV2 = () => {
               );
               rowObj[key] = idx !== -1 ? row[idx] : '';
             });
+
+            // Set default duty value if empty
+            if (!rowObj.duty || rowObj.duty.trim() === '') {
+              rowObj.duty = 'LIGHT_DUTY';
+            }
 
             const errors = {};
             try {
@@ -323,6 +359,12 @@ const VehiclePageV2 = () => {
       headers.forEach((header, idx) => {
         obj[header] = row[idx];
       });
+      
+      // Set default duty value if empty
+      if (!obj.duty || obj.duty.trim() === '') {
+        obj.duty = 'LIGHT_DUTY';
+      }
+      
       return obj;
     });
 
@@ -397,8 +439,14 @@ const VehiclePageV2 = () => {
   // };
 
   // Fetch vehicles from the API
-  const fetchVehicles = async () => {
+  const fetchVehicles = async (isSearch = false) => {
     try {
+      if (isSearch) {
+        setSearchLoading(true);
+      } else {
+        setLoading(true);
+      }
+
       const payload = {
         page: currentPage - 1, // Convert to 0-based for API
         size: pageSize,
@@ -420,8 +468,13 @@ const VehiclePageV2 = () => {
       }
 
       const response = await filterVehicles(payload);
-      setVehicles(response.content);
-      setTotalItems(response.totalElements);
+      setVehicles(response.vehicles.content);
+      setTotalItems(response.vehicles.totalElements);
+      
+      // Update vehicle count by duty if available
+      if (response.vehicleCountByDuty) {
+        setVehicleCountByDuty(response.vehicleCountByDuty);
+      }
       // Don't update currentPage here to avoid loops
     } catch (error) {
       console.error('Error fetching vehicles: ', error);
@@ -430,6 +483,12 @@ const VehiclePageV2 = () => {
       //     message: 'Error fetching vehicles',
       //     severity: 'error',
       // });
+    } finally {
+      if (isSearch) {
+        setSearchLoading(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
@@ -507,43 +566,35 @@ const VehiclePageV2 = () => {
     return 'Active';
   };
 
+  // Update statuses when vehicle count data changes
   useEffect(() => {
-    // if (!isSynced) {
-    fetchVehicles();
-    // } else {
-    //   fetchWialonVehicles();
-    // }
-  }, [currentPage, pageSize, searchQuery, selectedStatus]);
+    setStatuses(getStatusesWithCounts());
+  }, [vehicleCountByDuty]);
 
-  // Debounced search effect
+  // Debounced search effect - only trigger API call after user stops typing
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) {
         setCurrentPage(1);
       } else {
-        // if (!isSynced) {
-        fetchVehicles();
-        // } else {
-        //   fetchWialonVehicles();
-        // }
+        fetchVehicles(true); // Pass true to indicate this is a search
       }
-    }, 500);
+    }, 800); // Increased debounce time to 800ms
 
     return () => clearTimeout(delayedSearch);
   }, [searchQuery]);
 
-  // Status effect
+  // Clear search loading when search query is empty
   useEffect(() => {
-    if (currentPage !== 1) {
-      setCurrentPage(1);
-    } else {
-      // if (!isSynced) {
-      fetchVehicles();
-      // } else {
-      //   fetchWialonVehicles();
-      // }
+    if (!searchQuery.trim()) {
+      setSearchLoading(false);
     }
-  }, [selectedStatus]);
+  }, [searchQuery]);
+
+  // Main effect for pagination and status changes (without search)
+  useEffect(() => {
+    fetchVehicles();
+  }, [currentPage, pageSize, selectedStatus]);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -658,14 +709,14 @@ const VehiclePageV2 = () => {
             sx={{ width: 'auto' }}
           />
         ) : (
-                      <StatusIndicators
-              statuses={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-              selectedStatus={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
-              handleStatusClick={(displayName) => {
-                const statusObj = statuses.find(s => s.displayName === displayName || s.status === displayName);
-                handleStatusClick(statusObj?.status || displayName);
-              }}
-            />
+          <StatusIndicators
+            statuses={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+            selectedStatus={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+            handleStatusClick={(displayName) => {
+              const statusObj = statuses.find(s => s.displayName === displayName || s.status === displayName);
+              handleStatusClick(statusObj?.status || displayName);
+            }}
+          />
         )}
 
         <Box display="flex" gap={2} alignItems="center">
@@ -679,14 +730,27 @@ const VehiclePageV2 = () => {
             {isSynced ? 'Unsync wialon' : 'Sync wialon'}
           </Button>
 
-          <Box flex={1} sx={{ minWidth: '300px' }}>
-            <GenericSearch
-              onSearch={handleSearch}
-              placeholder={`Search ${isSynced ? 'Wialon ' : ''}vehicles...`}
-              isMobile={isMobile}
-              value={searchQuery}
-            />
-          </Box>
+                     <Box flex={1} sx={{ minWidth: '300px', position: 'relative' }}>
+             <GenericSearch
+               onSearch={handleSearch}
+               placeholder={`Search ${isSynced ? 'Wialon ' : ''}vehicles...`}
+               isMobile={isMobile}
+               value={searchQuery}
+             />
+             {searchLoading && (
+               <Box
+                 sx={{
+                   position: 'absolute',
+                   top: '50%',
+                   right: '60px',
+                   transform: 'translateY(-50%)',
+                   zIndex: 1,
+                 }}
+               >
+                 <CircularProgress size={16} />
+               </Box>
+             )}
+           </Box>
 
           {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
@@ -719,20 +783,22 @@ const VehiclePageV2 = () => {
             {t('loading')}...
           </Typography>
         </Box>
-      ) : vehicles.length === 0 ? (
-        <Box
-          display="flex"
-          justifyContent="center"
-          alignItems="center"
-          height="100%"
-          // padding={2}
-        >
-          <Typography variant="h6" color="textSecondary">
-            {searchQuery || selectedStatus !== 'All'
-              ? 'No vehicles found matching your criteria'
-              : t('noVehiclesFound')}
-          </Typography>
-        </Box>
+             ) : vehicles.length === 0 ? (
+         <Box
+           display="flex"
+           justifyContent="center"
+           alignItems="center"
+           height="100%"
+           // padding={2}
+         >
+           <Typography variant="h6" color="textSecondary">
+             {searchLoading && searchQuery.trim()
+               ? 'Searching...'
+               : searchQuery || selectedStatus !== 'All'
+               ? 'No vehicles found matching your criteria'
+               : t('noVehiclesFound')}
+           </Typography>
+         </Box>
       ) : (
         <Box
           display="flex"

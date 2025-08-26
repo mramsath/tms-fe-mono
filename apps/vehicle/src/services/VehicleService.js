@@ -136,7 +136,7 @@ export const searchVehicles = async (query) => {
 export const filterVehicles = async (vehiclesData) => {
   try {
     const response = await apiClient.post('/vehicles/filter', vehiclesData);
-    return response.data.vehicles;
+    return response.data;
   } catch (error) {
     console.error('Error creating vehicles in bulk:', error);
     throw error;
