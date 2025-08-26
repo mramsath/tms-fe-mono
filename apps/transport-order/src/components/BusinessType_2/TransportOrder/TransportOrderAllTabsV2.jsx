@@ -16,6 +16,7 @@ import {
   getOrderStatusCount,
   searchTransportOrder,
   createBulkTransportOrders,
+  
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -227,19 +228,37 @@ const TransportOrderAllTabs = () => {
         ],
       };
 
-      const sampleBranches = [
-        { name: 'Main Branch' },
-        { name: 'North Branch' },
-        { name: 'South Branch' },
-        { name: 'East Branch' },
-        { name: 'West Branch' },
-      ];
+             // Fetch branch data from backend using customer approach
+       let branchData = [];
+       try {
+         // First get all customers
+         const customerResponse = await getAllCustomers({ page: 0, size: 1000 });
+         const customers = customerResponse.content || [];
+         
+         // Extract all branches from all customers
+         customers.forEach(customer => {
+           if (customer.branchLocations && Array.isArray(customer.branchLocations)) {
+             branchData.push(...customer.branchLocations);
+           }
+         });
+         
+         // Remove duplicates based on branch ID
+         const uniqueBranches = branchData.filter((branch, index, self) => 
+           index === self.findIndex(b => b.id === branch.id)
+         );
+         
+         branchData = uniqueBranches;
+       } catch (error) {
+         console.error('Error fetching branches from customers:', error);
+         // Fallback to empty array if API fails
+         branchData = [];
+       }
 
-      // Hidden reference sheets
-      const branchesSheet = workbook.addWorksheet('Branches');
-      branchesSheet.state = 'veryHidden';
-      branchesSheet.addRow(['BranchName']);
-      sampleBranches.forEach((b) => branchesSheet.addRow([b.name]));
+       // Hidden reference sheets
+       const branchesSheet = workbook.addWorksheet('Branches');
+       branchesSheet.state = 'veryHidden';
+       branchesSheet.addRow(['BranchName']);
+       branchData.forEach((branch) => branchesSheet.addRow([branch.branchName]));
 
       const categoriesSheet = workbook.addWorksheet('Categories');
       categoriesSheet.state = 'veryHidden';
@@ -264,21 +283,21 @@ const TransportOrderAllTabs = () => {
         });
       });
 
-      // Data validation for first N rows
-      const rowCount = 500; // allow up to 500 rows
-      const categoryNames = hardcodedData.categories.map((c) => c.categoryName);
-      const branchNames = sampleBranches.map((b) => b.name);
+             // Data validation for first N rows
+       const rowCount = 500; // allow up to 500 rows
+       const categoryNames = hardcodedData.categories.map((c) => c.categoryName);
+       const branchNames = branchData.map((branch) => branch.branchName);
 
-      for (let row = 2; row <= rowCount + 1; row++) {
-        // Branch dropdown (static list)
-        uploadSheet.getCell(`A${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [`"${branchNames.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Branch',
-          error: 'Please select a valid branch',
-        };
+       for (let row = 2; row <= rowCount + 1; row++) {
+         // Branch dropdown (from backend)
+         uploadSheet.getCell(`A${row}`).dataValidation = {
+           type: 'list',
+           allowBlank: false,
+           formulae: [`"${branchNames.join(',')}"`],
+           showErrorMessage: true,
+           errorTitle: 'Invalid Branch',
+           error: 'Please select a valid branch',
+         };
 
         // Category dropdown (static list)
         uploadSheet.getCell(`B${row}`).dataValidation = {
