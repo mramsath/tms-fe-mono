@@ -156,7 +156,7 @@ export const validationSchema = Yup.object({
     .test('is-valid-phone', 'Invalid phone number', (value) =>
       isPhoneValid(value)
     ),
-  // registrationPlate: Yup.string().required('Registration plate is required'),
+   registrationPlate: Yup.string().required('Registration plate is required'),
   // duty: Yup.string().required('Duty is required'),
   // chassisNumber: Yup.string().required('Chassis number is required'),
   // serviceDate: Yup.date().nullable().required('Service date is required'),
@@ -224,7 +224,7 @@ export const bulkUploadValidationSchema = Yup.object({
     .test('is-valid-phone', 'Invalid phone number', (value) =>
       isPhoneValid(value)
     ),
-  registrationPlate: Yup.string(),
+  registrationPlate: Yup.string().required('Registration no is required'),
   duty: Yup.string()
     .test('valid-duty', function(value) {
       if (!value || value.trim() === '') return true;
@@ -653,7 +653,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.registrationPlate &&
                 Boolean(formik.errors.registrationPlate)
               }
-              // required={true}
+              required={true}
               helperText={
                 formik.touched.registrationPlate &&
                 formik.errors.registrationPlate

@@ -280,7 +280,7 @@ const VehiclePageV2 = () => {
               rowObj.duty = 'LIGHT_DUTY';
             }
 
-            const errors = {};
+            let errors = null;
             try {
               await bulkUploadValidationSchema.validate(rowObj, { abortEarly: false });
               console.log(`Row ${rowIndex + 2} validation passed:`, rowObj);
@@ -291,6 +291,7 @@ const VehiclePageV2 = () => {
                 validationError: err,
                 innerErrors: err.inner
               });
+              errors = {};
               if (err.inner) {
                 err.inner.forEach((e) => {
                   errors[e.path] = e.message;
@@ -303,7 +304,8 @@ const VehiclePageV2 = () => {
               });
             }
 
-            return [...row, errors];
+            // Only attach errors object if there are actual errors
+            return errors ? [...row, errors] : row;
           })
         );
 
@@ -378,10 +380,11 @@ const VehiclePageV2 = () => {
       rowObj[header] = editRowData[idx];
     });
 
-    const errors = {};
+    let errors = null;
     try {
       await bulkUploadValidationSchema.validate(rowObj, { abortEarly: false });
     } catch (err) {
+      errors = {};
       if (err.inner) {
         err.inner.forEach((e) => {
           errors[e.path] = e.message;
@@ -392,7 +395,8 @@ const VehiclePageV2 = () => {
     // Update previewData with new errors for this row
     const updatedPreviewData = previewData.map((row, idx) => {
       if (idx === rowIdx + 1) {
-        return [...editRowData, errors];
+        // Only attach errors object if there are actual errors
+        return errors ? [...editRowData, errors] : editRowData;
       }
       return row;
     });
@@ -405,16 +409,16 @@ const VehiclePageV2 = () => {
     );
     setTableData(updatedTableData);
 
-    // ✅ Recalculate failed rows after save
-    const newFailedRows = updatedPreviewData
-      .slice(1)
-      .reduce((acc, row, index) => {
-        const rowErrors = row[row.length - 1];
-        if (rowErrors && Object.keys(rowErrors).length > 0) {
-          acc.push(index + 2); // Excel row number
-        }
-        return acc;
-      }, []);
+         // ✅ Recalculate failed rows after save
+     const newFailedRows = updatedPreviewData
+       .slice(1)
+       .reduce((acc, row, index) => {
+         const rowErrors = row[row.length - 1];
+         if (rowErrors && typeof rowErrors === 'object' && Object.keys(rowErrors).length > 0) {
+           acc.push(index + 2); // Excel row number
+         }
+         return acc;
+       }, []);
 
     if (newFailedRows.length > 0) {
       setUploadStatus('error');

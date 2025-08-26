@@ -235,23 +235,11 @@ const VehicleExcelTable = ({
   // Check if any row has validation errors
   const hasAnyErrors = rows.some((row) => {
     const errors = row[row.length - 1];
+    // Only consider it an error if errors object exists and has properties
     return errors && typeof errors === 'object' && Object.keys(errors).length > 0;
   });
 
-  // Debug: Log the structure to understand what's happening
-  console.log('VehicleExcelTable Debug:', {
-    headers,
-    rowsCount: rows.length,
-    hasAnyErrors,
-    allRowsErrors: rows.map((row, idx) => ({
-      rowIndex: idx,
-      errors: row[row.length - 1],
-      hasErrors: row[row.length - 1] && typeof row[row.length - 1] === 'object' && Object.keys(row[row.length - 1]).length > 0,
-      errorKeys: row[row.length - 1] ? Object.keys(row[row.length - 1]) : [],
-      rowLength: row.length,
-      lastElement: row[row.length - 1]
-    }))
-  });
+
 
 
 
@@ -295,12 +283,12 @@ const VehicleExcelTable = ({
           </TableHead>
           <TableBody>
                          {rows.map((row, rIdx) => {
-               // Extract errors from the last element of the row
-               const errors = row[row.length - 1] || {};
+               // Extract errors from the last element of the row (if it exists)
+               const errors = row[row.length - 1] && typeof row[row.length - 1] === 'object' ? row[row.length - 1] : null;
                const rowValues = row.slice(0, headers.length);
 
                // Check if this row has any validation errors
-               const hasRowErrors = errors && typeof errors === 'object' && Object.keys(errors).length > 0;
+               const hasRowErrors = errors && Object.keys(errors).length > 0;
 
 
 
