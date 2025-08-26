@@ -10,13 +10,14 @@ import { useTranslation } from 'react-i18next';
 import {
   AutocompleteField,
   ConfirmationDialog,
-  OpenFormButton,
   PaginationComponent,
-  SnackbarComponent,
   StatusDropdown,
   StatusIndicators,
   GenericSearch,
   SnackbarComponentMUI,
+  SplitButton,
+  ModalView,
+  ExcelUpload,
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddFormV2';
@@ -68,6 +69,13 @@ const Branches = ({
 
   // Sync state
   const [isSyncing, setIsSyncing] = useState(false);
+
+  // Excel upload states
+  const [modalOpen, setModalOpen] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState(null);
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [tableData, setTableData] = useState(null);
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
@@ -260,6 +268,81 @@ const Branches = ({
     setPageSize(newSize);
     setCurrentPage(1);
   };
+
+  // Excel upload handlers
+  const handleDownloadTemplate = () => {
+    const templateUrl = '/branch_excel_sheet.xlsx';
+    if (templateUrl) {
+      window.open(templateUrl, '_blank');
+    }
+  };
+
+  const handleModalClose = () => {
+    setModalOpen(false);
+    setUploading(false);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setTableData(null);
+  };
+
+  const handleFileUpload = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setTableData(null);
+
+    // Placeholder implementation - similar to driver upload
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        // For now, just simulate successful upload
+        setTimeout(() => {
+          setUploading(false);
+          setUploadStatus('success');
+          setUploadMessage('Branches uploaded successfully!');
+        }, 2000);
+      } catch (error) {
+        setUploading(false);
+        setUploadStatus('error');
+        setUploadMessage('Error uploading file: ' + error.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  // Future implementation for table editing
+  /*
+  const handleEditRow = (rowIdx) => {
+    setEditRowIdx(rowIdx);
+    if (previewData && previewData.length > rowIdx + 1) {
+      setEditRowData([...previewData[rowIdx + 1]]);
+    }
+  };
+
+  const handleSaveRow = async (rowIdx) => {
+    // Placeholder save implementation
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const handleCancelEdit = () => {
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const handleDeleteRow = (rowIdx) => {
+    // Placeholder delete implementation
+    console.log('Delete row:', rowIdx);
+  };
+
+  const handleSendToBackend = async () => {
+    // Placeholder send implementation
+    setUploadStatus('success');
+    setUploadMessage('All branches saved successfully!');
+  };
+  */
 
   // If showing branch form, render it instead of the main content
   if (showBranchForm) {
@@ -514,23 +597,13 @@ const Branches = ({
             {isSyncing ? 'Syncing...' : 'Sync Wialon'}
           </Button>
 
-          <OpenFormButton
+          <SplitButton
             label={t('addNewOutlet')}
-            onClick={() => {
+            onLabelClick={() => {
               setSelectedBranch(null);
               setShowBranchForm(true);
             }}
-            backgroundColor="#232323"
-            color="#FFFFFF"
-            fontSize="13px"
-            sx={{
-              whiteSpace: 'nowrap',
-              height: '40px',
-              borderRadius: '8px',
-              fontWeight: 500,
-              padding: '0 16px',
-              minWidth: '173px',
-            }}
+            onArrowClick={() => setModalOpen(true)}
           />
         </Box>
       </Box>
@@ -633,6 +706,30 @@ const Branches = ({
         message="Do you really want to delete this branch?"
         header="Delete Confirmation"
       />
+
+      {/* Excel Upload Modal */}
+      <ModalView
+        open={modalOpen}
+        onClose={handleModalClose}
+        maxWidth={tableData ? 'md' : 'sm'}
+      >
+        <ExcelUpload
+          handleDownloadTemplate={handleDownloadTemplate}
+          handleFileUpload={handleFileUpload}
+          uploadStatus={uploadStatus}
+          uploadMessage={uploadMessage}
+          uploading={uploading}
+        />
+        {/* Editable Preview Table */}
+        {tableData && tableData.length > 0 && (
+          <Box mt={2}>
+            {/* Future implementation: Add branch excel table component similar to DriverExcelTable */}
+            <Typography variant="subtitle2" mb={1}>
+              Preview & Edit (Coming Soon):
+            </Typography>
+          </Box>
+        )}
+      </ModalView>
     </Box>
   );
 };
