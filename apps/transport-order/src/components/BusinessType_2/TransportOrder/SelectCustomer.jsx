@@ -63,6 +63,7 @@ const SelectCustomer = ({ formik, customers }) => {
             onChange={(_, value) => {
               formik.setFieldValue('customerId', selectedCustomer.id);
               formik.setFieldValue('branchId', value || '');
+              formik.setFieldValue('deliveryLocationId', value || '');
             }}
             size="medium"
             onBlur={formik.handleBlur}
