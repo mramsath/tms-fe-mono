@@ -53,7 +53,7 @@ export default function RouteCard({
   };
 
   const getCapacity = () => {
-    return route.capacity || route.vehicle?.capacity || 100;
+    return route.capacity || route.vehicle?.capacity || 'N/A';
   };
 
   const transportOrders = getTransportOrders();
