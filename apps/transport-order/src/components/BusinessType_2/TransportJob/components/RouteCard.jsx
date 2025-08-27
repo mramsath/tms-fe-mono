@@ -53,12 +53,13 @@ export default function RouteCard({
   };
 
   const getCapacity = () => {
-    return route.capacity || route.vehicle?.capacity || 'N/A';
+    const capacity = route.capacity ?? route.vehicle?.capacity;
+    return capacity !== undefined && capacity !== null ? capacity : 'N/A';
   };
 
   const transportOrders = getTransportOrders();
   const totalItems = transportOrders.reduce(
-    (sum, transportOrder) => sum + (transportOrder.itemCount || 0),
+    (sum, transportOrder) => sum + (transportOrder.packageQty || 0),
     0
   );
   const capacity = getCapacity();
