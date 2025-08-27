@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import React, { useEffect, useState } from 'react';
 import { AutocompleteField, InputField } from '@tms/shared';
-import { getAllPackages } from '../../../services/packageService';
+// Removed getAllPackages import since we're using hardcoded data
 
 const AddPackage = ({
   packageType,
@@ -16,25 +16,29 @@ const AddPackage = ({
   const [packageTypeOptions, setPackageTypeOptions] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Fetch package types from service
+  // Use hardcoded package types
   const fetchPackageTypes = async () => {
     try {
       setLoading(true);
-      const response = await getAllPackages({ size: 1000 }); // Get all packages to extract unique types
       
-      // Extract unique package types from the response
-      const uniqueTypes = [...new Set(response.content.map(pkg => pkg.type))].filter(Boolean);
+      // Hardcoded package types
+      const hardcodedPackageTypes = [
+        { label: 'Box', value: 'Box' },
+        { label: 'Pallet', value: 'Pallet' },
+        { label: 'Envelope', value: 'Envelope' },
+        { label: 'Crate', value: 'Crate' },
+        { label: 'Container', value: 'Container' },
+        { label: 'Bag', value: 'Bag' },
+        { label: 'Bottle', value: 'Bottle' },
+        { label: 'Can', value: 'Can' },
+        { label: 'Carton', value: 'Carton' },
+        { label: 'Piece', value: 'Piece' }
+      ];
       
-      // Convert to options format for AutocompleteField
-      const options = uniqueTypes.map(type => ({
-        label: type,
-        value: type
-      }));
-      
-      setPackageTypeOptions(options);
+      setPackageTypeOptions(hardcodedPackageTypes);
     } catch (error) {
-      console.error('Error fetching package types:', error);
-      // Fallback to default options if API fails
+      console.error('Error setting package types:', error);
+      // Fallback to default options if there's an error
       setPackageTypeOptions([
         { label: 'Box', value: 'Box' },
         { label: 'Pallet', value: 'Pallet' },
