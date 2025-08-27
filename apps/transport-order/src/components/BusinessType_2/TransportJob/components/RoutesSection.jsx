@@ -232,8 +232,8 @@ export default function RoutesSection({
           />
         </Box>
         <Box sx={{ width: { xs: '50%', md: 'auto' }, display: 'flex', gap: 1 }}>
-          {/* Clear Changes Button - only show when there are modifications */}
-          {hasModifications && (
+          {/* Clear Changes Button - temporarily hidden/commented out */}
+          {/* {hasModifications && (
             <Button
               variant="outlined"
               color="secondary"
@@ -246,7 +246,7 @@ export default function RoutesSection({
             >
               {t('jobPlanner.clearChanges') || 'Clear Changes'}
             </Button>
-          )}
+          )} */}
           
           <Button
             variant="contained"
