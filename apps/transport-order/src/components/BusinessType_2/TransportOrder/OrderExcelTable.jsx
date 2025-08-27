@@ -128,12 +128,12 @@ const hardcodedData = {
 
 // Field configuration mapping
 const fieldConfig = {
-  branchName: { type: 'text', label: 'Branch Name' },
-  categoryName: { type: 'dropdown', options: hardcodedData.categories.map(cat => ({ label: cat.categoryName, value: cat.categoryName })), label: 'Category Name' },
-  productName: { type: 'dropdown', options: [], label: 'Product Name' }, // Will be populated dynamically
-  uomName: { type: 'dropdown', options: [], label: 'Unit of Measure' }, // Will be populated dynamically
-  deliveryDateFrom: { type: 'date', label: 'Delivery Date From' },
-  deliveryDateTo: { type: 'date', label: 'Delivery Date To' },
+  'branchName': { type: 'text', label: 'Branch Name' },
+  'categoryName': { type: 'dropdown', options: hardcodedData.categories.map(cat => ({ label: cat.categoryName, value: cat.categoryName })), label: 'Category Name' },
+  'productName': { type: 'dropdown', options: [], label: 'Product Name' }, // Will be populated dynamically
+  'uomName': { type: 'dropdown', options: [], label: 'Unit of Measure' }, // Will be populated dynamically
+  'deliveryDateFrom': { type: 'date', label: 'Delivery Date From' },
+  'deliveryDateTo': { type: 'date', label: 'Delivery Date To' },
 };
 
 // Helper function to get field configuration
@@ -178,7 +178,7 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
       
       // For product dropdown, filter based on selected category
       if (fieldName === 'productName') {
-        options = getProductsForCategory(rowData.categoryName || '');
+        options = getProductsForCategory(rowData['categoryName'] || '');
         // If category changed, clear product selection
         if (value && !options.find(opt => opt.value === value)) {
           onChange('');
@@ -187,7 +187,7 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
       
       // For UOM dropdown, filter based on selected product
       if (fieldName === 'uomName') {
-        options = getUOMsForProduct(rowData.productName || '');
+        options = getUOMsForProduct(rowData['productName'] || '');
         // If product changed, clear UOM selection
         if (value && !options.find(opt => opt.value === value)) {
           onChange('');
@@ -307,7 +307,7 @@ const OrderExcelTable = ({
 
   // Check if any row has validation errors
   const hasAnyErrors = rows.some((row) => {
-    const errors = row[row.length - 1];
+    const errors = row[row.length - 2];
     // Only consider it an error if errors object exists and has properties
     return errors && typeof errors === 'object' && Object.keys(errors).length > 0;
   });
@@ -331,12 +331,14 @@ const OrderExcelTable = ({
           </TableHead>
           <TableBody>
             {rows.map((row, rIdx) => {
-              // Extract errors from the last element of the row (if it exists)
-              const errors = row[row.length - 1] && typeof row[row.length - 1] === 'object' ? row[row.length - 1] : null;
+              // Extract errors and warnings from the last two elements of the row (if they exist)
+              const errors = row[row.length - 2] && typeof row[row.length - 2] === 'object' ? row[row.length - 2] : null;
+              const warnings = row[row.length - 1] && typeof row[row.length - 1] === 'object' ? row[row.length - 1] : null;
               const rowValues = row.slice(0, headers.length);
 
               // Check if this row has any validation errors
               const hasRowErrors = errors && Object.keys(errors).length > 0;
+              const hasRowWarnings = warnings && Object.keys(warnings).length > 0;
 
               // Create row data object for cascading dropdowns
               const rowData = {};
@@ -348,9 +350,9 @@ const OrderExcelTable = ({
                 <TableRow 
                   key={rIdx}
                   sx={{
-                    backgroundColor: hasRowErrors ? '#fff3f3' : 'inherit',
+                    backgroundColor: hasRowErrors ? '#fff3f3' : hasRowWarnings ? '#fffbf0' : 'inherit',
                     '&:hover': {
-                      backgroundColor: hasRowErrors ? '#ffe8e8' : 'inherit',
+                      backgroundColor: hasRowErrors ? '#ffe8e8' : hasRowWarnings ? '#fff5e6' : 'inherit',
                     }
                   }}
                 >
@@ -377,8 +379,9 @@ const OrderExcelTable = ({
                           </TableCell>
                         );
                       })
-                    : headers.map((key, cIdx) => {
+                                          : headers.map((key, cIdx) => {
                         const hasError = errors && errors[key];
+                        const hasWarning = warnings && warnings[key];
                         const cellValue = rowValues[cIdx] ?? '';
                         
                         // Ensure cellValue is a string to prevent React child errors
@@ -392,12 +395,12 @@ const OrderExcelTable = ({
                           
                           // For product dropdown, filter based on selected category
                           if (key === 'productName') {
-                            options = getProductsForCategory(rowData.categoryName || '');
+                            options = getProductsForCategory(rowData['categoryName'] || '');
                           }
                           
                           // For UOM dropdown, filter based on selected product
                           if (key === 'uomName') {
-                            options = getUOMsForProduct(rowData.productName || '');
+                            options = getUOMsForProduct(rowData['productName'] || '');
                           }
                           
                           const option = options.find(opt => 
@@ -411,17 +414,26 @@ const OrderExcelTable = ({
                           <TableCell
                             key={cIdx}
                             sx={{
-                              color: hasError ? '#d32f2f' : 'inherit',
-                              fontWeight: hasError ? 600 : 'inherit',
-                              cursor: hasError ? 'help' : 'default',
-                              borderLeft: hasError ? '3px solid #d32f2f' : 'none',
-                              backgroundColor: hasError ? '#fff5f5' : 'inherit',
+                              color: hasError ? '#d32f2f' : hasWarning ? '#ed6c02' : 'inherit',
+                              fontWeight: hasError ? 600 : hasWarning ? 500 : 'inherit',
+                              cursor: (hasError || hasWarning) ? 'help' : 'default',
+                              borderLeft: hasError ? '3px solid #d32f2f' : hasWarning ? '3px solid #ed6c02' : 'none',
+                              backgroundColor: hasError ? '#fff5f5' : hasWarning ? '#fffbf0' : 'inherit',
                             }}
                           >
-                            {hasError ? (
-                              <Tooltip title={typeof errors[key] === 'string' ? errors[key] : JSON.stringify(errors[key])} arrow>
+                            {(hasError || hasWarning) ? (
+                              <Tooltip 
+                                title={
+                                  hasError 
+                                    ? (typeof errors[key] === 'string' ? errors[key] : JSON.stringify(errors[key]))
+                                    : (typeof warnings[key] === 'string' ? warnings[key] : JSON.stringify(warnings[key]))
+                                } 
+                                arrow
+                              >
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                  <span style={{ color: '#d32f2f' }}>⚠</span>
+                                  <span style={{ color: hasError ? '#d32f2f' : '#ed6c02' }}>
+                                    {hasError ? '⚠' : '⚡'}
+                                  </span>
                                   <span>{displayValue || ''}</span>
                                 </Box>
                               </Tooltip>
@@ -471,11 +483,12 @@ const OrderExcelTable = ({
                     </Box>
                   </TableCell>
                   <TableCell>
-                    {hasRowErrors ? (
+                    {(hasRowErrors || hasRowWarnings) ? (
                       <Box sx={{ maxWidth: 200 }}>
-                        {Object.entries(errors).map(([fieldName, errorMessage], i) => (
+                        {/* Show Errors */}
+                        {hasRowErrors && Object.entries(errors).map(([fieldName, errorMessage], i) => (
                           <Box 
-                            key={i} 
+                            key={`error-${i}`} 
                             sx={{ 
                               color: '#d32f2f', 
                               fontSize: 11, 
@@ -487,6 +500,23 @@ const OrderExcelTable = ({
                             }}
                           >
                             <strong>{fieldName}:</strong> {typeof errorMessage === 'string' ? errorMessage : JSON.stringify(errorMessage)}
+                          </Box>
+                        ))}
+                        {/* Show Warnings */}
+                        {hasRowWarnings && Object.entries(warnings).map(([fieldName, warningMessage], i) => (
+                          <Box 
+                            key={`warning-${i}`} 
+                            sx={{ 
+                              color: '#ed6c02', 
+                              fontSize: 11, 
+                              mb: 0.5,
+                              p: 0.5,
+                              backgroundColor: '#fffbf0',
+                              borderRadius: 1,
+                              border: '1px solid #ffb74d'
+                            }}
+                          >
+                            <strong>{fieldName}:</strong> {typeof warningMessage === 'string' ? warningMessage : JSON.stringify(warningMessage)}
                           </Box>
                         ))}
                       </Box>
@@ -505,7 +535,7 @@ const OrderExcelTable = ({
       <Box mt={2} display="flex" justifyContent="space-between" alignItems="center">
         {hasAnyErrors && (
           <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
-            Please fix all validation errors before saving
+            Please fix all validation errors before saving. Warnings can be ignored.
           </Typography>
         )}
         <Button

@@ -53,6 +53,123 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { validationSchema } from './OrderForm';
 
+// Hardcoded data for categories, products, and UOMs
+const hardcodedData = {
+  categories: [
+    {
+      categoryId: 1,
+      categoryName: "Beverages",
+      products: [
+        {
+          productId: 101,
+          productName: "Coca Cola",
+          uoms: [
+            { uomId: 1, uomName: "Bottle (500ml)" },
+            { uomId: 2, uomName: "Can (330ml)" },
+            { uomId: 3, uomName: "Pack (6 x 330ml)" }
+          ]
+        },
+        {
+          productId: 102,
+          productName: "Orange Juice",
+          uoms: [
+            { uomId: 1, uomName: "Bottle (1L)" },
+            { uomId: 4, uomName: "Carton (250ml)" }
+          ]
+        },
+        {
+          productId: 103,
+          productName: "Green Tea",
+          uoms: [
+            { uomId: 5, uomName: "Box (25 Bags)" },
+            { uomId: 6, uomName: "Box (100 Bags)" }
+          ]
+        }
+      ]
+    },
+    {
+      categoryId: 2,
+      categoryName: "Snacks",
+      products: [
+        {
+          productId: 201,
+          productName: "Potato Chips",
+          uoms: [
+            { uomId: 7, uomName: "Pack (50g)" },
+            { uomId: 8, uomName: "Pack (100g)" }
+          ]
+        },
+        {
+          productId: 202,
+          productName: "Chocolate Bar",
+          uoms: [
+            { uomId: 9, uomName: "Piece (40g)" },
+            { uomId: 10, uomName: "Box (12 x 40g)" }
+          ]
+        }
+      ]
+    },
+    {
+      categoryId: 3,
+      categoryName: "Dairy Products",
+      products: [
+        {
+          productId: 301,
+          productName: "Milk",
+          uoms: [
+            { uomId: 1, uomName: "Bottle (500ml)" },
+            { uomId: 11, uomName: "Carton (1L)" }
+          ]
+        },
+        {
+          productId: 302,
+          productName: "Cheese",
+          uoms: [
+            { uomId: 12, uomName: "Pack (200g)" },
+            { uomId: 13, uomName: "Pack (500g)" }
+          ]
+        }
+      ]
+    },
+    {
+      categoryId: 4,
+      categoryName: "Bakery",
+      products: [
+        {
+          productId: 401,
+          productName: "Bread",
+          uoms: [
+            { uomId: 14, uomName: "Loaf (400g)" },
+            { uomId: 15, uomName: "Loaf (800g)" }
+          ]
+        },
+        {
+          productId: 402,
+          productName: "Croissant",
+          uoms: [
+            { uomId: 16, uomName: "Piece" },
+            { uomId: 17, uomName: "Pack (6 Pieces)" }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+// Hardcoded branch data
+const branchData = [
+  { id: 1, branchName: "Main Branch" },
+  { id: 2, branchName: "North Branch" },
+  { id: 3, branchName: "South Branch" },
+  { id: 4, branchName: "East Branch" },
+  { id: 5, branchName: "West Branch" },
+  { id: 6, branchName: "Central Branch" },
+  { id: 7, branchName: "Downtown Branch" },
+  { id: 8, branchName: "Suburban Branch" },
+  { id: 9, branchName: "Industrial Branch" },
+  { id: 10, branchName: "Retail Branch" }
+];
+
 // Excel upload validation schema
 const excelValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
@@ -189,136 +306,19 @@ const TransportOrderAllTabs = () => {
 
              // Main sheet with required columns only
        const uploadSheet = workbook.addWorksheet('OrderUpload');
-       uploadSheet.columns = [
-         { header: 'Branch Name *', key: 'branchName', width: 25 },
-         { header: 'Category Name *', key: 'categoryName', width: 20 },
-         { header: 'Product Name *', key: 'productName', width: 25 },
-         { header: 'Unit of Measure *', key: 'uomName', width: 22 },
-         { header: 'Delivery Date From *', key: 'deliveryDateFrom', width: 20 },
-         { header: 'Delivery Date To *', key: 'deliveryDateTo', width: 20 }
-       ];
+               uploadSheet.columns = [
+          { header: 'branchName', key: 'branchName', width: 25 },
+          { header: 'categoryName', key: 'categoryName', width: 20 },
+          { header: 'productName', key: 'productName', width: 25 },
+          { header: 'uomName', key: 'uomName', width: 22 },
+          { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
+          { header: 'deliveryDateTo', key: 'deliveryDateTo', width: 20 }
+        ];
 
-      // Style header
-      const headerRow = uploadSheet.getRow(1);
-      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
-
-             // Reference data
-       const hardcodedData = {
-         categories: [
-           {
-             categoryId: 1,
-             categoryName: "Beverages",
-             products: [
-               {
-                 productId: 101,
-                 productName: "Coca Cola",
-                 uoms: [
-                   { uomId: 1, uomName: "Bottle (500ml)" },
-                   { uomId: 2, uomName: "Can (330ml)" },
-                   { uomId: 3, uomName: "Pack (6 x 330ml)" }
-                 ]
-               },
-               {
-                 productId: 102,
-                 productName: "Orange Juice",
-                 uoms: [
-                   { uomId: 1, uomName: "Bottle (1L)" },
-                   { uomId: 4, uomName: "Carton (250ml)" }
-                 ]
-               },
-               {
-                 productId: 103,
-                 productName: "Green Tea",
-                 uoms: [
-                   { uomId: 5, uomName: "Box (25 Bags)" },
-                   { uomId: 6, uomName: "Box (100 Bags)" }
-                 ]
-               }
-             ]
-           },
-           {
-             categoryId: 2,
-             categoryName: "Snacks",
-             products: [
-               {
-                 productId: 201,
-                 productName: "Potato Chips",
-                 uoms: [
-                   { uomId: 7, uomName: "Pack (50g)" },
-                   { uomId: 8, uomName: "Pack (100g)" }
-                 ]
-               },
-               {
-                 productId: 202,
-                 productName: "Chocolate Bar",
-                 uoms: [
-                   { uomId: 9, uomName: "Piece (40g)" },
-                   { uomId: 10, uomName: "Box (12 x 40g)" }
-                 ]
-               }
-             ]
-           },
-           {
-             categoryId: 3,
-             categoryName: "Dairy Products",
-             products: [
-               {
-                 productId: 301,
-                 productName: "Milk",
-                 uoms: [
-                   { uomId: 1, uomName: "Bottle (500ml)" },
-                   { uomId: 11, uomName: "Carton (1L)" }
-                 ]
-               },
-               {
-                 productId: 302,
-                 productName: "Cheese",
-                 uoms: [
-                   { uomId: 12, uomName: "Pack (200g)" },
-                   { uomId: 13, uomName: "Pack (500g)" }
-                 ]
-               }
-             ]
-           },
-           {
-             categoryId: 4,
-             categoryName: "Bakery",
-             products: [
-               {
-                 productId: 401,
-                 productName: "Bread",
-                 uoms: [
-                   { uomId: 14, uomName: "Loaf (400g)" },
-                   { uomId: 15, uomName: "Loaf (800g)" }
-                 ]
-               },
-               {
-                 productId: 402,
-                 productName: "Croissant",
-                 uoms: [
-                   { uomId: 16, uomName: "Piece" },
-                   { uomId: 17, uomName: "Pack (6 Pieces)" }
-                 ]
-               }
-             ]
-           }
-         ]
-       };
-
-             // Hardcoded branch data
-       const branchData = [
-         { id: 1, branchName: "Main Branch" },
-         { id: 2, branchName: "North Branch" },
-         { id: 3, branchName: "South Branch" },
-         { id: 4, branchName: "East Branch" },
-         { id: 5, branchName: "West Branch" },
-         { id: 6, branchName: "Central Branch" },
-         { id: 7, branchName: "Downtown Branch" },
-         { id: 8, branchName: "Suburban Branch" },
-         { id: 9, branchName: "Industrial Branch" },
-         { id: 10, branchName: "Retail Branch" }
-       ];
+             // Style header
+       const headerRow = uploadSheet.getRow(1);
+       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+       headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
 
        // Hidden reference sheets
        const branchesSheet = workbook.addWorksheet('Branches');
@@ -465,18 +465,22 @@ const TransportOrderAllTabs = () => {
         let hasError = false;
         const failedRows = []; // Track error rows here
 
-        // Validate only non-empty rows
-        const validatedRows = await Promise.all(
-          nonEmptyRows.map(async (row, rowIndex) => {
-            const rowObj = {};
-            Object.keys(excelValidationSchema.fields).forEach((key) => {
-              const idx = headers.findIndex(
-                (h) => h.toLowerCase() === key.toLowerCase()
-              );
-              rowObj[key] = idx !== -1 ? row[idx] : '';
-            });
+                 // Enhanced validation with name-to-ID conversion
+         const validatedRows = await Promise.all(
+           nonEmptyRows.map(async (row, rowIndex) => {
+             const rowObj = {};
+                           Object.keys(excelValidationSchema.fields).forEach((key) => {
+                // Find exact header match
+                const idx = headers.findIndex(
+                  (h) => h.toLowerCase() === key.toLowerCase()
+                );
+                rowObj[key] = idx !== -1 ? row[idx] : '';
+              });
             
             const errors = {};
+            const warnings = {};
+            
+            // Basic validation
             try {
               await excelValidationSchema.validate(rowObj, { abortEarly: false });
             } catch (err) {
@@ -486,14 +490,98 @@ const TransportOrderAllTabs = () => {
                   errors[e.path] = e.message;
                 });
               }
+            }
+
+            // Enhanced name-to-ID validation
+            if (rowObj.branchName && !errors.branchName) {
+              const branchId = getBranchIdByName(rowObj.branchName);
+              if (!branchId) {
+                errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${branchData.map(b => b.branchName).join(', ')}`;
+                hasError = true;
+              }
+            }
+
+            if (rowObj.categoryName && !errors.categoryName) {
+              const categoryId = getCategoryIdByName(rowObj.categoryName);
+              if (!categoryId) {
+                errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${hardcodedData.categories.map(c => c.categoryName).join(', ')}`;
+                hasError = true;
+              }
+            }
+
+            if (rowObj.productName && !errors.productName) {
+              const productId = getProductIdByName(rowObj.productName, rowObj.categoryName);
+              if (!productId) {
+                const validProducts = hardcodedData.categories
+                  .flatMap(cat => cat.products)
+                  .map(prod => prod.productName);
+                errors.productName = `Invalid product name "${rowObj.productName}". Valid products: ${validProducts.join(', ')}`;
+                hasError = true;
+              } else if (rowObj.categoryName) {
+                // Check if product belongs to the specified category
+                const category = hardcodedData.categories.find(cat => 
+                  cat.categoryName.toLowerCase().trim() === rowObj.categoryName.toLowerCase().trim()
+                );
+                if (category && !category.products.find(prod => prod.productId === productId)) {
+                  warnings.productName = `Product "${rowObj.productName}" does not belong to category "${rowObj.categoryName}"`;
+                }
+              }
+            }
+
+            if (rowObj.uomName && !errors.uomName) {
+              const uomId = getUomIdByName(rowObj.uomName, rowObj.productName);
+              if (!uomId) {
+                const validUoms = hardcodedData.categories
+                  .flatMap(cat => cat.products)
+                  .flatMap(prod => prod.uoms)
+                  .map(uom => uom.uomName);
+                errors.uomName = `Invalid UOM name "${rowObj.uomName}". Valid UOMs: ${validUoms.join(', ')}`;
+                hasError = true;
+              } else if (rowObj.productName) {
+                // Check if UOM belongs to the specified product
+                for (const category of hardcodedData.categories) {
+                  const product = category.products.find(prod => 
+                    prod.productName.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
+                  );
+                  if (product && !product.uoms.find(uom => uom.uomId === uomId)) {
+                    warnings.uomName = `UOM "${rowObj.uomName}" does not belong to product "${rowObj.productName}"`;
+                    break;
+                  }
+                }
+              }
+            }
+
+            // Date validation
+            if (rowObj.deliveryDateFrom && rowObj.deliveryDateTo) {
+              const fromDate = new Date(rowObj.deliveryDateFrom);
+              const toDate = new Date(rowObj.deliveryDateTo);
+              
+              if (isNaN(fromDate.getTime())) {
+                errors.deliveryDateFrom = 'Invalid date format. Use YYYY-MM-DD';
+                hasError = true;
+              }
+              
+              if (isNaN(toDate.getTime())) {
+                errors.deliveryDateTo = 'Invalid date format. Use YYYY-MM-DD';
+                hasError = true;
+              }
+              
+              if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime()) && fromDate > toDate) {
+                errors.deliveryDateTo = 'End date must be after start date';
+                hasError = true;
+              }
+            }
+
+            if (hasError) {
               failedRows.push({
-                rowNumber: rowIndex + 2, // +2 because index 0 is headers, and rows start at Excel line 2
+                rowNumber: rowIndex + 2,
                 data: rowObj,
                 errors,
+                warnings,
               });
             }
 
-            return [...row, errors];
+            return [...row, errors, warnings];
           })
         );
 
@@ -508,15 +596,15 @@ const TransportOrderAllTabs = () => {
         setTableData(previewWithErrors);
         setUploading(false);
 
-                 if (hasError) {
-           setUploadStatus('error');
-           setUploadMessage(
-             `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
-           );
-         } else {
-           setUploadStatus('success');
-           setUploadMessage(`Bulk upload successful! ${nonEmptyRows.length} data row(s) found and validated. All fields are correct.`);
-         }
+        if (hasError) {
+          setUploadStatus('error');
+          setUploadMessage(
+            `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+          );
+        } else {
+          setUploadStatus('success');
+          setUploadMessage(`Bulk upload successful! ${nonEmptyRows.length} data row(s) found and validated. All fields are correct.`);
+        }
       } catch (err) {
         console.error('Unexpected file upload error:', err);
         setUploading(false);
@@ -548,15 +636,18 @@ const TransportOrderAllTabs = () => {
    const handleSaveRow = async (rowIdx) => {
      const headers = previewData[0];
      const rowObj = {};
-     headers.forEach((header, idx) => {
-       rowObj[header] = editRowData[idx];
-     });
+           headers.forEach((header, idx) => {
+        rowObj[header] = editRowData[idx];
+      });
 
      // Check if row has any data (not all empty)
      const hasData = Object.values(rowObj).some(value => value && value.toString().trim() !== '');
      
      const errors = {};
+     const warnings = {};
+     
      if (hasData) {
+       // Basic validation
        try {
          await excelValidationSchema.validate(rowObj, { abortEarly: false });
        } catch (err) {
@@ -566,12 +657,85 @@ const TransportOrderAllTabs = () => {
            });
          }
        }
+
+       // Enhanced name-to-ID validation
+       if (rowObj.branchName && !errors.branchName) {
+         const branchId = getBranchIdByName(rowObj.branchName);
+         if (!branchId) {
+           errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${branchData.map(b => b.branchName).join(', ')}`;
+         }
+       }
+
+       if (rowObj.categoryName && !errors.categoryName) {
+         const categoryId = getCategoryIdByName(rowObj.categoryName);
+         if (!categoryId) {
+           errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${hardcodedData.categories.map(c => c.categoryName).join(', ')}`;
+         }
+       }
+
+       if (rowObj.productName && !errors.productName) {
+         const productId = getProductIdByName(rowObj.productName, rowObj.categoryName);
+         if (!productId) {
+           const validProducts = hardcodedData.categories
+             .flatMap(cat => cat.products)
+             .map(prod => prod.productName);
+           errors.productName = `Invalid product name "${rowObj.productName}". Valid products: ${validProducts.join(', ')}`;
+         } else if (rowObj.categoryName) {
+           // Check if product belongs to the specified category
+           const category = hardcodedData.categories.find(cat => 
+             cat.categoryName.toLowerCase().trim() === rowObj.categoryName.toLowerCase().trim()
+           );
+           if (category && !category.products.find(prod => prod.productId === productId)) {
+             warnings.productName = `Product "${rowObj.productName}" does not belong to category "${rowObj.categoryName}"`;
+           }
+         }
+       }
+
+       if (rowObj.uomName && !errors.uomName) {
+         const uomId = getUomIdByName(rowObj.uomName, rowObj.productName);
+         if (!uomId) {
+           const validUoms = hardcodedData.categories
+             .flatMap(cat => cat.products)
+             .flatMap(prod => prod.uoms)
+             .map(uom => uom.uomName);
+           errors.uomName = `Invalid UOM name "${rowObj.uomName}". Valid UOMs: ${validUoms.join(', ')}`;
+         } else if (rowObj.productName) {
+           // Check if UOM belongs to the specified product
+           for (const category of hardcodedData.categories) {
+             const product = category.products.find(prod => 
+               prod.productName.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
+             );
+             if (product && !product.uoms.find(uom => uom.uomId === uomId)) {
+               warnings.uomName = `UOM "${rowObj.uomName}" does not belong to product "${rowObj.productName}"`;
+               break;
+             }
+           }
+         }
+       }
+
+       // Date validation
+       if (rowObj.deliveryDateFrom && rowObj.deliveryDateTo) {
+         const fromDate = new Date(rowObj.deliveryDateFrom);
+         const toDate = new Date(rowObj.deliveryDateTo);
+         
+         if (isNaN(fromDate.getTime())) {
+           errors.deliveryDateFrom = 'Invalid date format. Use YYYY-MM-DD';
+         }
+         
+         if (isNaN(toDate.getTime())) {
+           errors.deliveryDateTo = 'Invalid date format. Use YYYY-MM-DD';
+         }
+         
+         if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime()) && fromDate > toDate) {
+           errors.deliveryDateTo = 'End date must be after start date';
+         }
+       }
      }
 
-    // Update previewData with new errors for this row
+    // Update previewData with new errors and warnings for this row
     const updatedPreviewData = previewData.map((row, idx) => {
       if (idx === rowIdx + 1) {
-        return [...editRowData, errors];
+        return [...editRowData, errors, warnings];
       }
       return row;
     });
@@ -712,15 +876,15 @@ const TransportOrderAllTabs = () => {
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
     
-    // Convert to array of objects using header row
-    const headers = tableData[0];
-    const rawData = tableData.slice(1).map((row) => {
-      const obj = {};
-      headers.forEach((header, idx) => {
-        obj[header] = row[idx];
-      });
-      return obj;
-    }).filter(obj => Object.values(obj).some(value => value && value.toString().trim() !== ''));
+         // Convert to array of objects using header row
+     const headers = tableData[0];
+     const rawData = tableData.slice(1).map((row) => {
+       const obj = {};
+               headers.forEach((header, idx) => {
+          obj[header] = row[idx];
+        });
+       return obj;
+     }).filter(obj => Object.values(obj).some(value => value && value.toString().trim() !== ''));
 
          // Validate that names can be converted to valid IDs
      const nameValidationErrors = [];
