@@ -397,9 +397,9 @@ const TransportOrderAllTabs = () => {
           error: 'Please select a valid unit of measure for the chosen product',
         };
 
-        // Date fields - allow any date (formatting left to user Excel)
-        uploadSheet.getCell(`E${row}`).numFmt = 'yyyy-mm-dd';
-        uploadSheet.getCell(`F${row}`).numFmt = 'yyyy-mm-dd';
+        // Date fields - set as text format for flexible date input
+        uploadSheet.getCell(`E${row}`).numFmt = '@';
+        uploadSheet.getCell(`F${row}`).numFmt = '@';
        }
 
       // Borders for readability
