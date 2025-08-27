@@ -163,7 +163,7 @@ const OrderForm = ({ order }) => {
       orderName: order?.orderName || '',
       orderDate: order?.orderDate || new Date().toISOString().slice(0, 16),
       pickupLocationId: order?.pickupLocationId || 0,
-      deliveryLocationId: order?.deliveryLocationId || 0,
+      deliveryLocationId: order?.branchId || 0,
       priority: order?.priority || 'LOW',
       packageCreateDTOS:
         order?.packageDTOS?.map((pkg) => ({

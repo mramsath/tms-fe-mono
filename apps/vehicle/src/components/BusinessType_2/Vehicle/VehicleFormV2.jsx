@@ -25,7 +25,7 @@ import {
   CountryPhoneInput,
 } from '@tms/shared';
 import { PhoneNumberUtil } from 'google-libphonenumber';
-import { dutyOptions, modelOptions } from '../../../constants/vehicleOptions'; // Import duty options from a separate file
+import { dutyOptions, modelOptions, vehicleCategoryOptions } from '../../../constants/vehicleOptions'; // Import duty options from a separate file
 // Options arrays for all autocomplete fields
 const unitTypeOptions = [
   { label: 'Vehicle', value: 'vehicle' },
@@ -156,7 +156,7 @@ export const validationSchema = Yup.object({
     .test('is-valid-phone', 'Invalid phone number', (value) =>
       isPhoneValid(value)
     ),
-  // registrationPlate: Yup.string().required('Registration plate is required'),
+   registrationPlate: Yup.string().required('Registration plate is required'),
   // duty: Yup.string().required('Duty is required'),
   // chassisNumber: Yup.string().required('Chassis number is required'),
   // serviceDate: Yup.date().nullable().required('Service date is required'),
@@ -168,6 +168,156 @@ export const validationSchema = Yup.object({
   gprsTrafficCounter: Yup.number().typeError('Capacity must be a number'),
   // .min(new Date(), 'Service date cannot be in the future'),
   // Add other validations as needed
+});
+
+// Helper function to get valid values from options
+const getValidValues = (options) => options.map(option => option.value);
+
+// Helper function to get valid labels from options
+const getValidLabels = (options) => options.map(option => option.label);
+
+// Helper function to validate against predefined values
+const validatePredefinedValue = (value, options, fieldName) => {
+  if (!value || value.trim() === '') return true; // Allow empty values for optional fields
+  
+  const validValues = getValidValues(options);
+  const validLabels = getValidLabels(options);
+  
+  // Check if value matches any valid value or label (case-insensitive)
+  const isValid = validValues.some(validValue => 
+    validValue.toLowerCase() === value.toLowerCase()
+  ) || validLabels.some(validLabel => 
+    validLabel.toLowerCase() === value.toLowerCase()
+  );
+  
+  return isValid;
+};
+
+// Bulk upload validation schema with stricter validation
+export const bulkUploadValidationSchema = Yup.object({
+  name: Yup.string().required('Vehicle name is required'),
+  unitType: Yup.string()
+    .test('valid-unit-type', function(value) {
+      if (!value || value.trim() === '') return true;
+      const isValid = validatePredefinedValue(value, unitTypeOptions, 'Unit Type');
+      if (!isValid) {
+        return this.createError({
+          message: `Unit Type must be one of: ${getValidLabels(unitTypeOptions).join(', ')}`
+        });
+      }
+      return true;
+    }),
+  deviceType: Yup.string()
+    .test('valid-device-type', function(value) {
+      if (!value || value.trim() === '') return true;
+      const isValid = validatePredefinedValue(value, deviceTypeOptions, 'Device Type');
+      if (!isValid) {
+        return this.createError({
+          message: `Device Type must be one of: ${getValidLabels(deviceTypeOptions).join(', ')}`
+        });
+      }
+      return true;
+    }),
+  uniqueId: Yup.string(),
+  phoneNumber: Yup.string()
+    .required('Contact person phone is required')
+    .test('is-valid-phone', 'Invalid phone number', (value) =>
+      isPhoneValid(value)
+    ),
+  registrationPlate: Yup.string().required('Registration no is required'),
+  duty: Yup.string()
+    .test('valid-duty', function(value) {
+      if (!value || value.trim() === '') return true;
+      const isValid = validatePredefinedValue(value, dutyOptions, 'Duty');
+      if (!isValid) {
+        return this.createError({
+          message: `Duty must be one of: ${getValidLabels(dutyOptions).join(', ')}`
+        });
+      }
+      return true;
+    }),
+  chassisNumber: Yup.string(),
+  serviceDate: Yup.date().nullable(),
+  capacity: Yup.number().typeError('Capacity must be a number'),
+  averageCO2Emission: Yup.number().typeError('Average CO2 Emission must be a number'),
+  mileageCounterValue: Yup.number().typeError('Mileage Counter Value must be a number'),
+  engineHoursCounterValue: Yup.number().typeError('Engine Hours Counter Value must be a number'),
+  gprsTrafficCounter: Yup.number().typeError('GPRS Traffic Counter must be a number'),
+  vnCode: Yup.string(),
+  vehicleType: Yup.string()
+    .test('valid-vehicle-type', function(value) {
+      if (!value || value.trim() === '') return true;
+      const isValid = validatePredefinedValue(value, vehicleTypeOptions, 'Vehicle Type');
+      if (!isValid) {
+        return this.createError({
+          message: `Vehicle Type must be one of: ${getValidLabels(vehicleTypeOptions).join(', ')}`
+        });
+      }
+      return true;
+    }),
+  brand: Yup.string()
+    .test('valid-brand', function(value) {
+      if (!value || value.trim() === '') return true;
+      const isValid = validatePredefinedValue(value, brandOptions, 'Brand');
+      if (!isValid) {
+        return this.createError({
+          message: `Brand must be one of: ${getValidLabels(brandOptions).join(', ')}`
+        });
+      }
+      return true;
+    }),
+  model: Yup.string()
+    .test('valid-model', function(value) {
+      if (!value || value.trim() === '') return true;
+      const isValid = validatePredefinedValue(value, modelOptions, 'Model');
+      if (!isValid) {
+        return this.createError({
+          message: `Model must be one of: ${getValidLabels(modelOptions).join(', ')}`
+        });
+      }
+      return true;
+    }),
+  yearOfManufactor: Yup.number()
+    .typeError('Year of Manufacture must be a number')
+    .min(1900, 'Year must be at least 1900')
+    .max(new Date().getFullYear(), 'Year cannot be in the future'),
+  color: Yup.string(),
+  engineModel: Yup.string(),
+  enginePower: Yup.string(),
+  engineDisplacement: Yup.string(),
+  fuelType: Yup.string()
+    .test('valid-fuel-type', function(value) {
+      if (!value || value.trim() === '') return true;
+      const isValid = validatePredefinedValue(value, fuelTypeOptions, 'Fuel Type');
+      if (!isValid) {
+        return this.createError({
+          message: `Fuel Type must be one of: ${getValidLabels(fuelTypeOptions).join(', ')}`
+        });
+      }
+      return true;
+    }),
+  cargoType: Yup.string()
+    .test('valid-cargo-type', function(value) {
+      if (!value || value.trim() === '') return true;
+      const isValid = validatePredefinedValue(value, cargoTypeOptions, 'Cargo Type');
+      if (!isValid) {
+        return this.createError({
+          message: `Cargo Type must be one of: ${getValidLabels(cargoTypeOptions).join(', ')}`
+        });
+      }
+      return true;
+    }),
+  vehicleCategory: Yup.string()
+    .test('valid-vehicle-category', function(value) {
+      if (!value || value.trim() === '') return true;
+      const isValid = validatePredefinedValue(value, vehicleCategoryOptions, 'Vehicle Category');
+      if (!isValid) {
+        return this.createError({
+          message: `Vehicle Category must be one of: ${getValidLabels(vehicleCategoryOptions).join(', ')}`
+        });
+      }
+      return true;
+    }),
 });
 
 const VehicleForm = ({ vehicle }) => {
@@ -503,7 +653,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.registrationPlate &&
                 Boolean(formik.errors.registrationPlate)
               }
-              // required={true}
+              required={true}
               helperText={
                 formik.touched.registrationPlate &&
                 formik.errors.registrationPlate
