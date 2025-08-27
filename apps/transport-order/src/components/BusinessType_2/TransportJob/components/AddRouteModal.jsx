@@ -53,15 +53,15 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           vehicleId: values.vehicleId,
           active: values.active
         };
-        
+
         const createdRoute = await createRoute(routeData);
         console.log('Route created successfully:', createdRoute);
-        
+
         // Call callback if provided to refresh routes in parent component
         if (onRouteCreated) {
           onRouteCreated(createdRoute);
         }
-        
+
         handleClose();
       } catch (error) {
         console.error('Failed to create route:', error);
@@ -151,8 +151,8 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
               }}
             />
 
-            <FormControl 
-              fullWidth 
+            <FormControl
+              fullWidth
               error={formik.touched.vehicleId && Boolean(formik.errors.vehicleId)}
               variant="outlined"
             >
@@ -191,7 +191,10 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 ) : (
                   vehicles.map((vehicle) => (
                     <MenuItem key={vehicle.id} value={vehicle.id}>
-                      {vehicle.name + ' : ' + vehicle.registrationPlate || `Vehicle ${vehicle.id}`}
+                      {/* {vehicle.name + ' : ' + vehicle.registrationPlate || `Vehicle ${vehicle.id}`} */}
+                      {(vehicle.name && vehicle.name !== "null" ? `vehicle name: ${vehicle.name}` : null) ||
+                        (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `vehicle No:${vehicle.registrationPlate}` : null) ||
+                        (vehicle.id ? `Vehicle id: ${vehicle.id}` : "Unnamed Vehicle")}
                     </MenuItem>
                   ))
                 )}
