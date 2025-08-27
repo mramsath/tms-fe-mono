@@ -361,8 +361,8 @@ const TransportOrderAllTabs = () => {
          });
        });
 
-                    // Data validation for first N rows
-       const rowCount = 500; // allow up to 500 rows
+                                         // Data validation for first N rows
+       const rowCount = 50; // allow up to 50 rows (more reasonable)
        const categoryNames = hardcodedData.categories.map((c) => c.categoryName);
        const branchNames = branchData.map((branch) => branch.branchName);
 
@@ -461,40 +461,53 @@ const TransportOrderAllTabs = () => {
 
         const headers = rows[0].map((h) => h.trim());
         const dataRows = rows.slice(1);
+        
+        // Filter out completely empty rows BEFORE validation
+        const nonEmptyRows = dataRows.filter(row => 
+          row.some(cell => cell && cell.toString().trim() !== '')
+        );
+        
+        console.log('Uploaded data:', {
+          totalRows: dataRows.length,
+          nonEmptyRows: nonEmptyRows.length,
+          headers: headers,
+          sampleRow: nonEmptyRows[0]
+        });
+        
         let hasError = false;
         const failedRows = []; // Track error rows here
 
-                 // Validate each row and attach errors
-         const validatedRows = await Promise.all(
-           dataRows.map(async (row, rowIndex) => {
-             const rowObj = {};
-             Object.keys(excelValidationSchema.fields).forEach((key) => {
-               const idx = headers.findIndex(
-                 (h) => h.toLowerCase() === key.toLowerCase()
-               );
-               rowObj[key] = idx !== -1 ? row[idx] : '';
-             });
+        // Validate only non-empty rows
+        const validatedRows = await Promise.all(
+          nonEmptyRows.map(async (row, rowIndex) => {
+            const rowObj = {};
+            Object.keys(excelValidationSchema.fields).forEach((key) => {
+              const idx = headers.findIndex(
+                (h) => h.toLowerCase() === key.toLowerCase()
+              );
+              rowObj[key] = idx !== -1 ? row[idx] : '';
+            });
+            
+            const errors = {};
+            try {
+              await excelValidationSchema.validate(rowObj, { abortEarly: false });
+            } catch (err) {
+              hasError = true;
+              if (err.inner) {
+                err.inner.forEach((e) => {
+                  errors[e.path] = e.message;
+                });
+              }
+              failedRows.push({
+                rowNumber: rowIndex + 2, // +2 because index 0 is headers, and rows start at Excel line 2
+                data: rowObj,
+                errors,
+              });
+            }
 
-             const errors = {};
-             try {
-               await excelValidationSchema.validate(rowObj, { abortEarly: false });
-             } catch (err) {
-               hasError = true;
-               if (err.inner) {
-                 err.inner.forEach((e) => {
-                   errors[e.path] = e.message;
-                 });
-               }
-               failedRows.push({
-                 rowNumber: rowIndex + 2, // +2 because index 0 is headers, and rows start at Excel line 2
-                 data: rowObj,
-                 errors,
-               });
-             }
-
-             return [...row, errors];
-           })
-         );
+            return [...row, errors];
+          })
+        );
 
         const previewWithErrors = [headers, ...validatedRows];
         console.log({ previewWithErrors });
@@ -502,22 +515,20 @@ const TransportOrderAllTabs = () => {
         if (failedRows.length > 0) {
           console.error('Validation failed for rows:', failedRows);
         }
-
+        
         setPreviewData(previewWithErrors);
-        setTableData([headers, ...dataRows]);
+        setTableData(previewWithErrors);
         setUploading(false);
 
-        if (hasError) {
-          setUploadStatus('error');
-          setUploadMessage(
-            `Some rows have validation errors. Please review. (Rows: ${failedRows
-              .map((r) => r.rowNumber)
-              .join(', ')})`
-          );
-        } else {
-          setUploadStatus('success');
-          setUploadMessage('Bulk upload successful! All fields are correct.');
-        }
+                 if (hasError) {
+           setUploadStatus('error');
+           setUploadMessage(
+             `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+           );
+         } else {
+           setUploadStatus('success');
+           setUploadMessage(`Bulk upload successful! ${nonEmptyRows.length} data row(s) found and validated. All fields are correct.`);
+         }
       } catch (err) {
         console.error('Unexpected file upload error:', err);
         setUploading(false);
@@ -553,14 +564,19 @@ const TransportOrderAllTabs = () => {
        rowObj[header] = editRowData[idx];
      });
 
+     // Check if row has any data (not all empty)
+     const hasData = Object.values(rowObj).some(value => value && value.toString().trim() !== '');
+     
      const errors = {};
-     try {
-       await excelValidationSchema.validate(rowObj, { abortEarly: false });
-     } catch (err) {
-       if (err.inner) {
-         err.inner.forEach((e) => {
-           errors[e.path] = e.message;
-         });
+     if (hasData) {
+       try {
+         await excelValidationSchema.validate(rowObj, { abortEarly: false });
+       } catch (err) {
+         if (err.inner) {
+           err.inner.forEach((e) => {
+             errors[e.path] = e.message;
+           });
+         }
        }
      }
 
@@ -573,12 +589,7 @@ const TransportOrderAllTabs = () => {
     });
 
     setPreviewData(updatedPreviewData);
-
-    // Update tableData
-    const updatedTableData = tableData.map((row, idx) =>
-      idx === rowIdx + 1 ? editRowData : row
-    );
-    setTableData(updatedTableData);
+    setTableData(updatedPreviewData); // Keep tableData in sync with previewData
 
     // Recalculate failed rows after save
     const newFailedRows = updatedPreviewData
@@ -586,7 +597,7 @@ const TransportOrderAllTabs = () => {
       .reduce((acc, row, index) => {
         const rowErrors = row[row.length - 1];
         if (rowErrors && Object.keys(rowErrors).length > 0) {
-          acc.push(index + 2); // Excel row number
+          acc.push(index + 2); // Excel row number (adjusted for filtered data)
         }
         return acc;
       }, []);
@@ -619,9 +630,7 @@ const TransportOrderAllTabs = () => {
       (_, idx) => idx !== rowIdx + 1
     );
     setPreviewData(updatedPreviewData);
-
-    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
-    setTableData(updatedTableData);
+    setTableData(updatedPreviewData); // Keep tableData in sync with previewData
   };
 
      // Helper functions to convert names to IDs
@@ -662,7 +671,7 @@ const TransportOrderAllTabs = () => {
        
        if (!orderGroups[orderKey]) {
          orderGroups[orderKey] = {
-           customerId: 1, // Default customer ID - you may need to map branch to customer
+           customerId: 59, // Hardcoded customer ID as requested
            branchId: 1, // Default branch ID - you may need to map branch name to branch ID
            orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
            orderDate: new Date().toISOString().slice(0, 16),
@@ -714,7 +723,7 @@ const TransportOrderAllTabs = () => {
         obj[header] = row[idx];
       });
       return obj;
-    });
+    }).filter(obj => Object.values(obj).some(value => value && value.toString().trim() !== ''));
 
          // Validate that names can be converted to valid IDs
      const nameValidationErrors = [];
