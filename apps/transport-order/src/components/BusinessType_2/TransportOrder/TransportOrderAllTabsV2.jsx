@@ -236,6 +236,9 @@ const TransportOrderAllTabs = () => {
   ); // All enabled by default
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
+  const [customers, setCustomers] = useState([]);
+  const [defaultCustomerId, setDefaultCustomerId] = useState(null);
+  
   // Function to get statuses with counts
   const getStatusesWithCounts = () => {
     const statusesWithCounts = [
@@ -276,6 +279,24 @@ const TransportOrderAllTabs = () => {
     return statusesWithCounts;
   };
   const calendarRef = useRef(null);
+
+  // 🔹 Function: fetch customers
+  const fetchCustomers = async () => {
+    try {
+      const response = await getAllCustomers({ page: 0, size: 1000 });
+      const customersList = response.content || [];
+      setCustomers(customersList);
+      
+      // Set the first customer as default
+      if (customersList.length > 0) {
+        setDefaultCustomerId(customersList[0].id);
+      }
+    } catch (error) {
+      console.error('Error fetching customers:', error);
+      // Fallback to a default customer ID if fetch fails
+      setDefaultCustomerId(59);
+    }
+  };
 
   // 🔹 States
   const [uploading, setUploading] = useState(false);
@@ -832,7 +853,7 @@ const TransportOrderAllTabs = () => {
                if (!orderGroups[orderKey]) {
           const branchId = getBranchIdByName(row.branchName) || 1; // Default to 1 if not found
           orderGroups[orderKey] = {
-            customerId: 59, // Hardcoded customer ID as requested
+            customerId: defaultCustomerId || 59, // Use dynamically fetched customer ID with fallback
             branchId: branchId, // Map branch name to branch ID
             orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
             orderDate: new Date().toISOString().slice(0, 16),
@@ -963,7 +984,7 @@ const TransportOrderAllTabs = () => {
     }
 
     console.log('Organized bulk upload data:', jsonData);
-    return
+  
     try {
       const res = await createBulkTransportOrders(jsonData);
       if (res && !res.error) {
@@ -1142,6 +1163,11 @@ const TransportOrderAllTabs = () => {
       }
     }
   };
+
+  // Fetch customers on component mount
+  useEffect(() => {
+    fetchCustomers();
+  }, []);
 
   // Update order statuses when order count data changes
   useEffect(() => {
