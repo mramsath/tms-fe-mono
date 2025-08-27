@@ -191,6 +191,8 @@
     "activeRoute": "Active Route",
     "creating": "Creating",
     "updateAllRoutes": "Update All Routes",
+    "clearChanges": "Reset Changes",
+    "changesCleared": "Changes cleared. Routes restored to initial state.",
     "deleteRoute": "Delete Route",
     "confirmDeleteRoute": "Are you sure you want to delete this route?",
     "routeDeleted": "Route deleted successfully",
