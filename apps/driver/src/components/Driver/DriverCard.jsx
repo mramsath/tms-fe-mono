@@ -132,7 +132,7 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
           />
         </Box>
         <Chip
-          label={t(`status.${healthCondition || 'unknown'}`)}
+          label={t(`${healthCondition || 'unknown'}`)}
           sx={{
             backgroundColor: healthCondition === "healthy" ? "#CBFFDE" : "#FFD4D1",
             color: healthCondition === "healthy" ? "#00732A" : "#8B322C",
