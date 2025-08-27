@@ -306,31 +306,19 @@ const TransportOrderAllTabs = () => {
          ]
        };
 
-             // Fetch branch data from backend using customer approach
-       let branchData = [];
-       try {
-         // First get all customers
-         const customerResponse = await getAllCustomers({ page: 0, size: 1000 });
-         const customers = customerResponse.content || [];
-         
-         // Extract all branches from all customers
-         customers.forEach(customer => {
-           if (customer.branchLocations && Array.isArray(customer.branchLocations)) {
-             branchData.push(...customer.branchLocations);
-           }
-         });
-         
-         // Remove duplicates based on branch ID
-         const uniqueBranches = branchData.filter((branch, index, self) => 
-           index === self.findIndex(b => b.id === branch.id)
-         );
-         
-         branchData = uniqueBranches;
-       } catch (error) {
-         console.error('Error fetching branches from customers:', error);
-         // Fallback to empty array if API fails
-         branchData = [];
-       }
+             // Hardcoded branch data
+       const branchData = [
+         { id: 1, branchName: "Main Branch" },
+         { id: 2, branchName: "North Branch" },
+         { id: 3, branchName: "South Branch" },
+         { id: 4, branchName: "East Branch" },
+         { id: 5, branchName: "West Branch" },
+         { id: 6, branchName: "Central Branch" },
+         { id: 7, branchName: "Downtown Branch" },
+         { id: 8, branchName: "Suburban Branch" },
+         { id: 9, branchName: "Industrial Branch" },
+         { id: 10, branchName: "Retail Branch" }
+       ];
 
        // Hidden reference sheets
        const branchesSheet = workbook.addWorksheet('Branches');
@@ -657,6 +645,14 @@ const TransportOrderAllTabs = () => {
      return null;
    };
 
+   const getBranchIdByName = (branchName) => {
+     if (!branchName) return null;
+     const branch = branchData.find(branch => 
+       branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
+     );
+     return branch ? branch.id : null;
+   };
+
    // Helper function to organize bulk upload data
    // Expected Excel format:
    // - branchName, categoryName, productName, uomName, deliveryDateFrom, deliveryDateTo
@@ -670,9 +666,10 @@ const TransportOrderAllTabs = () => {
        const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}_${row.deliveryDateTo || ''}`;
        
        if (!orderGroups[orderKey]) {
+         const branchId = getBranchIdByName(row.branchName) || 1; // Default to 1 if not found
          orderGroups[orderKey] = {
            customerId: 59, // Hardcoded customer ID as requested
-           branchId: 1, // Default branch ID - you may need to map branch name to branch ID
+           branchId: branchId, // Map branch name to branch ID
            orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
            orderDate: new Date().toISOString().slice(0, 16),
            pickupLocationId: 0,
@@ -728,6 +725,9 @@ const TransportOrderAllTabs = () => {
          // Validate that names can be converted to valid IDs
      const nameValidationErrors = [];
      rawData.forEach((row, index) => {
+       if (row.branchName && !getBranchIdByName(row.branchName)) {
+         nameValidationErrors.push(`Row ${index + 2}: Invalid branch name "${row.branchName}"`);
+       }
        if (row.categoryName && !getCategoryIdByName(row.categoryName)) {
          nameValidationErrors.push(`Row ${index + 2}: Invalid category name "${row.categoryName}"`);
        }
