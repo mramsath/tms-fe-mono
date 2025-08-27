@@ -829,21 +829,21 @@ const TransportOrderAllTabs = () => {
        // Create a unique key for each order based on branch and delivery dates
        const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}_${row.deliveryDateTo || ''}`;
        
-       if (!orderGroups[orderKey]) {
-         const branchId = getBranchIdByName(row.branchName) || 1; // Default to 1 if not found
-         orderGroups[orderKey] = {
-           customerId: 59, // Hardcoded customer ID as requested
-           branchId: branchId, // Map branch name to branch ID
-           orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
-           orderDate: new Date().toISOString().slice(0, 16),
-           pickupLocationId: 0,
-           deliveryLocationId: 0,
-           priority: 'LOW',
-           deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
-           deliveryDateTo: row.deliveryDateTo || new Date().toISOString(),
-           packageCreateDTOS: []
-         };
-       }
+               if (!orderGroups[orderKey]) {
+          const branchId = getBranchIdByName(row.branchName) || 1; // Default to 1 if not found
+          orderGroups[orderKey] = {
+            customerId: 59, // Hardcoded customer ID as requested
+            branchId: branchId, // Map branch name to branch ID
+            orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
+            orderDate: new Date().toISOString().slice(0, 16),
+            pickupLocationId: 0,
+            deliveryLocationId: branchId, // Set delivery location ID same as branch ID
+            priority: 'LOW',
+            deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
+            deliveryDateTo: row.deliveryDateTo || new Date().toISOString(),
+            packageCreateDTOS: []
+          };
+        }
        
        // Create a default package for each transport item
        const packageData = {
@@ -909,7 +909,7 @@ const TransportOrderAllTabs = () => {
          message: `Name validation errors found: ${nameValidationErrors.join('; ')}`,
          severity: 'error',
        });
-       return;
+       
      }
 
      // Organize data into proper structure
@@ -963,7 +963,7 @@ const TransportOrderAllTabs = () => {
     }
 
     console.log('Organized bulk upload data:', jsonData);
-
+    return
     try {
       const res = await createBulkTransportOrders(jsonData);
       if (res && !res.error) {
