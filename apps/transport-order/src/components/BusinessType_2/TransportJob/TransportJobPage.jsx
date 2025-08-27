@@ -123,6 +123,29 @@ export default function TransportJobPage() {
         getRouteTransportOrders(route).some(to => to.id === transportOrder.id)
       );
   
+      // Find target route
+      const targetRoute = routes.find(route => route.id === routeId);
+  
+      // If source and target are the same route, don't do anything
+      if (sourceRoute && targetRoute && sourceRoute.id === targetRoute.id) {
+        setActiveId(null);
+        return;
+      }
+  
+      // Check if transport order already exists in target route
+      const targetTransportOrders = getRouteTransportOrders(targetRoute);
+      const transportOrderExists = targetTransportOrders.some(to => to.id === transportOrder.id);
+      
+      if (transportOrderExists) {
+        setSnackbar({
+          open: true,
+          message: `Transport order "${transportOrder.name}" is already in this route!`,
+          severity: 'warning',
+        });
+        setActiveId(null);
+        return;
+      }
+  
       // Update routes - either move from source route or add from outlets
       setRoutes((prev) =>
         prev.map((r) => {
