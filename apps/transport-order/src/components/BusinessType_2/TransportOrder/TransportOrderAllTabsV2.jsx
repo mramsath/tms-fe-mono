@@ -193,15 +193,21 @@ const TransportOrderAllTabs = () => {
         setDefaultCustomerId(customersList[0].id);
       }
       
-      // Extract branch data from all customers
+      // Extract branch data from all customers with proper validation
       const allBranches = [];
       customersList.forEach(customer => {
         if (customer.branchLocations && Array.isArray(customer.branchLocations)) {
           customer.branchLocations.forEach(branch => {
-            allBranches.push({
-              id: branch.id,
-              branchName: branch.branchName
-            });
+            // Validate branch data before adding
+            if (branch && branch.id && branch.branchName && 
+                typeof branch.id === 'number' && 
+                typeof branch.branchName === 'string' && 
+                branch.branchName.trim() !== '') {
+              allBranches.push({
+                id: branch.id,
+                branchName: branch.branchName.trim()
+              });
+            }
           });
         }
       });
@@ -211,8 +217,14 @@ const TransportOrderAllTabs = () => {
         index === self.findIndex(b => b.id === branch.id)
       );
       
-      setBranchData(uniqueBranches);
-      console.log('Extracted branches from customers:', uniqueBranches);
+      // If we have valid branches from API, use them; otherwise use fallback
+      if (uniqueBranches.length > 0) {
+        setBranchData(uniqueBranches);
+        console.log('Using branches from API:', uniqueBranches);
+      } else {
+        setBranchData(fallbackBranchData);
+        console.log('No valid branches from API, using fallback:', fallbackBranchData);
+      }
     } catch (error) {
       console.error('Error fetching customers:', error);
       // Fallback to a default customer ID if fetch fails
@@ -279,16 +291,23 @@ const TransportOrderAllTabs = () => {
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
       headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
 
-      // Hidden reference sheets
-      const branchesSheet = workbook.addWorksheet('Branches');
-      branchesSheet.state = 'veryHidden';
-      branchesSheet.addRow(['BranchName']);
-      if (branchData && branchData.length > 0) {
-        branchData.forEach((branch) => branchesSheet.addRow([branch.branchName]));
-      } else {
-        // Fallback to some default branches if no data available
-        fallbackBranchData.forEach((branch) => branchesSheet.addRow([branch.branchName]));
-      }
+             // Hidden reference sheets
+       const branchesSheet = workbook.addWorksheet('Branches');
+       branchesSheet.state = 'veryHidden';
+       branchesSheet.addRow(['BranchName']);
+       
+       // Use current branch data or fallback, ensuring proper formatting
+       
+       const currentBranchData = branchData && branchData.length > 0 ? branchData : fallbackBranchData;
+       // Add all available branch rows (no limit)
+       const branchesToAdd = currentBranchData;
+       
+       
+       branchesToAdd.forEach((branch) => {
+         if (branch && branch.branchName && typeof branch.branchName === 'string') {
+           branchesSheet.addRow([branch.branchName.trim()]);
+         }
+       });
 
       const categoriesSheet = workbook.addWorksheet('Categories');
       categoriesSheet.state = 'veryHidden';
@@ -319,31 +338,39 @@ const TransportOrderAllTabs = () => {
         });
       }
 
-      // Data validation for first N rows
-      const rowCount = 50; // allow up to 50 rows (more reasonable)
-      const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
-      const branchNames = branchData && branchData.length > 0 ? branchData.map((branch) => branch.branchName) : fallbackBranchData.map((branch) => branch.branchName);
+             // Data validation for first N rows
+       const rowCount = 50; // allow up to 50 rows (more reasonable)
+       const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
+       
+       // Ensure branch names are properly formatted for Excel dropdown - use all available branches
+       const branchNames = currentBranchData.length > 0 ? 
+         currentBranchData.map(branch => branch.branchName).filter(name => name && typeof name === 'string' && name.trim() !== '').map(name => name.trim()) : 
+         [];
 
       for (let row = 2; row <= rowCount + 1; row++) {
-        // Branch dropdown (from backend)
-        uploadSheet.getCell(`A${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [`"${branchNames.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Branch',
-          error: 'Please select a valid branch',
-        };
+                 // Branch dropdown (from backend) - dynamic reference to hidden sheet
+         if (branchNames.length > 0) {
+           uploadSheet.getCell(`A${row}`).dataValidation = {
+             type: 'list',
+             allowBlank: false,
+             formulae: ['=OFFSET(Branches!$A$2,0,0,COUNTA(Branches!$A:$A)-1,1)'],
+             showErrorMessage: true,
+             errorTitle: 'Invalid Branch',
+             error: 'Please select a valid branch',
+           };
+         }
 
-        // Category Name dropdown (static list)
-        uploadSheet.getCell(`B${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [`"${categoryNames.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Category',
-          error: 'Please select a valid category',
-        };
+                 // Category Name dropdown (static list)
+         if (categoryNames.length > 0) {
+           uploadSheet.getCell(`B${row}`).dataValidation = {
+             type: 'list',
+             allowBlank: false,
+             formulae: [`"${categoryNames.join(',')}"`],
+             showErrorMessage: true,
+             errorTitle: 'Invalid Category',
+             error: 'Please select a valid category',
+           };
+         }
 
         // Product Name dropdown, dependent on Category Name
         const productFormula = `=OFFSET(Products!$D$2,MATCH(B${row},Products!$B$2:$B$1000,0)-1,0,COUNTIF(Products!$B$2:$B$1000,B${row}),1)`;
@@ -467,13 +494,14 @@ const TransportOrderAllTabs = () => {
             }
 
             // Enhanced name-to-ID validation
-            if (rowObj.branchName && !errors.branchName) {
-              const branchId = getBranchIdByName(rowObj.branchName);
-              if (!branchId) {
-                errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${branchData.map(b => b.branchName).join(', ')}`;
-                hasError = true;
-              }
-            }
+                         if (rowObj.branchName && !errors.branchName) {
+               const branchId = getBranchIdByName(rowObj.branchName);
+               if (!branchId) {
+                 const currentBranchData = branchData && branchData.length > 0 ? branchData : fallbackBranchData;
+                 errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${currentBranchData.map(b => b.branchName).join(', ')}`;
+                 hasError = true;
+               }
+             }
 
             if (rowObj.categoryName && !errors.categoryName) {
               const categoryId = getCategoryIdByName(rowObj.categoryName);
@@ -650,12 +678,13 @@ const TransportOrderAllTabs = () => {
        }
 
        // Enhanced name-to-ID validation
-       if (rowObj.branchName && !errors.branchName) {
-         const branchId = getBranchIdByName(rowObj.branchName);
-         if (!branchId) {
-           errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${branchData.map(b => b.branchName).join(', ')}`;
-         }
-       }
+               if (rowObj.branchName && !errors.branchName) {
+          const branchId = getBranchIdByName(rowObj.branchName);
+          if (!branchId) {
+            const currentBranchData = branchData && branchData.length > 0 ? branchData : fallbackBranchData;
+            errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${currentBranchData.map(b => b.branchName).join(', ')}`;
+          }
+        }
 
        if (rowObj.categoryName && !errors.categoryName) {
          const categoryId = getCategoryIdByName(rowObj.categoryName);
@@ -815,13 +844,14 @@ const TransportOrderAllTabs = () => {
      return null;
    };
 
-   const getBranchIdByName = (branchName) => {
-     if (!branchName) return null;
-     const branch = branchData.find(branch => 
-       branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
-     );
-     return branch ? branch.id : null;
-   };
+       const getBranchIdByName = (branchName) => {
+      if (!branchName) return null;
+      const currentBranchData = branchData && branchData.length > 0 ? branchData : fallbackBranchData;
+      const branch = currentBranchData.find(branch => 
+        branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
+      );
+      return branch ? branch.id : null;
+    };
 
    // Helper function to organize bulk upload data
    // Expected Excel format:
