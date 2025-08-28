@@ -512,7 +512,7 @@ const TransportOrderAllTabs = () => {
             }
 
             if (rowObj.productName && !errors.productName) {
-              const productId = getProductIdByName(rowObj.productName, rowObj.categoryName);
+              const productId = getProductIdByName(rowObj.productName);
               if (!productId) {
                 const validProducts = masterData
                   .flatMap(cat => cat.productLiteDTOS)
@@ -694,7 +694,7 @@ const TransportOrderAllTabs = () => {
        }
 
        if (rowObj.productName && !errors.productName) {
-         const productId = getProductIdByName(rowObj.productName, rowObj.categoryName);
+         const productId = getProductIdByName(rowObj.productName);
          if (!productId) {
            const validProducts = masterData
              .flatMap(cat => cat.productLiteDTOS)
@@ -834,15 +834,38 @@ const TransportOrderAllTabs = () => {
      return null;
    };
 
-   const getUomIdByName = (uomName) => {
-     for (const category of masterData) {
-       for (const product of category.productLiteDTOS) {
-         const uom = product.uomData.find(u => u.uomName === uomName);
-         if (uom) return uom.id;
-       }
-     }
-     return null;
-   };
+  const getUomIdByName = (uomName, productName) => {
+    if (!uomName) return null;
+    const targetName = String(uomName).trim().toLowerCase();
+
+    // If product context is provided, resolve within that product only
+    if (productName) {
+      const targetProductName = String(productName).trim().toLowerCase();
+      for (const category of masterData) {
+        const product = category.productLiteDTOS.find(
+          p => String(p.name).trim().toLowerCase() === targetProductName
+        );
+        if (product) {
+          const uom = product.uomData.find(
+            u => String(u.uomName).trim().toLowerCase() === targetName
+          );
+          return uom ? uom.id : null;
+        }
+      }
+      return null;
+    }
+
+    // Fallback: search globally
+    for (const category of masterData) {
+      for (const product of category.productLiteDTOS) {
+        const uom = product.uomData.find(
+          u => String(u.uomName).trim().toLowerCase() === targetName
+        );
+        if (uom) return uom.id;
+      }
+    }
+    return null;
+  };
 
        const getBranchIdByName = (branchName) => {
       if (!branchName) return null;
@@ -890,7 +913,7 @@ const TransportOrderAllTabs = () => {
        
        // Convert names to IDs and add transport item data
        const productId = getProductIdByName(row.productName);
-       const uomId = getUomIdByName(row.uomName);
+       const uomId = getUomIdByName(row.uomName, row.productName);
        
        if (productId && uomId) {
          const transportItem = {
@@ -934,7 +957,7 @@ const TransportOrderAllTabs = () => {
        if (row.productName && !getProductIdByName(row.productName)) {
          nameValidationErrors.push(`Row ${index + 2}: Invalid product name "${row.productName}"`);
        }
-       if (row.uomName && !getUomIdByName(row.uomName)) {
+       if (row.uomName && !getUomIdByName(row.uomName, row.productName)) {
          nameValidationErrors.push(`Row ${index + 2}: Invalid UOM name "${row.uomName}"`);
        }
      });
