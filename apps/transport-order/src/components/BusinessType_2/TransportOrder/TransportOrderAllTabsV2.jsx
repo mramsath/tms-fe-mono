@@ -70,11 +70,11 @@ const fallbackBranchData = [
 // Excel upload validation schema
 const excelValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
-  categoryName: Yup.string().required('Category name is required'),
-  productName: Yup.string().required('Product name is required'),
-  uomName: Yup.string().required('UOM name is required'),
-  packageQty: Yup.number().positive('Package quantity must be positive').required('Package quantity is required'),
-  totalItemQty: Yup.number().positive('Total item quantity must be positive').required('Total item quantity is required'),
+  // categoryName: Yup.string().required('Category name is required'),
+  // productName: Yup.string().required('Product name is required'),
+  // uomName: Yup.string().required('UOM name is required'),
+  // packageQty: Yup.number().positive('Package quantity must be positive').required('Package quantity is required'),
+  // totalItemQty: Yup.number().positive('Total item quantity must be positive').required('Total item quantity is required'),
   deliveryDateFrom: Yup.date().required('Delivery date from is required'),
   deliveryDateTo: Yup.date().required('Delivery date to is required'),
 });

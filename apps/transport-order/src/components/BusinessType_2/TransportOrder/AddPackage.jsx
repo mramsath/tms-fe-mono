@@ -102,7 +102,7 @@ const AddPackage = ({
         </Box>
         <Box flex={1}>
           <InputField
-            label="Quantity"
+            label="Package Quantity"
             name="packageQty"
             value={packageQuantity}
             onChange={(e) => setPackageQuantity(e.target.value)}
