@@ -128,6 +128,9 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
           size={size}
           fullWidth
           InputLabelProps={{ shrink: true }}
+          inputProps={{ 
+            min: new Date().toISOString().split('T')[0] // Disable past dates
+          }}
         />
       );
     
