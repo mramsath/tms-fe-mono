@@ -43,8 +43,8 @@ const genderList = [
 ];
 
 const statusList = [
-  { label: 'Active', value: 'true' },
-  { label: 'Inactive', value: 'false' },
+  { label: 'Active', value: true },
+  { label: 'Inactive', value: false },
 ];
 
 const eligibleVehicles = [
@@ -106,7 +106,7 @@ const getFieldConfig = (fieldName) => {
 
 // Helper function to get display value for dropdown fields
 const getDisplayValue = (value, options) => {
-  if (!value) return '';
+  if (!value && value !== false) return '';
   const option = options.find(opt => {
     const optValue = String(opt.value).toLowerCase();
     const optLabel = String(opt.label).toLowerCase();
@@ -232,7 +232,7 @@ const DriverExcelTable = ({
                         const config = getFieldConfig(key);
                         
                         let displayValue = safeCellValue || '';
-                        if (config.type === 'dropdown' && safeCellValue) {
+                        if (config.type === 'dropdown' && (safeCellValue || safeCellValue === false)) {
                           const option = config.options.find(opt => {
                             const optValue = String(opt.value).toLowerCase();
                             const optLabel = String(opt.label).toLowerCase();

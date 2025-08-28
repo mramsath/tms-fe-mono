@@ -117,10 +117,14 @@ export const driverBulkValidationSchema = Yup.object({
     .required('Hire date is required')
     .max(new Date(), 'Hire date cannot be in the future'),
   
-  status: Yup.string()
-    .oneOf(['true', 'false'], 'Status must be either true or false')
+  status: Yup.mixed()
+    .oneOf([true, false, 'true', 'false', 'Active', 'Inactive'], 'Status must be either Active/true or Inactive/false')
     .required('Status is required')
-    .transform((value) => value === 'true'),
+    .transform((value) => {
+      if (value === true || value === 'true' || value === 'Active') return true;
+      if (value === false || value === 'false' || value === 'Inactive') return false;
+      return value;
+    }),
   
   health_condition: Yup.string()
     .oneOf(['healthy', 'unhealthy'], 'Health condition must be either healthy or unhealthy')

@@ -65,8 +65,8 @@ const genderList = [
 ];
 
 const statusList = [
-  { label: 'Active', value: 'true' },
-  { label: 'Inactive', value: 'false' },
+  { label: 'Active', value: true },
+  { label: 'Inactive', value: false },
 ];
 
 const eligibleVehicles = [
@@ -200,7 +200,7 @@ const DriverPageV2 = () => {
       const statusSheet = workbook.addWorksheet('Status');
       statusSheet.state = 'veryHidden';
       statusSheet.addRow(['Status']);
-      statusList.forEach((s) => statusSheet.addRow([s.value]));
+             statusList.forEach((s) => statusSheet.addRow([String(s.value)]));
 
       const healthConditionSheet = workbook.addWorksheet('HealthConditions');
       healthConditionSheet.state = 'veryHidden';
@@ -213,7 +213,7 @@ const DriverPageV2 = () => {
       const bloodGroupValues = bloodGroups.map(bg => bg.value);
       const licenseTypeValues = drivingLicenseTypes.map(lt => lt.value);
       const vehicleCategoryValues = eligibleVehicles.map(vc => vc.value);
-      const statusValues = statusList.map(s => s.value);
+             const statusValues = statusList.map(s => String(s.value));
       const healthConditionValues = healthConditions.map(hc => hc.value);
 
       for (let row = 2; row <= rowCount + 1; row++) {
@@ -300,7 +300,7 @@ const DriverPageV2 = () => {
         'lmv',
         'sedan',
                  '2024-01-01',
-         'true',
+         true,
          'healthy'
       ]);
 
@@ -763,9 +763,17 @@ const DriverPageV2 = () => {
       if (obj.vehicle_categories_eligible) {
         obj.vehicle_categories_eligible = normalizeValue(obj.vehicle_categories_eligible, eligibleVehicles);
       }
-      if (obj.status) {
-        obj.status = normalizeValue(obj.status, statusList);
-      }
+             if (obj.status !== undefined && obj.status !== null && obj.status !== '') {
+         const normalizedStatus = normalizeValue(obj.status, statusList);
+         // Convert string 'true'/'false' to boolean
+         if (normalizedStatus === 'true') {
+           obj.status = true;
+         } else if (normalizedStatus === 'false') {
+           obj.status = false;
+         } else {
+           obj.status = normalizedStatus;
+         }
+       }
       if (obj.health_condition) {
         obj.health_condition = normalizeValue(obj.health_condition, healthConditions);
       }
