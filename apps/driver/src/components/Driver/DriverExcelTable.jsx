@@ -80,23 +80,23 @@ const bloodGroups = [
 
 // Field configuration mapping
 const fieldConfig = {
-  'first_name': { type: 'text', label: 'First Name' },
-  'last_name': { type: 'text', label: 'Last Name' },
-  'date_of_birth': { type: 'date', label: 'Date of Birth' },
+  'firstName': { type: 'text', label: 'First Name' },
+  'lastName': { type: 'text', label: 'Last Name' },
+  'dateOfBirth': { type: 'date', label: 'Date of Birth' },
+  'nationalId': { type: 'text', label: 'National ID' },
   'gender': { type: 'dropdown', options: genderList, label: 'Gender' },
-  'nic': { type: 'text', label: 'National ID' },
-  'blood_group': { type: 'dropdown', options: bloodGroups, label: 'Blood Group' },
+  'bloodGroup': { type: 'dropdown', options: bloodGroups, label: 'Blood Group' },
+  'licenseNumber': { type: 'text', label: 'License Number' },
+  'licenseValidity': { type: 'date', label: 'License Validity' },
+  'licenseType': { type: 'dropdown', options: drivingLicenseTypes, label: 'License Type' },
+  'primaryPhoneNumber': { type: 'text', label: 'Primary Phone' },
+  'secondaryPhoneNumber': { type: 'text', label: 'Secondary Phone' },
   'email': { type: 'text', label: 'Email' },
-  'primary_phone_number': { type: 'text', label: 'Primary Phone' },
-  'secondary_phone_number': { type: 'text', label: 'Secondary Phone' },
   'address': { type: 'text', label: 'Address' },
-  'license_no': { type: 'text', label: 'License Number' },
-  'license_validity': { type: 'date', label: 'License Validity' },
-  'license_type': { type: 'dropdown', options: drivingLicenseTypes, label: 'License Type' },
-  'vehicle_categories_eligible': { type: 'dropdown', options: eligibleVehicles, label: 'Vehicle Categories' },
-  'hire_date': { type: 'date', label: 'Hire Date' },
-  'status': { type: 'dropdown', options: statusList, label: 'Status' },
-  'health_condition': { type: 'dropdown', options: healthConditions, label: 'Health Condition' },
+  'vehicleCategories': { type: 'dropdown', options: eligibleVehicles, label: 'Vehicle Categories' },
+  'hireDate': { type: 'date', label: 'Hire Date' },
+  'healthCondition': { type: 'dropdown', options: healthConditions, label: 'Health Condition' },
+  'active': { type: 'dropdown', options: statusList, label: 'Status' },
 };
 
 // Helper function to get field configuration
