@@ -71,24 +71,10 @@ export default function TransportJobPage() {
     return route.name || route.routeName || `Route ${route.id}`;
   };
 
-  // Get all branches from all outlets
-  const allBranches = useMemo(() => {
-    return outlets.flatMap((outlet) => outlet.branches || outlet.transportOrderDTOS || []); // Add fallback for undefined branches
-  }, [outlets]);
-
   // Get all transport orders from all outlets
   const allTransportOrders = useMemo(() => {
     return outlets.flatMap(outlet => outlet.transportOrderDTOS || []);
   }, [outlets]);
-
-  // Calculate available branches (not assigned to any route)
-  const availableBranches = useMemo(() => {
-    const assignedBranchIds = routes
-      .flatMap((r) => getRouteBranches(r)) // Use helper function
-      .filter(Boolean) // Filter out any null/undefined branches
-      .map((b) => b.id);
-    return allBranches.filter((b) => !assignedBranchIds.includes(b.id));
-  }, [routes, allBranches]);
 
   // Calculate available transport orders (not assigned to any route)
   const availableTransportOrders = useMemo(() => {
@@ -116,6 +102,7 @@ export default function TransportJobPage() {
     // Check if dragging a transport order
     if (data.current?.type === 'transportOrder') {
       const transportOrder = data.current.transportOrder;
+      console.log('Dragging transport order:', transportOrder);
       const routeId = over.id;
   
       // Find source route (if moving from another route)
@@ -139,7 +126,7 @@ export default function TransportJobPage() {
       if (transportOrderExists) {
         setSnackbar({
           open: true,
-          message: `Transport order "${transportOrder.name}" is already in this route!`,
+          message: `Transport order "${transportOrder.branchName}" is already in this route!`,
           severity: 'warning',
         });
         setActiveId(null);
@@ -179,7 +166,7 @@ export default function TransportJobPage() {
   
       setSnackbar({
         open: true,
-        message: `Transport order "${transportOrder.name}" assigned to route successfully!`,
+        message: `Transport order "${transportOrder.branchName}" assigned to route successfully!`,
         severity: 'success',
       });
     } else {
@@ -352,7 +339,7 @@ export default function TransportJobPage() {
     if (transportOrder) {
       setSnackbar({
         open: true,
-        message: `Transport order "${transportOrder.name}" removed from route successfully!`,
+        message: `Transport order "${transportOrder.branchName}" removed from route successfully!`,
         severity: 'info',
       });
     }
@@ -407,10 +394,7 @@ export default function TransportJobPage() {
     });
   };
 
-  // Find the active dragging item for overlay
-  const activeBranch = activeId
-    ? allBranches.find((branch) => `branch-${branch.id}` === activeId)
-    : null;
+
 
   // Find the active dragging item for overlay
   const activeTransportOrder = activeId
