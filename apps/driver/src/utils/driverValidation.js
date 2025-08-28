@@ -69,8 +69,7 @@ export const driverBulkValidationSchema = Yup.object({
   
   address: Yup.string()
     .required('Address is required')
-    .min(10, 'Address must be at least 10 characters')
-    .max(200, 'Address must not exceed 200 characters'),
+   ,
   
   license_no: Yup.string()
     .required('License number is required')
