@@ -592,9 +592,7 @@ const DriverPageV2 = () => {
         if (hasError) {
           setUploadStatus('error');
           setUploadMessage(
-            `Some rows have validation errors. Please review. (Rows: ${failedRows
-              .map((r) => r.rowNumber)
-              .join(', ')})`
+            `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
           );
         } else {
           setUploadStatus('success');
@@ -678,9 +676,7 @@ const DriverPageV2 = () => {
     if (newFailedRows.length > 0) {
       setUploadStatus('error');
       setUploadMessage(
-        `Some rows have validation errors. Please review. (Rows: ${newFailedRows.join(
-          ', '
-        )})`
+        `Validation errors found in ${newFailedRows.length} data row(s). Please review the highlighted errors below.`
       );
     } else {
       setUploadStatus('success');
