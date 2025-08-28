@@ -281,28 +281,13 @@ const DriverPageV2 = () => {
         uploadSheet.getCell(`C${row}`).numFmt = '@'; // date_of_birth
         uploadSheet.getCell(`L${row}`).numFmt = '@'; // license_validity
         uploadSheet.getCell(`O${row}`).numFmt = '@'; // hire_date
+        
+        // Phone number fields - set as text format to preserve leading zeros and formatting
+        uploadSheet.getCell(`H${row}`).numFmt = '@'; // primary_phone_number
+        uploadSheet.getCell(`I${row}`).numFmt = '@'; // secondary_phone_number
       }
 
-      // Add sample data row
-      uploadSheet.addRow([
-        'John',
-        'Doe',
-        '1990-01-15',
-        'male',
-        '123456789V',
-        'A+',
-        'john.doe@email.com',
-        '+94712345678',
-        '+94787654321',
-        '123 Main Street, Colombo',
-        'DL123456789',
-        '2025-12-31',
-        'lmv',
-        'sedan',
-                 '2024-01-01',
-         true,
-         'healthy'
-      ]);
+
 
       // Borders for readability
       uploadSheet.eachRow((row) => {
