@@ -176,6 +176,8 @@ const excelValidationSchema = Yup.object({
   categoryName: Yup.string().required('Category name is required'),
   productName: Yup.string().required('Product name is required'),
   uomName: Yup.string().required('UOM name is required'),
+  packageQty: Yup.number().positive('Package quantity must be positive').required('Package quantity is required'),
+  totalItemQty: Yup.number().positive('Total item quantity must be positive').required('Total item quantity is required'),
   deliveryDateFrom: Yup.date().required('Delivery date from is required'),
   deliveryDateTo: Yup.date().required('Delivery date to is required'),
 });
@@ -332,6 +334,8 @@ const TransportOrderAllTabs = () => {
           { header: 'categoryName', key: 'categoryName', width: 20 },
           { header: 'productName', key: 'productName', width: 25 },
           { header: 'uomName', key: 'uomName', width: 22 },
+          { header: 'packageQty', key: 'packageQty', width: 15 },
+          { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
           { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
           { header: 'deliveryDateTo', key: 'deliveryDateTo', width: 20 }
         ];
@@ -418,9 +422,13 @@ const TransportOrderAllTabs = () => {
           error: 'Please select a valid unit of measure for the chosen product',
         };
 
+        // Quantity fields - set as number format
+        uploadSheet.getCell(`E${row}`).numFmt = '0'; // packageQty
+        uploadSheet.getCell(`F${row}`).numFmt = '0'; // totalItemQty
+        
         // Date fields - set as text format for flexible date input
-        uploadSheet.getCell(`E${row}`).numFmt = '@';
-        uploadSheet.getCell(`F${row}`).numFmt = '@';
+        uploadSheet.getCell(`G${row}`).numFmt = '@'; // deliveryDateFrom
+        uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateTo
        }
 
       // Borders for readability
@@ -569,6 +577,23 @@ const TransportOrderAllTabs = () => {
                     break;
                   }
                 }
+              }
+            }
+
+            // Quantity validation
+            if (rowObj.packageQty !== undefined && rowObj.packageQty !== null && rowObj.packageQty !== '') {
+              const packageQty = Number(rowObj.packageQty);
+              if (isNaN(packageQty) || packageQty <= 0) {
+                errors.packageQty = 'Package quantity must be a positive number';
+                hasError = true;
+              }
+            }
+
+            if (rowObj.totalItemQty !== undefined && rowObj.totalItemQty !== null && rowObj.totalItemQty !== '') {
+              const totalItemQty = Number(rowObj.totalItemQty);
+              if (isNaN(totalItemQty) || totalItemQty <= 0) {
+                errors.totalItemQty = 'Total item quantity must be a positive number';
+                hasError = true;
               }
             }
 
@@ -734,6 +759,21 @@ const TransportOrderAllTabs = () => {
          }
        }
 
+       // Quantity validation
+       if (rowObj.packageQty !== undefined && rowObj.packageQty !== null && rowObj.packageQty !== '') {
+         const packageQty = Number(rowObj.packageQty);
+         if (isNaN(packageQty) || packageQty <= 0) {
+           errors.packageQty = 'Package quantity must be a positive number';
+         }
+       }
+
+       if (rowObj.totalItemQty !== undefined && rowObj.totalItemQty !== null && rowObj.totalItemQty !== '') {
+         const totalItemQty = Number(rowObj.totalItemQty);
+         if (isNaN(totalItemQty) || totalItemQty <= 0) {
+           errors.totalItemQty = 'Total item quantity must be a positive number';
+         }
+       }
+
        // Date validation
        if (rowObj.deliveryDateFrom && rowObj.deliveryDateTo) {
          const fromDate = new Date(rowObj.deliveryDateFrom);
@@ -866,10 +906,10 @@ const TransportOrderAllTabs = () => {
           };
         }
        
-       // Create a default package for each transport item
+       // Create a package for each transport item with quantities from Excel
        const packageData = {
          type: 'Box', // Default package type
-         packageQty: 1, // Default package quantity
+         packageQty: Number(row.packageQty) || 1, // Use Excel package quantity
          transportItemCreateDTOS: []
        };
        
@@ -880,7 +920,7 @@ const TransportOrderAllTabs = () => {
        if (productId && uomId) {
          const transportItem = {
            productId: productId,
-           totalItemQty: 1, // Default quantity
+           totalItemQty: Number(row.totalItemQty) || 1, // Use Excel total item quantity
            uomId: uomId
          };
          packageData.transportItemCreateDTOS.push(transportItem);
@@ -948,30 +988,33 @@ const TransportOrderAllTabs = () => {
       if (!order.deliveryDateFrom || !order.deliveryDateTo) {
         validationErrors.push(`Order ${index + 1}: Delivery date range is required`);
       }
-      if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
-        validationErrors.push(`Order ${index + 1}: At least one package is required`);
-      }
-      
-      order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
-        if (!pkg.type) {
-          validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package type is required`);
-        }
-        if (!pkg.transportItemCreateDTOS || pkg.transportItemCreateDTOS.length === 0) {
-          validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: At least one transport item is required`);
-        }
-        
-        pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
-          if (!item.productId || item.productId <= 0) {
-            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Product ID is required and must be greater than 0`);
-          }
-          if (!item.totalItemQty || item.totalItemQty <= 0) {
-            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Total item quantity is required and must be greater than 0`);
-          }
-          if (!item.uomId || item.uomId <= 0) {
-            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: UOM ID is required and must be greater than 0`);
-          }
-        });
-      });
+             if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
+         validationErrors.push(`Order ${index + 1}: At least one package is required`);
+       }
+       
+       order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
+         if (!pkg.type) {
+           validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package type is required`);
+         }
+         if (!pkg.packageQty || pkg.packageQty <= 0) {
+           validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package quantity is required and must be greater than 0`);
+         }
+         if (!pkg.transportItemCreateDTOS || pkg.transportItemCreateDTOS.length === 0) {
+           validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: At least one transport item is required`);
+         }
+         
+         pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
+           if (!item.productId || item.productId <= 0) {
+             validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Product ID is required and must be greater than 0`);
+           }
+           if (!item.totalItemQty || item.totalItemQty <= 0) {
+             validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Total item quantity is required and must be greater than 0`);
+           }
+           if (!item.uomId || item.uomId <= 0) {
+             validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: UOM ID is required and must be greater than 0`);
+           }
+         });
+       });
     });
 
     if (validationErrors.length > 0) {
