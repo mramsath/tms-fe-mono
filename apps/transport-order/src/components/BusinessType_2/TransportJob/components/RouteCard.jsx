@@ -37,7 +37,7 @@ export default function RouteCard({
 
   // Helper functions to handle transport orders
   const getVehicleNo = () => {
-    return route.vehicleNumber || route.vehicle?.registrationPlate	 || 'N/A';
+    return route.vehicleNumber || route.vehicle?.registrationPlate || route.vehicle.name	 || 'N/A';
   };
 
   const getDriver = () => {
