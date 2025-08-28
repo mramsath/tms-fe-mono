@@ -40,6 +40,65 @@ import DriverExcelModal from './DriverExcelModal';
 import DriverExcelTable from './DriverExcelTable';
 import * as XLSX from 'xlsx';
 import { driverBulkValidationSchema } from '../../utils/driverValidation';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
+
+
+
+// Driver options for Excel dropdowns
+const drivingLicenseTypes = [
+  { label: "Learner's Permit", value: 'learners_permit' },
+  { label: 'Motorcycle License', value: 'motorcycle' },
+  { label: 'Light Motor Vehicle (LMV)', value: 'lmv' },
+  { label: 'Heavy Motor Vehicle (HMV)', value: 'hmv' },
+  { label: "Commercial Driver's License (CDL)", value: 'cdl' },
+  { label: 'Passenger Vehicle License', value: 'passenger_vehicle' },
+  { label: 'Tractor License', value: 'tractor' },
+  { label: 'Bus Driver License', value: 'bus' },
+  { label: 'Taxi Driver License', value: 'taxi' },
+  { label: 'International Driving Permit (IDP)', value: 'idp' },
+];
+
+const genderList = [
+  { label: 'Male', value: 'male' },
+  { label: 'Female', value: 'female' },
+];
+
+const statusList = [
+  { label: 'Active', value: 'true' },
+  { label: 'Inactive', value: 'false' },
+];
+
+const eligibleVehicles = [
+  { label: 'Sedan', value: 'sedan' },
+  { label: 'SUV', value: 'suv' },
+  { label: 'Hatchback', value: 'hatchback' },
+  { label: 'Convertible', value: 'convertible' },
+  { label: 'Coupe', value: 'coupe' },
+  { label: 'Minivan', value: 'minivan' },
+  { label: 'Pickup Truck', value: 'pickup_truck' },
+  { label: 'Electric', value: 'electric' },
+  { label: 'Hybrid', value: 'hybrid' },
+  { label: 'Motorcycle', value: 'motorcycle' },
+  { label: 'Van', value: 'van' },
+  { label: 'Wagon', value: 'wagon' },
+];
+
+const healthConditions = [
+  { label: 'Healthy', value: 'healthy' },
+  { label: 'Unhealthy', value: 'unhealthy' },
+];
+
+const bloodGroups = [
+  { label: 'A+', value: 'A+' },
+  { label: 'A-', value: 'A-' },
+  { label: 'B+', value: 'B+' },
+  { label: 'B-', value: 'B-' },
+  { label: 'AB+', value: 'AB+' },
+  { label: 'AB-', value: 'AB-' },
+  { label: 'O+', value: 'O+' },
+  { label: 'O-', value: 'O-' },
+];
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -84,6 +143,187 @@ const DriverPageV2 = () => {
   });
 
   const [isSynced, setIsSynced] = useState(false);
+
+  // Generate Excel template with dropdowns
+  const generateExcel = async () => {
+    try {
+      const workbook = new ExcelJS.Workbook();
+
+      // Main sheet with required columns
+      const uploadSheet = workbook.addWorksheet('DriverUpload');
+      uploadSheet.columns = [
+        { header: 'first_name', key: 'first_name', width: 20 },
+        { header: 'last_name', key: 'last_name', width: 20 },
+        { header: 'date_of_birth', key: 'date_of_birth', width: 15 },
+        { header: 'gender', key: 'gender', width: 15 },
+        { header: 'nic', key: 'nic', width: 20 },
+        { header: 'blood_group', key: 'blood_group', width: 15 },
+        { header: 'email', key: 'email', width: 25 },
+        { header: 'primary_phone_number', key: 'primary_phone_number', width: 20 },
+        { header: 'secondary_phone_number', key: 'secondary_phone_number', width: 20 },
+        { header: 'address', key: 'address', width: 30 },
+        { header: 'license_no', key: 'license_no', width: 20 },
+        { header: 'license_validity', key: 'license_validity', width: 15 },
+        { header: 'license_type', key: 'license_type', width: 25 },
+        { header: 'vehicle_categories_eligible', key: 'vehicle_categories_eligible', width: 30 },
+        { header: 'hire_date', key: 'hire_date', width: 15 },
+        { header: 'status', key: 'status', width: 15 },
+        { header: 'health_condition', key: 'health_condition', width: 20 },
+      ];
+
+      // Style header
+      const headerRow = uploadSheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+
+      // Hidden reference sheets for dropdowns
+      const genderSheet = workbook.addWorksheet('Gender');
+      genderSheet.state = 'veryHidden';
+      genderSheet.addRow(['Gender']);
+      genderList.forEach((gender) => genderSheet.addRow([gender.value]));
+
+      const bloodGroupSheet = workbook.addWorksheet('BloodGroups');
+      bloodGroupSheet.state = 'veryHidden';
+      bloodGroupSheet.addRow(['BloodGroup']);
+      bloodGroups.forEach((bg) => bloodGroupSheet.addRow([bg.value]));
+
+      const licenseTypeSheet = workbook.addWorksheet('LicenseTypes');
+      licenseTypeSheet.state = 'veryHidden';
+      licenseTypeSheet.addRow(['LicenseType']);
+      drivingLicenseTypes.forEach((lt) => licenseTypeSheet.addRow([lt.value]));
+
+      const vehicleCategorySheet = workbook.addWorksheet('VehicleCategories');
+      vehicleCategorySheet.state = 'veryHidden';
+      vehicleCategorySheet.addRow(['VehicleCategory']);
+      eligibleVehicles.forEach((vc) => vehicleCategorySheet.addRow([vc.value]));
+
+      const statusSheet = workbook.addWorksheet('Status');
+      statusSheet.state = 'veryHidden';
+      statusSheet.addRow(['Status']);
+      statusList.forEach((s) => statusSheet.addRow([s.value]));
+
+      const healthConditionSheet = workbook.addWorksheet('HealthConditions');
+      healthConditionSheet.state = 'veryHidden';
+      healthConditionSheet.addRow(['HealthCondition']);
+      healthConditions.forEach((hc) => healthConditionSheet.addRow([hc.value]));
+
+      // Data validation for first 100 rows
+      const rowCount = 100;
+      const genderValues = genderList.map(g => g.value);
+      const bloodGroupValues = bloodGroups.map(bg => bg.value);
+      const licenseTypeValues = drivingLicenseTypes.map(lt => lt.value);
+      const vehicleCategoryValues = eligibleVehicles.map(vc => vc.value);
+      const statusValues = statusList.map(s => s.value);
+      const healthConditionValues = healthConditions.map(hc => hc.value);
+
+      for (let row = 2; row <= rowCount + 1; row++) {
+        // Gender dropdown
+        uploadSheet.getCell(`D${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: true,
+          formulae: [`"${genderValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Gender',
+          error: 'Please select a valid gender',
+        };
+
+        // Blood Group dropdown
+        uploadSheet.getCell(`F${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: true,
+          formulae: [`"${bloodGroupValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Blood Group',
+          error: 'Please select a valid blood group',
+        };
+
+        // License Type dropdown
+        uploadSheet.getCell(`M${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${licenseTypeValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid License Type',
+          error: 'Please select a valid license type',
+        };
+
+        // Vehicle Categories dropdown
+        uploadSheet.getCell(`N${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${vehicleCategoryValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Vehicle Category',
+          error: 'Please select a valid vehicle category',
+        };
+
+        // Status dropdown
+        uploadSheet.getCell(`P${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${statusValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Status',
+          error: 'Please select a valid status',
+        };
+
+        // Health Condition dropdown
+        uploadSheet.getCell(`Q${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${healthConditionValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Health Condition',
+          error: 'Please select a valid health condition',
+        };
+
+        // Date fields - set as text format for flexible date input
+        uploadSheet.getCell(`C${row}`).numFmt = '@'; // date_of_birth
+        uploadSheet.getCell(`L${row}`).numFmt = '@'; // license_validity
+        uploadSheet.getCell(`O${row}`).numFmt = '@'; // hire_date
+      }
+
+      // Add sample data row
+      uploadSheet.addRow([
+        'John',
+        'Doe',
+        '1990-01-15',
+        'male',
+        '123456789V',
+        'A+',
+        'john.doe@email.com',
+        '+94712345678',
+        '+94787654321',
+        '123 Main Street, Colombo',
+        'DL123456789',
+        '2025-12-31',
+        'lmv',
+        'sedan',
+                 '2024-01-01',
+         'true',
+         'healthy'
+      ]);
+
+      // Borders for readability
+      uploadSheet.eachRow((row) => {
+        row.eachCell((cell) => {
+          cell.border = {
+            top: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' },
+          };
+        });
+      });
+
+      // Download
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), `Driver_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
+    } catch (error) {
+      console.error('Error generating Excel file:', error);
+      setSnackbar({ open: true, message: 'Failed to generate Excel template', severity: 'error' });
+    }
+  };
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -259,9 +499,15 @@ const DriverPageV2 = () => {
   };
 
   const handleDownloadTemplate = () => {
-    const templateUrl = '/driver_excel_sheet.xlsx';
-    if (templateUrl) {
-      window.open(templateUrl, '_blank');
+    try {
+      generateExcel();
+    } catch (error) {
+      console.error('Error generating template:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error generating template. Please try again.',
+        severity: 'error',
+      });
     }
   };
 
@@ -305,12 +551,12 @@ const DriverPageV2 = () => {
         // Validate each row and attach errors
         const validatedRows = dataRows.map((row, rowIndex) => {
           const rowObj = {};
-          headers.forEach((header, headerIndex) => {
-            const key = Object.keys(driverBulkValidationSchema.fields).find(
-              schemaKey => schemaKey.toLowerCase() === header.toLowerCase()
+          Object.keys(driverBulkValidationSchema.fields).forEach((key) => {
+            const idx = headers.findIndex(
+              schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
             );
-            if (key) {
-              rowObj[key] = row[headerIndex] || '';
+            if (idx !== -1) {
+              rowObj[key] = row[idx] || '';
             }
           });
 
@@ -321,18 +567,16 @@ const DriverPageV2 = () => {
             hasError = true;
             if (err.inner) {
               err.inner.forEach((e) => {
-                // Only store serializable error information
                 errors[e.path] = e.message;
               });
             }
             failedRows.push({
               rowNumber: rowIndex + 2,
               data: rowObj,
-              errors: { ...errors }, // Create a plain object copy
+              errors: { ...errors },
             });
           }
 
-          // Return row with serializable errors object
           return [...row, JSON.parse(JSON.stringify(errors))];
         });
 
@@ -406,7 +650,6 @@ const DriverPageV2 = () => {
       }
     }
 
-    // Create serializable errors object
     const serializableErrors = JSON.parse(JSON.stringify(errors));
 
     const updatedPreviewData = previewData.map((row, idx) => {
@@ -464,6 +707,34 @@ const DriverPageV2 = () => {
     setTableData(updatedTableData);
   };
 
+  // Helper function to normalize values to their correct format
+  const normalizeValue = (value, options) => {
+    if (!value || value.trim() === '') return value;
+    
+    const validValues = options.map(option => option.value);
+    const validLabels = options.map(option => option.label);
+    
+    // Check if value matches any valid label (case-insensitive)
+    const matchingLabel = validLabels.find(label => 
+      label.toLowerCase() === value.toLowerCase()
+    );
+    
+    if (matchingLabel) {
+      // Find the corresponding value for this label
+      const matchingOption = options.find(option => 
+        option.label.toLowerCase() === value.toLowerCase()
+      );
+      return matchingOption ? matchingOption.value : value;
+    }
+    
+    // Check if value already matches a valid value (case-insensitive)
+    const matchingValue = validValues.find(validValue => 
+      validValue.toLowerCase() === value.toLowerCase()
+    );
+    
+    return matchingValue || value;
+  };
+
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
     
@@ -471,7 +742,6 @@ const DriverPageV2 = () => {
     const jsonData = tableData.slice(1).map((row) => {
       const obj = {};
       headers.forEach((header, idx) => {
-        // Map Excel headers to API field names
         const key = Object.keys(driverBulkValidationSchema.fields).find(
           schemaKey => schemaKey.toLowerCase() === header.toLowerCase()
         );
@@ -479,6 +749,27 @@ const DriverPageV2 = () => {
           obj[key] = row[idx] || '';
         }
       });
+      
+      // Normalize predefined values to their correct format
+      if (obj.gender) {
+        obj.gender = normalizeValue(obj.gender, genderList);
+      }
+      if (obj.blood_group) {
+        obj.blood_group = normalizeValue(obj.blood_group, bloodGroups);
+      }
+      if (obj.license_type) {
+        obj.license_type = normalizeValue(obj.license_type, drivingLicenseTypes);
+      }
+      if (obj.vehicle_categories_eligible) {
+        obj.vehicle_categories_eligible = normalizeValue(obj.vehicle_categories_eligible, eligibleVehicles);
+      }
+      if (obj.status) {
+        obj.status = normalizeValue(obj.status, statusList);
+      }
+      if (obj.health_condition) {
+        obj.health_condition = normalizeValue(obj.health_condition, healthConditions);
+      }
+      
       return obj;
     });
 
