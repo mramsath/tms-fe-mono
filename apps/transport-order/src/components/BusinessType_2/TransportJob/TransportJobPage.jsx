@@ -622,15 +622,15 @@ export default function TransportJobPage() {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <span>🚚</span>
                 <Typography variant="body2" fontWeight="medium">
-                  {activeTransportOrder.name}
+                  {activeTransportOrder.branchName}
                 </Typography>
                 <Chip
-                  label={activeTransportOrder.itemCount}
+                  label={activeTransportOrder.packageQty}
                   size="small"
                   sx={{
                     bgcolor: 'background.paper',
                     color: 'primary.main',
-                    fontWeight: 'bold',
+                    fontWeight: 'bold', 
                   }}
                 />
               </Box>
