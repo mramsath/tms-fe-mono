@@ -14,8 +14,7 @@ import {
   Button,
   Select,
   MenuItem,
-  FormControl,
-  InputLabel,
+  FormControl
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -152,6 +151,10 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
           size={size}
           fullWidth
           InputLabelProps={{ shrink: true }}
+          inputProps={{
+            ...(fieldName === 'dateOfBirth' ? { max: new Date().toISOString().split('T')[0] } : {}),
+            ...(fieldName === 'hireDate' ? { min: new Date().toISOString().split('T')[0] } : {}),
+          }}
         />
       );
     
