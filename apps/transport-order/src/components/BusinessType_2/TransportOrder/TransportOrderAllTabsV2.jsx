@@ -70,11 +70,11 @@ const fallbackBranchData = [
 // Excel upload validation schema
 const excelValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
-  // categoryName: Yup.string().required('Category name is required'),
-  // productName: Yup.string().required('Product name is required'),
-  // uomName: Yup.string().required('UOM name is required'),
-  // packageQty: Yup.number().positive('Package quantity must be positive').required('Package quantity is required'),
-  // totalItemQty: Yup.number().positive('Total item quantity must be positive').required('Total item quantity is required'),
+  categoryName: Yup.string().optional(),
+  productName: Yup.string().optional(),
+  uomName: Yup.string().optional(),
+  packageQty: Yup.number().positive('Package quantity must be positive').optional(),
+  totalItemQty: Yup.number().positive('Total item quantity must be positive').optional(),
   deliveryDateFrom: Yup.date().required('Delivery date from is required'),
   deliveryDateTo: Yup.date().required('Delivery date to is required'),
 });
@@ -286,10 +286,24 @@ const TransportOrderAllTabs = () => {
         { header: 'deliveryDateTo', key: 'deliveryDateTo', width: 20 }
       ];
 
-      // Style header
+      // Style header with required fields highlighted in red
       const headerRow = uploadSheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+      
+             // Define required fields (only these three are required)
+       const requiredFields = ['branchName', 'deliveryDateFrom', 'deliveryDateTo'];
+      
+      // Apply styling to each header cell
+      headerRow.eachCell((cell, colNumber) => {
+        const columnKey = uploadSheet.columns[colNumber - 1]?.key;
+        if (requiredFields.includes(columnKey)) {
+          // Red background for required fields
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+        } else {
+          // Blue background for optional fields (if any)
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+        }
+      });
 
              // Hidden reference sheets
        const branchesSheet = workbook.addWorksheet('Branches');
