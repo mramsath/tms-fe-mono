@@ -12,16 +12,16 @@ import {
   getAllDrivers,
   getAllTransportOrders,
   getAllVehicles,
-  getAllTransportOrderData, // <-- Import the new API
+  getAllTransportOrderData,
   getOrderStatusCount,
   searchTransportOrder,
   createBulkTransportOrders,
-  
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
   getAllTransportJobs,
 } from '../../../services/TransportJobService';
+import { getCategoryProductMasterData } from '../../../services/CategoryService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import {
   ConfirmationDialog,
@@ -53,111 +53,8 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { validationSchema } from './OrderForm';
 
-// Hardcoded data for categories, products, and UOMs
-const hardcodedData = {
-  categories: [
-    {
-      categoryId: 1,
-      categoryName: "Beverages",
-      products: [
-        {
-          productId: 101,
-          productName: "Coca Cola",
-          uoms: [
-            { uomId: 1, uomName: "Bottle (500ml)" },
-            { uomId: 2, uomName: "Can (330ml)" },
-            { uomId: 3, uomName: "Pack (6 x 330ml)" }
-          ]
-        },
-        {
-          productId: 102,
-          productName: "Orange Juice",
-          uoms: [
-            { uomId: 1, uomName: "Bottle (1L)" },
-            { uomId: 4, uomName: "Carton (250ml)" }
-          ]
-        },
-        {
-          productId: 103,
-          productName: "Green Tea",
-          uoms: [
-            { uomId: 5, uomName: "Box (25 Bags)" },
-            { uomId: 6, uomName: "Box (100 Bags)" }
-          ]
-        }
-      ]
-    },
-    {
-      categoryId: 2,
-      categoryName: "Snacks",
-      products: [
-        {
-          productId: 201,
-          productName: "Potato Chips",
-          uoms: [
-            { uomId: 7, uomName: "Pack (50g)" },
-            { uomId: 8, uomName: "Pack (100g)" }
-          ]
-        },
-        {
-          productId: 202,
-          productName: "Chocolate Bar",
-          uoms: [
-            { uomId: 9, uomName: "Piece (40g)" },
-            { uomId: 10, uomName: "Box (12 x 40g)" }
-          ]
-        }
-      ]
-    },
-    {
-      categoryId: 3,
-      categoryName: "Dairy Products",
-      products: [
-        {
-          productId: 301,
-          productName: "Milk",
-          uoms: [
-            { uomId: 1, uomName: "Bottle (500ml)" },
-            { uomId: 11, uomName: "Carton (1L)" }
-          ]
-        },
-        {
-          productId: 302,
-          productName: "Cheese",
-          uoms: [
-            { uomId: 12, uomName: "Pack (200g)" },
-            { uomId: 13, uomName: "Pack (500g)" }
-          ]
-        }
-      ]
-    },
-    {
-      categoryId: 4,
-      categoryName: "Bakery",
-      products: [
-        {
-          productId: 401,
-          productName: "Bread",
-          uoms: [
-            { uomId: 14, uomName: "Loaf (400g)" },
-            { uomId: 15, uomName: "Loaf (800g)" }
-          ]
-        },
-        {
-          productId: 402,
-          productName: "Croissant",
-          uoms: [
-            { uomId: 16, uomName: "Piece" },
-            { uomId: 17, uomName: "Pack (6 Pieces)" }
-          ]
-        }
-      ]
-    }
-  ]
-};
-
-// Hardcoded branch data
-const branchData = [
+// Hardcoded branch data (fallback)
+const fallbackBranchData = [
   { id: 1, branchName: "Main Branch" },
   { id: 2, branchName: "North Branch" },
   { id: 3, branchName: "South Branch" },
@@ -240,6 +137,8 @@ const TransportOrderAllTabs = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [customers, setCustomers] = useState([]);
   const [defaultCustomerId, setDefaultCustomerId] = useState(null);
+  const [masterData, setMasterData] = useState([]); // Store the master data from API
+  const [branchData, setBranchData] = useState([]); // Store branch data from customers
   
   // Function to get statuses with counts
   const getStatusesWithCounts = () => {
@@ -282,7 +181,7 @@ const TransportOrderAllTabs = () => {
   };
   const calendarRef = useRef(null);
 
-  // 🔹 Function: fetch customers
+  // 🔹 Function: fetch customers and extract branches
   const fetchCustomers = async () => {
     try {
       const response = await getAllCustomers({ page: 0, size: 1000 });
@@ -293,10 +192,45 @@ const TransportOrderAllTabs = () => {
       if (customersList.length > 0) {
         setDefaultCustomerId(customersList[0].id);
       }
+      
+      // Extract branch data from all customers
+      const allBranches = [];
+      customersList.forEach(customer => {
+        if (customer.branchLocations && Array.isArray(customer.branchLocations)) {
+          customer.branchLocations.forEach(branch => {
+            allBranches.push({
+              id: branch.id,
+              branchName: branch.branchName
+            });
+          });
+        }
+      });
+      
+      // Remove duplicates based on branch ID
+      const uniqueBranches = allBranches.filter((branch, index, self) => 
+        index === self.findIndex(b => b.id === branch.id)
+      );
+      
+      setBranchData(uniqueBranches);
+      console.log('Extracted branches from customers:', uniqueBranches);
     } catch (error) {
       console.error('Error fetching customers:', error);
       // Fallback to a default customer ID if fetch fails
       setDefaultCustomerId(59);
+      setBranchData(fallbackBranchData);
+    }
+  };
+
+  // 🔹 Function: fetch master data
+  const fetchMasterData = async () => {
+    try {
+      const data = await getCategoryProductMasterData();
+      setMasterData(data);
+      console.log('Fetched master data:', data);
+    } catch (error) {
+      console.error('Error fetching master data:', error);
+      // Fallback to empty array if API fails
+      setMasterData([]);
     }
   };
 
@@ -323,72 +257,83 @@ const TransportOrderAllTabs = () => {
     }
   };
 
-  const generateExcel = async () => {
+    const generateExcel = async () => {
     try {
       const workbook = new ExcelJS.Workbook();
 
-             // Main sheet with required columns only
-       const uploadSheet = workbook.addWorksheet('OrderUpload');
-               uploadSheet.columns = [
-          { header: 'branchName', key: 'branchName', width: 25 },
-          { header: 'categoryName', key: 'categoryName', width: 20 },
-          { header: 'productName', key: 'productName', width: 25 },
-          { header: 'uomName', key: 'uomName', width: 22 },
-          { header: 'packageQty', key: 'packageQty', width: 15 },
-          { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
-          { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
-          { header: 'deliveryDateTo', key: 'deliveryDateTo', width: 20 }
-        ];
+      // Main sheet with required columns only
+      const uploadSheet = workbook.addWorksheet('OrderUpload');
+      uploadSheet.columns = [
+        { header: 'branchName', key: 'branchName', width: 25 },
+        { header: 'categoryName', key: 'categoryName', width: 20 },
+        { header: 'productName', key: 'productName', width: 25 },
+        { header: 'uomName', key: 'uomName', width: 22 },
+        { header: 'packageQty', key: 'packageQty', width: 15 },
+        { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
+        { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
+        { header: 'deliveryDateTo', key: 'deliveryDateTo', width: 20 }
+      ];
 
-             // Style header
-       const headerRow = uploadSheet.getRow(1);
-       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-       headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+      // Style header
+      const headerRow = uploadSheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
 
-       // Hidden reference sheets
-       const branchesSheet = workbook.addWorksheet('Branches');
-       branchesSheet.state = 'veryHidden';
-       branchesSheet.addRow(['BranchName']);
-       branchData.forEach((branch) => branchesSheet.addRow([branch.branchName]));
+      // Hidden reference sheets
+      const branchesSheet = workbook.addWorksheet('Branches');
+      branchesSheet.state = 'veryHidden';
+      branchesSheet.addRow(['BranchName']);
+      if (branchData && branchData.length > 0) {
+        branchData.forEach((branch) => branchesSheet.addRow([branch.branchName]));
+      } else {
+        // Fallback to some default branches if no data available
+        fallbackBranchData.forEach((branch) => branchesSheet.addRow([branch.branchName]));
+      }
 
-             const categoriesSheet = workbook.addWorksheet('Categories');
-       categoriesSheet.state = 'veryHidden';
-       categoriesSheet.addRow(['CategoryID', 'CategoryName']);
-       hardcodedData.categories.forEach((cat) => categoriesSheet.addRow([cat.categoryId, cat.categoryName]));
+      const categoriesSheet = workbook.addWorksheet('Categories');
+      categoriesSheet.state = 'veryHidden';
+      categoriesSheet.addRow(['CategoryID', 'CategoryName']);
+      if (masterData && masterData.length > 0) {
+        masterData.forEach((cat) => categoriesSheet.addRow([cat.categoryId, cat.categoryName]));
+      }
 
-       const productsSheet = workbook.addWorksheet('Products');
-       productsSheet.state = 'veryHidden';
-       productsSheet.addRow(['CategoryID', 'CategoryName', 'ProductID', 'ProductName']);
-       hardcodedData.categories.forEach((cat) => {
-         cat.products.forEach((prod) => {
-           productsSheet.addRow([cat.categoryId, cat.categoryName, prod.productId, prod.productName]);
-         });
-       });
+      const productsSheet = workbook.addWorksheet('Products');
+      productsSheet.state = 'veryHidden';
+      productsSheet.addRow(['CategoryID', 'CategoryName', 'ProductID', 'ProductName']);
+      if (masterData && masterData.length > 0) {
+        masterData.forEach((cat) => {
+          cat.productLiteDTOS.forEach((prod) => {
+            productsSheet.addRow([cat.categoryId, cat.categoryName, prod.id, prod.name]);
+          });
+        });
+      }
 
-       const uomsSheet = workbook.addWorksheet('UOMs');
-       uomsSheet.state = 'veryHidden';
-       uomsSheet.addRow(['ProductID', 'ProductName', 'UOMID', 'UOMName']);
-       hardcodedData.categories.forEach((cat) => {
-         cat.products.forEach((prod) => {
-           prod.uoms.forEach((uom) => uomsSheet.addRow([prod.productId, prod.productName, uom.uomId, uom.uomName]));
-         });
-       });
+      const uomsSheet = workbook.addWorksheet('UOMs');
+      uomsSheet.state = 'veryHidden';
+      uomsSheet.addRow(['ProductID', 'ProductName', 'UOMID', 'UOMName']);
+      if (masterData && masterData.length > 0) {
+        masterData.forEach((cat) => {
+          cat.productLiteDTOS.forEach((prod) => {
+            prod.uomData.forEach((uom) => uomsSheet.addRow([prod.id, prod.name, uom.id, uom.uomName]));
+          });
+        });
+      }
 
-                                         // Data validation for first N rows
-       const rowCount = 50; // allow up to 50 rows (more reasonable)
-       const categoryNames = hardcodedData.categories.map((c) => c.categoryName);
-       const branchNames = branchData.map((branch) => branch.branchName);
+      // Data validation for first N rows
+      const rowCount = 50; // allow up to 50 rows (more reasonable)
+      const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
+      const branchNames = branchData && branchData.length > 0 ? branchData.map((branch) => branch.branchName) : fallbackBranchData.map((branch) => branch.branchName);
 
-       for (let row = 2; row <= rowCount + 1; row++) {
-         // Branch dropdown (from backend)
-         uploadSheet.getCell(`A${row}`).dataValidation = {
-           type: 'list',
-           allowBlank: false,
-           formulae: [`"${branchNames.join(',')}"`],
-           showErrorMessage: true,
-           errorTitle: 'Invalid Branch',
-           error: 'Please select a valid branch',
-         };
+      for (let row = 2; row <= rowCount + 1; row++) {
+        // Branch dropdown (from backend)
+        uploadSheet.getCell(`A${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${branchNames.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Branch',
+          error: 'Please select a valid branch',
+        };
 
         // Category Name dropdown (static list)
         uploadSheet.getCell(`B${row}`).dataValidation = {
@@ -429,7 +374,7 @@ const TransportOrderAllTabs = () => {
         // Date fields - set as text format for flexible date input
         uploadSheet.getCell(`G${row}`).numFmt = '@'; // deliveryDateFrom
         uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateTo
-       }
+      }
 
       // Borders for readability
       uploadSheet.eachRow((row) => {
@@ -533,7 +478,7 @@ const TransportOrderAllTabs = () => {
             if (rowObj.categoryName && !errors.categoryName) {
               const categoryId = getCategoryIdByName(rowObj.categoryName);
               if (!categoryId) {
-                errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${hardcodedData.categories.map(c => c.categoryName).join(', ')}`;
+                errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${masterData.map(c => c.categoryName).join(', ')}`;
                 hasError = true;
               }
             }
@@ -541,17 +486,17 @@ const TransportOrderAllTabs = () => {
             if (rowObj.productName && !errors.productName) {
               const productId = getProductIdByName(rowObj.productName, rowObj.categoryName);
               if (!productId) {
-                const validProducts = hardcodedData.categories
-                  .flatMap(cat => cat.products)
-                  .map(prod => prod.productName);
+                const validProducts = masterData
+                  .flatMap(cat => cat.productLiteDTOS)
+                  .map(prod => prod.name);
                 errors.productName = `Invalid product name "${rowObj.productName}". Valid products: ${validProducts.join(', ')}`;
                 hasError = true;
               } else if (rowObj.categoryName) {
                 // Check if product belongs to the specified category
-                const category = hardcodedData.categories.find(cat => 
+                const category = masterData.find(cat => 
                   cat.categoryName.toLowerCase().trim() === rowObj.categoryName.toLowerCase().trim()
                 );
-                if (category && !category.products.find(prod => prod.productId === productId)) {
+                if (category && !category.productLiteDTOS.find(prod => prod.id === productId)) {
                   warnings.productName = `Product "${rowObj.productName}" does not belong to category "${rowObj.categoryName}"`;
                 }
               }
@@ -560,19 +505,19 @@ const TransportOrderAllTabs = () => {
             if (rowObj.uomName && !errors.uomName) {
               const uomId = getUomIdByName(rowObj.uomName, rowObj.productName);
               if (!uomId) {
-                const validUoms = hardcodedData.categories
-                  .flatMap(cat => cat.products)
-                  .flatMap(prod => prod.uoms)
+                const validUoms = masterData
+                  .flatMap(cat => cat.productLiteDTOS)
+                  .flatMap(prod => prod.uomData)
                   .map(uom => uom.uomName);
                 errors.uomName = `Invalid UOM name "${rowObj.uomName}". Valid UOMs: ${validUoms.join(', ')}`;
                 hasError = true;
               } else if (rowObj.productName) {
                 // Check if UOM belongs to the specified product
-                for (const category of hardcodedData.categories) {
-                  const product = category.products.find(prod => 
-                    prod.productName.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
+                for (const category of masterData) {
+                  const product = category.productLiteDTOS.find(prod => 
+                    prod.name.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
                   );
-                  if (product && !product.uoms.find(uom => uom.uomId === uomId)) {
+                  if (product && !product.uomData.find(uom => uom.id === uomId)) {
                     warnings.uomName = `UOM "${rowObj.uomName}" does not belong to product "${rowObj.productName}"`;
                     break;
                   }
@@ -715,23 +660,23 @@ const TransportOrderAllTabs = () => {
        if (rowObj.categoryName && !errors.categoryName) {
          const categoryId = getCategoryIdByName(rowObj.categoryName);
          if (!categoryId) {
-           errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${hardcodedData.categories.map(c => c.categoryName).join(', ')}`;
+           errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${masterData.map(c => c.categoryName).join(', ')}`;
          }
        }
 
        if (rowObj.productName && !errors.productName) {
          const productId = getProductIdByName(rowObj.productName, rowObj.categoryName);
          if (!productId) {
-           const validProducts = hardcodedData.categories
-             .flatMap(cat => cat.products)
-             .map(prod => prod.productName);
+           const validProducts = masterData
+             .flatMap(cat => cat.productLiteDTOS)
+             .map(prod => prod.name);
            errors.productName = `Invalid product name "${rowObj.productName}". Valid products: ${validProducts.join(', ')}`;
          } else if (rowObj.categoryName) {
            // Check if product belongs to the specified category
-           const category = hardcodedData.categories.find(cat => 
+           const category = masterData.find(cat => 
              cat.categoryName.toLowerCase().trim() === rowObj.categoryName.toLowerCase().trim()
            );
-           if (category && !category.products.find(prod => prod.productId === productId)) {
+           if (category && !category.productLiteDTOS.find(prod => prod.id === productId)) {
              warnings.productName = `Product "${rowObj.productName}" does not belong to category "${rowObj.categoryName}"`;
            }
          }
@@ -740,18 +685,18 @@ const TransportOrderAllTabs = () => {
        if (rowObj.uomName && !errors.uomName) {
          const uomId = getUomIdByName(rowObj.uomName, rowObj.productName);
          if (!uomId) {
-           const validUoms = hardcodedData.categories
-             .flatMap(cat => cat.products)
-             .flatMap(prod => prod.uoms)
+           const validUoms = masterData
+             .flatMap(cat => cat.productLiteDTOS)
+             .flatMap(prod => prod.uomData)
              .map(uom => uom.uomName);
            errors.uomName = `Invalid UOM name "${rowObj.uomName}". Valid UOMs: ${validUoms.join(', ')}`;
          } else if (rowObj.productName) {
            // Check if UOM belongs to the specified product
-           for (const category of hardcodedData.categories) {
-             const product = category.products.find(prod => 
-               prod.productName.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
+           for (const category of masterData) {
+             const product = category.productLiteDTOS.find(prod => 
+               prod.name.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
              );
-             if (product && !product.uoms.find(uom => uom.uomId === uomId)) {
+             if (product && !product.uomData.find(uom => uom.id === uomId)) {
                warnings.uomName = `UOM "${rowObj.uomName}" does not belong to product "${rowObj.productName}"`;
                break;
              }
@@ -848,23 +793,23 @@ const TransportOrderAllTabs = () => {
 
      // Helper functions to convert names to IDs
    const getCategoryIdByName = (categoryName) => {
-     const category = hardcodedData.categories.find(cat => cat.categoryName === categoryName);
+     const category = masterData.find(cat => cat.categoryName === categoryName);
      return category ? category.categoryId : null;
    };
 
    const getProductIdByName = (productName) => {
-     for (const category of hardcodedData.categories) {
-       const product = category.products.find(prod => prod.productName === productName);
-       if (product) return product.productId;
+     for (const category of masterData) {
+       const product = category.productLiteDTOS.find(prod => prod.name === productName);
+       if (product) return product.id;
      }
      return null;
    };
 
    const getUomIdByName = (uomName) => {
-     for (const category of hardcodedData.categories) {
-       for (const product of category.products) {
-         const uom = product.uoms.find(u => u.uomName === uomName);
-         if (uom) return uom.uomId;
+     for (const category of masterData) {
+       for (const product of category.productLiteDTOS) {
+         const uom = product.uomData.find(u => u.uomName === uomName);
+         if (uom) return uom.id;
        }
      }
      return null;
@@ -1210,6 +1155,7 @@ const TransportOrderAllTabs = () => {
   // Fetch customers on component mount
   useEffect(() => {
     fetchCustomers();
+    fetchMasterData(); // Fetch master data on mount
   }, []);
 
   // Update order statuses when order count data changes
@@ -1915,6 +1861,7 @@ const TransportOrderAllTabs = () => {
             onEditRow={handleEditRow}
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
+            masterData={masterData}
           />
         </OrderExcelModal>
       </ModalView>
