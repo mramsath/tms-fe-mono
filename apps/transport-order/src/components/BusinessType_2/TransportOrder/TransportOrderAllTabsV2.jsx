@@ -591,13 +591,15 @@ const TransportOrderAllTabs = () => {
               }
             }
 
-            if (hasError) {
+            // Push only rows that actually have errors; update global flag accordingly
+            if (Object.keys(errors).length > 0) {
               failedRows.push({
                 rowNumber: rowIndex + 2,
                 data: rowObj,
                 errors,
                 warnings,
               });
+              hasError = true;
             }
 
             return [...row, errors, warnings];
