@@ -12,12 +12,161 @@ import {
   Box,
   Typography,
   Button,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
+
+// Driver options for dropdowns
+const drivingLicenseTypes = [
+  { label: "Learner's Permit", value: 'learners_permit' },
+  { label: 'Motorcycle License', value: 'motorcycle' },
+  { label: 'Light Motor Vehicle (LMV)', value: 'lmv' },
+  { label: 'Heavy Motor Vehicle (HMV)', value: 'hmv' },
+  { label: "Commercial Driver's License (CDL)", value: 'cdl' },
+  { label: 'Passenger Vehicle License', value: 'passenger_vehicle' },
+  { label: 'Tractor License', value: 'tractor' },
+  { label: 'Bus Driver License', value: 'bus' },
+  { label: 'Taxi Driver License', value: 'taxi' },
+  { label: 'International Driving Permit (IDP)', value: 'idp' },
+];
+
+const genderList = [
+  { label: 'Male', value: 'male' },
+  { label: 'Female', value: 'female' },
+];
+
+const statusList = [
+  { label: 'Active', value: true },
+  { label: 'Inactive', value: false },
+];
+
+const eligibleVehicles = [
+  { label: 'Sedan', value: 'sedan' },
+  { label: 'SUV', value: 'suv' },
+  { label: 'Hatchback', value: 'hatchback' },
+  { label: 'Convertible', value: 'convertible' },
+  { label: 'Coupe', value: 'coupe' },
+  { label: 'Minivan', value: 'minivan' },
+  { label: 'Pickup Truck', value: 'pickup_truck' },
+  { label: 'Electric', value: 'electric' },
+  { label: 'Hybrid', value: 'hybrid' },
+  { label: 'Motorcycle', value: 'motorcycle' },
+  { label: 'Van', value: 'van' },
+  { label: 'Wagon', value: 'wagon' },
+];
+
+const healthConditions = [
+  { label: 'Healthy', value: 'healthy' },
+  { label: 'Unhealthy', value: 'unhealthy' },
+];
+
+const bloodGroups = [
+  { label: 'A+', value: 'A+' },
+  { label: 'A-', value: 'A-' },
+  { label: 'B+', value: 'B+' },
+  { label: 'B-', value: 'B-' },
+  { label: 'AB+', value: 'AB+' },
+  { label: 'AB-', value: 'AB-' },
+  { label: 'O+', value: 'O+' },
+  { label: 'O-', value: 'O-' },
+];
+
+// Field configuration mapping
+const fieldConfig = {
+  'first_name': { type: 'text', label: 'First Name' },
+  'last_name': { type: 'text', label: 'Last Name' },
+  'date_of_birth': { type: 'date', label: 'Date of Birth' },
+  'gender': { type: 'dropdown', options: genderList, label: 'Gender' },
+  'nic': { type: 'text', label: 'National ID' },
+  'blood_group': { type: 'dropdown', options: bloodGroups, label: 'Blood Group' },
+  'email': { type: 'text', label: 'Email' },
+  'primary_phone_number': { type: 'text', label: 'Primary Phone' },
+  'secondary_phone_number': { type: 'text', label: 'Secondary Phone' },
+  'address': { type: 'text', label: 'Address' },
+  'license_no': { type: 'text', label: 'License Number' },
+  'license_validity': { type: 'date', label: 'License Validity' },
+  'license_type': { type: 'dropdown', options: drivingLicenseTypes, label: 'License Type' },
+  'vehicle_categories_eligible': { type: 'dropdown', options: eligibleVehicles, label: 'Vehicle Categories' },
+  'hire_date': { type: 'date', label: 'Hire Date' },
+  'status': { type: 'dropdown', options: statusList, label: 'Status' },
+  'health_condition': { type: 'dropdown', options: healthConditions, label: 'Health Condition' },
+};
+
+// Helper function to get field configuration
+const getFieldConfig = (fieldName) => {
+  return fieldConfig[fieldName] || { type: 'text', label: fieldName };
+};
+
+// Helper function to get display value for dropdown fields
+const getDisplayValue = (value, options) => {
+  if (!value && value !== false) return '';
+  const option = options.find(opt => {
+    const optValue = String(opt.value).toLowerCase();
+    const optLabel = String(opt.label).toLowerCase();
+    const inputValue = String(value).toLowerCase();
+    return optValue === inputValue || optLabel === inputValue;
+  });
+  return option ? option.value : value;
+};
+
+// Dynamic Input Field Component
+const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
+  const config = getFieldConfig(fieldName);
+  
+  switch (config.type) {
+    case 'dropdown': {
+      const displayValue = getDisplayValue(value, config.options);
+      return (
+        <FormControl size={size} fullWidth>
+          <Select
+            value={displayValue}
+            onChange={(e) => onChange(e.target.value)}
+            displayEmpty
+          >
+            <MenuItem value="">
+              <em>Select {config.label}</em>
+            </MenuItem>
+            {config.options.map((option) => (
+              <MenuItem key={option.value} value={option.value}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      );
+    }
+    
+    case 'date':
+      return (
+        <TextField
+          type="date"
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          size={size}
+          fullWidth
+          InputLabelProps={{ shrink: true }}
+        />
+      );
+    
+    default:
+      return (
+        <TextField
+          type="text"
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          size={size}
+          fullWidth
+        />
+      );
+  }
+};
 
 const DriverExcelTable = ({
   previewData,
@@ -48,7 +197,7 @@ const DriverExcelTable = ({
           <TableHead>
             <TableRow>
               {headers.map((key, idx) => (
-                <TableCell key={idx}>{key}</TableCell>
+                <TableCell key={idx}>{getFieldConfig(key).label}</TableCell>
               ))}
               <TableCell>Actions</TableCell>
               <TableCell>Errors</TableCell>
@@ -64,35 +213,55 @@ const DriverExcelTable = ({
                   {editRowIdx === rIdx
                     ? headers.map((key, cIdx) => (
                         <TableCell key={cIdx}>
-                          <TextField
+                          <DynamicInputField
+                            fieldName={key}
                             value={editRowData[cIdx] ?? ''}
-                            onChange={(e) => {
+                            onChange={(newValue) => {
                               const updated = [...editRowData];
-                              updated[cIdx] = e.target.value;
+                              updated[cIdx] = newValue;
                               setEditRowData(updated);
                             }}
-                            size="small"
                           />
                         </TableCell>
                       ))
                     : headers.map((key, cIdx) => {
                         const hasError = errors && errors[key];
                         const cellValue = rowValues[cIdx] ?? '';
+                        
+                        const safeCellValue = typeof cellValue === 'string' ? cellValue : String(cellValue || '');
+                        const config = getFieldConfig(key);
+                        
+                        let displayValue = safeCellValue || '';
+                        if (config.type === 'dropdown' && (safeCellValue || safeCellValue === false)) {
+                          const option = config.options.find(opt => {
+                            const optValue = String(opt.value).toLowerCase();
+                            const optLabel = String(opt.label).toLowerCase();
+                            const inputValue = String(safeCellValue).toLowerCase();
+                            return optValue === inputValue || optLabel === inputValue;
+                          });
+                          displayValue = option ? option.label : safeCellValue;
+                        }
+                        
                         return (
                           <TableCell
                             key={cIdx}
                             sx={{
-                              color: hasError ? 'red' : 'inherit',
+                              color: hasError ? '#d32f2f' : 'inherit',
                               fontWeight: hasError ? 600 : 'inherit',
                               cursor: hasError ? 'help' : 'default',
+                              borderLeft: hasError ? '3px solid #d32f2f' : 'none',
+                              backgroundColor: hasError ? '#fff5f5' : 'inherit',
                             }}
                           >
                             {hasError ? (
-                              <Tooltip title={errors[key]}>
-                                <span>{cellValue}</span>
+                              <Tooltip title={typeof errors[key] === 'string' ? errors[key] : JSON.stringify(errors[key])} arrow>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                  <span style={{ color: '#d32f2f' }}>⚠</span>
+                                  <span>{displayValue || ''}</span>
+                                </Box>
                               </Tooltip>
                             ) : (
-                              cellValue
+                              displayValue || ''
                             )}
                           </TableCell>
                         );
