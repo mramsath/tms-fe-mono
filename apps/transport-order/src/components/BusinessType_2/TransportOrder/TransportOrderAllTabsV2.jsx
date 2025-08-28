@@ -999,10 +999,7 @@ const TransportOrderAllTabs = () => {
          if (!pkg.packageQty || pkg.packageQty <= 0) {
            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package quantity is required and must be greater than 0`);
          }
-         if (!pkg.transportItemCreateDTOS || pkg.transportItemCreateDTOS.length === 0) {
-           validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: At least one transport item is required`);
-         }
-         
+         // Removed strict requirement for at least one transport item to allow product-less orders
          pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
            if (!item.productId || item.productId <= 0) {
              validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Product ID is required and must be greater than 0`);
