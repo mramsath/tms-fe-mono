@@ -132,6 +132,8 @@ const fieldConfig = {
   'categoryName': { type: 'dropdown', options: hardcodedData.categories.map(cat => ({ label: cat.categoryName, value: cat.categoryName })), label: 'Category Name' },
   'productName': { type: 'dropdown', options: [], label: 'Product Name' }, // Will be populated dynamically
   'uomName': { type: 'dropdown', options: [], label: 'Unit of Measure' }, // Will be populated dynamically
+  'packageQty': { type: 'number', label: 'Package Quantity' },
+  'totalItemQty': { type: 'number', label: 'Total Item Quantity' },
   'deliveryDateFrom': { type: 'date', label: 'Delivery Date From' },
   'deliveryDateTo': { type: 'date', label: 'Delivery Date To' },
 };
@@ -224,6 +226,18 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
           size={size}
           fullWidth
           InputLabelProps={{ shrink: true }}
+        />
+      );
+    
+    case 'number':
+      return (
+        <TextField
+          type="number"
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          size={size}
+          fullWidth
+          inputProps={{ min: 1 }}
         />
       );
     
