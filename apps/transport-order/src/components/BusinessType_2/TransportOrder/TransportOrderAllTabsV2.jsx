@@ -269,13 +269,13 @@ const TransportOrderAllTabs = () => {
     }
   };
 
-    const generateExcel = async () => {
+  const generateExcel = async () => {
     try {
       const workbook = new ExcelJS.Workbook();
 
-      // Main sheet with required columns only
-      const uploadSheet = workbook.addWorksheet('OrderUpload');
-      uploadSheet.columns = [
+             // Main sheet with required columns only
+       const uploadSheet = workbook.addWorksheet('OrderUpload');
+       uploadSheet.columns = [
         { header: 'branchName', key: 'branchName', width: 25 },
         { header: 'categoryName', key: 'categoryName', width: 20 },
         { header: 'productName', key: 'productName', width: 25 },
@@ -305,7 +305,7 @@ const TransportOrderAllTabs = () => {
         }
       });
 
-             // Hidden reference sheets
+       // Hidden reference sheets
        const branchesSheet = workbook.addWorksheet('Branches');
        branchesSheet.state = 'veryHidden';
        branchesSheet.addRow(['BranchName']);
@@ -323,36 +323,36 @@ const TransportOrderAllTabs = () => {
          }
        });
 
-      const categoriesSheet = workbook.addWorksheet('Categories');
-      categoriesSheet.state = 'veryHidden';
-      categoriesSheet.addRow(['CategoryID', 'CategoryName']);
+             const categoriesSheet = workbook.addWorksheet('Categories');
+       categoriesSheet.state = 'veryHidden';
+       categoriesSheet.addRow(['CategoryID', 'CategoryName']);
       if (masterData && masterData.length > 0) {
         masterData.forEach((cat) => categoriesSheet.addRow([cat.categoryId, cat.categoryName]));
       }
 
-      const productsSheet = workbook.addWorksheet('Products');
-      productsSheet.state = 'veryHidden';
-      productsSheet.addRow(['CategoryID', 'CategoryName', 'ProductID', 'ProductName']);
+       const productsSheet = workbook.addWorksheet('Products');
+       productsSheet.state = 'veryHidden';
+       productsSheet.addRow(['CategoryID', 'CategoryName', 'ProductID', 'ProductName']);
       if (masterData && masterData.length > 0) {
         masterData.forEach((cat) => {
           cat.productLiteDTOS.forEach((prod) => {
             productsSheet.addRow([cat.categoryId, cat.categoryName, prod.id, prod.name]);
-          });
-        });
+         });
+       });
       }
 
-      const uomsSheet = workbook.addWorksheet('UOMs');
-      uomsSheet.state = 'veryHidden';
-      uomsSheet.addRow(['ProductID', 'ProductName', 'UOMID', 'UOMName']);
+       const uomsSheet = workbook.addWorksheet('UOMs');
+       uomsSheet.state = 'veryHidden';
+       uomsSheet.addRow(['ProductID', 'ProductName', 'UOMID', 'UOMName']);
       if (masterData && masterData.length > 0) {
         masterData.forEach((cat) => {
           cat.productLiteDTOS.forEach((prod) => {
             prod.uomData.forEach((uom) => uomsSheet.addRow([prod.id, prod.name, uom.id, uom.uomName]));
-          });
-        });
+         });
+       });
       }
 
-             // Data validation for first N rows
+                                         // Data validation for first N rows
        const rowCount = 50; // allow up to 50 rows (more reasonable)
        const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
        
@@ -361,29 +361,29 @@ const TransportOrderAllTabs = () => {
          currentBranchData.map(branch => branch.branchName).filter(name => name && typeof name === 'string' && name.trim() !== '').map(name => name.trim()) : 
          [];
 
-      for (let row = 2; row <= rowCount + 1; row++) {
+       for (let row = 2; row <= rowCount + 1; row++) {
                  // Branch dropdown (from backend) - dynamic reference to hidden sheet
          if (branchNames.length > 0) {
-           uploadSheet.getCell(`A${row}`).dataValidation = {
-             type: 'list',
-             allowBlank: false,
+         uploadSheet.getCell(`A${row}`).dataValidation = {
+           type: 'list',
+           allowBlank: false,
              formulae: ['=OFFSET(Branches!$A$2,0,0,COUNTA(Branches!$A:$A)-1,1)'],
-             showErrorMessage: true,
-             errorTitle: 'Invalid Branch',
-             error: 'Please select a valid branch',
-           };
+           showErrorMessage: true,
+           errorTitle: 'Invalid Branch',
+           error: 'Please select a valid branch',
+         };
          }
 
-                 // Category Name dropdown (static list)
+        // Category Name dropdown (static list)
          if (categoryNames.length > 0) {
-           uploadSheet.getCell(`B${row}`).dataValidation = {
-             type: 'list',
-             allowBlank: false,
-             formulae: [`"${categoryNames.join(',')}"`],
-             showErrorMessage: true,
-             errorTitle: 'Invalid Category',
-             error: 'Please select a valid category',
-           };
+        uploadSheet.getCell(`B${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${categoryNames.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Category',
+          error: 'Please select a valid category',
+        };
          }
 
         // Product Name dropdown, dependent on Category Name
@@ -415,7 +415,7 @@ const TransportOrderAllTabs = () => {
         // Date fields - set as text format for flexible date input
         uploadSheet.getCell(`G${row}`).numFmt = '@'; // deliveryDateFrom
         uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateTo
-      }
+       }
 
       // Borders for readability
       uploadSheet.eachRow((row) => {
@@ -481,16 +481,16 @@ const TransportOrderAllTabs = () => {
         const failedRows = []; // Track error rows here
 
                  // Enhanced validation with name-to-ID conversion
-         const validatedRows = await Promise.all(
-           nonEmptyRows.map(async (row, rowIndex) => {
-             const rowObj = {};
-                           Object.keys(excelValidationSchema.fields).forEach((key) => {
+        const validatedRows = await Promise.all(
+          nonEmptyRows.map(async (row, rowIndex) => {
+            const rowObj = {};
+            Object.keys(excelValidationSchema.fields).forEach((key) => {
                 // Find exact header match
-                const idx = headers.findIndex(
-                  (h) => h.toLowerCase() === key.toLowerCase()
-                );
-                rowObj[key] = idx !== -1 ? row[idx] : '';
-              });
+              const idx = headers.findIndex(
+                (h) => h.toLowerCase() === key.toLowerCase()
+              );
+              rowObj[key] = idx !== -1 ? row[idx] : '';
+            });
             
             const errors = {};
             const warnings = {};
@@ -631,15 +631,15 @@ const TransportOrderAllTabs = () => {
         setTableData(previewWithErrors);
         setUploading(false);
 
-        if (hasError) {
-          setUploadStatus('error');
-          setUploadMessage(
-            `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
-          );
-        } else {
-          setUploadStatus('success');
-          setUploadMessage(`Bulk upload successful! ${nonEmptyRows.length} data row(s) found and validated. All fields are correct.`);
-        }
+                 if (hasError) {
+           setUploadStatus('error');
+           setUploadMessage(
+             `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+           );
+         } else {
+           setUploadStatus('success');
+           setUploadMessage(`Bulk upload successful! ${nonEmptyRows.length} data row(s) found and validated. All fields are correct.`);
+         }
       } catch (err) {
         console.error('Unexpected file upload error:', err);
         setUploading(false);
@@ -671,9 +671,9 @@ const TransportOrderAllTabs = () => {
    const handleSaveRow = async (rowIdx) => {
      const headers = previewData[0];
      const rowObj = {};
-           headers.forEach((header, idx) => {
-        rowObj[header] = editRowData[idx];
-      });
+     headers.forEach((header, idx) => {
+       rowObj[header] = editRowData[idx];
+     });
 
      // Check if row has any data (not all empty)
      const hasData = Object.values(rowObj).some(value => value && value.toString().trim() !== '');
@@ -878,9 +878,9 @@ const TransportOrderAllTabs = () => {
           u => String(u.uomName).trim().toLowerCase() === targetName
         );
         if (uom) return uom.id;
-      }
-    }
-    return null;
+       }
+     }
+     return null;
   };
 
        const getBranchIdByName = (branchName) => {
@@ -890,7 +890,7 @@ const TransportOrderAllTabs = () => {
         branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
       );
       return branch ? branch.id : null;
-    };
+   };
 
    // Helper function to organize bulk upload data
    // Expected Excel format:
@@ -904,21 +904,21 @@ const TransportOrderAllTabs = () => {
        // Create a unique key for each order based on branch and delivery dates
        const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}_${row.deliveryDateTo || ''}`;
        
-               if (!orderGroups[orderKey]) {
+       if (!orderGroups[orderKey]) {
           const branchId = getBranchIdByName(row.branchName) || 1; // Default to 1 if not found
-          orderGroups[orderKey] = {
+         orderGroups[orderKey] = {
             customerId: defaultCustomerId || 59, // Use dynamically fetched customer ID with fallback
             branchId: branchId, // Map branch name to branch ID
-            orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
-            orderDate: new Date().toISOString().slice(0, 16),
-            pickupLocationId: 0,
+           orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
+           orderDate: new Date().toISOString().slice(0, 16),
+           pickupLocationId: 0,
             deliveryLocationId: branchId, // Set delivery location ID same as branch ID
-            priority: 'LOW',
-            deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
-            deliveryDateTo: row.deliveryDateTo || new Date().toISOString(),
-            packageCreateDTOS: []
-          };
-        }
+           priority: 'LOW',
+           deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
+           deliveryDateTo: row.deliveryDateTo || new Date().toISOString(),
+           packageCreateDTOS: []
+         };
+       }
        
        // Create a package for each transport item with quantities from Excel
        const packageData = {
@@ -951,15 +951,15 @@ const TransportOrderAllTabs = () => {
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
     
-         // Convert to array of objects using header row
-     const headers = tableData[0];
-     const rawData = tableData.slice(1).map((row) => {
-       const obj = {};
-               headers.forEach((header, idx) => {
-          obj[header] = row[idx];
-        });
-       return obj;
-     }).filter(obj => Object.values(obj).some(value => value && value.toString().trim() !== ''));
+    // Convert to array of objects using header row
+    const headers = tableData[0];
+    const rawData = tableData.slice(1).map((row) => {
+      const obj = {};
+      headers.forEach((header, idx) => {
+        obj[header] = row[idx];
+      });
+      return obj;
+    }).filter(obj => Object.values(obj).some(value => value && value.toString().trim() !== ''));
 
          // Validate that names can be converted to valid IDs
      const nameValidationErrors = [];
@@ -1002,30 +1002,30 @@ const TransportOrderAllTabs = () => {
       if (!order.deliveryDateFrom || !order.deliveryDateTo) {
         validationErrors.push(`Order ${index + 1}: Delivery date range is required`);
       }
-             if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
-         validationErrors.push(`Order ${index + 1}: At least one package is required`);
-       }
-       
-       order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
-         if (!pkg.type) {
-           validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package type is required`);
-         }
+      if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
+        validationErrors.push(`Order ${index + 1}: At least one package is required`);
+      }
+      
+      order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
+        if (!pkg.type) {
+          validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package type is required`);
+        }
          if (!pkg.packageQty || pkg.packageQty <= 0) {
            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package quantity is required and must be greater than 0`);
-         }
+        }
          // Removed strict requirement for at least one transport item to allow product-less orders
-         pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
-           if (!item.productId || item.productId <= 0) {
-             validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Product ID is required and must be greater than 0`);
-           }
-           if (!item.totalItemQty || item.totalItemQty <= 0) {
-             validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Total item quantity is required and must be greater than 0`);
-           }
-           if (!item.uomId || item.uomId <= 0) {
-             validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: UOM ID is required and must be greater than 0`);
-           }
-         });
-       });
+        pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
+          if (!item.productId || item.productId <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Product ID is required and must be greater than 0`);
+          }
+          if (!item.totalItemQty || item.totalItemQty <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Total item quantity is required and must be greater than 0`);
+          }
+          if (!item.uomId || item.uomId <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: UOM ID is required and must be greater than 0`);
+          }
+        });
+      });
     });
 
     if (validationErrors.length > 0) {
@@ -1038,7 +1038,7 @@ const TransportOrderAllTabs = () => {
     }
 
     console.log('Organized bulk upload data:', jsonData);
-  
+
     try {
       const res = await createBulkTransportOrders(jsonData);
       if (res && !res.error) {

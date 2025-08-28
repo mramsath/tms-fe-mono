@@ -64,11 +64,17 @@ const getUOMsForProduct = (productName, masterData) => {
 
 // Helper function to get display value for dropdown fields
 const getDisplayValue = (value, options) => {
-  if (!value) return '';
-  const option = options.find(opt => 
-    opt.value.toLowerCase() === value.toLowerCase() || 
-    opt.label.toLowerCase() === value.toLowerCase()
-  );
+  if (!value && value !== false) return '';
+  
+  // Ensure value is a string before calling toLowerCase()
+  const stringValue = String(value).trim();
+  if (stringValue === '') return '';
+  
+  const option = options.find(opt => {
+    const optValue = String(opt.value).toLowerCase();
+    const optLabel = String(opt.label).toLowerCase();
+    return optValue === stringValue.toLowerCase() || optLabel === stringValue.toLowerCase();
+  });
   return option ? option.value : value;
 };
 
@@ -84,7 +90,7 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
       if (fieldName === 'productName') {
         options = getProductsForCategory(rowData['categoryName'] || '', masterData);
         // If category changed, clear product selection
-        if (value && !options.find(opt => opt.value === value)) {
+        if (value && !options.find(opt => String(opt.value) === String(value))) {
           onChange('');
         }
       }
@@ -93,7 +99,7 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
       if (fieldName === 'uomName') {
         options = getUOMsForProduct(rowData['productName'] || '', masterData);
         // If product changed, clear UOM selection
-        if (value && !options.find(opt => opt.value === value)) {
+        if (value && !options.find(opt => String(opt.value) === String(value))) {
           onChange('');
         }
       }
@@ -305,7 +311,7 @@ const OrderExcelTable = ({
                         const cellValue = rowValues[cIdx] ?? '';
                         
                         // Ensure cellValue is a string to prevent React child errors
-                        const safeCellValue = typeof cellValue === 'string' ? cellValue : String(cellValue || '');
+                        const safeCellValue = cellValue !== null && cellValue !== undefined ? String(cellValue) : '';
                         const config = getFieldConfigForField(key, masterData);
                         
                         // For dropdown fields, show the label instead of value
@@ -323,10 +329,12 @@ const OrderExcelTable = ({
                             options = getUOMsForProduct(rowData['productName'] || '', masterData);
                           }
                           
-                          const option = options.find(opt => 
-                            opt.value.toLowerCase() === safeCellValue.toLowerCase() || 
-                            opt.label.toLowerCase() === safeCellValue.toLowerCase()
-                          );
+                          const option = options.find(opt => {
+                            const optValue = String(opt.value).toLowerCase();
+                            const optLabel = String(opt.label).toLowerCase();
+                            const inputValue = String(safeCellValue).toLowerCase();
+                            return optValue === inputValue || optLabel === inputValue;
+                          });
                           displayValue = option ? option.label : safeCellValue;
                         }
                         
