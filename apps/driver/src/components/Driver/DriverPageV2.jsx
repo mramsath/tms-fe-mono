@@ -694,27 +694,32 @@ const DriverPageV2 = () => {
 
   // Helper function to normalize values to their correct format
   const normalizeValue = (value, options) => {
-    if (!value || value.trim() === '') return value;
+    // Handle null, undefined, empty string, or falsy values (but allow false and 0)
+    if (!value && value !== false && value !== 0) return value;
+    
+    // Convert to string for trimming and comparison
+    const stringValue = String(value).trim();
+    if (stringValue === '') return value;
     
     const validValues = options.map(option => option.value);
     const validLabels = options.map(option => option.label);
     
     // Check if value matches any valid label (case-insensitive)
     const matchingLabel = validLabels.find(label => 
-      label.toLowerCase() === value.toLowerCase()
+      label.toLowerCase() === stringValue.toLowerCase()
     );
     
     if (matchingLabel) {
       // Find the corresponding value for this label
       const matchingOption = options.find(option => 
-        option.label.toLowerCase() === value.toLowerCase()
+        option.label.toLowerCase() === stringValue.toLowerCase()
       );
       return matchingOption ? matchingOption.value : value;
     }
     
     // Check if value already matches a valid value (case-insensitive)
     const matchingValue = validValues.find(validValue => 
-      validValue.toLowerCase() === value.toLowerCase()
+      String(validValue).toLowerCase() === stringValue.toLowerCase()
     );
     
     return matchingValue || value;
