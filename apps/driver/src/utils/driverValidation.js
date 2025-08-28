@@ -48,8 +48,7 @@ export const driverBulkValidationSchema = Yup.object({
   
   blood_group: Yup.string()
     .matches(/^(A|B|AB|O)[+-]$/, "Enter a valid blood group (A+, A-, B+, B-, AB+, AB-, O+, O-)")
-    .nullable()
-    .notRequired(),
+    .required('Blood group is required'),
   
   email: Yup.string()
     .email('Invalid email format')
@@ -64,7 +63,7 @@ export const driverBulkValidationSchema = Yup.object({
   secondary_phone_number: Yup.string()
     .required('Secondary phone number is required')
     .test('is-valid-phone', 'Invalid secondary phone number', (value) => 
-      value ? isPhoneValid(value) : true
+      value ? isPhoneValid(value) : false
     ),
   
   address: Yup.string()

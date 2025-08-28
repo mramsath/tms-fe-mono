@@ -171,10 +171,24 @@ const DriverPageV2 = () => {
         { header: 'health_condition', key: 'health_condition', width: 20 },
       ];
 
-      // Style header
+      // Style header with required fields highlighted in red
       const headerRow = uploadSheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+      
+             // Define required fields for driver Excel - all fields are required
+       const requiredFields = ['first_name', 'last_name', 'date_of_birth', 'gender', 'nic', 'blood_group', 'email', 'primary_phone_number', 'secondary_phone_number', 'address', 'license_no', 'license_validity', 'license_type', 'vehicle_categories_eligible', 'hire_date', 'status', 'health_condition'];
+      
+      // Apply styling to each header cell
+      headerRow.eachCell((cell, colNumber) => {
+        const columnKey = uploadSheet.columns[colNumber - 1]?.key;
+        if (requiredFields.includes(columnKey)) {
+          // Red background for required fields
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+        } else {
+          // Blue background for optional fields
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+        }
+      });
 
       // Hidden reference sheets for dropdowns
       const genderSheet = workbook.addWorksheet('Gender');
