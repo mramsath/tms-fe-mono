@@ -153,7 +153,7 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
           InputLabelProps={{ shrink: true }}
           inputProps={{
             ...(fieldName === 'dateOfBirth' ? { max: new Date().toISOString().split('T')[0] } : {}),
-            ...(fieldName === 'hireDate' ? { min: new Date().toISOString().split('T')[0] } : {}),
+            ...(fieldName === 'hireDate' ? { max: new Date().toISOString().split('T')[0] } : {}),
           }}
         />
       );
