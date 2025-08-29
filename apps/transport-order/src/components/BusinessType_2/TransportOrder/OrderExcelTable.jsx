@@ -23,138 +23,44 @@ import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
 
-// Hardcoded data for categories, products, and UOMs (same as in TransportOrderAllTabsV2.jsx)
-const hardcodedData = {
-  categories: [
-    {
-      categoryId: 1,
-      categoryName: "Beverages",
-      products: [
-        {
-          productId: 101,
-          productName: "Coca Cola",
-          uoms: [
-            { uomId: 1, uomName: "Bottle (500ml)" },
-            { uomId: 2, uomName: "Can (330ml)" },
-            { uomId: 3, uomName: "Pack (6 x 330ml)" }
-          ]
-        },
-        {
-          productId: 102,
-          productName: "Orange Juice",
-          uoms: [
-            { uomId: 1, uomName: "Bottle (1L)" },
-            { uomId: 4, uomName: "Carton (250ml)" }
-          ]
-        },
-        {
-          productId: 103,
-          productName: "Green Tea",
-          uoms: [
-            { uomId: 5, uomName: "Box (25 Bags)" },
-            { uomId: 6, uomName: "Box (100 Bags)" }
-          ]
-        }
-      ]
-    },
-    {
-      categoryId: 2,
-      categoryName: "Snacks",
-      products: [
-        {
-          productId: 201,
-          productName: "Potato Chips",
-          uoms: [
-            { uomId: 7, uomName: "Pack (50g)" },
-            { uomId: 8, uomName: "Pack (100g)" }
-          ]
-        },
-        {
-          productId: 202,
-          productName: "Chocolate Bar",
-          uoms: [
-            { uomId: 9, uomName: "Piece (40g)" },
-            { uomId: 10, uomName: "Box (12 x 40g)" }
-          ]
-        }
-      ]
-    },
-    {
-      categoryId: 3,
-      categoryName: "Dairy Products",
-      products: [
-        {
-          productId: 301,
-          productName: "Milk",
-          uoms: [
-            { uomId: 1, uomName: "Bottle (500ml)" },
-            { uomId: 11, uomName: "Carton (1L)" }
-          ]
-        },
-        {
-          productId: 302,
-          productName: "Cheese",
-          uoms: [
-            { uomId: 12, uomName: "Pack (200g)" },
-            { uomId: 13, uomName: "Pack (500g)" }
-          ]
-        }
-      ]
-    },
-    {
-      categoryId: 4,
-      categoryName: "Bakery",
-      products: [
-        {
-          productId: 401,
-          productName: "Bread",
-          uoms: [
-            { uomId: 14, uomName: "Loaf (400g)" },
-            { uomId: 15, uomName: "Loaf (800g)" }
-          ]
-        },
-        {
-          productId: 402,
-          productName: "Croissant",
-          uoms: [
-            { uomId: 16, uomName: "Piece" },
-            { uomId: 17, uomName: "Pack (6 Pieces)" }
-          ]
-        }
-      ]
-    }
-  ]
-};
-
-// Field configuration mapping
-const fieldConfig = {
-  'branchName': { type: 'text', label: 'Branch Name' },
-  'categoryName': { type: 'dropdown', options: hardcodedData.categories.map(cat => ({ label: cat.categoryName, value: cat.categoryName })), label: 'Category Name' },
-  'productName': { type: 'dropdown', options: [], label: 'Product Name' }, // Will be populated dynamically
-  'uomName': { type: 'dropdown', options: [], label: 'Unit of Measure' }, // Will be populated dynamically
+// Field configuration for different input types
+const getFieldConfig = (masterData, branchData = []) => ({
+  'branchName': { 
+    type: 'dropdown', 
+    options: branchData.map(branch => ({ label: branch.branchName, value: branch.branchName })), 
+    label: 'Branch Name' 
+  },
+  'categoryName': { 
+    type: 'dropdown', 
+    options: masterData.map(cat => ({ label: cat.categoryName, value: cat.categoryName })), 
+    label: 'Category Name' 
+  },
+  'productName': { type: 'dropdown', options: [], label: 'Product Name' },
+  'uomName': { type: 'dropdown', options: [], label: 'UOM Name' },
   'packageQty': { type: 'number', label: 'Package Quantity' },
   'totalItemQty': { type: 'number', label: 'Total Item Quantity' },
   'deliveryDateFrom': { type: 'date', label: 'Delivery Date From' },
   'deliveryDateTo': { type: 'date', label: 'Delivery Date To' },
-};
+});
 
 // Helper function to get field configuration
-const getFieldConfig = (fieldName) => {
-  return fieldConfig[fieldName] || { type: 'text', label: fieldName };
+const getFieldConfigForField = (fieldName, masterData, branchData = []) => {
+  const config = getFieldConfig(masterData, branchData);
+  return config[fieldName] || { type: 'text', label: fieldName };
 };
 
 // Helper function to get products for a category
-const getProductsForCategory = (categoryName) => {
-  const category = hardcodedData.categories.find(cat => cat.categoryName === categoryName);
-  return category ? category.products.map(prod => ({ label: prod.productName, value: prod.productName })) : [];
+const getProductsForCategory = (categoryName, masterData) => {
+  const category = masterData.find(cat => cat.categoryName === categoryName);
+  return category ? category.productLiteDTOS.map(prod => ({ label: prod.name, value: prod.name })) : [];
 };
 
 // Helper function to get UOMs for a product
-const getUOMsForProduct = (productName) => {
-  for (const category of hardcodedData.categories) {
-    const product = category.products.find(prod => prod.productName === productName);
+const getUOMsForProduct = (productName, masterData) => {
+  for (const category of masterData) {
+    const product = category.productLiteDTOS.find(prod => prod.name === productName);
     if (product) {
-      return product.uoms.map(uom => ({ label: uom.uomName, value: uom.uomName }));
+      return product.uomData.map(uom => ({ label: uom.uomName, value: uom.uomName }));
     }
   }
   return [];
@@ -162,17 +68,23 @@ const getUOMsForProduct = (productName) => {
 
 // Helper function to get display value for dropdown fields
 const getDisplayValue = (value, options) => {
-  if (!value) return '';
-  const option = options.find(opt => 
-    opt.value.toLowerCase() === value.toLowerCase() || 
-    opt.label.toLowerCase() === value.toLowerCase()
-  );
+  if (!value && value !== false) return '';
+  
+  // Ensure value is a string before calling toLowerCase()
+  const stringValue = String(value).trim();
+  if (stringValue === '') return '';
+  
+  const option = options.find(opt => {
+    const optValue = String(opt.value).toLowerCase();
+    const optLabel = String(opt.label).toLowerCase();
+    return optValue === stringValue.toLowerCase() || optLabel === stringValue.toLowerCase();
+  });
   return option ? option.value : value;
 };
 
 // Dynamic Input Field Component
-const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData = {} }) => {
-  const config = getFieldConfig(fieldName);
+const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData = {}, masterData = [], branchData = [] }) => {
+  const config = getFieldConfigForField(fieldName, masterData, branchData);
   
   switch (config.type) {
     case 'dropdown': {
@@ -180,18 +92,18 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
       
       // For product dropdown, filter based on selected category
       if (fieldName === 'productName') {
-        options = getProductsForCategory(rowData['categoryName'] || '');
+        options = getProductsForCategory(rowData['categoryName'] || '', masterData);
         // If category changed, clear product selection
-        if (value && !options.find(opt => opt.value === value)) {
+        if (value && !options.find(opt => String(opt.value) === String(value))) {
           onChange('');
         }
       }
       
       // For UOM dropdown, filter based on selected product
       if (fieldName === 'uomName') {
-        options = getUOMsForProduct(rowData['productName'] || '');
+        options = getUOMsForProduct(rowData['productName'] || '', masterData);
         // If product changed, clear UOM selection
-        if (value && !options.find(opt => opt.value === value)) {
+        if (value && !options.find(opt => String(opt.value) === String(value))) {
           onChange('');
         }
       }
@@ -226,6 +138,9 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
           size={size}
           fullWidth
           InputLabelProps={{ shrink: true }}
+          inputProps={{ 
+            min: new Date().toISOString().split('T')[0] // Disable past dates
+          }}
         />
       );
     
@@ -237,14 +152,13 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
           onChange={(e) => onChange(e.target.value)}
           size={size}
           fullWidth
-          inputProps={{ min: 1 }}
+          InputProps={{ inputProps: { min: 0 } }}
         />
       );
     
     default:
       return (
         <TextField
-          type="text"
           value={value || ''}
           onChange={(e) => onChange(e.target.value)}
           size={size}
@@ -264,6 +178,8 @@ const OrderExcelTable = ({
   onEditRow,
   onSaveRow,
   onSendToBackend,
+  masterData,
+  branchData = [],
 }) => {
   // Handle cascading dropdown clearing when dependencies change
   useEffect(() => {
@@ -282,7 +198,7 @@ const OrderExcelTable = ({
         const productName = editRowData[productIndex];
         
         if (categoryName && productName) {
-          const validProducts = getProductsForCategory(categoryName);
+          const validProducts = getProductsForCategory(categoryName, masterData);
           const isValidProduct = validProducts.find(p => p.value === productName);
           
           if (!isValidProduct) {
@@ -299,7 +215,7 @@ const OrderExcelTable = ({
         const uomName = editRowData[uomIndex];
         
         if (productName && uomName) {
-          const validUOMs = getUOMsForProduct(productName);
+          const validUOMs = getUOMsForProduct(productName, masterData);
           const isValidUOM = validUOMs.find(u => u.value === uomName);
           
           if (!isValidUOM) {
@@ -313,7 +229,7 @@ const OrderExcelTable = ({
         setEditRowData(newEditRowData);
       }
     }
-  }, [editRowData, editRowIdx, previewData, setEditRowData]);
+  }, [editRowData, editRowIdx, previewData, setEditRowData, masterData]);
 
   if (!previewData || previewData.length < 2) return null;
   const headers = previewData[0];
@@ -337,7 +253,7 @@ const OrderExcelTable = ({
           <TableHead>
             <TableRow>
               {headers.map((key, idx) => (
-                <TableCell key={idx}>{getFieldConfig(key).label}</TableCell>
+                <TableCell key={idx}>{getFieldConfigForField(key, masterData, branchData).label}</TableCell>
               ))}
               <TableCell>Actions</TableCell>
               <TableCell>Errors</TableCell>
@@ -389,6 +305,8 @@ const OrderExcelTable = ({
                                 setEditRowData(updated);
                               }}
                               rowData={editRowDataObj}
+                              masterData={masterData}
+                              branchData={branchData}
                             />
                           </TableCell>
                         );
@@ -399,8 +317,8 @@ const OrderExcelTable = ({
                         const cellValue = rowValues[cIdx] ?? '';
                         
                         // Ensure cellValue is a string to prevent React child errors
-                        const safeCellValue = typeof cellValue === 'string' ? cellValue : String(cellValue || '');
-                        const config = getFieldConfig(key);
+                        const safeCellValue = cellValue !== null && cellValue !== undefined ? String(cellValue) : '';
+                        const config = getFieldConfigForField(key, masterData, branchData);
                         
                         // For dropdown fields, show the label instead of value
                         let displayValue = safeCellValue || '';
@@ -409,18 +327,20 @@ const OrderExcelTable = ({
                           
                           // For product dropdown, filter based on selected category
                           if (key === 'productName') {
-                            options = getProductsForCategory(rowData['categoryName'] || '');
+                            options = getProductsForCategory(rowData['categoryName'] || '', masterData);
                           }
                           
                           // For UOM dropdown, filter based on selected product
                           if (key === 'uomName') {
-                            options = getUOMsForProduct(rowData['productName'] || '');
+                            options = getUOMsForProduct(rowData['productName'] || '', masterData);
                           }
                           
-                          const option = options.find(opt => 
-                            opt.value.toLowerCase() === safeCellValue.toLowerCase() || 
-                            opt.label.toLowerCase() === safeCellValue.toLowerCase()
-                          );
+                          const option = options.find(opt => {
+                            const optValue = String(opt.value).toLowerCase();
+                            const optLabel = String(opt.label).toLowerCase();
+                            const inputValue = String(safeCellValue).toLowerCase();
+                            return optValue === inputValue || optLabel === inputValue;
+                          });
                           displayValue = option ? option.label : safeCellValue;
                         }
                         
