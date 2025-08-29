@@ -8,6 +8,7 @@ import {
 // Removed unused imports since we're using hardcoded data
 import { getAllCustomers } from '../../../services/TransportOrderService';
 import { getCategoryProductMasterData } from '../../../services/CategoryService';
+import { getAllPackages } from '../../../services/packageService';
 import { Calendar } from 'primereact/calendar';
 
 import {
@@ -79,6 +80,7 @@ const OrderForm = ({ order }) => {
   const [products, setProducts] = useState([]); // Store products for selected category
   const [allProducts, setAllProducts] = useState([]); // Store products for selected category
   const [customers, setCustomers] = useState([]);
+  const [packageData, setPackageData] = useState([]); // Store package data from API
   const [packageType, setPackageType] = useState('');
   const [packageQuantity, setPackageQuantity] = useState('');
   // const isMobile = useMediaQuery('(max-width: 690px)');
@@ -88,7 +90,7 @@ const OrderForm = ({ order }) => {
 
   const { t } = useTranslation('transportOrder');
 
-  // Fetch master data on component mount
+  // Fetch master data and package data on component mount
   useEffect(() => {
     const fetchMasterData = async () => {
       try {
@@ -100,7 +102,21 @@ const OrderForm = ({ order }) => {
         setMasterData([]);
       }
     };
+
+    const fetchPackageData = async () => {
+      try {
+        const response = await getAllPackages({ page: 0, size: 1000 });
+        const packages = response.content || [];
+        setPackageData(packages);
+        console.log('Fetched package data:', packages);
+      } catch (error) {
+        console.error('Error fetching package data:', error);
+        setPackageData([]);
+      }
+    };
+
     fetchMasterData();
+    fetchPackageData();
   }, []);
 
   const fetchAllCategories = async () => {
@@ -411,6 +427,7 @@ const OrderForm = ({ order }) => {
             setPackageQuantity={setPackageQuantity}
             isMobile={isMobile}
             editingProductIndex={editingProductIndex}
+            packageData={packageData}
           />
           <AddProduct
             formik={formik}

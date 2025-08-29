@@ -24,7 +24,7 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
 
 // Field configuration for different input types
-const getFieldConfig = (masterData, branchData = []) => ({
+const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
   'branchName': { 
     type: 'dropdown', 
     options: branchData.map(branch => ({ label: branch.branchName, value: branch.branchName })), 
@@ -37,6 +37,22 @@ const getFieldConfig = (masterData, branchData = []) => ({
   },
   'productName': { type: 'dropdown', options: [], label: 'Product Name' },
   'uomName': { type: 'dropdown', options: [], label: 'UOM Name' },
+  'packageType': { 
+    type: 'dropdown', 
+    options: packageData.length > 0 ? 
+      [...new Set(packageData.map(pkg => pkg.type).filter(type => type && typeof type === 'string' && type.trim() !== ''))].map(type => ({ label: type, value: type })) :
+      [
+        { label: 'Box', value: 'Box' },
+        { label: 'Pallet', value: 'Pallet' },
+        { label: 'Container', value: 'Container' },
+        { label: 'Bag', value: 'Bag' },
+        { label: 'Crate', value: 'Crate' },
+        { label: 'Barrel', value: 'Barrel' },
+        { label: 'Drum', value: 'Drum' },
+        { label: 'Bundle', value: 'Bundle' }
+      ], 
+    label: 'Package Type' 
+  },
   'packageQty': { type: 'number', label: 'Package Quantity' },
   'totalItemQty': { type: 'number', label: 'Total Item Quantity' },
   'deliveryDateFrom': { type: 'date', label: 'Delivery Date From' },
@@ -44,8 +60,8 @@ const getFieldConfig = (masterData, branchData = []) => ({
 });
 
 // Helper function to get field configuration
-const getFieldConfigForField = (fieldName, masterData, branchData = []) => {
-  const config = getFieldConfig(masterData, branchData);
+const getFieldConfigForField = (fieldName, masterData, branchData = [], packageData = []) => {
+  const config = getFieldConfig(masterData, branchData, packageData);
   return config[fieldName] || { type: 'text', label: fieldName };
 };
 
@@ -83,8 +99,8 @@ const getDisplayValue = (value, options) => {
 };
 
 // Dynamic Input Field Component
-const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData = {}, masterData = [], branchData = [] }) => {
-  const config = getFieldConfigForField(fieldName, masterData, branchData);
+const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData = {}, masterData = [], branchData = [], packageData = [] }) => {
+  const config = getFieldConfigForField(fieldName, masterData, branchData, packageData);
   
   switch (config.type) {
     case 'dropdown': {
@@ -182,6 +198,7 @@ const OrderExcelTable = ({
   onSendToBackend,
   masterData,
   branchData = [],
+  packageData = [],
 }) => {
   // Handle cascading dropdown clearing when dependencies change
   useEffect(() => {
@@ -255,7 +272,7 @@ const OrderExcelTable = ({
           <TableHead>
             <TableRow>
               {headers.map((key, idx) => (
-                <TableCell key={idx}>{getFieldConfigForField(key, masterData, branchData).label}</TableCell>
+                <TableCell key={idx}>{getFieldConfigForField(key, masterData, branchData, packageData).label}</TableCell>
               ))}
               <TableCell>Actions</TableCell>
               <TableCell>Errors</TableCell>
@@ -309,6 +326,7 @@ const OrderExcelTable = ({
                               rowData={editRowDataObj}
                               masterData={masterData}
                               branchData={branchData}
+                              packageData={packageData}
                             />
                           </TableCell>
                         );
@@ -320,7 +338,7 @@ const OrderExcelTable = ({
                         
                         // Ensure cellValue is a string to prevent React child errors
                         const safeCellValue = cellValue !== null && cellValue !== undefined ? String(cellValue) : '';
-                        const config = getFieldConfigForField(key, masterData, branchData);
+                        const config = getFieldConfigForField(key, masterData, branchData, packageData);
                         
                         // For dropdown fields, show the label instead of value
                         let displayValue = safeCellValue || '';
