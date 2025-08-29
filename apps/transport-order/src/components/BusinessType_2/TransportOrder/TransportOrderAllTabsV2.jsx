@@ -53,19 +53,7 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { validationSchema } from './OrderForm';
 
-// Hardcoded branch data (fallback)
-const fallbackBranchData = [
-  { id: 1, branchName: "Main Branch" },
-  { id: 2, branchName: "North Branch" },
-  { id: 3, branchName: "South Branch" },
-  { id: 4, branchName: "East Branch" },
-  { id: 5, branchName: "West Branch" },
-  { id: 6, branchName: "Central Branch" },
-  { id: 7, branchName: "Downtown Branch" },
-  { id: 8, branchName: "Suburban Branch" },
-  { id: 9, branchName: "Industrial Branch" },
-  { id: 10, branchName: "Retail Branch" }
-];
+// No fallback branch data - only use branches from backend
 
 // Excel upload validation schema
 const excelValidationSchema = Yup.object({
@@ -217,19 +205,19 @@ const TransportOrderAllTabs = () => {
         index === self.findIndex(b => b.id === branch.id)
       );
       
-      // If we have valid branches from API, use them; otherwise use fallback
+      // Only use branches from API - no fallback
       if (uniqueBranches.length > 0) {
         setBranchData(uniqueBranches);
         console.log('Using branches from API:', uniqueBranches);
       } else {
-        setBranchData(fallbackBranchData);
-        console.log('No valid branches from API, using fallback:', fallbackBranchData);
+        setBranchData([]);
+        console.log('No valid branches from API');
       }
     } catch (error) {
       console.error('Error fetching customers:', error);
-      // Fallback to a default customer ID if fetch fails
+      // Set default customer ID if fetch fails, but no fallback branches
       setDefaultCustomerId(59);
-      setBranchData(fallbackBranchData);
+      setBranchData([]);
     }
   };
 
@@ -310,9 +298,9 @@ const TransportOrderAllTabs = () => {
        branchesSheet.state = 'veryHidden';
        branchesSheet.addRow(['BranchName']);
        
-       // Use current branch data or fallback, ensuring proper formatting
+       // Use current branch data, ensuring proper formatting
        
-       const currentBranchData = branchData && branchData.length > 0 ? branchData : fallbackBranchData;
+       const currentBranchData = branchData || [];
        // Add all available branch rows (no limit)
        const branchesToAdd = currentBranchData;
        
@@ -356,11 +344,11 @@ const TransportOrderAllTabs = () => {
        const rowCount = 50; // allow up to 50 rows (more reasonable)
        const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
        
-       // Ensure branch names are properly formatted for Excel dropdown - use all available branches
+              // Ensure branch names are properly formatted for Excel dropdown - use all available branches
        const branchNames = currentBranchData.length > 0 ? 
          currentBranchData.map(branch => branch.branchName).filter(name => name && typeof name === 'string' && name.trim() !== '').map(name => name.trim()) : 
          [];
-
+       
        for (let row = 2; row <= rowCount + 1; row++) {
                  // Branch dropdown (from backend) - dynamic reference to hidden sheet
          if (branchNames.length > 0) {
@@ -372,6 +360,10 @@ const TransportOrderAllTabs = () => {
            errorTitle: 'Invalid Branch',
            error: 'Please select a valid branch',
          };
+         } else {
+           // If no branches available, show a warning in the cell
+           uploadSheet.getCell(`A${row}`).value = 'No branches available';
+           uploadSheet.getCell(`A${row}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF00' } }; // Yellow background
          }
 
         // Category Name dropdown (static list)
@@ -480,145 +472,160 @@ const TransportOrderAllTabs = () => {
         let hasError = false;
         const failedRows = []; // Track error rows here
 
-                 // Enhanced validation with name-to-ID conversion
-        const validatedRows = await Promise.all(
-          nonEmptyRows.map(async (row, rowIndex) => {
-            const rowObj = {};
-            Object.keys(excelValidationSchema.fields).forEach((key) => {
-                // Find exact header match
-              const idx = headers.findIndex(
-                (h) => h.toLowerCase() === key.toLowerCase()
-              );
-              rowObj[key] = idx !== -1 ? row[idx] : '';
-            });
-            
-            const errors = {};
-            const warnings = {};
-            
-            // Basic validation
-            try {
-              await excelValidationSchema.validate(rowObj, { abortEarly: false });
-            } catch (err) {
-              hasError = true;
-              if (err.inner) {
-                err.inner.forEach((e) => {
-                  errors[e.path] = e.message;
-                });
-              }
-            }
+                          // Enhanced validation with name-to-ID conversion
+         const validatedRows = await Promise.all(
+           nonEmptyRows.map(async (row, rowIndex) => {
+             const rowObj = {};
+             Object.keys(excelValidationSchema.fields).forEach((key) => {
+                 // Find exact header match
+               const idx = headers.findIndex(
+                 (h) => h.toLowerCase() === key.toLowerCase()
+               );
+               rowObj[key] = idx !== -1 ? row[idx] : '';
+             });
+             
+             const errors = {};
+             const warnings = {};
+             
+             // Basic validation
+             try {
+               await excelValidationSchema.validate(rowObj, { abortEarly: false });
+             } catch (err) {
+               hasError = true;
+               if (err.inner) {
+                 err.inner.forEach((e) => {
+                   errors[e.path] = e.message;
+                 });
+               }
+             }
 
-            // Enhanced name-to-ID validation
-                         if (rowObj.branchName && !errors.branchName) {
-               const branchId = getBranchIdByName(rowObj.branchName);
-               if (!branchId) {
-                 const currentBranchData = branchData && branchData.length > 0 ? branchData : fallbackBranchData;
-                 errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${currentBranchData.map(b => b.branchName).join(', ')}`;
+             // Enhanced name-to-ID validation
+                          if (rowObj.branchName && !errors.branchName) {
+                const branchId = getBranchIdByName(rowObj.branchName);
+                if (!branchId) {
+                  const currentBranchData = branchData || [];
+                  errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${currentBranchData.map(b => b.branchName).join(', ')}`;
+                  hasError = true;
+                }
+              }
+
+             if (rowObj.categoryName && !errors.categoryName) {
+               const categoryId = getCategoryIdByName(rowObj.categoryName);
+               if (!categoryId) {
+                 errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${masterData.map(c => c.categoryName).join(', ')}`;
                  hasError = true;
                }
              }
 
-            if (rowObj.categoryName && !errors.categoryName) {
-              const categoryId = getCategoryIdByName(rowObj.categoryName);
-              if (!categoryId) {
-                errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${masterData.map(c => c.categoryName).join(', ')}`;
-                hasError = true;
-              }
-            }
+             if (rowObj.productName && !errors.productName) {
+               const productId = getProductIdByName(rowObj.productName);
+               if (!productId) {
+                 const validProducts = masterData
+                   .flatMap(cat => cat.productLiteDTOS)
+                   .map(prod => prod.name);
+                 errors.productName = `Invalid product name "${rowObj.productName}". Valid products: ${validProducts.join(', ')}`;
+                 hasError = true;
+               } else if (rowObj.categoryName) {
+                 // Check if product belongs to the specified category
+                 const category = masterData.find(cat => 
+                   cat.categoryName.toLowerCase().trim() === rowObj.categoryName.toLowerCase().trim()
+                 );
+                 if (category && !category.productLiteDTOS.find(prod => prod.id === productId)) {
+                   warnings.productName = `Product "${rowObj.productName}" does not belong to category "${rowObj.categoryName}"`;
+                 }
+               }
+             }
 
-            if (rowObj.productName && !errors.productName) {
-              const productId = getProductIdByName(rowObj.productName);
-              if (!productId) {
-                const validProducts = masterData
-                  .flatMap(cat => cat.productLiteDTOS)
-                  .map(prod => prod.name);
-                errors.productName = `Invalid product name "${rowObj.productName}". Valid products: ${validProducts.join(', ')}`;
-                hasError = true;
-              } else if (rowObj.categoryName) {
-                // Check if product belongs to the specified category
-                const category = masterData.find(cat => 
-                  cat.categoryName.toLowerCase().trim() === rowObj.categoryName.toLowerCase().trim()
-                );
-                if (category && !category.productLiteDTOS.find(prod => prod.id === productId)) {
-                  warnings.productName = `Product "${rowObj.productName}" does not belong to category "${rowObj.categoryName}"`;
-                }
-              }
-            }
+             if (rowObj.uomName && !errors.uomName) {
+               const uomId = getUomIdByName(rowObj.uomName, rowObj.productName);
+               if (!uomId) {
+                 const validUoms = masterData
+                   .flatMap(cat => cat.productLiteDTOS)
+                   .flatMap(prod => prod.uomData)
+                   .map(uom => uom.uomName);
+                 errors.uomName = `Invalid UOM name "${rowObj.uomName}". Valid UOMs: ${validUoms.join(', ')}`;
+                 hasError = true;
+               } else if (rowObj.productName) {
+                 // Check if UOM belongs to the specified product
+                 for (const category of masterData) {
+                   const product = category.productLiteDTOS.find(prod => 
+                     prod.name.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
+                   );
+                   if (product && !product.uomData.find(uom => uom.id === uomId)) {
+                     warnings.uomName = `UOM "${rowObj.uomName}" does not belong to product "${rowObj.productName}"`;
+                     break;
+                   }
+                 }
+               }
+             }
 
-            if (rowObj.uomName && !errors.uomName) {
-              const uomId = getUomIdByName(rowObj.uomName, rowObj.productName);
-              if (!uomId) {
-                const validUoms = masterData
-                  .flatMap(cat => cat.productLiteDTOS)
-                  .flatMap(prod => prod.uomData)
-                  .map(uom => uom.uomName);
-                errors.uomName = `Invalid UOM name "${rowObj.uomName}". Valid UOMs: ${validUoms.join(', ')}`;
-                hasError = true;
-              } else if (rowObj.productName) {
-                // Check if UOM belongs to the specified product
-                for (const category of masterData) {
-                  const product = category.productLiteDTOS.find(prod => 
-                    prod.name.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
-                  );
-                  if (product && !product.uomData.find(uom => uom.id === uomId)) {
-                    warnings.uomName = `UOM "${rowObj.uomName}" does not belong to product "${rowObj.productName}"`;
-                    break;
-                  }
-                }
-              }
-            }
+             // Quantity validation
+             if (rowObj.packageQty !== undefined && rowObj.packageQty !== null && rowObj.packageQty !== '') {
+               const packageQty = Number(rowObj.packageQty);
+               if (isNaN(packageQty) || packageQty <= 0) {
+                 errors.packageQty = 'Package quantity must be a positive number';
+                 hasError = true;
+               }
+             }
 
-            // Quantity validation
-            if (rowObj.packageQty !== undefined && rowObj.packageQty !== null && rowObj.packageQty !== '') {
-              const packageQty = Number(rowObj.packageQty);
-              if (isNaN(packageQty) || packageQty <= 0) {
-                errors.packageQty = 'Package quantity must be a positive number';
-                hasError = true;
-              }
-            }
+             if (rowObj.totalItemQty !== undefined && rowObj.totalItemQty !== null && rowObj.totalItemQty !== '') {
+               const totalItemQty = Number(rowObj.totalItemQty);
+               if (isNaN(totalItemQty) || totalItemQty <= 0) {
+                 errors.totalItemQty = 'Total item quantity must be a positive number';
+                 hasError = true;
+               }
+             }
 
-            if (rowObj.totalItemQty !== undefined && rowObj.totalItemQty !== null && rowObj.totalItemQty !== '') {
-              const totalItemQty = Number(rowObj.totalItemQty);
-              if (isNaN(totalItemQty) || totalItemQty <= 0) {
-                errors.totalItemQty = 'Total item quantity must be a positive number';
-                hasError = true;
-              }
-            }
+             // Date validation
+             if (rowObj.deliveryDateFrom && rowObj.deliveryDateTo) {
+               const fromDate = new Date(rowObj.deliveryDateFrom);
+               const toDate = new Date(rowObj.deliveryDateTo);
+               
+               if (isNaN(fromDate.getTime())) {
+                 errors.deliveryDateFrom = 'Invalid date format. Use YYYY-MM-DD';
+                 hasError = true;
+               }
+               
+               if (isNaN(toDate.getTime())) {
+                 errors.deliveryDateTo = 'Invalid date format. Use YYYY-MM-DD';
+                 hasError = true;
+               }
+               
+               if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime()) && fromDate > toDate) {
+                 errors.deliveryDateTo = 'End date must be after start date';
+                 hasError = true;
+               }
+             }
 
-            // Date validation
-            if (rowObj.deliveryDateFrom && rowObj.deliveryDateTo) {
-              const fromDate = new Date(rowObj.deliveryDateFrom);
-              const toDate = new Date(rowObj.deliveryDateTo);
+             // Push only rows that actually have errors; update global flag accordingly
+             if (Object.keys(errors).length > 0) {
+               failedRows.push({
+                 rowNumber: rowIndex + 2,
+                 data: rowObj,
+                 errors,
+                 warnings,
+               });
+               hasError = true;
+             }
+
+                           // Return row with errors and warnings in the correct positions
+              // The row should have: [data fields..., errors object, warnings object]
+              // Create a new array with the correct data fields first, then errors and warnings
+              const resultRow = [];
               
-              if (isNaN(fromDate.getTime())) {
-                errors.deliveryDateFrom = 'Invalid date format. Use YYYY-MM-DD';
-                hasError = true;
-              }
-              
-              if (isNaN(toDate.getTime())) {
-                errors.deliveryDateTo = 'Invalid date format. Use YYYY-MM-DD';
-                hasError = true;
-              }
-              
-              if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime()) && fromDate > toDate) {
-                errors.deliveryDateTo = 'End date must be after start date';
-                hasError = true;
-              }
-            }
-
-            // Push only rows that actually have errors; update global flag accordingly
-            if (Object.keys(errors).length > 0) {
-              failedRows.push({
-                rowNumber: rowIndex + 2,
-                data: rowObj,
-                errors,
-                warnings,
+              // Add data fields in the correct order based on the original row
+              headers.forEach((header, idx) => {
+                // Use the original row value at the correct index
+                resultRow.push(row[idx] || '');
               });
-              hasError = true;
-            }
-
-            return [...row, errors, warnings];
-          })
-        );
+              
+              // Add errors and warnings at the end
+              resultRow.push(errors);
+              resultRow.push(warnings);
+              
+              return resultRow;
+           })
+         );
 
         const previewWithErrors = [headers, ...validatedRows];
         console.log({ previewWithErrors });
@@ -628,7 +635,7 @@ const TransportOrderAllTabs = () => {
         }
         
         setPreviewData(previewWithErrors);
-        setTableData(previewWithErrors);
+        setTableData([headers, ...nonEmptyRows]); // Keep tableData as original data without errors
         setUploading(false);
 
                  if (hasError) {
@@ -697,7 +704,7 @@ const TransportOrderAllTabs = () => {
                if (rowObj.branchName && !errors.branchName) {
           const branchId = getBranchIdByName(rowObj.branchName);
           if (!branchId) {
-            const currentBranchData = branchData && branchData.length > 0 ? branchData : fallbackBranchData;
+            const currentBranchData = branchData || [];
             errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${currentBranchData.map(b => b.branchName).join(', ')}`;
           }
         }
@@ -786,19 +793,27 @@ const TransportOrderAllTabs = () => {
     // Update previewData with new errors and warnings for this row
     const updatedPreviewData = previewData.map((row, idx) => {
       if (idx === rowIdx + 1) {
+        // Ensure we only include the data fields, not the error objects
         return [...editRowData, errors, warnings];
       }
       return row;
     });
 
     setPreviewData(updatedPreviewData);
-    setTableData(updatedPreviewData); // Keep tableData in sync with previewData
+    // Update tableData to reflect the edited row
+    const updatedTableData = tableData.map((row, idx) => {
+      if (idx === rowIdx + 1) {
+        return editRowData;
+      }
+      return row;
+    });
+    setTableData(updatedTableData);
 
     // Recalculate failed rows after save
     const newFailedRows = updatedPreviewData
       .slice(1)
       .reduce((acc, row, index) => {
-        const rowErrors = row[row.length - 1];
+        const rowErrors = row[row.length - 2]; // errors are at second-to-last position
         if (rowErrors && Object.keys(rowErrors).length > 0) {
           acc.push(index + 2); // Excel row number (adjusted for filtered data)
         }
@@ -833,7 +848,12 @@ const TransportOrderAllTabs = () => {
       (_, idx) => idx !== rowIdx + 1
     );
     setPreviewData(updatedPreviewData);
-    setTableData(updatedPreviewData); // Keep tableData in sync with previewData
+    
+    // Update tableData to remove the corresponding row
+    const updatedTableData = tableData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
+    setTableData(updatedTableData);
   };
 
      // Helper functions to convert names to IDs
@@ -885,7 +905,7 @@ const TransportOrderAllTabs = () => {
 
        const getBranchIdByName = (branchName) => {
       if (!branchName) return null;
-      const currentBranchData = branchData && branchData.length > 0 ? branchData : fallbackBranchData;
+      const currentBranchData = branchData || [];
       const branch = currentBranchData.find(branch => 
         branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
       );
@@ -900,12 +920,22 @@ const TransportOrderAllTabs = () => {
    const organizeBulkUploadData = (rawData) => {
      const orderGroups = {};
      
-     rawData.forEach((row) => {
+     // Filter out rows with invalid branch IDs first
+     const validRows = rawData.filter((row) => {
+       const branchId = getBranchIdByName(row.branchName);
+       if (!branchId) {
+         console.error(`No valid branch ID found for branch name: ${row.branchName}`);
+         return false;
+       }
+       return true;
+     });
+     
+     validRows.forEach((row) => {
        // Create a unique key for each order based on branch and delivery dates
        const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}_${row.deliveryDateTo || ''}`;
        
        if (!orderGroups[orderKey]) {
-          const branchId = getBranchIdByName(row.branchName) || 1; // Default to 1 if not found
+          const branchId = getBranchIdByName(row.branchName);
          orderGroups[orderKey] = {
             customerId: defaultCustomerId || 59, // Use dynamically fetched customer ID with fallback
             branchId: branchId, // Map branch name to branch ID
@@ -965,7 +995,8 @@ const TransportOrderAllTabs = () => {
      const nameValidationErrors = [];
      rawData.forEach((row, index) => {
        if (row.branchName && !getBranchIdByName(row.branchName)) {
-         nameValidationErrors.push(`Row ${index + 2}: Invalid branch name "${row.branchName}"`);
+         const validBranches = branchData.map(b => b.branchName).join(', ');
+         nameValidationErrors.push(`Row ${index + 2}: Invalid branch name "${row.branchName}". Valid branches: ${validBranches || 'None available'}`);
        }
        if (row.categoryName && !getCategoryIdByName(row.categoryName)) {
          nameValidationErrors.push(`Row ${index + 2}: Invalid category name "${row.categoryName}"`);
@@ -1928,6 +1959,7 @@ const TransportOrderAllTabs = () => {
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
             masterData={masterData}
+            branchData={branchData}
           />
         </OrderExcelModal>
       </ModalView>

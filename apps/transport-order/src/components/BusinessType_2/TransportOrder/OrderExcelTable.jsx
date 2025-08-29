@@ -24,8 +24,12 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
 
 // Field configuration for different input types
-const getFieldConfig = (masterData) => ({
-  'branchName': { type: 'text', label: 'Branch Name' },
+const getFieldConfig = (masterData, branchData = []) => ({
+  'branchName': { 
+    type: 'dropdown', 
+    options: branchData.map(branch => ({ label: branch.branchName, value: branch.branchName })), 
+    label: 'Branch Name' 
+  },
   'categoryName': { 
     type: 'dropdown', 
     options: masterData.map(cat => ({ label: cat.categoryName, value: cat.categoryName })), 
@@ -40,8 +44,8 @@ const getFieldConfig = (masterData) => ({
 });
 
 // Helper function to get field configuration
-const getFieldConfigForField = (fieldName, masterData) => {
-  const config = getFieldConfig(masterData);
+const getFieldConfigForField = (fieldName, masterData, branchData = []) => {
+  const config = getFieldConfig(masterData, branchData);
   return config[fieldName] || { type: 'text', label: fieldName };
 };
 
@@ -79,8 +83,8 @@ const getDisplayValue = (value, options) => {
 };
 
 // Dynamic Input Field Component
-const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData = {}, masterData = [] }) => {
-  const config = getFieldConfigForField(fieldName, masterData);
+const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData = {}, masterData = [], branchData = [] }) => {
+  const config = getFieldConfigForField(fieldName, masterData, branchData);
   
   switch (config.type) {
     case 'dropdown': {
@@ -175,6 +179,7 @@ const OrderExcelTable = ({
   onSaveRow,
   onSendToBackend,
   masterData,
+  branchData = [],
 }) => {
   // Handle cascading dropdown clearing when dependencies change
   useEffect(() => {
@@ -248,7 +253,7 @@ const OrderExcelTable = ({
           <TableHead>
             <TableRow>
               {headers.map((key, idx) => (
-                <TableCell key={idx}>{getFieldConfigForField(key, masterData).label}</TableCell>
+                <TableCell key={idx}>{getFieldConfigForField(key, masterData, branchData).label}</TableCell>
               ))}
               <TableCell>Actions</TableCell>
               <TableCell>Errors</TableCell>
@@ -301,6 +306,7 @@ const OrderExcelTable = ({
                               }}
                               rowData={editRowDataObj}
                               masterData={masterData}
+                              branchData={branchData}
                             />
                           </TableCell>
                         );
@@ -312,7 +318,7 @@ const OrderExcelTable = ({
                         
                         // Ensure cellValue is a string to prevent React child errors
                         const safeCellValue = cellValue !== null && cellValue !== undefined ? String(cellValue) : '';
-                        const config = getFieldConfigForField(key, masterData);
+                        const config = getFieldConfigForField(key, masterData, branchData);
                         
                         // For dropdown fields, show the label instead of value
                         let displayValue = safeCellValue || '';
