@@ -5,16 +5,8 @@ import { ThreeDotMenu } from '@tms/shared';
 import {
   dutyOptions,
   vehicleCategoryOptions,
-  modelOptions,
-} from '../../../constants/vehicleOptions'; // Import duty options from a separate file
-
-export const getOptionLabel = (options, value) => {
-  if (!value) return 'N/A';
-  const found = options.find(
-    (opt) => String(opt.value).toLowerCase() === String(value).toLowerCase()
-  );
-  return found ? found.label : value;
-};
+} from '../../../constants/vehicleOptions';
+import { getOptionLabel, getServiceStatus, isVehicleExpired } from '../../../utils/vehicleUtils';
 
 const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
   const {
@@ -39,24 +31,6 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
     { label: t('delete'), action: () => onDelete(id) },
   ];
 
-  const getServiceStatus = (serviceDate) => {
-    if (!serviceDate) return 'N/A';
-    const now = new Date();
-    const date = new Date(serviceDate);
-
-    // Remove time part for accurate day difference
-    now.setHours(0, 0, 0, 0);
-    date.setHours(0, 0, 0, 0);
-
-    const diffTime = date.getTime() - now.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffDays < 0) return 'Expired';
-    if (diffDays <= 7) return 'Need service';
-    if (diffDays <= 30) return 'Service is near';
-    return 'Active';
-  };
-
   const statusLabel = getServiceStatus(serviceDate);
 
   return (
@@ -72,13 +46,13 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
         display: 'flex',
         flexDirection: 'column',
         gap: '8px',
-        cursor: status == 'expired' ? 'none' : 'pointer',
+        cursor: isVehicleExpired(status) ? 'none' : 'pointer',
         position: 'relative',
       }}
       // onClick={onClick}
     >
       {/* Overlay for expired status */}
-      {status == ('expired' || 'Expired') && (
+      {isVehicleExpired(status) && (
         <Box
           sx={{
             position: 'absolute',
