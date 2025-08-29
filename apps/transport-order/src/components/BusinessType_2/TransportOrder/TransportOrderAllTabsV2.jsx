@@ -22,6 +22,7 @@ import {
   getAllTransportJobs,
 } from '../../../services/TransportJobService';
 import { getCategoryProductMasterData } from '../../../services/CategoryService';
+import { getAllPackages } from '../../../services/packageService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import {
   ConfirmationDialog,
@@ -162,6 +163,7 @@ const TransportOrderAllTabs = () => {
   const [defaultCustomerId, setDefaultCustomerId] = useState(null);
   const [masterData, setMasterData] = useState([]); // Store the master data from API
   const [branchData, setBranchData] = useState([]); // Store branch data from customers
+  const [packageData, setPackageData] = useState([]); // Store package data from API
   
   // Function to get statuses with counts
   const getStatusesWithCounts = () => {
@@ -266,6 +268,20 @@ const TransportOrderAllTabs = () => {
       console.error('Error fetching master data:', error);
       // Fallback to empty array if API fails
       setMasterData([]);
+    }
+  };
+
+  // 🔹 Function: fetch package data
+  const fetchPackageData = async () => {
+    try {
+      const response = await getAllPackages({ page: 0, size: 1000 });
+      const packages = response.content || [];
+      setPackageData(packages);
+      console.log('Fetched package data:', packages);
+    } catch (error) {
+      console.error('Error fetching package data:', error);
+      // Fallback to empty array if API fails
+      setPackageData([]);
     }
   };
 
@@ -376,12 +392,18 @@ const TransportOrderAllTabs = () => {
        });
       }
 
-       // Package Types sheet
-       const packageTypesSheet = workbook.addWorksheet('PackageTypes');
-       packageTypesSheet.state = 'veryHidden';
-       packageTypesSheet.addRow(['PackageType']);
-       const packageTypes = ['Box', 'Pallet', 'Container', 'Bag', 'Crate', 'Barrel', 'Drum', 'Bundle'];
-       packageTypes.forEach((type) => packageTypesSheet.addRow([type]));
+               // Package Types sheet
+        const packageTypesSheet = workbook.addWorksheet('PackageTypes');
+        packageTypesSheet.state = 'veryHidden';
+        packageTypesSheet.addRow(['PackageType']);
+        
+        // Use package data from backend, ensuring proper formatting
+        const currentPackageData = packageData || [];
+        const packageTypes = currentPackageData.length > 0 ? 
+          [...new Set(currentPackageData.map(pkg => pkg.type).filter(type => type && typeof type === 'string' && type.trim() !== ''))] : 
+          ['Box', 'Pallet', 'Container', 'Bag', 'Crate', 'Barrel', 'Drum', 'Bundle']; // Fallback to default types
+        
+        packageTypes.forEach((type) => packageTypesSheet.addRow([type]));
 
                                          // Data validation for first N rows
        const rowCount = 50; // allow up to 50 rows (more reasonable)
@@ -1522,6 +1544,7 @@ const TransportOrderAllTabs = () => {
   useEffect(() => {
     fetchCustomers();
     fetchMasterData(); // Fetch master data on mount
+    fetchPackageData(); // Fetch package data on mount
   }, []);
 
   // Update order statuses when order count data changes
@@ -2217,19 +2240,20 @@ const TransportOrderAllTabs = () => {
           uploading={uploading}
           tableData={tableData}
         >
-          <OrderExcelTable
-            previewData={previewData}
-            editRowIdx={editRowIdx}
-            setEditRowData={setEditRowData}
-            editRowData={editRowData}
-            onCancelEdit={handleCancelEdit}
-            onDeleteRow={handleDeleteRow}
-            onEditRow={handleEditRow}
-            onSaveRow={handleSaveRow}
-            onSendToBackend={handleSendToBackend}
-            masterData={masterData}
-            branchData={branchData}
-          />
+                     <OrderExcelTable
+             previewData={previewData}
+             editRowIdx={editRowIdx}
+             setEditRowData={setEditRowData}
+             editRowData={editRowData}
+             onCancelEdit={handleCancelEdit}
+             onDeleteRow={handleDeleteRow}
+             onEditRow={handleEditRow}
+             onSaveRow={handleSaveRow}
+             onSendToBackend={handleSendToBackend}
+             masterData={masterData}
+             branchData={branchData}
+             packageData={packageData}
+           />
         </OrderExcelModal>
       </ModalView>
     </div>
