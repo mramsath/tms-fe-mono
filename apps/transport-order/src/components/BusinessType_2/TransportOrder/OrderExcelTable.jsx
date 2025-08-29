@@ -141,6 +141,7 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
           inputProps={{ 
             min: new Date().toISOString().split('T')[0] // Disable past dates
           }}
+          placeholder="Select date"
         />
       );
     
@@ -153,6 +154,7 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
           size={size}
           fullWidth
           InputProps={{ inputProps: { min: 0 } }}
+          placeholder="Enter quantity"
         />
       );
     
