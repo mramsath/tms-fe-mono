@@ -345,16 +345,19 @@ const VehicleExcelTable = ({
                               backgroundColor: hasError ? '#fff5f5' : 'inherit',
                             }}
                           >
-                                                         {hasError ? (
-                               <Tooltip title={typeof errors[key] === 'string' ? errors[key] : JSON.stringify(errors[key])} arrow>
-                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                   <span style={{ color: '#d32f2f' }}>⚠</span>
-                                   <span>{displayValue || ''}</span>
-                                 </Box>
-                               </Tooltip>
-                             ) : (
-                               displayValue || ''
-                             )}
+                                                                                                                  {hasError ? (
+                                <Tooltip 
+                                  title={typeof errors[key] === 'string' ? errors[key] : (errors[key] && typeof errors[key] === 'object' ? JSON.stringify(errors[key]) : String(errors[key] || ''))} 
+                                  arrow
+                                >
+                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                    <span style={{ color: '#d32f2f' }}>⚠</span>
+                                    <span>{displayValue || ''}</span>
+                                  </Box>
+                                </Tooltip>
+                              ) : (
+                                displayValue || ''
+                              )}
                           </TableCell>
                         );
                       })}
@@ -400,7 +403,7 @@ const VehicleExcelTable = ({
                   <TableCell>
                     {hasRowErrors ? (
                       <Box sx={{ maxWidth: 200 }}>
-                        {Object.entries(errors).map(([fieldName, errorMessage], i) => (
+                        {Object.entries(errors).filter(([fieldName, errorMessage]) => errorMessage && errorMessage.toString().trim() !== '').map(([fieldName, errorMessage], i) => (
                           <Box 
                             key={i} 
                             sx={{ 
@@ -413,7 +416,7 @@ const VehicleExcelTable = ({
                               border: '1px solid #ffcdd2'
                             }}
                           >
-                            <strong>{fieldName}:</strong> {typeof errorMessage === 'string' ? errorMessage : JSON.stringify(errorMessage)}
+                            <strong>{fieldName}:</strong> {typeof errorMessage === 'string' ? errorMessage : (errorMessage && typeof errorMessage === 'object' ? JSON.stringify(errorMessage) : String(errorMessage || ''))}
                           </Box>
                         ))}
                       </Box>

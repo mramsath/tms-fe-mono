@@ -281,9 +281,21 @@ const VehiclePageV2 = () => {
             }
 
             let errors = null;
+            
+            // Clean the data before validation - convert empty strings to undefined
+            const cleanRowObj = {};
+            Object.keys(rowObj).forEach(key => {
+              const value = rowObj[key];
+              if (value === '' || value === null || value === undefined) {
+                cleanRowObj[key] = undefined;
+              } else {
+                cleanRowObj[key] = value;
+              }
+            });
+            
             try {
-              await bulkUploadValidationSchema.validate(rowObj, { abortEarly: false });
-              console.log(`Row ${rowIndex + 2} validation passed:`, rowObj);
+              await bulkUploadValidationSchema.validate(cleanRowObj, { abortEarly: false });
+              console.log(`Row ${rowIndex + 2} validation passed:`, cleanRowObj);
             } catch (err) {
               hasError = true;
               console.log(`Row ${rowIndex + 2} validation failed:`, {
@@ -305,11 +317,18 @@ const VehiclePageV2 = () => {
             }
 
             // Only attach errors object if there are actual errors
-            return errors ? [...row, errors] : row;
+            // Ensure row has the correct number of elements to match headers
+            const paddedRow = [...row];
+            while (paddedRow.length < headers.length) {
+              paddedRow.push('');
+            }
+            return errors ? [...paddedRow, errors] : paddedRow;
           })
         );
 
         const previewWithErrors = [headers, ...validatedRows];
+        console.log({previewWithErrors});
+        
         console.log('Preview Data:', {
           headers,
           validatedRowsCount: validatedRows.length,
@@ -381,8 +400,20 @@ const VehiclePageV2 = () => {
     });
 
     let errors = null;
+    
+    // Clean the data before validation - convert empty strings to undefined
+    const cleanRowObj = {};
+    Object.keys(rowObj).forEach(key => {
+      const value = rowObj[key];
+      if (value === '' || value === null || value === undefined) {
+        cleanRowObj[key] = undefined;
+      } else {
+        cleanRowObj[key] = value;
+      }
+    });
+    
     try {
-      await bulkUploadValidationSchema.validate(rowObj, { abortEarly: false });
+      await bulkUploadValidationSchema.validate(cleanRowObj, { abortEarly: false });
     } catch (err) {
       errors = {};
       if (err.inner) {
@@ -396,7 +427,12 @@ const VehiclePageV2 = () => {
     const updatedPreviewData = previewData.map((row, idx) => {
       if (idx === rowIdx + 1) {
         // Only attach errors object if there are actual errors
-        return errors ? [...editRowData, errors] : editRowData;
+        // Ensure editRowData has the correct number of elements to match headers
+        const paddedEditRowData = [...editRowData];
+        while (paddedEditRowData.length < headers.length) {
+          paddedEditRowData.push('');
+        }
+        return errors ? [...paddedEditRowData, errors] : paddedEditRowData;
       }
       return row;
     });
