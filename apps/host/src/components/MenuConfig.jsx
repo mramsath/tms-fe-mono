@@ -6,6 +6,7 @@ import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
+import InventoryIcon from '@mui/icons-material/Inventory';
 import { hasRouteAccess } from '@tms/shared';
 
 export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
@@ -192,7 +193,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
         },
         {
           text: 'Packages',
-          icon: <CategoryIcon />,
+          icon: <InventoryIcon />,
           onClick: () => setActiveMenuItem('Packages'),
           route: 'packages',
         },
