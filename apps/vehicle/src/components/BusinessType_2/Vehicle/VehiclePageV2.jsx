@@ -356,13 +356,11 @@ const VehiclePageV2 = () => {
         if (hasError) {
           setUploadStatus('error');
           setUploadMessage(
-            `Some rows have validation errors. Please review. (Rows: ${failedRows
-              .map((r) => r.rowNumber)
-              .join(', ')})`
+            `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
           );
         } else {
           setUploadStatus('success');
-          setUploadMessage('Bulk upload successful! All fields are correct.');
+          setUploadMessage(`Bulk upload successful! ${dataRows.length} data row(s) found and validated. All fields are correct.`);
         }
       } catch (err) {
         console.error('Unexpected file upload error:', err);
@@ -459,13 +457,11 @@ const VehiclePageV2 = () => {
     if (newFailedRows.length > 0) {
       setUploadStatus('error');
       setUploadMessage(
-        `Some rows have validation errors. Please review. (Rows: ${newFailedRows.join(
-          ', '
-        )})`
+        `Validation errors found in ${newFailedRows.length} data row(s). Please review the highlighted errors below.`
       );
     } else {
       setUploadStatus('success');
-      setUploadMessage('Bulk upload successful! All fields are correct.');
+      setUploadMessage(`Bulk upload successful! All data row(s) validated. All fields are correct.`);
     }
 
     setEditRowIdx(null);
