@@ -37,6 +37,16 @@ export const getAllCategories = async (params = {}) => {
     }
 };
 
+export const getCategoryProductMasterData = async () => {
+    try {
+        const response = await apiClient.get('/categories/category/productLiteDTOs');
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching category product master data:', error);
+        throw error;
+    }
+};
+
 export const createCategory = async (categoryData) => {
     try {
         const response = await apiClient.post('/categories', categoryData);

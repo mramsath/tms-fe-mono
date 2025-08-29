@@ -12,16 +12,16 @@ import {
   getAllDrivers,
   getAllTransportOrders,
   getAllVehicles,
-  getAllTransportOrderData, // <-- Import the new API
+  getAllTransportOrderData,
   getOrderStatusCount,
   searchTransportOrder,
   createBulkTransportOrders,
-  
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
   getAllTransportJobs,
 } from '../../../services/TransportJobService';
+import { getCategoryProductMasterData } from '../../../services/CategoryService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import {
   ConfirmationDialog,
@@ -53,131 +53,16 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { validationSchema } from './OrderForm';
 
-// Hardcoded data for categories, products, and UOMs
-const hardcodedData = {
-  categories: [
-    {
-      categoryId: 1,
-      categoryName: "Beverages",
-      products: [
-        {
-          productId: 101,
-          productName: "Coca Cola",
-          uoms: [
-            { uomId: 1, uomName: "Bottle (500ml)" },
-            { uomId: 2, uomName: "Can (330ml)" },
-            { uomId: 3, uomName: "Pack (6 x 330ml)" }
-          ]
-        },
-        {
-          productId: 102,
-          productName: "Orange Juice",
-          uoms: [
-            { uomId: 1, uomName: "Bottle (1L)" },
-            { uomId: 4, uomName: "Carton (250ml)" }
-          ]
-        },
-        {
-          productId: 103,
-          productName: "Green Tea",
-          uoms: [
-            { uomId: 5, uomName: "Box (25 Bags)" },
-            { uomId: 6, uomName: "Box (100 Bags)" }
-          ]
-        }
-      ]
-    },
-    {
-      categoryId: 2,
-      categoryName: "Snacks",
-      products: [
-        {
-          productId: 201,
-          productName: "Potato Chips",
-          uoms: [
-            { uomId: 7, uomName: "Pack (50g)" },
-            { uomId: 8, uomName: "Pack (100g)" }
-          ]
-        },
-        {
-          productId: 202,
-          productName: "Chocolate Bar",
-          uoms: [
-            { uomId: 9, uomName: "Piece (40g)" },
-            { uomId: 10, uomName: "Box (12 x 40g)" }
-          ]
-        }
-      ]
-    },
-    {
-      categoryId: 3,
-      categoryName: "Dairy Products",
-      products: [
-        {
-          productId: 301,
-          productName: "Milk",
-          uoms: [
-            { uomId: 1, uomName: "Bottle (500ml)" },
-            { uomId: 11, uomName: "Carton (1L)" }
-          ]
-        },
-        {
-          productId: 302,
-          productName: "Cheese",
-          uoms: [
-            { uomId: 12, uomName: "Pack (200g)" },
-            { uomId: 13, uomName: "Pack (500g)" }
-          ]
-        }
-      ]
-    },
-    {
-      categoryId: 4,
-      categoryName: "Bakery",
-      products: [
-        {
-          productId: 401,
-          productName: "Bread",
-          uoms: [
-            { uomId: 14, uomName: "Loaf (400g)" },
-            { uomId: 15, uomName: "Loaf (800g)" }
-          ]
-        },
-        {
-          productId: 402,
-          productName: "Croissant",
-          uoms: [
-            { uomId: 16, uomName: "Piece" },
-            { uomId: 17, uomName: "Pack (6 Pieces)" }
-          ]
-        }
-      ]
-    }
-  ]
-};
-
-// Hardcoded branch data
-const branchData = [
-  { id: 1, branchName: "Main Branch" },
-  { id: 2, branchName: "North Branch" },
-  { id: 3, branchName: "South Branch" },
-  { id: 4, branchName: "East Branch" },
-  { id: 5, branchName: "West Branch" },
-  { id: 6, branchName: "Central Branch" },
-  { id: 7, branchName: "Downtown Branch" },
-  { id: 8, branchName: "Suburban Branch" },
-  { id: 9, branchName: "Industrial Branch" },
-  { id: 10, branchName: "Retail Branch" }
-];
+// No fallback branch data - only use branches from backend
 
 // Excel upload validation schema
 const excelValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
-  categoryName: Yup.string().required('Category name is required'),
-  productName: Yup.string().required('Product name is required'),
-  uomName: Yup.string().required('UOM name is required'),
-  packageQty: Yup.number().positive('Package quantity must be positive').required('Package quantity is required'),
-  totalItemQty: Yup.number().positive('Total item quantity must be positive').required('Total item quantity is required'),
+  categoryName: Yup.string().optional(),
+  productName: Yup.string().optional(),
+  uomName: Yup.string().optional(),
+  packageQty: Yup.number().positive('Package quantity must be positive').optional(),
+  totalItemQty: Yup.number().positive('Total item quantity must be positive').optional(),
   deliveryDateFrom: Yup.date().required('Delivery date from is required'),
   deliveryDateTo: Yup.date().required('Delivery date to is required'),
 });
@@ -240,6 +125,8 @@ const TransportOrderAllTabs = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [customers, setCustomers] = useState([]);
   const [defaultCustomerId, setDefaultCustomerId] = useState(null);
+  const [masterData, setMasterData] = useState([]); // Store the master data from API
+  const [branchData, setBranchData] = useState([]); // Store branch data from customers
   
   // Function to get statuses with counts
   const getStatusesWithCounts = () => {
@@ -282,7 +169,7 @@ const TransportOrderAllTabs = () => {
   };
   const calendarRef = useRef(null);
 
-  // 🔹 Function: fetch customers
+  // 🔹 Function: fetch customers and extract branches
   const fetchCustomers = async () => {
     try {
       const response = await getAllCustomers({ page: 0, size: 1000 });
@@ -293,10 +180,57 @@ const TransportOrderAllTabs = () => {
       if (customersList.length > 0) {
         setDefaultCustomerId(customersList[0].id);
       }
+      
+      // Extract branch data from all customers with proper validation
+      const allBranches = [];
+      customersList.forEach(customer => {
+        if (customer.branchLocations && Array.isArray(customer.branchLocations)) {
+          customer.branchLocations.forEach(branch => {
+            // Validate branch data before adding
+            if (branch && branch.id && branch.branchName && 
+                typeof branch.id === 'number' && 
+                typeof branch.branchName === 'string' && 
+                branch.branchName.trim() !== '') {
+              allBranches.push({
+                id: branch.id,
+                branchName: branch.branchName.trim()
+              });
+            }
+          });
+        }
+      });
+      
+      // Remove duplicates based on branch ID
+      const uniqueBranches = allBranches.filter((branch, index, self) => 
+        index === self.findIndex(b => b.id === branch.id)
+      );
+      
+      // Only use branches from API - no fallback
+      if (uniqueBranches.length > 0) {
+        setBranchData(uniqueBranches);
+        console.log('Using branches from API:', uniqueBranches);
+      } else {
+        setBranchData([]);
+        console.log('No valid branches from API');
+      }
     } catch (error) {
       console.error('Error fetching customers:', error);
-      // Fallback to a default customer ID if fetch fails
+      // Set default customer ID if fetch fails, but no fallback branches
       setDefaultCustomerId(59);
+      setBranchData([]);
+    }
+  };
+
+  // 🔹 Function: fetch master data
+  const fetchMasterData = async () => {
+    try {
+      const data = await getCategoryProductMasterData();
+      setMasterData(data);
+      console.log('Fetched master data:', data);
+    } catch (error) {
+      console.error('Error fetching master data:', error);
+      // Fallback to empty array if API fails
+      setMasterData([]);
     }
   };
 
@@ -329,68 +263,111 @@ const TransportOrderAllTabs = () => {
 
              // Main sheet with required columns only
        const uploadSheet = workbook.addWorksheet('OrderUpload');
-               uploadSheet.columns = [
-          { header: 'branchName', key: 'branchName', width: 25 },
-          { header: 'categoryName', key: 'categoryName', width: 20 },
-          { header: 'productName', key: 'productName', width: 25 },
-          { header: 'uomName', key: 'uomName', width: 22 },
-          { header: 'packageQty', key: 'packageQty', width: 15 },
-          { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
-          { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
-          { header: 'deliveryDateTo', key: 'deliveryDateTo', width: 20 }
-        ];
+       uploadSheet.columns = [
+        { header: 'branchName', key: 'branchName', width: 25 },
+        { header: 'categoryName', key: 'categoryName', width: 20 },
+        { header: 'productName', key: 'productName', width: 25 },
+        { header: 'uomName', key: 'uomName', width: 22 },
+        { header: 'packageQty', key: 'packageQty', width: 15 },
+        { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
+        { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
+        { header: 'deliveryDateTo', key: 'deliveryDateTo', width: 20 }
+      ];
 
-             // Style header
-       const headerRow = uploadSheet.getRow(1);
-       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-       headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+      // Style header with required fields highlighted in red
+      const headerRow = uploadSheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      
+             // Define required fields (only these three are required)
+       const requiredFields = ['branchName', 'deliveryDateFrom', 'deliveryDateTo'];
+      
+      // Apply styling to each header cell
+      headerRow.eachCell((cell, colNumber) => {
+        const columnKey = uploadSheet.columns[colNumber - 1]?.key;
+        if (requiredFields.includes(columnKey)) {
+          // Red background for required fields
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+        } else {
+          // Blue background for optional fields (if any)
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+        }
+      });
 
        // Hidden reference sheets
        const branchesSheet = workbook.addWorksheet('Branches');
        branchesSheet.state = 'veryHidden';
        branchesSheet.addRow(['BranchName']);
-       branchData.forEach((branch) => branchesSheet.addRow([branch.branchName]));
+       
+       // Use current branch data, ensuring proper formatting
+       
+       const currentBranchData = branchData || [];
+       // Add all available branch rows (no limit)
+       const branchesToAdd = currentBranchData;
+       
+       
+       branchesToAdd.forEach((branch) => {
+         if (branch && branch.branchName && typeof branch.branchName === 'string') {
+           branchesSheet.addRow([branch.branchName.trim()]);
+         }
+       });
 
              const categoriesSheet = workbook.addWorksheet('Categories');
        categoriesSheet.state = 'veryHidden';
        categoriesSheet.addRow(['CategoryID', 'CategoryName']);
-       hardcodedData.categories.forEach((cat) => categoriesSheet.addRow([cat.categoryId, cat.categoryName]));
+      if (masterData && masterData.length > 0) {
+        masterData.forEach((cat) => categoriesSheet.addRow([cat.categoryId, cat.categoryName]));
+      }
 
        const productsSheet = workbook.addWorksheet('Products');
        productsSheet.state = 'veryHidden';
        productsSheet.addRow(['CategoryID', 'CategoryName', 'ProductID', 'ProductName']);
-       hardcodedData.categories.forEach((cat) => {
-         cat.products.forEach((prod) => {
-           productsSheet.addRow([cat.categoryId, cat.categoryName, prod.productId, prod.productName]);
+      if (masterData && masterData.length > 0) {
+        masterData.forEach((cat) => {
+          cat.productLiteDTOS.forEach((prod) => {
+            productsSheet.addRow([cat.categoryId, cat.categoryName, prod.id, prod.name]);
          });
        });
+      }
 
        const uomsSheet = workbook.addWorksheet('UOMs');
        uomsSheet.state = 'veryHidden';
        uomsSheet.addRow(['ProductID', 'ProductName', 'UOMID', 'UOMName']);
-       hardcodedData.categories.forEach((cat) => {
-         cat.products.forEach((prod) => {
-           prod.uoms.forEach((uom) => uomsSheet.addRow([prod.productId, prod.productName, uom.uomId, uom.uomName]));
+      if (masterData && masterData.length > 0) {
+        masterData.forEach((cat) => {
+          cat.productLiteDTOS.forEach((prod) => {
+            prod.uomData.forEach((uom) => uomsSheet.addRow([prod.id, prod.name, uom.id, uom.uomName]));
          });
        });
+      }
 
                                          // Data validation for first N rows
        const rowCount = 50; // allow up to 50 rows (more reasonable)
-       const categoryNames = hardcodedData.categories.map((c) => c.categoryName);
-       const branchNames = branchData.map((branch) => branch.branchName);
-
+       const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
+       
+              // Ensure branch names are properly formatted for Excel dropdown - use all available branches
+       const branchNames = currentBranchData.length > 0 ? 
+         currentBranchData.map(branch => branch.branchName).filter(name => name && typeof name === 'string' && name.trim() !== '').map(name => name.trim()) : 
+         [];
+       
        for (let row = 2; row <= rowCount + 1; row++) {
-         // Branch dropdown (from backend)
+                 // Branch dropdown (from backend) - dynamic reference to hidden sheet
+         if (branchNames.length > 0) {
          uploadSheet.getCell(`A${row}`).dataValidation = {
            type: 'list',
            allowBlank: false,
-           formulae: [`"${branchNames.join(',')}"`],
+             formulae: ['=OFFSET(Branches!$A$2,0,0,COUNTA(Branches!$A:$A)-1,1)'],
            showErrorMessage: true,
            errorTitle: 'Invalid Branch',
            error: 'Please select a valid branch',
          };
+         } else {
+           // If no branches available, show a warning in the cell
+           uploadSheet.getCell(`A${row}`).value = 'No branches available';
+           uploadSheet.getCell(`A${row}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF00' } }; // Yellow background
+         }
 
         // Category Name dropdown (static list)
+         if (categoryNames.length > 0) {
         uploadSheet.getCell(`B${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
@@ -399,6 +376,7 @@ const TransportOrderAllTabs = () => {
           errorTitle: 'Invalid Category',
           error: 'Please select a valid category',
         };
+         }
 
         // Product Name dropdown, dependent on Category Name
         const productFormula = `=OFFSET(Products!$D$2,MATCH(B${row},Products!$B$2:$B$1000,0)-1,0,COUNTIF(Products!$B$2:$B$1000,B${row}),1)`;
@@ -494,142 +472,160 @@ const TransportOrderAllTabs = () => {
         let hasError = false;
         const failedRows = []; // Track error rows here
 
-                 // Enhanced validation with name-to-ID conversion
+                          // Enhanced validation with name-to-ID conversion
          const validatedRows = await Promise.all(
            nonEmptyRows.map(async (row, rowIndex) => {
              const rowObj = {};
-                           Object.keys(excelValidationSchema.fields).forEach((key) => {
-                // Find exact header match
-                const idx = headers.findIndex(
-                  (h) => h.toLowerCase() === key.toLowerCase()
-                );
-                rowObj[key] = idx !== -1 ? row[idx] : '';
-              });
-            
-            const errors = {};
-            const warnings = {};
-            
-            // Basic validation
-            try {
-              await excelValidationSchema.validate(rowObj, { abortEarly: false });
-            } catch (err) {
-              hasError = true;
-              if (err.inner) {
-                err.inner.forEach((e) => {
-                  errors[e.path] = e.message;
-                });
-              }
-            }
+             Object.keys(excelValidationSchema.fields).forEach((key) => {
+                 // Find exact header match
+               const idx = headers.findIndex(
+                 (h) => h.toLowerCase() === key.toLowerCase()
+               );
+               rowObj[key] = idx !== -1 ? row[idx] : '';
+             });
+             
+             const errors = {};
+             const warnings = {};
+             
+             // Basic validation
+             try {
+               await excelValidationSchema.validate(rowObj, { abortEarly: false });
+             } catch (err) {
+               hasError = true;
+               if (err.inner) {
+                 err.inner.forEach((e) => {
+                   errors[e.path] = e.message;
+                 });
+               }
+             }
 
-            // Enhanced name-to-ID validation
-            if (rowObj.branchName && !errors.branchName) {
-              const branchId = getBranchIdByName(rowObj.branchName);
-              if (!branchId) {
-                errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${branchData.map(b => b.branchName).join(', ')}`;
-                hasError = true;
-              }
-            }
-
-            if (rowObj.categoryName && !errors.categoryName) {
-              const categoryId = getCategoryIdByName(rowObj.categoryName);
-              if (!categoryId) {
-                errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${hardcodedData.categories.map(c => c.categoryName).join(', ')}`;
-                hasError = true;
-              }
-            }
-
-            if (rowObj.productName && !errors.productName) {
-              const productId = getProductIdByName(rowObj.productName, rowObj.categoryName);
-              if (!productId) {
-                const validProducts = hardcodedData.categories
-                  .flatMap(cat => cat.products)
-                  .map(prod => prod.productName);
-                errors.productName = `Invalid product name "${rowObj.productName}". Valid products: ${validProducts.join(', ')}`;
-                hasError = true;
-              } else if (rowObj.categoryName) {
-                // Check if product belongs to the specified category
-                const category = hardcodedData.categories.find(cat => 
-                  cat.categoryName.toLowerCase().trim() === rowObj.categoryName.toLowerCase().trim()
-                );
-                if (category && !category.products.find(prod => prod.productId === productId)) {
-                  warnings.productName = `Product "${rowObj.productName}" does not belong to category "${rowObj.categoryName}"`;
+             // Enhanced name-to-ID validation
+                          if (rowObj.branchName && !errors.branchName) {
+                const branchId = getBranchIdByName(rowObj.branchName);
+                if (!branchId) {
+                  const currentBranchData = branchData || [];
+                  errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${currentBranchData.map(b => b.branchName).join(', ')}`;
+                  hasError = true;
                 }
               }
-            }
 
-            if (rowObj.uomName && !errors.uomName) {
-              const uomId = getUomIdByName(rowObj.uomName, rowObj.productName);
-              if (!uomId) {
-                const validUoms = hardcodedData.categories
-                  .flatMap(cat => cat.products)
-                  .flatMap(prod => prod.uoms)
-                  .map(uom => uom.uomName);
-                errors.uomName = `Invalid UOM name "${rowObj.uomName}". Valid UOMs: ${validUoms.join(', ')}`;
-                hasError = true;
-              } else if (rowObj.productName) {
-                // Check if UOM belongs to the specified product
-                for (const category of hardcodedData.categories) {
-                  const product = category.products.find(prod => 
-                    prod.productName.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
-                  );
-                  if (product && !product.uoms.find(uom => uom.uomId === uomId)) {
-                    warnings.uomName = `UOM "${rowObj.uomName}" does not belong to product "${rowObj.productName}"`;
-                    break;
-                  }
-                }
-              }
-            }
+             if (rowObj.categoryName && !errors.categoryName) {
+               const categoryId = getCategoryIdByName(rowObj.categoryName);
+               if (!categoryId) {
+                 errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${masterData.map(c => c.categoryName).join(', ')}`;
+                 hasError = true;
+               }
+             }
 
-            // Quantity validation
-            if (rowObj.packageQty !== undefined && rowObj.packageQty !== null && rowObj.packageQty !== '') {
-              const packageQty = Number(rowObj.packageQty);
-              if (isNaN(packageQty) || packageQty <= 0) {
-                errors.packageQty = 'Package quantity must be a positive number';
-                hasError = true;
-              }
-            }
+             if (rowObj.productName && !errors.productName) {
+               const productId = getProductIdByName(rowObj.productName);
+               if (!productId) {
+                 const validProducts = masterData
+                   .flatMap(cat => cat.productLiteDTOS)
+                   .map(prod => prod.name);
+                 errors.productName = `Invalid product name "${rowObj.productName}". Valid products: ${validProducts.join(', ')}`;
+                 hasError = true;
+               } else if (rowObj.categoryName) {
+                 // Check if product belongs to the specified category
+                 const category = masterData.find(cat => 
+                   cat.categoryName.toLowerCase().trim() === rowObj.categoryName.toLowerCase().trim()
+                 );
+                 if (category && !category.productLiteDTOS.find(prod => prod.id === productId)) {
+                   warnings.productName = `Product "${rowObj.productName}" does not belong to category "${rowObj.categoryName}"`;
+                 }
+               }
+             }
 
-            if (rowObj.totalItemQty !== undefined && rowObj.totalItemQty !== null && rowObj.totalItemQty !== '') {
-              const totalItemQty = Number(rowObj.totalItemQty);
-              if (isNaN(totalItemQty) || totalItemQty <= 0) {
-                errors.totalItemQty = 'Total item quantity must be a positive number';
-                hasError = true;
-              }
-            }
+             if (rowObj.uomName && !errors.uomName) {
+               const uomId = getUomIdByName(rowObj.uomName, rowObj.productName);
+               if (!uomId) {
+                 const validUoms = masterData
+                   .flatMap(cat => cat.productLiteDTOS)
+                   .flatMap(prod => prod.uomData)
+                   .map(uom => uom.uomName);
+                 errors.uomName = `Invalid UOM name "${rowObj.uomName}". Valid UOMs: ${validUoms.join(', ')}`;
+                 hasError = true;
+               } else if (rowObj.productName) {
+                 // Check if UOM belongs to the specified product
+                 for (const category of masterData) {
+                   const product = category.productLiteDTOS.find(prod => 
+                     prod.name.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
+                   );
+                   if (product && !product.uomData.find(uom => uom.id === uomId)) {
+                     warnings.uomName = `UOM "${rowObj.uomName}" does not belong to product "${rowObj.productName}"`;
+                     break;
+                   }
+                 }
+               }
+             }
 
-            // Date validation
-            if (rowObj.deliveryDateFrom && rowObj.deliveryDateTo) {
-              const fromDate = new Date(rowObj.deliveryDateFrom);
-              const toDate = new Date(rowObj.deliveryDateTo);
+             // Quantity validation
+             if (rowObj.packageQty !== undefined && rowObj.packageQty !== null && rowObj.packageQty !== '') {
+               const packageQty = Number(rowObj.packageQty);
+               if (isNaN(packageQty) || packageQty <= 0) {
+                 errors.packageQty = 'Package quantity must be a positive number';
+                 hasError = true;
+               }
+             }
+
+             if (rowObj.totalItemQty !== undefined && rowObj.totalItemQty !== null && rowObj.totalItemQty !== '') {
+               const totalItemQty = Number(rowObj.totalItemQty);
+               if (isNaN(totalItemQty) || totalItemQty <= 0) {
+                 errors.totalItemQty = 'Total item quantity must be a positive number';
+                 hasError = true;
+               }
+             }
+
+             // Date validation
+             if (rowObj.deliveryDateFrom && rowObj.deliveryDateTo) {
+               const fromDate = new Date(rowObj.deliveryDateFrom);
+               const toDate = new Date(rowObj.deliveryDateTo);
+               
+               if (isNaN(fromDate.getTime())) {
+                 errors.deliveryDateFrom = 'Invalid date format. Use YYYY-MM-DD';
+                 hasError = true;
+               }
+               
+               if (isNaN(toDate.getTime())) {
+                 errors.deliveryDateTo = 'Invalid date format. Use YYYY-MM-DD';
+                 hasError = true;
+               }
+               
+               if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime()) && fromDate > toDate) {
+                 errors.deliveryDateTo = 'End date must be after start date';
+                 hasError = true;
+               }
+             }
+
+             // Push only rows that actually have errors; update global flag accordingly
+             if (Object.keys(errors).length > 0) {
+               failedRows.push({
+                 rowNumber: rowIndex + 2,
+                 data: rowObj,
+                 errors,
+                 warnings,
+               });
+               hasError = true;
+             }
+
+                           // Return row with errors and warnings in the correct positions
+              // The row should have: [data fields..., errors object, warnings object]
+              // Create a new array with the correct data fields first, then errors and warnings
+              const resultRow = [];
               
-              if (isNaN(fromDate.getTime())) {
-                errors.deliveryDateFrom = 'Invalid date format. Use YYYY-MM-DD';
-                hasError = true;
-              }
-              
-              if (isNaN(toDate.getTime())) {
-                errors.deliveryDateTo = 'Invalid date format. Use YYYY-MM-DD';
-                hasError = true;
-              }
-              
-              if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime()) && fromDate > toDate) {
-                errors.deliveryDateTo = 'End date must be after start date';
-                hasError = true;
-              }
-            }
-
-            if (hasError) {
-              failedRows.push({
-                rowNumber: rowIndex + 2,
-                data: rowObj,
-                errors,
-                warnings,
+              // Add data fields in the correct order based on the original row
+              headers.forEach((header, idx) => {
+                // Use the original row value at the correct index
+                resultRow.push(row[idx] || '');
               });
-            }
-
-            return [...row, errors, warnings];
-          })
-        );
+              
+              // Add errors and warnings at the end
+              resultRow.push(errors);
+              resultRow.push(warnings);
+              
+              return resultRow;
+           })
+         );
 
         const previewWithErrors = [headers, ...validatedRows];
         console.log({ previewWithErrors });
@@ -639,18 +635,18 @@ const TransportOrderAllTabs = () => {
         }
         
         setPreviewData(previewWithErrors);
-        setTableData(previewWithErrors);
+        setTableData([headers, ...nonEmptyRows]); // Keep tableData as original data without errors
         setUploading(false);
 
-        if (hasError) {
-          setUploadStatus('error');
-          setUploadMessage(
-            `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
-          );
-        } else {
-          setUploadStatus('success');
-          setUploadMessage(`Bulk upload successful! ${nonEmptyRows.length} data row(s) found and validated. All fields are correct.`);
-        }
+                 if (hasError) {
+           setUploadStatus('error');
+           setUploadMessage(
+             `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+           );
+         } else {
+           setUploadStatus('success');
+           setUploadMessage(`Bulk upload successful! ${nonEmptyRows.length} data row(s) found and validated. All fields are correct.`);
+         }
       } catch (err) {
         console.error('Unexpected file upload error:', err);
         setUploading(false);
@@ -682,9 +678,9 @@ const TransportOrderAllTabs = () => {
    const handleSaveRow = async (rowIdx) => {
      const headers = previewData[0];
      const rowObj = {};
-           headers.forEach((header, idx) => {
-        rowObj[header] = editRowData[idx];
-      });
+     headers.forEach((header, idx) => {
+       rowObj[header] = editRowData[idx];
+     });
 
      // Check if row has any data (not all empty)
      const hasData = Object.values(rowObj).some(value => value && value.toString().trim() !== '');
@@ -705,33 +701,34 @@ const TransportOrderAllTabs = () => {
        }
 
        // Enhanced name-to-ID validation
-       if (rowObj.branchName && !errors.branchName) {
-         const branchId = getBranchIdByName(rowObj.branchName);
-         if (!branchId) {
-           errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${branchData.map(b => b.branchName).join(', ')}`;
-         }
-       }
+               if (rowObj.branchName && !errors.branchName) {
+          const branchId = getBranchIdByName(rowObj.branchName);
+          if (!branchId) {
+            const currentBranchData = branchData || [];
+            errors.branchName = `Invalid branch name "${rowObj.branchName}". Valid branches: ${currentBranchData.map(b => b.branchName).join(', ')}`;
+          }
+        }
 
        if (rowObj.categoryName && !errors.categoryName) {
          const categoryId = getCategoryIdByName(rowObj.categoryName);
          if (!categoryId) {
-           errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${hardcodedData.categories.map(c => c.categoryName).join(', ')}`;
+           errors.categoryName = `Invalid category name "${rowObj.categoryName}". Valid categories: ${masterData.map(c => c.categoryName).join(', ')}`;
          }
        }
 
        if (rowObj.productName && !errors.productName) {
-         const productId = getProductIdByName(rowObj.productName, rowObj.categoryName);
+         const productId = getProductIdByName(rowObj.productName);
          if (!productId) {
-           const validProducts = hardcodedData.categories
-             .flatMap(cat => cat.products)
-             .map(prod => prod.productName);
+           const validProducts = masterData
+             .flatMap(cat => cat.productLiteDTOS)
+             .map(prod => prod.name);
            errors.productName = `Invalid product name "${rowObj.productName}". Valid products: ${validProducts.join(', ')}`;
          } else if (rowObj.categoryName) {
            // Check if product belongs to the specified category
-           const category = hardcodedData.categories.find(cat => 
+           const category = masterData.find(cat => 
              cat.categoryName.toLowerCase().trim() === rowObj.categoryName.toLowerCase().trim()
            );
-           if (category && !category.products.find(prod => prod.productId === productId)) {
+           if (category && !category.productLiteDTOS.find(prod => prod.id === productId)) {
              warnings.productName = `Product "${rowObj.productName}" does not belong to category "${rowObj.categoryName}"`;
            }
          }
@@ -740,18 +737,18 @@ const TransportOrderAllTabs = () => {
        if (rowObj.uomName && !errors.uomName) {
          const uomId = getUomIdByName(rowObj.uomName, rowObj.productName);
          if (!uomId) {
-           const validUoms = hardcodedData.categories
-             .flatMap(cat => cat.products)
-             .flatMap(prod => prod.uoms)
+           const validUoms = masterData
+             .flatMap(cat => cat.productLiteDTOS)
+             .flatMap(prod => prod.uomData)
              .map(uom => uom.uomName);
            errors.uomName = `Invalid UOM name "${rowObj.uomName}". Valid UOMs: ${validUoms.join(', ')}`;
          } else if (rowObj.productName) {
            // Check if UOM belongs to the specified product
-           for (const category of hardcodedData.categories) {
-             const product = category.products.find(prod => 
-               prod.productName.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
+           for (const category of masterData) {
+             const product = category.productLiteDTOS.find(prod => 
+               prod.name.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
              );
-             if (product && !product.uoms.find(uom => uom.uomId === uomId)) {
+             if (product && !product.uomData.find(uom => uom.id === uomId)) {
                warnings.uomName = `UOM "${rowObj.uomName}" does not belong to product "${rowObj.productName}"`;
                break;
              }
@@ -796,19 +793,27 @@ const TransportOrderAllTabs = () => {
     // Update previewData with new errors and warnings for this row
     const updatedPreviewData = previewData.map((row, idx) => {
       if (idx === rowIdx + 1) {
+        // Ensure we only include the data fields, not the error objects
         return [...editRowData, errors, warnings];
       }
       return row;
     });
 
     setPreviewData(updatedPreviewData);
-    setTableData(updatedPreviewData); // Keep tableData in sync with previewData
+    // Update tableData to reflect the edited row
+    const updatedTableData = tableData.map((row, idx) => {
+      if (idx === rowIdx + 1) {
+        return editRowData;
+      }
+      return row;
+    });
+    setTableData(updatedTableData);
 
     // Recalculate failed rows after save
     const newFailedRows = updatedPreviewData
       .slice(1)
       .reduce((acc, row, index) => {
-        const rowErrors = row[row.length - 1];
+        const rowErrors = row[row.length - 2]; // errors are at second-to-last position
         if (rowErrors && Object.keys(rowErrors).length > 0) {
           acc.push(index + 2); // Excel row number (adjusted for filtered data)
         }
@@ -843,39 +848,68 @@ const TransportOrderAllTabs = () => {
       (_, idx) => idx !== rowIdx + 1
     );
     setPreviewData(updatedPreviewData);
-    setTableData(updatedPreviewData); // Keep tableData in sync with previewData
+    
+    // Update tableData to remove the corresponding row
+    const updatedTableData = tableData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
+    setTableData(updatedTableData);
   };
 
      // Helper functions to convert names to IDs
    const getCategoryIdByName = (categoryName) => {
-     const category = hardcodedData.categories.find(cat => cat.categoryName === categoryName);
+     const category = masterData.find(cat => cat.categoryName === categoryName);
      return category ? category.categoryId : null;
    };
 
    const getProductIdByName = (productName) => {
-     for (const category of hardcodedData.categories) {
-       const product = category.products.find(prod => prod.productName === productName);
-       if (product) return product.productId;
+     for (const category of masterData) {
+       const product = category.productLiteDTOS.find(prod => prod.name === productName);
+       if (product) return product.id;
      }
      return null;
    };
 
-   const getUomIdByName = (uomName) => {
-     for (const category of hardcodedData.categories) {
-       for (const product of category.products) {
-         const uom = product.uoms.find(u => u.uomName === uomName);
-         if (uom) return uom.uomId;
+  const getUomIdByName = (uomName, productName) => {
+    if (!uomName) return null;
+    const targetName = String(uomName).trim().toLowerCase();
+
+    // If product context is provided, resolve within that product only
+    if (productName) {
+      const targetProductName = String(productName).trim().toLowerCase();
+      for (const category of masterData) {
+        const product = category.productLiteDTOS.find(
+          p => String(p.name).trim().toLowerCase() === targetProductName
+        );
+        if (product) {
+          const uom = product.uomData.find(
+            u => String(u.uomName).trim().toLowerCase() === targetName
+          );
+          return uom ? uom.id : null;
+        }
+      }
+      return null;
+    }
+
+    // Fallback: search globally
+    for (const category of masterData) {
+      for (const product of category.productLiteDTOS) {
+        const uom = product.uomData.find(
+          u => String(u.uomName).trim().toLowerCase() === targetName
+        );
+        if (uom) return uom.id;
        }
      }
      return null;
-   };
+  };
 
-   const getBranchIdByName = (branchName) => {
-     if (!branchName) return null;
-     const branch = branchData.find(branch => 
-       branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
-     );
-     return branch ? branch.id : null;
+       const getBranchIdByName = (branchName) => {
+      if (!branchName) return null;
+      const currentBranchData = branchData || [];
+      const branch = currentBranchData.find(branch => 
+        branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
+      );
+      return branch ? branch.id : null;
    };
 
    // Helper function to organize bulk upload data
@@ -886,25 +920,35 @@ const TransportOrderAllTabs = () => {
    const organizeBulkUploadData = (rawData) => {
      const orderGroups = {};
      
-     rawData.forEach((row) => {
+     // Filter out rows with invalid branch IDs first
+     const validRows = rawData.filter((row) => {
+       const branchId = getBranchIdByName(row.branchName);
+       if (!branchId) {
+         console.error(`No valid branch ID found for branch name: ${row.branchName}`);
+         return false;
+       }
+       return true;
+     });
+     
+     validRows.forEach((row) => {
        // Create a unique key for each order based on branch and delivery dates
        const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}_${row.deliveryDateTo || ''}`;
        
-               if (!orderGroups[orderKey]) {
-          const branchId = getBranchIdByName(row.branchName) || 1; // Default to 1 if not found
-          orderGroups[orderKey] = {
+       if (!orderGroups[orderKey]) {
+          const branchId = getBranchIdByName(row.branchName);
+         orderGroups[orderKey] = {
             customerId: defaultCustomerId || 59, // Use dynamically fetched customer ID with fallback
             branchId: branchId, // Map branch name to branch ID
-            orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
-            orderDate: new Date().toISOString().slice(0, 16),
-            pickupLocationId: 0,
+           orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
+           orderDate: new Date().toISOString().slice(0, 16),
+           pickupLocationId: 0,
             deliveryLocationId: branchId, // Set delivery location ID same as branch ID
-            priority: 'LOW',
-            deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
-            deliveryDateTo: row.deliveryDateTo || new Date().toISOString(),
-            packageCreateDTOS: []
-          };
-        }
+           priority: 'LOW',
+           deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
+           deliveryDateTo: row.deliveryDateTo || new Date().toISOString(),
+           packageCreateDTOS: []
+         };
+       }
        
        // Create a package for each transport item with quantities from Excel
        const packageData = {
@@ -915,7 +959,7 @@ const TransportOrderAllTabs = () => {
        
        // Convert names to IDs and add transport item data
        const productId = getProductIdByName(row.productName);
-       const uomId = getUomIdByName(row.uomName);
+       const uomId = getUomIdByName(row.uomName, row.productName);
        
        if (productId && uomId) {
          const transportItem = {
@@ -937,21 +981,22 @@ const TransportOrderAllTabs = () => {
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
     
-         // Convert to array of objects using header row
-     const headers = tableData[0];
-     const rawData = tableData.slice(1).map((row) => {
-       const obj = {};
-               headers.forEach((header, idx) => {
-          obj[header] = row[idx];
-        });
-       return obj;
-     }).filter(obj => Object.values(obj).some(value => value && value.toString().trim() !== ''));
+    // Convert to array of objects using header row
+    const headers = tableData[0];
+    const rawData = tableData.slice(1).map((row) => {
+      const obj = {};
+      headers.forEach((header, idx) => {
+        obj[header] = row[idx];
+      });
+      return obj;
+    }).filter(obj => Object.values(obj).some(value => value && value.toString().trim() !== ''));
 
          // Validate that names can be converted to valid IDs
      const nameValidationErrors = [];
      rawData.forEach((row, index) => {
        if (row.branchName && !getBranchIdByName(row.branchName)) {
-         nameValidationErrors.push(`Row ${index + 2}: Invalid branch name "${row.branchName}"`);
+         const validBranches = branchData.map(b => b.branchName).join(', ');
+         nameValidationErrors.push(`Row ${index + 2}: Invalid branch name "${row.branchName}". Valid branches: ${validBranches || 'None available'}`);
        }
        if (row.categoryName && !getCategoryIdByName(row.categoryName)) {
          nameValidationErrors.push(`Row ${index + 2}: Invalid category name "${row.categoryName}"`);
@@ -959,7 +1004,7 @@ const TransportOrderAllTabs = () => {
        if (row.productName && !getProductIdByName(row.productName)) {
          nameValidationErrors.push(`Row ${index + 2}: Invalid product name "${row.productName}"`);
        }
-       if (row.uomName && !getUomIdByName(row.uomName)) {
+       if (row.uomName && !getUomIdByName(row.uomName, row.productName)) {
          nameValidationErrors.push(`Row ${index + 2}: Invalid UOM name "${row.uomName}"`);
        }
      });
@@ -988,33 +1033,30 @@ const TransportOrderAllTabs = () => {
       if (!order.deliveryDateFrom || !order.deliveryDateTo) {
         validationErrors.push(`Order ${index + 1}: Delivery date range is required`);
       }
-             if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
-         validationErrors.push(`Order ${index + 1}: At least one package is required`);
-       }
-       
-       order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
-         if (!pkg.type) {
-           validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package type is required`);
-         }
+      if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
+        validationErrors.push(`Order ${index + 1}: At least one package is required`);
+      }
+      
+      order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
+        if (!pkg.type) {
+          validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package type is required`);
+        }
          if (!pkg.packageQty || pkg.packageQty <= 0) {
            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: Package quantity is required and must be greater than 0`);
-         }
-         if (!pkg.transportItemCreateDTOS || pkg.transportItemCreateDTOS.length === 0) {
-           validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}: At least one transport item is required`);
-         }
-         
-         pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
-           if (!item.productId || item.productId <= 0) {
-             validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Product ID is required and must be greater than 0`);
-           }
-           if (!item.totalItemQty || item.totalItemQty <= 0) {
-             validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Total item quantity is required and must be greater than 0`);
-           }
-           if (!item.uomId || item.uomId <= 0) {
-             validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: UOM ID is required and must be greater than 0`);
-           }
-         });
-       });
+        }
+         // Removed strict requirement for at least one transport item to allow product-less orders
+        pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
+          if (!item.productId || item.productId <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Product ID is required and must be greater than 0`);
+          }
+          if (!item.totalItemQty || item.totalItemQty <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: Total item quantity is required and must be greater than 0`);
+          }
+          if (!item.uomId || item.uomId <= 0) {
+            validationErrors.push(`Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1}: UOM ID is required and must be greater than 0`);
+          }
+        });
+      });
     });
 
     if (validationErrors.length > 0) {
@@ -1027,7 +1069,7 @@ const TransportOrderAllTabs = () => {
     }
 
     console.log('Organized bulk upload data:', jsonData);
-  
+
     try {
       const res = await createBulkTransportOrders(jsonData);
       if (res && !res.error) {
@@ -1210,6 +1252,7 @@ const TransportOrderAllTabs = () => {
   // Fetch customers on component mount
   useEffect(() => {
     fetchCustomers();
+    fetchMasterData(); // Fetch master data on mount
   }, []);
 
   // Update order statuses when order count data changes
@@ -1915,6 +1958,8 @@ const TransportOrderAllTabs = () => {
             onEditRow={handleEditRow}
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
+            masterData={masterData}
+            branchData={branchData}
           />
         </OrderExcelModal>
       </ModalView>

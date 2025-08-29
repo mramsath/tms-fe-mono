@@ -14,8 +14,7 @@ import {
   Button,
   Select,
   MenuItem,
-  FormControl,
-  InputLabel,
+  FormControl
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -80,23 +79,23 @@ const bloodGroups = [
 
 // Field configuration mapping
 const fieldConfig = {
-  'first_name': { type: 'text', label: 'First Name' },
-  'last_name': { type: 'text', label: 'Last Name' },
-  'date_of_birth': { type: 'date', label: 'Date of Birth' },
+  'firstName': { type: 'text', label: 'First Name' },
+  'lastName': { type: 'text', label: 'Last Name' },
+  'dateOfBirth': { type: 'date', label: 'Date of Birth' },
+  'nationalId': { type: 'text', label: 'National ID' },
   'gender': { type: 'dropdown', options: genderList, label: 'Gender' },
-  'nic': { type: 'text', label: 'National ID' },
-  'blood_group': { type: 'dropdown', options: bloodGroups, label: 'Blood Group' },
+  'bloodGroup': { type: 'dropdown', options: bloodGroups, label: 'Blood Group' },
+  'licenseNumber': { type: 'text', label: 'License Number' },
+  'licenseValidity': { type: 'date', label: 'License Validity' },
+  'licenseType': { type: 'dropdown', options: drivingLicenseTypes, label: 'License Type' },
+  'primaryPhoneNumber': { type: 'text', label: 'Primary Phone' },
+  'secondaryPhoneNumber': { type: 'text', label: 'Secondary Phone' },
   'email': { type: 'text', label: 'Email' },
-  'primary_phone_number': { type: 'text', label: 'Primary Phone' },
-  'secondary_phone_number': { type: 'text', label: 'Secondary Phone' },
   'address': { type: 'text', label: 'Address' },
-  'license_no': { type: 'text', label: 'License Number' },
-  'license_validity': { type: 'date', label: 'License Validity' },
-  'license_type': { type: 'dropdown', options: drivingLicenseTypes, label: 'License Type' },
-  'vehicle_categories_eligible': { type: 'dropdown', options: eligibleVehicles, label: 'Vehicle Categories' },
-  'hire_date': { type: 'date', label: 'Hire Date' },
-  'status': { type: 'dropdown', options: statusList, label: 'Status' },
-  'health_condition': { type: 'dropdown', options: healthConditions, label: 'Health Condition' },
+  'vehicleCategories': { type: 'dropdown', options: eligibleVehicles, label: 'Vehicle Categories' },
+  'hireDate': { type: 'date', label: 'Hire Date' },
+  'healthCondition': { type: 'dropdown', options: healthConditions, label: 'Health Condition' },
+  'active': { type: 'dropdown', options: statusList, label: 'Status' },
 };
 
 // Helper function to get field configuration
@@ -152,6 +151,10 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
           size={size}
           fullWidth
           InputLabelProps={{ shrink: true }}
+          inputProps={{
+            ...(fieldName === 'dateOfBirth' ? { max: new Date().toISOString().split('T')[0] } : {}),
+            ...(fieldName === 'hireDate' ? { max: new Date().toISOString().split('T')[0] } : {}),
+          }}
         />
       );
     
@@ -208,8 +211,18 @@ const DriverExcelTable = ({
               const errors = row[row.length - 1] || {};
               const rowValues = row.slice(0, headers.length);
 
+              const hasRowErrors = errors && Object.keys(errors).length > 0;
+
               return (
-                <TableRow key={rIdx}>
+                <TableRow 
+                  key={rIdx}
+                  sx={{
+                    backgroundColor: hasRowErrors ? '#fff3f3' : 'inherit',
+                    '&:hover': {
+                      backgroundColor: hasRowErrors ? '#ffe8e8' : 'inherit',
+                    }
+                  }}
+                >
                   {editRowIdx === rIdx
                     ? headers.map((key, cIdx) => (
                         <TableCell key={cIdx}>
@@ -306,13 +319,30 @@ const DriverExcelTable = ({
                     </Box>
                   </TableCell>
                   <TableCell>
-                    {errors && Object.values(errors).length > 0
-                      ? Object.values(errors).map((err, i) => (
-                          <div key={i} style={{ color: 'red', fontSize: 12 }}>
-                            {err}
-                          </div>
-                        ))
-                      : null}
+                    {errors && Object.values(errors).length > 0 ? (
+                      <Box sx={{ maxWidth: 200 }}>
+                        {Object.entries(errors).map(([fieldName, errorMessage], i) => (
+                          <Box 
+                            key={i} 
+                            sx={{ 
+                              color: '#d32f2f', 
+                              fontSize: 11, 
+                              mb: 0.5,
+                              p: 0.5,
+                              backgroundColor: '#fff5f5',
+                              borderRadius: 1,
+                              border: '1px solid #ffcdd2'
+                            }}
+                          >
+                            <strong>{fieldName}:</strong> {typeof errorMessage === 'string' ? errorMessage : JSON.stringify(errorMessage)}
+                          </Box>
+                        ))}
+                      </Box>
+                    ) : (
+                      <Box sx={{ color: 'green', fontSize: 11, fontStyle: 'italic' }}>
+                        ✓ Valid
+                      </Box>
+                    )}
                   </TableCell>
                 </TableRow>
               );
@@ -320,14 +350,20 @@ const DriverExcelTable = ({
           </TableBody>
         </Table>
       </TableContainer>
-      <Box mt={2} display="flex" justifyContent="flex-end">
+      <Box mt={2} display="flex" justifyContent="space-between" alignItems="center">
+        {hasAnyErrors && (
+          <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
+            Please fix all validation errors before saving. Warnings can be ignored.
+          </Typography>
+        )}
         <Button
           variant="contained"
-          color="success"
+          color={hasAnyErrors ? "error" : "success"}
           onClick={onSendToBackend}
           disabled={previewData.length < 2 || hasAnyErrors}
+          sx={{ ml: 'auto' }}
         >
-          Save All
+          {hasAnyErrors ? 'Fix Errors First' : 'Save All'}
         </Button>
       </Box>
     </Box>

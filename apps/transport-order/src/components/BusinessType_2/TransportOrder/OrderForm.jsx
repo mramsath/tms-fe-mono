@@ -7,6 +7,7 @@ import {
 } from '../../../services/TransportOrderService';
 // Removed unused imports since we're using hardcoded data
 import { getAllCustomers } from '../../../services/TransportOrderService';
+import { getCategoryProductMasterData } from '../../../services/CategoryService';
 import { Calendar } from 'primereact/calendar';
 
 import {
@@ -66,7 +67,7 @@ const OrderForm = ({ order }) => {
   const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
   const [editingProductIndex, setEditingProductIndex] = useState(null);
 
-  const [masterData, setMasterData] = useState([]); // Store the master data
+  const [masterData, setMasterData] = useState([]); // Store the master data from API
   const [productCategoryId, setProductCategoryId] = useState(null);
   const [dateRange, setDateRange] = useState(null); // Separate state for Calendar
   const [snackbar, setSnackbar] = useState({
@@ -88,125 +89,24 @@ const OrderForm = ({ order }) => {
   const { t } = useTranslation('transportOrder');
 
   // Fetch master data on component mount
-  // useEffect(() => {
-  //   const fetchMasterData = async () => {
-  //     try {
-  //       const data = await getProductMasterData();
-  //       setMasterData(data);
-  //     } catch (error) {
-  //       console.error('Error fetching master data:', error);
-  //     }
-  //   };
-  //   fetchMasterData();
-  // }, []);
-
-  // Hardcoded data
-  const hardcodedData = {
-    categories: [
-      {
-        categoryId: 1,
-        categoryName: "Beverages",
-        products: [
-          {
-            productId: 101,
-            productName: "Coca Cola",
-            uoms: [
-              { uomId: 1, uomName: "Bottle (500ml)" },
-              { uomId: 2, uomName: "Can (330ml)" },
-              { uomId: 3, uomName: "Pack (6 x 330ml)" }
-            ]
-          },
-          {
-            productId: 102,
-            productName: "Orange Juice",
-            uoms: [
-              { uomId: 1, uomName: "Bottle (1L)" },
-              { uomId: 4, uomName: "Carton (250ml)" }
-            ]
-          },
-          {
-            productId: 103,
-            productName: "Green Tea",
-            uoms: [
-              { uomId: 5, uomName: "Box (25 Bags)" },
-              { uomId: 6, uomName: "Box (100 Bags)" }
-            ]
-          }
-        ]
-      },
-      {
-        categoryId: 2,
-        categoryName: "Snacks",
-        products: [
-          {
-            productId: 201,
-            productName: "Potato Chips",
-            uoms: [
-              { uomId: 7, uomName: "Pack (50g)" },
-              { uomId: 8, uomName: "Pack (100g)" }
-            ]
-          },
-          {
-            productId: 202,
-            productName: "Chocolate Bar",
-            uoms: [
-              { uomId: 9, uomName: "Piece (40g)" },
-              { uomId: 10, uomName: "Box (12 x 40g)" }
-            ]
-          }
-        ]
-      },
-      {
-        categoryId: 3,
-        categoryName: "Dairy Products",
-        products: [
-          {
-            productId: 301,
-            productName: "Milk",
-            uoms: [
-              { uomId: 1, uomName: "Bottle (500ml)" },
-              { uomId: 11, uomName: "Carton (1L)" }
-            ]
-          },
-          {
-            productId: 302,
-            productName: "Cheese",
-            uoms: [
-              { uomId: 12, uomName: "Pack (200g)" },
-              { uomId: 13, uomName: "Pack (500g)" }
-            ]
-          }
-        ]
-      },
-      {
-        categoryId: 4,
-        categoryName: "Bakery",
-        products: [
-          {
-            productId: 401,
-            productName: "Bread",
-            uoms: [
-              { uomId: 14, uomName: "Loaf (400g)" },
-              { uomId: 15, uomName: "Loaf (800g)" }
-            ]
-          },
-          {
-            productId: 402,
-            productName: "Croissant",
-            uoms: [
-              { uomId: 16, uomName: "Piece" },
-              { uomId: 17, uomName: "Pack (6 Pieces)" }
-            ]
-          }
-        ]
+  useEffect(() => {
+    const fetchMasterData = async () => {
+      try {
+        const data = await getCategoryProductMasterData();
+        setMasterData(data);
+        console.log('Fetched master data:', data);
+      } catch (error) {
+        console.error('Error fetching master data:', error);
+        setMasterData([]);
       }
-    ]
-  };
+    };
+    fetchMasterData();
+  }, []);
 
   const fetchAllCategories = async () => {
     try {
-      // Use hardcoded data instead of API call
-      const categoriesData = hardcodedData.categories.map(cat => ({
+      // Use API data instead of hardcoded data
+      const categoriesData = masterData.map(cat => ({
         id: cat.categoryId,
         name: cat.categoryName
       }));
@@ -218,15 +118,15 @@ const OrderForm = ({ order }) => {
 
   const fetchAllProducts = async () => {
     try {
-      // Use hardcoded data instead of API call
-      const allProductsData = hardcodedData.categories.flatMap(cat => 
-        cat.products.map(prod => ({
-          id: prod.productId,
-          name: prod.productName,
+      // Use API data instead of hardcoded data
+      const allProductsData = masterData.flatMap(cat => 
+        cat.productLiteDTOS.map(prod => ({
+          id: prod.id,
+          name: prod.name,
           categoryId: cat.categoryId,
-          uomData: prod.uoms.map(uom => ({
-            id: uom.uomId,
-            uomCode: uom.uomName,
+          uomData: prod.uomData.map(uom => ({
+            id: uom.id,
+            uomCode: uom.uomCode,
             uomName: uom.uomName
           }))
         }))
@@ -239,16 +139,16 @@ const OrderForm = ({ order }) => {
 
   const fetchAllProductsByCategory = async (categoryId) => {
     try {
-      // Use hardcoded data instead of API call
-      const category = hardcodedData.categories.find(cat => cat.categoryId === categoryId);
+      // Use API data instead of hardcoded data
+      const category = masterData.find(cat => cat.categoryId === categoryId);
       if (category) {
-        const productsData = category.products.map(prod => ({
-          id: prod.productId,
-          name: prod.productName,
+        const productsData = category.productLiteDTOS.map(prod => ({
+          id: prod.id,
+          name: prod.name,
           categoryId: category.categoryId,
-          uomData: prod.uoms.map(uom => ({
-            id: uom.uomId,
-            uomCode: uom.uomName,
+          uomData: prod.uomData.map(uom => ({
+            id: uom.id,
+            uomCode: uom.uomCode,
             uomName: uom.uomName
           }))
         }));
@@ -263,11 +163,11 @@ const OrderForm = ({ order }) => {
 
   const fetchProductsById = async (productId) => {
     try {
-      // Use hardcoded data instead of API call
-      const product = hardcodedData.categories.flatMap(cat => cat.products).find(prod => prod.productId === productId);
+      // Use API data instead of hardcoded data
+      const product = masterData.flatMap(cat => cat.productLiteDTOS).find(prod => prod.id === productId);
       if (product) {
-        const category = hardcodedData.categories.find(cat => 
-          cat.products.some(prod => prod.productId === productId)
+        const category = masterData.find(cat => 
+          cat.productLiteDTOS.some(prod => prod.id === productId)
         );
         setProductCategoryId(category?.categoryId || null);
       }
@@ -363,9 +263,11 @@ const OrderForm = ({ order }) => {
   });
 
   useEffect(() => {
-    fetchAllCategories();
-    fetchAllProducts();
-  }, []); // Fetch categories on mount
+    if (masterData.length > 0) {
+      fetchAllCategories();
+      fetchAllProducts();
+    }
+  }, [masterData]); // Fetch categories when masterData changes
 
   useEffect(() => {
     const fetchCustomers = async () => {

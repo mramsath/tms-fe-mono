@@ -93,7 +93,7 @@ const AddPackage = ({
             onBlur={formik.handleBlur}
             error={Boolean(packageErrors.packageType)}
             helperText={packageErrors.packageType}
-            required
+            // required
             placeholder="Select package type"
             labelKey="label"
             valueKey="value"
@@ -102,14 +102,14 @@ const AddPackage = ({
         </Box>
         <Box flex={1}>
           <InputField
-            label="Quantity"
+            label="Package Quantity"
             name="packageQty"
             value={packageQuantity}
             onChange={(e) => setPackageQuantity(e.target.value)}
             onBlur={formik.handleBlur}
             error={Boolean(packageErrors.packageQuantity)}
             helperText={packageErrors.packageQuantity}
-            required
+            // required
             placeholder="Enter quantity"
             allowOnlyNumbers
           />

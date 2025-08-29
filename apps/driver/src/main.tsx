@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import * as ReactDOM from 'react-dom/client';
 import App from './app/app';
-
+import 'react-international-phone/style.css';
 // import { i18n } from '@tms/shared';
 
 import './i18n';

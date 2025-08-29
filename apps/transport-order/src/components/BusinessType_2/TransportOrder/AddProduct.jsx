@@ -161,7 +161,7 @@ const AddProduct = ({
               onChange={(event, value) => setProductCategoryId(value)}
               placeholder={t('orders.selectCategory')}
               error={!!errors.productCategory}
-              required
+              // required
               labelKey="name"
               valueKey="id"
             />
@@ -177,7 +177,7 @@ const AddProduct = ({
               }}
               placeholder={t('orders.selectProduct')}
               error={!!errors.productId}
-              required
+              // required
               disabled={!productCategoryId}
               labelKey="name"
               valueKey="id"
@@ -203,7 +203,7 @@ const AddProduct = ({
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               error={!!errors.quantity}
-              required
+              // required
               placeholder={t('orders.enterQuantity')}
               allowOnlyNumbers
             />
@@ -217,7 +217,7 @@ const AddProduct = ({
               onChange={(event, value) => setUom(value)}
               placeholder={t('orders.selectUom')}
               error={!!errors.uom}
-              required
+              // required
               labelKey="uomCode"
               valueKey="id"
             />

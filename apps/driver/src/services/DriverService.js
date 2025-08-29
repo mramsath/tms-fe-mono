@@ -67,7 +67,7 @@ export const createDriver = async (driverData) => {
 
 export const createBulkDrivers = async (driversData) => {
   try {
-    const response = await apiClient.post('/drivers/bulk', driversData);
+    const response = await apiClient.post('/drivers/bulk-create/drivers', driversData);
     return response.data;
   } catch (error) {
     console.error('Error creating bulk drivers:', error);
