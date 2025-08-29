@@ -61,6 +61,7 @@ const excelValidationSchema = Yup.object({
   categoryName: Yup.string().optional(),
   productName: Yup.string().optional(),
   uomName: Yup.string().optional(),
+  packageType: Yup.string().optional(),
   packageQty: Yup.number()
     .transform((value, originalValue) => {
       // If empty string or null/undefined, return undefined (optional)
@@ -302,6 +303,7 @@ const TransportOrderAllTabs = () => {
         { header: 'categoryName', key: 'categoryName', width: 20 },
         { header: 'productName', key: 'productName', width: 25 },
         { header: 'uomName', key: 'uomName', width: 22 },
+        { header: 'packageType', key: 'packageType', width: 20 },
         { header: 'packageQty', key: 'packageQty', width: 15 },
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
         { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
@@ -374,6 +376,13 @@ const TransportOrderAllTabs = () => {
        });
       }
 
+       // Package Types sheet
+       const packageTypesSheet = workbook.addWorksheet('PackageTypes');
+       packageTypesSheet.state = 'veryHidden';
+       packageTypesSheet.addRow(['PackageType']);
+       const packageTypes = ['Box', 'Pallet', 'Container', 'Bag', 'Crate', 'Barrel', 'Drum', 'Bundle'];
+       packageTypes.forEach((type) => packageTypesSheet.addRow([type]));
+
                                          // Data validation for first N rows
        const rowCount = 50; // allow up to 50 rows (more reasonable)
        const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
@@ -434,13 +443,23 @@ const TransportOrderAllTabs = () => {
           error: 'Please select a valid unit of measure for the chosen product',
         };
 
+        // Package Type dropdown
+        uploadSheet.getCell(`E${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: true,
+          formulae: ['=OFFSET(PackageTypes!$A$2,0,0,COUNTA(PackageTypes!$A:$A)-1,1)'],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Package Type',
+          error: 'Please select a valid package type',
+        };
+
         // Quantity fields - set as number format
-        uploadSheet.getCell(`E${row}`).numFmt = '0'; // packageQty
-        uploadSheet.getCell(`F${row}`).numFmt = '0'; // totalItemQty
+        uploadSheet.getCell(`F${row}`).numFmt = '0'; // packageQty
+        uploadSheet.getCell(`G${row}`).numFmt = '0'; // totalItemQty
         
         // Date fields - set as text format for flexible date input
-        uploadSheet.getCell(`G${row}`).numFmt = '@'; // deliveryDateFrom
-        uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateTo
+        uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateFrom
+        uploadSheet.getCell(`I${row}`).numFmt = '@'; // deliveryDateTo
        }
 
       // Borders for readability
@@ -1202,7 +1221,7 @@ const TransportOrderAllTabs = () => {
        
        // Create a package for each transport item with quantities from Excel
        const packageData = {
-         type: 'Box', // Default package type
+         type: row.packageType || 'Box', // Use Excel package type or default to 'Box'
          packageQty: Number(row.packageQty) || 1, // Use Excel package quantity
          transportItemCreateDTOS: []
        };

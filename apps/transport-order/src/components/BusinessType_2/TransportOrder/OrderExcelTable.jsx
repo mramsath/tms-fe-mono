@@ -37,6 +37,20 @@ const getFieldConfig = (masterData, branchData = []) => ({
   },
   'productName': { type: 'dropdown', options: [], label: 'Product Name' },
   'uomName': { type: 'dropdown', options: [], label: 'UOM Name' },
+  'packageType': { 
+    type: 'dropdown', 
+    options: [
+      { label: 'Box', value: 'Box' },
+      { label: 'Pallet', value: 'Pallet' },
+      { label: 'Container', value: 'Container' },
+      { label: 'Bag', value: 'Bag' },
+      { label: 'Crate', value: 'Crate' },
+      { label: 'Barrel', value: 'Barrel' },
+      { label: 'Drum', value: 'Drum' },
+      { label: 'Bundle', value: 'Bundle' }
+    ], 
+    label: 'Package Type' 
+  },
   'packageQty': { type: 'number', label: 'Package Quantity' },
   'totalItemQty': { type: 'number', label: 'Total Item Quantity' },
   'deliveryDateFrom': { type: 'date', label: 'Delivery Date From' },
