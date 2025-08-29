@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import React, { useEffect, useState } from 'react';
 import { AutocompleteField, InputField } from '@tms/shared';
-// Removed getAllPackages import since we're using hardcoded data
+import { getAllPackages } from '../../../services/packageService';
 
 const AddPackage = ({
   packageType,
@@ -12,30 +12,58 @@ const AddPackage = ({
   isMobile,
   formik,
   editingProductIndex, // { packageIndex, productIndex }
+  packageData = [], // Add packageData prop from backend
 }) => {
   const [packageTypeOptions, setPackageTypeOptions] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Use hardcoded package types
+  // Fetch package types from backend or use provided packageData
   const fetchPackageTypes = async () => {
     try {
       setLoading(true);
       
-      // Hardcoded package types
-      const hardcodedPackageTypes = [
-        { label: 'Box', value: 'Box' },
-        { label: 'Pallet', value: 'Pallet' },
-        { label: 'Envelope', value: 'Envelope' },
-        { label: 'Crate', value: 'Crate' },
-        { label: 'Container', value: 'Container' },
-        { label: 'Bag', value: 'Bag' },
-        { label: 'Bottle', value: 'Bottle' },
-        { label: 'Can', value: 'Can' },
-        { label: 'Carton', value: 'Carton' },
-        { label: 'Piece', value: 'Piece' }
-      ];
+      let packageTypes = [];
       
-      setPackageTypeOptions(hardcodedPackageTypes);
+      // If packageData is provided, use it
+      if (packageData && packageData.length > 0) {
+        // Extract unique package types from backend data
+        const uniqueTypes = [...new Set(packageData.map(pkg => pkg.type).filter(type => type && typeof type === 'string' && type.trim() !== ''))];
+        packageTypes = uniqueTypes.map(type => ({
+          label: type,
+          value: type
+        }));
+      } else {
+        // Fallback: fetch from API if no packageData provided
+        try {
+          const response = await getAllPackages({ page: 0, size: 1000 });
+          const packages = response.content || [];
+          const uniqueTypes = [...new Set(packages.map(pkg => pkg.type).filter(type => type && typeof type === 'string' && type.trim() !== ''))];
+          packageTypes = uniqueTypes.map(type => ({
+            label: type,
+            value: type
+          }));
+        } catch (apiError) {
+          console.error('Error fetching packages from API:', apiError);
+        }
+      }
+      
+      // If still no package types, use fallback
+      if (packageTypes.length === 0) {
+        packageTypes = [
+          { label: 'Box', value: 'Box' },
+          { label: 'Pallet', value: 'Pallet' },
+          { label: 'Envelope', value: 'Envelope' },
+          { label: 'Crate', value: 'Crate' },
+          { label: 'Container', value: 'Container' },
+          { label: 'Bag', value: 'Bag' },
+          { label: 'Bottle', value: 'Bottle' },
+          { label: 'Can', value: 'Can' },
+          { label: 'Carton', value: 'Carton' },
+          { label: 'Piece', value: 'Piece' }
+        ];
+      }
+      
+      setPackageTypeOptions(packageTypes);
     } catch (error) {
       console.error('Error setting package types:', error);
       // Fallback to default options if there's an error
@@ -52,7 +80,7 @@ const AddPackage = ({
 
   useEffect(() => {
     fetchPackageTypes();
-  }, []);
+  }, [packageData]); // Re-fetch when packageData changes
 
   useEffect(() => {
     if (
