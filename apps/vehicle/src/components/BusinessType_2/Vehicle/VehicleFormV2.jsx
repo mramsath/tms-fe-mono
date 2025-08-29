@@ -201,9 +201,7 @@ export const bulkUploadValidationSchema = Yup.object({
       if (!value || value.trim() === '') return true;
       const isValid = validatePredefinedValue(value, unitTypeOptions, 'Unit Type');
       if (!isValid) {
-        return this.createError({
-          message: `Unit Type must be one of: ${getValidLabels(unitTypeOptions).join(', ')}`
-        });
+        return this.createError(`Unit Type must be one of: ${getValidLabels(unitTypeOptions).join(', ')}`);
       }
       return true;
     }),
@@ -212,9 +210,7 @@ export const bulkUploadValidationSchema = Yup.object({
       if (!value || value.trim() === '') return true;
       const isValid = validatePredefinedValue(value, deviceTypeOptions, 'Device Type');
       if (!isValid) {
-        return this.createError({
-          message: `Device Type must be one of: ${getValidLabels(deviceTypeOptions).join(', ')}`
-        });
+        return this.createError(`Device Type must be one of: ${getValidLabels(deviceTypeOptions).join(', ')}`);
       }
       return true;
     }),
@@ -230,28 +226,77 @@ export const bulkUploadValidationSchema = Yup.object({
       if (!value || value.trim() === '') return true;
       const isValid = validatePredefinedValue(value, dutyOptions, 'Duty');
       if (!isValid) {
-        return this.createError({
-          message: `Duty must be one of: ${getValidLabels(dutyOptions).join(', ')}`
-        });
+        return this.createError(`Duty must be one of: ${getValidLabels(dutyOptions).join(', ')}`);
       }
       return true;
     }),
   chassisNumber: Yup.string(),
-  serviceDate: Yup.date().nullable(),
-  capacity: Yup.number().typeError('Capacity must be a number'),
-  averageCO2Emission: Yup.number().typeError('Average CO2 Emission must be a number'),
-  mileageCounterValue: Yup.number().typeError('Mileage Counter Value must be a number'),
-  engineHoursCounterValue: Yup.number().typeError('Engine Hours Counter Value must be a number'),
-  gprsTrafficCounter: Yup.number().typeError('GPRS Traffic Counter must be a number'),
+  serviceDate: Yup.date()
+    .transform((value, originalValue) => {
+      // If empty string or null/undefined, return undefined (optional)
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return undefined;
+      }
+      return value;
+    })
+    .nullable(),
+  capacity: Yup.number()
+    .transform((value, originalValue) => {
+      // If empty string or null/undefined, return undefined (optional)
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return undefined;
+      }
+      return value;
+    })
+    .typeError('Capacity must be a number')
+    .optional(),
+  averageCO2Emission: Yup.number()
+    .transform((value, originalValue) => {
+      // If empty string or null/undefined, return undefined (optional)
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return undefined;
+      }
+      return value;
+    })
+    .typeError('Average CO2 Emission must be a number')
+    .optional(),
+  mileageCounterValue: Yup.number()
+    .transform((value, originalValue) => {
+      // If empty string or null/undefined, return undefined (optional)
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return undefined;
+      }
+      return value;
+    })
+    .typeError('Mileage Counter Value must be a number')
+    .optional(),
+  engineHoursCounterValue: Yup.number()
+    .transform((value, originalValue) => {
+      // If empty string or null/undefined, return undefined (optional)
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return undefined;
+      }
+      return value;
+    })
+    .typeError('Engine Hours Counter Value must be a number')
+    .optional(),
+  gprsTrafficCounter: Yup.number()
+    .transform((value, originalValue) => {
+      // If empty string or null/undefined, return undefined (optional)
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return undefined;
+      }
+      return value;
+    })
+    .typeError('GPRS Traffic Counter must be a number')
+    .optional(),
   vnCode: Yup.string(),
   vehicleType: Yup.string()
     .test('valid-vehicle-type', function(value) {
       if (!value || value.trim() === '') return true;
       const isValid = validatePredefinedValue(value, vehicleTypeOptions, 'Vehicle Type');
       if (!isValid) {
-        return this.createError({
-          message: `Vehicle Type must be one of: ${getValidLabels(vehicleTypeOptions).join(', ')}`
-        });
+        return this.createError(`Vehicle Type must be one of: ${getValidLabels(vehicleTypeOptions).join(', ')}`);
       }
       return true;
     }),
@@ -260,9 +305,7 @@ export const bulkUploadValidationSchema = Yup.object({
       if (!value || value.trim() === '') return true;
       const isValid = validatePredefinedValue(value, brandOptions, 'Brand');
       if (!isValid) {
-        return this.createError({
-          message: `Brand must be one of: ${getValidLabels(brandOptions).join(', ')}`
-        });
+        return this.createError(`Brand must be one of: ${getValidLabels(brandOptions).join(', ')}`);
       }
       return true;
     }),
@@ -271,16 +314,22 @@ export const bulkUploadValidationSchema = Yup.object({
       if (!value || value.trim() === '') return true;
       const isValid = validatePredefinedValue(value, modelOptions, 'Model');
       if (!isValid) {
-        return this.createError({
-          message: `Model must be one of: ${getValidLabels(modelOptions).join(', ')}`
-        });
+        return this.createError(`Model must be one of: ${getValidLabels(modelOptions).join(', ')}`);
       }
       return true;
     }),
   yearOfManufactor: Yup.number()
+    .transform((value, originalValue) => {
+      // If empty string or null/undefined, return undefined (optional)
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return undefined;
+      }
+      return value;
+    })
     .typeError('Year of Manufacture must be a number')
     .min(1900, 'Year must be at least 1900')
-    .max(new Date().getFullYear(), 'Year cannot be in the future'),
+    .max(new Date().getFullYear(), 'Year cannot be in the future')
+    .optional(),
   color: Yup.string(),
   engineModel: Yup.string(),
   enginePower: Yup.string(),
@@ -290,9 +339,7 @@ export const bulkUploadValidationSchema = Yup.object({
       if (!value || value.trim() === '') return true;
       const isValid = validatePredefinedValue(value, fuelTypeOptions, 'Fuel Type');
       if (!isValid) {
-        return this.createError({
-          message: `Fuel Type must be one of: ${getValidLabels(fuelTypeOptions).join(', ')}`
-        });
+        return this.createError(`Fuel Type must be one of: ${getValidLabels(fuelTypeOptions).join(', ')}`);
       }
       return true;
     }),
@@ -301,9 +348,7 @@ export const bulkUploadValidationSchema = Yup.object({
       if (!value || value.trim() === '') return true;
       const isValid = validatePredefinedValue(value, cargoTypeOptions, 'Cargo Type');
       if (!isValid) {
-        return this.createError({
-          message: `Cargo Type must be one of: ${getValidLabels(cargoTypeOptions).join(', ')}`
-        });
+        return this.createError(`Cargo Type must be one of: ${getValidLabels(cargoTypeOptions).join(', ')}`);
       }
       return true;
     }),
@@ -312,9 +357,7 @@ export const bulkUploadValidationSchema = Yup.object({
       if (!value || value.trim() === '') return true;
       const isValid = validatePredefinedValue(value, vehicleCategoryOptions, 'Vehicle Category');
       if (!isValid) {
-        return this.createError({
-          message: `Vehicle Category must be one of: ${getValidLabels(vehicleCategoryOptions).join(', ')}`
-        });
+        return this.createError(`Vehicle Category must be one of: ${getValidLabels(vehicleCategoryOptions).join(', ')}`);
       }
       return true;
     }),
