@@ -444,6 +444,31 @@ const DriverPageV2 = () => {
 
     const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
     setTableData(updatedTableData);
+
+    // Re-validate remaining rows to update upload status
+    const remainingRows = updatedPreviewData.slice(1); // Skip header row
+    const failedRows = remainingRows.reduce((acc, row, index) => {
+      const rowErrors = row[row.length - 1]; // Errors are in the last column
+      if (rowErrors && Object.keys(rowErrors).length > 0) {
+        acc.push(index + 2); // +2 because we skip header and use 1-based indexing
+      }
+      return acc;
+    }, []);
+
+    // Update upload status based on remaining validation errors
+    if (failedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+      );
+    } else if (remainingRows.length > 0) {
+      setUploadStatus('success');
+      setUploadMessage('Bulk upload successful! All fields are correct.');
+    } else {
+      // No rows left
+      setUploadStatus(null);
+      setUploadMessage('');
+    }
   };
 
   const handleSendToBackend = async () => {
