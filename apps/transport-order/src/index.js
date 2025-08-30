@@ -1,10 +1,10 @@
 // Constants
 export * from './constants/transportOrderConstants';
 
-// Validation
+// Validation (schemas and validation functions)
 export * from './validation/transportOrderValidation';
 
-// Utilities
+// Utilities (pure utility functions)
 export * from './utils/transportOrderUtils';
 export * from './utils/excelUtils';
 

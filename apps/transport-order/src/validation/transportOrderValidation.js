@@ -211,3 +211,162 @@ export const validateQuantity = (quantity, fieldName = 'quantity') => {
   
   return errors;
 };
+
+// Excel row validation utility
+export const validateExcelRow = async (rowObj, masterData, branchData, excelValidationSchema) => {
+  const errors = {};
+  const warnings = {};
+  
+  try {
+    await excelValidationSchema.validate(rowObj, { abortEarly: false });
+  } catch (err) {
+    if (err.inner) {
+      err.inner.forEach((e) => {
+        errors[e.path] = e.message;
+      });
+    }
+  }
+
+  // Enhanced name-to-ID validation - import utility functions
+  const { getCategoryIdByName, getProductIdByName, getUomIdByName, getBranchIdByName } = await import('../utils/transportOrderUtils');
+  
+  if (rowObj.branchName && !errors.branchName) {
+    const branchId = getBranchIdByName(rowObj.branchName, branchData);
+    if (!branchId) {
+      const validBranches = branchData.map(b => b.branchName).join(', ');
+      errors.branchName = `${VALIDATION_MESSAGES.INVALID_BRANCH} "${rowObj.branchName}". Valid branches: ${validBranches || 'None available'}`;
+    }
+  }
+
+  if (rowObj.categoryName && !errors.categoryName) {
+    const categoryId = getCategoryIdByName(rowObj.categoryName, masterData);
+    if (!categoryId) {
+      const validCategories = masterData.map(c => c.categoryName).join(', ');
+      errors.categoryName = `${VALIDATION_MESSAGES.INVALID_CATEGORY} "${rowObj.categoryName}". Valid categories: ${validCategories}`;
+    }
+  }
+
+  if (rowObj.productName && !errors.productName) {
+    const productId = getProductIdByName(rowObj.productName, masterData);
+    if (!productId) {
+      const validProducts = masterData
+        .flatMap(cat => cat.productLiteDTOS)
+        .map(prod => prod.name);
+      errors.productName = `${VALIDATION_MESSAGES.INVALID_PRODUCT} "${rowObj.productName}". Valid products: ${validProducts.join(', ')}`;
+    } else if (rowObj.categoryName) {
+      // Check if product belongs to the specified category
+      const category = masterData.find(cat => 
+        cat.categoryName.toLowerCase().trim() === rowObj.categoryName.toLowerCase().trim()
+      );
+      if (category && !category.productLiteDTOS.find(prod => prod.id === productId)) {
+        warnings.productName = `Product "${rowObj.productName}" does not belong to category "${rowObj.categoryName}"`;
+      }
+    }
+  }
+
+  if (rowObj.uomName && !errors.uomName) {
+    const uomId = getUomIdByName(rowObj.uomName, rowObj.productName, masterData);
+    if (!uomId) {
+      const validUoms = masterData
+        .flatMap(cat => cat.productLiteDTOS)
+        .flatMap(prod => prod.uomData)
+        .map(uom => uom.uomName);
+      errors.uomName = `${VALIDATION_MESSAGES.INVALID_UOM} "${rowObj.uomName}". Valid UOMs: ${validUoms.join(', ')}`;
+    } else if (rowObj.productName) {
+      // Check if UOM belongs to the specified product
+      for (const category of masterData) {
+        const product = category.productLiteDTOS.find(prod => 
+          prod.name.toLowerCase().trim() === rowObj.productName.toLowerCase().trim()
+        );
+        if (product && !product.uomData.find(uom => uom.id === uomId)) {
+          warnings.uomName = `UOM "${rowObj.uomName}" does not belong to product "${rowObj.productName}"`;
+          break;
+        }
+      }
+    }
+  }
+
+  return { errors, warnings };
+};
+
+// Helper function to validate predefined values (similar to driver and vehicle apps)
+export const validatePredefinedValue = (value, options, fieldName) => {
+  if (!value || value.trim() === '') return true;
+  const validValues = options.map(opt => opt.value);
+  const validLabels = options.map(opt => opt.label);
+  
+  const stringValue = String(value).toLowerCase();
+  return validValues.some(v => String(v).toLowerCase() === stringValue) ||
+         validLabels.some(l => String(l).toLowerCase() === stringValue);
+};
+
+// Helper function to get valid labels from options
+export const getValidLabels = (options) => {
+  return options.map(opt => opt.label);
+};
+
+// Helper function to get valid values from options  
+export const getValidValues = (options) => {
+  return options.map(opt => opt.value);
+};
+
+// Excel data validation utility
+export const validateExcelData = async (headers, dataRows, masterData, branchData, excelValidationSchema) => {
+  const validatedRows = [];
+  let hasError = false;
+  const failedRows = [];
+
+  for (let rowIndex = 0; rowIndex < dataRows.length; rowIndex++) {
+    const row = dataRows[rowIndex];
+    const rowObj = {};
+    
+    // Map headers to row data
+    Object.keys(excelValidationSchema.fields).forEach((key) => {
+      const idx = headers.findIndex(
+        (h) => h.toLowerCase() === key.toLowerCase()
+      );
+      rowObj[key] = idx !== -1 ? row[idx] : '';
+    });
+    
+    // Clean the data before validation
+    const cleanRowObj = {};
+    Object.keys(rowObj).forEach(key => {
+      const value = rowObj[key];
+      if (value === '' || value === null || value === undefined) {
+        cleanRowObj[key] = undefined;
+      } else {
+        cleanRowObj[key] = value;
+      }
+    });
+
+    // Validate the row
+    const { errors, warnings } = await validateExcelRow(cleanRowObj, masterData, branchData, excelValidationSchema);
+    
+    // Track failed rows
+    if (Object.keys(errors).length > 0) {
+      failedRows.push({
+        rowNumber: rowIndex + 2,
+        data: rowObj,
+        errors,
+        warnings,
+      });
+      hasError = true;
+    }
+
+    // Create result row with errors and warnings
+    const resultRow = [];
+    headers.forEach((header, idx) => {
+      resultRow.push(row[idx] || '');
+    });
+    resultRow.push(errors);
+    resultRow.push(warnings);
+    
+    validatedRows.push(resultRow);
+  }
+
+  return {
+    validatedRows,
+    hasError,
+    failedRows
+  };
+};
