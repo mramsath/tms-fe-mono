@@ -14,7 +14,7 @@ import {
   eligibleVehicles, 
   healthConditions 
 } from "../../constants/driverOptions";
-import { formValidationSchema } from "../../utils/driverValidation";
+import { formValidationSchema } from "../../validation/driverValidation";
 
 const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, selectedDriver }) => {
   const [showDriverPage, setShowDriverPage] = React.useState(false);

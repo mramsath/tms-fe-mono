@@ -136,7 +136,7 @@ const displayData = formatDriverForDisplay(driver);
 import { 
   formValidationSchema, 
   bulkUploadValidationSchema 
-} from '../utils/driverValidation';
+} from '../validation/driverValidation';
 
 // Use in forms
 const formik = useFormik({

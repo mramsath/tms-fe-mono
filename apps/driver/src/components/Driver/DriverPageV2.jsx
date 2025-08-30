@@ -39,7 +39,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DriverExcelModal from './DriverExcelModal';
 import DriverExcelTable from './DriverExcelTable';
 import * as XLSX from 'xlsx';
-import { bulkUploadValidationSchema } from '../../utils/driverValidation';
+import { bulkUploadValidationSchema } from '../../validation/driverValidation';
 import { 
   generateDriverExcelTemplate, 
   processExcelFile 
