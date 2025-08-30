@@ -18,7 +18,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import { getFieldConfig } from '../../../utils/vehicleUtils';
-import { getDisplayValue } from '../../../utils/validationUtils';
+import { getDisplayValue } from '../../../validation/vehicleValidation';
 import DynamicInputField from '../../shared/DynamicInputField';
 
 const VehicleExcelTable = ({

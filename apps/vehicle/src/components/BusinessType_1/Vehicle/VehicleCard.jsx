@@ -7,14 +7,9 @@ import {
   vehicleCategoryOptions,
   modelOptions,
 } from '../../../constants/vehicleOptions'; // Import duty options from a separate file
+import { getOptionLabel } from '../../../validation/vehicleValidation';
 
-export const getOptionLabel = (options, value) => {
-  if (!value) return 'N/A';
-  const found = options.find(
-    (opt) => String(opt.value).toLowerCase() === String(value).toLowerCase()
-  );
-  return found ? found.label : value;
-};
+
 
 const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
   const {

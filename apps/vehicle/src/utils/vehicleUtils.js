@@ -9,16 +9,9 @@ import {
   fuelTypeOptions,
   cargoTypeOptions,
 } from '../constants/vehicleOptions';
-import { normalizeValue } from './validationUtils';
+import { normalizeValue, getDisplayValue, getOptionLabel } from '../validation/vehicleValidation';
 
-// Helper function to get option label
-export const getOptionLabel = (options, value) => {
-  if (!value) return 'N/A';
-  const found = options.find(
-    (opt) => String(opt.value).toLowerCase() === String(value).toLowerCase()
-  );
-  return found ? found.label : value;
-};
+
 
 // Service status calculation
 export const getServiceStatus = (serviceDate) => {
@@ -173,15 +166,7 @@ export const getFieldConfig = (fieldName) => {
   return fieldConfig[fieldName] || { type: 'text', label: fieldName };
 };
 
-// Get display value for dropdown fields
-export const getDisplayValue = (value, options) => {
-  if (!value) return '';
-  const option = options.find(opt => 
-    opt.value.toLowerCase() === value.toLowerCase() || 
-    opt.label.toLowerCase() === value.toLowerCase()
-  );
-  return option ? option.value : value;
-};
+
 
 // Check if vehicle status is expired
 export const isVehicleExpired = (status) => {

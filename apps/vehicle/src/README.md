@@ -94,7 +94,7 @@ const normalizedData = normalizeVehicleData(excelData);
 ### Validation
 ```javascript
 import { cleanDataForValidation } from '../utils/vehicleUtils';
-import { validationSchemas } from '../utils/validationUtils';
+import { validationSchemas } from '../validation/vehicleValidation';
 
 // Clean and validate data
 const cleanData = cleanDataForValidation(rawData);
@@ -103,7 +103,8 @@ await validationSchemas.bulkUpload.validate(cleanData);
 
 ### Display Helpers
 ```javascript
-import { getOptionLabel, getServiceStatus } from '../utils/vehicleUtils';
+import { getOptionLabel } from '../validation/vehicleValidation';
+import { getServiceStatus } from '../utils/vehicleUtils';
 
 // Get display labels
 const dutyLabel = getOptionLabel(dutyOptions, vehicle.duty);

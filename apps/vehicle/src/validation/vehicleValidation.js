@@ -19,7 +19,7 @@ export const isPhoneValid = (phone) => {
   try {
     const phoneNumber = phoneUtil.parseAndKeepRawInput(phone);
     return phoneUtil.isValidNumber(phoneNumber);
-  } catch (error) {
+  } catch {
     return false;
   }
 };

@@ -34,7 +34,7 @@ import {
   fuelTypeOptions,
   cargoTypeOptions,
 } from '../../../constants/vehicleOptions';
-import { validationSchemas } from '../../../utils/validationUtils';
+import { validationSchemas } from '../../../validation/vehicleValidation';
 
 // Use the shared validation schema
 const { form: validationSchema } = validationSchemas;

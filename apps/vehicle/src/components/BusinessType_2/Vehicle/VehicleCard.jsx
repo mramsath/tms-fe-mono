@@ -6,7 +6,8 @@ import {
   dutyOptions,
   vehicleCategoryOptions,
 } from '../../../constants/vehicleOptions';
-import { getOptionLabel, getServiceStatus, isVehicleExpired } from '../../../utils/vehicleUtils';
+import { getOptionLabel } from '../../../validation/vehicleValidation';
+import { getServiceStatus, isVehicleExpired } from '../../../utils/vehicleUtils';
 
 const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
   const {

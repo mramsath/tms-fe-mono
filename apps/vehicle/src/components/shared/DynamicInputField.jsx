@@ -6,7 +6,7 @@ import {
   FormControl,
 } from '@mui/material';
 import { getFieldConfig } from '../../utils/vehicleUtils';
-import { getDisplayValue } from '../../utils/validationUtils';
+import { getDisplayValue } from '../../validation/vehicleValidation';
 
 const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
   const config = getFieldConfig(fieldName);

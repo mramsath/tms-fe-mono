@@ -60,13 +60,12 @@ import {
 import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
 import * as XLSX from 'xlsx';
-import { validationSchemas } from '../../../utils/validationUtils';
+import { validationSchemas, getOptionLabel } from '../../../validation/vehicleValidation';
 import { 
   getStatusesWithCounts, 
   normalizeVehicleData, 
   cleanDataForValidation,
   convertExcelDataToJson,
-  getOptionLabel,
   getServiceStatus,
 } from '../../../utils/vehicleUtils';
 
