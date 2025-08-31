@@ -33,6 +33,7 @@ import {
   generateBranchExcelTemplate, 
   processExcelFile 
 } from '../../../utils/excelUtils';
+import { convertExcelDataToJson } from '../../../utils/branchUtils';
 import BranchExcelTable from '../BranchExcelTable';
 
 const dummyStatuses = [
@@ -429,33 +430,8 @@ const Branches = ({
         setUploadStatus('success');
         setUploadMessage('Bulk upload successful! All fields are correct.');
         
-        // Store validated data for backend submission
-        const validatedData = dataRows.map(row => {
-          const rowObj = {};
-          headers.forEach((header, idx) => {
-            rowObj[header] = row[idx];
-          });
-          
-          return {
-            branchName: rowObj.branchName,
-            addressDTO: {
-              street: rowObj.street,
-              area: rowObj.area,
-              city: rowObj.city,
-              state: rowObj.state,
-              country: rowObj.country,
-              postalCode: rowObj.postalCode,
-            },
-            geofenceId: parseInt(rowObj.geofenceId),
-            primaryContactDTO: {
-              firstName: rowObj.firstName,
-              lastName: rowObj.lastName,
-              email: rowObj.email,
-              phoneNumber: rowObj.phoneNumber,
-              altPhoneNumber: rowObj.altPhoneNumber || '',
-            }
-          };
-        });
+        // Store validated data for backend submission using utility function
+        const validatedData = convertExcelDataToJson([headers, ...dataRows]);
         
         setValidatedBranchData(validatedData);
       }

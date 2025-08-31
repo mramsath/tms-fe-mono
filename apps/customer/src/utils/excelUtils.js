@@ -12,18 +12,18 @@ export const generateBranchExcelTemplate = async () => {
     const uploadSheet = workbook.addWorksheet(excelConfig.sheetName);
     uploadSheet.columns = [
       { header: 'branchName', key: 'branchName', width: 25 },
-      { header: 'street', key: 'street', width: 30 },
-      { header: 'area', key: 'area', width: 20 },
-      { header: 'city', key: 'city', width: 20 },
-      { header: 'state', key: 'state', width: 20 },
-      { header: 'country', key: 'country', width: 20 },
-      { header: 'postalCode', key: 'postalCode', width: 15 },
-      { header: 'geofenceId', key: 'geofenceId', width: 15 },
-      { header: 'firstName', key: 'firstName', width: 20 },
-      { header: 'lastName', key: 'lastName', width: 20 },
-      { header: 'email', key: 'email', width: 25 },
-      { header: 'phoneNumber', key: 'phoneNumber', width: 20 },
-      { header: 'altPhoneNumber', key: 'altPhoneNumber', width: 20 },
+      { header: 'branchAddressLine1', key: 'branchAddressLine1', width: 30 },
+      { header: 'branchAddressLine2', key: 'branchAddressLine2', width: 20 },
+      { header: 'branchCity', key: 'branchCity', width: 20 },
+      { header: 'branchProvince', key: 'branchProvince', width: 20 },
+      { header: 'branchCountry', key: 'branchCountry', width: 20 },
+      { header: 'branchZipCode', key: 'branchZipCode', width: 15 },
+      { header: 'branchGeofence', key: 'branchGeofence', width: 15 },
+      { header: 'branchFirstName', key: 'branchFirstName', width: 20 },
+      { header: 'branchLastName', key: 'branchLastName', width: 20 },
+      { header: 'branchEmail', key: 'branchEmail', width: 25 },
+      { header: 'branchPhone', key: 'branchPhone', width: 20 },
+      { header: 'branchAltPhone', key: 'branchAltPhone', width: 20 },
     ];
 
     // Style header with required fields highlighted in red
@@ -42,56 +42,28 @@ export const generateBranchExcelTemplate = async () => {
       }
     });
 
-    // Add sample data row
-    uploadSheet.addRow([
-      'Main Branch',           // branchName
-      '123 Main Street',       // street
-      'Downtown',              // area
-      'Colombo',               // city
-      'Western Province',      // state
-      'Sri Lanka',             // country
-      '10100',                 // postalCode
-      '183',                   // geofenceId
-      'John',                  // firstName
-      'Doe',                   // lastName
-      'john.doe@example.com',  // email
-      '+94771234567',          // phoneNumber
-      '+94112345678',          // altPhoneNumber
-    ]);
-
-    // Add another sample row
-    uploadSheet.addRow([
-      'Secondary Branch',      // branchName
-      '456 Second Street',     // street
-      'Uptown',                // area
-      'Kandy',                 // city
-      'Central Province',      // state
-      'Sri Lanka',             // country
-      '20000',                 // postalCode
-      '184',                   // geofenceId
-      'Jane',                  // firstName
-      'Smith',                 // lastName
-      'jane.smith@example.com', // email
-      '+94771234568',          // phoneNumber
-      '+94112345679',          // altPhoneNumber
-    ]);
+    // Add empty rows for user input (no sample data)
+    for (let i = 0; i < 5; i++) {
+      uploadSheet.addRow(new Array(13).fill(''));
+    }
 
     // Data validation for numeric fields
     const rowCount = excelConfig.maxRows;
     for (let row = 2; row <= rowCount + 1; row++) {
-      // Geofence ID validation (column H)
+      // Geofence ID validation (column H) - optional but if provided must be positive
       uploadSheet.getCell(`H${row}`).dataValidation = {
         type: 'whole',
-        operator: 'greaterThan',
-        formulae: [0],
+        operator: 'greaterThanOrEqual',
+        formulae: [1],
         showErrorMessage: true,
         errorTitle: 'Invalid Geofence ID',
-        error: 'Geofence ID must be a positive integer',
+        error: 'Geofence ID must be a positive integer (leave empty if not available)',
+        allowBlank: true,
       };
 
       // Phone number fields - set as text format to preserve formatting
-      uploadSheet.getCell(`L${row}`).numFmt = '@'; // phoneNumber
-      uploadSheet.getCell(`M${row}`).numFmt = '@'; // altPhoneNumber
+      uploadSheet.getCell(`L${row}`).numFmt = '@'; // branchPhone
+      uploadSheet.getCell(`M${row}`).numFmt = '@'; // branchAltPhone
     }
 
     // Borders for readability

@@ -21,15 +21,15 @@ export const getDisplayValue = (value, options) => {
 export const normalizeBranchData = (branchData) => {
   const normalized = { ...branchData };
   
-  // Ensure geofenceId is a number
-  if (normalized.geofenceId && typeof normalized.geofenceId === 'string') {
-    normalized.geofenceId = parseInt(normalized.geofenceId, 10);
+  // Ensure branchGeofence is a number
+  if (normalized.branchGeofence && typeof normalized.branchGeofence === 'string') {
+    normalized.branchGeofence = parseInt(normalized.branchGeofence, 10);
   }
   
   return normalized;
 };
 
-// Convert Excel data to JSON format
+// Convert Excel data to JSON format for backend payload
 export const convertExcelDataToJson = (tableData) => {
   if (!tableData || tableData.length < 2) return [];
   
@@ -40,7 +40,47 @@ export const convertExcelDataToJson = (tableData) => {
       obj[header] = row[idx];
     });
     
-    return normalizeBranchData(obj);
+    // Helper function to check if value is empty
+    const isEmpty = (value) => value === '' || value === null || value === undefined;
+    
+    // Transform to backend payload structure
+    const payload = {
+      branchName: obj.branchName,
+    };
+
+    // Only add addressDTO if at least one field is provided
+    if (!isEmpty(obj.branchAddressLine1) || !isEmpty(obj.branchAddressLine2) || 
+        !isEmpty(obj.branchCity) || !isEmpty(obj.branchProvince) || 
+        !isEmpty(obj.branchCountry) || !isEmpty(obj.branchZipCode)) {
+      payload.addressDTO = {
+        street: obj.branchAddressLine1 || '',
+        area: obj.branchAddressLine2 || '',
+        city: obj.branchCity || '',
+        state: obj.branchProvince || '',
+        country: obj.branchCountry || '',
+        postalCode: obj.branchZipCode || '',
+      };
+    }
+
+    // Only add geofenceId if provided
+    if (!isEmpty(obj.branchGeofence)) {
+      payload.geofenceId = parseInt(obj.branchGeofence);
+    }
+
+    // Only add primaryContactDTO if at least one field is provided
+    if (!isEmpty(obj.branchFirstName) || !isEmpty(obj.branchLastName) || 
+        !isEmpty(obj.branchEmail) || !isEmpty(obj.branchPhone) || 
+        !isEmpty(obj.branchAltPhone)) {
+      payload.primaryContactDTO = {
+        firstName: obj.branchFirstName || '',
+        lastName: obj.branchLastName || '',
+        email: obj.branchEmail || '',
+        phoneNumber: obj.branchPhone || '',
+        altPhoneNumber: obj.branchAltPhone || '',
+      };
+    }
+
+    return payload;
   });
   
   return jsonData;
