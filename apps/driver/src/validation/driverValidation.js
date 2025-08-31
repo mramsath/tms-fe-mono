@@ -132,23 +132,30 @@ export const bulkUploadValidationSchema = Yup.object({
       }
       return true;
     }),
-  vehicleCategories: Yup.array()
-    .min(1, "At least one vehicle category must be selected")
+  vehicleCategories: Yup.mixed()
     .required("Vehicle category is required")
     .test('valid-vehicle-category', function(value) {
-      if (!value || (Array.isArray(value) && value.length === 0)) {
+      // Handle empty values
+      if (!value || 
+          (typeof value === 'string' && value.trim() === '') ||
+          (Array.isArray(value) && value.length === 0)) {
         return this.createError('Vehicle category is required');
       }
-      // Handle single string value (common in Excel)
-      const valueToCheck = Array.isArray(value) ? value[0] : value;
-      if (!valueToCheck || valueToCheck.trim() === '') {
-        return this.createError('Vehicle category is required');
-      }
+      
+      // Convert single string to array for validation (common in Excel)
+      const valuesToCheck = Array.isArray(value) ? value : [value];
+      
+      // Validate each value
       const validValues = fieldConfig.vehicleCategories.options.map(opt => opt.value);
-      const isValid = validValues.includes(valueToCheck);
-      if (!isValid) {
-        return this.createError(`Vehicle Categories must be one of: ${fieldConfig.vehicleCategories.options.map(opt => opt.label).join(', ')}`);
+      for (const val of valuesToCheck) {
+        if (!val || val.trim() === '') {
+          return this.createError('Vehicle category is required');
+        }
+        if (!validValues.includes(val)) {
+          return this.createError(`Vehicle Categories must be one of: ${fieldConfig.vehicleCategories.options.map(opt => opt.label).join(', ')}`);
+        }
       }
+      
       return true;
     }),
   hireDate: Yup.date()
