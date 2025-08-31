@@ -301,13 +301,16 @@ const DriverPageV2 = () => {
       // Validate each row and attach errors
       const validatedRows = dataRows.map((row, rowIndex) => {
         const rowObj = {};
+        
+        // Map all schema fields, ensuring all required fields are included
         Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
           const idx = headers.findIndex(
             schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
           );
-          if (idx !== -1) {
-            rowObj[key] = row[idx] || '';
-          }
+          // Always include the field in validation, even if empty
+          rowObj[key] = (idx !== -1 && row[idx] !== undefined && row[idx] !== null) 
+            ? row[idx] 
+            : '';
         });
 
         const errors = {};
@@ -371,13 +374,16 @@ const DriverPageV2 = () => {
   const handleSaveRow = async (rowIdx) => {
     const headers = previewData[0];
     const rowObj = {};
-    headers.forEach((header, idx) => {
-      const key = Object.keys(bulkUploadValidationSchema.fields).find(
-        schemaKey => schemaKey.toLowerCase() === header.toLowerCase()
+    
+    // Map all schema fields, ensuring all required fields are included
+    Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
+      const idx = headers.findIndex(
+        schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
       );
-      if (key) {
-        rowObj[key] = editRowData[idx] || '';
-      }
+      // Always include the field in validation, even if empty
+      rowObj[key] = (idx !== -1 && editRowData[idx] !== undefined && editRowData[idx] !== null) 
+        ? editRowData[idx] 
+        : '';
     });
 
     const errors = {};
