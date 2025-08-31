@@ -21,7 +21,7 @@ import { useBranchForm } from '../useBranchForm';
 
 const branchValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
-  branchEmail: Yup.string().email('Invalid email format'),
+ 
 });
 
 const SingleBranchAddFormV2 = ({

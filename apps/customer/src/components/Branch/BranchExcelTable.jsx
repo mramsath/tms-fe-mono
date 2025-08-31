@@ -12,12 +12,14 @@ import {
   Box,
   Typography,
   Button,
+
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
+import { getFieldConfig } from '../../utils/branchUtils';
 
 const BranchExcelTable = ({
   previewData,
@@ -48,7 +50,7 @@ const BranchExcelTable = ({
           <TableHead>
             <TableRow>
               {headers.map((key, idx) => (
-                <TableCell key={idx}>{key}</TableCell>
+                <TableCell key={idx}>{getFieldConfig(key).label}</TableCell>
               ))}
               <TableCell>Actions</TableCell>
               <TableCell>Errors</TableCell>
@@ -78,21 +80,29 @@ const BranchExcelTable = ({
                     : headers.map((key, cIdx) => {
                         const hasError = errors && errors[key];
                         const cellValue = rowValues[cIdx] ?? '';
+                        
+                        const safeCellValue = typeof cellValue === 'string' ? cellValue : String(cellValue || '');
+                        
                         return (
                           <TableCell
                             key={cIdx}
                             sx={{
-                              color: hasError ? 'red' : 'inherit',
+                              color: hasError ? '#d32f2f' : 'inherit',
                               fontWeight: hasError ? 600 : 'inherit',
                               cursor: hasError ? 'help' : 'default',
+                              borderLeft: hasError ? '3px solid #d32f2f' : 'none',
+                              backgroundColor: hasError ? '#fff5f5' : 'inherit',
                             }}
                           >
                             {hasError ? (
-                              <Tooltip title={errors[key]}>
-                                <span>{cellValue}</span>
+                              <Tooltip title={typeof errors[key] === 'string' ? errors[key] : JSON.stringify(errors[key])} arrow>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                  <span style={{ color: '#d32f2f' }}>⚠</span>
+                                  <span>{safeCellValue || ''}</span>
+                                </Box>
                               </Tooltip>
                             ) : (
-                              cellValue
+                              safeCellValue || ''
                             )}
                           </TableCell>
                         );
@@ -137,13 +147,30 @@ const BranchExcelTable = ({
                     </Box>
                   </TableCell>
                   <TableCell>
-                    {errors && Object.values(errors).length > 0
-                      ? Object.values(errors).map((err, i) => (
-                          <div key={i} style={{ color: 'red', fontSize: 12 }}>
-                            {err}
-                          </div>
-                        ))
-                      : null}
+                    {errors && Object.values(errors).length > 0 ? (
+                      <Box sx={{ maxWidth: 200 }}>
+                        {Object.entries(errors).map(([fieldName, errorMessage], i) => (
+                          <Box 
+                            key={i} 
+                            sx={{ 
+                              color: '#d32f2f', 
+                              fontSize: 11, 
+                              mb: 0.5,
+                              p: 0.5,
+                              backgroundColor: '#fff5f5',
+                              borderRadius: 1,
+                              border: '1px solid #ffcdd2'
+                            }}
+                          >
+                            <strong>{fieldName}:</strong> {typeof errorMessage === 'string' ? errorMessage : JSON.stringify(errorMessage)}
+                          </Box>
+                        ))}
+                      </Box>
+                    ) : (
+                      <Box sx={{ color: 'green', fontSize: 11, fontStyle: 'italic' }}>
+                        ✓ Valid
+                      </Box>
+                    )}
                   </TableCell>
                 </TableRow>
               );
@@ -151,14 +178,20 @@ const BranchExcelTable = ({
           </TableBody>
         </Table>
       </TableContainer>
-      <Box mt={2} display="flex" justifyContent="flex-end">
+      <Box mt={2} display="flex" justifyContent="space-between" alignItems="center">
+        {hasAnyErrors && (
+          <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
+            Please fix all validation errors before saving. Warnings can be ignored.
+          </Typography>
+        )}
         <Button
           variant="contained"
-          color="success"
+          color={hasAnyErrors ? "error" : "success"}
           onClick={onSendToBackend}
           disabled={previewData.length < 2 || hasAnyErrors}
+          sx={{ ml: 'auto' }}
         >
-          Save All
+          {hasAnyErrors ? 'Fix Errors First' : 'Save All'}
         </Button>
       </Box>
     </Box>
