@@ -1,7 +1,9 @@
-import React from 'react';
-import { Button, ButtonGroup, useMediaQuery } from '@mui/material';
+import React, { useState } from 'react';
+import { Button, ButtonGroup, useMediaQuery, Menu, MenuItem, ListItemIcon, ListItemText, Divider } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import AddIcon from '@mui/icons-material/Add';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import FileUploadIcon from '@mui/icons-material/FileUpload';
 
 const SplitButton = ({
   label,
@@ -10,8 +12,16 @@ const SplitButton = ({
   labelIcon = <AddIcon />,
   disabled = false,
   sx = {},
+  // New props for dropdown functionality
+  showDropdown = false,
+  onExport,
+  onImport,
+  exportLabel = "Export",
+  importLabel = "Import",
 }) => {
   const isXs = useMediaQuery('(max-width:900px)');
+  const [anchorEl, setAnchorEl] = useState(null);
+  const open = Boolean(anchorEl);
 
   // Main color variables
   const mainBg = '#313131';
@@ -20,6 +30,33 @@ const SplitButton = ({
   const textColor = '#fff';
   const disabledBg = '#d3d3d3';
   const disabledText = '#fff';
+
+  // Handle dropdown menu
+  const handleDropdownClick = (event) => {
+    if (showDropdown) {
+      setAnchorEl(event.currentTarget);
+    } else if (onArrowClick) {
+      onArrowClick(event);
+    }
+  };
+
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleExportClick = () => {
+    handleMenuClose();
+    if (onExport) {
+      onExport();
+    }
+  };
+
+  const handleImportClick = () => {
+    handleMenuClose();
+    if (onImport) {
+      onImport();
+    }
+  };
 
   return (
     <ButtonGroup
@@ -56,7 +93,7 @@ const SplitButton = ({
         {isXs ? labelIcon : label}
       </Button>
       <Button
-        onClick={onArrowClick}
+        onClick={handleDropdownClick}
         disabled={disabled}
         sx={{
           backgroundColor: disabled ? disabledBg : mainBg,
@@ -72,6 +109,63 @@ const SplitButton = ({
       >
         <KeyboardArrowDownIcon />
       </Button>
+      
+      {/* Dropdown Menu */}
+      {showDropdown && (
+        <Menu
+          anchorEl={anchorEl}
+          open={open}
+          onClose={handleMenuClose}
+          anchorOrigin={{
+            vertical: 'bottom',
+            horizontal: 'right',
+          }}
+          transformOrigin={{
+            vertical: 'top',
+            horizontal: 'right',
+          }}
+          PaperProps={{
+            sx: {
+              borderRadius: 2,
+              minWidth: 180,
+              boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+              border: '1px solid rgba(0,0,0,0.05)',
+            },
+          }}
+        >
+          {onExport && (
+            <MenuItem onClick={handleExportClick} sx={{ py: 1.5 }}>
+              <ListItemIcon>
+                <FileDownloadIcon sx={{ color: '#4CAF50' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary={exportLabel}
+                primaryTypographyProps={{
+                  fontSize: 14,
+                  fontWeight: 500,
+                }}
+              />
+            </MenuItem>
+          )}
+          
+          {onExport && onImport && <Divider />}
+          
+          {onImport && (
+            <MenuItem onClick={handleImportClick} sx={{ py: 1.5 }}>
+              <ListItemIcon>
+                <FileUploadIcon sx={{ color: '#2196F3' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary={importLabel}
+                primaryTypographyProps={{
+                  fontSize: 14,
+                  fontWeight: 500,
+                }}
+              />
+            </MenuItem>
+          )}
+        </Menu>
+      )}
     </ButtonGroup>
   );
 };
