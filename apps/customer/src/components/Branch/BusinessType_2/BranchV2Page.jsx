@@ -373,11 +373,25 @@ const Branches = ({
     try {
       const { headers, dataRows } = await processExcelFile(file);
       
+      console.log('Processed Excel data:', { headers, dataRows, totalRows: dataRows.length });
+      
       let hasError = false;
       const failedRows = [];
 
+      // Normalize rows to ensure they have the correct number of columns
+      const normalizedDataRows = dataRows.map(row => {
+        // Ensure row has the same number of columns as headers
+        const normalizedRow = new Array(headers.length).fill('');
+        row.forEach((cell, index) => {
+          if (index < headers.length) {
+            normalizedRow[index] = cell;
+          }
+        });
+        return normalizedRow;
+      });
+
       // Validate each row and attach errors
-      const validatedRows = dataRows.map((row, rowIndex) => {
+      const validatedRows = normalizedDataRows.map((row, rowIndex) => {
         const rowObj = {};
         
         // Map all schema fields, ensuring all required fields are included
@@ -413,12 +427,27 @@ const Branches = ({
 
       const previewWithErrors = [headers, ...validatedRows];
 
+      console.log('Final preview data:', { 
+        previewWithErrors, 
+        totalPreviewRows: previewWithErrors.length,
+        failedRowsCount: failedRows.length,
+        headersLength: headers.length,
+        validatedRowsLength: validatedRows.length
+      });
+
+      // Log any rows with unexpected structure
+      validatedRows.forEach((row, index) => {
+        if (!Array.isArray(row) || row.length !== headers.length + 1) {
+          console.warn(`Row ${index + 1} has unexpected structure:`, row);
+        }
+      });
+
       if (failedRows.length > 0) {
         console.error('Validation failed for rows:', failedRows);
       }
 
       setPreviewData(previewWithErrors);
-      setTableData([headers, ...dataRows]);
+      setTableData([headers, ...normalizedDataRows]);
       setUploading(false);
 
       if (hasError) {
@@ -431,7 +460,7 @@ const Branches = ({
         setUploadMessage('Bulk upload successful! All fields are correct.');
         
         // Store validated data for backend submission using utility function
-        const validatedData = convertExcelDataToJson([headers, ...dataRows]);
+        const validatedData = convertExcelDataToJson([headers, ...normalizedDataRows]);
         
         setValidatedBranchData(validatedData);
       }
@@ -971,8 +1000,8 @@ const Branches = ({
           uploadMessage={uploadMessage}
           uploading={uploading}
         />
-        {/* Editable Preview Table - Show when there are errors */}
-        {previewData && previewData.length > 0 && uploadStatus === 'error' && (
+        {/* Editable Preview Table - Show when there's data */}
+        {previewData && previewData.length > 0 && (uploadStatus === 'error' || uploadStatus === 'success') && (
           <BranchExcelTable
             previewData={previewData}
             editRowIdx={editRowIdx}
@@ -984,20 +1013,6 @@ const Branches = ({
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
           />
-        )}
-        {/* Save All Button - Show when all data is valid */}
-        {validatedBranchData.length > 0 && uploadStatus === 'success' && (
-          <Box display="flex" justifyContent="flex-end" mt={2}>
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleSaveBranchData}
-              disabled={uploading}
-              sx={{ minWidth: 120 }}
-            >
-              {uploading ? 'Saving...' : `Save All (${validatedBranchData.length})`}
-            </Button>
-          </Box>
         )}
       </ModalView>
     </Box>

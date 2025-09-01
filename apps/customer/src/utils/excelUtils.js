@@ -108,7 +108,23 @@ export const processExcelFile = (file) => {
         }
 
         const headers = rows[0].map((h) => h.trim());
-        const dataRows = rows.slice(1).filter(row => row.some(cell => cell !== null && cell !== undefined && cell !== ''));
+        const dataRows = rows.slice(1).filter(row => {
+          // Keep rows that have at least one non-empty cell
+          return row.some(cell => {
+            if (cell === null || cell === undefined) return false;
+            const cellStr = String(cell).trim();
+            return cellStr !== '';
+          });
+        }).map(row => {
+          // Ensure each row has the same number of columns as headers
+          const normalizedRow = new Array(headers.length).fill('');
+          row.forEach((cell, index) => {
+            if (index < headers.length) {
+              normalizedRow[index] = cell;
+            }
+          });
+          return normalizedRow;
+        });
         
         resolve({ headers, dataRows });
       } catch (error) {

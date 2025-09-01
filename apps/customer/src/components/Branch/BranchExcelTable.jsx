@@ -57,7 +57,14 @@ const BranchExcelTable = ({
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((row, rIdx) => {
+            {rows.filter((row, rIdx) => {
+              // Filter out invalid rows
+              if (!Array.isArray(row) || row.length < headers.length) {
+                console.warn(`Row ${rIdx + 1} has invalid structure:`, row);
+                return false;
+              }
+              return true;
+            }).map((row, rIdx) => {
               const errors = row[row.length - 1] || {};
               const rowValues = row.slice(0, headers.length);
 
