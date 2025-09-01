@@ -80,6 +80,8 @@ export * from './services/locationService.js';
 
 export * from './utils/googleMapsLoader.js';
 
+export * from './utils/exportUtils.js';
+
 export {
   logo,
   en_translation,

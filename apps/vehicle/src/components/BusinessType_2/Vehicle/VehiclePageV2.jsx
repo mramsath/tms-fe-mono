@@ -68,9 +68,45 @@ import {
   convertExcelDataToJson,
   getServiceStatus,
 } from '../../../utils/vehicleUtils';
+import { exportToExcel, formatDataForExport } from '@tms/shared';
 
 const VehiclePageV2 = () => {
   const { t } = useTranslation('vehicle');
+
+  // Vehicle export configuration
+  const vehicleExportHeaders = [
+    'name',
+    'registrationPlate',
+    'model',
+    'brand',
+    'duty',
+    'vehicleCategory',
+    'chassisNumber',
+    'modelYear',
+    'serviceDate',
+    'phoneNumber',
+    'color',
+    'fuelType',
+    'cargoType',
+    'active'
+  ];
+
+  const vehicleFieldMapping = {
+    name: 'name',
+    registrationPlate: 'registrationPlate',
+    model: 'model',
+    brand: 'brand',
+    duty: 'duty',
+    vehicleCategory: 'vehicleCategory',
+    chassisNumber: 'chassisNumber',
+    modelYear: 'modelYear',
+    serviceDate: 'serviceDate',
+    phoneNumber: 'phoneNumber',
+    color: 'color',
+    fuelType: 'fuelType',
+    cargoType: 'cargoType',
+    active: 'active'
+  };
 
   const [vehicles, setVehicles] = useState([]);
   const [wialonVehicles, setWialonVehicles] = useState([]);
@@ -119,6 +155,39 @@ const VehiclePageV2 = () => {
     const templateUrl = '/vehicle_excel_sheet.xlsx';
     if (templateUrl) {
       window.open(templateUrl, '_blank');
+    }
+  };
+
+  // Export vehicles handler
+  const handleExportVehicles = () => {
+    try {
+      if (!vehicles || vehicles.length === 0) {
+        setSnackbar({
+          open: true,
+          message: 'No vehicles to export',
+          severity: 'warning',
+        });
+        return;
+      }
+
+      // Format vehicle data for export
+      const formattedData = formatDataForExport(vehicles, vehicleFieldMapping);
+      
+      // Export to Excel
+      exportToExcel(formattedData, vehicleExportHeaders, 'Vehicles_Export', 'Vehicles');
+      
+      setSnackbar({
+        open: true,
+        message: `${vehicles.length} vehicles exported successfully!`,
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Error exporting vehicles:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error exporting vehicles. Please try again.',
+        severity: 'error',
+      });
     }
   };
 
@@ -774,9 +843,9 @@ const VehiclePageV2 = () => {
             label={t('vehicle')}
             onLabelClick={() => setShowVehicleForm(true)}
             showDropdown={true}
-            onExport={handleDownloadTemplate}
+            onExport={handleExportVehicles}
             onImport={() => setModalOpen(true)}
-            exportLabel="Export Template"
+            exportLabel="Export Vehicles"
             importLabel="Import Vehicles"
           />
         </Box>

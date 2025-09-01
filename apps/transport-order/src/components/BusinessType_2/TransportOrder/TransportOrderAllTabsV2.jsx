@@ -73,6 +73,7 @@ import {
   getUomIdByName,
   getBranchIdByName
 } from '../../../index';
+import { exportToExcel, formatDataForExport } from '@tms/shared';
 
 // No fallback branch data - only use branches from backend
 
@@ -81,6 +82,31 @@ import {
 
 
 const TransportOrderAllTabs = () => {
+  // Transport order export configuration
+  const orderExportHeaders = [
+    'orderNumber',
+    'orderDate',
+    'status',
+    'customerName',
+    'branchName',
+    'deliveryDateFrom',
+    'deliveryDateTo',
+    'totalAmount',
+    'notes'
+  ];
+
+  const orderFieldMapping = {
+    orderNumber: 'orderNumber',
+    orderDate: 'orderDate',
+    status: 'status',
+    customerName: 'customerName',
+    branchName: 'branchName',
+    deliveryDateFrom: 'deliveryDateFrom',
+    deliveryDateTo: 'deliveryDateTo',
+    totalAmount: 'totalAmount',
+    notes: 'notes'
+  };
+
   const [selectedTab, setSelectedTab] = useState(0);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedOrders, setSelectedOrders] = useState([]);
@@ -235,6 +261,39 @@ const TransportOrderAllTabs = () => {
       setSnackbar({
         open: true,
         message: 'Error generating template. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
+  // Export transport orders handler
+  const handleExportOrders = () => {
+    try {
+      if (!transportOrders || transportOrders.length === 0) {
+        setSnackbar({
+          open: true,
+          message: 'No orders to export',
+          severity: 'warning',
+        });
+        return;
+      }
+
+      // Format order data for export
+      const formattedData = formatDataForExport(transportOrders, orderFieldMapping);
+      
+      // Export to Excel
+      exportToExcel(formattedData, orderExportHeaders, 'TransportOrders_Export', 'Orders');
+      
+      setSnackbar({
+        open: true,
+        message: `${transportOrders.length} orders exported successfully!`,
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Error exporting orders:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error exporting orders. Please try again.',
         severity: 'error',
       });
     }
@@ -1863,9 +1922,9 @@ const TransportOrderAllTabs = () => {
                 label={t('orders.newOrder')}
                 onLabelClick={handleNewOrderClick}
                 showDropdown={true}
-                onExport={handleDownloadTemplate}
+                onExport={handleExportOrders}
                 onImport={() => setModalOpen(true)}
-                exportLabel="Export Template"
+                exportLabel="Export Orders"
                 importLabel="Import Orders"
               />
             </Box>

@@ -48,9 +48,51 @@ import {
   normalizeDriverData, 
   convertExcelDataToJson 
 } from '../../utils/driverUtils';
+import { exportToExcel, formatDataForExport } from '@tms/shared';
 import { dummyStatuses } from '../../constants/driverOptions';
 
 const DriverPageV2 = () => {
+  // Driver export configuration
+  const driverExportHeaders = [
+    'firstName',
+    'lastName', 
+    'dateOfBirth',
+    'nationalId',
+    'gender',
+    'bloodGroup',
+    'licenseNumber',
+    'licenseValidity',
+    'licenseType',
+    'primaryPhoneNumber',
+    'secondaryPhoneNumber',
+    'email',
+    'address',
+    'vehicleCategories',
+    'hireDate',
+    'healthCondition',
+    'active'
+  ];
+
+  const driverFieldMapping = {
+    firstName: 'firstName',
+    lastName: 'lastName',
+    dateOfBirth: 'dateOfBirth',
+    nationalId: 'nationalId',
+    gender: 'gender',
+    bloodGroup: 'bloodGroup',
+    licenseNumber: 'licenseNumber',
+    licenseValidity: 'licenseValidity',
+    licenseType: 'licenseType',
+    primaryPhoneNumber: 'primaryPhoneNumber',
+    secondaryPhoneNumber: 'secondaryPhoneNumber',
+    email: 'email',
+    address: 'address',
+    vehicleCategories: 'vehicleCategories',
+    hireDate: 'hireDate',
+    healthCondition: 'healthCondition',
+    active: 'active'
+  };
+
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -275,12 +317,24 @@ const DriverPageV2 = () => {
 
   const handleExportDrivers = () => {
     try {
-      // For now, we'll just download the template
-      // In the future, this could export actual driver data
-      generateDriverExcelTemplate();
+      if (!drivers || drivers.length === 0) {
+        setSnackbar({
+          open: true,
+          message: 'No drivers to export',
+          severity: 'warning',
+        });
+        return;
+      }
+
+      // Format driver data for export
+      const formattedData = formatDataForExport(drivers, driverFieldMapping);
+      
+      // Export to Excel
+      exportToExcel(formattedData, driverExportHeaders, 'Drivers_Export', 'Drivers');
+      
       setSnackbar({
         open: true,
-        message: 'Driver template exported successfully!',
+        message: `${drivers.length} drivers exported successfully!`,
         severity: 'success',
       });
     } catch (error) {
@@ -609,7 +663,7 @@ const DriverPageV2 = () => {
             showDropdown={true}
             onExport={handleExportDrivers}
             onImport={() => setModalOpen(true)}
-            exportLabel="Export Template"
+            exportLabel="Export Drivers"
             importLabel="Import Drivers"
           />
         </Box>
