@@ -59,54 +59,70 @@ const SplitButton = ({
   };
 
   return (
-    <ButtonGroup
-      variant="contained"
-      sx={{
-        borderRadius: 2,
-        boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-        ...sx,
-      }}
-      disableElevation
-    >
-      <Button
-        onClick={onLabelClick}
-        disabled={disabled}
-        startIcon={!isXs && labelIcon}
-        sx={{
-          backgroundColor: disabled ? disabledBg : mainBg,
-          color: disabled ? disabledText : textColor,
-          fontWeight: 600,
-          fontSize: '15px',
-          borderRadius: '6px 0 0 6px',
-          px: 2.5,
-          height: 38,
-          border: 'none !important',
-          borderColor: 'transparent !important',
-          boxShadow: 'none',
-          '&:hover': {
-            backgroundColor: disabled ? disabledBg : hoverBg,
-            border: 'none !important',
-            borderColor: 'transparent !important',
-          },
-        }}
-      >
+         <ButtonGroup
+       variant="contained"
+       sx={{
+         borderRadius: 2,
+         boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+         '& .MuiButtonGroup-grouped:not(:last-of-type)': {
+           borderRight: 'none !important',
+         },
+         '& .MuiButtonGroup-grouped:first-of-type': {
+           borderTopRightRadius: '0 !important',
+           borderBottomRightRadius: '0 !important',
+         },
+         '& .MuiButtonGroup-grouped:last-of-type': {
+           borderTopLeftRadius: '0 !important',
+           borderBottomLeftRadius: '0 !important',
+         },
+         ...sx,
+       }}
+       disableElevation
+     >
+             <Button
+         onClick={onLabelClick}
+         disabled={disabled}
+         startIcon={!isXs && labelIcon}
+         sx={{
+           backgroundColor: disabled ? disabledBg : mainBg,
+           color: disabled ? disabledText : textColor,
+           fontWeight: 600,
+           fontSize: '15px',
+           borderRadius: '6px 0 0 6px !important',
+           px: 2.5,
+           height: 38,
+           border: 'none !important',
+           borderColor: 'transparent !important',
+           borderRight: 'none !important',
+           boxShadow: 'none',
+           '&:hover': {
+             backgroundColor: disabled ? disabledBg : hoverBg,
+             border: 'none !important',
+             borderColor: 'transparent !important',
+             borderRight: 'none !important',
+           },
+         }}
+       >
         {isXs ? labelIcon : label}
       </Button>
-      <Button
-        onClick={handleDropdownClick}
-        disabled={disabled}
-        sx={{
-          backgroundColor: disabled ? disabledBg : mainBg,
-          color: disabled ? disabledText : textColor,
-          minWidth: 40,
-          borderLeft: `1px solid ${borderColor}`,
-          borderRadius: '0 6px 6px 0',
-          height: 38,
-          '&:hover': {
-            backgroundColor: disabled ? disabledBg : hoverBg,
-          },
-        }}
-      >
+             <Button
+         onClick={handleDropdownClick}
+         disabled={disabled}
+         sx={{
+           backgroundColor: disabled ? disabledBg : mainBg,
+           color: disabled ? disabledText : textColor,
+           minWidth: 40,
+           borderLeft: `1px solid ${borderColor} !important`,
+           borderRadius: '0 6px 6px 0 !important',
+           height: 38,
+           borderRight: 'none !important',
+           '&:hover': {
+             backgroundColor: disabled ? disabledBg : hoverBg,
+             borderLeft: `1px solid ${borderColor} !important`,
+             borderRight: 'none !important',
+           },
+         }}
+       >
         <KeyboardArrowDownIcon />
       </Button>
       
