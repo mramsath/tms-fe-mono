@@ -15,11 +15,7 @@ import { createBranchLocation, updateBranchLocation } from '../../services/Branc
 import AddressSection from './AddressSection';
 import ContactSection from './ContactSection';
 import { useBranchForm } from './useBranchForm';
-
-const branchValidationSchema = Yup.object({
-  branchName: Yup.string().required('Branch name is required'),
-  branchEmail: Yup.string().email('Invalid email format'),
-});
+import { formValidationSchema } from '../../validation/branchValidation';
 
 const SingleBranchAddForm = ({
   customerId,
@@ -106,7 +102,7 @@ const SingleBranchAddForm = ({
 
   const formik = useFormik({
     initialValues: getInitialValues(),
-    validationSchema: branchValidationSchema,
+    validationSchema: formValidationSchema,
     enableReinitialize: true,
     onSubmit: async (values, { setSubmitting, resetForm }) => {
       try {

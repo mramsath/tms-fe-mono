@@ -21,99 +21,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
-
-// Driver options for dropdowns
-const drivingLicenseTypes = [
-  { label: "Learner's Permit", value: 'learners_permit' },
-  { label: 'Motorcycle License', value: 'motorcycle' },
-  { label: 'Light Motor Vehicle (LMV)', value: 'lmv' },
-  { label: 'Heavy Motor Vehicle (HMV)', value: 'hmv' },
-  { label: "Commercial Driver's License (CDL)", value: 'cdl' },
-  { label: 'Passenger Vehicle License', value: 'passenger_vehicle' },
-  { label: 'Tractor License', value: 'tractor' },
-  { label: 'Bus Driver License', value: 'bus' },
-  { label: 'Taxi Driver License', value: 'taxi' },
-  { label: 'International Driving Permit (IDP)', value: 'idp' },
-];
-
-const genderList = [
-  { label: 'Male', value: 'male' },
-  { label: 'Female', value: 'female' },
-];
-
-const statusList = [
-  { label: 'Active', value: true },
-  { label: 'Inactive', value: false },
-];
-
-const eligibleVehicles = [
-  { label: 'Sedan', value: 'sedan' },
-  { label: 'SUV', value: 'suv' },
-  { label: 'Hatchback', value: 'hatchback' },
-  { label: 'Convertible', value: 'convertible' },
-  { label: 'Coupe', value: 'coupe' },
-  { label: 'Minivan', value: 'minivan' },
-  { label: 'Pickup Truck', value: 'pickup_truck' },
-  { label: 'Electric', value: 'electric' },
-  { label: 'Hybrid', value: 'hybrid' },
-  { label: 'Motorcycle', value: 'motorcycle' },
-  { label: 'Van', value: 'van' },
-  { label: 'Wagon', value: 'wagon' },
-];
-
-const healthConditions = [
-  { label: 'Healthy', value: 'healthy' },
-  { label: 'Unhealthy', value: 'unhealthy' },
-];
-
-const bloodGroups = [
-  { label: 'A+', value: 'A+' },
-  { label: 'A-', value: 'A-' },
-  { label: 'B+', value: 'B+' },
-  { label: 'B-', value: 'B-' },
-  { label: 'AB+', value: 'AB+' },
-  { label: 'AB-', value: 'AB-' },
-  { label: 'O+', value: 'O+' },
-  { label: 'O-', value: 'O-' },
-];
-
-// Field configuration mapping
-const fieldConfig = {
-  'firstName': { type: 'text', label: 'First Name' },
-  'lastName': { type: 'text', label: 'Last Name' },
-  'dateOfBirth': { type: 'date', label: 'Date of Birth' },
-  'nationalId': { type: 'text', label: 'National ID' },
-  'gender': { type: 'dropdown', options: genderList, label: 'Gender' },
-  'bloodGroup': { type: 'dropdown', options: bloodGroups, label: 'Blood Group' },
-  'licenseNumber': { type: 'text', label: 'License Number' },
-  'licenseValidity': { type: 'date', label: 'License Validity' },
-  'licenseType': { type: 'dropdown', options: drivingLicenseTypes, label: 'License Type' },
-  'primaryPhoneNumber': { type: 'text', label: 'Primary Phone' },
-  'secondaryPhoneNumber': { type: 'text', label: 'Secondary Phone' },
-  'email': { type: 'text', label: 'Email' },
-  'address': { type: 'text', label: 'Address' },
-  'vehicleCategories': { type: 'dropdown', options: eligibleVehicles, label: 'Vehicle Categories' },
-  'hireDate': { type: 'date', label: 'Hire Date' },
-  'healthCondition': { type: 'dropdown', options: healthConditions, label: 'Health Condition' },
-  'active': { type: 'dropdown', options: statusList, label: 'Status' },
-};
-
-// Helper function to get field configuration
-const getFieldConfig = (fieldName) => {
-  return fieldConfig[fieldName] || { type: 'text', label: fieldName };
-};
-
-// Helper function to get display value for dropdown fields
-const getDisplayValue = (value, options) => {
-  if (!value && value !== false) return '';
-  const option = options.find(opt => {
-    const optValue = String(opt.value).toLowerCase();
-    const optLabel = String(opt.label).toLowerCase();
-    const inputValue = String(value).toLowerCase();
-    return optValue === inputValue || optLabel === inputValue;
-  });
-  return option ? option.value : value;
-};
+import { getFieldConfig, getDisplayValue } from '../../utils/driverUtils';
 
 // Dynamic Input Field Component
 const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
@@ -153,7 +61,6 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
           InputLabelProps={{ shrink: true }}
           inputProps={{
             ...(fieldName === 'dateOfBirth' ? { max: new Date().toISOString().split('T')[0] } : {}),
-            ...(fieldName === 'hireDate' ? { max: new Date().toISOString().split('T')[0] } : {}),
           }}
         />
       );

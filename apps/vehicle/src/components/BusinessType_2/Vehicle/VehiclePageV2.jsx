@@ -55,99 +55,19 @@ import WialonCard from './WialonCard';
 import {
   dutyOptions,
   vehicleCategoryOptions,
-  modelOptions,
+  orderStatuses,
 } from '../../../constants/vehicleOptions';
 import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
 import * as XLSX from 'xlsx';
-import * as Yup from 'yup';
-import { validationSchema, bulkUploadValidationSchema } from './VehicleFormV2';
-
-// Options arrays for validation (copied from VehicleFormV2.jsx)
-const unitTypeOptions = [
-  { label: 'Vehicle', value: 'vehicle' },
-  { label: 'Person', value: 'person' },
-  { label: 'Asset', value: 'asset' },
-  { label: 'Container', value: 'container' },
-];
-
-const deviceTypeOptions = [
-  { label: 'GPS Tracker', value: 'gps_tracker' },
-  { label: 'OBD Device', value: 'obd_device' },
-  { label: 'Fuel Sensor', value: 'fuel_sensor' },
-  { label: 'Temperature Sensor', value: 'temperature_sensor' },
-  { label: 'Camera', value: 'camera' },
-];
-
-const vehicleTypeOptions = [
-  { label: 'Car', value: 'car' },
-  { label: 'Truck', value: 'truck' },
-  { label: 'Van', value: 'van' },
-  { label: 'Bus', value: 'bus' },
-  { label: 'Motorcycle', value: 'motorcycle' },
-  { label: 'Bicycle', value: 'bicycle' },
-  { label: 'Boat', value: 'boat' },
-  { label: 'Plane', value: 'plane' },
-];
-
-const brandOptions = [
-  { label: 'Toyota', value: 'toyota' },
-  { label: 'Honda', value: 'honda' },
-  { label: 'Ford', value: 'ford' },
-  { label: 'Chevrolet', value: 'chevrolet' },
-  { label: 'BMW', value: 'bmw' },
-  { label: 'Mercedes-Benz', value: 'mercedes_benz' },
-  { label: 'Audi', value: 'audi' },
-  { label: 'Volkswagen', value: 'volkswagen' },
-  { label: 'Nissan', value: 'nissan' },
-  { label: 'Hyundai', value: 'hyundai' },
-  { label: 'Kia', value: 'kia' },
-  { label: 'Mazda', value: 'mazda' },
-  { label: 'Subaru', value: 'subaru' },
-  { label: 'Volvo', value: 'volvo' },
-  { label: 'Peugeot', value: 'peugeot' },
-  { label: 'Renault', value: 'renault' },
-  { label: 'Fiat', value: 'fiat' },
-  { label: 'Suzuki', value: 'suzuki' },
-  { label: 'Mitsubishi', value: 'mitsubishi' },
-  { label: 'Isuzu', value: 'isuzu' },
-  { label: 'Tata', value: 'tata' },
-  { label: 'Mahindra', value: 'mahindra' },
-  { label: 'Ashok Leyland', value: 'ashok_leyland' },
-];
-
-const fuelTypeOptions = [
-  { label: 'Petrol', value: 'petrol' },
-  { label: 'Diesel', value: 'diesel' },
-  { label: 'Electric', value: 'electric' },
-  { label: 'Hybrid', value: 'hybrid' },
-  { label: 'LPG', value: 'lpg' },
-  { label: 'CNG', value: 'cng' },
-  { label: 'Ethanol', value: 'ethanol' },
-  { label: 'Hydrogen', value: 'hydrogen' },
-];
-
-const cargoTypeOptions = [
-  { label: 'General Cargo', value: 'general_cargo' },
-  { label: 'Refrigerated', value: 'refrigerated' },
-  { label: 'Hazardous Materials', value: 'hazardous_materials' },
-  { label: 'Liquid', value: 'liquid' },
-  { label: 'Bulk', value: 'bulk' },
-  { label: 'Container', value: 'container' },
-  { label: 'Livestock', value: 'livestock' },
-  { label: 'Automotive', value: 'automotive' },
-  { label: 'Construction Materials', value: 'construction_materials' },
-  { label: 'Food & Beverages', value: 'food_beverages' },
-  { label: 'Electronics', value: 'electronics' },
-  { label: 'Textiles', value: 'textiles' },
-];
-
-const orderStatuses = [
-  { status: 'All', displayName: 'All' },
-  { status: 'LIGHT_DUTY', displayName: 'Light Duty' },
-  { status: 'MEDIUM_DUTY', displayName: 'Medium Duty' },
-  { status: 'HEAVY_DUTY', displayName: 'Heavy Duty' },
-];
+import { validationSchemas, getOptionLabel } from '../../../validation/vehicleValidation';
+import { 
+  getStatusesWithCounts, 
+  normalizeVehicleData, 
+  cleanDataForValidation,
+  convertExcelDataToJson,
+  getServiceStatus,
+} from '../../../utils/vehicleUtils';
 
 const VehiclePageV2 = () => {
   const { t } = useTranslation('vehicle');
@@ -161,33 +81,7 @@ const VehiclePageV2 = () => {
   const [vehicleCountByDuty, setVehicleCountByDuty] = useState([]);
   const [viewType, setViewType] = useState('grid');
   
-  // Function to get statuses with counts
-  const getStatusesWithCounts = () => {
-    const statusesWithCounts = [...orderStatuses];
-    
-    // Update counts for each duty type
-    vehicleCountByDuty.forEach(countItem => {
-      const statusIndex = statusesWithCounts.findIndex(s => s.status === countItem.duty);
-      if (statusIndex !== -1) {
-        statusesWithCounts[statusIndex] = {
-          ...statusesWithCounts[statusIndex],
-          count: countItem.size
-        };
-      }
-    });
-    
-    // Calculate total count for "All" status
-    const totalCount = vehicleCountByDuty.reduce((sum, item) => sum + item.size, 0);
-    const allStatusIndex = statusesWithCounts.findIndex(s => s.status === 'All');
-    if (allStatusIndex !== -1) {
-      statusesWithCounts[allStatusIndex] = {
-        ...statusesWithCounts[allStatusIndex],
-        count: totalCount
-      };
-    }
-    
-    return statusesWithCounts;
-  };
+
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
   const [totalItems, setTotalItems] = useState(0);
@@ -268,7 +162,7 @@ const VehiclePageV2 = () => {
         const validatedRows = await Promise.all(
           dataRows.map(async (row, rowIndex) => {
             const rowObj = {};
-            Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
+            Object.keys(validationSchemas.bulkUpload.fields).forEach((key) => {
               const idx = headers.findIndex(
                 (h) => h.toLowerCase() === key.toLowerCase()
               );
@@ -282,19 +176,11 @@ const VehiclePageV2 = () => {
 
             let errors = null;
             
-            // Clean the data before validation - convert empty strings to undefined
-            const cleanRowObj = {};
-            Object.keys(rowObj).forEach(key => {
-              const value = rowObj[key];
-              if (value === '' || value === null || value === undefined) {
-                cleanRowObj[key] = undefined;
-              } else {
-                cleanRowObj[key] = value;
-              }
-            });
+            // Clean the data before validation
+            const cleanRowObj = cleanDataForValidation(rowObj);
             
             try {
-              await bulkUploadValidationSchema.validate(cleanRowObj, { abortEarly: false });
+              await validationSchemas.bulkUpload.validate(cleanRowObj, { abortEarly: false });
               console.log(`Row ${rowIndex + 2} validation passed:`, cleanRowObj);
             } catch (err) {
               hasError = true;
@@ -399,19 +285,11 @@ const VehiclePageV2 = () => {
 
     let errors = null;
     
-    // Clean the data before validation - convert empty strings to undefined
-    const cleanRowObj = {};
-    Object.keys(rowObj).forEach(key => {
-      const value = rowObj[key];
-      if (value === '' || value === null || value === undefined) {
-        cleanRowObj[key] = undefined;
-      } else {
-        cleanRowObj[key] = value;
-      }
-    });
+    // Clean the data before validation
+    const cleanRowObj = cleanDataForValidation(rowObj);
     
     try {
-      await bulkUploadValidationSchema.validate(cleanRowObj, { abortEarly: false });
+      await validationSchemas.bulkUpload.validate(cleanRowObj, { abortEarly: false });
     } catch (err) {
       errors = {};
       if (err.inner) {
@@ -483,35 +361,34 @@ const VehiclePageV2 = () => {
 
     const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
     setTableData(updatedTableData);
+
+    // Re-validate remaining rows to update upload status
+    const remainingRows = updatedPreviewData.slice(1); // Skip header row
+    const failedRows = remainingRows.reduce((acc, row, index) => {
+      const rowErrors = row[row.length - 1]; // Errors are in the last column
+      if (rowErrors && Object.keys(rowErrors).length > 0) {
+        acc.push(index + 2); // +2 because we skip header and use 1-based indexing
+      }
+      return acc;
+    }, []);
+
+    // Update upload status based on remaining validation errors
+    if (failedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+      );
+    } else if (remainingRows.length > 0) {
+      setUploadStatus('success');
+      setUploadMessage('Bulk upload successful! All fields are correct.');
+    } else {
+      // No rows left
+      setUploadStatus(null);
+      setUploadMessage('');
+    }
   };
 
-  // Helper function to normalize values to their correct format
-  const normalizeValue = (value, options) => {
-    if (!value || value.trim() === '') return value;
-    
-    const validValues = options.map(option => option.value);
-    const validLabels = options.map(option => option.label);
-    
-    // Check if value matches any valid label (case-insensitive)
-    const matchingLabel = validLabels.find(label => 
-      label.toLowerCase() === value.toLowerCase()
-    );
-    
-    if (matchingLabel) {
-      // Find the corresponding value for this label
-      const matchingOption = options.find(option => 
-        option.label.toLowerCase() === value.toLowerCase()
-      );
-      return matchingOption ? matchingOption.value : value;
-    }
-    
-    // Check if value already matches a valid value (case-insensitive)
-    const matchingValue = validValues.find(validValue => 
-      validValue.toLowerCase() === value.toLowerCase()
-    );
-    
-    return matchingValue || value;
-  };
+
 
   // Send to backend as JSON
   const handleSendToBackend = async () => {
@@ -519,49 +396,7 @@ const VehiclePageV2 = () => {
     
     if (!tableData || tableData.length < 2) return;
     // Convert to array of objects using header row
-    const headers = tableData[0];
-    const jsonData = tableData.slice(1).map((row) => {
-      const obj = {};
-      headers.forEach((header, idx) => {
-        obj[header] = row[idx];
-      });
-      
-      // Set default duty value if empty
-      if (!obj.duty || obj.duty.trim() === '') {
-        obj.duty = 'LIGHT_DUTY';
-      }
-      
-      // Normalize predefined values to their correct format
-      if (obj.duty) {
-        obj.duty = normalizeValue(obj.duty, dutyOptions);
-      }
-      if (obj.unitType) {
-        obj.unitType = normalizeValue(obj.unitType, unitTypeOptions);
-      }
-      if (obj.deviceType) {
-        obj.deviceType = normalizeValue(obj.deviceType, deviceTypeOptions);
-      }
-      if (obj.vehicleType) {
-        obj.vehicleType = normalizeValue(obj.vehicleType, vehicleTypeOptions);
-      }
-      if (obj.brand) {
-        obj.brand = normalizeValue(obj.brand, brandOptions);
-      }
-      if (obj.model) {
-        obj.model = normalizeValue(obj.model, modelOptions);
-      }
-      if (obj.fuelType) {
-        obj.fuelType = normalizeValue(obj.fuelType, fuelTypeOptions);
-      }
-      if (obj.cargoType) {
-        obj.cargoType = normalizeValue(obj.cargoType, cargoTypeOptions);
-      }
-      if (obj.vehicleCategory) {
-        obj.vehicleCategory = normalizeValue(obj.vehicleCategory, vehicleCategoryOptions);
-      }
-      
-      return obj;
-    });
+    const jsonData = convertExcelDataToJson(tableData);
 
     try {
       const res = await createBulkVehicles(jsonData);
@@ -735,35 +570,11 @@ const VehiclePageV2 = () => {
     // setCurrentPage(1);
   };
 
-  const getOptionLabel = (options, value) => {
-    if (!value) return 'N/A';
-    const found = options.find(
-      (opt) => String(opt.value).toLowerCase() === String(value).toLowerCase()
-    );
-    return found ? found.label : value;
-  };
 
-  const getServiceStatus = (serviceDate) => {
-    if (!serviceDate) return 'N/A';
-    const now = new Date();
-    const date = new Date(serviceDate);
-
-    // Remove time part for accurate day difference
-    now.setHours(0, 0, 0, 0);
-    date.setHours(0, 0, 0, 0);
-
-    const diffTime = date.getTime() - now.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffDays < 0) return 'Expired';
-    if (diffDays <= 7) return 'Need service';
-    if (diffDays <= 30) return 'Service is near';
-    return 'Active';
-  };
 
   // Update statuses when vehicle count data changes
   useEffect(() => {
-    setStatuses(getStatusesWithCounts());
+    setStatuses(getStatusesWithCounts(orderStatuses, vehicleCountByDuty));
   }, [vehicleCountByDuty]);
 
   // Debounced search effect - only trigger API call after user stops typing

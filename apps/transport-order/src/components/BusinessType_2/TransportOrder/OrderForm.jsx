@@ -1,21 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useFormik } from 'formik';
-import * as Yup from 'yup';
 import {
   createTransportOrder,
   updateTransportOrder,
 } from '../../../services/TransportOrderService';
-// Removed unused imports since we're using hardcoded data
-import { getAllCustomers } from '../../../services/TransportOrderService';
-import { getCategoryProductMasterData } from '../../../services/CategoryService';
-import { getAllPackages } from '../../../services/packageService';
 import { Calendar } from 'primereact/calendar';
 
 import {
   Box,
-  Button,
-  Typography,
-  TextField,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
@@ -27,48 +19,23 @@ import { useTranslation } from 'react-i18next';
 import {
   ActionButtons,
   GenericHeader,
-  InputField,
   SnackbarComponentMUI,
 } from '@tms/shared';
 import AddPackage from './AddPackage';
-import { is, se } from 'date-fns/locale';
 
-export const validationSchema = Yup.object({
-  customerId: Yup.number()
-    .min(1, 'Customer is required')
-    .required('Customer is required'),
-  branchId: Yup.number()
-    .min(1, 'Branch is required')
-    .required('Branch is required'),
-  // transportItemCreateDTOS: Yup.array().min(
-  //   1,
-  //   'At least one product is required'
-  // ),
-  deliveryDateFrom: Yup.date()
-    .nullable()
-    .typeError('Invalid start date')
-    .required('Start delivery date is required'),
-  deliveryDateTo: Yup.date()
-    .nullable()
-    .typeError('Invalid end date')
-    .min(
-      Yup.ref('deliveryDateFrom'),
-      'End delivery date must be after start delivery date'
-    )
-    .required('End delivery date is required'),
-  // packageType: Yup.string().required('Package type is required'),
-  // packageQuantity: Yup.number()
-  //   .typeError('Package quantity must be a number')
-  //   .required('Package quantity is required')
-  //   .min(1, 'Package quantity must be at least 1'),
-});
+// Import organized modules
+import {
+  orderFormValidationSchema,
+  getFormInitialValues,
+  useTransportOrderData,
+  MOBILE_BREAKPOINTS
+} from '../../../index';
 
 const OrderForm = ({ order }) => {
   const [isEditingOrderName, setIsEditingOrderName] = useState(false);
   const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
   const [editingProductIndex, setEditingProductIndex] = useState(null);
 
-  const [masterData, setMasterData] = useState([]); // Store the master data from API
   const [productCategoryId, setProductCategoryId] = useState(null);
   const [dateRange, setDateRange] = useState(null); // Separate state for Calendar
   const [snackbar, setSnackbar] = useState({
@@ -76,165 +43,48 @@ const OrderForm = ({ order }) => {
     message: '',
     severity: 'success',
   });
-  const [categories, setCategories] = useState([]); // Store categories
   const [products, setProducts] = useState([]); // Store products for selected category
-  const [allProducts, setAllProducts] = useState([]); // Store products for selected category
-  const [customers, setCustomers] = useState([]);
-  const [packageData, setPackageData] = useState([]); // Store package data from API
   const [packageType, setPackageType] = useState('');
   const [packageQuantity, setPackageQuantity] = useState('');
-  // const isMobile = useMediaQuery('(max-width: 690px)');
-  // const isMobile = useMediaQuery('(max-width: 1300px)')
+
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const { t } = useTranslation('transportOrder');
 
-  // Fetch master data and package data on component mount
+  // Use the centralized data hook
+  const {
+    masterData,
+    categories,
+    allProducts,
+    customers,
+    packageData,
+    packageTypeOptions,
+    getProductsByCategory,
+    getProductById
+  } = useTransportOrderData();
+
+  // Update products when category changes
   useEffect(() => {
-    const fetchMasterData = async () => {
-      try {
-        const data = await getCategoryProductMasterData();
-        setMasterData(data);
-        console.log('Fetched master data:', data);
-      } catch (error) {
-        console.error('Error fetching master data:', error);
-        setMasterData([]);
-      }
-    };
-
-    const fetchPackageData = async () => {
-      try {
-        const response = await getAllPackages({ page: 0, size: 1000 });
-        const packages = response.content || [];
-        setPackageData(packages);
-        console.log('Fetched package data:', packages);
-      } catch (error) {
-        console.error('Error fetching package data:', error);
-        setPackageData([]);
-      }
-    };
-
-    fetchMasterData();
-    fetchPackageData();
-  }, []);
-
-  const fetchAllCategories = async () => {
-    try {
-      // Use API data instead of hardcoded data
-      const categoriesData = masterData.map(cat => ({
-        id: cat.categoryId,
-        name: cat.categoryName
-      }));
-      setCategories(categoriesData);
-    } catch (error) {
-      console.error('Error setting categories:', error);
+    if (productCategoryId) {
+      const productsData = getProductsByCategory(productCategoryId);
+      setProducts(productsData);
     }
-  };
+  }, [productCategoryId, getProductsByCategory]);
 
-  const fetchAllProducts = async () => {
-    try {
-      // Use API data instead of hardcoded data
-      const allProductsData = masterData.flatMap(cat => 
-        cat.productLiteDTOS.map(prod => ({
-          id: prod.id,
-          name: prod.name,
-          categoryId: cat.categoryId,
-          uomData: prod.uomData.map(uom => ({
-            id: uom.id,
-            uomCode: uom.uomCode,
-            uomName: uom.uomName
-          }))
-        }))
-      );
-      setAllProducts(allProductsData);
-    } catch (error) {
-      console.error('Error setting products:', error);
-    }
-  };
-
-  const fetchAllProductsByCategory = async (categoryId) => {
-    try {
-      // Use API data instead of hardcoded data
-      const category = masterData.find(cat => cat.categoryId === categoryId);
-      if (category) {
-        const productsData = category.productLiteDTOS.map(prod => ({
-          id: prod.id,
-          name: prod.name,
-          categoryId: category.categoryId,
-          uomData: prod.uomData.map(uom => ({
-            id: uom.id,
-            uomCode: uom.uomCode,
-            uomName: uom.uomName
-          }))
-        }));
-        setProducts(productsData);
-      } else {
-        setProducts([]);
-      }
-    } catch (error) {
-      console.error('Error setting products by category:', error);
-    }
-  };
-
-  const fetchProductsById = async (productId) => {
-    try {
-      // Use API data instead of hardcoded data
-      const product = masterData.flatMap(cat => cat.productLiteDTOS).find(prod => prod.id === productId);
+  // Update product category when editing product
+  useEffect(() => {
+    if (editingProductIndex !== null) {
+      const product = getProductById(editingProductIndex.productId);
       if (product) {
-        const category = masterData.find(cat => 
-          cat.productLiteDTOS.some(prod => prod.id === productId)
-        );
-        setProductCategoryId(category?.categoryId || null);
+        setProductCategoryId(product.categoryId || null);
       }
-    } catch (error) {
-      console.error('Error setting product category:', error);
     }
-  };
-
-  // Extract categories from master data
-  // const categories = masterData.map((category) => ({
-  //   id: category.id,
-  //   name: category.name,
-  // }));
-
-  // Extract products for the selected category
-  // const products =
-  //   masterData.find((category) => category.id === productCategoryId)
-  //     ?.products || [];
+  }, [editingProductIndex, getProductById]);
 
   const formik = useFormik({
-    initialValues: {
-      customerId: customers[0]?.id || '',
-      branchId: order?.branchId || 0,
-      orderName: order?.orderName || '',
-      orderDate: order?.orderDate || new Date().toISOString().slice(0, 16),
-      pickupLocationId: order?.pickupLocationId || 0,
-      deliveryLocationId: order?.branchId || 0,
-      priority: order?.priority || 'LOW',
-      packageCreateDTOS:
-        order?.packageDTOS?.map((pkg) => ({
-          type: pkg.type,
-          packageQty: pkg.packageQty,
-          transportItemCreateDTOS:
-            pkg?.transportItemDTOS?.map((item) => ({
-              productId: item.product?.id,
-              name: item.product?.name,
-              categoryId: item.product?.categoryId,
-              uomId: item?.uomId,
-              totalItemQty: item?.totalItemQty,
-            })) || [],
-        })) || [],
-      deliveryDateFrom: order?.deliveryDateFrom
-        ? new Date(order.deliveryDateFrom)
-        : null,
-      deliveryDateTo: order?.deliveryDateTo
-        ? new Date(order.deliveryDateTo)
-        : null,
-      // packageType: order?.packageType || '',
-      // packageQuantity: order?.packageQuantity || '',
-    },
-    validationSchema,
+    initialValues: getFormInitialValues(order),
+    validationSchema: orderFormValidationSchema,
     onSubmit: async (values) => {
       console.log('Submitting form with values:', values);
       try {
@@ -278,32 +128,14 @@ const OrderForm = ({ order }) => {
     },
   });
 
+  // Set default customer when customers are loaded
   useEffect(() => {
-    if (masterData.length > 0) {
-      fetchAllCategories();
-      fetchAllProducts();
+    if (customers.length > 0) {
+      formik.setFieldValue('customerId', customers[0]?.id || '');
     }
-  }, [masterData]); // Fetch categories when masterData changes
+  }, [customers, formik]);
 
-  useEffect(() => {
-    const fetchCustomers = async () => {
-      try {
-        const res = await getAllCustomers();
-        setCustomers(res.content);
-        formik.setFieldValue('customerId', res.content[0]?.id || ''); // Set first customer as default
-      } catch (error) {
-        console.error('Error fetching customers:', error);
-      }
-    };
-    fetchCustomers();
-  }, []);
-
-  useEffect(() => {
-    if (productCategoryId) {
-      fetchAllProductsByCategory(productCategoryId);
-    } // Fetch products when category changes
-  }, [productCategoryId]);
-
+  // Update editing product when editingProductIndex changes
   useEffect(() => {
     if (editingProductIndex !== null) {
       const product =
@@ -311,10 +143,13 @@ const OrderForm = ({ order }) => {
           ?.transportItemCreateDTOS[editingProductIndex.productIndex];
 
       if (product) {
-        fetchProductsById(product.productId);
+        const productData = getProductById(product.productId);
+        if (productData) {
+          setProductCategoryId(productData.categoryId || null);
+        }
       }
     }
-  }, [editingProductIndex]);
+  }, [editingProductIndex, formik.values.packageCreateDTOS, getProductById]);
 
   // Sync calendar state with Formik when it changes
   useEffect(() => {

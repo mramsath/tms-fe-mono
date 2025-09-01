@@ -15,11 +15,17 @@ const ContactSection = ({
   const { t } = useTranslation('entity');
 
   const handlePhoneChange = (fieldName) => (value) => {
+    // Clean the value - if it's just the country code or empty, use empty string
+    let cleanValue = value;
+    if (!value || value === '+94' || value === '+94 ') {
+      cleanValue = '';
+    }
+    
     // Create a synthetic event to match the expected format
     const syntheticEvent = {
       target: {
         name: fieldName,
-        value: value,
+        value: cleanValue,
       },
     };
     onFormChange(syntheticEvent);

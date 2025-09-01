@@ -52,63 +52,33 @@ import * as XLSX from 'xlsx';
 import * as Yup from 'yup';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
-import { validationSchema } from './OrderForm';
+import { 
+  excelValidationSchema, 
+  SEARCH_FIELDS,
+  ORDER_STATUSES,
+  ORDER_STATUS_DISPLAY_NAMES,
+  STATUS_COLORS,
+  PAGINATION_DEFAULTS,
+  VALIDATION_MESSAGES,
+  formatDateTime,
+  getStatusesWithCounts,
+  buildSearchPayload,
+  getFormInitialValues,
+  generateExcelTemplate,
+  parseExcelFile,
+  validateExcelData,
+  organizeBulkUploadData,
+  getCategoryIdByName,
+  getProductIdByName,
+  getUomIdByName,
+  getBranchIdByName
+} from '../../../index';
 
 // No fallback branch data - only use branches from backend
 
-// Excel upload validation schema
-const excelValidationSchema = Yup.object({
-  branchName: Yup.string().required('Branch name is required'),
-  categoryName: Yup.string().optional(),
-  productName: Yup.string().optional(),
-  uomName: Yup.string().optional(),
-  packageType: Yup.string().optional(),
-  packageQty: Yup.number()
-    .transform((value, originalValue) => {
-      // If empty string or null/undefined, return undefined (optional)
-      if (originalValue === '' || originalValue === null || originalValue === undefined) {
-        return undefined;
-      }
-      return value;
-    })
-    .positive('Package quantity must be positive')
-    .optional(),
-  totalItemQty: Yup.number()
-    .transform((value, originalValue) => {
-      // If empty string or null/undefined, return undefined (optional)
-      if (originalValue === '' || originalValue === null || originalValue === undefined) {
-        return undefined;
-      }
-      return value;
-    })
-    .positive('Total item quantity must be positive')
-    .optional(),
-  deliveryDateFrom: Yup.date()
-    .transform((value, originalValue) => {
-      // If empty string or null/undefined, return undefined (optional)
-      if (originalValue === '' || originalValue === null || originalValue === undefined) {
-        return undefined;
-      }
-      return value;
-    })
-    .required('Delivery date from is required'),
-  deliveryDateTo: Yup.date()
-    .transform((value, originalValue) => {
-      // If empty string or null/undefined, return undefined (optional)
-      if (originalValue === '' || originalValue === null || originalValue === undefined) {
-        return undefined;
-      }
-      return value;
-    })
-    .required('Delivery date to is required'),
-});
 
-const SEARCH_FIELDS = [
-  { label: 'Order ID', value: 'id' },
-  { label: 'Customer Name', value: 'customerName' },
-  { label: 'Branch Name', value: 'branchName' },
-  // Add more fields as needed
-];
+
+
 
 const TransportOrderAllTabs = () => {
   const [selectedTab, setSelectedTab] = useState(0);
@@ -140,12 +110,12 @@ const TransportOrderAllTabs = () => {
   const [selectedId, setSelectedId] = useState(null);
 
   const [totalItems, setTotalItems] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useState(PAGINATION_DEFAULTS.DEFAULT_PAGE);
+  const [pageSize, setPageSize] = useState(PAGINATION_DEFAULTS.DEFAULT_PAGE_SIZE);
 
   const [totalJobItems, setTotalJobItems] = useState(0);
-  const [jobCurrentPage, setJobCurrentPage] = useState(1);
-  const [jobPageSize, setJobPageSize] = useState(10);
+  const [jobCurrentPage, setJobCurrentPage] = useState(PAGINATION_DEFAULTS.DEFAULT_PAGE);
+  const [jobPageSize, setJobPageSize] = useState(PAGINATION_DEFAULTS.DEFAULT_PAGE_SIZE);
 
   const { t } = useTranslation('transportOrder');
   const isMobile = useMediaQuery('(max-width: 885px)');
@@ -165,45 +135,7 @@ const TransportOrderAllTabs = () => {
   const [branchData, setBranchData] = useState([]); // Store branch data from customers
   const [packageData, setPackageData] = useState([]); // Store package data from API
   
-  // Function to get statuses with counts
-  const getStatusesWithCounts = () => {
-    const statusesWithCounts = [
-      { status: 'All', displayName: 'All' }
-    ];
-    
-    // Update counts for each status type
-    orderCountByStatus.forEach(countItem => {
-      const statusIndex = statusesWithCounts.findIndex(s => s.status === countItem.status);
-      if (statusIndex !== -1) {
-        statusesWithCounts[statusIndex] = {
-          ...statusesWithCounts[statusIndex],
-          count: countItem.count
-        };
-      } else {
-        // Add new status if not exists
-        statusesWithCounts.push({
-          status: countItem.status,
-          displayName: countItem.status === 'PENDING' ? 'Pending' : 
-                      countItem.status === 'IN_PROGRESS' ? 'In Progress' :
-                      countItem.status === 'COMPLETED' ? 'Completed' :
-                      countItem.status === 'CANCELLED' ? 'Cancelled' : countItem.status,
-          count: countItem.count
-        });
-      }
-    });
-    
-    // Calculate total count for "All" status
-    const totalCount = orderCountByStatus.reduce((sum, item) => sum + item.count, 0);
-    const allStatusIndex = statusesWithCounts.findIndex(s => s.status === 'All');
-    if (allStatusIndex !== -1) {
-      statusesWithCounts[allStatusIndex] = {
-        ...statusesWithCounts[allStatusIndex],
-        count: totalCount
-      };
-    }
-    
-    return statusesWithCounts;
-  };
+
   const calendarRef = useRef(null);
 
   // 🔹 Function: fetch customers and extract branches
@@ -587,7 +519,7 @@ const TransportOrderAllTabs = () => {
 
                           // Enhanced name-to-ID validation
              if (cleanRowObj.branchName && !errors.branchName) {
-                const branchId = getBranchIdByName(cleanRowObj.branchName);
+                const branchId = getBranchIdByName(cleanRowObj.branchName, branchData);
                 if (!branchId) {
                   const currentBranchData = branchData || [];
                   errors.branchName = `Invalid branch name "${cleanRowObj.branchName}". Valid branches: ${currentBranchData.map(b => b.branchName).join(', ')}`;
@@ -596,7 +528,7 @@ const TransportOrderAllTabs = () => {
               }
 
              if (cleanRowObj.categoryName && !errors.categoryName) {
-               const categoryId = getCategoryIdByName(cleanRowObj.categoryName);
+               const categoryId = getCategoryIdByName(cleanRowObj.categoryName, masterData);
                if (!categoryId) {
                  errors.categoryName = `Invalid category name "${cleanRowObj.categoryName}". Valid categories: ${masterData.map(c => c.categoryName).join(', ')}`;
                  hasError = true;
@@ -604,7 +536,7 @@ const TransportOrderAllTabs = () => {
              }
 
              if (cleanRowObj.productName && !errors.productName) {
-               const productId = getProductIdByName(cleanRowObj.productName);
+               const productId = getProductIdByName(cleanRowObj.productName, masterData);
                if (!productId) {
                  const validProducts = masterData
                    .flatMap(cat => cat.productLiteDTOS)
@@ -623,7 +555,7 @@ const TransportOrderAllTabs = () => {
              }
 
              if (cleanRowObj.uomName && !errors.uomName) {
-               const uomId = getUomIdByName(cleanRowObj.uomName, cleanRowObj.productName);
+               const uomId = getUomIdByName(cleanRowObj.uomName, cleanRowObj.productName, masterData);
                if (!uomId) {
                  const validUoms = masterData
                    .flatMap(cat => cat.productLiteDTOS)
@@ -649,7 +581,7 @@ const TransportOrderAllTabs = () => {
              if (cleanRowObj.packageQty !== undefined && cleanRowObj.packageQty !== null && cleanRowObj.packageQty !== '') {
                const packageQty = Number(cleanRowObj.packageQty);
                if (isNaN(packageQty) || packageQty <= 0) {
-                 errors.packageQty = 'Package quantity must be a positive number';
+                 errors.packageQty = VALIDATION_MESSAGES.PACKAGE_QUANTITY_POSITIVE;
                  hasError = true;
                }
              }
@@ -657,7 +589,7 @@ const TransportOrderAllTabs = () => {
              if (cleanRowObj.totalItemQty !== undefined && cleanRowObj.totalItemQty !== null && cleanRowObj.totalItemQty !== '') {
                const totalItemQty = Number(cleanRowObj.totalItemQty);
                if (isNaN(totalItemQty) || totalItemQty <= 0) {
-                 errors.totalItemQty = 'Total item quantity must be a positive number';
+                 errors.totalItemQty = VALIDATION_MESSAGES.TOTAL_ITEM_QUANTITY_POSITIVE;
                  hasError = true;
                }
              }
@@ -669,12 +601,12 @@ const TransportOrderAllTabs = () => {
                const toDate = new Date(cleanRowObj.deliveryDateTo);
                
                if (isNaN(fromDate.getTime())) {
-                 errors.deliveryDateFrom = 'Invalid date format. Use YYYY-MM-DD';
+                 errors.deliveryDateFrom = VALIDATION_MESSAGES.INVALID_DATE_FORMAT;
                  hasError = true;
                }
                
                if (isNaN(toDate.getTime())) {
-                 errors.deliveryDateTo = 'Invalid date format. Use YYYY-MM-DD';
+                 errors.deliveryDateTo = VALIDATION_MESSAGES.INVALID_DATE_FORMAT;
                  hasError = true;
                }
                
@@ -800,7 +732,7 @@ const TransportOrderAllTabs = () => {
 
                // Enhanced name-to-ID validation
                 if (cleanRowObj.branchName && !errors.branchName) {
-          const branchId = getBranchIdByName(cleanRowObj.branchName);
+          const branchId = getBranchIdByName(cleanRowObj.branchName, branchData);
           if (!branchId) {
             const currentBranchData = branchData || [];
             errors.branchName = `Invalid branch name "${cleanRowObj.branchName}". Valid branches: ${currentBranchData.map(b => b.branchName).join(', ')}`;
@@ -808,14 +740,14 @@ const TransportOrderAllTabs = () => {
         }
 
        if (cleanRowObj.categoryName && !errors.categoryName) {
-         const categoryId = getCategoryIdByName(cleanRowObj.categoryName);
+         const categoryId = getCategoryIdByName(cleanRowObj.categoryName, masterData);
          if (!categoryId) {
            errors.categoryName = `Invalid category name "${cleanRowObj.categoryName}". Valid categories: ${masterData.map(c => c.categoryName).join(', ')}`;
          }
        }
 
        if (cleanRowObj.productName && !errors.productName) {
-         const productId = getProductIdByName(cleanRowObj.productName);
+         const productId = getProductIdByName(cleanRowObj.productName, masterData);
          if (!productId) {
            const validProducts = masterData
              .flatMap(cat => cat.productLiteDTOS)
@@ -833,7 +765,7 @@ const TransportOrderAllTabs = () => {
        }
 
        if (cleanRowObj.uomName && !errors.uomName) {
-         const uomId = getUomIdByName(cleanRowObj.uomName, cleanRowObj.productName);
+         const uomId = getUomIdByName(cleanRowObj.uomName, cleanRowObj.productName, masterData);
          if (!uomId) {
            const validUoms = masterData
              .flatMap(cat => cat.productLiteDTOS)
@@ -858,14 +790,14 @@ const TransportOrderAllTabs = () => {
        if (cleanRowObj.packageQty !== undefined && cleanRowObj.packageQty !== null && cleanRowObj.packageQty !== '') {
          const packageQty = Number(cleanRowObj.packageQty);
          if (isNaN(packageQty) || packageQty <= 0) {
-           errors.packageQty = 'Package quantity must be a positive number';
+           errors.packageQty = VALIDATION_MESSAGES.PACKAGE_QUANTITY_POSITIVE;
          }
        }
 
        if (cleanRowObj.totalItemQty !== undefined && cleanRowObj.totalItemQty !== null && cleanRowObj.totalItemQty !== '') {
          const totalItemQty = Number(cleanRowObj.totalItemQty);
          if (isNaN(totalItemQty) || totalItemQty <= 0) {
-           errors.totalItemQty = 'Total item quantity must be a positive number';
+           errors.totalItemQty = VALIDATION_MESSAGES.TOTAL_ITEM_QUANTITY_POSITIVE;
          }
        }
 
@@ -876,11 +808,11 @@ const TransportOrderAllTabs = () => {
          const toDate = new Date(cleanRowObj.deliveryDateTo);
          
          if (isNaN(fromDate.getTime())) {
-           errors.deliveryDateFrom = 'Invalid date format. Use YYYY-MM-DD';
+           errors.deliveryDateFrom = VALIDATION_MESSAGES.INVALID_DATE_FORMAT;
          }
          
          if (isNaN(toDate.getTime())) {
-           errors.deliveryDateTo = 'Invalid date format. Use YYYY-MM-DD';
+           errors.deliveryDateTo = VALIDATION_MESSAGES.INVALID_DATE_FORMAT;
          }
          
          if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime()) && fromDate > toDate) {
@@ -1014,7 +946,7 @@ const TransportOrderAllTabs = () => {
 
         // Enhanced name-to-ID validation
         if (cleanRowObj.branchName && !errors.branchName) {
-          const branchId = getBranchIdByName(cleanRowObj.branchName);
+          const branchId = getBranchIdByName(cleanRowObj.branchName, branchData);
           if (!branchId) {
             const currentBranchData = branchData || [];
             errors.branchName = `Invalid branch name "${cleanRowObj.branchName}". Valid branches: ${currentBranchData.map(b => b.branchName).join(', ')}`;
@@ -1023,7 +955,7 @@ const TransportOrderAllTabs = () => {
         }
 
         if (cleanRowObj.categoryName && !errors.categoryName) {
-          const categoryId = getCategoryIdByName(cleanRowObj.categoryName);
+          const categoryId = getCategoryIdByName(cleanRowObj.categoryName, masterData);
           if (!categoryId) {
             errors.categoryName = `Invalid category name "${cleanRowObj.categoryName}". Valid categories: ${masterData.map(c => c.categoryName).join(', ')}`;
             hasError = true;
@@ -1031,7 +963,7 @@ const TransportOrderAllTabs = () => {
         }
 
         if (cleanRowObj.productName && !errors.productName) {
-          const productId = getProductIdByName(cleanRowObj.productName);
+          const productId = getProductIdByName(cleanRowObj.productName, masterData);
           if (!productId) {
             const validProducts = masterData
               .flatMap(cat => cat.productLiteDTOS)
@@ -1049,7 +981,7 @@ const TransportOrderAllTabs = () => {
         }
 
         if (cleanRowObj.uomName && !errors.uomName) {
-          const uomId = getUomIdByName(cleanRowObj.uomName, cleanRowObj.productName);
+          const uomId = getUomIdByName(cleanRowObj.uomName, cleanRowObj.productName, masterData);
           if (!uomId) {
             const validUoms = masterData
               .flatMap(cat => cat.productLiteDTOS)
@@ -1074,7 +1006,7 @@ const TransportOrderAllTabs = () => {
         if (cleanRowObj.packageQty !== undefined && cleanRowObj.packageQty !== null && cleanRowObj.packageQty !== '') {
           const packageQty = Number(cleanRowObj.packageQty);
           if (isNaN(packageQty) || packageQty <= 0) {
-            errors.packageQty = 'Package quantity must be a positive number';
+            errors.packageQty = VALIDATION_MESSAGES.PACKAGE_QUANTITY_POSITIVE;
             hasError = true;
           }
         }
@@ -1082,7 +1014,7 @@ const TransportOrderAllTabs = () => {
         if (cleanRowObj.totalItemQty !== undefined && cleanRowObj.totalItemQty !== null && cleanRowObj.totalItemQty !== '') {
           const totalItemQty = Number(cleanRowObj.totalItemQty);
           if (isNaN(totalItemQty) || totalItemQty <= 0) {
-            errors.totalItemQty = 'Total item quantity must be a positive number';
+            errors.totalItemQty = VALIDATION_MESSAGES.TOTAL_ITEM_QUANTITY_POSITIVE;
             hasError = true;
           }
         }
@@ -1094,12 +1026,12 @@ const TransportOrderAllTabs = () => {
           const toDate = new Date(cleanRowObj.deliveryDateTo);
           
           if (isNaN(fromDate.getTime())) {
-            errors.deliveryDateFrom = 'Invalid date format. Use YYYY-MM-DD';
+            errors.deliveryDateFrom = VALIDATION_MESSAGES.INVALID_DATE_FORMAT;
             hasError = true;
           }
           
           if (isNaN(toDate.getTime())) {
-            errors.deliveryDateTo = 'Invalid date format. Use YYYY-MM-DD';
+            errors.deliveryDateTo = VALIDATION_MESSAGES.INVALID_DATE_FORMAT;
             hasError = true;
           }
           
@@ -1148,125 +1080,7 @@ const TransportOrderAllTabs = () => {
   };
 
      // Helper functions to convert names to IDs
-   const getCategoryIdByName = (categoryName) => {
-     const category = masterData.find(cat => cat.categoryName === categoryName);
-     return category ? category.categoryId : null;
-   };
 
-   const getProductIdByName = (productName) => {
-     for (const category of masterData) {
-       const product = category.productLiteDTOS.find(prod => prod.name === productName);
-       if (product) return product.id;
-     }
-     return null;
-   };
-
-  const getUomIdByName = (uomName, productName) => {
-    if (!uomName) return null;
-    const targetName = String(uomName).trim().toLowerCase();
-
-    // If product context is provided, resolve within that product only
-    if (productName) {
-      const targetProductName = String(productName).trim().toLowerCase();
-      for (const category of masterData) {
-        const product = category.productLiteDTOS.find(
-          p => String(p.name).trim().toLowerCase() === targetProductName
-        );
-        if (product) {
-          const uom = product.uomData.find(
-            u => String(u.uomName).trim().toLowerCase() === targetName
-          );
-          return uom ? uom.id : null;
-        }
-      }
-      return null;
-    }
-
-    // Fallback: search globally
-    for (const category of masterData) {
-      for (const product of category.productLiteDTOS) {
-        const uom = product.uomData.find(
-          u => String(u.uomName).trim().toLowerCase() === targetName
-        );
-        if (uom) return uom.id;
-       }
-     }
-     return null;
-  };
-
-       const getBranchIdByName = (branchName) => {
-      if (!branchName) return null;
-      const currentBranchData = branchData || [];
-      const branch = currentBranchData.find(branch => 
-        branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
-      );
-      return branch ? branch.id : null;
-   };
-
-   // Helper function to organize bulk upload data
-   // Expected Excel format:
-   // - branchName, categoryName, productName, uomName, deliveryDateFrom, deliveryDateTo
-   // - Multiple rows with same branchName/deliveryDates will be grouped into one order
-   // - Each row represents a transport item
-   const organizeBulkUploadData = (rawData) => {
-     const orderGroups = {};
-     
-     // Filter out rows with invalid branch IDs first
-     const validRows = rawData.filter((row) => {
-       const branchId = getBranchIdByName(row.branchName);
-       if (!branchId) {
-         console.error(`No valid branch ID found for branch name: ${row.branchName}`);
-         return false;
-       }
-       return true;
-     });
-     
-     validRows.forEach((row) => {
-       // Create a unique key for each order based on branch and delivery dates
-       const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}_${row.deliveryDateTo || ''}`;
-       
-       if (!orderGroups[orderKey]) {
-          const branchId = getBranchIdByName(row.branchName);
-         orderGroups[orderKey] = {
-            customerId: defaultCustomerId || 59, // Use dynamically fetched customer ID with fallback
-            branchId: branchId, // Map branch name to branch ID
-           orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
-           orderDate: new Date().toISOString().slice(0, 16),
-           pickupLocationId: 0,
-            deliveryLocationId: branchId, // Set delivery location ID same as branch ID
-           priority: 'LOW',
-           deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
-           deliveryDateTo: row.deliveryDateTo || new Date().toISOString(),
-           packageCreateDTOS: []
-         };
-       }
-       
-       // Create a package for each transport item with quantities from Excel
-       const packageData = {
-         type: row.packageType || 'Box', // Use Excel package type or default to 'Box'
-         packageQty: Number(row.packageQty) || 1, // Use Excel package quantity
-         transportItemCreateDTOS: []
-       };
-       
-       // Convert names to IDs and add transport item data
-       const productId = getProductIdByName(row.productName);
-       const uomId = getUomIdByName(row.uomName, row.productName);
-       
-       if (productId && uomId) {
-         const transportItem = {
-           productId: productId,
-           totalItemQty: Number(row.totalItemQty) || 1, // Use Excel total item quantity
-           uomId: uomId
-         };
-         packageData.transportItemCreateDTOS.push(transportItem);
-       }
-       
-       // Add new package for each row
-       orderGroups[orderKey].packageCreateDTOS.push(packageData);
-     });
-
-     return Object.values(orderGroups);
-   };
 
   // Send to backend as JSON
   const handleSendToBackend = async () => {
@@ -1285,17 +1099,17 @@ const TransportOrderAllTabs = () => {
          // Validate that names can be converted to valid IDs
      const nameValidationErrors = [];
      rawData.forEach((row, index) => {
-       if (row.branchName && !getBranchIdByName(row.branchName)) {
+       if (row.branchName && !getBranchIdByName(row.branchName, branchData)) {
          const validBranches = branchData.map(b => b.branchName).join(', ');
          nameValidationErrors.push(`Row ${index + 2}: Invalid branch name "${row.branchName}". Valid branches: ${validBranches || 'None available'}`);
        }
-       if (row.categoryName && !getCategoryIdByName(row.categoryName)) {
+       if (row.categoryName && !getCategoryIdByName(row.categoryName, masterData)) {
          nameValidationErrors.push(`Row ${index + 2}: Invalid category name "${row.categoryName}"`);
        }
-       if (row.productName && !getProductIdByName(row.productName)) {
+       if (row.productName && !getProductIdByName(row.productName, masterData)) {
          nameValidationErrors.push(`Row ${index + 2}: Invalid product name "${row.productName}"`);
        }
-       if (row.uomName && !getUomIdByName(row.uomName, row.productName)) {
+       if (row.uomName && !getUomIdByName(row.uomName, row.productName, masterData)) {
          nameValidationErrors.push(`Row ${index + 2}: Invalid UOM name "${row.uomName}"`);
        }
      });
@@ -1310,7 +1124,7 @@ const TransportOrderAllTabs = () => {
      }
 
      // Organize data into proper structure
-     const jsonData = organizeBulkUploadData(rawData);
+     const jsonData = organizeBulkUploadData(rawData, masterData, branchData, defaultCustomerId);
 
      // Validate the organized data
     const validationErrors = [];
@@ -1468,35 +1282,7 @@ const TransportOrderAllTabs = () => {
     setPreviewData(null);
     setTableData(null);
   };
-  const buildSearchPayload = (searchTerm) => {
-    const payload = { allTrue: false };
 
-    // ✅ Handle search term
-    if (searchTerm) {
-      if (enabledFields.length === SEARCH_FIELDS.length) {
-        payload.value = searchTerm;
-        payload.allTrue = true;
-      } else {
-        SEARCH_FIELDS.forEach((field) => {
-          if (enabledFields.includes(field.value)) {
-            payload[field.value] = searchTerm;
-          }
-        });
-      }
-    }
-
-    // ✅ Handle date range
-    if (dateRange && dateRange[0] && dateRange[1]) {
-      payload.deliveryDateFrom = dayjs(dateRange[0]).format('YYYY-MM-DD');
-      payload.deliveryDateTo = dayjs(dateRange[1]).format('YYYY-MM-DD');
-    }
-
-    // ✅ Handle status (only if not "All")
-    if (selectedStatus && selectedStatus !== 'All') {
-      payload.orderStatus = selectedStatus;
-    }
-    return payload;
-  };
 
   const handleSearch = (query) => {
     setSearchQuery(query);
@@ -1514,11 +1300,11 @@ const TransportOrderAllTabs = () => {
       const params = {
         page: currentPage - 1,
         size: pageSize,
-        sort: 'orderDate,desc',
+        sort: PAGINATION_DEFAULTS.SORT_ORDER,
         search: searchTerm?.trim() || undefined,
       };
 
-      const payload = buildSearchPayload(searchTerm);
+      const payload = buildSearchPayload(searchTerm, enabledFields, dateRange, selectedStatus, SEARCH_FIELDS);
       const response = await searchTransportOrder(params, payload);
       console.log('response', response);
 
@@ -1549,7 +1335,7 @@ const TransportOrderAllTabs = () => {
 
   // Update order statuses when order count data changes
   useEffect(() => {
-    setOrderStatuses(getStatusesWithCounts());
+            setOrderStatuses(getStatusesWithCounts(orderCountByStatus));
   }, [orderCountByStatus]);
 
   // Debounced search effect - only trigger API call after user stops typing
@@ -1841,12 +1627,12 @@ const TransportOrderAllTabs = () => {
   };
 
   const handleStatusClick = (status) => {
-    // Map display names back to API status values
+    // Map display names back to API status values using organized constants
     const statusMapping = {
-      'Pending': 'PENDING',
-      'In Progress': 'IN_PROGRESS', 
-      'Completed': 'COMPLETED',
-      'Cancelled': 'CANCELLED',
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING]]: ORDER_STATUSES.PENDING,
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.IN_PROGRESS]]: ORDER_STATUSES.IN_PROGRESS,
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.COMPLETED]]: ORDER_STATUSES.COMPLETED,
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.CANCELLED]]: ORDER_STATUSES.CANCELLED,
       'All': 'All'
     };
     

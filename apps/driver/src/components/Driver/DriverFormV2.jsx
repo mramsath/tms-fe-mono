@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 // import Header from "mfe_customer/Header";
-import { Box, Button, TextField, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import { useFormik } from 'formik';
-import * as Yup from 'yup';
-import { PhoneNumberUtil } from 'google-libphonenumber';
 import DriverPageV2 from './DriverPageV2';
 import { useTranslation } from 'react-i18next';
+import { formValidationSchema } from '../../validation/driverValidation';
+import {
+  drivingLicenseTypes,
+  genderList,
+  statusList,
+  eligibleVehicles,
+  healthConditions,
+  bloodGroups
+} from '../../constants/driverOptions';
 import {
   createDriver,
   updateDriver,
@@ -19,60 +26,11 @@ import {
   DateInputField,
   GenericHeader,
   InputField,
-  SnackbarComponent,
   SnackbarComponentMUI,
   CountryPhoneInput,
 } from '@tms/shared';
 
-const phoneUtil = PhoneNumberUtil.getInstance();
-const isPhoneValid = (phone) => {
-  try {
-    const phoneNumber = phoneUtil.parseAndKeepRawInput(phone);
-    return phoneUtil.isValidNumber(phoneNumber);
-  } catch (error) {
-    return false;
-  }
-};
 
-const validationSchema = Yup.object({
-  first_name: Yup.string().required('First name is required'),
-  last_name: Yup.string().required('Last name is required'),
-  date_of_birth: Yup.date().nullable().required('Date of birth is required'),
-  gender: Yup.string().required('Gender is required'),
-  nic: Yup.string()
-    .matches(
-      /^(\d{9}[VvXx]|\d{12})$/,
-      'NIC must be 9 digits followed by V/X or 12-digit number'
-    )
-    .required('NIC is required'),
-  blood_group: Yup.string()
-    .matches(/^(A|B|AB|O)[+-]$/, 'Enter a valid blood group')
-    .nullable()
-    .required('Blood group is required'),
-  email: Yup.string()
-    .email('Invalid email format')
-    .required('Email is required'),
-  primary_phone_number: Yup.string()
-    .required('Primary phone number is required')
-    .test('is-valid-phone', 'Invalid primary phone number', (value) =>
-      value ? isPhoneValid(value) : false
-    ),
-  secondary_phone_number: Yup.string()
-    .required('Secondary phone number is required')
-    .test('is-valid-emergency', 'Invalid secondary phone number', (value) =>
-      value ? isPhoneValid(value) : true
-    ),
-  address: Yup.string().required('Address is required'),
-  license_no: Yup.string().required('License number is required'),
-  license_validity: Yup.date().required('License validity is required'),
-  license_type: Yup.string().required('License type is required'),
-  vehicle_categories_eligible: Yup.array()
-    .min(1, 'At least one vehicle category must be selected')
-    .required('Vehicle category is required'),
-  hire_date: Yup.date().nullable().required('Hire date is required'),
-  status: Yup.string().required('Status is required'),
-  health_condition: Yup.string().required('Health condition is required'),
-});
 
 const DriverForm = ({ getAllDriversData, selectedDriver }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
@@ -87,126 +45,58 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
 
   const { t } = useTranslation('driver');
 
-  const drivingLicenseTypes = [
-    { label: "Learner's Permit", value: 'learners_permit' },
-    { label: 'Motorcycle License', value: 'motorcycle' },
-    { label: 'Light Motor Vehicle (LMV)', value: 'lmv' },
-    { label: 'Heavy Motor Vehicle (HMV)', value: 'hmv' },
-    { label: "Commercial Driver's License (CDL)", value: 'cdl' },
-    { label: 'Passenger Vehicle License', value: 'passenger_vehicle' },
-    { label: 'Tractor License', value: 'tractor' },
-    { label: 'Bus Driver License', value: 'bus' },
-    { label: 'Taxi Driver License', value: 'taxi' },
-    { label: 'International Driving Permit (IDP)', value: 'idp' },
-  ];
 
-  const genderList = [
-    { label: 'Male', value: 'male' },
-    { label: 'Female', value: 'female' },
-  ];
 
-  const statusList = [
-    { label: 'Active', value: true },
-    { label: 'Inactive', value: false },
-  ];
 
-  const eligibleVehicles = [
-    { label: 'Sedan', value: 'sedan' },
-    { label: 'SUV', value: 'suv' },
-    { label: 'Hatchback', value: 'hatchback' },
-    { label: 'Convertible', value: 'convertible' },
-    { label: 'Coupe', value: 'coupe' },
-    { label: 'Minivan', value: 'minivan' },
-    { label: 'Pickup Truck', value: 'pickup_truck' },
-    { label: 'Electric', value: 'electric' },
-    { label: 'Hybrid', value: 'hybrid' },
-    { label: 'Motorcycle', value: 'motorcycle' },
-    { label: 'Van', value: 'van' },
-    { label: 'Wagon', value: 'wagon' },
-  ];
-
-  const healthConditions = [
-    { label: 'Healthy', value: 'healthy' },
-    { label: 'Unhealthy', value: 'unhealthy' },
-  ];
-
-  const bloodGroups = [
-    { label: 'A+', value: 'A+' },
-    { label: 'A-', value: 'A-' },
-    { label: 'B+', value: 'B+' },
-    { label: 'B-', value: 'B-' },
-    { label: 'AB+', value: 'AB+' },
-    { label: 'AB-', value: 'AB-' },
-    { label: 'O+', value: 'O+' },
-    { label: 'O-', value: 'O-' },
-  ];
-
-  const handleFormikChange = (formik, name) => (newValue) => {
-    formik.setFieldValue(name, newValue);
-  };
-
-  const handleFormikBlur = (formik, name) => () => {
-    formik.setFieldTouched(name, true);
-  };
-
-  function getCleanS3Url(presignedUrl) {
-    try {
-      const url = new URL(presignedUrl);
-      return `${url.origin}${url.pathname}`;
-    } catch (error) {
-      console.error('Invalid URL:', error);
-      return '';
-    }
-  }
   const formik = useFormik({
     initialValues: {
-      first_name: selectedDriver?.firstName || '',
-      last_name: selectedDriver?.lastName || '',
-      date_of_birth: selectedDriver?.dateOfBirth
+      firstName: selectedDriver?.firstName || '',
+      lastName: selectedDriver?.lastName || '',
+      dateOfBirth: selectedDriver?.dateOfBirth
         ? new Date(selectedDriver.dateOfBirth)
         : null,
       gender: selectedDriver?.gender || '',
-      nic: selectedDriver?.nationalId || '',
-      blood_group: selectedDriver?.bloodGroup || '',
+      nationalId: selectedDriver?.nationalId || '',
+      bloodGroup: selectedDriver?.bloodGroup || '',
       email: selectedDriver?.email || '',
-      primary_phone_number: selectedDriver?.primaryPhoneNumber || '',
-      secondary_phone_number: selectedDriver?.secondaryPhoneNumber || '',
+      primaryPhoneNumber: selectedDriver?.primaryPhoneNumber || '',
+      secondaryPhoneNumber: selectedDriver?.secondaryPhoneNumber || '',
       address: selectedDriver?.address || '',
-      license_no: selectedDriver?.licenseNumber || '',
-      license_type: selectedDriver?.licenseType || '',
-      license_validity: selectedDriver?.licenseValidity
+      licenseNumber: selectedDriver?.licenseNumber || '',
+      licenseType: selectedDriver?.licenseType || '',
+      licenseValidity: selectedDriver?.licenseValidity
         ? new Date(selectedDriver.licenseValidity)
         : null,
-      vehicle_categories_eligible: selectedDriver?.vehicleCategories || [],
-      status: selectedDriver?.active || '',
-      hire_date: selectedDriver?.hireDate
+      vehicleCategories: selectedDriver?.vehicleCategories || [],
+      active: selectedDriver?.active || '',
+      hireDate: selectedDriver?.hireDate
         ? new Date(selectedDriver.hireDate)
         : null,
-      health_condition: selectedDriver?.healthCondition || '',
-      profile_image: null,
+      healthCondition: selectedDriver?.healthCondition || '',
+      profileImage: null,
     },
-    validationSchema: validationSchema,
+    validationSchema: formValidationSchema,
     onSubmit: async (values) => {
       try {
         const payload = {
-          firstName: values.first_name,
-          lastName: values.last_name,
-          dateOfBirth: values.date_of_birth,
-          nationalId: values.nic,
+          firstName: values.firstName,
+          lastName: values.lastName,
+          dateOfBirth: values.dateOfBirth,
+          nationalId: values.nationalId,
           gender: values.gender,
-          bloodGroup: values.blood_group,
-          licenseNumber: values.license_no,
-          licenseValidity: values.license_validity,
-          licenseType: values.license_type,
-          primaryPhoneNumber: values.primary_phone_number,
-          secondaryPhoneNumber: values.secondary_phone_number,
+          bloodGroup: values.bloodGroup,
+          licenseNumber: values.licenseNumber,
+          licenseValidity: values.licenseValidity,
+          licenseType: values.licenseType,
+          primaryPhoneNumber: values.primaryPhoneNumber,
+          secondaryPhoneNumber: values.secondaryPhoneNumber,
           email: values.email,
           address: values.address,
-          vehicleCategories: values.vehicle_categories_eligible,
-          hireDate: values.hire_date,
-          healthCondition: values.health_condition,
-          active: values.status === 'active' || values.status === true,
-          profileImage: values.profile_image,
+          vehicleCategories: values.vehicleCategories,
+          hireDate: values.hireDate,
+          healthCondition: values.healthCondition,
+          active: values.active === 'active' || values.active === true,
+          profileImage: values.profileImage,
         };
 
         if (selectedDriver) {
@@ -293,17 +183,17 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
   // 1. Define fields for each step/tab
   const stepFields = [
     [
-      'first_name',
-      'last_name',
-      'date_of_birth',
+      'firstName',
+      'lastName',
+      'dateOfBirth',
       'gender',
-      'blood_group',
-      'nic',
-      'profile_image',
+      'bloodGroup',
+      'nationalId',
+      'profileImage',
     ],
-    ['primary_phone_number', 'email', 'secondary_phone_number', 'address'],
-    ['license_no', 'license_validity', 'license_type'],
-    ['vehicle_categories_eligible', 'hire_date', 'health_condition', 'status'],
+    ['primaryPhoneNumber', 'email', 'secondaryPhoneNumber', 'address'],
+    ['licenseNumber', 'licenseValidity', 'licenseType'],
+    ['vehicleCategories', 'hireDate', 'healthCondition', 'active'],
   ];
 
   // 2. Step-level validation for tab change
@@ -385,36 +275,36 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           >
             <InputField
               label={t('firstName')}
-              name="first_name"
-              value={formik.values.first_name}
+              name="firstName"
+              value={formik.values.firstName}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={
-                formik.touched.first_name && Boolean(formik.errors.first_name)
+                formik.touched.firstName && Boolean(formik.errors.firstName)
               }
               required={true}
-              helperText={formik.touched.first_name && formik.errors.first_name}
+              helperText={formik.touched.firstName && formik.errors.firstName}
             />
             <InputField
               label={t('lastName')}
-              name="last_name"
-              value={formik.values.last_name}
+              name="lastName"
+              value={formik.values.lastName}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={
-                formik.touched.last_name && Boolean(formik.errors.last_name)
+                formik.touched.lastName && Boolean(formik.errors.lastName)
               }
               required={true}
-              helperText={formik.touched.last_name && formik.errors.last_name}
+              helperText={formik.touched.lastName && formik.errors.lastName}
             />
             <DateInputField
               label={t('dateOfBirth')}
-              name="date_of_birth"
-              value={formik.values.date_of_birth}
+              name="dateOfBirth"
+              value={formik.values.dateOfBirth}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={
-                formik.touched.date_of_birth && formik.errors.date_of_birth
+                formik.touched.dateOfBirth && formik.errors.dateOfBirth
               }
               required={true}
               maxDate={new Date()}
@@ -445,7 +335,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                   onChange={(event) => {
                     const file = event.target.files[0];
                     if (file) {
-                      formik.setFieldValue('profile_image', file);
+                      formik.setFieldValue('profileImage', file);
                       setProfileImage(file);
                       setPreviewUrl(URL.createObjectURL(file));
                     }
@@ -510,19 +400,19 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               />
               <AutocompleteField
                 label={t('bloodGroup')}
-                name="blood_group"
+                name="bloodGroup"
                 options={bloodGroups}
-                value={formik.values.blood_group}
+                value={formik.values.bloodGroup}
                 onChange={(event, value) =>
-                  formik.setFieldValue('blood_group', value)
+                  formik.setFieldValue('bloodGroup', value)
                 }
                 onBlur={formik.handleBlur}
                 error={
-                  formik.touched.blood_group &&
-                  Boolean(formik.errors.blood_group)
+                  formik.touched.bloodGroup &&
+                  Boolean(formik.errors.bloodGroup)
                 }
                 helperText={
-                  formik.touched.blood_group && formik.errors.blood_group
+                  formik.touched.bloodGroup && formik.errors.bloodGroup
                 }
                 required={true}
               />
@@ -530,13 +420,13 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
 
             <InputField
               label={t('nic')}
-              name="nic"
-              value={formik.values.nic}
+              name="nationalId"
+              value={formik.values.nationalId}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.nic && Boolean(formik.errors.nic)}
+              error={formik.touched.nationalId && Boolean(formik.errors.nationalId)}
               required={true}
-              helperText={formik.touched.nic && formik.errors.nic}
+              helperText={formik.touched.nationalId && formik.errors.nationalId}
             />
           </Box>
         )}
