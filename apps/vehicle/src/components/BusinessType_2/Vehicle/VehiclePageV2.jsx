@@ -68,7 +68,7 @@ import {
   convertExcelDataToJson,
   getServiceStatus,
 } from '../../../utils/vehicleUtils';
-import { exportToExcel, formatDataForExport } from '@tms/shared';
+import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 
 const VehiclePageV2 = () => {
   const { t } = useTranslation('vehicle');
@@ -159,7 +159,7 @@ const VehiclePageV2 = () => {
   };
 
   // Export vehicles handler
-  const handleExportVehicles = () => {
+  const handleExportVehicles = (format = 'excel') => {
     try {
       if (!vehicles || vehicles.length === 0) {
         setSnackbar({
@@ -173,12 +173,16 @@ const VehiclePageV2 = () => {
       // Format vehicle data for export
       const formattedData = formatDataForExport(vehicles, vehicleFieldMapping);
       
-      // Export to Excel
-      exportToExcel(formattedData, vehicleExportHeaders, 'Vehicles_Export', 'Vehicles');
+      // Export based on format
+      if (format === 'csv') {
+        exportToCSV(formattedData, vehicleExportHeaders, 'Vehicles_Export');
+      } else {
+        exportToExcel(formattedData, vehicleExportHeaders, 'Vehicles_Export', 'Vehicles');
+      }
       
       setSnackbar({
         open: true,
-        message: `${vehicles.length} vehicles exported successfully!`,
+        message: `${vehicles.length} vehicles exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {

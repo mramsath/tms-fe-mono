@@ -35,7 +35,7 @@ import {
   processExcelFile 
 } from '../../../utils/excelUtils';
 import { convertExcelDataToJson } from '../../../utils/branchUtils';
-import { exportToExcel, formatDataForExport } from '@tms/shared';
+import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import BranchExcelTable from '../BranchExcelTable';
 
 const dummyStatuses = [
@@ -333,7 +333,7 @@ const Branches = ({
   };
 
   // Export branches handler
-  const handleExportBranches = () => {
+  const handleExportBranches = (format = 'excel') => {
     try {
       if (!filteredBranches || filteredBranches.length === 0) {
         setSnackbar({
@@ -347,12 +347,16 @@ const Branches = ({
       // Format branch data for export
       const formattedData = formatDataForExport(filteredBranches, branchFieldMapping);
       
-      // Export to Excel
-      exportToExcel(formattedData, branchExportHeaders, 'Branches_Export', 'Branches');
+      // Export based on format
+      if (format === 'csv') {
+        exportToCSV(formattedData, branchExportHeaders, 'Branches_Export');
+      } else {
+        exportToExcel(formattedData, branchExportHeaders, 'Branches_Export', 'Branches');
+      }
       
       setSnackbar({
         open: true,
-        message: `${filteredBranches.length} branches exported successfully!`,
+        message: `${filteredBranches.length} branches exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {

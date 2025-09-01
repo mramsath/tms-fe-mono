@@ -48,7 +48,7 @@ import {
   normalizeDriverData, 
   convertExcelDataToJson 
 } from '../../utils/driverUtils';
-import { exportToExcel, formatDataForExport } from '@tms/shared';
+import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { dummyStatuses } from '../../constants/driverOptions';
 
 const DriverPageV2 = () => {
@@ -315,7 +315,7 @@ const DriverPageV2 = () => {
     }
   };
 
-  const handleExportDrivers = () => {
+  const handleExportDrivers = (format = 'excel') => {
     try {
       if (!drivers || drivers.length === 0) {
         setSnackbar({
@@ -329,12 +329,16 @@ const DriverPageV2 = () => {
       // Format driver data for export
       const formattedData = formatDataForExport(drivers, driverFieldMapping);
       
-      // Export to Excel
-      exportToExcel(formattedData, driverExportHeaders, 'Drivers_Export', 'Drivers');
+      // Export based on format
+      if (format === 'csv') {
+        exportToCSV(formattedData, driverExportHeaders, 'Drivers_Export');
+      } else {
+        exportToExcel(formattedData, driverExportHeaders, 'Drivers_Export', 'Drivers');
+      }
       
       setSnackbar({
         open: true,
-        message: `${drivers.length} drivers exported successfully!`,
+        message: `${drivers.length} drivers exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {

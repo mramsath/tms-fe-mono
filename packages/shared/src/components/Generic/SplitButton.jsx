@@ -4,6 +4,8 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import AddIcon from '@mui/icons-material/Add';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
+import TableChartIcon from '@mui/icons-material/TableChart';
+import DescriptionIcon from '@mui/icons-material/Description';
 
 const SplitButton = ({
   label,
@@ -44,10 +46,10 @@ const SplitButton = ({
     setAnchorEl(null);
   };
 
-  const handleExportClick = () => {
+  const handleExportClick = (format) => {
     handleMenuClose();
     if (onExport) {
-      onExport();
+      onExport(format);
     }
   };
 
@@ -150,12 +152,27 @@ const SplitButton = ({
           }}
         >
           {onExport && (
-            <MenuItem onClick={handleExportClick} sx={{ py: 1.5 }}>
+            <MenuItem onClick={() => handleExportClick('excel')} sx={{ py: 1.5 }}>
               <ListItemIcon>
-                <FileDownloadIcon sx={{ color: '#4CAF50' }} />
+                <TableChartIcon sx={{ color: '#217346' }} />
               </ListItemIcon>
               <ListItemText 
-                primary={exportLabel}
+                primary="Export to Excel"
+                primaryTypographyProps={{
+                  fontSize: 14,
+                  fontWeight: 500,
+                }}
+              />
+            </MenuItem>
+          )}
+          
+          {onExport && (
+            <MenuItem onClick={() => handleExportClick('csv')} sx={{ py: 1.5 }}>
+              <ListItemIcon>
+                <DescriptionIcon sx={{ color: '#FF6B35' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Export to CSV"
                 primaryTypographyProps={{
                   fontSize: 14,
                   fontWeight: 500,

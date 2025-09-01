@@ -73,7 +73,7 @@ import {
   getUomIdByName,
   getBranchIdByName
 } from '../../../index';
-import { exportToExcel, formatDataForExport } from '@tms/shared';
+import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 
 // No fallback branch data - only use branches from backend
 
@@ -267,7 +267,7 @@ const TransportOrderAllTabs = () => {
   };
 
   // Export transport orders handler
-  const handleExportOrders = () => {
+  const handleExportOrders = (format = 'excel') => {
     try {
       if (!transportOrders || transportOrders.length === 0) {
         setSnackbar({
@@ -281,12 +281,16 @@ const TransportOrderAllTabs = () => {
       // Format order data for export
       const formattedData = formatDataForExport(transportOrders, orderFieldMapping);
       
-      // Export to Excel
-      exportToExcel(formattedData, orderExportHeaders, 'TransportOrders_Export', 'Orders');
+      // Export based on format
+      if (format === 'csv') {
+        exportToCSV(formattedData, orderExportHeaders, 'TransportOrders_Export');
+      } else {
+        exportToExcel(formattedData, orderExportHeaders, 'TransportOrders_Export', 'Orders');
+      }
       
       setSnackbar({
         open: true,
-        message: `${transportOrders.length} orders exported successfully!`,
+        message: `${transportOrders.length} orders exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
