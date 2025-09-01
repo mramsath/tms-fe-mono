@@ -1862,7 +1862,11 @@ const TransportOrderAllTabs = () => {
               <SplitButton
                 label={t('orders.newOrder')}
                 onLabelClick={handleNewOrderClick}
-                onArrowClick={() => setModalOpen(true)}
+                showDropdown={true}
+                onExport={handleDownloadTemplate}
+                onImport={() => setModalOpen(true)}
+                exportLabel="Export Template"
+                importLabel="Import Orders"
               />
             </Box>
           </Box>

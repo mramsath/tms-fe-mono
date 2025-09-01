@@ -1,7 +1,9 @@
-import React from 'react';
-import { Button, ButtonGroup, useMediaQuery } from '@mui/material';
+import React, { useState } from 'react';
+import { Button, ButtonGroup, useMediaQuery, Menu, MenuItem, ListItemIcon, ListItemText, Divider } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import AddIcon from '@mui/icons-material/Add';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import FileUploadIcon from '@mui/icons-material/FileUpload';
 
 const SplitButton = ({
   label,
@@ -10,8 +12,16 @@ const SplitButton = ({
   labelIcon = <AddIcon />,
   disabled = false,
   sx = {},
+  // New props for dropdown functionality
+  showDropdown = false,
+  onExport,
+  onImport,
+  exportLabel = "Export",
+  importLabel = "Import",
 }) => {
   const isXs = useMediaQuery('(max-width:900px)');
+  const [anchorEl, setAnchorEl] = useState(null);
+  const open = Boolean(anchorEl);
 
   // Main color variables
   const mainBg = '#313131';
@@ -21,57 +31,157 @@ const SplitButton = ({
   const disabledBg = '#d3d3d3';
   const disabledText = '#fff';
 
+  // Handle dropdown menu
+  const handleDropdownClick = (event) => {
+    if (showDropdown) {
+      setAnchorEl(event.currentTarget);
+    } else if (onArrowClick) {
+      onArrowClick(event);
+    }
+  };
+
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleExportClick = () => {
+    handleMenuClose();
+    if (onExport) {
+      onExport();
+    }
+  };
+
+  const handleImportClick = () => {
+    handleMenuClose();
+    if (onImport) {
+      onImport();
+    }
+  };
+
   return (
-    <ButtonGroup
-      variant="contained"
-      sx={{
-        borderRadius: 2,
-        boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-        ...sx,
-      }}
-      disableElevation
-    >
-      <Button
-        onClick={onLabelClick}
-        disabled={disabled}
-        startIcon={!isXs && labelIcon}
-        sx={{
-          backgroundColor: disabled ? disabledBg : mainBg,
-          color: disabled ? disabledText : textColor,
-          fontWeight: 600,
-          fontSize: '15px',
-          borderRadius: '6px 0 0 6px',
-          px: 2.5,
-          height: 38,
-          border: 'none !important',
-          borderColor: 'transparent !important',
-          boxShadow: 'none',
-          '&:hover': {
-            backgroundColor: disabled ? disabledBg : hoverBg,
-            border: 'none !important',
-            borderColor: 'transparent !important',
-          },
-        }}
-      >
+         <ButtonGroup
+       variant="contained"
+       sx={{
+         borderRadius: 2,
+         boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+         '& .MuiButtonGroup-grouped:not(:last-of-type)': {
+           borderRight: 'none !important',
+         },
+         '& .MuiButtonGroup-grouped:first-of-type': {
+           borderTopRightRadius: '0 !important',
+           borderBottomRightRadius: '0 !important',
+         },
+         '& .MuiButtonGroup-grouped:last-of-type': {
+           borderTopLeftRadius: '0 !important',
+           borderBottomLeftRadius: '0 !important',
+         },
+         ...sx,
+       }}
+       disableElevation
+     >
+             <Button
+         onClick={onLabelClick}
+         disabled={disabled}
+         startIcon={!isXs && labelIcon}
+         sx={{
+           backgroundColor: disabled ? disabledBg : mainBg,
+           color: disabled ? disabledText : textColor,
+           fontWeight: 600,
+           fontSize: '15px',
+           borderRadius: '6px 0 0 6px !important',
+           px: 2.5,
+           height: 38,
+           border: 'none !important',
+           borderColor: 'transparent !important',
+           borderRight: 'none !important',
+           boxShadow: 'none',
+           '&:hover': {
+             backgroundColor: disabled ? disabledBg : hoverBg,
+             border: 'none !important',
+             borderColor: 'transparent !important',
+             borderRight: 'none !important',
+           },
+         }}
+       >
         {isXs ? labelIcon : label}
       </Button>
-      <Button
-        onClick={onArrowClick}
-        disabled={disabled}
-        sx={{
-          backgroundColor: disabled ? disabledBg : mainBg,
-          color: disabled ? disabledText : textColor,
-          minWidth: 40,
-          borderLeft: `1px solid ${borderColor}`,
-          borderRadius: '0 6px 6px 0',
-          height: 38,
-          '&:hover': {
-            backgroundColor: disabled ? disabledBg : hoverBg,
-          },
-        }}
-      >
+             <Button
+         onClick={handleDropdownClick}
+         disabled={disabled}
+         sx={{
+           backgroundColor: disabled ? disabledBg : mainBg,
+           color: disabled ? disabledText : textColor,
+           minWidth: 40,
+           borderLeft: `1px solid ${borderColor} !important`,
+           borderRadius: '0 6px 6px 0 !important',
+           height: 38,
+           borderRight: 'none !important',
+           '&:hover': {
+             backgroundColor: disabled ? disabledBg : hoverBg,
+             borderLeft: `1px solid ${borderColor} !important`,
+             borderRight: 'none !important',
+           },
+         }}
+       >
         <KeyboardArrowDownIcon />
       </Button>
+      
+      {/* Dropdown Menu */}
+      {showDropdown && (
+        <Menu
+          anchorEl={anchorEl}
+          open={open}
+          onClose={handleMenuClose}
+          anchorOrigin={{
+            vertical: 'bottom',
+            horizontal: 'right',
+          }}
+          transformOrigin={{
+            vertical: 'top',
+            horizontal: 'right',
+          }}
+          PaperProps={{
+            sx: {
+              borderRadius: 2,
+              minWidth: 180,
+              boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+              border: '1px solid rgba(0,0,0,0.05)',
+            },
+          }}
+        >
+          {onExport && (
+            <MenuItem onClick={handleExportClick} sx={{ py: 1.5 }}>
+              <ListItemIcon>
+                <FileDownloadIcon sx={{ color: '#4CAF50' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary={exportLabel}
+                primaryTypographyProps={{
+                  fontSize: 14,
+                  fontWeight: 500,
+                }}
+              />
+            </MenuItem>
+          )}
+          
+          {onExport && onImport && <Divider />}
+          
+          {onImport && (
+            <MenuItem onClick={handleImportClick} sx={{ py: 1.5 }}>
+              <ListItemIcon>
+                <FileUploadIcon sx={{ color: '#2196F3' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary={importLabel}
+                primaryTypographyProps={{
+                  fontSize: 14,
+                  fontWeight: 500,
+                }}
+              />
+            </MenuItem>
+          )}
+        </Menu>
+      )}
     </ButtonGroup>
   );
 };

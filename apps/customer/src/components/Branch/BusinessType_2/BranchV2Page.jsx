@@ -945,7 +945,11 @@ const Branches = ({
               setSelectedBranch(null);
               setShowBranchForm(true);
             }}
-            onArrowClick={() => setModalOpen(true)}
+            showDropdown={true}
+            onExport={handleDownloadTemplate}
+            onImport={() => setModalOpen(true)}
+            exportLabel="Export Template"
+            importLabel="Import Branches"
           />
         </Box>
       </Box>
