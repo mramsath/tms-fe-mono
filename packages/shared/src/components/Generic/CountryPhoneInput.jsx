@@ -19,6 +19,10 @@ const CountryPhoneInput = ({
 
   // Helper to get formatted value with max 10 digits for LK
   const getSriLankaValue = (phone) => {
+    if (!phone || phone.trim() === '') {
+      return '';
+    }
+    
     const match = phone.match(/^(\+94)(.*)$/);
     if (match) {
       const prefix = match[1];
@@ -33,11 +37,17 @@ const CountryPhoneInput = ({
     if (country === 'lk') {
       newValue = getSriLankaValue(phone);
     }
+    
+    // If the value is just the country code or empty, pass empty string
+    if (!newValue || newValue === '+94' || newValue === '+94 ') {
+      newValue = '';
+    }
+    
     onChange(newValue, countryData);
   };
 
   // Always pass trimmed value to input for LK
-  const displayValue = country === 'lk' ? getSriLankaValue(value || '') : value;
+  const displayValue = country === 'lk' ? getSriLankaValue(value || '') : (value || '');
 
   // Set background and text color based on theme mode
   const inputBgColor = disabled

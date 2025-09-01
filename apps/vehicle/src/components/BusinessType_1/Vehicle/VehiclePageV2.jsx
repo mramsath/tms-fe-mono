@@ -52,6 +52,7 @@ import {
   dutyOptions,
   vehicleCategoryOptions,
 } from '../../../constants/vehicleOptions';
+import { getOptionLabel } from '../../../validation/vehicleValidation';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -174,13 +175,7 @@ const VehiclePageV2 = () => {
     // setCurrentPage(1);
   };
 
-  const getOptionLabel = (options, value) => {
-    if (!value) return 'N/A';
-    const found = options.find(
-      (opt) => String(opt.value).toLowerCase() === String(value).toLowerCase()
-    );
-    return found ? found.label : value;
-  };
+
 
   const getServiceStatus = (serviceDate) => {
     if (!serviceDate) return 'N/A';

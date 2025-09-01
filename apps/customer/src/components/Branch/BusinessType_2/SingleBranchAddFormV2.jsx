@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useFormik } from 'formik';
-import * as Yup from 'yup';
 import { useTranslation } from 'react-i18next';
 import {
   InputField,
@@ -18,11 +17,7 @@ import {
 import AddressSection from '../AddressSection';
 import ContactSection from '../ContactSection';
 import { useBranchForm } from '../useBranchForm';
-
-const branchValidationSchema = Yup.object({
-  branchName: Yup.string().required('Branch name is required'),
-  branchEmail: Yup.string().email('Invalid email format'),
-});
+import { formValidationSchema } from '../../../validation/branchValidation';
 
 const SingleBranchAddFormV2 = ({
   customerId,
@@ -75,7 +70,7 @@ const SingleBranchAddFormV2 = ({
         branchCity: branch.addressDTO?.city || '',
         branchProvince: branch.addressDTO?.state || '',
         branchZipCode: branch.addressDTO?.postalCode || '',
-        branchGeofence: branch.geofenceId || '',
+        branchGeofence: branch.geofenceId ? Number(branch.geofenceId) : '',
         branchFirstName: branch.primaryContactDTO?.firstName || '',
         branchLastName: branch.primaryContactDTO?.lastName || '',
         branchEmail: branch.primaryContactDTO?.email || '',
@@ -108,9 +103,21 @@ const SingleBranchAddFormV2 = ({
 
   const formik = useFormik({
     initialValues: getInitialValues(),
-    validationSchema: branchValidationSchema,
+    validationSchema: formValidationSchema,
     enableReinitialize: true,
     onSubmit: async (values, { setSubmitting, resetForm }) => {
+      // Validate all fields before submission
+      const errors = await formik.validateForm();
+      if (Object.keys(errors).length > 0) {
+        console.error('Validation errors:', errors);
+        setSnackbar({
+          open: true,
+          message: 'Please fix all validation errors before submitting.',
+          severity: 'error',
+        });
+        return;
+      }
+
       try {
         const payload = {
           branchName: values.branchName,
@@ -133,7 +140,7 @@ const SingleBranchAddFormV2 = ({
             longitude:
               selectedLocation?.longitude || branch?.addressDTO?.longitude || 0,
           },
-          geofenceId: values.branchGeofence,
+          geofenceId: values.branchGeofence ? Number(values.branchGeofence) : null,
         };
 
         // Clean the payload to remove empty values
@@ -196,11 +203,13 @@ const SingleBranchAddFormV2 = ({
     // Check if geofenceValue is an object (full geofence) or just an ID
     if (typeof geofenceValue === 'object' && geofenceValue !== null) {
       // It's a full geofence object
-      formik.setFieldValue('branchGeofence', geofenceValue.id || '');
-      return handleGeofenceChange(geofenceValue.id, [geofenceValue]); // Pass the object in an array
+      const geofenceId = geofenceValue.id || '';
+      formik.setFieldValue('branchGeofence', geofenceId);
+      return handleGeofenceChange(geofenceId, [geofenceValue]); // Pass the object in an array
     } else {
-      // It's just an ID
-      formik.setFieldValue('branchGeofence', geofenceValue || '');
+      // It's just an ID - ensure it's a number for validation
+      const geofenceId = geofenceValue ? Number(geofenceValue) : '';
+      formik.setFieldValue('branchGeofence', geofenceId);
       return handleGeofenceChange(geofenceValue);
     }
   };
@@ -226,7 +235,8 @@ const SingleBranchAddFormV2 = ({
 
       // Set initial geofence if exists
       if (branch.geofenceId) {
-        handleGeofenceChange(branch.geofenceId);
+        const geofenceId = Number(branch.geofenceId);
+        handleGeofenceChange(geofenceId);
       }
     }
   }, [branch]);
@@ -246,7 +256,8 @@ const SingleBranchAddFormV2 = ({
 
       // Only set geofence from location if no geofence is currently selected
       if (!formik.values.branchGeofence && selectedLocation.geofence) {
-        formik.setFieldValue('branchGeofence', selectedLocation.geofence);
+        const geofenceId = selectedLocation.geofence ? Number(selectedLocation.geofence) : '';
+        formik.setFieldValue('branchGeofence', geofenceId);
       }
     }
   }, [selectedLocation]);
@@ -257,7 +268,8 @@ const SingleBranchAddFormV2 = ({
       selectedGeofence &&
       selectedGeofence.id !== formik.values.branchGeofence
     ) {
-      formik.setFieldValue('branchGeofence', selectedGeofence.id);
+      const geofenceId = selectedGeofence.id ? Number(selectedGeofence.id) : '';
+      formik.setFieldValue('branchGeofence', geofenceId);
     }
   }, [selectedGeofence]);
 
@@ -265,7 +277,9 @@ const SingleBranchAddFormV2 = ({
   useEffect(() => {
     // console.log('Formik geofence value:', formik.values.branchGeofence);
     // console.log('Selected geofence object:', selectedGeofence);
-  }, [formik.values.branchGeofence, selectedGeofence]);
+    // console.log('Formik errors:', formik.errors);
+    // console.log('Formik touched:', formik.touched);
+  }, [formik.values.branchGeofence, selectedGeofence, formik.errors, formik.touched]);
 
   // Cleanup timeout on unmount
   useEffect(() => {

@@ -6,11 +6,27 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { ThreeDotMenu } from "@tms/shared";
+import { formatDriverForDisplay } from "../../utils/driverUtils";
 
 const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
   const { t } = useTranslation("driver");
   const theme = useTheme();
-  const { firstName, lastName, id, active, primaryPhoneNumber, licenseValidity, healthCondition, vehicleCategories=[], licenseNumber } = driver;
+  const formattedDriver = formatDriverForDisplay(driver);
+  const { 
+    firstName, 
+    lastName, 
+    id, 
+    active, 
+    primaryPhoneNumber, 
+    licenseValidity, 
+    healthCondition, 
+    vehicleCategories=[], 
+    licenseNumber,
+    displayName,
+    displayPhoneNumber,
+    displayLicenseValidity,
+    displayLicenseNumber
+  } = formattedDriver;
 
   // Media queries using MUI's default breakpoints
   const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm")); // xs and below
@@ -57,7 +73,7 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
               fontSize: "14px",
             }}
           >
-            {`${firstName || 'N/A'} ${lastName || 'N/A'}`}
+            {displayName}
           </Typography>
           <Typography
             variant="body1"

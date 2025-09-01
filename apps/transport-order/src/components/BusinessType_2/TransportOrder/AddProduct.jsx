@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Button, TextField, Typography, MenuItem } from '@mui/material';
-import Autocomplete from '@mui/material/Autocomplete';
+import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AutocompleteField, InputField } from '@tms/shared';
+import { validateProductFields, VALIDATION_MESSAGES } from '../../../index';
 
 const AddProduct = ({
   formik,
@@ -54,15 +54,15 @@ const AddProduct = ({
   }, [editingProductIndex, formik.values.transportItemCreateDTOS]);
 
   const validateFields = () => {
-    const newErrors = {};
-    if (!productCategoryId)
-      newErrors.productCategory = 'Product Category is required';
-    if (!productId) newErrors.productId = 'Product is required';
-    //  if (!packageType) newErrors.productId = 'Package type is required';
-    if (!quantity) newErrors.quantity = 'Quantity is required';
-    else if (!/^\d+$/.test(quantity))
-      newErrors.quantity = 'Quantity must be a number';
-    if (uomOptions.length > 0 && !uom) newErrors.uom = 'UOM is required';
+    const validationValues = {
+      productCategoryId,
+      productId,
+      quantity,
+      uom,
+      uomOptions
+    };
+    
+    const newErrors = validateProductFields(validationValues);
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };

@@ -13,6 +13,7 @@ import BusinessTypePage from '../components/BusinessType/BusinessTypePage';
 import UITypePage from '../components/UIType/UITypePage';
 import UIComponentPage from '../components/UIComponent/UIComponentPage';
 import TenantPage from '../components/Tenant/TenantPage';
+import BranchV2Page from '../components/Branch/BusinessType_2/BranchV2Page';
 
 //kc configs
 const kcUrl = import.meta.env.VITE_KC_URL;
@@ -100,7 +101,7 @@ const App = () => {
 
                 {/* Content Section */}
                 <Box sx={{ pt: 1 }}>
-                  {activeTab === 0 && <Entities />}
+                  {activeTab === 0 && <BranchV2Page />}
                   {activeTab === 1 && <TenantPage />}
                   {activeTab === 2 && <UserPage />}
                   {activeTab === 3 && <BusinessTypePage />}

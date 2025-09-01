@@ -25,10 +25,16 @@ import {
   deleteBranchLocation,
   getBranchesByCustomerId,
   syncBranchesWithWialon,
+  createBulkBranches,
 } from '../../../services/BranchService';
 import { useTheme, useMediaQuery } from '@mui/material';
-import * as XLSX from 'xlsx';
-import { branchBulkValidationSchema } from '../../../utils/branchValidation';
+
+import { bulkUploadValidationSchema } from '../../../validation/branchValidation';
+import { 
+  generateBranchExcelTemplate, 
+  processExcelFile 
+} from '../../../utils/excelUtils';
+import { convertExcelDataToJson } from '../../../utils/branchUtils';
 import BranchExcelTable from '../BranchExcelTable';
 
 const dummyStatuses = [
@@ -278,30 +284,16 @@ const Branches = ({
 
   // Excel upload handlers
   const handleDownloadTemplate = () => {
-    // Create CSV template content with correct structure
-    const templateContent = `branchName,geofenceId,phoneNumber,altPhoneNumber
-Sample Branch 1,183,+94771234567,+94112345678
-Sample Branch 2,184,+94771234568,+94112345679`;
-
-    // Create and download the template
-    const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'branch_template.csv');
-    link.style.visibility = 'hidden';
-    
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
-    // Show instructions
-    setSnackbar({
-      open: true,
-      message: 'Template downloaded! Required columns: branchName, geofenceId, phoneNumber, altPhoneNumber',
-      severity: 'info',
-    });
+    try {
+      generateBranchExcelTemplate();
+    } catch (error) {
+      console.error('Error generating template:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error generating template. Please try again.',
+        severity: 'error',
+      });
+    }
   };
 
   const handleModalClose = () => {
@@ -339,11 +331,25 @@ Sample Branch 2,184,+94771234568,+94112345679`;
     try {
       setUploading(true);
       
-      // TODO: Replace with actual API call to save branches
-      // Example: await createBulkBranches(selectedCustomerId, validatedBranchData);
+      // Validate payload structure before sending
+      if (!validatedBranchData || validatedBranchData.length === 0) {
+        throw new Error('No validated data to send');
+      }
       
-      // For now, simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Ensure all branches have at least a branchName
+      const invalidBranches = validatedBranchData.filter(branch => !branch.branchName);
+      if (invalidBranches.length > 0) {
+        throw new Error(`${invalidBranches.length} branches are missing required branch names`);
+      }
+      
+      console.log('Sending bulk branches to API:', {
+        customerId: selectedCustomerId,
+        branchCount: validatedBranchData.length,
+        data: validatedBranchData
+      });
+      
+      // Call the actual bulk API
+      const response = await createBulkBranches(selectedCustomerId, validatedBranchData);
       
       setUploadStatus('success');
       setUploadMessage(`Successfully saved ${validatedBranchData.length} branches!`);
@@ -362,167 +368,140 @@ Sample Branch 2,184,+94771234568,+94112345679`;
       }, 1500);
       
     } catch (error) {
+      console.error('Error creating bulk branches:', error);
       setUploadStatus('error');
-      setUploadMessage('Error saving branches: ' + error.message);
+      setUploadMessage(
+        error.response?.data?.message || 
+        error.message ||
+        'Error saving branches. Please try again.'
+      );
     } finally {
       setUploading(false);
     }
   };
 
-  const handleFileUpload = (event) => {
+  const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
     
     setUploading(true);
     setUploadStatus(null);
     setUploadMessage('');
-    setTableData(null);
     setPreviewData(null);
+    setTableData(null);
 
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        let rows;
-        if (file.name.endsWith('.csv')) {
-          const text = e.target.result;
-          rows = text.split('\n').map((row) => row.split(',').map(cell => cell.trim()));
-        } else {
-          const workbook = XLSX.read(e.target.result, { type: 'array' });
-          const sheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[sheetName];
-          rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-        }
+    try {
+      const { headers, dataRows } = await processExcelFile(file);
+      
+      console.log('Processed Excel data:', { headers, dataRows, totalRows: dataRows.length });
+      
+      let hasError = false;
+      const failedRows = [];
 
-        if (rows.length < 2) {
-          setUploading(false);
-          setUploadStatus('error');
-          setUploadMessage('File must contain at least header row and one data row');
-          return;
-        }
+      // Normalize rows to ensure they have the correct number of columns
+      const normalizedDataRows = dataRows.map(row => {
+        // Ensure row has the same number of columns as headers
+        const normalizedRow = new Array(headers.length).fill('');
+        row.forEach((cell, index) => {
+          if (index < headers.length) {
+            normalizedRow[index] = cell;
+          }
+        });
+        return normalizedRow;
+      });
 
-        const headers = rows[0].map((h) => h?.toString().trim() || '');
-        const dataRows = rows.slice(1).filter(row => row.some(cell => cell && cell.toString().trim()));
-
-        // Expected columns for branch payload structure
-        const expectedColumns = ['branchName', 'geofenceId', 'phoneNumber', 'altPhoneNumber'];
+      // Validate each row and attach errors
+      const validatedRows = normalizedDataRows.map((row, rowIndex) => {
+        const rowObj = {};
         
-        // Check for required columns
-        const missingColumns = expectedColumns.filter(col => 
-          !headers.some(h => h.toLowerCase().replace(/\s+/g, '') === col.toLowerCase())
-        );
-
-        if (missingColumns.length > 0) {
-          setUploading(false);
-          setUploadStatus('error');
-          setUploadMessage(`Missing required columns: ${missingColumns.join(', ')}`);
-          return;
-        }
-
-        // Validate data similar to driver page
-        let hasError = false;
-        const failedRows = [];
-
-        const validatedRows = await Promise.all(
-          dataRows.map(async (row, rowIndex) => {
-            const rowObj = {};
-            Object.keys(branchBulkValidationSchema.fields).forEach((key) => {
-              const idx = headers.findIndex(
-                (h) => h.toLowerCase().replace(/\s+/g, '') === key.toLowerCase()
-              );
-              rowObj[key] = idx !== -1 ? row[idx] : '';
-            });
-
-            const errors = {};
-            try {
-              await branchBulkValidationSchema.validate(rowObj, { abortEarly: false });
-            } catch (err) {
-              hasError = true;
-              if (err.inner) {
-                err.inner.forEach((e) => {
-                  errors[e.path] = e.message;
-                });
-              }
-              failedRows.push({
-                rowNumber: rowIndex + 2,
-                data: rowObj,
-                errors,
-              });
-            }
-
-            return [...row, errors];
-          })
-        );
-
-        const previewWithErrors = [headers, ...validatedRows];
-
-        if (failedRows.length > 0) {
-          console.error('Validation failed for rows:', failedRows);
-        }
-
-        setPreviewData(previewWithErrors);
-        setTableData([headers, ...dataRows]);
-        setUploading(false);
-
-        if (hasError) {
-          setUploadStatus('error');
-          setUploadMessage(
-            `Some rows have validation errors. Please review. (Rows: ${failedRows
-              .map((r) => r.rowNumber)
-              .join(', ')})`
+        // Map all schema fields, ensuring all required fields are included
+        Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
+          const idx = headers.findIndex(
+            schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
           );
-        } else {
-          setUploadStatus('success');
-          setUploadMessage('Bulk upload successful! All fields are correct.');
-          
-          // Store validated data for backend submission
-          const validatedData = dataRows.map(row => {
-            const rowObj = {};
-            headers.forEach((header, idx) => {
-              const normalizedHeader = header.toLowerCase().replace(/\s+/g, '');
-              switch (normalizedHeader) {
-                case 'branchname':
-                  rowObj.branchName = row[idx];
-                  break;
-                case 'geofenceid':
-                  rowObj.geofenceId = parseInt(row[idx]);
-                  break;
-                case 'phonenumber':
-                  rowObj.phoneNumber = row[idx];
-                  break;
-                case 'altphonenumber':
-                  rowObj.altPhoneNumber = row[idx] || '';
-                  break;
-              }
+          // Always include the field in validation, even if empty
+          rowObj[key] = (idx !== -1 && row[idx] !== undefined && row[idx] !== null) 
+            ? row[idx] 
+            : '';
+        });
+
+        const errors = {};
+        try {
+          bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
+        } catch (err) {
+          hasError = true;
+          if (err.inner) {
+            err.inner.forEach((e) => {
+              errors[e.path] = e.message;
             });
-            
-            return {
-              branchName: rowObj.branchName,
-              geofenceId: rowObj.geofenceId,
-              primaryContactDTO: {
-                phoneNumber: rowObj.phoneNumber,
-                altPhoneNumber: rowObj.altPhoneNumber
-              }
-            };
+          }
+          failedRows.push({
+            rowNumber: rowIndex + 2,
+            data: rowObj,
+            errors: { ...errors },
           });
-          
-          setValidatedBranchData(validatedData);
         }
-        
-      } catch (error) {
-        console.error('Error processing file:', error);
-        setUploading(false);
-        setUploadStatus('error');
-        setUploadMessage('Bulk upload failed. Please check your file and required fields.');
-        setPreviewData(null);
-        setTableData(null);
+
+        return [...row, JSON.parse(JSON.stringify(errors))];
+      });
+
+      const previewWithErrors = [headers, ...validatedRows];
+
+      console.log('Final preview data:', { 
+        previewWithErrors, 
+        totalPreviewRows: previewWithErrors.length,
+        failedRowsCount: failedRows.length,
+        headersLength: headers.length,
+        validatedRowsLength: validatedRows.length
+      });
+
+      // Log any rows with unexpected structure
+      validatedRows.forEach((row, index) => {
+        if (!Array.isArray(row) || row.length !== headers.length + 1) {
+          console.warn(`Row ${index + 1} has unexpected structure:`, row);
+        }
+      });
+
+      if (failedRows.length > 0) {
+        console.error('Validation failed for rows:', failedRows);
       }
-    };
-    
-    // Use readAsText for CSV files, readAsArrayBuffer for Excel files
-    if (file.name.endsWith('.csv')) {
-      reader.readAsText(file);
-    } else {
-      reader.readAsArrayBuffer(file);
+
+      setPreviewData(previewWithErrors);
+      setTableData([headers, ...normalizedDataRows]);
+      setUploading(false);
+
+      // Always store validated data for backend submission using utility function
+      const validatedData = convertExcelDataToJson([headers, ...normalizedDataRows]);
+      
+      console.log('Converted Excel data to JSON:', validatedData);
+      
+      // Additional validation: ensure we have at least one valid branch
+      if (validatedData.length === 0) {
+        setUploadStatus('error');
+        setUploadMessage('No valid branches found in the uploaded file.');
+        return;
+      }
+      
+      setValidatedBranchData(validatedData);
+      
+      if (hasError) {
+        setUploadStatus('error');
+        setUploadMessage(
+          `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+        );
+      } else {
+        setUploadStatus('success');
+        setUploadMessage('Bulk upload successful! All fields are correct.');
+      }
+    } catch (err) {
+      console.error('Unexpected file upload error:', err);
+      setUploading(false);
+      setUploadStatus('error');
+      setUploadMessage(
+        'Bulk upload failed. Please check your file and required fields.'
+      );
+      setPreviewData(null);
+      setTableData(null);
     }
   };
 
@@ -537,13 +516,21 @@ Sample Branch 2,184,+94771234568,+94112345679`;
   const handleSaveRow = async (rowIdx) => {
     const headers = previewData[0];
     const rowObj = {};
-    headers.forEach((header, idx) => {
-      rowObj[header] = editRowData[idx];
+    
+    // Map all schema fields, ensuring all required fields are included
+    Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
+      const idx = headers.findIndex(
+        schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+      );
+      // Always include the field in validation, even if empty
+      rowObj[key] = (idx !== -1 && editRowData[idx] !== undefined && editRowData[idx] !== null) 
+        ? editRowData[idx] 
+        : '';
     });
 
     const errors = {};
     try {
-      await branchBulkValidationSchema.validate(rowObj, { abortEarly: false });
+      bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
     } catch (err) {
       if (err.inner) {
         err.inner.forEach((e) => {
@@ -552,9 +539,46 @@ Sample Branch 2,184,+94771234568,+94112345679`;
       }
     }
 
-    const updatedPreviewData = [...previewData];
-    updatedPreviewData[rowIdx + 1] = [...editRowData, errors];
+    const serializableErrors = JSON.parse(JSON.stringify(errors));
+
+    const updatedPreviewData = previewData.map((row, idx) => {
+      if (idx === rowIdx + 1) {
+        return [...editRowData, serializableErrors];
+      }
+      return row;
+    });
+
     setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.map((row, idx) =>
+      idx === rowIdx + 1 ? editRowData : row
+    );
+    setTableData(updatedTableData);
+
+    // Update validatedBranchData with the edited data
+    const updatedValidatedData = convertExcelDataToJson([headers, ...updatedTableData.slice(1)]);
+    setValidatedBranchData(updatedValidatedData);
+
+    const newFailedRows = updatedPreviewData
+      .slice(1)
+      .reduce((acc, row, index) => {
+        const rowErrors = row[row.length - 1];
+        if (rowErrors && Object.keys(rowErrors).length > 0) {
+          acc.push(index + 2);
+        }
+        return acc;
+      }, []);
+
+    if (newFailedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${newFailedRows.length} data row(s). Please review the highlighted errors below.`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage('Bulk upload successful! All fields are correct.');
+    }
+
     setEditRowIdx(null);
     setEditRowData([]);
   };
@@ -565,20 +589,73 @@ Sample Branch 2,184,+94771234568,+94112345679`;
   };
 
   const handleDeleteRow = (rowIdx) => {
-    const updatedPreviewData = [...previewData];
-    updatedPreviewData.splice(rowIdx + 1, 1);
+    const updatedPreviewData = previewData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
     setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+    setTableData(updatedTableData);
+
+    // Update validatedBranchData with the remaining data
+    if (updatedTableData.length > 1) { // More than just headers
+      const updatedValidatedData = convertExcelDataToJson(updatedTableData);
+      setValidatedBranchData(updatedValidatedData);
+    } else {
+      setValidatedBranchData([]);
+    }
+
+    // Re-validate remaining rows to update upload status
+    const remainingRows = updatedPreviewData.slice(1); // Skip header row
+    const failedRows = remainingRows.reduce((acc, row, index) => {
+      const rowErrors = row[row.length - 1]; // Errors are in the last column
+      if (rowErrors && Object.keys(rowErrors).length > 0) {
+        acc.push(index + 2); // +2 because we skip header and use 1-based indexing
+      }
+      return acc;
+    }, []);
+
+    // Update upload status based on remaining validation errors
+    if (failedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+      );
+    } else if (remainingRows.length > 0) {
+      setUploadStatus('success');
+      setUploadMessage('Bulk upload successful! All fields are correct.');
+    } else {
+      // No rows left
+      setUploadStatus(null);
+      setUploadMessage('');
+    }
   };
 
   const handleSendToBackend = async () => {
     try {
       setUploading(true);
       
-      // TODO: Replace with actual API call
-      // await createBulkBranches(selectedCustomerId, validatedBranchData);
+      console.log('handleSendToBackend called with validatedBranchData:', validatedBranchData);
       
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Validate payload structure before sending
+      if (!validatedBranchData || validatedBranchData.length === 0) {
+        throw new Error('No validated data to send');
+      }
+      
+      // Ensure all branches have at least a branchName
+      const invalidBranches = validatedBranchData.filter(branch => !branch.branchName);
+      if (invalidBranches.length > 0) {
+        throw new Error(`${invalidBranches.length} branches are missing required branch names`);
+      }
+      
+      console.log('Sending bulk branches to API:', {
+        customerId: selectedCustomerId,
+        branchCount: validatedBranchData.length,
+        data: validatedBranchData
+      });
+      
+      // Call the actual bulk API
+      const response = await createBulkBranches(selectedCustomerId, validatedBranchData);
       
       setUploadStatus('success');
       setUploadMessage(`Successfully saved ${validatedBranchData.length} branches!`);
@@ -597,8 +674,13 @@ Sample Branch 2,184,+94771234568,+94112345679`;
       }, 1500);
       
     } catch (error) {
+      console.error('Error creating bulk branches:', error);
       setUploadStatus('error');
-      setUploadMessage('Error saving branches: ' + error.message);
+      setUploadMessage(
+        error.response?.data?.message || 
+        error.message ||
+        'Error saving branches. Please try again.'
+      );
     } finally {
       setUploading(false);
     }
@@ -980,8 +1062,8 @@ Sample Branch 2,184,+94771234568,+94112345679`;
           uploadMessage={uploadMessage}
           uploading={uploading}
         />
-        {/* Editable Preview Table - Show when there are errors */}
-        {previewData && previewData.length > 0 && uploadStatus === 'error' && (
+        {/* Editable Preview Table - Show when there's data */}
+        {previewData && previewData.length > 0 && (uploadStatus === 'error' || uploadStatus === 'success') && (
           <BranchExcelTable
             previewData={previewData}
             editRowIdx={editRowIdx}
@@ -993,20 +1075,6 @@ Sample Branch 2,184,+94771234568,+94112345679`;
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
           />
-        )}
-        {/* Save All Button - Show when all data is valid */}
-        {validatedBranchData.length > 0 && uploadStatus === 'success' && (
-          <Box display="flex" justifyContent="flex-end" mt={2}>
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleSaveBranchData}
-              disabled={uploading}
-              sx={{ minWidth: 120 }}
-            >
-              {uploading ? 'Saving...' : `Save All (${validatedBranchData.length})`}
-            </Button>
-          </Box>
         )}
       </ModalView>
     </Box>
