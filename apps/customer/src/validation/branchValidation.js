@@ -3,8 +3,21 @@ import { PhoneNumberUtil } from "google-libphonenumber";
 
 const phoneUtil = PhoneNumberUtil.getInstance();
 
+// Helper to clean phone values
+export const cleanPhoneValue = (phone) => {
+  if (!phone || phone.trim() === '' || phone === '+94' || phone === '+94 ') {
+    return '';
+  }
+  return phone.trim();
+};
+
 // Phone validation helper
 export const isPhoneValid = (phone) => {
+  // If phone is empty, null, or just the country code, consider it valid (optional field)
+  if (!phone || phone.trim() === '' || phone === '+94' || phone === '+94 ') {
+    return true;
+  }
+  
   try {
     const phoneNumber = phoneUtil.parseAndKeepRawInput(phone);
     return phoneUtil.isValidNumber(phoneNumber);
@@ -16,35 +29,50 @@ export const isPhoneValid = (phone) => {
 // Base validation schema for branch form (matching form field names)
 export const baseValidationSchema = Yup.object({
   branchName: Yup.string().required('Branch name is required'),
-  branchAddressLine1: Yup.string().required('Street address is required'),
+  branchAddressLine1: Yup.string().nullable(),
   branchAddressLine2: Yup.string().nullable(),
-  branchCity: Yup.string().required('City is required'),
-  branchProvince: Yup.string().required('State/Province is required'),
-  branchCountry: Yup.string().required('Country is required'),
+  branchCity: Yup.string().nullable(),
+  branchProvince: Yup.string().nullable(),
+  branchCountry: Yup.string().nullable(),
   branchZipCode: Yup.string().nullable(),
   branchGeofence: Yup.number()
-    .required('Geofence ID is required')
+    .nullable()
     .positive('Geofence ID must be a positive number')
-    .integer('Geofence ID must be an integer'),
-  branchFirstName: Yup.string().required('First name is required'),
-  branchLastName: Yup.string().required('Last name is required'),
-  branchEmail: Yup.string().email("Invalid email format").required("Email is required"),
+    .integer('Geofence ID must be an integer')
+    .typeError('Geofence ID must be a valid number')
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
+  branchFirstName: Yup.string().nullable(),
+  branchLastName: Yup.string().nullable(),
+  branchEmail: Yup.string()
+    .nullable()
+    .email("Invalid email format")
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
   branchPhone: Yup.string()
-    .required("Phone number is required")
-    .test("is-valid-phone", "Invalid phone number", (value) => (value ? isPhoneValid(value) : false)),
+    .nullable()
+    .transform((value) => cleanPhoneValue(value))
+    .test("is-valid-phone", "Invalid phone number", (value) => 
+      !value || isPhoneValid(value)
+    ),
   branchAltPhone: Yup.string()
     .nullable()
+    .transform((value) => cleanPhoneValue(value))
     .test("is-valid-alt-phone", "Invalid alternative phone number", (value) => 
       !value || isPhoneValid(value)
     ),
 });
 
-// Form validation schema (less strict for form inputs)
-export const formValidationSchema = baseValidationSchema.concat(
-  Yup.object({
-    // Add form-specific validations here if needed
-  })
-);
+// Form validation schema (only branchName required)
+export const formValidationSchema = baseValidationSchema;
 
 // Excel validation schema (only branchName required)
 export const bulkUploadValidationSchema = Yup.object({
@@ -79,11 +107,13 @@ export const bulkUploadValidationSchema = Yup.object({
     }),
   branchPhone: Yup.string()
     .nullable()
+    .transform((value) => cleanPhoneValue(value))
     .test("is-valid-phone", "Invalid phone number", (value) => 
       !value || isPhoneValid(value)
     ),
   branchAltPhone: Yup.string()
     .nullable()
+    .transform((value) => cleanPhoneValue(value))
     .test("is-valid-alt-phone", "Invalid alternative phone number", (value) => 
       !value || isPhoneValid(value)
     ),
