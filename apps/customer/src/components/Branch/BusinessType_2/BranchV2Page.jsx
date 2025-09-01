@@ -35,6 +35,7 @@ import {
   processExcelFile 
 } from '../../../utils/excelUtils';
 import { convertExcelDataToJson } from '../../../utils/branchUtils';
+import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import BranchExcelTable from '../BranchExcelTable';
 
 const dummyStatuses = [
@@ -49,6 +50,41 @@ const Branches = ({
   onCustomerChange,
 }) => {
   const { t } = useTranslation('customer');
+
+  // Branch export configuration
+  const branchExportHeaders = [
+    'branchName',
+    'branchAddressLine1',
+    'branchAddressLine2',
+    'branchCity',
+    'branchProvince',
+    'branchCountry',
+    'branchZipCode',
+    'branchGeofence',
+    'branchFirstName',
+    'branchLastName',
+    'branchEmail',
+    'branchPhone',
+    'branchAltPhone',
+    'active'
+  ];
+
+  const branchFieldMapping = {
+    branchName: 'branchName',
+    branchAddressLine1: 'branchAddressLine1',
+    branchAddressLine2: 'branchAddressLine2',
+    branchCity: 'branchCity',
+    branchProvince: 'branchProvince',
+    branchCountry: 'branchCountry',
+    branchZipCode: 'branchZipCode',
+    branchGeofence: 'branchGeofence',
+    branchFirstName: 'branchFirstName',
+    branchLastName: 'branchLastName',
+    branchEmail: 'branchEmail',
+    branchPhone: 'branchPhone',
+    branchAltPhone: 'branchAltPhone',
+    active: 'active'
+  };
   const [customers, setCustomers] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     propSelectedCustomerId || null
@@ -291,6 +327,43 @@ const Branches = ({
       setSnackbar({
         open: true,
         message: 'Error generating template. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
+  // Export branches handler
+  const handleExportBranches = (format = 'excel') => {
+    try {
+      if (!filteredBranches || filteredBranches.length === 0) {
+        setSnackbar({
+          open: true,
+          message: 'No branches to export',
+          severity: 'warning',
+        });
+        return;
+      }
+
+      // Format branch data for export
+      const formattedData = formatDataForExport(filteredBranches, branchFieldMapping);
+      
+      // Export based on format
+      if (format === 'csv') {
+        exportToCSV(formattedData, branchExportHeaders, 'Branches_Export');
+      } else {
+        exportToExcel(formattedData, branchExportHeaders, 'Branches_Export', 'Branches');
+      }
+      
+      setSnackbar({
+        open: true,
+        message: `${filteredBranches.length} branches exported successfully to ${format.toUpperCase()}!`,
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Error exporting branches:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error exporting branches. Please try again.',
         severity: 'error',
       });
     }
@@ -946,9 +1019,9 @@ const Branches = ({
               setShowBranchForm(true);
             }}
             showDropdown={true}
-            onExport={handleDownloadTemplate}
+            onExport={handleExportBranches}
             onImport={() => setModalOpen(true)}
-            exportLabel="Export Template"
+            exportLabel="Export Branches"
             importLabel="Import Branches"
           />
         </Box>
