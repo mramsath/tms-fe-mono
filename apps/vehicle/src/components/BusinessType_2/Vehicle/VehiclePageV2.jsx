@@ -773,7 +773,11 @@ const VehiclePageV2 = () => {
           <SplitButton
             label={t('vehicle')}
             onLabelClick={() => setShowVehicleForm(true)}
-            onArrowClick={() => setModalOpen(true)}
+            showDropdown={true}
+            onExport={handleDownloadTemplate}
+            onImport={() => setModalOpen(true)}
+            exportLabel="Export Template"
+            importLabel="Import Vehicles"
           />
         </Box>
       </Box>

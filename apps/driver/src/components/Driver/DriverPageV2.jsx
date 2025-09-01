@@ -273,6 +273,26 @@ const DriverPageV2 = () => {
     }
   };
 
+  const handleExportDrivers = () => {
+    try {
+      // For now, we'll just download the template
+      // In the future, this could export actual driver data
+      generateDriverExcelTemplate();
+      setSnackbar({
+        open: true,
+        message: 'Driver template exported successfully!',
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Error exporting drivers:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error exporting drivers. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
   const handleModalClose = () => {
     setModalOpen(false);
     setUploading(false);
@@ -586,7 +606,11 @@ const DriverPageV2 = () => {
           <SplitButton
             label={t('addDriver')}
             onLabelClick={() => setShowNewDriverPage(true)}
-            onArrowClick={() => setModalOpen(true)}
+            showDropdown={true}
+            onExport={handleExportDrivers}
+            onImport={() => setModalOpen(true)}
+            exportLabel="Export Template"
+            importLabel="Import Drivers"
           />
         </Box>
       </Box>
