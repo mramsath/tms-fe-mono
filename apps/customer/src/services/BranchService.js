@@ -70,4 +70,20 @@ export const syncBranchesWithWialon = async (customerId) => {
         console.error('Error syncing branches with Wialon:', error);
         throw error;
     }
-}
+};
+
+export const createBulkBranches = async (customerId, branchesData) => {
+    try {
+        console.log('Creating bulk branches for customer:', customerId);
+        console.log('Branches data:', branchesData);
+        
+        const response = await apiClient.post(`/branch-location/create/bulk/${customerId}`, branchesData);
+        
+        console.log('Bulk branches created successfully:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating bulk branches:', error);
+        console.error('Error response:', error.response?.data);
+        throw error;
+    }
+};

@@ -25,6 +25,7 @@ import {
   deleteBranchLocation,
   getBranchesByCustomerId,
   syncBranchesWithWialon,
+  createBulkBranches,
 } from '../../../services/BranchService';
 import { useTheme, useMediaQuery } from '@mui/material';
 
@@ -330,11 +331,25 @@ const Branches = ({
     try {
       setUploading(true);
       
-      // TODO: Replace with actual API call to save branches
-      // Example: await createBulkBranches(selectedCustomerId, validatedBranchData);
+      // Validate payload structure before sending
+      if (!validatedBranchData || validatedBranchData.length === 0) {
+        throw new Error('No validated data to send');
+      }
       
-      // For now, simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Ensure all branches have at least a branchName
+      const invalidBranches = validatedBranchData.filter(branch => !branch.branchName);
+      if (invalidBranches.length > 0) {
+        throw new Error(`${invalidBranches.length} branches are missing required branch names`);
+      }
+      
+      console.log('Sending bulk branches to API:', {
+        customerId: selectedCustomerId,
+        branchCount: validatedBranchData.length,
+        data: validatedBranchData
+      });
+      
+      // Call the actual bulk API
+      const response = await createBulkBranches(selectedCustomerId, validatedBranchData);
       
       setUploadStatus('success');
       setUploadMessage(`Successfully saved ${validatedBranchData.length} branches!`);
@@ -353,8 +368,13 @@ const Branches = ({
       }, 1500);
       
     } catch (error) {
+      console.error('Error creating bulk branches:', error);
       setUploadStatus('error');
-      setUploadMessage('Error saving branches: ' + error.message);
+      setUploadMessage(
+        error.response?.data?.message || 
+        error.message ||
+        'Error saving branches. Please try again.'
+      );
     } finally {
       setUploading(false);
     }
@@ -450,6 +470,20 @@ const Branches = ({
       setTableData([headers, ...normalizedDataRows]);
       setUploading(false);
 
+      // Always store validated data for backend submission using utility function
+      const validatedData = convertExcelDataToJson([headers, ...normalizedDataRows]);
+      
+      console.log('Converted Excel data to JSON:', validatedData);
+      
+      // Additional validation: ensure we have at least one valid branch
+      if (validatedData.length === 0) {
+        setUploadStatus('error');
+        setUploadMessage('No valid branches found in the uploaded file.');
+        return;
+      }
+      
+      setValidatedBranchData(validatedData);
+      
       if (hasError) {
         setUploadStatus('error');
         setUploadMessage(
@@ -458,11 +492,6 @@ const Branches = ({
       } else {
         setUploadStatus('success');
         setUploadMessage('Bulk upload successful! All fields are correct.');
-        
-        // Store validated data for backend submission using utility function
-        const validatedData = convertExcelDataToJson([headers, ...normalizedDataRows]);
-        
-        setValidatedBranchData(validatedData);
       }
     } catch (err) {
       console.error('Unexpected file upload error:', err);
@@ -526,6 +555,10 @@ const Branches = ({
     );
     setTableData(updatedTableData);
 
+    // Update validatedBranchData with the edited data
+    const updatedValidatedData = convertExcelDataToJson([headers, ...updatedTableData.slice(1)]);
+    setValidatedBranchData(updatedValidatedData);
+
     const newFailedRows = updatedPreviewData
       .slice(1)
       .reduce((acc, row, index) => {
@@ -564,6 +597,14 @@ const Branches = ({
     const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
     setTableData(updatedTableData);
 
+    // Update validatedBranchData with the remaining data
+    if (updatedTableData.length > 1) { // More than just headers
+      const updatedValidatedData = convertExcelDataToJson(updatedTableData);
+      setValidatedBranchData(updatedValidatedData);
+    } else {
+      setValidatedBranchData([]);
+    }
+
     // Re-validate remaining rows to update upload status
     const remainingRows = updatedPreviewData.slice(1); // Skip header row
     const failedRows = remainingRows.reduce((acc, row, index) => {
@@ -594,11 +635,27 @@ const Branches = ({
     try {
       setUploading(true);
       
-      // TODO: Replace with actual API call
-      // await createBulkBranches(selectedCustomerId, validatedBranchData);
+      console.log('handleSendToBackend called with validatedBranchData:', validatedBranchData);
       
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Validate payload structure before sending
+      if (!validatedBranchData || validatedBranchData.length === 0) {
+        throw new Error('No validated data to send');
+      }
+      
+      // Ensure all branches have at least a branchName
+      const invalidBranches = validatedBranchData.filter(branch => !branch.branchName);
+      if (invalidBranches.length > 0) {
+        throw new Error(`${invalidBranches.length} branches are missing required branch names`);
+      }
+      
+      console.log('Sending bulk branches to API:', {
+        customerId: selectedCustomerId,
+        branchCount: validatedBranchData.length,
+        data: validatedBranchData
+      });
+      
+      // Call the actual bulk API
+      const response = await createBulkBranches(selectedCustomerId, validatedBranchData);
       
       setUploadStatus('success');
       setUploadMessage(`Successfully saved ${validatedBranchData.length} branches!`);
@@ -617,8 +674,13 @@ const Branches = ({
       }, 1500);
       
     } catch (error) {
+      console.error('Error creating bulk branches:', error);
       setUploadStatus('error');
-      setUploadMessage('Error saving branches: ' + error.message);
+      setUploadMessage(
+        error.response?.data?.message || 
+        error.message ||
+        'Error saving branches. Please try again.'
+      );
     } finally {
       setUploading(false);
     }
