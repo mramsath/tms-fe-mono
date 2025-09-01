@@ -35,6 +35,28 @@ export const baseValidationSchema = Yup.object({
   branchProvince: Yup.string().nullable(),
   branchCountry: Yup.string().nullable(),
   branchZipCode: Yup.string().nullable(),
+  branchLatitude: Yup.number()
+    .nullable()
+    .min(-90, 'Latitude must be between -90 and 90')
+    .max(90, 'Latitude must be between -90 and 90')
+    .typeError('Latitude must be a valid number')
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
+  branchLongitude: Yup.number()
+    .nullable()
+    .min(-180, 'Longitude must be between -180 and 180')
+    .max(180, 'Longitude must be between -180 and 180')
+    .typeError('Longitude must be a valid number')
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
   branchGeofence: Yup.number()
     .nullable()
     .positive('Geofence ID must be a positive number')
@@ -83,6 +105,28 @@ export const bulkUploadValidationSchema = Yup.object({
   branchProvince: Yup.string().nullable(),
   branchCountry: Yup.string().nullable(),
   branchZipCode: Yup.string().nullable(),
+  branchLatitude: Yup.number()
+    .nullable()
+    .min(-90, 'Latitude must be between -90 and 90')
+    .max(90, 'Latitude must be between -90 and 90')
+    .typeError('Latitude must be a valid number')
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
+  branchLongitude: Yup.number()
+    .nullable()
+    .min(-180, 'Longitude must be between -180 and 180')
+    .max(180, 'Longitude must be between -180 and 180')
+    .typeError('Longitude must be a valid number')
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
   branchGeofence: Yup.number()
     .nullable()
     .positive('Geofence ID must be a positive number')

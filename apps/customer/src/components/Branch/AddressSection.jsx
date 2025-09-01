@@ -101,6 +101,20 @@ const AddressSection = ({
               value={selectedLocation?.city || ''}
               disabled={true}
             />
+            <Box display="grid" gridTemplateColumns="1fr 1fr" gap={1} width="100%">
+              <InputField
+                label={t('latitude', { defaultValue: 'Latitude' })}
+                value={selectedLocation?.lat || selectedLocation?.latitude || ''}
+                disabled={true}
+                sx={{ flex: 1 }}
+              />
+              <InputField
+                label={t('longitude', { defaultValue: 'Longitude' })}
+                value={selectedLocation?.lng || selectedLocation?.longitude || ''}
+                disabled={true}
+                sx={{ flex: 1 }}
+              />
+            </Box>
           </Box>
           <Box flex={1} minHeight={200}>
             <GoogleMapComponent
@@ -153,6 +167,24 @@ const AddressSection = ({
             disabled={disabled}
             required
           />
+          <Box display="flex" gap={1}>
+            <InputField
+              label={t('latitude', { defaultValue: 'Latitude' })}
+              name="branchLatitude"
+              value={formValues.branchLatitude || ''}
+              onChange={onFormChange}
+              disabled={disabled}
+              sx={{ flex: 1 }}
+            />
+            <InputField
+              label={t('longitude', { defaultValue: 'Longitude' })}
+              name="branchLongitude"
+              value={formValues.branchLongitude || ''}
+              onChange={onFormChange}
+              disabled={disabled}
+              sx={{ flex: 1 }}
+            />
+          </Box>
           <InputField
             label={t('province')}
             name="branchProvince"
