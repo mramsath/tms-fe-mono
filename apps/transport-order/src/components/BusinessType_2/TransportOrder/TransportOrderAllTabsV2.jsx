@@ -384,23 +384,208 @@ const TransportOrderAllTabs = () => {
         ['Box', 'Pallet', 'Container', 'Bag', 'Crate', 'Barrel', 'Drum', 'Bundle'];
       packageTypes.forEach((type) => packageTypesSheet.addRow([type]));
 
-      // Add data rows: map each order to a row matching template columns.
-      // Note: If order items/packages exist, you may want to emit multiple rows per order (one per item).
-      // Here we emit one row per order with the most commonly available fields.
+      // Helpers
+      const getFirstNonEmpty = (...vals) => vals.find(v => v !== undefined && v !== null && String(v).trim() !== '') || '';
+      const resolveBranchNameById = (id) => {
+        const b = (branchData || []).find(x => x.id === id);
+        return b ? b.branchName : '';
+      };
+      const resolveProductById = (productId) => {
+        for (const cat of masterData || []) {
+          const prod = cat.productLiteDTOS.find(p => p.id === productId);
+          if (prod) return { productName: prod.name, categoryName: cat.categoryName, uoms: prod.uomData };
+        }
+        return { productName: '', categoryName: '', uoms: [] };
+      };
+      const resolveUomName = (uoms, uomId) => {
+        const u = (uoms || []).find(x => x.id === uomId);
+        return u ? u.uomName : '';
+      };
+
+      // Add data rows (before validations)
       orders.forEach((order) => {
-        const row = {
-          branchName: order.branchName || order.branch || '',
-          categoryName: order.categoryName || '',
-          productName: order.productName || '',
-          uomName: order.uomName || '',
-          packageType: order.packageType || '',
-          packageQty: order.packageQty || '',
-          totalItemQty: order.totalItemQty || '',
-          deliveryDateFrom: order.deliveryDateFrom || order.orderDate || '',
-          deliveryDateTo: order.deliveryDateTo || order.orderDate || '',
+        const branchName = getFirstNonEmpty(
+          order.branchName,
+          order.branch?.branchName,
+          order.branch?.name,
+          resolveBranchNameById(order.branchId),
+          order.branch
+        );
+        const dFrom = getFirstNonEmpty(
+          order.deliveryDateFrom,
+          order.deliveryFrom,
+          order.deliveryStartDate,
+          order.orderDate
+        );
+        const dTo = getFirstNonEmpty(
+          order.deliveryDateTo,
+          order.deliveryTo,
+          order.deliveryEndDate,
+          order.orderDate
+        );
+
+        const packages = getFirstNonEmpty(
+          order.packageDTOS,
+          order.packageCreateDTOS,
+          order.packages,
+          order.transportPackages
+        );
+
+        const pushRow = (row) => {
+          uploadSheet.addRow(row);
         };
-        uploadSheet.addRow(row);
+
+        if (Array.isArray(packages) && packages.length > 0) {
+          packages.forEach((pkg) => {
+            const items = getFirstNonEmpty(
+              pkg.transportItemDTOS,
+              pkg.transportItemCreateDTOS,
+              pkg.items
+            );
+
+            if (Array.isArray(items) && items.length > 0) {
+              items.forEach((item) => {
+                const productId = getFirstNonEmpty(item.product?.id, item.productId, item.productID);
+                const { productName, categoryName, uoms } = resolveProductById(productId);
+                const uomId = getFirstNonEmpty(item.uomId, item.uom?.id);
+                const uomName = getFirstNonEmpty(resolveUomName(uoms, uomId), item.uomName);
+                const row = {
+                  branchName,
+                  categoryName: getFirstNonEmpty(categoryName, item.categoryName),
+                  productName: getFirstNonEmpty(productName, item.productName),
+                  uomName,
+                  packageType: getFirstNonEmpty(pkg.type, pkg.packageType),
+                  packageQty: getFirstNonEmpty(pkg.packageQty, ''),
+                  totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
+                  deliveryDateFrom: dFrom,
+                  deliveryDateTo: dTo,
+                };
+                pushRow(row);
+              });
+            } else {
+              const row = {
+                branchName,
+                categoryName: '',
+                productName: '',
+                uomName: '',
+                packageType: getFirstNonEmpty(pkg.type, pkg.packageType, ''),
+                packageQty: getFirstNonEmpty(pkg.packageQty, ''),
+                totalItemQty: '',
+                deliveryDateFrom: dFrom,
+                deliveryDateTo: dTo,
+              };
+              pushRow(row);
+            }
+          });
+        } else {
+          const flatItems = getFirstNonEmpty(order.transportItemDTOS, order.items);
+          if (Array.isArray(flatItems) && flatItems.length > 0) {
+            flatItems.forEach((item) => {
+              const productId = getFirstNonEmpty(item.product?.id, item.productId, item.productID);
+              const { productName, categoryName, uoms } = resolveProductById(productId);
+              const uomId = getFirstNonEmpty(item.uomId, item.uom?.id);
+              const uomName = getFirstNonEmpty(resolveUomName(uoms, uomId), item.uomName);
+              const row = {
+                branchName,
+                categoryName: getFirstNonEmpty(categoryName, item.categoryName),
+                productName: getFirstNonEmpty(productName, item.productName),
+                uomName,
+                packageType: '',
+                packageQty: '',
+                totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
+                deliveryDateFrom: dFrom,
+                deliveryDateTo: dTo,
+              };
+              pushRow(row);
+            });
+          } else {
+            const row = {
+              branchName,
+              categoryName: '',
+              productName: '',
+              uomName: '',
+              packageType: '',
+              packageQty: '',
+              totalItemQty: '',
+              deliveryDateFrom: dFrom,
+              deliveryDateTo: dTo,
+            };
+            pushRow(row);
+          }
+        }
       });
+
+      // Apply data validations AFTER data rows so data appears at the top
+      const lastDataRow = uploadSheet.lastRow?.number || 1;
+      const validationBuffer = 50; // allow users to add extra rows with validations
+      const applyUntil = Math.max(lastDataRow + validationBuffer, 2);
+
+      const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
+      const branchNames = currentBranchData.length > 0 ?
+        currentBranchData.map(branch => branch.branchName).filter(name => name && typeof name === 'string' && name.trim() !== '').map(name => name.trim()) :
+        [];
+
+      for (let row = 2; row <= applyUntil; row++) {
+        if (branchNames.length > 0) {
+          uploadSheet.getCell(`A${row}`).dataValidation = {
+            type: 'list',
+            allowBlank: false,
+            formulae: ['=OFFSET(Branches!$A$2,0,0,COUNTA(Branches!$A:$A)-1,1)'],
+            showErrorMessage: true,
+            errorTitle: 'Invalid Branch',
+            error: 'Please select a valid branch',
+          };
+        } else if (row === 2) {
+          uploadSheet.getCell(`A${row}`).value = 'No branches available';
+          uploadSheet.getCell(`A${row}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF00' } };
+        }
+
+        if (categoryNames.length > 0) {
+          uploadSheet.getCell(`B${row}`).dataValidation = {
+            type: 'list',
+            allowBlank: false,
+            formulae: [`"${categoryNames.join(',')}"`],
+            showErrorMessage: true,
+            errorTitle: 'Invalid Category',
+            error: 'Please select a valid category',
+          };
+        }
+
+        const productFormula = `=OFFSET(Products!$D$2,MATCH(B${row},Products!$B$2:$B$1000,0)-1,0,COUNTIF(Products!$B$2:$B$1000,B${row}),1)`;
+        uploadSheet.getCell(`C${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [productFormula],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Product',
+          error: 'Please select a valid product for the chosen category',
+        };
+
+        const uomFormula = `=OFFSET(UOMs!$D$2,MATCH(C${row},UOMs!$B$2:$B$1000,0)-1,0,COUNTIF(UOMs!$B$2:$B$1000,C${row}),1)`;
+        uploadSheet.getCell(`D${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [uomFormula],
+          showErrorMessage: true,
+          errorTitle: 'Invalid UOM',
+          error: 'Please select a valid unit of measure for the chosen product',
+        };
+
+        uploadSheet.getCell(`E${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: true,
+          formulae: ['=OFFSET(PackageTypes!$A$2,0,0,COUNTA(PackageTypes!$A:$A)-1,1)'],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Package Type',
+          error: 'Please select a valid package type',
+        };
+
+        // Formats
+        uploadSheet.getCell(`F${row}`).numFmt = '0';
+        uploadSheet.getCell(`G${row}`).numFmt = '0';
+        uploadSheet.getCell(`H${row}`).numFmt = '@';
+        uploadSheet.getCell(`I${row}`).numFmt = '@';
+      }
 
       // Borders for readability
       uploadSheet.eachRow((row) => {
