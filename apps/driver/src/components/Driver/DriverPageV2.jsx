@@ -51,7 +51,7 @@ import {
 } from '../../utils/driverUtils';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
-import { dummyStatuses, excelConfig as driverExcelConfig } from '../../constants/driverOptions';
+import { dummyStatuses, excelConfig as driverExcelConfig, drivingLicenseTypes, genderList, statusList, eligibleVehicles, healthConditions, bloodGroups } from '../../constants/driverOptions';
 
 const DriverPageV2 = () => {
   // Driver export configuration
@@ -334,8 +334,8 @@ const DriverPageV2 = () => {
         const formattedData = formatDataForExport(drivers, driverFieldMapping);
         exportToCSV(formattedData, driverExportHeaders, 'Drivers_Export');
       } else {
-        // For Excel, use the same styling as the template
-        await generateStyledDriverExport(drivers, driverExportHeaders, driverFieldMapping);
+        // For Excel, export into the same upload template with predefined validations
+        await exportDriversIntoTemplate(drivers);
       }
       
       setSnackbar({
@@ -406,6 +406,155 @@ const DriverPageV2 = () => {
       
     } catch (error) {
       console.error('Error generating styled export:', error);
+      throw error;
+    }
+  };
+
+  // Export drivers by filling the existing Driver upload template with current data
+  const exportDriversIntoTemplate = async (data) => {
+    try {
+      const workbook = new ExcelJS.Workbook();
+
+      // Main sheet matching upload template
+      const uploadSheet = workbook.addWorksheet(driverExcelConfig.sheetName || 'Driver Upload');
+      uploadSheet.columns = [
+        { header: 'firstName', key: 'firstName', width: 20 },
+        { header: 'lastName', key: 'lastName', width: 20 },
+        { header: 'dateOfBirth', key: 'dateOfBirth', width: 15 },
+        { header: 'nationalId', key: 'nationalId', width: 20 },
+        { header: 'gender', key: 'gender', width: 15 },
+        { header: 'bloodGroup', key: 'bloodGroup', width: 15 },
+        { header: 'licenseNumber', key: 'licenseNumber', width: 20 },
+        { header: 'licenseValidity', key: 'licenseValidity', width: 15 },
+        { header: 'licenseType', key: 'licenseType', width: 25 },
+        { header: 'primaryPhoneNumber', key: 'primaryPhoneNumber', width: 20 },
+        { header: 'secondaryPhoneNumber', key: 'secondaryPhoneNumber', width: 20 },
+        { header: 'email', key: 'email', width: 25 },
+        { header: 'address', key: 'address', width: 30 },
+        { header: 'vehicleCategories', key: 'vehicleCategories', width: 30 },
+        { header: 'hireDate', key: 'hireDate', width: 15 },
+        { header: 'healthCondition', key: 'healthCondition', width: 20 },
+        { header: 'active', key: 'active', width: 15 },
+      ];
+
+      // Header styling (required fields red, others blue)
+      const headerRow = uploadSheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      headerRow.eachCell((cell, colNumber) => {
+        const columnKey = uploadSheet.columns[colNumber - 1]?.key;
+        if ((driverExcelConfig.requiredFields || []).includes(columnKey)) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+        } else {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+        }
+      });
+
+      // Hidden sheets for dropdowns
+      const addHiddenList = (title, values) => {
+        const ws = workbook.addWorksheet(title);
+        ws.state = 'veryHidden';
+        ws.addRow([title]);
+        values.forEach(v => ws.addRow([String(typeof v === 'string' ? v : v?.value)]));
+      };
+      addHiddenList('Gender', (genderList || []).map(g => g.value));
+      addHiddenList('BloodGroups', (bloodGroups || []).map(bg => bg.value));
+      addHiddenList('LicenseTypes', (drivingLicenseTypes || []).map(lt => lt.value));
+      addHiddenList('VehicleCategories', (eligibleVehicles || []).map(vc => vc.value));
+      addHiddenList('Status', (statusList || []).map(s => String(s.value)));
+      addHiddenList('HealthConditions', (healthConditions || []).map(hc => hc.value));
+
+      // Add driver rows first
+      (data || []).forEach(d => {
+        uploadSheet.addRow({
+          firstName: d.firstName || '',
+          lastName: d.lastName || '',
+          dateOfBirth: d.dateOfBirth || '',
+          nationalId: d.nationalId || '',
+          gender: d.gender || '',
+          bloodGroup: d.bloodGroup || '',
+          licenseNumber: d.licenseNumber || '',
+          licenseValidity: d.licenseValidity || '',
+          licenseType: d.licenseType || '',
+          primaryPhoneNumber: d.primaryPhoneNumber || '',
+          secondaryPhoneNumber: d.secondaryPhoneNumber || '',
+          email: d.email || '',
+          address: d.address || '',
+          vehicleCategories: Array.isArray(d.vehicleCategories) ? d.vehicleCategories.join(',') : (d.vehicleCategories || ''),
+          hireDate: d.hireDate || '',
+          healthCondition: d.healthCondition || '',
+          active: typeof d.active === 'boolean' ? (d.active ? 'true' : 'false') : (d.active || ''),
+        });
+      });
+
+      // Apply validations AFTER data, with buffer
+      const lastRow = uploadSheet.lastRow?.number || 1;
+      const validationBuffer = 50;
+      const applyUntil = Math.max(lastRow + validationBuffer, 2);
+
+      const genderValues = (genderList || []).map(g => g.value);
+      const bloodGroupValues = (bloodGroups || []).map(bg => bg.value);
+      const licenseTypeValues = (drivingLicenseTypes || []).map(lt => lt.value);
+      const vehicleCategoryValues = (eligibleVehicles || []).map(vc => vc.value);
+      const statusValues = (statusList || []).map(s => String(s.value));
+      const healthConditionValues = (healthConditions || []).map(hc => hc.value);
+
+      for (let row = 2; row <= applyUntil; row++) {
+        // Gender (E)
+        uploadSheet.getCell(`E${row}`).dataValidation = {
+          type: 'list', allowBlank: true, formulae: [`"${genderValues.join(',')}"`], showErrorMessage: true,
+          errorTitle: 'Invalid Gender', error: 'Please select a valid gender',
+        };
+        // Blood Group (F)
+        uploadSheet.getCell(`F${row}`).dataValidation = {
+          type: 'list', allowBlank: true, formulae: [`"${bloodGroupValues.join(',')}"`], showErrorMessage: true,
+          errorTitle: 'Invalid Blood Group', error: 'Please select a valid blood group',
+        };
+        // License Type (I)
+        uploadSheet.getCell(`I${row}`).dataValidation = {
+          type: 'list', allowBlank: false, formulae: [`"${licenseTypeValues.join(',')}"`], showErrorMessage: true,
+          errorTitle: 'Invalid License Type', error: 'Please select a valid license type',
+        };
+        // Vehicle Categories (N)
+        uploadSheet.getCell(`N${row}`).dataValidation = {
+          type: 'list', allowBlank: false, formulae: [`"${vehicleCategoryValues.join(',')}"`], showErrorMessage: true,
+          errorTitle: 'Invalid Vehicle Category', error: 'Please select a valid vehicle category',
+        };
+        // Health Condition (P)
+        uploadSheet.getCell(`P${row}`).dataValidation = {
+          type: 'list', allowBlank: false, formulae: [`"${healthConditionValues.join(',')}"`], showErrorMessage: true,
+          errorTitle: 'Invalid Health Condition', error: 'Please select a valid health condition',
+        };
+        // Active (Q)
+        uploadSheet.getCell(`Q${row}`).dataValidation = {
+          type: 'list', allowBlank: false, formulae: [`"${statusValues.join(',')}"`], showErrorMessage: true,
+          errorTitle: 'Invalid Status', error: 'Please select a valid status',
+        };
+
+        // Formats: dates as text, phones as text
+        uploadSheet.getCell(`C${row}`).numFmt = '@';
+        uploadSheet.getCell(`H${row}`).numFmt = '@';
+        uploadSheet.getCell(`O${row}`).numFmt = '@';
+        uploadSheet.getCell(`J${row}`).numFmt = '@';
+        uploadSheet.getCell(`K${row}`).numFmt = '@';
+      }
+
+      // Borders
+      uploadSheet.eachRow((row) => {
+        row.eachCell((cell) => {
+          cell.border = {
+            top: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' },
+          };
+        });
+      });
+
+      // Download
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), `Driver_Upload_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
+    } catch (error) {
+      console.error('Error exporting drivers into template:', error);
       throw error;
     }
   };
