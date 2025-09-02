@@ -272,6 +272,16 @@ export const bulkUploadValidationSchema = baseValidationSchema.concat(
         }
         return true;
       }),
+    active: Yup.string()
+      .test('valid-active', function(value) {
+        if (!value || value.trim() === '') return true;
+        const validValues = ['true', 'false'];
+        const isValid = validValues.includes(value.toLowerCase());
+        if (!isValid) {
+          return this.createError('Active must be either "true" or "false"');
+        }
+        return true;
+      }),
   })
 );
 
