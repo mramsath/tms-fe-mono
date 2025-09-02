@@ -39,6 +39,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DriverExcelModal from './DriverExcelModal';
 import DriverExcelTable from './DriverExcelTable';
 import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { bulkUploadValidationSchema } from '../../validation/driverValidation';
 import { 
   generateDriverExcelTemplate, 
@@ -49,7 +50,8 @@ import {
   convertExcelDataToJson 
 } from '../../utils/driverUtils';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
-import { dummyStatuses } from '../../constants/driverOptions';
+import { saveAs } from 'file-saver';
+import { dummyStatuses, excelConfig as driverExcelConfig } from '../../constants/driverOptions';
 
 const DriverPageV2 = () => {
   // Driver export configuration
@@ -315,7 +317,7 @@ const DriverPageV2 = () => {
     }
   };
 
-  const handleExportDrivers = (format = 'excel') => {
+  const handleExportDrivers = async (format = 'excel') => {
     try {
       if (!drivers || drivers.length === 0) {
         setSnackbar({
@@ -326,14 +328,14 @@ const DriverPageV2 = () => {
         return;
       }
 
-      // Format driver data for export
-      const formattedData = formatDataForExport(drivers, driverFieldMapping);
-      
       // Export based on format
       if (format === 'csv') {
+        // For CSV, use the shared function since CSV doesn't support styling
+        const formattedData = formatDataForExport(drivers, driverFieldMapping);
         exportToCSV(formattedData, driverExportHeaders, 'Drivers_Export');
       } else {
-        exportToExcel(formattedData, driverExportHeaders, 'Drivers_Export', 'Drivers');
+        // For Excel, use the same styling as the template
+        await generateStyledDriverExport(drivers, driverExportHeaders, driverFieldMapping);
       }
       
       setSnackbar({
@@ -348,6 +350,63 @@ const DriverPageV2 = () => {
         message: 'Error exporting drivers. Please try again.',
         severity: 'error',
       });
+    }
+  };
+
+  // Generate styled Excel export matching template formatting
+  const generateStyledDriverExport = async (data, headers, fieldMapping) => {
+    try {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('Drivers_Export');
+      
+      // Add headers with styling
+      sheet.columns = headers.map(header => ({
+        header,
+        key: header,
+        width: 20
+      }));
+      
+      // Style header row with required fields highlighted
+      const headerRow = sheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      
+      // Apply styling to each header cell
+      headerRow.eachCell((cell, colNumber) => {
+        const columnKey = headers[colNumber - 1];
+        if (driverExcelConfig.requiredFields.includes(columnKey)) {
+          // Red background for required fields
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+        } else {
+          // Blue background for optional fields
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+        }
+      });
+      
+      // Add data rows
+      data.forEach(driver => {
+        const rowData = headers.map(header => driver[fieldMapping[header]] || '');
+        sheet.addRow(rowData);
+      });
+      
+      // Add borders for readability
+      sheet.eachRow((row) => {
+        row.eachCell((cell) => {
+          cell.border = {
+            top: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' },
+          };
+        });
+      });
+      
+      // Download
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), `Drivers_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+      
+    } catch (error) {
+      console.error('Error generating styled export:', error);
+      throw error;
     }
   };
 

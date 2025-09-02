@@ -36,7 +36,10 @@ import {
 } from '../../../utils/excelUtils';
 import { convertExcelDataToJson } from '../../../utils/branchUtils';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { saveAs } from 'file-saver';
+import { excelConfig as branchExcelConfig } from '../../../constants/branchOptions';
 import BranchExcelTable from '../BranchExcelTable';
+import ExcelJS from 'exceljs';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -333,7 +336,7 @@ const Branches = ({
   };
 
   // Export branches handler
-  const handleExportBranches = (format = 'excel') => {
+  const handleExportBranches = async (format = 'excel') => {
     try {
       if (!filteredBranches || filteredBranches.length === 0) {
         setSnackbar({
@@ -344,14 +347,14 @@ const Branches = ({
         return;
       }
 
-      // Format branch data for export
-      const formattedData = formatDataForExport(filteredBranches, branchFieldMapping);
-      
       // Export based on format
       if (format === 'csv') {
+        // For CSV, use the shared function since CSV doesn't support styling
+        const formattedData = formatDataForExport(filteredBranches, branchFieldMapping);
         exportToCSV(formattedData, branchExportHeaders, 'Branches_Export');
       } else {
-        exportToExcel(formattedData, branchExportHeaders, 'Branches_Export', 'Branches');
+        // For Excel, use the same styling as the template
+        await generateStyledBranchExport(filteredBranches, branchExportHeaders, branchFieldMapping);
       }
       
       setSnackbar({
@@ -366,6 +369,63 @@ const Branches = ({
         message: 'Error exporting branches. Please try again.',
         severity: 'error',
       });
+    }
+  };
+
+  // Generate styled Excel export matching template formatting
+  const generateStyledBranchExport = async (data, headers, fieldMapping) => {
+    try {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('Branches_Export');
+      
+      // Add headers with styling
+      sheet.columns = headers.map(header => ({
+        header,
+        key: header,
+        width: 20
+      }));
+      
+      // Style header row with required fields highlighted
+      const headerRow = sheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      
+      // Apply styling to each header cell
+      headerRow.eachCell((cell, colNumber) => {
+        const columnKey = headers[colNumber - 1];
+        if (branchExcelConfig.requiredFields.includes(columnKey)) {
+          // Red background for required fields
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+        } else {
+          // Blue background for optional fields
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+        }
+      });
+      
+      // Add data rows
+      data.forEach(branch => {
+        const rowData = headers.map(header => branch[fieldMapping[header]] || '');
+        sheet.addRow(rowData);
+      });
+      
+      // Add borders for readability
+      sheet.eachRow((row) => {
+        row.eachCell((cell) => {
+          cell.border = {
+            top: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' },
+          };
+        });
+      });
+      
+      // Download
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), `Branches_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+      
+    } catch (error) {
+      console.error('Error generating styled export:', error);
+      throw error;
     }
   };
 

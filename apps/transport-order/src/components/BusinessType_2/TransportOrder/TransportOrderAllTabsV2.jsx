@@ -74,6 +74,7 @@ import {
   getBranchIdByName
 } from '../../../index';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { EXCEL_TEMPLATE_CONFIG } from '../../../constants/transportOrderConstants';
 
 // No fallback branch data - only use branches from backend
 
@@ -267,7 +268,7 @@ const TransportOrderAllTabs = () => {
   };
 
   // Export transport orders handler
-  const handleExportOrders = (format = 'excel') => {
+  const handleExportOrders = async (format = 'excel') => {
     try {
       if (!transportOrders || transportOrders.length === 0) {
         setSnackbar({
@@ -278,14 +279,14 @@ const TransportOrderAllTabs = () => {
         return;
       }
 
-      // Format order data for export
-      const formattedData = formatDataForExport(transportOrders, orderFieldMapping);
-      
       // Export based on format
       if (format === 'csv') {
+        // For CSV, use the shared function since CSV doesn't support styling
+        const formattedData = formatDataForExport(transportOrders, orderFieldMapping);
         exportToCSV(formattedData, orderExportHeaders, 'TransportOrders_Export');
       } else {
-        exportToExcel(formattedData, orderExportHeaders, 'TransportOrders_Export', 'Orders');
+        // For Excel, use the same styling as the template
+        await generateStyledOrderExport(transportOrders, orderExportHeaders, orderFieldMapping);
       }
       
       setSnackbar({
@@ -300,6 +301,63 @@ const TransportOrderAllTabs = () => {
         message: 'Error exporting orders. Please try again.',
         severity: 'error',
       });
+    }
+  };
+
+  // Generate styled Excel export matching template formatting
+  const generateStyledOrderExport = async (data, headers, fieldMapping) => {
+    try {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('Orders_Export');
+      
+      // Add headers with styling
+      sheet.columns = headers.map(header => ({
+        header,
+        key: header,
+        width: 20
+      }));
+      
+      // Style header row with required fields highlighted
+      const headerRow = sheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      
+      // Apply styling to each header cell
+      headerRow.eachCell((cell, colNumber) => {
+        const columnKey = headers[colNumber - 1];
+        if (EXCEL_TEMPLATE_CONFIG.REQUIRED_FIELDS.includes(columnKey)) {
+          // Red background for required fields
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+        } else {
+          // Blue background for optional fields
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+        }
+      });
+      
+      // Add data rows
+      data.forEach(order => {
+        const rowData = headers.map(header => order[fieldMapping[header]] || '');
+        sheet.addRow(rowData);
+      });
+      
+      // Add borders for readability
+      sheet.eachRow((row) => {
+        row.eachCell((cell) => {
+          cell.border = {
+            top: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' },
+          };
+        });
+      });
+      
+      // Download
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), `Orders_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+      
+    } catch (error) {
+      console.error('Error generating styled export:', error);
+      throw error;
     }
   };
 
