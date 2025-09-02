@@ -56,6 +56,13 @@ import {
   dutyOptions,
   vehicleCategoryOptions,
   orderStatuses,
+  unitTypeOptions,
+  deviceTypeOptions,
+  vehicleTypeOptions,
+  brandOptions,
+  modelOptions,
+  fuelTypeOptions,
+  cargoTypeOptions,
 } from '../../../constants/vehicleOptions';
 import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
@@ -189,8 +196,8 @@ const VehiclePageV2 = () => {
         const formattedData = formatDataForExport(vehicles, vehicleFieldMapping);
         exportToCSV(formattedData, vehicleExportHeaders, 'Vehicles_Export');
       } else {
-        // For Excel, use the same styling as the template
-        await generateStyledVehicleExport(vehicles, vehicleExportHeaders, vehicleFieldMapping);
+        // For Excel, export into the same upload template with predefined dropdowns
+        await exportVehiclesIntoTemplate(vehicles);
       }
       
       setSnackbar({
@@ -265,6 +272,171 @@ const VehiclePageV2 = () => {
       
     } catch (error) {
       console.error('Error generating styled export:', error);
+      throw error;
+    }
+  };
+
+  // Export vehicles by filling the existing Vehicle Upload template with current data
+  const exportVehiclesIntoTemplate = async (data) => {
+    try {
+      const workbook = new ExcelJS.Workbook();
+
+      // Main sheet matching the upload template
+      const sheet = workbook.addWorksheet(excelConfig.sheetName);
+      sheet.columns = [
+        { header: 'name', key: 'name', width: 25 },
+        { header: 'registrationPlate', key: 'registrationPlate', width: 20 },
+        { header: 'model', key: 'model', width: 20 },
+        { header: 'brand', key: 'brand', width: 20 },
+        { header: 'duty', key: 'duty', width: 20 },
+        { header: 'vehicleCategory', key: 'vehicleCategory', width: 25 },
+        { header: 'chassisNumber', key: 'chassisNumber', width: 25 },
+        { header: 'modelYear', key: 'modelYear', width: 15 },
+        { header: 'serviceDate', key: 'serviceDate', width: 15 },
+        { header: 'phoneNumber', key: 'phoneNumber', width: 20 },
+        { header: 'color', key: 'color', width: 15 },
+        { header: 'fuelType', key: 'fuelType', width: 20 },
+        { header: 'cargoType', key: 'cargoType', width: 25 },
+        { header: 'active', key: 'active', width: 15 },
+        { header: 'unitType', key: 'unitType', width: 20 },
+        { header: 'deviceType', key: 'deviceType', width: 25 },
+        { header: 'uniqueId', key: 'uniqueId', width: 20 },
+        { header: 'capacity', key: 'capacity', width: 15 },
+        { header: 'averageCO2Emission', key: 'averageCO2Emission', width: 25 },
+        { header: 'mileageCounterValue', key: 'mileageCounterValue', width: 25 },
+        { header: 'engineHoursCounterValue', key: 'engineHoursCounterValue', width: 25 },
+        { header: 'gprsTrafficCounter', key: 'gprsTrafficCounter', width: 25 },
+        { header: 'vnCode', key: 'vnCode', width: 20 },
+        { header: 'vehicleType', key: 'vehicleType', width: 20 },
+        { header: 'engineModel', key: 'engineModel', width: 25 },
+        { header: 'enginePower', key: 'enginePower', width: 20 },
+        { header: 'engineDisplacement', key: 'engineDisplacement', width: 25 },
+      ];
+
+      // Style header with required fields highlighted in red
+      const headerRow = sheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      headerRow.eachCell((cell, colNumber) => {
+        const columnKey = sheet.columns[colNumber - 1]?.key;
+        if (excelConfig.requiredFields.includes(columnKey)) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+        } else {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+        }
+      });
+
+      // Hidden reference sheets
+      const addHiddenList = (title, values) => {
+        const ws = workbook.addWorksheet(title);
+        ws.state = 'veryHidden';
+        ws.addRow([title]);
+        values.forEach(v => ws.addRow([typeof v === 'string' ? v : v?.value]));
+        return ws;
+      };
+
+      addHiddenList('Duty', dutyOptions.map(x => x.value));
+      addHiddenList('VehicleCategory', vehicleCategoryOptions.map(x => x.value));
+      addHiddenList('UnitType', unitTypeOptions?.map(x => x.value) || []);
+      addHiddenList('DeviceType', deviceTypeOptions?.map(x => x.value) || []);
+      addHiddenList('VehicleType', vehicleTypeOptions?.map(x => x.value) || []);
+      addHiddenList('Brands', brandOptions?.map(x => x.value) || []);
+      addHiddenList('Models', modelOptions?.map(x => x.value) || []);
+      addHiddenList('FuelType', fuelTypeOptions?.map(x => x.value) || []);
+      addHiddenList('CargoType', cargoTypeOptions?.map(x => x.value) || []);
+
+      // Add vehicle rows first
+      (data || []).forEach(v => {
+        sheet.addRow({
+          name: v.name || '',
+          registrationPlate: v.registrationPlate || '',
+          model: v.model || '',
+          brand: v.brand || '',
+          duty: v.duty || '',
+          vehicleCategory: v.vehicleCategory || '',
+          chassisNumber: v.chassisNumber || '',
+          modelYear: v.modelYear || v.yearOfManufactor || '',
+          serviceDate: v.serviceDate || '',
+          phoneNumber: v.phoneNumber || '',
+          color: v.color || '',
+          fuelType: v.fuelType || '',
+          cargoType: v.cargoType || '',
+          active: typeof v.active === 'boolean' ? (v.active ? 'true' : 'false') : (v.active || ''),
+          unitType: v.unitType || '',
+          deviceType: v.deviceType || '',
+          uniqueId: v.uniqueId || '',
+          capacity: v.capacity || '',
+          averageCO2Emission: v.averageCO2Emission || '',
+          mileageCounterValue: v.mileageCounterValue || '',
+          engineHoursCounterValue: v.engineHoursCounterValue || '',
+          gprsTrafficCounter: v.gprsTrafficCounter || '',
+          vnCode: v.vnCode || '',
+          vehicleType: v.vehicleType || '',
+          engineModel: v.engineModel || '',
+          enginePower: v.enginePower || '',
+          engineDisplacement: v.engineDisplacement || '',
+        });
+      });
+
+      // Apply data validations after adding data (and some buffer rows)
+      const lastDataRow = sheet.lastRow?.number || 1;
+      const validationBuffer = 50;
+      const applyUntil = Math.max(lastDataRow + validationBuffer, 2);
+
+      const addListValidation = (colLetter, listSheet) => {
+        for (let row = 2; row <= applyUntil; row++) {
+          sheet.getCell(`${colLetter}${row}`).dataValidation = {
+            type: 'list',
+            allowBlank: true,
+            formulae: [`=OFFSET(${listSheet}!$A$2,0,0,COUNTA(${listSheet}!$A:$A)-1,1)`],
+            showErrorMessage: true,
+            errorTitle: 'Invalid value',
+            error: 'Please select a valid value from the list',
+          };
+        }
+      };
+
+      // Column letters per defined columns
+      addListValidation('E', 'Duty');
+      addListValidation('F', 'VehicleCategory');
+      addListValidation('C', 'Models');
+      addListValidation('D', 'Brands');
+      addListValidation('L', 'FuelType');
+      addListValidation('M', 'CargoType');
+      addListValidation('O', 'UnitType');
+      addListValidation('P', 'DeviceType');
+      addListValidation('X', 'VehicleType');
+
+      // Formats
+      for (let row = 2; row <= applyUntil; row++) {
+        sheet.getCell(`H${row}`).numFmt = '0'; // modelYear
+        sheet.getCell(`I${row}`).numFmt = '@'; // serviceDate as text
+        sheet.getCell(`R${row}`).numFmt = '0'; // capacity
+        sheet.getCell(`S${row}`).numFmt = '0'; // averageCO2Emission
+        sheet.getCell(`T${row}`).numFmt = '0'; // mileageCounterValue
+        sheet.getCell(`U${row}`).numFmt = '0'; // engineHoursCounterValue
+        sheet.getCell(`V${row}`).numFmt = '0'; // gprsTrafficCounter
+      }
+
+      // Borders for readability
+      sheet.eachRow((row) => {
+        row.eachCell((cell) => {
+          cell.border = {
+            top: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' },
+          };
+        });
+      });
+
+      // Download
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      saveAs(blob, `Vehicle_Upload_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
+    } catch (error) {
+      console.error('Error exporting vehicles into template:', error);
       throw error;
     }
   };
