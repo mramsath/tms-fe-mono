@@ -159,6 +159,7 @@ export const fieldConfig = {
   fuelType: { type: 'dropdown', options: fuelTypeOptions, label: 'Fuel Type' },
   cargoType: { type: 'dropdown', options: cargoTypeOptions, label: 'Cargo Type' },
   vehicleCategory: { type: 'dropdown', options: vehicleCategoryOptions, label: 'Vehicle Category' },
+  active: { type: 'dropdown', options: [{ label: 'Active', value: 'true' }, { label: 'Inactive', value: 'false' }], label: 'Active Status' },
 };
 
 // Export all options as a single object for easy access

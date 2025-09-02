@@ -69,6 +69,10 @@ import {
   getServiceStatus,
 } from '../../../utils/vehicleUtils';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { 
+  generateVehicleExcelTemplate, 
+  processExcelFile 
+} from '../../../utils/excelUtils';
 
 const VehiclePageV2 = () => {
   const { t } = useTranslation('vehicle');
@@ -152,9 +156,15 @@ const VehiclePageV2 = () => {
 
   // Download template handler
   const handleDownloadTemplate = () => {
-    const templateUrl = '/vehicle_excel_sheet.xlsx';
-    if (templateUrl) {
-      window.open(templateUrl, '_blank');
+    try {
+      generateVehicleExcelTemplate();
+    } catch (error) {
+      console.error('Error generating template:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error generating template. Please try again.',
+        severity: 'error',
+      });
     }
   };
 
@@ -203,140 +213,103 @@ const VehiclePageV2 = () => {
     setPreviewData(null);
     setTableData(null);
   };
-  const handleFileUpload = (event) => {
+  const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    
     setUploading(true);
     setUploadStatus(null);
     setUploadMessage('');
     setPreviewData(null);
     setTableData(null);
 
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        let rows;
-        if (file.name.endsWith('.csv')) {
-          const text = e.target.result;
-          rows = text.split('\n').map((row) => row.split(','));
-        } else {
-          const workbook = XLSX.read(e.target.result, { type: 'array' });
-          const sheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[sheetName];
-          rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-        }
+    try {
+      const { headers, dataRows } = await processExcelFile(file);
+      
+      let hasError = false;
+      const failedRows = [];
 
-        const headers = rows[0].map((h) => h.trim());
-        const dataRows = rows.slice(1);
-        let hasError = false;
-        const failedRows = []; // <-- Track error rows here
-
-        // Validate each row and attach errors
-        const validatedRows = await Promise.all(
-          dataRows.map(async (row, rowIndex) => {
-            const rowObj = {};
-            Object.keys(validationSchemas.bulkUpload.fields).forEach((key) => {
-              const idx = headers.findIndex(
-                (h) => h.toLowerCase() === key.toLowerCase()
-              );
-              rowObj[key] = idx !== -1 ? row[idx] : '';
-            });
-
-            // Set default duty value if empty
-            if (!rowObj.duty || rowObj.duty.trim() === '') {
-              rowObj.duty = 'LIGHT_DUTY';
-            }
-
-            let errors = null;
-            
-            // Clean the data before validation
-            const cleanRowObj = cleanDataForValidation(rowObj);
-            
-            try {
-              await validationSchemas.bulkUpload.validate(cleanRowObj, { abortEarly: false });
-              console.log(`Row ${rowIndex + 2} validation passed:`, cleanRowObj);
-            } catch (err) {
-              hasError = true;
-              console.log(`Row ${rowIndex + 2} validation failed:`, {
-                rowObj,
-                validationError: err,
-                innerErrors: err.inner
-              });
-              errors = {};
-              if (err.inner) {
-                err.inner.forEach((e) => {
-                  errors[e.path] = e.message;
-                });
-              }
-              failedRows.push({
-                rowNumber: rowIndex + 2, // +2 because index 0 is headers, and rows start at Excel line 2
-                data: rowObj,
-                errors,
-              });
-            }
-
-            // Only attach errors object if there are actual errors
-            // Ensure row has the correct number of elements to match headers
-            const paddedRow = [...row];
-            while (paddedRow.length < headers.length) {
-              paddedRow.push('');
-            }
-            return errors ? [...paddedRow, errors] : paddedRow;
-          })
-        );
-
-        const previewWithErrors = [headers, ...validatedRows];
-        console.log({previewWithErrors});
+      // Validate each row and attach errors
+      const validatedRows = dataRows.map((row, rowIndex) => {
+        const rowObj = {};
         
-        console.log('Preview Data:', {
-          headers,
-          validatedRowsCount: validatedRows.length,
-          failedRowsCount: failedRows.length,
-          failedRows,
-          hasError,
-          previewWithErrors: previewWithErrors.map((row, idx) => ({
-            rowIndex: idx,
-            isHeader: idx === 0,
-            rowLength: row.length,
-            lastElement: idx > 0 ? row[row.length - 1] : null,
-            hasErrors: idx > 0 ? (row[row.length - 1] && typeof row[row.length - 1] === 'object' && Object.keys(row[row.length - 1]).length > 0) : false,
-            errorKeys: idx > 0 ? (row[row.length - 1] ? Object.keys(row[row.length - 1]) : []) : []
-          }))
+        // Map all schema fields, ensuring all required fields are included
+        Object.keys(validationSchemas.bulkUpload.fields).forEach((key) => {
+          const idx = headers.findIndex(
+            schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+          );
+          // Always include the field in validation, even if empty
+          rowObj[key] = (idx !== -1 && row[idx] !== undefined && row[idx] !== null) 
+            ? row[idx] 
+            : '';
         });
 
-        if (failedRows.length > 0) {
-          console.error('Validation failed for rows:', failedRows);
+        // Set default duty value if empty
+        if (!rowObj.duty || rowObj.duty.trim() === '') {
+          rowObj.duty = 'LIGHT_DUTY';
         }
 
-        setPreviewData(previewWithErrors);
-        setTableData([headers, ...dataRows]);
-        setUploading(false);
-
-        if (hasError) {
-          setUploadStatus('error');
-          setUploadMessage(
-            `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
-          );
-        } else {
-          setUploadStatus('success');
-          setUploadMessage(`Bulk upload successful! ${dataRows.length} data row(s) found and validated. All fields are correct.`);
+        const errors = {};
+        try {
+          validationSchemas.bulkUpload.validateSync(rowObj, { abortEarly: false });
+        } catch (err) {
+          hasError = true;
+          if (err.inner) {
+            err.inner.forEach((e) => {
+              errors[e.path] = e.message;
+            });
+          }
+          failedRows.push({
+            rowNumber: rowIndex + 2,
+            data: rowObj,
+            errors: { ...errors },
+          });
         }
-      } catch (err) {
-        console.error('Unexpected file upload error:', err);
-        setUploading(false);
+
+        return [...row, JSON.parse(JSON.stringify(errors))];
+      });
+
+      const previewWithErrors = [headers, ...validatedRows];
+
+      if (failedRows.length > 0) {
+        console.error('Validation failed for rows:', failedRows);
+      }
+
+      setPreviewData(previewWithErrors);
+      setTableData([headers, ...dataRows]);
+      setUploading(false);
+
+      if (hasError) {
         setUploadStatus('error');
         setUploadMessage(
-          'Bulk upload failed. Please check your file and required fields.'
+          `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
         );
-        setPreviewData(null);
-        setTableData(null);
+      } else {
+        setUploadStatus('success');
+        setUploadMessage('Bulk upload successful! All fields are correct.');
       }
-    };
-
-    if (file.name.endsWith('.csv')) {
-      reader.readAsText(file);
-    } else {
-      reader.readAsArrayBuffer(file);
+    } catch (err) {
+      console.error('Unexpected file upload error:', err);
+      setUploading(false);
+      setUploadStatus('error');
+      
+      // Provide more specific error messages
+      let errorMessage = 'Bulk upload failed. Please check your file and required fields.';
+      if (err.message) {
+        if (err.message.includes('Invalid file type')) {
+          errorMessage = err.message;
+        } else if (err.message.includes('File size too large')) {
+          errorMessage = err.message;
+        } else if (err.message.includes('File appears to be empty')) {
+          errorMessage = err.message;
+        } else if (err.message.includes('File must contain at least')) {
+          errorMessage = err.message;
+        }
+      }
+      
+      setUploadMessage(errorMessage);
+      setPreviewData(null);
+      setTableData(null);
     }
   };
 
@@ -352,19 +325,22 @@ const VehiclePageV2 = () => {
   const handleSaveRow = async (rowIdx) => {
     const headers = previewData[0];
     const rowObj = {};
-    headers.forEach((header, idx) => {
-      rowObj[header] = editRowData[idx];
+    
+    // Map all schema fields, ensuring all required fields are included
+    Object.keys(validationSchemas.bulkUpload.fields).forEach((key) => {
+      const idx = headers.findIndex(
+        schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+      );
+      // Always include the field in validation, even if empty
+      rowObj[key] = (idx !== -1 && editRowData[idx] !== undefined && editRowData[idx] !== null) 
+        ? editRowData[idx] 
+        : '';
     });
 
-    let errors = null;
-    
-    // Clean the data before validation
-    const cleanRowObj = cleanDataForValidation(rowObj);
-    
+    const errors = {};
     try {
-      await validationSchemas.bulkUpload.validate(cleanRowObj, { abortEarly: false });
+      validationSchemas.bulkUpload.validateSync(rowObj, { abortEarly: false });
     } catch (err) {
-      errors = {};
       if (err.inner) {
         err.inner.forEach((e) => {
           errors[e.path] = e.message;
@@ -372,38 +348,31 @@ const VehiclePageV2 = () => {
       }
     }
 
-    // Update previewData with new errors for this row
+    const serializableErrors = JSON.parse(JSON.stringify(errors));
+
     const updatedPreviewData = previewData.map((row, idx) => {
       if (idx === rowIdx + 1) {
-        // Only attach errors object if there are actual errors
-        // Ensure editRowData has the correct number of elements to match headers
-        const paddedEditRowData = [...editRowData];
-        while (paddedEditRowData.length < headers.length) {
-          paddedEditRowData.push('');
-        }
-        return errors ? [...paddedEditRowData, errors] : paddedEditRowData;
+        return [...editRowData, serializableErrors];
       }
       return row;
     });
 
     setPreviewData(updatedPreviewData);
 
-    // Update tableData
     const updatedTableData = tableData.map((row, idx) =>
       idx === rowIdx + 1 ? editRowData : row
     );
     setTableData(updatedTableData);
 
-         // ✅ Recalculate failed rows after save
-     const newFailedRows = updatedPreviewData
-       .slice(1)
-       .reduce((acc, row, index) => {
-         const rowErrors = row[row.length - 1];
-         if (rowErrors && typeof rowErrors === 'object' && Object.keys(rowErrors).length > 0) {
-           acc.push(index + 2); // Excel row number
-         }
-         return acc;
-       }, []);
+    const newFailedRows = updatedPreviewData
+      .slice(1)
+      .reduce((acc, row, index) => {
+        const rowErrors = row[row.length - 1];
+        if (rowErrors && Object.keys(rowErrors).length > 0) {
+          acc.push(index + 2);
+        }
+        return acc;
+      }, []);
 
     if (newFailedRows.length > 0) {
       setUploadStatus('error');
@@ -412,7 +381,7 @@ const VehiclePageV2 = () => {
       );
     } else {
       setUploadStatus('success');
-      setUploadMessage(`Bulk upload successful! All data row(s) validated. All fields are correct.`);
+      setUploadMessage('Bulk upload successful! All fields are correct.');
     }
 
     setEditRowIdx(null);

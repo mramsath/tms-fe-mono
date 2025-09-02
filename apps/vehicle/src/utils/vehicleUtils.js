@@ -98,6 +98,13 @@ export const normalizeVehicleData = (vehicleData) => {
     normalized.vehicleCategory = normalizeValue(normalized.vehicleCategory, vehicleCategoryOptions);
   }
   
+  // Handle active field - convert string 'true'/'false' to boolean
+  if (normalized.active !== undefined && normalized.active !== null && normalized.active !== '') {
+    if (typeof normalized.active === 'string') {
+      normalized.active = normalized.active.toLowerCase() === 'true';
+    }
+  }
+  
   return normalized;
 };
 
@@ -161,6 +168,7 @@ export const getFieldConfig = (fieldName) => {
     fuelType: { type: 'dropdown', options: fuelTypeOptions, label: 'Fuel Type' },
     cargoType: { type: 'dropdown', options: cargoTypeOptions, label: 'Cargo Type' },
     vehicleCategory: { type: 'dropdown', options: vehicleCategoryOptions, label: 'Vehicle Category' },
+    active: { type: 'dropdown', options: [{ label: 'Active', value: 'true' }, { label: 'Inactive', value: 'false' }], label: 'Active Status' },
   };
   
   return fieldConfig[fieldName] || { type: 'text', label: fieldName };
