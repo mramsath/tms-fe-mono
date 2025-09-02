@@ -36,7 +36,10 @@ import {
 } from '../../../utils/excelUtils';
 import { convertExcelDataToJson } from '../../../utils/branchUtils';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { saveAs } from 'file-saver';
+import { excelConfig as branchExcelConfig } from '../../../constants/branchOptions';
 import BranchExcelTable from '../BranchExcelTable';
+import ExcelJS from 'exceljs';
 
 const dummyStatuses = [
   { status: 'All', count: 10 },
@@ -333,7 +336,7 @@ const Branches = ({
   };
 
   // Export branches handler
-  const handleExportBranches = (format = 'excel') => {
+  const handleExportBranches = async (format = 'excel') => {
     try {
       if (!filteredBranches || filteredBranches.length === 0) {
         setSnackbar({
@@ -344,14 +347,14 @@ const Branches = ({
         return;
       }
 
-      // Format branch data for export
-      const formattedData = formatDataForExport(filteredBranches, branchFieldMapping);
-      
       // Export based on format
       if (format === 'csv') {
+        // For CSV, use the shared function since CSV doesn't support styling
+        const formattedData = formatDataForExport(filteredBranches, branchFieldMapping);
         exportToCSV(formattedData, branchExportHeaders, 'Branches_Export');
       } else {
-        exportToExcel(formattedData, branchExportHeaders, 'Branches_Export', 'Branches');
+        // For Excel, export into the same upload template with predefined columns
+        await exportBranchesIntoTemplate(filteredBranches);
       }
       
       setSnackbar({
@@ -366,6 +369,88 @@ const Branches = ({
         message: 'Error exporting branches. Please try again.',
         severity: 'error',
       });
+    }
+  };
+
+  // Export branches by filling a Branch upload template with current data
+  const exportBranchesIntoTemplate = async (data) => {
+    try {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('BranchUpload');
+
+      // Define columns matching upload expectations
+      sheet.columns = [
+        { header: 'branchName', key: 'branchName', width: 25 },
+        { header: 'branchAddressLine1', key: 'branchAddressLine1', width: 25 },
+        { header: 'branchAddressLine2', key: 'branchAddressLine2', width: 25 },
+        { header: 'branchCity', key: 'branchCity', width: 18 },
+        { header: 'branchProvince', key: 'branchProvince', width: 18 },
+        { header: 'branchCountry', key: 'branchCountry', width: 18 },
+        { header: 'branchZipCode', key: 'branchZipCode', width: 14 },
+        { header: 'branchGeofence', key: 'branchGeofence', width: 20 },
+        { header: 'branchFirstName', key: 'branchFirstName', width: 18 },
+        { header: 'branchLastName', key: 'branchLastName', width: 18 },
+        { header: 'branchEmail', key: 'branchEmail', width: 22 },
+        { header: 'branchPhone', key: 'branchPhone', width: 18 },
+        { header: 'branchAltPhone', key: 'branchAltPhone', width: 18 },
+        { header: 'active', key: 'active', width: 10 },
+      ];
+
+      // Style header with required fields highlighted (example: branchName required)
+      const headerRow = sheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      const required = ['branchName'];
+      headerRow.eachCell((cell, colNumber) => {
+        const key = sheet.columns[colNumber - 1]?.key;
+        if (required.includes(key)) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+        } else {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+        }
+      });
+
+      // Write branch rows first
+      (data || []).forEach(b => {
+        sheet.addRow({
+          branchName: b.branchName || b.name || '',
+          branchAddressLine1: b.branchAddressLine1 || b.addressLine1 || b.address || '',
+          branchAddressLine2: b.branchAddressLine2 || b.addressLine2 || '',
+          branchCity: b.branchCity || b.city || '',
+          branchProvince: b.branchProvince || b.province || b.state || '',
+          branchCountry: b.branchCountry || b.country || '',
+          branchZipCode: b.branchZipCode || b.zip || b.postalCode || '',
+          branchGeofence: b.branchGeofence || '',
+          branchFirstName: b.branchFirstName || b.contactFirstName || '',
+          branchLastName: b.branchLastName || b.contactLastName || '',
+          branchEmail: b.branchEmail || b.email || '',
+          branchPhone: b.branchPhone || b.phone || '',
+          branchAltPhone: b.branchAltPhone || b.altPhone || '',
+          active: typeof b.active === 'boolean' ? (b.active ? 'true' : 'false') : (b.active || ''),
+        });
+      });
+
+      // Simple formats & borders
+      const lastRow = sheet.lastRow?.number || 1;
+      for (let r = 2; r <= Math.max(lastRow, 2) + 50; r++) {
+        sheet.getCell(`G${r}`).numFmt = '@'; // Zip as text
+      }
+      sheet.eachRow((row) => {
+        row.eachCell((cell) => {
+          cell.border = {
+            top: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' },
+          };
+        });
+      });
+
+      // Download
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), `Branch_Upload_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
+    } catch (error) {
+      console.error('Error exporting branches into template:', error);
+      throw error;
     }
   };
 

@@ -8,7 +8,7 @@ import { saveAs } from 'file-saver';
  * @param {string} filename - Name of the exported file
  * @param {string} sheetName - Name of the worksheet
  */
-export const exportToExcel = (data, headers, filename, sheetName = 'Data') => {
+export const exportToExcel = (data, headers, filename, sheetName = 'Data', options = {}) => {
   try {
     // Create workbook and worksheet
     const workbook = XLSX.utils.book_new();
@@ -24,21 +24,38 @@ export const exportToExcel = (data, headers, filename, sheetName = 'Data') => {
     // Create worksheet from array
     const worksheet = XLSX.utils.aoa_to_sheet(exportData);
     
-    // Style the header row
-    const headerStyle = {
+    // Options
+    const { requiredFields = [], columnWidths } = options;
+
+    // Style the header row (match template colors: red for required, blue for optional)
+    const requiredHeaderStyle = {
       font: { bold: true, color: { rgb: 'FFFFFF' } },
-      fill: { type: 'pattern', pattern: 'solid', fgColor: { rgb: '313131' } },
+      fill: { type: 'pattern', pattern: 'solid', fgColor: { rgb: 'FF0000' } },
+      alignment: { horizontal: 'center' }
+    };
+    const optionalHeaderStyle = {
+      font: { bold: true, color: { rgb: 'FFFFFF' } },
+      fill: { type: 'pattern', pattern: 'solid', fgColor: { rgb: '4472C4' } },
       alignment: { horizontal: 'center' }
     };
     
     // Apply header styling
-    headers.forEach((_, index) => {
+    headers.forEach((header, index) => {
       const cellRef = XLSX.utils.encode_cell({ r: 0, c: index });
       if (!worksheet[cellRef]) {
         worksheet[cellRef] = { v: headers[index] };
       }
-      worksheet[cellRef].s = headerStyle;
+      const isRequired = requiredFields.map(String).map(s => s.toLowerCase()).includes(String(header).toLowerCase());
+      worksheet[cellRef].s = isRequired ? requiredHeaderStyle : optionalHeaderStyle;
     });
+
+    // Optional column widths
+    if (Array.isArray(columnWidths) && columnWidths.length > 0) {
+      worksheet['!cols'] = headers.map((_, i) => ({ wch: columnWidths[i] || 20 }));
+    } else {
+      // Set a sensible default width
+      worksheet['!cols'] = headers.map(() => ({ wch: 20 }));
+    }
     
     // Add worksheet to workbook
     XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
