@@ -70,6 +70,8 @@ const SingleBranchAddFormV2 = ({
         branchCity: branch.addressDTO?.city || '',
         branchProvince: branch.addressDTO?.state || '',
         branchZipCode: branch.addressDTO?.postalCode || '',
+        branchLatitude: branch.addressDTO?.latitude || '',
+        branchLongitude: branch.addressDTO?.longitude || '',
         branchGeofence: branch.geofenceId ? Number(branch.geofenceId) : '',
         branchFirstName: branch.primaryContactDTO?.firstName || '',
         branchLastName: branch.primaryContactDTO?.lastName || '',
@@ -87,6 +89,8 @@ const SingleBranchAddFormV2 = ({
       branchCity: '',
       branchProvince: '',
       branchZipCode: '',
+      branchLatitude: '',
+      branchLongitude: '',
       branchGeofence: '',
       branchFirstName: '',
       branchLastName: '',
@@ -135,10 +139,8 @@ const SingleBranchAddFormV2 = ({
             state: values.branchProvince,
             postalCode: values.branchZipCode,
             country: values.branchCountry,
-            latitude:
-              selectedLocation?.latitude || branch?.addressDTO?.latitude || 0,
-            longitude:
-              selectedLocation?.longitude || branch?.addressDTO?.longitude || 0,
+            latitude: values.branchLatitude || selectedLocation?.latitude || selectedLocation?.lat || 0,
+            longitude: values.branchLongitude || selectedLocation?.longitude || selectedLocation?.lng || 0,
           },
           geofenceId: values.branchGeofence ? Number(values.branchGeofence) : null,
         };
@@ -253,6 +255,10 @@ const SingleBranchAddFormV2 = ({
       formik.setFieldValue('branchCity', selectedLocation.city || '');
       formik.setFieldValue('branchProvince', selectedLocation.province || '');
       formik.setFieldValue('branchZipCode', selectedLocation.postalCode || '');
+
+      // Set latitude and longitude from selected location
+      formik.setFieldValue('branchLatitude', selectedLocation.latitude || selectedLocation.lat || '');
+      formik.setFieldValue('branchLongitude', selectedLocation.longitude || selectedLocation.lng || '');
 
       // Only set geofence from location if no geofence is currently selected
       if (!formik.values.branchGeofence && selectedLocation.geofence) {
@@ -381,6 +387,8 @@ const SingleBranchAddFormV2 = ({
                 branchCity: formik.values.branchCity,
                 branchProvince: formik.values.branchProvince,
                 branchZipCode: formik.values.branchZipCode,
+                branchLatitude: formik.values.branchLatitude,
+                branchLongitude: formik.values.branchLongitude,
               }}
               onFormChange={formik.handleChange}
               onBlur={formik.handleBlur}
