@@ -18,7 +18,7 @@ export const excelConfig = {
   sheetName: 'Vehicle Upload',
   templateName: 'Vehicle_Excel_Template',
   maxRows: 100,
-  requiredFields: ['name', 'registrationPlate', 'duty', 'vehicleCategory']
+  requiredFields: ['name', 'registrationPlate', 'phoneNumber']
 };
 
 // Generate Excel template with dropdowns
@@ -151,7 +151,7 @@ export const generateVehicleExcelTemplate = async () => {
       // Duty dropdown (column E)
       uploadSheet.getCell(`E${row}`).dataValidation = {
         type: 'list',
-        allowBlank: false,
+        allowBlank: true,
         formulae: [`"${dutyValues.join(',')}"`],
         showErrorMessage: true,
         errorTitle: 'Invalid Duty',
@@ -161,7 +161,7 @@ export const generateVehicleExcelTemplate = async () => {
       // Vehicle Category dropdown (column F)
       uploadSheet.getCell(`F${row}`).dataValidation = {
         type: 'list',
-        allowBlank: false,
+        allowBlank: true,
         formulae: [`"${vehicleCategoryValues.join(',')}"`],
         showErrorMessage: true,
         errorTitle: 'Invalid Vehicle Category',

@@ -244,11 +244,6 @@ const VehiclePageV2 = () => {
             : '';
         });
 
-        // Set default duty value if empty
-        if (!rowObj.duty || rowObj.duty.trim() === '') {
-          rowObj.duty = 'LIGHT_DUTY';
-        }
-
         const errors = {};
         try {
           validationSchemas.bulkUpload.validateSync(rowObj, { abortEarly: false });

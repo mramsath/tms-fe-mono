@@ -18,16 +18,16 @@ The system now supports bulk vehicle creation through Excel file uploads with th
 **Required Fields (Red Highlighted):**
 - `name` - Vehicle name
 - `registrationPlate` - Vehicle registration plate
-- `duty` - Vehicle duty (LIGHT_DUTY, MEDIUM_DUTY, HEAVY_DUTY)
-- `vehicleCategory` - Vehicle category (pickup, truck, van, heavyTruck, dumpTruck)
+- `phoneNumber` - Contact phone number
 
 **Optional Fields (Blue Highlighted):**
+- `duty` - Vehicle duty (LIGHT_DUTY, MEDIUM_DUTY, HEAVY_DUTY)
+- `vehicleCategory` - Vehicle category (pickup, truck, van, heavyTruck, dumpTruck)
 - `model` - Vehicle model
 - `brand` - Vehicle brand
 - `chassisNumber` - Chassis number
 - `modelYear` - Year of manufacture
 - `serviceDate` - Service date
-- `phoneNumber` - Contact phone number
 - `color` - Vehicle color
 - `fuelType` - Fuel type (petrol, diesel, electric, hybrid, etc.)
 - `cargoType` - Cargo type (general_cargo, refrigerated, hazardous_materials, etc.)

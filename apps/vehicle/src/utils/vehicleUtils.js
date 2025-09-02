@@ -64,11 +64,6 @@ export const getStatusesWithCounts = (orderStatuses, vehicleCountByDuty) => {
 export const normalizeVehicleData = (vehicleData) => {
   const normalized = { ...vehicleData };
   
-  // Set default duty value if empty
-  if (!normalized.duty || normalized.duty.trim() === '') {
-    normalized.duty = 'LIGHT_DUTY';
-  }
-  
   // Normalize predefined values to their correct format
   if (normalized.duty) {
     normalized.duty = normalizeValue(normalized.duty, dutyOptions);
