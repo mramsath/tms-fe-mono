@@ -1,4 +1,3 @@
-
 import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
@@ -285,8 +284,8 @@ const TransportOrderAllTabs = () => {
         const formattedData = formatDataForExport(transportOrders, orderFieldMapping);
         exportToCSV(formattedData, orderExportHeaders, 'TransportOrders_Export');
       } else {
-        // For Excel, use the same styling as the template
-        await generateStyledOrderExport(transportOrders, orderExportHeaders, orderFieldMapping);
+        // For Excel, export into the same template with predefined validations
+        await exportOrdersIntoTemplate(transportOrders);
       }
       
       setSnackbar({
@@ -304,70 +303,14 @@ const TransportOrderAllTabs = () => {
     }
   };
 
-  // Generate styled Excel export matching template formatting
-  const generateStyledOrderExport = async (data, headers, fieldMapping) => {
-    try {
-      const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet('Orders_Export');
-      
-      // Add headers with styling
-      sheet.columns = headers.map(header => ({
-        header,
-        key: header,
-        width: 20
-      }));
-      
-      // Style header row with required fields highlighted
-      const headerRow = sheet.getRow(1);
-      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      
-      // Apply styling to each header cell
-      headerRow.eachCell((cell, colNumber) => {
-        const columnKey = headers[colNumber - 1];
-        if (EXCEL_TEMPLATE_CONFIG.REQUIRED_FIELDS.includes(columnKey)) {
-          // Red background for required fields
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
-        } else {
-          // Blue background for optional fields
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
-        }
-      });
-      
-      // Add data rows
-      data.forEach(order => {
-        const rowData = headers.map(header => order[fieldMapping[header]] || '');
-        sheet.addRow(rowData);
-      });
-      
-      // Add borders for readability
-      sheet.eachRow((row) => {
-        row.eachCell((cell) => {
-          cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' },
-          };
-        });
-      });
-      
-      // Download
-      const buffer = await workbook.xlsx.writeBuffer();
-      saveAs(new Blob([buffer]), `Orders_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
-      
-    } catch (error) {
-      console.error('Error generating styled export:', error);
-      throw error;
-    }
-  };
-
-  const generateExcel = async () => {
+  // Generate Excel by filling the existing 'OrderUpload' template with current data
+  const exportOrdersIntoTemplate = async (orders) => {
     try {
       const workbook = new ExcelJS.Workbook();
 
-             // Main sheet with required columns only
-       const uploadSheet = workbook.addWorksheet('OrderUpload');
-       uploadSheet.columns = [
+      // Main sheet matching the upload template
+      const uploadSheet = workbook.addWorksheet('OrderUpload');
+      uploadSheet.columns = [
         { header: 'branchName', key: 'branchName', width: 25 },
         { header: 'categoryName', key: 'categoryName', width: 20 },
         { header: 'productName', key: 'productName', width: 25 },
@@ -379,163 +322,85 @@ const TransportOrderAllTabs = () => {
         { header: 'deliveryDateTo', key: 'deliveryDateTo', width: 20 }
       ];
 
-      // Style header with required fields highlighted in red
+      // Style header with required fields highlighted in red (same as template)
       const headerRow = uploadSheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      
-             // Define required fields (only these three are required)
-       const requiredFields = ['branchName', 'deliveryDateFrom', 'deliveryDateTo'];
-      
-      // Apply styling to each header cell
+      const requiredFields = ['branchName', 'deliveryDateFrom', 'deliveryDateTo'];
       headerRow.eachCell((cell, colNumber) => {
         const columnKey = uploadSheet.columns[colNumber - 1]?.key;
         if (requiredFields.includes(columnKey)) {
-          // Red background for required fields
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
         } else {
-          // Blue background for optional fields (if any)
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
         }
       });
 
-       // Hidden reference sheets
-       const branchesSheet = workbook.addWorksheet('Branches');
-       branchesSheet.state = 'veryHidden';
-       branchesSheet.addRow(['BranchName']);
-       
-       // Use current branch data, ensuring proper formatting
-       
-       const currentBranchData = branchData || [];
-       // Add all available branch rows (no limit)
-       const branchesToAdd = currentBranchData;
-       
-       
-       branchesToAdd.forEach((branch) => {
-         if (branch && branch.branchName && typeof branch.branchName === 'string') {
-           branchesSheet.addRow([branch.branchName.trim()]);
-         }
-       });
+      // Hidden reference sheets (same as template)
+      const branchesSheet = workbook.addWorksheet('Branches');
+      branchesSheet.state = 'veryHidden';
+      branchesSheet.addRow(['BranchName']);
+      const currentBranchData = branchData || [];
+      currentBranchData.forEach((branch) => {
+        if (branch && branch.branchName && typeof branch.branchName === 'string') {
+          branchesSheet.addRow([branch.branchName.trim()]);
+        }
+      });
 
-             const categoriesSheet = workbook.addWorksheet('Categories');
-       categoriesSheet.state = 'veryHidden';
-       categoriesSheet.addRow(['CategoryID', 'CategoryName']);
+      const categoriesSheet = workbook.addWorksheet('Categories');
+      categoriesSheet.state = 'veryHidden';
+      categoriesSheet.addRow(['CategoryID', 'CategoryName']);
       if (masterData && masterData.length > 0) {
         masterData.forEach((cat) => categoriesSheet.addRow([cat.categoryId, cat.categoryName]));
       }
 
-       const productsSheet = workbook.addWorksheet('Products');
-       productsSheet.state = 'veryHidden';
-       productsSheet.addRow(['CategoryID', 'CategoryName', 'ProductID', 'ProductName']);
+      const productsSheet = workbook.addWorksheet('Products');
+      productsSheet.state = 'veryHidden';
+      productsSheet.addRow(['CategoryID', 'CategoryName', 'ProductID', 'ProductName']);
       if (masterData && masterData.length > 0) {
         masterData.forEach((cat) => {
           cat.productLiteDTOS.forEach((prod) => {
             productsSheet.addRow([cat.categoryId, cat.categoryName, prod.id, prod.name]);
-         });
-       });
+          });
+        });
       }
 
-       const uomsSheet = workbook.addWorksheet('UOMs');
-       uomsSheet.state = 'veryHidden';
-       uomsSheet.addRow(['ProductID', 'ProductName', 'UOMID', 'UOMName']);
+      const uomsSheet = workbook.addWorksheet('UOMs');
+      uomsSheet.state = 'veryHidden';
+      uomsSheet.addRow(['ProductID', 'ProductName', 'UOMID', 'UOMName']);
       if (masterData && masterData.length > 0) {
         masterData.forEach((cat) => {
           cat.productLiteDTOS.forEach((prod) => {
             prod.uomData.forEach((uom) => uomsSheet.addRow([prod.id, prod.name, uom.id, uom.uomName]));
-         });
-       });
+          });
+        });
       }
 
-               // Package Types sheet
-        const packageTypesSheet = workbook.addWorksheet('PackageTypes');
-        packageTypesSheet.state = 'veryHidden';
-        packageTypesSheet.addRow(['PackageType']);
-        
-        // Use package data from backend, ensuring proper formatting
-        const currentPackageData = packageData || [];
-        const packageTypes = currentPackageData.length > 0 ? 
-          [...new Set(currentPackageData.map(pkg => pkg.type).filter(type => type && typeof type === 'string' && type.trim() !== ''))] : 
-          ['Box', 'Pallet', 'Container', 'Bag', 'Crate', 'Barrel', 'Drum', 'Bundle']; // Fallback to default types
-        
-        packageTypes.forEach((type) => packageTypesSheet.addRow([type]));
+      const packageTypesSheet = workbook.addWorksheet('PackageTypes');
+      packageTypesSheet.state = 'veryHidden';
+      packageTypesSheet.addRow(['PackageType']);
+      const currentPackageData = packageData || [];
+      const packageTypes = currentPackageData.length > 0 ?
+        [...new Set(currentPackageData.map(pkg => pkg.type).filter(type => type && typeof type === 'string' && type.trim() !== ''))] :
+        ['Box', 'Pallet', 'Container', 'Bag', 'Crate', 'Barrel', 'Drum', 'Bundle'];
+      packageTypes.forEach((type) => packageTypesSheet.addRow([type]));
 
-                                         // Data validation for first N rows
-       const rowCount = 50; // allow up to 50 rows (more reasonable)
-       const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
-       
-              // Ensure branch names are properly formatted for Excel dropdown - use all available branches
-       const branchNames = currentBranchData.length > 0 ? 
-         currentBranchData.map(branch => branch.branchName).filter(name => name && typeof name === 'string' && name.trim() !== '').map(name => name.trim()) : 
-         [];
-       
-       for (let row = 2; row <= rowCount + 1; row++) {
-                 // Branch dropdown (from backend) - dynamic reference to hidden sheet
-         if (branchNames.length > 0) {
-         uploadSheet.getCell(`A${row}`).dataValidation = {
-           type: 'list',
-           allowBlank: false,
-             formulae: ['=OFFSET(Branches!$A$2,0,0,COUNTA(Branches!$A:$A)-1,1)'],
-           showErrorMessage: true,
-           errorTitle: 'Invalid Branch',
-           error: 'Please select a valid branch',
-         };
-         } else {
-           // If no branches available, show a warning in the cell
-           uploadSheet.getCell(`A${row}`).value = 'No branches available';
-           uploadSheet.getCell(`A${row}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF00' } }; // Yellow background
-         }
-
-        // Category Name dropdown (static list)
-         if (categoryNames.length > 0) {
-        uploadSheet.getCell(`B${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [`"${categoryNames.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Category',
-          error: 'Please select a valid category',
+      // Add data rows: map each order to a row matching template columns.
+      // Note: If order items/packages exist, you may want to emit multiple rows per order (one per item).
+      // Here we emit one row per order with the most commonly available fields.
+      orders.forEach((order) => {
+        const row = {
+          branchName: order.branchName || order.branch || '',
+          categoryName: order.categoryName || '',
+          productName: order.productName || '',
+          uomName: order.uomName || '',
+          packageType: order.packageType || '',
+          packageQty: order.packageQty || '',
+          totalItemQty: order.totalItemQty || '',
+          deliveryDateFrom: order.deliveryDateFrom || order.orderDate || '',
+          deliveryDateTo: order.deliveryDateTo || order.orderDate || '',
         };
-         }
-
-        // Product Name dropdown, dependent on Category Name
-        const productFormula = `=OFFSET(Products!$D$2,MATCH(B${row},Products!$B$2:$B$1000,0)-1,0,COUNTIF(Products!$B$2:$B$1000,B${row}),1)`;
-        uploadSheet.getCell(`C${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [productFormula],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Product',
-          error: 'Please select a valid product for the chosen category',
-        };
-
-        // UOM Name dropdown, dependent on Product Name
-        const uomFormula = `=OFFSET(UOMs!$D$2,MATCH(C${row},UOMs!$B$2:$B$1000,0)-1,0,COUNTIF(UOMs!$B$2:$B$1000,C${row}),1)`;
-        uploadSheet.getCell(`D${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [uomFormula],
-          showErrorMessage: true,
-          errorTitle: 'Invalid UOM',
-          error: 'Please select a valid unit of measure for the chosen product',
-        };
-
-        // Package Type dropdown
-        uploadSheet.getCell(`E${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: true,
-          formulae: ['=OFFSET(PackageTypes!$A$2,0,0,COUNTA(PackageTypes!$A:$A)-1,1)'],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Package Type',
-          error: 'Please select a valid package type',
-        };
-
-        // Quantity fields - set as number format
-        uploadSheet.getCell(`F${row}`).numFmt = '0'; // packageQty
-        uploadSheet.getCell(`G${row}`).numFmt = '0'; // totalItemQty
-        
-        // Date fields - set as text format for flexible date input
-        uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateFrom
-        uploadSheet.getCell(`I${row}`).numFmt = '@'; // deliveryDateTo
-       }
+        uploadSheet.addRow(row);
+      });
 
       // Borders for readability
       uploadSheet.eachRow((row) => {
@@ -551,10 +416,10 @@ const TransportOrderAllTabs = () => {
 
       // Download
       const buffer = await workbook.xlsx.writeBuffer();
-      saveAs(new Blob([buffer]), `Order_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
+      saveAs(new Blob([buffer]), `Orders_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
     } catch (error) {
-      console.error('Error generating Excel file:', error);
-      setSnackbar({ open: true, message: 'Failed to generate Excel template', severity: 'error' });
+      console.error('Error exporting orders into template:', error);
+      throw error;
     }
   };
 
