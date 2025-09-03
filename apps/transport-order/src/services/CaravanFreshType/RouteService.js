@@ -42,7 +42,7 @@ export const getRoute = async (id) => {
 
 export const updateTransportOrdersOfRoute = async (routeId, branches) => {
     try {
-        const response = await apiClient.post(`/routes/${routeId}/branches`, { branches });
+        const response = await adminApiClient.post(`/routes/${routeId}/branches`,  branches );
         return response.data;
     } catch (error) {
         console.error('Error updating branches of route:', error);

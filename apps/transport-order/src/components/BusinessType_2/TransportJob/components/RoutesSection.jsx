@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Grid, Typography, Paper, Box, Button } from '@mui/material';
-import { StatusIndicators, OpenFormButton } from '@tms/shared';
+import { StatusIndicators, OpenFormButton, GenericSearch } from '@tms/shared';
 import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
@@ -23,6 +23,7 @@ export default function RoutesSection({
   const containerRef = useRef(null);
   const [width, setWidth] = useState(272);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [routeSearch, setRouteSearch] = useState('');
   
   // Track initial routes data and modifications
   const [initialRoutesData, setInitialRoutesData] = useState(null);
@@ -34,6 +35,7 @@ export default function RoutesSection({
     { status: t('jobPlanner.medium'), count: 2 },
     { status: t('jobPlanner.small'), count: 3 },
   ];
+
 
   // Initialize and track initial routes data
   useEffect(() => {
@@ -218,6 +220,16 @@ export default function RoutesSection({
     formik.submitForm();
   };
 
+  // Get route name helper
+  const getRouteName = (route) => route.name || route.routeName || `Route ${route.id}`;
+
+  // Filter routes by route name
+  const visibleRoutes = React.useMemo(() => {
+    const term = (routeSearch || '').toLowerCase().trim();
+    if (!term) return routes;
+    return (routes || []).filter(r => getRouteName(r).toLowerCase().includes(term));
+  }, [routes, routeSearch]);
+
   return (
     <Paper elevation={2} sx={{ flex: 2.2, p: 2 }} ref={containerRef}>
       <Box display={'flex'} sx={{ mb: 2 }} justifyContent={'space-between'}>
@@ -231,7 +243,16 @@ export default function RoutesSection({
             handleStatusClick={handleStatusClick}
           />
         </Box>
-        <Box sx={{ width: { xs: '50%', md: 'auto' }, display: 'flex', gap: 1 }}>
+        <Box sx={{ width: { xs: '50%', md: 'auto' }, display: 'flex', gap: 1, alignItems: 'center' }}>
+          {/* Route search */}
+          <Box sx={{ width: { xs: 160, md: 260 } }}>
+            <GenericSearch
+              placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
+              value={routeSearch}
+              onSearch={setRouteSearch}
+              isMobile={false}
+            />
+          </Box>
           {/* Clear Changes Button - temporarily hidden/commented out */}
           {/* {hasModifications && (
             <Button
@@ -270,7 +291,7 @@ export default function RoutesSection({
       </Box>
 
       <Grid container spacing={2} sx={{ maxHeight: { lg: '65vh', md: '77vh' }, overflowY: 'auto' }}>
-        {routes.map((route) => (
+        {visibleRoutes.map((route) => (
           <Grid item xs={12} sm={6} md={4} lg={4} key={route.id}>
             <RouteCard
               route={route}

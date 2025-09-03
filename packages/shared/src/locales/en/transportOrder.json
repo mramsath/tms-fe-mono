@@ -207,6 +207,7 @@
     "retryButton": "Retry",
     "continueWithFallbackButton": "Continue with Default dummy Data for UI demo",
     "inactive": "Inactive",
-    "noVehiclesAvailable": "No vehicles available. Please add vehicles first."
+    "noVehiclesAvailable": "No vehicles available. Please add vehicles first.",
+    "searchRoutes": "Search routes..."	
   }
 }
