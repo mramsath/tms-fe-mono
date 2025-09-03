@@ -9,7 +9,10 @@ import {
   createTheme,
   CssBaseline,
   Chip,
+  IconButton,
+  Tooltip,
 } from '@mui/material';
+import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import { vehicles } from './data'; // Remove outlets from this import
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
@@ -46,6 +49,9 @@ export default function TransportJobPage() {
     severity: 'error',
   });
   const [selectedShift, setSelectedShift] = useState('Morning');
+  
+  // Date filter state
+  const [dateFilterType, setDateFilterType] = useState('future'); // 'all', 'future', 'today', 'past'
 
   const shiftStatuses = [
     { status: t('jobPlanner.morning') },
@@ -54,6 +60,56 @@ export default function TransportJobPage() {
 
   const handleShiftClick = (shift) => {
     setSelectedShift(shift);
+  };
+
+  // Date filter navigation functions
+  const navigateFilter = (direction) => {
+    const filterOptions = ['all', 'future', 'today', 'past'];
+    const currentIndex = filterOptions.indexOf(dateFilterType);
+    
+    if (direction === 'left') {
+      const newIndex = currentIndex === 0 ? filterOptions.length - 1 : currentIndex - 1;
+      setDateFilterType(filterOptions[newIndex]);
+    } else {
+      const newIndex = currentIndex === filterOptions.length - 1 ? 0 : currentIndex + 1;
+      setDateFilterType(filterOptions[newIndex]);
+    }
+  };
+
+  const getFilterLabel = (type) => {
+    switch (type) {
+      case 'all': return 'All Dates';
+      case 'future': return 'Future Dates';
+      case 'today': return 'Today Only';
+      case 'past': return 'Past Dates';
+      default: return 'All Dates';
+    }
+  };
+
+  // Filter transport orders based on date filter
+  const filterTransportOrdersByDate = (transportOrders) => {
+    if (dateFilterType === 'all') return transportOrders;
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    return transportOrders.filter(order => {
+      if (!order.deliveryDateFrom) return false;
+      
+      const deliveryDate = new Date(order.deliveryDateFrom);
+      deliveryDate.setHours(0, 0, 0, 0);
+      
+      switch (dateFilterType) {
+        case 'future':
+          return deliveryDate > today;
+        case 'today':
+          return deliveryDate.getTime() === today.getTime();
+        case 'past':
+          return deliveryDate < today;
+        default:
+          return true;
+      }
+    });
   };
 
   // Helper function to get branches from route (handles both data structures)
@@ -76,16 +132,35 @@ export default function TransportJobPage() {
     return outlets.flatMap(outlet => outlet.transportOrderDTOS || []);
   }, [outlets]);
 
-  // Calculate available transport orders (not assigned to any route)
+  // Calculate available transport orders (not assigned to any route) with date filtering
   const availableTransportOrders = useMemo(() => {
     const assignedTransportOrderIds = routes.flatMap(route => 
       getRouteTransportOrders(route).map(transportOrder => transportOrder.id)
     );
     
-    return allTransportOrders.filter(transportOrder => 
+    const unassignedOrders = allTransportOrders.filter(transportOrder => 
       !assignedTransportOrderIds.includes(transportOrder.id)
     );
-  }, [routes, allTransportOrders]);
+    
+    // Apply date filter
+    return filterTransportOrdersByDate(unassignedOrders);
+  }, [routes, allTransportOrders, dateFilterType]);
+
+  // Filter routes to show only those with transport orders for the selected date
+  const filteredRoutes = useMemo(() => {
+    if (dateFilterType === 'all') return routes;
+    
+    return routes.map(route => {
+      const routeTransportOrders = getRouteTransportOrders(route);
+      const filteredTransportOrders = filterTransportOrdersByDate(routeTransportOrders);
+      
+      return {
+        ...route,
+        transportOrderDTOS: filteredTransportOrders,
+        transportIds: filteredTransportOrders.map(to => to.id)
+      };
+    }).filter(route => getRouteTransportOrders(route).length > 0);
+  }, [routes, dateFilterType]);
 
   const onDragStart = ({ active }) => {
     setActiveId(active.id);
@@ -573,38 +648,90 @@ export default function TransportJobPage() {
         <Box
           sx={{
             display: 'flex',
+            flexDirection: 'column',
             p: 2,
             gap: 2,
             height: { lg: '85vh', md: '90vh' },
             bgcolor: '#f7f7f7',
           }}
         >
-          {/* Left Panel: Outlets with Transport Orders */}
-          <Box display={'flex'} flexDirection={'column'}>
-            <Box sx={{ mb: 2 }}>
-              <StatusIndicators
-                statuses={shiftStatuses}
-                selectedStatus={selectedShift}
-                handleStatusClick={handleShiftClick}
+          {/* Date Filter Navigation */}
+          <Box sx={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center', 
+            gap: 2, 
+            p: 2, 
+            bgcolor: 'white', 
+            borderRadius: 2,
+            boxShadow: 1
+          }}>
+            <Tooltip title="Previous Filter">
+              <IconButton 
+                onClick={() => navigateFilter('left')}
+                sx={{ color: 'primary.main' }}
+              >
+                <ChevronLeft />
+              </IconButton>
+            </Tooltip>
+            
+            <Box sx={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: 1,
+              px: 3,
+              py: 1,
+              bgcolor: 'primary.main',
+              color: 'white',
+              borderRadius: 2,
+              minWidth: 200,
+              justifyContent: 'center'
+            }}>
+              <CalendarToday sx={{ fontSize: 20 }} />
+              <Typography variant="h6" fontWeight="bold">
+                {getFilterLabel(dateFilterType)}
+              </Typography>
+            </Box>
+            
+            <Tooltip title="Next Filter">
+              <IconButton 
+                onClick={() => navigateFilter('right')}
+                sx={{ color: 'primary.main' }}
+              >
+                <ChevronRight />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* Main Content */}
+          <Box display={'flex'} gap={2} flex={1}>
+            {/* Left Panel: Outlets with Transport Orders */}
+            <Box display={'flex'} flexDirection={'column'}>
+              <Box sx={{ mb: 2 }}>
+                <StatusIndicators
+                  statuses={shiftStatuses}
+                  selectedStatus={selectedShift}
+                  handleStatusClick={handleShiftClick}
+                />
+              </Box>
+
+              <OutletsSection
+                outlets={outlets}
+                availableTransportOrders={availableTransportOrders}
               />
             </Box>
 
-            <OutletsSection
-              outlets={outlets}
-              availableTransportOrders={availableTransportOrders}
+            {/* Right Panel: Vehicle Routes */}
+            <RoutesSection 
+              routes={filteredRoutes} 
+              onRemoveBranch={removeBranch} 
+              onDeleteRoute={handleDeleteRoute}
+              onRouteCreated={handleRouteCreated}
+              onRemoveTransportOrder={removeTransportOrder}
+              onShowSnackbar={handleShowSnackbar}
+              onRestoreInitialState={handleRestoreInitialState}
             />
           </Box>
-
-          {/* Right Panel: Vehicle Routes */}
-          <RoutesSection 
-            routes={routes} 
-            onRemoveBranch={removeBranch} 
-            onDeleteRoute={handleDeleteRoute}
-            onRouteCreated={handleRouteCreated}
-            onRemoveTransportOrder={removeTransportOrder}
-            onShowSnackbar={handleShowSnackbar} // Pass snackbar handler
-            onRestoreInitialState={handleRestoreInitialState} // Add this new prop
-          />
         </Box>
 
         <DragOverlay>
