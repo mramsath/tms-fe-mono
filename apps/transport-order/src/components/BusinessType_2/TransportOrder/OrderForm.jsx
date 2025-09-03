@@ -10,6 +10,7 @@ import {
   Box,
   useMediaQuery,
   useTheme,
+  Typography,
 } from '@mui/material';
 import SelectCustomer from './SelectCustomer';
 import AddProduct from './AddProduct';
@@ -117,8 +118,6 @@ const OrderForm = ({ order }) => {
           setPackageQuantity('');
         }
       } catch (error) {
-        // console.error('Error creating transport order:', error);
-        // alert('Failed to create transport order. Please try again.');
         setSnackbar({
           open: true,
           message: 'Error creating transport order. Please try again.',
@@ -133,46 +132,22 @@ const OrderForm = ({ order }) => {
     if (customers.length > 0) {
       formik.setFieldValue('customerId', customers[0]?.id || '');
     }
-  }, [customers, formik]);
+  }, [customers]);
 
-  // Update editing product when editingProductIndex changes
+  // Initialize date range once from initial Formik values (avoid loops)
   useEffect(() => {
-    if (editingProductIndex !== null) {
-      const product =
-        formik.values.packageCreateDTOS[editingProductIndex.packageIndex]
-          ?.transportItemCreateDTOS[editingProductIndex.productIndex];
-
-      if (product) {
-        const productData = getProductById(product.productId);
-        if (productData) {
-          setProductCategoryId(productData.categoryId || null);
-        }
-      }
+    const from = formik.values.deliveryDateFrom
+      ? new Date(formik.values.deliveryDateFrom)
+      : null;
+    const to = formik.values.deliveryDateTo
+      ? new Date(formik.values.deliveryDateTo)
+      : null;
+    if (from || to) {
+      setDateRange([from, to]);
     }
-  }, [editingProductIndex, formik.values.packageCreateDTOS, getProductById]);
-
-  // Sync calendar state with Formik when it changes
-  useEffect(() => {
-    if (dateRange && dateRange[0] && dateRange[1]) {
-      console.log({ dateRange });
-
-      formik.setFieldValue('deliveryDateFrom', dateRange[0]);
-      formik.setFieldValue('deliveryDateTo', dateRange[1]);
-    } else {
-      formik.setFieldValue('deliveryDateFrom', null);
-      formik.setFieldValue('deliveryDateTo', null);
-    }
-  }, [dateRange]);
-
-  // Sync Formik values to calendar state when they change
-  useEffect(() => {
-    if (formik.values.deliveryDateFrom || formik.values.deliveryDateTo) {
-      setDateRange([
-        formik.values.deliveryDateFrom,
-        formik.values.deliveryDateTo,
-      ]);
-    }
-  }, [formik.values.deliveryDateFrom, formik.values.deliveryDateTo]);
+    // run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const calendarRef = useRef(null);
 
@@ -195,7 +170,6 @@ const OrderForm = ({ order }) => {
         fieldName="orderName"
         placeholder="Click to add order name"
         onBackClick={() => setShowTransportOrderTabs(true)}
-        // dateTime={{ date: '2025-01-20', time: '09:30 AM' }}
       />
       <Box display="flex" gap={4} flexDirection={isMobile ? 'column' : 'row'}>
         <SelectCustomer formik={formik} customers={customers} />
@@ -212,13 +186,18 @@ const OrderForm = ({ order }) => {
               value={dateRange}
               onChange={(e) => {
                 setDateRange(e.value);
-                // If both dates are selected, close the calendar popup
-                if (
-                  e.value &&
-                  e.value[0] &&
-                  e.value[1] &&
-                  calendarRef.current
-                ) {
+                if (e.value && e.value[0]) {
+                  formik.setFieldValue('deliveryDateFrom', e.value[0]);
+                } else {
+                  formik.setFieldValue('deliveryDateFrom', null);
+                }
+                if (e.value && e.value[1]) {
+                  formik.setFieldValue('deliveryDateTo', e.value[1]);
+                } else {
+                  formik.setFieldValue('deliveryDateTo', null);
+                }
+                // Close after selecting both dates
+                if (e.value && e.value[0] && e.value[1] && calendarRef.current) {
                   calendarRef.current.hide();
                 }
               }}
@@ -268,13 +247,12 @@ const OrderForm = ({ order }) => {
             formik={formik}
             setEditingProductIndex={setEditingProductIndex}
             editingProductIndex={editingProductIndex}
-            // masterData={masterData} // Pass masterData directly
             productCategoryId={productCategoryId}
             setProductCategoryId={setProductCategoryId}
             isMobile={isMobile}
-            products={products} // Pass products based on selected category
-            categories={categories} // Pass categories for selection
-            allProducts={allProducts} // Pass all products for selection
+            products={products}
+            categories={categories}
+            allProducts={allProducts}
             packageType={packageType}
             packageQuantity={packageQuantity}
           />
@@ -282,10 +260,9 @@ const OrderForm = ({ order }) => {
             formik={formik}
             setEditingProductIndex={setEditingProductIndex}
             editingProductIndex={editingProductIndex}
-            products={products} // Pass products based on selected category
-            categories={categories} // Pass categories for selection
-            allProducts={allProducts} // Pass all products for selection
-            // masterData={masterData} // Pass masterData directly
+            products={products}
+            categories={categories}
+            allProducts={allProducts}
           />
 
           <ActionButtons
@@ -298,7 +275,7 @@ const OrderForm = ({ order }) => {
             }}
             onSave={formik.handleSubmit}
             isLastTab={true}
-            isSaveDisabled={!formik.isValid || formik.isSubmitting} // <-- Pass disabled state
+            isSaveDisabled={!formik.isValid || formik.isSubmitting}
           />
         </Box>
       </Box>
