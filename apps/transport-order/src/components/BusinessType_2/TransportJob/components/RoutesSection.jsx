@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Grid, Typography, Paper, Box, Button } from '@mui/material';
-import { StatusIndicators, OpenFormButton, GenericSearch } from '@tms/shared';
+import { StatusIndicators, OpenFormButton, GenericSearch, PaginationComponent } from '@tms/shared';
 import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
@@ -28,6 +28,10 @@ export default function RoutesSection({
   // Track initial routes data and modifications
   const [initialRoutesData, setInitialRoutesData] = useState(null);
   const [hasModifications, setHasModifications] = useState(false);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(6);
 
   const statuses = [
     { status: t('jobPlanner.all'), count: 10 },
@@ -224,11 +228,33 @@ export default function RoutesSection({
   const getRouteName = (route) => route.name || route.routeName || `Route ${route.id}`;
 
   // Filter routes by route name
-  const visibleRoutes = React.useMemo(() => {
+  const filteredRoutes = React.useMemo(() => {
     const term = (routeSearch || '').toLowerCase().trim();
     if (!term) return routes;
     return (routes || []).filter(r => getRouteName(r).toLowerCase().includes(term));
   }, [routes, routeSearch]);
+
+  // Paginate filtered routes
+  const visibleRoutes = React.useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    return filteredRoutes.slice(startIndex, endIndex);
+  }, [filteredRoutes, currentPage, pageSize]);
+
+  // Pagination handlers
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage);
+  };
+
+  const handlePageSizeChange = (newPageSize) => {
+    setPageSize(newPageSize);
+    setCurrentPage(1); // Reset to first page when changing page size
+  };
+
+  // Reset pagination when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [routeSearch]);
 
   return (
     <Paper elevation={2} sx={{ flex: 2.2, p: 2 }} ref={containerRef}>
@@ -290,7 +316,7 @@ export default function RoutesSection({
         </Box>
       </Box>
 
-      <Grid container spacing={2} sx={{ maxHeight: { lg: '65vh', md: '77vh' }, overflowY: 'auto' }}>
+      <Grid container spacing={2} sx={{ minHeight: { lg: '50vh', md: '60vh' } }}>
         {visibleRoutes.map((route) => (
           <Grid item xs={12} sm={6} md={4} lg={4} key={route.id}>
             <RouteCard
@@ -303,6 +329,21 @@ export default function RoutesSection({
           </Grid>
         ))}
       </Grid>
+
+      {/* Pagination Section */}
+      {filteredRoutes.length > 0 && (
+        <PaginationComponent
+          totalItems={filteredRoutes.length}
+          pageSize={pageSize}
+          currentPage={currentPage}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+          pageSizeOptions={[3, 6, 9, 12, 18]}
+          first={currentPage === 1}
+          last={currentPage * pageSize >= filteredRoutes.length}
+          empty={filteredRoutes.length === 0}
+        />
+      )}
 
       <AddRouteModal
         open={isModalOpen}
