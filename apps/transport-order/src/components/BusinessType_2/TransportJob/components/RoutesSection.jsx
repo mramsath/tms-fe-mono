@@ -332,17 +332,19 @@ export default function RoutesSection({
 
       {/* Pagination Section */}
       {filteredRoutes.length > 0 && (
-        <PaginationComponent
-          totalItems={filteredRoutes.length}
-          pageSize={pageSize}
-          currentPage={currentPage}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-          pageSizeOptions={[3, 6, 9, 12, 18]}
-          first={currentPage === 1}
-          last={currentPage * pageSize >= filteredRoutes.length}
-          empty={filteredRoutes.length === 0}
-        />
+        <Box sx={{ mt: 2 }}>
+          <PaginationComponent
+            totalItems={filteredRoutes.length}
+            pageSize={pageSize}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            pageSizeOptions={[3, 6, 9, 12, 18]}
+            first={currentPage === 1}
+            last={currentPage * pageSize >= filteredRoutes.length}
+            empty={filteredRoutes.length === 0}
+          />
+        </Box>
       )}
 
       <AddRouteModal
