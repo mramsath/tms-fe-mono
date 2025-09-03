@@ -92,8 +92,24 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     onClick: () => setActiveMenuItem('Transport Job Planning'),
     route: 'transport-jobs-planning',
   },
+    // {
+    //   text: t('menu.transportJobs'),
+    //   icon: (
+    //     <svg
+    //       width="24"
+    //       height="24"
+    //       viewBox="0 0 24 24"
+    //       fill="#053E7F"
+    //       xmlns="http://www.w3.org/2000/svg"
+    //     >
+    //       <path d="M3 4C1.89543 4 1 4.89543 1 6V13H3C3.55228 13 4 13.4477 4 14V16C4 17.6569 5.34315 19 7 19C8.65685 19 10 17.6569 10 16V14C10 13.4477 10.4477 13 11 13H13C13.5523 13 14 13.4477 14 14V16C14 17.6569 15.3431 19 17 19C18.6569 19 20 17.6569 20 16V13H22C22.5523 13 23 12.5523 23 12V11C23 10.7348 22.8946 10.4804 22.7071 10.2929L20.2071 7.79289C20.0196 7.60536 19.7652 7.5 19.5 7.5H17V6C17 4.89543 16.1046 4 15 4H3ZM7 17C6.44772 17 6 16.5523 6 16C6 15.4477 6.44772 15 7 15C7.55228 15 8 15.4477 8 16C8 16.5523 7.55228 17 7 17ZM17 17C16.4477 17 16 16.5523 16 16C16 15.4477 16.4477 15 17 15C17.5523 15 18 15.4477 18 16C18 16.5523 17.5523 17 17 17Z" />
+    //     </svg>
+    //   ),
+    //   onClick: () => setActiveMenuItem('Transport Jobs'),
+    //   route: 'transport-jobs',
+    // },
     {
-      text: t('menu.transportJobs'),
+      text: t('menu.transportJobStatus'),
       icon: (
         <svg
           width="24"
@@ -102,11 +118,11 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
           fill="#053E7F"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <path d="M3 4C1.89543 4 1 4.89543 1 6V13H3C3.55228 13 4 13.4477 4 14V16C4 17.6569 5.34315 19 7 19C8.65685 19 10 17.6569 10 16V14C10 13.4477 10.4477 13 11 13H13C13.5523 13 14 13.4477 14 14V16C14 17.6569 15.3431 19 17 19C18.6569 19 20 17.6569 20 16V13H22C22.5523 13 23 12.5523 23 12V11C23 10.7348 22.8946 10.4804 22.7071 10.2929L20.2071 7.79289C20.0196 7.60536 19.7652 7.5 19.5 7.5H17V6C17 4.89543 16.1046 4 15 4H3ZM7 17C6.44772 17 6 16.5523 6 16C6 15.4477 6.44772 15 7 15C7.55228 15 8 15.4477 8 16C8 16.5523 7.55228 17 7 17ZM17 17C16.4477 17 16 16.5523 16 16C16 15.4477 16.4477 15 17 15C17.5523 15 18 15.4477 18 16C18 16.5523 17.5523 17 17 17Z" />
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
         </svg>
       ),
-      onClick: () => setActiveMenuItem('Transport Jobs'),
-      route: 'transport-jobs',
+      onClick: () => setActiveMenuItem('Transport Job Status'),
+      route: 'transport-job-status',
     },
     // {
     //   text: t('menu.categories'),
