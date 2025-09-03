@@ -26,6 +26,8 @@ export default defineConfig(() => ({
           './src/components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2.jsx',
         './TransportJobPage_bt1':
           './src/components/BusinessType_1/TransportJob/TransportJobPage.jsx',
+        './TransportJobStatusPage_bt1':
+          './src/components/BusinessType_1/TransportJobStatus/TransportJobStatusPage.jsx',
         './ProductPage':
           './src/components/BusinessType_1/Product/ProductPageV2.jsx',
         './CategoryPage':
@@ -35,6 +37,8 @@ export default defineConfig(() => ({
 
         './TransportJobPage_bt2':
           './src/components/BusinessType_2/TransportJob/TransportJobPage.jsx',
+        './TransportJobStatusPage_bt2':
+          './src/components/BusinessType_2/TransportJobStatus/TransportJobStatusPage.jsx',
         './PackageType':
           './src/components/BusinessType_2/PackageType/PackageType.jsx',
       },
