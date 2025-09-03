@@ -687,48 +687,46 @@ export default function TransportJobPage() {
             position: 'relative',
           }}
         >
-          {/* Compact Date Filter - Top Right Corner */}
+          {/* Ultra-Compact Date Filter - Top Right Corner */}
           <Box sx={{ 
             position: 'absolute',
-            top: 16,
-            right: 16,
+            top: 8,
+            right: 8,
             zIndex: 10,
             bgcolor: 'white',
-            borderRadius: 2,
-            boxShadow: 2,
+            borderRadius: 1.5,
+            boxShadow: 1,
             border: '1px solid',
             borderColor: 'grey.200',
             overflow: 'hidden',
             transition: 'all 0.3s ease',
             '&:hover': {
-              boxShadow: 4,
-              transform: 'translateY(-2px)'
+              boxShadow: 3,
+              transform: 'translateY(-1px)'
             }
           }}>
-            {/* Main Filter Bar */}
+            {/* Compact Single Row Design */}
             <Box sx={{ 
               display: 'flex', 
               alignItems: 'center', 
-              gap: 1,
-              p: 1.5,
-              bgcolor: 'grey.50',
-              borderBottom: '1px solid',
-              borderColor: 'grey.100'
+              gap: 0.5,
+              p: 1,
+              bgcolor: 'grey.50'
             }}>
-              <CalendarToday sx={{ color: 'primary.main', fontSize: 18 }} />
+              <CalendarToday sx={{ color: 'primary.main', fontSize: 16 }} />
               
               {/* Current filter with navigation */}
               <Box sx={{ 
                 display: 'flex', 
                 alignItems: 'center', 
-                gap: 0.5,
+                gap: 0.25,
                 bgcolor: 'white',
-                px: 1.5,
-                py: 0.5,
-                borderRadius: 2,
+                px: 1,
+                py: 0.25,
+                borderRadius: 1.5,
                 border: '1px solid',
                 borderColor: 'primary.main',
-                minWidth: 100,
+                minWidth: 80,
                 justifyContent: 'center'
               }}>
                 <Tooltip title="Previous Filter (←)">
@@ -737,15 +735,17 @@ export default function TransportJobPage() {
                     size="small"
                     sx={{ 
                       color: 'primary.main',
-                      p: 0.5,
+                      p: 0.25,
+                      minWidth: 20,
+                      height: 20,
                       '&:hover': { bgcolor: 'primary.50' }
                     }}
                   >
-                    <ChevronLeft sx={{ fontSize: 16 }} />
+                    <ChevronLeft sx={{ fontSize: 14 }} />
                   </IconButton>
                 </Tooltip>
                 
-                <Typography variant="body2" fontWeight="600" color="primary.main" sx={{ px: 1 }}>
+                <Typography variant="caption" fontWeight="600" color="primary.main" sx={{ px: 0.5, fontSize: '0.7rem' }}>
                   {getFilterLabel(dateFilterType)}
                 </Typography>
                 
@@ -755,67 +755,63 @@ export default function TransportJobPage() {
                     size="small"
                     sx={{ 
                       color: 'primary.main',
-                      p: 0.5,
+                      p: 0.25,
+                      minWidth: 20,
+                      height: 20,
                       '&:hover': { bgcolor: 'primary.50' }
                     }}
                   >
-                    <ChevronRight sx={{ fontSize: 16 }} />
+                    <ChevronRight sx={{ fontSize: 14 }} />
                   </IconButton>
                 </Tooltip>
               </Box>
               
               {/* Quick stats */}
-              <Box sx={{ display: 'flex', gap: 0.5 }}>
-                <Chip 
-                  label={availableTransportOrders.length}
-                  size="small"
-                  color="primary"
-                  variant="outlined"
-                  sx={{ 
-                    fontWeight: 600,
-                    fontSize: '0.7rem',
-                    height: 20,
-                    minWidth: 24
-                  }}
-                />
+              <Chip 
+                label={availableTransportOrders.length}
+                size="small"
+                color="primary"
+                variant="outlined"
+                sx={{ 
+                  fontWeight: 600,
+                  fontSize: '0.65rem',
+                  height: 18,
+                  minWidth: 20,
+                  px: 0.5
+                }}
+              />
+              
+              {/* Quick Filter Buttons - Horizontal */}
+              <Box sx={{ display: 'flex', gap: 0.25 }}>
+                {['all', 'future', 'today', 'past'].map((type) => (
+                  <Chip
+                    key={type}
+                    label={type === 'all' ? 'A' : type === 'future' ? 'F' : type === 'today' ? 'T' : 'C'}
+                    onClick={() => setDateFilterType(type)}
+                    variant={dateFilterType === type ? 'filled' : 'outlined'}
+                    color={dateFilterType === type ? 'primary' : 'default'}
+                    size="small"
+                    sx={{ 
+                      cursor: 'pointer',
+                      fontWeight: dateFilterType === type ? 'bold' : 'normal',
+                      transition: 'all 0.2s ease',
+                      fontSize: '0.65rem',
+                      height: 18,
+                      minWidth: 20,
+                      px: 0.5,
+                      '&:hover': {
+                        transform: 'translateY(-1px)',
+                        boxShadow: 1
+                      }
+                    }}
+                  />
+                ))}
               </Box>
-            </Box>
-            
-            {/* Quick Filter Buttons */}
-            <Box sx={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: 0.5,
-              p: 1,
-              justifyContent: 'center'
-            }}>
-              {['all', 'future', 'today', 'past'].map((type) => (
-                <Chip
-                  key={type}
-                  label={type === 'all' ? 'All' : type === 'future' ? 'F' : type === 'today' ? 'T' : 'C'}
-                  onClick={() => setDateFilterType(type)}
-                  variant={dateFilterType === type ? 'filled' : 'outlined'}
-                  color={dateFilterType === type ? 'primary' : 'default'}
-                  size="small"
-                  sx={{ 
-                    cursor: 'pointer',
-                    fontWeight: dateFilterType === type ? 'bold' : 'normal',
-                    transition: 'all 0.2s ease',
-                    fontSize: '0.7rem',
-                    height: 24,
-                    minWidth: 28,
-                    '&:hover': {
-                      transform: 'translateY(-1px)',
-                      boxShadow: 1
-                    }
-                  }}
-                />
-              ))}
             </Box>
           </Box>
 
           {/* Main Content */}
-          <Box display={'flex'} gap={2} flex={1}>
+          <Box display={'flex'} gap={2} flex={1} sx={{ pt: 6 }}>
             {/* Left Panel: Outlets with Transport Orders */}
             <Box display={'flex'} flexDirection={'column'}>
               <Box sx={{ mb: 2 }}>
