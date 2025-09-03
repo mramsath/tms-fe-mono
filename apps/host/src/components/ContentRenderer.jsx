@@ -136,6 +136,22 @@ const RemoteTransportJobPageBt2 = React.lazy(() =>
   })
 );
 
+const RemoteTransportJobStatusPageBt1 = React.lazy(() =>
+  import('mfe_transport_order/TransportJobStatusPage_bt1').catch(() => {
+    return {
+      default: () => <div>Transport Job Status Page not found, please try again.</div>,
+    };
+  })
+);
+
+const RemoteTransportJobStatusPageBt2 = React.lazy(() =>
+  import('mfe_transport_order/TransportJobStatusPage_bt2').catch(() => {
+    return {
+      default: () => <div>Transport Job Status Page not found, please try again.</div>,
+    };
+  })
+);
+
 const RemoteTenantPage = React.lazy(() =>
   import('mfe_customer/TenantPage').catch(() => {
     return {
@@ -277,23 +293,32 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             )}
           </Suspense>
         );
-      case 'Transport Jobs':
-        return (
-          <Suspense fallback={loadingFallback}>
-            {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteTransportJobPageBt2 token={token} keycloak={keycloak} />
-            ) : (
-              <RemoteTransportJobPageBt1 token={token} keycloak={keycloak} />
-            )}
-          </Suspense>
-        );
+      // case 'Transport Jobs':
+      //   return (
+      //     <Suspense fallback={loadingFallback}>
+      //       {userInfo.email === 'caravanadmin@gmail.com' ? (
+      //         <RemoteTransportJobPageBt2 token={token} keycloak={keycloak} />
+      //       ) : (
+      //         <RemoteTransportJobPageBt1 token={token} keycloak={keycloak} />
+      //       )}
+      //     </Suspense>
+      //   );
         case 'Transport Job Planning':
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
               <RemoteTransportJobPageBt2 token={token} keycloak={keycloak} />
             ) : (
-              <RemoteTransportJobPageBt1 token={token} keycloak={keycloak} />
+              <RemoteTransportJobPageBt1 token={token} keycloak={keycloak} />)}
+          </Suspense>
+        );
+      case 'Transport Job Status':
+        return (
+          <Suspense fallback={loadingFallback}>
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} />
+            ) : (
+              <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} />
             )}
           </Suspense>
         );
