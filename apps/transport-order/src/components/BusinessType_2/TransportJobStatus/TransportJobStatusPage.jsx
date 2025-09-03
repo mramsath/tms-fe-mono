@@ -26,6 +26,9 @@ import {
   ToggleButtonGroup,
   Stack,
 } from '@mui/material';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import {
   MoreVert as MoreVertIcon,
   LocalShipping as LocalShippingIcon,
@@ -63,7 +66,7 @@ const TransportJobStatusPage = () => {
     branch: 'All Branches',
     vehicle: 'All Vehicles',
     status: 'All Status',
-    date: '22 Aug 2025',
+    date: new Date('2025-08-22'),
   });
 
   const getStatusCounts = () => {
@@ -351,17 +354,89 @@ const TransportJobStatusPage = () => {
 
   return (
     <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
-      {/* Header */}
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 1 }}>
-          Transport Jobs Status
-        </Typography>
-        <Typography variant="subtitle1" color="text.secondary">
-          Monday, August 22nd 2025 • {transportJobs.length} active jobs
-        </Typography>
+      {/* Header with Controls on same line */}
+      <Box sx={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'flex-start', 
+        mb: 3,
+        flexWrap: 'wrap',
+        gap: 2
+      }}>
+        {/* Header Left Side */}
+        <Box>
+          <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 1 }}>
+            Transport Jobs Status
+          </Typography>
+          <Typography variant="subtitle1" color="text.secondary">
+            Monday, August 22nd 2025 • {transportJobs.length} active jobs
+          </Typography>
+        </Box>
+
+        {/* Controls Right Side */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* View Toggle Buttons */}
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={handleViewModeChange}
+            size="small"
+          >
+            <ToggleButton value="list" sx={{ px: 2 }}>
+              <ViewListIcon sx={{ mr: 1 }} />
+              List
+            </ToggleButton>
+            <ToggleButton value="grid" sx={{ px: 2 }}>
+              <ViewModuleIcon sx={{ mr: 1 }} />
+              Grid
+            </ToggleButton>
+          </ToggleButtonGroup>
+
+          {/* Export Button */}
+          <Button
+            variant="contained"
+            startIcon={<DownloadIcon />}
+            onClick={handleExport}
+            sx={{ 
+              backgroundColor: '#1976D2',
+              '&:hover': { backgroundColor: '#1565C0' }
+            }}
+          >
+            Export
+          </Button>
+        </Box>
       </Box>
 
-      {/* Top Controls Row */}
+      {/* Date Picker Section */}
+      <Box sx={{ mb: 3 }}>
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <DatePicker
+            value={globalFilters.date}
+            onChange={(newDate) => setGlobalFilters({ ...globalFilters, date: newDate })}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                size="small"
+                placeholder="Select Date"
+                startAdornment={<CalendarTodayIcon sx={{ mr: 1, color: '#666' }} />}
+                sx={{ 
+                  backgroundColor: 'white',
+                  minWidth: 200,
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  }
+                }}
+              />
+            )}
+            openTo="day"
+            views={['year', 'month', 'day']}
+            showDaysOutsideCurrentMonth
+            disableFuture={false}
+          />
+        </LocalizationProvider>
+      </Box>
+
+      {/* Status Legend and Global Filters on same line */}
       <Box sx={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
@@ -370,117 +445,73 @@ const TransportJobStatusPage = () => {
         flexWrap: 'wrap',
         gap: 2
       }}>
-        {/* View Toggle Buttons */}
-        <ToggleButtonGroup
-          value={viewMode}
-          exclusive
-          onChange={handleViewModeChange}
-          size="small"
-        >
-          <ToggleButton value="list" sx={{ px: 2 }}>
-            <ViewListIcon sx={{ mr: 1 }} />
-            List
-          </ToggleButton>
-          <ToggleButton value="grid" sx={{ px: 2 }}>
-            <ViewModuleIcon sx={{ mr: 1 }} />
-            Grid
-          </ToggleButton>
-        </ToggleButtonGroup>
+        {/* Status Legend - Left side */}
+        <Box>
+          <Stack direction="row" spacing={3} sx={{ flexWrap: 'wrap', gap: 2 }}>
+            {statusLegend.map((item) => (
+              <Box key={item.label} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box
+                  sx={{
+                    width: 12,
+                    height: 12,
+                    borderRadius: '50%',
+                    backgroundColor: item.color,
+                  }}
+                />
+                <Typography variant="body2" color="text.secondary">
+                  {item.label}
+                </Typography>
+              </Box>
+            ))}
+          </Stack>
+        </Box>
 
-        {/* Export Button */}
-        <Button
-          variant="contained"
-          startIcon={<DownloadIcon />}
-          onClick={handleExport}
-          sx={{ 
-            backgroundColor: '#1976D2',
-            '&:hover': { backgroundColor: '#1565C0' }
-          }}
-        >
-          Export
-        </Button>
-      </Box>
+        {/* Global Filters - Right side */}
+        <Box>
+          <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', gap: 2 }}>
+            <FormControl size="small" sx={{ minWidth: 150 }}>
+              <Select
+                value={globalFilters.branch}
+                onChange={(e) => setGlobalFilters({ ...globalFilters, branch: e.target.value })}
+                displayEmpty
+                sx={{ backgroundColor: 'white' }}
+              >
+                <SelectMenuItem value="All Branches">All Branches</SelectMenuItem>
+                <SelectMenuItem value="Branch 1">Branch 1</SelectMenuItem>
+                <SelectMenuItem value="Branch 2">Branch 2</SelectMenuItem>
+              </Select>
+            </FormControl>
 
-      {/* Global Filters */}
-      <Box sx={{ mb: 3 }}>
-        <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', gap: 2 }}>
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <Select
-              value={globalFilters.branch}
-              onChange={(e) => setGlobalFilters({ ...globalFilters, branch: e.target.value })}
-              displayEmpty
-              sx={{ backgroundColor: 'white' }}
-            >
-              <SelectMenuItem value="All Branches">All Branches</SelectMenuItem>
-              <SelectMenuItem value="Branch 1">Branch 1</SelectMenuItem>
-              <SelectMenuItem value="Branch 2">Branch 2</SelectMenuItem>
-            </Select>
-          </FormControl>
+            <FormControl size="small" sx={{ minWidth: 150 }}>
+              <Select
+                value={globalFilters.vehicle}
+                onChange={(e) => setGlobalFilters({ ...globalFilters, vehicle: e.target.value })}
+                displayEmpty
+                sx={{ backgroundColor: 'white' }}
+              >
+                <SelectMenuItem value="All Vehicles">All Vehicles</SelectMenuItem>
+                <SelectMenuItem value="Heavy Truck">Heavy Truck</SelectMenuItem>
+                <SelectMenuItem value="Medium Truck">Medium Truck</SelectMenuItem>
+              </Select>
+            </FormControl>
 
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <Select
-              value={globalFilters.vehicle}
-              onChange={(e) => setGlobalFilters({ ...globalFilters, vehicle: e.target.value })}
-              displayEmpty
-              sx={{ backgroundColor: 'white' }}
-            >
-              <SelectMenuItem value="All Vehicles">All Vehicles</SelectMenuItem>
-              <SelectMenuItem value="Heavy Truck">Heavy Truck</SelectMenuItem>
-              <SelectMenuItem value="Medium Truck">Medium Truck</SelectMenuItem>
-            </Select>
-          </FormControl>
-
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <Select
-              value={globalFilters.status}
-              onChange={(e) => setGlobalFilters({ ...globalFilters, status: e.target.value })}
-              displayEmpty
-              sx={{ backgroundColor: 'white' }}
-            >
-              <SelectMenuItem value="All Status">All Status</SelectMenuItem>
-              <SelectMenuItem value="On-Route">On-Route</SelectMenuItem>
-              <SelectMenuItem value="Dispatched">Dispatched</SelectMenuItem>
-              <SelectMenuItem value="Delayed">Delayed</SelectMenuItem>
-              <SelectMenuItem value="Not Started">Not Started</SelectMenuItem>
-              <SelectMenuItem value="Critical">Critical</SelectMenuItem>
-            </Select>
-          </FormControl>
-
-          <Button
-            variant="outlined"
-            startIcon={<CalendarTodayIcon />}
-            size="small"
-            sx={{ 
-              backgroundColor: 'white',
-              borderColor: '#ddd',
-              color: '#666',
-              minWidth: 150
-            }}
-          >
-            {globalFilters.date}
-          </Button>
-        </Stack>
-      </Box>
-
-      {/* Status Legend */}
-      <Box sx={{ mb: 3 }}>
-        <Stack direction="row" spacing={3} sx={{ flexWrap: 'wrap', gap: 2 }}>
-          {statusLegend.map((item) => (
-            <Box key={item.label} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Box
-                sx={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: '50%',
-                  backgroundColor: item.color,
-                }}
-              />
-              <Typography variant="body2" color="text.secondary">
-                {item.label}
-              </Typography>
-            </Box>
-          ))}
-        </Stack>
+            <FormControl size="small" sx={{ minWidth: 150 }}>
+              <Select
+                value={globalFilters.status}
+                onChange={(e) => setGlobalFilters({ ...globalFilters, status: e.target.value })}
+                displayEmpty
+                sx={{ backgroundColor: 'white' }}
+              >
+                <SelectMenuItem value="All Status">All Status</SelectMenuItem>
+                <SelectMenuItem value="On-Route">On-Route</SelectMenuItem>
+                <SelectMenuItem value="Dispatched">Dispatched</SelectMenuItem>
+                <SelectMenuItem value="Delayed">Delayed</SelectMenuItem>
+                <SelectMenuItem value="Not Started">Not Started</SelectMenuItem>
+                <SelectMenuItem value="Critical">Critical</SelectMenuItem>
+              </Select>
+            </FormControl>
+          </Stack>
+        </Box>
       </Box>
 
       {/* Alert Notification */}
@@ -522,22 +553,22 @@ const TransportJobStatusPage = () => {
         {/* Status Tabs */}
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           {jobStatuses.map((statusItem) => (
-            <Button
-              key={statusItem.status}
-              variant={selectedStatus === statusItem.status ? "contained" : "outlined"}
-              size="small"
-              onClick={() => handleStatusClick(statusItem.status)}
-              sx={{
-                borderRadius: 2,
-                px: 2,
-                py: 1,
-                minWidth: 'auto',
-                ...(selectedStatus === statusItem.status && {
-                  backgroundColor: statusItem.color,
-                  '&:hover': { backgroundColor: statusItem.color }
-                })
-              }}
-            >
+                         <Button
+               key={statusItem.status}
+               variant={selectedStatus === statusItem.status ? "contained" : "outlined"}
+               size="small"
+               onClick={() => handleStatusClick(statusItem.status)}
+               sx={{
+                 borderRadius: 2,
+                 px: 2,
+                 py: 1,
+                 minWidth: 'auto',
+                 ...(selectedStatus === statusItem.status && {
+                   backgroundColor: '#1976D2',
+                   '&:hover': { backgroundColor: '#1565C0' }
+                 })
+               }}
+             >
               {statusItem.status}
               <Box
                 sx={{

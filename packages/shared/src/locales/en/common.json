@@ -7,6 +7,7 @@
     "drivers": "Drivers",
     "transportOrders": "Transport Orders",
     "transportJobs": "Transport Jobs",
+    "transportJobStatus": "Transport Job Status",
     "categories": "Categories",
     "items": "Items",
     "warehouses": "Warehouses",
