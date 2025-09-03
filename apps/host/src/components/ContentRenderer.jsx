@@ -287,6 +287,16 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             )}
           </Suspense>
         );
+        case 'Transport Job Planning':
+        return (
+          <Suspense fallback={loadingFallback}>
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteTransportJobPageBt2 token={token} keycloak={keycloak} />
+            ) : (
+              <RemoteTransportJobPageBt1 token={token} keycloak={keycloak} />
+            )}
+          </Suspense>
+        );
       case 'Categories':
         return (
           <Suspense fallback={loadingFallback}>
