@@ -17,6 +17,14 @@ import {
   Avatar,
   Alert,
   Button,
+  TextField,
+  InputAdornment,
+  FormControl,
+  Select,
+  MenuItem as SelectMenuItem,
+  ToggleButton,
+  ToggleButtonGroup,
+  Stack,
 } from '@mui/material';
 import {
   MoreVert as MoreVertIcon,
@@ -25,6 +33,14 @@ import {
   Edit as EditIcon,
   Visibility as VisibilityIcon,
   Delete as DeleteIcon,
+  ViewList as ViewListIcon,
+  ViewModule as ViewModuleIcon,
+  Download as DownloadIcon,
+  Search as SearchIcon,
+  FilterList as FilterListIcon,
+  Warning as WarningIcon,
+  Close as CloseIcon,
+  CalendarToday as CalendarTodayIcon,
 } from '@mui/icons-material';
 import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
 
@@ -40,14 +56,49 @@ const TransportJobStatusPage = () => {
     message: '',
     severity: 'success',
   });
+  const [viewMode, setViewMode] = useState('list');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showAlert, setShowAlert] = useState(true);
+  const [globalFilters, setGlobalFilters] = useState({
+    branch: 'All Branches',
+    vehicle: 'All Vehicles',
+    status: 'All Status',
+    date: '22 Aug 2025',
+  });
 
-  const jobStatuses = [
-    { status: 'All', count: 12 },
-    { status: 'On-Route', count: 4 },
-    { status: 'Dispatched', count: 6 },
-    { status: 'Delayed', count: 2 },
-    { status: 'Not Started', count: 6 },
-    { status: 'Critical', count: 0 },
+  const getStatusCounts = () => {
+    const counts = {
+      'On-Route': 0,
+      'Dispatched': 0,
+      'Delayed': 0,
+      'Not Started': 0,
+      'Critical': 0,
+    };
+    
+    transportJobs.forEach(job => {
+      if (counts[job.status] !== undefined) {
+        counts[job.status]++;
+      }
+    });
+    
+    return [
+      { status: 'All', count: transportJobs.length, color: '#666666' },
+      { status: 'On-Route', count: counts['On-Route'], color: '#1976D2' },
+      { status: 'Dispatched', count: counts['Dispatched'], color: '#388E3C' },
+      { status: 'Delayed', count: counts['Delayed'], color: '#F57C00' },
+      { status: 'Not Started', count: counts['Not Started'], color: '#7B1FA2' },
+      { status: 'Critical', count: counts['Critical'], color: '#D32F2F' },
+    ];
+  };
+
+  const jobStatuses = getStatusCounts();
+
+  const statusLegend = [
+    { label: 'On-Route', color: '#1976D2' },
+    { label: 'Dispatched', color: '#388E3C' },
+    { label: 'Delayed', color: '#F57C00' },
+    { label: 'Not Started', color: '#7B1FA2' },
+    { label: 'Critical', color: '#D32F2F' },
   ];
 
   useEffect(() => {
@@ -154,6 +205,24 @@ const TransportJobStatusPage = () => {
         status: 'Delayed',
         routeType: 'Standard',
       },
+      // Additional data to match the design
+      ...Array.from({ length: 6 }, (_, i) => ({
+        id: 7 + i,
+        vehicle: 'WPL 1234',
+        vehicleType: 'Heavy Truck',
+        route: 'Chatham Street',
+        destination: 'Slave Island',
+        progress: 60,
+        currentSteps: 3,
+        totalSteps: 5,
+        currentLocation: 'Kolonnawa',
+        driver: {
+          name: 'N.M Ramesh',
+          avatar: null,
+        },
+        status: 'Delayed',
+        routeType: 'Express',
+      })),
     ];
 
     const fetchTransportJobs = async () => {
@@ -204,6 +273,20 @@ const TransportJobStatusPage = () => {
     handleMenuClose();
   };
 
+  const handleViewModeChange = (event, newMode) => {
+    if (newMode !== null) {
+      setViewMode(newMode);
+    }
+  };
+
+  const handleExport = () => {
+    setSnackbar({
+      open: true,
+      message: 'Export functionality will be implemented here',
+      severity: 'info',
+    });
+  };
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'On-Route':
@@ -233,8 +316,22 @@ const TransportJobStatusPage = () => {
   };
 
   const filteredJobs = selectedStatus === 'All' 
-    ? transportJobs 
-    : transportJobs.filter(job => job.status === selectedStatus);
+    ? transportJobs.filter(job => 
+        !searchQuery || 
+        job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : transportJobs.filter(job => 
+        job.status === selectedStatus &&
+        (!searchQuery || 
+         job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+         job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+         job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
+         job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+      );
 
   if (loading) {
     return (
@@ -260,33 +357,243 @@ const TransportJobStatusPage = () => {
           Transport Jobs Status
         </Typography>
         <Typography variant="subtitle1" color="text.secondary">
-          Monday, August 22nd 2025 • {filteredJobs.length} active jobs
+          Monday, August 22nd 2025 • {transportJobs.length} active jobs
         </Typography>
       </Box>
 
-      {/* Status Filters */}
-      <Box sx={{ mb: 3 }}>
-        <StatusIndicators
-          statuses={jobStatuses}
-          selectedStatus={selectedStatus}
-          handleStatusClick={handleStatusClick}
-        />
+      {/* Top Controls Row */}
+      <Box sx={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center', 
+        mb: 3,
+        flexWrap: 'wrap',
+        gap: 2
+      }}>
+        {/* View Toggle Buttons */}
+        <ToggleButtonGroup
+          value={viewMode}
+          exclusive
+          onChange={handleViewModeChange}
+          size="small"
+        >
+          <ToggleButton value="list" sx={{ px: 2 }}>
+            <ViewListIcon sx={{ mr: 1 }} />
+            List
+          </ToggleButton>
+          <ToggleButton value="grid" sx={{ px: 2 }}>
+            <ViewModuleIcon sx={{ mr: 1 }} />
+            Grid
+          </ToggleButton>
+        </ToggleButtonGroup>
+
+        {/* Export Button */}
+        <Button
+          variant="contained"
+          startIcon={<DownloadIcon />}
+          onClick={handleExport}
+          sx={{ 
+            backgroundColor: '#1976D2',
+            '&:hover': { backgroundColor: '#1565C0' }
+          }}
+        >
+          Export
+        </Button>
       </Box>
 
-      {/* Alert */}
-      {transportJobs.some(job => job.status === 'Delayed') && (
+      {/* Global Filters */}
+      <Box sx={{ mb: 3 }}>
+        <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', gap: 2 }}>
+          <FormControl size="small" sx={{ minWidth: 150 }}>
+            <Select
+              value={globalFilters.branch}
+              onChange={(e) => setGlobalFilters({ ...globalFilters, branch: e.target.value })}
+              displayEmpty
+              sx={{ backgroundColor: 'white' }}
+            >
+              <SelectMenuItem value="All Branches">All Branches</SelectMenuItem>
+              <SelectMenuItem value="Branch 1">Branch 1</SelectMenuItem>
+              <SelectMenuItem value="Branch 2">Branch 2</SelectMenuItem>
+            </Select>
+          </FormControl>
+
+          <FormControl size="small" sx={{ minWidth: 150 }}>
+            <Select
+              value={globalFilters.vehicle}
+              onChange={(e) => setGlobalFilters({ ...globalFilters, vehicle: e.target.value })}
+              displayEmpty
+              sx={{ backgroundColor: 'white' }}
+            >
+              <SelectMenuItem value="All Vehicles">All Vehicles</SelectMenuItem>
+              <SelectMenuItem value="Heavy Truck">Heavy Truck</SelectMenuItem>
+              <SelectMenuItem value="Medium Truck">Medium Truck</SelectMenuItem>
+            </Select>
+          </FormControl>
+
+          <FormControl size="small" sx={{ minWidth: 150 }}>
+            <Select
+              value={globalFilters.status}
+              onChange={(e) => setGlobalFilters({ ...globalFilters, status: e.target.value })}
+              displayEmpty
+              sx={{ backgroundColor: 'white' }}
+            >
+              <SelectMenuItem value="All Status">All Status</SelectMenuItem>
+              <SelectMenuItem value="On-Route">On-Route</SelectMenuItem>
+              <SelectMenuItem value="Dispatched">Dispatched</SelectMenuItem>
+              <SelectMenuItem value="Delayed">Delayed</SelectMenuItem>
+              <SelectMenuItem value="Not Started">Not Started</SelectMenuItem>
+              <SelectMenuItem value="Critical">Critical</SelectMenuItem>
+            </Select>
+          </FormControl>
+
+          <Button
+            variant="outlined"
+            startIcon={<CalendarTodayIcon />}
+            size="small"
+            sx={{ 
+              backgroundColor: 'white',
+              borderColor: '#ddd',
+              color: '#666',
+              minWidth: 150
+            }}
+          >
+            {globalFilters.date}
+          </Button>
+        </Stack>
+      </Box>
+
+      {/* Status Legend */}
+      <Box sx={{ mb: 3 }}>
+        <Stack direction="row" spacing={3} sx={{ flexWrap: 'wrap', gap: 2 }}>
+          {statusLegend.map((item) => (
+            <Box key={item.label} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box
+                sx={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: '50%',
+                  backgroundColor: item.color,
+                }}
+              />
+              <Typography variant="body2" color="text.secondary">
+                {item.label}
+              </Typography>
+            </Box>
+          ))}
+        </Stack>
+      </Box>
+
+      {/* Alert Notification */}
+      {showAlert && (
         <Alert 
           severity="warning" 
-          sx={{ mb: 3 }}
+          sx={{ 
+            mb: 3,
+            backgroundColor: '#FFF3E0',
+            color: '#E65100',
+            '& .MuiAlert-icon': { color: '#E65100' }
+          }}
           action={
-            <Button color="inherit" size="small">
-              View Details
-            </Button>
+            <IconButton
+              color="inherit"
+              size="small"
+              onClick={() => setShowAlert(false)}
+            >
+              <CloseIcon />
+            </IconButton>
           }
         >
-          2 vehicles delayed • 1 vehicle need attention
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <WarningIcon />
+            2 vehicles delayed • 1 vehicle need attention
+          </Box>
         </Alert>
       )}
+
+      {/* Status Tabs and Search */}
+      <Box sx={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center', 
+        mb: 3,
+        flexWrap: 'wrap',
+        gap: 2
+      }}>
+        {/* Status Tabs */}
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          {jobStatuses.map((statusItem) => (
+            <Button
+              key={statusItem.status}
+              variant={selectedStatus === statusItem.status ? "contained" : "outlined"}
+              size="small"
+              onClick={() => handleStatusClick(statusItem.status)}
+              sx={{
+                borderRadius: 2,
+                px: 2,
+                py: 1,
+                minWidth: 'auto',
+                ...(selectedStatus === statusItem.status && {
+                  backgroundColor: statusItem.color,
+                  '&:hover': { backgroundColor: statusItem.color }
+                })
+              }}
+            >
+              {statusItem.status}
+              <Box
+                sx={{
+                  ml: 1,
+                  width: 20,
+                  height: 20,
+                  borderRadius: '50%',
+                  backgroundColor: 'white',
+                  color: statusItem.color,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.75rem',
+                  fontWeight: 'bold',
+                }}
+              >
+                {statusItem.count}
+              </Box>
+            </Button>
+          ))}
+        </Box>
+
+        {/* Search and Filter */}
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <TextField
+            size="small"
+            placeholder="Search here"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+            }}
+            sx={{ 
+              backgroundColor: 'white',
+              minWidth: 200,
+              '& .MuiOutlinedInput-root': {
+                borderRadius: 2,
+              }
+            }}
+          />
+          <IconButton
+            size="small"
+            sx={{ 
+              backgroundColor: 'white',
+              border: '1px solid #ddd',
+              '&:hover': { backgroundColor: '#f5f5f5' }
+            }}
+          >
+            <FilterListIcon />
+          </IconButton>
+        </Box>
+      </Box>
 
       {/* Jobs Table */}
       <TableContainer component={Paper} sx={{ borderRadius: 2 }}>
