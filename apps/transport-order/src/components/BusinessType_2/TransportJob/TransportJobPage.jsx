@@ -29,6 +29,23 @@ const theme = createTheme({
       main: '#dc004e',
     },
   },
+  components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        '@keyframes pulse': {
+          '0%': {
+            opacity: 1,
+          },
+          '50%': {
+            opacity: 0.5,
+          },
+          '100%': {
+            opacity: 1,
+          },
+        },
+      },
+    },
+  },
 });
 
 export default function TransportJobPage() {
@@ -76,13 +93,27 @@ export default function TransportJobPage() {
     }
   };
 
+  // Keyboard navigation support
+  useEffect(() => {
+    const handleKeyPress = (event) => {
+      if (event.key === 'ArrowLeft') {
+        navigateFilter('left');
+      } else if (event.key === 'ArrowRight') {
+        navigateFilter('right');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [dateFilterType]);
+
   const getFilterLabel = (type) => {
     switch (type) {
-      case 'all': return 'All Dates';
-      case 'future': return 'Future Dates';
-      case 'today': return 'Today Only';
-      case 'past': return 'Past Dates';
-      default: return 'All Dates';
+      case 'all': return 'All Orders';
+      case 'future': return 'Upcoming';
+      case 'today': return 'Today';
+      case 'past': return 'Completed';
+      default: return 'All Orders';
     }
   };
 
@@ -653,54 +684,134 @@ export default function TransportJobPage() {
             gap: 2,
             height: { lg: '85vh', md: '90vh' },
             bgcolor: '#f7f7f7',
+            position: 'relative',
           }}
         >
-          {/* Date Filter Navigation */}
+          {/* Compact Date Filter - Top Right Corner */}
           <Box sx={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            gap: 2, 
-            p: 2, 
-            bgcolor: 'white', 
+            position: 'absolute',
+            top: 16,
+            right: 16,
+            zIndex: 10,
+            bgcolor: 'white',
             borderRadius: 2,
-            boxShadow: 1
+            boxShadow: 2,
+            border: '1px solid',
+            borderColor: 'grey.200',
+            overflow: 'hidden',
+            transition: 'all 0.3s ease',
+            '&:hover': {
+              boxShadow: 4,
+              transform: 'translateY(-2px)'
+            }
           }}>
-            <Tooltip title="Previous Filter">
-              <IconButton 
-                onClick={() => navigateFilter('left')}
-                sx={{ color: 'primary.main' }}
-              >
-                <ChevronLeft />
-              </IconButton>
-            </Tooltip>
-            
+            {/* Main Filter Bar */}
             <Box sx={{ 
               display: 'flex', 
               alignItems: 'center', 
               gap: 1,
-              px: 3,
-              py: 1,
-              bgcolor: 'primary.main',
-              color: 'white',
-              borderRadius: 2,
-              minWidth: 200,
-              justifyContent: 'center'
+              p: 1.5,
+              bgcolor: 'grey.50',
+              borderBottom: '1px solid',
+              borderColor: 'grey.100'
             }}>
-              <CalendarToday sx={{ fontSize: 20 }} />
-              <Typography variant="h6" fontWeight="bold">
-                {getFilterLabel(dateFilterType)}
-              </Typography>
+              <CalendarToday sx={{ color: 'primary.main', fontSize: 18 }} />
+              
+              {/* Current filter with navigation */}
+              <Box sx={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: 0.5,
+                bgcolor: 'white',
+                px: 1.5,
+                py: 0.5,
+                borderRadius: 2,
+                border: '1px solid',
+                borderColor: 'primary.main',
+                minWidth: 100,
+                justifyContent: 'center'
+              }}>
+                <Tooltip title="Previous Filter (←)">
+                  <IconButton 
+                    onClick={() => navigateFilter('left')}
+                    size="small"
+                    sx={{ 
+                      color: 'primary.main',
+                      p: 0.5,
+                      '&:hover': { bgcolor: 'primary.50' }
+                    }}
+                  >
+                    <ChevronLeft sx={{ fontSize: 16 }} />
+                  </IconButton>
+                </Tooltip>
+                
+                <Typography variant="body2" fontWeight="600" color="primary.main" sx={{ px: 1 }}>
+                  {getFilterLabel(dateFilterType)}
+                </Typography>
+                
+                <Tooltip title="Next Filter (→)">
+                  <IconButton 
+                    onClick={() => navigateFilter('right')}
+                    size="small"
+                    sx={{ 
+                      color: 'primary.main',
+                      p: 0.5,
+                      '&:hover': { bgcolor: 'primary.50' }
+                    }}
+                  >
+                    <ChevronRight sx={{ fontSize: 16 }} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+              
+              {/* Quick stats */}
+              <Box sx={{ display: 'flex', gap: 0.5 }}>
+                <Chip 
+                  label={availableTransportOrders.length}
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  sx={{ 
+                    fontWeight: 600,
+                    fontSize: '0.7rem',
+                    height: 20,
+                    minWidth: 24
+                  }}
+                />
+              </Box>
             </Box>
             
-            <Tooltip title="Next Filter">
-              <IconButton 
-                onClick={() => navigateFilter('right')}
-                sx={{ color: 'primary.main' }}
-              >
-                <ChevronRight />
-              </IconButton>
-            </Tooltip>
+            {/* Quick Filter Buttons */}
+            <Box sx={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: 0.5,
+              p: 1,
+              justifyContent: 'center'
+            }}>
+              {['all', 'future', 'today', 'past'].map((type) => (
+                <Chip
+                  key={type}
+                  label={type === 'all' ? 'All' : type === 'future' ? 'F' : type === 'today' ? 'T' : 'C'}
+                  onClick={() => setDateFilterType(type)}
+                  variant={dateFilterType === type ? 'filled' : 'outlined'}
+                  color={dateFilterType === type ? 'primary' : 'default'}
+                  size="small"
+                  sx={{ 
+                    cursor: 'pointer',
+                    fontWeight: dateFilterType === type ? 'bold' : 'normal',
+                    transition: 'all 0.2s ease',
+                    fontSize: '0.7rem',
+                    height: 24,
+                    minWidth: 28,
+                    '&:hover': {
+                      transform: 'translateY(-1px)',
+                      boxShadow: 1
+                    }
+                  }}
+                />
+              ))}
+            </Box>
           </Box>
 
           {/* Main Content */}
