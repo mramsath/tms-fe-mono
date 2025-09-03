@@ -68,7 +68,7 @@ export default function TransportJobPage() {
   const [selectedShift, setSelectedShift] = useState('Morning');
   
   // Date filter state
-  const [dateFilterType, setDateFilterType] = useState('future'); // 'all', 'future', 'today', 'past'
+  const [dateFilterType, setDateFilterType] = useState('today'); // 'all', 'future', 'today', 'past'
 
   const shiftStatuses = [
     { status: t('jobPlanner.morning') },
