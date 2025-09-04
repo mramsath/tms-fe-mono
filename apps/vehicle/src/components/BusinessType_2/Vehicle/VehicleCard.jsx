@@ -8,6 +8,7 @@ import {
 } from '../../../constants/vehicleOptions';
 import { getOptionLabel } from '../../../validation/vehicleValidation';
 import { getServiceStatus, isVehicleExpired } from '../../../utils/vehicleUtils';
+import DriverAssignment from './DriverAssignment';
 
 const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
   const {
@@ -22,6 +23,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
     serviceDate,
     status = 'N/A',
     name = 'N/A',
+    assignedDriverId, // Add this field if available in vehicle data
   } = vehicle;
 
   const { t } = useTranslation('vehicle');
@@ -33,13 +35,13 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
   ];
 
   const statusLabel = getServiceStatus(serviceDate);
+  const isExpired = isVehicleExpired(status);
 
   return (
     <Box
       sx={{
-        // width: isClicked ? '48%' : '23%',
         width: { xs: '100%', sm: '48%', md: '31.8%', lg: '23.8%' },
-        height: '230px',
+        height: '280px', // Increased height to accommodate driver dropdown
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
@@ -47,13 +49,12 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
         display: 'flex',
         flexDirection: 'column',
         gap: '8px',
-        cursor: isVehicleExpired(status) ? 'none' : 'pointer',
+        cursor: isExpired ? 'none' : 'pointer',
         position: 'relative',
       }}
-      // onClick={onClick}
     >
       {/* Overlay for expired status */}
-      {isVehicleExpired(status) && (
+      {isExpired && (
         <Box
           sx={{
             position: 'absolute',
@@ -61,12 +62,13 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
             left: 0,
             width: '100%',
             height: '100%',
-            backgroundColor: '#1F1E1E80', // 50% opacity black
+            backgroundColor: '#1F1E1E80',
             borderRadius: '8px',
-            zIndex: 1, // Ensure it overlays the content
+            zIndex: 1,
           }}
         />
       )}
+      
       <Box display="flex" justifyContent="space-between" alignItems="center">
         <Box>
           <Typography
@@ -77,7 +79,6 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
               fontSize: '14px',
             }}
           >
-            {/* {getOptionLabel(modelOptions, model) || 'N/A'} */}
             {name || 'N/A'}
           </Typography>
           <Typography
@@ -187,6 +188,15 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
             top: '112px',
             right: '20px',
           }}
+        />
+      </Box>
+
+      {/* Driver Assignment Section */}
+      <Box sx={{ zIndex: isExpired ? 0 : 2 }}>
+        <DriverAssignment 
+          vehicleId={id}
+          currentDriverId={assignedDriverId}
+          disabled={isExpired}
         />
       </Box>
 
