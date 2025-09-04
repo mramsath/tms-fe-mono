@@ -255,7 +255,7 @@ const TransportOrderAllTabs = () => {
   // 🔹 Function: download template
   const handleDownloadTemplate = () => {
     try {
-      generateExcel();
+      generateExcelTemplate(masterData, branchData, packageData);
     } catch (error) {
       console.error('Error generating template:', error);
       setSnackbar({
