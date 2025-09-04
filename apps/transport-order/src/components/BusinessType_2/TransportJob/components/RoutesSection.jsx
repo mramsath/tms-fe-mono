@@ -263,11 +263,11 @@ export default function RoutesSection({
           <Typography fontWeight={600} mr={2}>
             {t('jobPlanner.planYourRoute')}
           </Typography>
-          <StatusIndicators
+          {/* <StatusIndicators
             statuses={statuses}
             selectedStatus={selectedStatus}
             handleStatusClick={handleStatusClick}
-          />
+          /> */}
         </Box>
         <Box sx={{ width: { xs: '50%', md: 'auto' }, display: 'flex', gap: 1, alignItems: 'center' }}>
           {/* Route search */}
