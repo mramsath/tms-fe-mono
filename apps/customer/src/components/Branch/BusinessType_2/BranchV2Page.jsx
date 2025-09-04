@@ -41,6 +41,13 @@ import { excelConfig as branchExcelConfig } from '../../../constants/branchOptio
 import BranchExcelTable from '../BranchExcelTable';
 import ExcelJS from 'exceljs';
 
+// Pagination defaults
+const PAGINATION_DEFAULTS = {
+  DEFAULT_PAGE_SIZE: 10,
+  DEFAULT_PAGE: 1,
+  SORT_ORDER: 'createdAt,desc'
+};
+
 const dummyStatuses = [
   { status: 'All', count: 10 },
   { status: 'Active', count: 5 },
@@ -114,9 +121,16 @@ const Branches = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
+  const [dateRange, setDateRange] = useState(null);
 
   // Sync state
   const [isSyncing, setIsSyncing] = useState(false);
+
+  // Helper function to format dates
+  const formatDate = (date) => {
+    if (!date) return null;
+    return date.toISOString().split('T')[0];
+  };
 
   // Excel upload states
   const [modalOpen, setModalOpen] = useState(false);
@@ -338,10 +352,46 @@ const Branches = ({
   // Export branches handler
   const handleExportBranches = async (format = 'excel') => {
     try {
-      if (!filteredBranches || filteredBranches.length === 0) {
+      // Fetch all branches for export (up to 1000) regardless of current pagination
+      const exportParams = {
+        page: 0,
+        size: 1000,
+        // sort: PAGINATION_DEFAULTS.SORT_ORDER,
+        search: searchQuery?.trim() || undefined,
+      };
+
+      // Add date range if set
+      if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
+        const fromDate = formatDate(dateRange[0]);
+        const toDate = formatDate(dateRange[1]);
+        if (fromDate && toDate) {
+          exportParams.fromDate = fromDate;
+          exportParams.toDate = toDate;
+        }
+      }
+
+      // Add status filter if set
+      if (selectedStatus && selectedStatus !== 'All') {
+        exportParams.status = selectedStatus;
+      }
+
+      // Fetch all branches for export using the selected customer
+      if (!selectedCustomerId) {
         setSnackbar({
           open: true,
-          message: 'No branches to export',
+          message: 'Please select a customer to export branches',
+          severity: 'warning',
+        });
+        return;
+      }
+      
+      const exportResponse = await getBranchesByCustomerId(selectedCustomerId, exportParams);
+      const allBranchesForExport = exportResponse.content || [];
+
+      if (allBranchesForExport.length === 0) {
+        setSnackbar({
+          open: true,
+          message: 'No branches found to export',
           severity: 'warning',
         });
         return;
@@ -350,16 +400,16 @@ const Branches = ({
       // Export based on format
       if (format === 'csv') {
         // For CSV, use the shared function since CSV doesn't support styling
-        const formattedData = formatDataForExport(filteredBranches, branchFieldMapping);
+        const formattedData = formatDataForExport(allBranchesForExport, branchFieldMapping);
         exportToCSV(formattedData, branchExportHeaders, 'Branches_Export');
       } else {
         // For Excel, export into the same upload template with predefined columns
-        await exportBranchesIntoTemplate(filteredBranches);
+        await exportBranchesIntoTemplate(allBranchesForExport);
       }
       
       setSnackbar({
         open: true,
-        message: `${filteredBranches.length} branches exported successfully to ${format.toUpperCase()}!`,
+        message: `${allBranchesForExport.length} branches exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {

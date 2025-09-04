@@ -53,6 +53,13 @@ import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import { dummyStatuses, excelConfig as driverExcelConfig, drivingLicenseTypes, genderList, statusList, eligibleVehicles, healthConditions, bloodGroups } from '../../constants/driverOptions';
 
+// Pagination defaults
+const PAGINATION_DEFAULTS = {
+  DEFAULT_PAGE_SIZE: 10,
+  DEFAULT_PAGE: 1,
+  SORT_ORDER: 'createdAt,desc'
+};
+
 const DriverPageV2 = () => {
   // Driver export configuration
   const driverExportHeaders = [
@@ -110,6 +117,7 @@ const DriverPageV2 = () => {
   const [modalOpen, setModalOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [dateRange, setDateRange] = useState(null);
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [driverToView, setDriverToView] = useState(null);
 
@@ -130,6 +138,12 @@ const DriverPageV2 = () => {
   });
 
   const [isSynced, setIsSynced] = useState(false);
+
+  // Helper function to format dates
+  const formatDate = (date) => {
+    if (!date) return null;
+    return date.toISOString().split('T')[0];
+  };
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -319,10 +333,37 @@ const DriverPageV2 = () => {
 
   const handleExportDrivers = async (format = 'excel') => {
     try {
-      if (!drivers || drivers.length === 0) {
+      // Fetch all drivers for export (up to 1000) regardless of current pagination
+      const exportParams = {
+        page: 0,
+        size: 1000,
+        sort: PAGINATION_DEFAULTS.SORT_ORDER,
+        search: searchQuery?.trim() || undefined,
+      };
+
+      // Add date range if set
+      if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
+        const fromDate = formatDate(dateRange[0]);
+        const toDate = formatDate(dateRange[1]);
+        if (fromDate && toDate) {
+          exportParams.fromDate = fromDate;
+          exportParams.toDate = toDate;
+        }
+      }
+
+      // Add status filter if set
+      if (selectedStatus && selectedStatus !== 'All') {
+        exportParams.status = selectedStatus;
+      }
+
+      // Fetch all drivers for export
+      const exportResponse = await getAllDrivers(exportParams);
+      const allDriversForExport = exportResponse.content || [];
+
+      if (allDriversForExport.length === 0) {
         setSnackbar({
           open: true,
-          message: 'No drivers to export',
+          message: 'No drivers found to export',
           severity: 'warning',
         });
         return;
@@ -331,16 +372,16 @@ const DriverPageV2 = () => {
       // Export based on format
       if (format === 'csv') {
         // For CSV, use the shared function since CSV doesn't support styling
-        const formattedData = formatDataForExport(drivers, driverFieldMapping);
+        const formattedData = formatDataForExport(allDriversForExport, driverFieldMapping);
         exportToCSV(formattedData, driverExportHeaders, 'Drivers_Export');
       } else {
         // For Excel, export into the same upload template with predefined validations
-        await exportDriversIntoTemplate(drivers);
+        await exportDriversIntoTemplate(allDriversForExport);
       }
       
       setSnackbar({
         open: true,
-        message: `${drivers.length} drivers exported successfully to ${format.toUpperCase()}!`,
+        message: `${allDriversForExport.length} drivers exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
