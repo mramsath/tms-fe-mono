@@ -68,3 +68,13 @@ export const deletePackage = async (id) => {
     throw error;
   }
 };
+
+export const createBulkPackages = async (packagesData) => {
+    try {
+        const response = await apiClient.post('/packages/bulk', packagesData);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating bulk packages:', error);
+        throw error;
+    }
+};
