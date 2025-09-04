@@ -106,3 +106,13 @@ export const getProductMasterData = async () => {
         throw error;
     }
 }
+
+export const createBulkProducts = async (productsData) => {
+    try {
+        const response = await apiClient.post('/products/bulk', productsData);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating bulk products:', error);
+        throw error;
+    }
+};

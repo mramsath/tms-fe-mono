@@ -207,12 +207,168 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
   }
 };
 
-// Parse Excel file
-export const parseExcelFile = (file) => {
+// Generate Product Excel template
+export const generateProductExcelTemplate = async () => {
+  try {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Product Upload');
+    
+    sheet.columns = [
+      { header: 'name', key: 'name', width: 25 },
+      { header: 'description', key: 'description', width: 30 },
+      { header: 'categoryId', key: 'categoryId', width: 20 },
+      { header: 'unit', key: 'unit', width: 15 },
+      { header: 'unitPrice', key: 'unitPrice', width: 15 },
+      { header: 'active', key: 'active', width: 15 },
+    ];
+
+    // Style header
+    const headerRow = sheet.getRow(1);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+    headerRow.eachCell((cell, colNumber) => {
+      const columnKey = sheet.columns[colNumber - 1]?.key;
+      if (['name', 'categoryId'].includes(columnKey)) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+      } else {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+      }
+    });
+
+    // Add sample rows
+    for (let i = 0; i < 5; i++) {
+      sheet.addRow(new Array(6).fill(''));
+    }
+
+    // Add borders
+    sheet.eachRow((row) => {
+      row.eachCell((cell) => {
+        cell.border = {
+          top: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' },
+        };
+      });
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    saveAs(new Blob([buffer]), `Product_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
+    
+    return true;
+  } catch (error) {
+    console.error('Error generating product template:', error);
+    throw new Error('Failed to generate product template');
+  }
+};
+
+// Generate Category Excel template
+export const generateCategoryExcelTemplate = async () => {
+  try {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Category Upload');
+    
+    sheet.columns = [
+      { header: 'name', key: 'name', width: 25 },
+      { header: 'description', key: 'description', width: 30 },
+      { header: 'active', key: 'active', width: 15 },
+    ];
+
+    // Style header
+    const headerRow = sheet.getRow(1);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+    headerRow.eachCell((cell, colNumber) => {
+      const columnKey = sheet.columns[colNumber - 1]?.key;
+      if (columnKey === 'name') {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+      } else {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+      }
+    });
+
+    // Add sample rows
+    for (let i = 0; i < 5; i++) {
+      sheet.addRow(new Array(3).fill(''));
+    }
+
+    // Add borders
+    sheet.eachRow((row) => {
+      row.eachCell((cell) => {
+        cell.border = {
+          top: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' },
+        };
+      });
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    saveAs(new Blob([buffer]), `Category_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
+    
+    return true;
+  } catch (error) {
+    console.error('Error generating category template:', error);
+    throw new Error('Failed to generate category template');
+  }
+};
+
+// Generate Package Excel template
+export const generatePackageExcelTemplate = async () => {
+  try {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Package Upload');
+    
+    sheet.columns = [
+      { header: 'name', key: 'name', width: 25 },
+      { header: 'description', key: 'description', width: 30 },
+      { header: 'active', key: 'active', width: 15 },
+    ];
+
+    // Style header
+    const headerRow = sheet.getRow(1);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+    headerRow.eachCell((cell, colNumber) => {
+      const columnKey = sheet.columns[colNumber - 1]?.key;
+      if (columnKey === 'name') {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+      } else {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+      }
+    });
+
+    // Add sample rows
+    for (let i = 0; i < 5; i++) {
+      sheet.addRow(new Array(3).fill(''));
+    }
+
+    // Add borders
+    sheet.eachRow((row) => {
+      row.eachCell((cell) => {
+        cell.border = {
+          top: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' },
+        };
+      });
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    saveAs(new Blob([buffer]), `Package_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
+    
+    return true;
+  } catch (error) {
+    console.error('Error generating package template:', error);
+    throw new Error('Failed to generate package template');
+  }
+};
+
+// Process uploaded Excel file
+export const processExcelFile = (file) => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         let rows;
         if (file.name.endsWith('.csv')) {
@@ -226,21 +382,11 @@ export const parseExcelFile = (file) => {
         }
 
         const headers = rows[0].map((h) => h.trim());
-        const dataRows = rows.slice(1);
+        const dataRows = rows.slice(1).filter(row => row.some(cell => cell !== null && cell !== undefined && cell !== ''));
         
-        // Filter out completely empty rows
-        const nonEmptyRows = dataRows.filter(row => 
-          row.some(cell => cell && cell.toString().trim() !== '')
-        );
-        
-        resolve({
-          headers,
-          dataRows: nonEmptyRows,
-          totalRows: dataRows.length,
-          nonEmptyRows: nonEmptyRows.length
-        });
+        resolve({ headers, dataRows });
       } catch (error) {
-        reject(new Error('Failed to parse Excel file'));
+        reject(error);
       }
     };
 
