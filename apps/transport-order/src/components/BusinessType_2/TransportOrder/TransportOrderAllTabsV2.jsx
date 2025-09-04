@@ -269,10 +269,46 @@ const TransportOrderAllTabs = () => {
   // Export transport orders handler
   const handleExportOrders = async (format = 'excel') => {
     try {
-      if (!transportOrders || transportOrders.length === 0) {
+      // Fetch all orders for export (up to 1000) regardless of current pagination
+      const exportParams = {
+        page: 0,
+        size: 1000,
+        sort: PAGINATION_DEFAULTS.SORT_ORDER,
+        search: searchQuery?.trim() || undefined,
+      };
+
+      // Add date range if set
+      if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
+        const fromDate = formatDate(dateRange[0]);
+        const toDate = formatDate(dateRange[1]);
+        if (fromDate && toDate) {
+          exportParams.fromDate = fromDate;
+          exportParams.toDate = toDate;
+        }
+      }
+
+      // Add status filter if set
+      if (selectedStatus && selectedStatus !== 'All') {
+        exportParams.status = selectedStatus;
+      }
+
+      // Build search payload for export
+      const exportPayload = buildSearchPayload(
+        searchQuery, 
+        enabledFields, 
+        dateRange, 
+        selectedStatus, 
+        SEARCH_FIELDS
+      );
+
+      // Fetch all orders for export
+      const exportResponse = await searchTransportOrder(exportParams, exportPayload);
+      const allOrdersForExport = exportResponse.content || [];
+
+      if (allOrdersForExport.length === 0) {
         setSnackbar({
           open: true,
-          message: 'No orders to export',
+          message: 'No orders found to export',
           severity: 'warning',
         });
         return;
@@ -281,16 +317,16 @@ const TransportOrderAllTabs = () => {
       // Export based on format
       if (format === 'csv') {
         // For CSV, use the shared function since CSV doesn't support styling
-        const formattedData = formatDataForExport(transportOrders, orderFieldMapping);
+        const formattedData = formatDataForExport(allOrdersForExport, orderFieldMapping);
         exportToCSV(formattedData, orderExportHeaders, 'TransportOrders_Export');
       } else {
         // For Excel, export into the same template with predefined validations
-        await exportOrdersIntoTemplate(transportOrders);
+        await exportOrdersIntoTemplate(allOrdersForExport);
       }
       
       setSnackbar({
         open: true,
-        message: `${transportOrders.length} orders exported successfully to ${format.toUpperCase()}!`,
+        message: `${allOrdersForExport.length} orders exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
