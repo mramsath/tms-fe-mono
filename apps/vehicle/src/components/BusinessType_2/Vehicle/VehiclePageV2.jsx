@@ -84,6 +84,13 @@ import {
   excelConfig
 } from '../../../utils/excelUtils';
 
+// Pagination defaults
+const PAGINATION_DEFAULTS = {
+  DEFAULT_PAGE_SIZE: 10,
+  DEFAULT_PAGE: 1,
+  SORT_ORDER: 'createdAt,desc'
+};
+
 const VehiclePageV2 = () => {
   const { t } = useTranslation('vehicle');
 
@@ -140,6 +147,7 @@ const VehiclePageV2 = () => {
   const [modalOpen, setModalOpen] = useState(false);
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
+  const [dateRange, setDateRange] = useState(null);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
@@ -152,6 +160,12 @@ const VehiclePageV2 = () => {
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
 
   const [isSynced, setIsSynced] = useState(false);
+
+  // Helper function to format dates
+  const formatDate = (date) => {
+    if (!date) return null;
+    return date.toISOString().split('T')[0];
+  };
 
   // View modal state
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -181,10 +195,37 @@ const VehiclePageV2 = () => {
   // Export vehicles handler
   const handleExportVehicles = async (format = 'excel') => {
     try {
-      if (!vehicles || vehicles.length === 0) {
+      // Fetch all vehicles for export (up to 1000) regardless of current pagination
+      const exportParams = {
+        page: 0,
+        size: 1000,
+        sort: PAGINATION_DEFAULTS.SORT_ORDER,
+        search: searchQuery?.trim() || undefined,
+      };
+
+      // Add date range if set
+      if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
+        const fromDate = formatDate(dateRange[0]);
+        const toDate = formatDate(dateRange[1]);
+        if (fromDate && toDate) {
+          exportParams.fromDate = fromDate;
+          exportParams.toDate = toDate;
+        }
+      }
+
+      // Add status filter if set
+      if (selectedStatus && selectedStatus !== 'All') {
+        exportParams.status = selectedStatus;
+      }
+
+      // Fetch all vehicles for export
+      const exportResponse = await getAllVehicles(exportParams);
+      const allVehiclesForExport = exportResponse.content || [];
+
+      if (allVehiclesForExport.length === 0) {
         setSnackbar({
           open: true,
-          message: 'No vehicles to export',
+          message: 'No vehicles found to export',
           severity: 'warning',
         });
         return;
@@ -193,16 +234,16 @@ const VehiclePageV2 = () => {
       // Export based on format
       if (format === 'csv') {
         // For CSV, use the shared function since CSV doesn't support styling
-        const formattedData = formatDataForExport(vehicles, vehicleFieldMapping);
+        const formattedData = formatDataForExport(allVehiclesForExport, vehicleFieldMapping);
         exportToCSV(formattedData, vehicleExportHeaders, 'Vehicles_Export');
       } else {
         // For Excel, export into the same upload template with predefined dropdowns
-        await exportVehiclesIntoTemplate(vehicles);
+        await exportVehiclesIntoTemplate(allVehiclesForExport);
       }
       
       setSnackbar({
         open: true,
-        message: `${vehicles.length} vehicles exported successfully to ${format.toUpperCase()}!`,
+        message: `${allVehiclesForExport.length} vehicles exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
