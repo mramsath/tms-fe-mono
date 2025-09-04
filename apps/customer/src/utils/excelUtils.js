@@ -18,6 +18,8 @@ export const generateBranchExcelTemplate = async () => {
       { header: 'branchProvince', key: 'branchProvince', width: 20 },
       { header: 'branchCountry', key: 'branchCountry', width: 20 },
       { header: 'branchZipCode', key: 'branchZipCode', width: 15 },
+      { header: 'branchLatitude', key: 'branchLatitude', width: 15 },
+      { header: 'branchLongitude', key: 'branchLongitude', width: 15 },
       { header: 'branchGeofence', key: 'branchGeofence', width: 15 },
       { header: 'branchFirstName', key: 'branchFirstName', width: 20 },
       { header: 'branchLastName', key: 'branchLastName', width: 20 },
@@ -44,14 +46,14 @@ export const generateBranchExcelTemplate = async () => {
 
     // Add empty rows for user input (no sample data)
     for (let i = 0; i < 5; i++) {
-      uploadSheet.addRow(new Array(13).fill(''));
+      uploadSheet.addRow(new Array(15).fill(''));
     }
 
     // Data validation for numeric fields
     const rowCount = excelConfig.maxRows;
     for (let row = 2; row <= rowCount + 1; row++) {
-      // Geofence ID validation (column H) - optional but if provided must be positive
-      uploadSheet.getCell(`H${row}`).dataValidation = {
+      // Geofence ID validation (column J) - optional but if provided must be positive
+      uploadSheet.getCell(`J${row}`).dataValidation = {
         type: 'whole',
         operator: 'greaterThanOrEqual',
         formulae: [1],
@@ -62,8 +64,8 @@ export const generateBranchExcelTemplate = async () => {
       };
 
       // Phone number fields - set as text format to preserve formatting
-      uploadSheet.getCell(`L${row}`).numFmt = '@'; // branchPhone
-      uploadSheet.getCell(`M${row}`).numFmt = '@'; // branchAltPhone
+      uploadSheet.getCell(`N${row}`).numFmt = '@'; // branchPhone
+      uploadSheet.getCell(`O${row}`).numFmt = '@'; // branchAltPhone
     }
 
     // Borders for readability

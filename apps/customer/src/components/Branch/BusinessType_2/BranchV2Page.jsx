@@ -70,13 +70,15 @@ const Branches = ({
     'branchProvince',
     'branchCountry',
     'branchZipCode',
+    'branchLatitude',
+    'branchLongitude',
     'branchGeofence',
     'branchFirstName',
     'branchLastName',
     'branchEmail',
     'branchPhone',
     'branchAltPhone',
-    'active'
+    // 'active'
   ];
 
   const branchFieldMapping = {
@@ -399,9 +401,26 @@ const Branches = ({
 
       // Export based on format
       if (format === 'csv') {
-        // For CSV, use the shared function since CSV doesn't support styling
-        const formattedData = formatDataForExport(allBranchesForExport, branchFieldMapping);
-        exportToCSV(formattedData, branchExportHeaders, 'Branches_Export');
+        // For CSV, flatten nested fields to match template structure
+        const flattened = (allBranchesForExport || []).map((b) => ({
+          branchName: b.branchName || b.name || '',
+          branchAddressLine1: b.branchAddressLine1 || b.addressDTO?.street || b.addressLine1 || b.address || '',
+          branchAddressLine2: b.branchAddressLine2 || b.addressLine2 || '',
+          branchCity: b.branchCity || b.addressDTO?.city || b.city || '',
+          branchProvince: b.branchProvince || b.addressDTO?.state || b.province || b.state || '',
+          branchCountry: b.branchCountry || b.addressDTO?.country || b.country || '',
+          branchZipCode: b.branchZipCode || b.addressDTO?.postalCode || b.zip || b.postalCode || '',
+          branchLatitude: b.branchLatitude ?? b.addressDTO?.latitude ?? '',
+          branchLongitude: b.branchLongitude ?? b.addressDTO?.longitude ?? '',
+          branchGeofence: b.branchGeofence || b.geofenceId || '',
+          branchFirstName: b.branchFirstName || b.primaryContactDTO?.firstName || b.contactFirstName || '',
+          branchLastName: b.branchLastName || b.primaryContactDTO?.lastName || b.contactLastName || '',
+          branchEmail: b.branchEmail || b.primaryContactDTO?.email || b.email || '',
+          branchPhone: b.branchPhone || b.primaryContactDTO?.phoneNumber || b.phone || '',
+          branchAltPhone: b.branchAltPhone || b.primaryContactDTO?.altPhoneNumber || b.altPhone || '',
+          // active: typeof b.active === 'boolean' ? (b.active ? 'true' : 'false') : (b.status ? (String(b.status).toUpperCase() === 'ACTIVE' ? 'true' : 'false') : (b.active || '')),
+        }));
+        exportToCSV(flattened, branchExportHeaders, 'Branches_Export');
       } else {
         // For Excel, export into the same upload template with predefined columns
         await exportBranchesIntoTemplate(allBranchesForExport);
@@ -437,13 +456,15 @@ const Branches = ({
         { header: 'branchProvince', key: 'branchProvince', width: 18 },
         { header: 'branchCountry', key: 'branchCountry', width: 18 },
         { header: 'branchZipCode', key: 'branchZipCode', width: 14 },
+        { header: 'branchLatitude', key: 'branchLatitude', width: 14 },
+        { header: 'branchLongitude', key: 'branchLongitude', width: 14 },
         { header: 'branchGeofence', key: 'branchGeofence', width: 20 },
         { header: 'branchFirstName', key: 'branchFirstName', width: 18 },
         { header: 'branchLastName', key: 'branchLastName', width: 18 },
         { header: 'branchEmail', key: 'branchEmail', width: 22 },
         { header: 'branchPhone', key: 'branchPhone', width: 18 },
         { header: 'branchAltPhone', key: 'branchAltPhone', width: 18 },
-        { header: 'active', key: 'active', width: 10 },
+        // { header: 'active', key: 'active', width: 10 },
       ];
 
       // Style header with required fields highlighted (example: branchName required)
@@ -465,16 +486,18 @@ const Branches = ({
           branchName: b.branchName || b.name || '',
           branchAddressLine1: b.branchAddressLine1 || b.addressLine1 || b.address || '',
           branchAddressLine2: b.branchAddressLine2 || b.addressLine2 || '',
-          branchCity: b.branchCity || b.city || '',
-          branchProvince: b.branchProvince || b.province || b.state || '',
-          branchCountry: b.branchCountry || b.country || '',
-          branchZipCode: b.branchZipCode || b.zip || b.postalCode || '',
+          branchCity: b.branchCity || b.addressDTO?.city || b.city || '',
+          branchProvince: b.branchProvince || b.addressDTO?.state || b.province || b.state || '',
+          branchCountry: b.branchCountry || b.addressDTO?.country || b.country || '',
+          branchZipCode: b.branchZipCode || b.addressDTO?.postalCode || b.zip || b.postalCode || '',
+          branchLatitude: b.branchLatitude ?? b.addressDTO?.latitude ?? '',
+          branchLongitude: b.branchLongitude ?? b.addressDTO?.longitude ?? '',
           branchGeofence: b.branchGeofence || '',
-          branchFirstName: b.branchFirstName || b.contactFirstName || '',
-          branchLastName: b.branchLastName || b.contactLastName || '',
-          branchEmail: b.branchEmail || b.email || '',
-          branchPhone: b.branchPhone || b.phone || '',
-          branchAltPhone: b.branchAltPhone || b.altPhone || '',
+          branchFirstName: b.branchFirstName || b.primaryContactDTO?.firstName || b.contactFirstName || '',
+          branchLastName: b.branchLastName || b.primaryContactDTO?.lastName || b.contactLastName || '',
+          branchEmail: b.branchEmail || b.primaryContactDTO?.email || b.email || '',
+          branchPhone: b.branchPhone || b.primaryContactDTO?.phoneNumber || b.phone || '',
+          branchAltPhone: b.branchAltPhone || b.primaryContactDTO?.altPhoneNumber || b.altPhone || '',
           active: typeof b.active === 'boolean' ? (b.active ? 'true' : 'false') : (b.active || ''),
         });
       });
