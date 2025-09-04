@@ -86,7 +86,7 @@ const TransportOrderPage = ({
         padding: { xs: 2, md: 0 },
         bgcolor: '#F7F7F7',
         // overflowY: 'auto',
-        // height: { xs: '60vh', md: '70vh' },
+        height: { xs: '65vh', md: '75vh' },
       }}
     >
       {loading ? (
@@ -122,7 +122,19 @@ const TransportOrderPage = ({
             customerName={item?.customerName || 'Unknown'}
             // branchName={item?.branchAddress?.street || 'Unknown'}
             branchName={item?.branchName || 'Unknown'}
-            productCount={item.productCount || 0}
+            productCount={(() => {
+              if (item.packageDTOS) {
+                return item.packageDTOS.reduce((total, pkg) => {
+                  if (pkg.transportItemDTOS) {
+                    return total + pkg.transportItemDTOS.reduce((pkgTotal, item) => {
+                      return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
+                    }, 0);
+                  }
+                  return total;
+                }, 0);
+              }
+              return item.productCount || 0;
+            })()}
             createdDateTime={item.orderDate ? item.orderDate : 'Invalid Date'}
             status={item.orderStatus}
             isChecked={selectedOrders.some((order) => order.id === item.id)}
@@ -161,7 +173,7 @@ const TransportOrderPage = ({
             <Box>
               <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
                 Order No:{' '}
-                <span style={{ color: '#276CB9' }}>{orderToView.orderNo}</span>
+                <span style={{ color: '#276CB9' }}>{orderToView.orderNo || orderToView.id}</span>
               </Typography>
               <Grid container spacing={3} sx={{ mb: 2 }}>
                 <Grid item xs={12} sm={6}>
@@ -197,12 +209,14 @@ const TransportOrderPage = ({
                     Status
                   </Typography>
                   <Chip
-                    label={orderToView.orderStatus}
+                    label={orderToView.orderStatus || 'UNKNOWN'}
                     color={
                       orderToView.orderStatus === 'COMPLETED'
                         ? 'success'
                         : orderToView.orderStatus === 'PENDING'
                         ? 'warning'
+                        : orderToView.orderStatus === 'IN_PROGRESS'
+                        ? 'info'
                         : orderToView.orderStatus === 'CANCELLED'
                         ? 'error'
                         : 'default'
@@ -219,12 +233,14 @@ const TransportOrderPage = ({
                     Priority
                   </Typography>
                   <Chip
-                    label={orderToView.priority}
+                    label={orderToView.priority || 'LOW'}
                     color={
                       orderToView.priority === 'HIGH'
                         ? 'error'
                         : orderToView.priority === 'MEDIUM'
                         ? 'warning'
+                        : orderToView.priority === 'LOW'
+                        ? 'success'
                         : 'default'
                     }
                     sx={{ fontWeight: 600, mb: 1, minWidth: 100 }}
@@ -241,6 +257,8 @@ const TransportOrderPage = ({
                   <Typography variant="body1" sx={{ mb: 1 }}>
                     {orderToView.createdAt
                       ? new Date(orderToView.createdAt).toLocaleString()
+                      : orderToView.orderDate
+                      ? new Date(orderToView.orderDate).toLocaleString()
                       : 'N/A'}
                   </Typography>
                 </Grid>
@@ -291,50 +309,89 @@ const TransportOrderPage = ({
               <Divider sx={{ my: 2 }} />
 
               <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
-                Products
+                Products ({(() => {
+                  if (orderToView.packageDTOS) {
+                    return orderToView.packageDTOS.reduce((total, pkg) => {
+                      if (pkg.transportItemDTOS) {
+                        return total + pkg.transportItemDTOS.reduce((pkgTotal, item) => {
+                          return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
+                        }, 0);
+                      }
+                      return total;
+                    }, 0);
+                  }
+                  return 0;
+                })()} total items in {orderToView.packageDTOS?.length || 0} packages)
               </Typography>
               <Box sx={{ pl: 1 }}>
-                {orderToView.transportItems &&
-                orderToView.transportItems.length > 0 ? (
-                  orderToView.transportItems.map((item, idx) => (
+                {orderToView.packageDTOS &&
+                orderToView.packageDTOS.length > 0 ? (
+                  orderToView.packageDTOS.map((pkg, pkgIdx) => (
                     <Box
-                      key={item.id}
+                      key={pkg.id}
                       sx={{
-                        mb:
-                          idx === orderToView.transportItems.length - 1 ? 0 : 2, // 2 = theme.spacing(2)
+                        mb: pkgIdx === orderToView.packageDTOS.length - 1 ? 0 : 2,
                         p: 1.5,
                         bgcolor: '#f5f7fa',
                         borderRadius: 1,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 2,
+                        border: '1px solid #e0e0e0',
                       }}
                     >
-                      <Typography variant="body2" sx={{ flex: 2 }}>
-                        <b>{item.product?.name}</b>
-                        {item.product?.itemCode && (
-                          <span style={{ color: '#888', marginLeft: 8 }}>
-                            ({item.product.itemCode})
-                          </span>
-                        )}
-                      </Typography>
-                      <Typography variant="body2" sx={{ flex: 1 }}>
-                        Qty: <b>{item.quantity}</b>
-                      </Typography>
-                      <Typography variant="body2" sx={{ flex: 1 }}>
-                        UOM:{' '}
-                        <b>
-                          {item.product?.uomData
-                            ? item.product.uomData.find(
-                                (u) => u.id === item.uomId
-                              )?.uomName || ''
-                            : item.product?.uom || ''}
-                        </b>
-                      </Typography>
+                      {/* Package Header */}
+                      <Box sx={{ mb: 1, pb: 1, borderBottom: '1px solid #e0e0e0' }}>
+                        <Typography variant="subtitle2" fontWeight={600} color="primary">
+                          Package {pkgIdx + 1}: {pkg.type} (Qty: {pkg.packageQty})
+                        </Typography>
+                      </Box>
+                      
+                      {/* Package Items */}
+                      {pkg.transportItemDTOS && pkg.transportItemDTOS.length > 0 ? (
+                        pkg.transportItemDTOS.map((item, itemIdx) => (
+                          <Box
+                            key={item.id}
+                            sx={{
+                              mb: itemIdx === pkg.transportItemDTOS.length - 1 ? 0 : 1,
+                              p: 1,
+                              bgcolor: '#ffffff',
+                              borderRadius: 1,
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 2,
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <Typography variant="body2" sx={{ flex: '1 1 200px', minWidth: 0 }}>
+                              <b>{item.product?.name || 'Unknown Product'}</b>
+                              {item.product?.itemCode && (
+                                <span style={{ color: '#888', marginLeft: 8 }}>
+                                  ({item.product.itemCode})
+                                </span>
+                              )}
+                            </Typography>
+                            <Typography variant="body2" sx={{ flex: '0 0 auto' }}>
+                              Qty: <b>{item.totalItemQty || item.qtyPerPack || 0}</b>
+                            </Typography>
+                            <Typography variant="body2" sx={{ flex: '0 0 auto' }}>
+                              UOM:{' '}
+                              <b>
+                                {item.product?.uomData
+                                  ? item.product.uomData.find(
+                                      (u) => u.id === item.uomId
+                                    )?.uomName || 'Unknown'
+                                  : item.product?.uom || 'Unknown'}
+                              </b>
+                            </Typography>
+                          </Box>
+                        ))
+                      ) : (
+                        <Typography variant="body2" color="text.secondary">
+                          No items in this package
+                        </Typography>
+                      )}
                     </Box>
                   ))
                 ) : (
-                  <Typography variant="body2">No products</Typography>
+                  <Typography variant="body2">No packages found</Typography>
                 )}
               </Box>
             </Box>

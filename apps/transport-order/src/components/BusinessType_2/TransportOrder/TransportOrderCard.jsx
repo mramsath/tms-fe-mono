@@ -33,6 +33,23 @@ const TransportOrderCard = ({
   const isLargeScreen = useMediaQuery('(max-width: 1320px)');
   const isExtraLargeScreen = useMediaQuery('(max-width: 1580px)');
 
+  // Calculate actual product count from the order data
+  const calculateProductCount = () => {
+    if (order && order.packageDTOS) {
+      return order.packageDTOS.reduce((total, pkg) => {
+        if (pkg.transportItemDTOS) {
+          return total + pkg.transportItemDTOS.reduce((pkgTotal, item) => {
+            return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
+          }, 0);
+        }
+        return total;
+      }, 0);
+    }
+    return productCount || 0;
+  };
+
+  const actualProductCount = calculateProductCount();
+
   const getWidth = () => {
     if (isSmallScreen) return '100%';
     if (isMediumScreen) return '48.5%';
@@ -64,11 +81,27 @@ const TransportOrderCard = ({
     { label: t('products.delete'), action: () => onDelete(orderId) },
   ];
 
+  // Get status display text and color
+  const getStatusDisplay = () => {
+    const statusText = status || 'UNKNOWN';
+    const statusColors = {
+      'PENDING': { bg: '#FFD041', color: '#573300' },
+      'IN_PROGRESS': { bg: '#1976D2', color: '#FFFFFF' },
+      'COMPLETED': { bg: '#006355', color: '#EBFFF8' },
+      'CANCELLED': { bg: '#8B322C', color: '#FFEBEA' },
+      'UNKNOWN': { bg: '#E3F2FD', color: '#1976D2' }
+    };
+    
+    return statusColors[statusText] || statusColors['UNKNOWN'];
+  };
+
+  const statusDisplay = getStatusDisplay();
+
   return (
     <Box
       sx={{
         width: getWidth(),
-        height: '250px',
+        height: '280px',
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
@@ -161,6 +194,43 @@ const TransportOrderCard = ({
         </Typography>
       </Box>
 
+      {/* Product Count */}
+      <Box
+        sx={{
+          width: 'fit-content',
+          height: 'fit-content',
+        }}
+      >
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: '400',
+            color: '#4A4A4A',
+            fontSize: '12px',
+          }}
+        >
+          {t('orders.productQuantity')}
+        </Typography>
+        <Box
+          sx={{
+            backgroundColor: '#DDEDFF',
+            color: '#053E7F',
+            padding: '4px 8px',
+            borderRadius: '4px',
+            fontSize: '12px',
+            fontWeight: '500',
+            textAlign: 'center',
+            width: 'fit-content',
+            height: '27px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {actualProductCount}
+        </Box>
+      </Box>
+
       <Box
         display={'flex'}
         height={'fit-content'}
@@ -238,42 +308,25 @@ const TransportOrderCard = ({
               width: 'fit-content',
               height: 'fit-content',
             }}
-          >
-            Urgent
-          </Typography>
+                     >
+             {order?.priority || 'LOW'}
+           </Typography>
           {/* Status */}
-          <Typography
-            sx={{
-              // position: 'absolute',
-              // top: '108px',
-              // left: '164px',
-              backgroundColor:
-                normalizedStatus === 'pending'
-                  ? '#FFD041'
-                  : normalizedStatus === 'completed'
-                  ? '#006355'
-                  : normalizedStatus === 'cancelled'
-                  ? '#8B322C'
-                  : '#E3F2FD',
-              color:
-                normalizedStatus === 'pending'
-                  ? '#573300'
-                  : normalizedStatus === 'completed'
-                  ? '#EBFFF8'
-                  : normalizedStatus === 'cancelled'
-                  ? '#FFEBEA'
-                  : '#1976D2',
-              padding: '4px 8px',
-              borderRadius: '4px',
-              fontSize: '12px',
-              fontWeight: 'bold',
-              textAlign: 'center',
-              width: 'fit-content',
-              height: 'fit-content',
-            }}
-          >
-            Pending
-          </Typography>
+                     <Typography
+             sx={{
+               backgroundColor: statusDisplay.bg,
+               color: statusDisplay.color,
+               padding: '4px 8px',
+               borderRadius: '4px',
+               fontSize: '12px',
+               fontWeight: 'bold',
+               textAlign: 'center',
+               width: 'fit-content',
+               height: 'fit-content',
+             }}
+           >
+             {status || 'UNKNOWN'}
+           </Typography>
         </Box>
       </Box>
 
