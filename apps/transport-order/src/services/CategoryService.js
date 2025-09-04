@@ -88,3 +88,13 @@ export const searchCategories = async (query) => {
         throw error;
     }
 };
+
+export const createBulkCategories = async (categoriesData) => {
+    try {
+        const response = await apiClient.post('/categories/bulk', categoriesData);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating bulk categories:', error);
+        throw error;
+    }
+};

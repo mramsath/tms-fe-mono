@@ -1,14 +1,40 @@
 import React, { useEffect, useState } from 'react';
 import ProductCard from './ProductCard';
-import { getAllProducts, deleteProduct } from '../../../services/ProductService';
+import { getAllProducts, deleteProduct, createBulkProducts } from '../../../services/ProductService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
 import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
 import AddIcon from '@mui/icons-material/Add';
-import { ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI } from '@tms/shared';
+import { ConfirmationDialog, GenericSearch, SplitButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, ModalView, ExcelUpload } from '@tms/shared';
+import ProductExcelTable from './ProductExcelTable';
+import { generateProductExcelTemplate, processExcelFile } from '../../../utils/excelUtils';
+import { convertExcelDataToJson, normalizeProductData } from '../../../utils/productUtils';
+import { bulkUploadValidationSchema } from '../../../validation/productValidation';
+import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { saveAs } from 'file-saver';
+import ExcelJS from 'exceljs';
 
 const ProductPageV2 = () => {
+    // Product export configuration
+    const productExportHeaders = [
+        'name',
+        'description',
+        'categoryId',
+        'unit',
+        'unitPrice',
+        'active'
+    ];
+
+    const productFieldMapping = {
+        name: 'name',
+        description: 'description',
+        categoryId: 'categoryId',
+        unit: 'unit',
+        unitPrice: 'unitPrice',
+        active: 'active'
+    };
+
     const [products, setProducts] = useState([]);
     const [totalItems, setTotalItems] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
@@ -25,6 +51,16 @@ const ProductPageV2 = () => {
 
     const [showConfirm, setShowConfirm] = useState(false);
     const [selectedId, setSelectedId] = useState(null);
+
+    // Excel upload states
+    const [modalOpen, setModalOpen] = useState(false);
+    const [uploadStatus, setUploadStatus] = useState(null);
+    const [uploadMessage, setUploadMessage] = useState('');
+    const [uploading, setUploading] = useState(false);
+    const [tableData, setTableData] = useState(null);
+    const [previewData, setPreviewData] = useState(null);
+    const [editRowIdx, setEditRowIdx] = useState(null);
+    const [editRowData, setEditRowData] = useState([]);
 
     const isMobile = useMediaQuery('(max-width: 885px)');
     const { t } = useTranslation('transportOrder');
@@ -142,6 +178,403 @@ const ProductPageV2 = () => {
         setCurrentPage(1);
     };
 
+    // Excel upload handlers
+    const handleDownloadTemplate = () => {
+        try {
+            generateProductExcelTemplate();
+        } catch (error) {
+            console.error('Error generating template:', error);
+            setSnackbar({
+                open: true,
+                message: 'Error generating template. Please try again.',
+                severity: 'error',
+            });
+        }
+    };
+
+    // Export products handler
+    const handleExportProducts = async (format = 'excel') => {
+        try {
+            // Fetch all products for export (up to 1000) regardless of current pagination
+            const exportParams = {
+                page: 0,
+                size: 1000,
+                search: searchQuery?.trim() || undefined,
+            };
+
+            // Add date range if set
+            if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
+                const fromDate = formatDate(dateRange[0]);
+                const toDate = formatDate(dateRange[1]);
+                if (fromDate && toDate) {
+                    exportParams.startDate = fromDate;
+                    exportParams.endDate = toDate;
+                }
+            }
+
+            // Fetch all products for export
+            const exportResponse = await getAllProducts(exportParams);
+            const allProductsForExport = exportResponse.content || [];
+
+            if (allProductsForExport.length === 0) {
+                setSnackbar({
+                    open: true,
+                    message: 'No products found to export',
+                    severity: 'warning',
+                });
+                return;
+            }
+
+            // Export based on format
+            if (format === 'csv') {
+                // For CSV, flatten nested fields to match template structure
+                const flattened = (allProductsForExport || []).map((p) => ({
+                    name: p.name || '',
+                    description: p.description || '',
+                    categoryId: p.categoryId || p.category?.id || '',
+                    unit: p.unit || '',
+                    unitPrice: p.unitPrice || '',
+                    active: typeof p.active === 'boolean' ? (p.active ? 'true' : 'false') : (p.active || ''),
+                }));
+                exportToCSV(flattened, productExportHeaders, 'Products_Export');
+            } else {
+                // For Excel, export into the same upload template with predefined columns
+                await exportProductsIntoTemplate(allProductsForExport);
+            }
+            
+            setSnackbar({
+                open: true,
+                message: `${allProductsForExport.length} products exported successfully to ${format.toUpperCase()}!`,
+                severity: 'success',
+            });
+        } catch (error) {
+            console.error('Error exporting products:', error);
+            setSnackbar({
+                open: true,
+                message: 'Error exporting products. Please try again.',
+                severity: 'error',
+            });
+        }
+    };
+
+    // Export products by filling the existing Product upload template with current data
+    const exportProductsIntoTemplate = async (data) => {
+        try {
+            const workbook = new ExcelJS.Workbook();
+            const sheet = workbook.addWorksheet('Product Upload');
+
+            // Define columns matching upload expectations
+            sheet.columns = [
+                { header: 'name', key: 'name', width: 25 },
+                { header: 'description', key: 'description', width: 30 },
+                { header: 'categoryId', key: 'categoryId', width: 20 },
+                { header: 'unit', key: 'unit', width: 15 },
+                { header: 'unitPrice', key: 'unitPrice', width: 15 },
+                { header: 'active', key: 'active', width: 15 },
+            ];
+
+            // Style header with required fields highlighted
+            const headerRow = sheet.getRow(1);
+            headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+            const required = ['name', 'categoryId'];
+            headerRow.eachCell((cell, colNumber) => {
+                const key = sheet.columns[colNumber - 1]?.key;
+                if (required.includes(key)) {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+                } else {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+                }
+            });
+
+            // Write product rows
+            (data || []).forEach((p) => {
+                sheet.addRow({
+                    name: p.name || '',
+                    description: p.description || '',
+                    categoryId: p.categoryId || p.category?.id || '',
+                    unit: p.unit || '',
+                    unitPrice: p.unitPrice || '',
+                    active: typeof p.active === 'boolean' ? (p.active ? 'true' : 'false') : (p.active || ''),
+                });
+            });
+
+            // Add borders
+            sheet.eachRow((row) => {
+                row.eachCell((cell) => {
+                    cell.border = {
+                        top: { style: 'thin' },
+                        left: { style: 'thin' },
+                        bottom: { style: 'thin' },
+                        right: { style: 'thin' },
+                    };
+                });
+            });
+
+            // Download
+            const buffer = await workbook.xlsx.writeBuffer();
+            saveAs(new Blob([buffer]), `Product_Upload_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
+        } catch (error) {
+            console.error('Error exporting products into template:', error);
+            throw error;
+        }
+    };
+
+    const handleModalClose = () => {
+        setModalOpen(false);
+        setUploading(false);
+        setUploadStatus(null);
+        setUploadMessage('');
+        setTableData(null);
+        setPreviewData(null);
+        setEditRowIdx(null);
+        setEditRowData([]);
+    };
+
+    const handleFileUpload = async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        
+        setUploading(true);
+        setUploadStatus(null);
+        setUploadMessage('');
+        setPreviewData(null);
+        setTableData(null);
+
+        try {
+            const { headers, dataRows } = await processExcelFile(file);
+            
+            let hasError = false;
+            const failedRows = [];
+
+            // Validate each row and attach errors
+            const validatedRows = dataRows.map((row, rowIndex) => {
+                const rowObj = {};
+                
+                // Map all schema fields, ensuring all required fields are included
+                Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
+                    const idx = headers.findIndex(
+                        schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+                    );
+                    // Always include the field in validation, even if empty
+                    rowObj[key] = (idx !== -1 && row[idx] !== undefined && row[idx] !== null) 
+                        ? row[idx] 
+                        : '';
+                });
+
+                const errors = {};
+                try {
+                    bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
+                } catch (err) {
+                    hasError = true;
+                    if (err.inner) {
+                        err.inner.forEach((e) => {
+                            errors[e.path] = e.message;
+                        });
+                    }
+                    failedRows.push({
+                        rowNumber: rowIndex + 2,
+                        data: rowObj,
+                        errors: { ...errors },
+                    });
+                }
+
+                return [...row, JSON.parse(JSON.stringify(errors))];
+            });
+
+            const previewWithErrors = [headers, ...validatedRows];
+
+            if (failedRows.length > 0) {
+                console.error('Validation failed for rows:', failedRows);
+            }
+
+            setPreviewData(previewWithErrors);
+            setTableData([headers, ...dataRows]);
+            setUploading(false);
+
+            if (hasError) {
+                setUploadStatus('error');
+                setUploadMessage(
+                    `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+                );
+            } else {
+                setUploadStatus('success');
+                setUploadMessage('Bulk upload successful! All fields are correct.');
+            }
+        } catch (err) {
+            console.error('Unexpected file upload error:', err);
+            setUploading(false);
+            setUploadStatus('error');
+            setUploadMessage(
+                'Bulk upload failed. Please check your file and required fields.'
+            );
+            setPreviewData(null);
+            setTableData(null);
+        }
+    };
+
+    // Table editing functions
+    const handleEditRow = (rowIdx) => {
+        setEditRowIdx(rowIdx);
+        setEditRowData([
+            ...previewData[rowIdx + 1].slice(0, previewData[0].length),
+        ]);
+    };
+
+    const handleSaveRow = async (rowIdx) => {
+        const headers = previewData[0];
+        const rowObj = {};
+        
+        // Map all schema fields, ensuring all required fields are included
+        Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
+            const idx = headers.findIndex(
+                schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+            );
+            // Always include the field in validation, even if empty
+            rowObj[key] = (idx !== -1 && editRowData[idx] !== undefined && editRowData[idx] !== null) 
+                ? editRowData[idx] 
+                : '';
+        });
+
+        const errors = {};
+        try {
+            bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
+        } catch (err) {
+            if (err.inner) {
+                err.inner.forEach((e) => {
+                    errors[e.path] = e.message;
+                });
+            }
+        }
+
+        const serializableErrors = JSON.parse(JSON.stringify(errors));
+
+        const updatedPreviewData = previewData.map((row, idx) => {
+            if (idx === rowIdx + 1) {
+                return [...editRowData, serializableErrors];
+            }
+            return row;
+        });
+
+        setPreviewData(updatedPreviewData);
+
+        const updatedTableData = tableData.map((row, idx) =>
+            idx === rowIdx + 1 ? editRowData : row
+        );
+        setTableData(updatedTableData);
+
+        const newFailedRows = updatedPreviewData
+            .slice(1)
+            .reduce((acc, row, index) => {
+                const rowErrors = row[row.length - 1];
+                if (rowErrors && Object.keys(rowErrors).length > 0) {
+                    acc.push(index + 2);
+                }
+                return acc;
+            }, []);
+
+        if (newFailedRows.length > 0) {
+            setUploadStatus('error');
+            setUploadMessage(
+                `Validation errors found in ${newFailedRows.length} data row(s). Please review the highlighted errors below.`
+            );
+        } else {
+            setUploadStatus('success');
+            setUploadMessage('Bulk upload successful! All fields are correct.');
+        }
+
+        setEditRowIdx(null);
+        setEditRowData([]);
+    };
+
+    const handleCancelEdit = () => {
+        setEditRowIdx(null);
+        setEditRowData([]);
+    };
+
+    const handleDeleteRow = (rowIdx) => {
+        const updatedPreviewData = previewData.filter(
+            (_, idx) => idx !== rowIdx + 1
+        );
+        setPreviewData(updatedPreviewData);
+
+        const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+        setTableData(updatedTableData);
+
+        // Update validatedProductData with the remaining data
+        if (updatedTableData.length > 1) { // More than just headers
+            const updatedValidatedData = convertExcelDataToJson(updatedTableData);
+            // setValidatedProductData(updatedValidatedData);
+        } else {
+            // setValidatedProductData([]);
+        }
+
+        // Re-validate remaining rows to update upload status
+        const remainingRows = updatedPreviewData.slice(1); // Skip header row
+        const failedRows = remainingRows.reduce((acc, row, index) => {
+            const rowErrors = row[row.length - 1]; // Errors are in the last column
+            if (rowErrors && Object.keys(rowErrors).length > 0) {
+                acc.push(index + 2); // +2 because we skip header and use 1-based indexing
+            }
+            return acc;
+        }, []);
+
+        // Update upload status based on remaining validation errors
+        if (failedRows.length > 0) {
+            setUploadStatus('error');
+            setUploadMessage(
+                `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+            );
+        } else if (remainingRows.length > 0) {
+            setUploadStatus('success');
+            setUploadMessage('Bulk upload successful! All fields are correct.');
+        } else {
+            // No rows left
+            setUploadStatus(null);
+            setUploadMessage('');
+        }
+    };
+
+    const handleSendToBackend = async () => {
+        if (!tableData || tableData.length < 2) return;
+        
+        const jsonData = convertExcelDataToJson(tableData);
+
+        try {
+            const res = await createBulkProducts(jsonData);
+            if (res && !res.error) {
+                setSnackbar({
+                    open: true,
+                    message: 'Products created successfully!',
+                    severity: 'success',
+                });
+                fetchProducts();
+                handleModalClose();
+            } else {
+                setSnackbar({
+                    open: true,
+                    message: res?.message || 'Bulk product creation failed.',
+                    severity: 'error',
+                });
+            }
+        } catch (error) {
+            let message = 'Bulk product creation failed.';
+            if (
+                error.response &&
+                error.response.data &&
+                error.response.data.message
+            ) {
+                message = error.response.data.message;
+            } else if (error.message) {
+                message = error.message;
+            }
+            setSnackbar({
+                open: true,
+                message,
+                severity: 'error',
+            });
+        }
+    };
+
     if (showProductForm) {
         return <ProductForm product={selectedProduct} />;
     }
@@ -193,14 +626,14 @@ const ProductPageV2 = () => {
                     )}
                 </Box>
 
-                <OpenFormButton
+                <SplitButton
                     label={t('products.newProduct')}
-                    onClick={() => setShowProductForm(true)}
-                    backgroundColor="#0E4E97"
-                    color="#FFFFFF"
-                    fontSize={{ xs: '9px', md: '12px' }}
-                    endIcon={<AddIcon />}
-                    sx={{ whiteSpace: 'nowrap' }}
+                    onLabelClick={() => setShowProductForm(true)}
+                    showDropdown={true}
+                    onExport={handleExportProducts}
+                    onImport={() => setModalOpen(true)}
+                    exportLabel="Export Products"
+                    importLabel="Import Products"
                 />
             </Box>
 
@@ -259,6 +692,35 @@ const ProductPageV2 = () => {
                 message="Do you really want to delete this product?"
                 header="Delete Confirmation"
             />
+
+            {/* Excel Upload Modal */}
+            <ModalView
+                open={modalOpen}
+                onClose={handleModalClose}
+                maxWidth={previewData ? 'md' : 'sm'}
+            >
+                <ExcelUpload
+                    handleDownloadTemplate={handleDownloadTemplate}
+                    handleFileUpload={handleFileUpload}
+                    uploadStatus={uploadStatus}
+                    uploadMessage={uploadMessage}
+                    uploading={uploading}
+                />
+                {/* Editable Preview Table - Show when there's data */}
+                {previewData && previewData.length > 0 && (uploadStatus === 'error' || uploadStatus === 'success') && (
+                    <ProductExcelTable
+                        previewData={previewData}
+                        editRowIdx={editRowIdx}
+                        setEditRowData={setEditRowData}
+                        editRowData={editRowData}
+                        onCancelEdit={handleCancelEdit}
+                        onDeleteRow={handleDeleteRow}
+                        onEditRow={handleEditRow}
+                        onSaveRow={handleSaveRow}
+                        onSendToBackend={handleSendToBackend}
+                    />
+                )}
+            </ModalView>
         </Box>
     );
 };

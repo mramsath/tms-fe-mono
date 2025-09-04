@@ -47,7 +47,7 @@ export default function RouteInfoModaltransportOrderItem({ transportOrder, index
                             transportOrder.packageDTOS.map((pkg, pkgIdx) => 
                                 pkg.transportItemDTOS?.map((item, itemIdx) => (
                                     <Typography key={`${pkgIdx}-${itemIdx}`} variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.3, mb: 0.25 }}>
-                                        {item.product?.name || pkg.description || 'Unknown Item'} - {pkg.packageQty?.parsedValue || 0} 📦 ({item.totalItemQty?.parsedValue || 0} pieces)
+                                        {item.product?.name || pkg.description || 'Unknown Item'} - {pkg.packageQty || 0} 📦 ({item.totalItemQty || 0} pieces)
                                     </Typography>
                                 )) || (
                                     <Typography key={pkgIdx} variant="body2" sx={{ fontSize: '0.75rem', lineHeight: 1.3, mb: 0.25 }}>

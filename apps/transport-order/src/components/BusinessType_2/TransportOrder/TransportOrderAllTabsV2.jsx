@@ -64,7 +64,7 @@ import {
   buildSearchPayload,
   getFormInitialValues,
   generateExcelTemplate,
-  parseExcelFile,
+  
   validateExcelData,
   organizeBulkUploadData,
   getCategoryIdByName,
