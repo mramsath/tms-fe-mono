@@ -2,7 +2,7 @@ import axios from "axios";
 
 const apiClient = axios.create({
 
-  baseURL: "https://api.core.tms.evxtest.monster/api",
+  baseURL: "https://api.core.tms.kainglobe.com/api",
   
   // baseURL: '/api',
 
