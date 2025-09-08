@@ -318,7 +318,14 @@ const TransportJobStatusPage = () => {
   }
 
   return (
-    <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
+    <Box sx={{ 
+      display: 'flex', 
+      flexDirection: 'column', 
+      height: '100vh', 
+      backgroundColor: '#f7f7f7',
+      overflow: 'hidden'
+    }}>
+      <Box sx={{ p: 3, flex: '0 0 auto' }}>
       {/* Header with Controls on same line */}
       <Box sx={{ 
         display: 'flex', 
@@ -338,37 +345,38 @@ const TransportJobStatusPage = () => {
           </Typography>
         </Box>
 
-        {/* Controls Right Side */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          {/* View Toggle Buttons */}
-          <ToggleButtonGroup
-            value={viewMode}
-            exclusive
-            onChange={handleViewModeChange}
+        {/* Search Bar - Right Side */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TextField
             size="small"
-          >
-            <ToggleButton value="list" sx={{ px: 2 }}>
-              <ViewListIcon sx={{ mr: 1 }} />
-              List
-            </ToggleButton>
-            <ToggleButton value="grid" sx={{ px: 2 }}>
-              <ViewModuleIcon sx={{ mr: 1 }} />
-              Grid
-            </ToggleButton>
-          </ToggleButtonGroup>
-
-          {/* Export Button */}
-          <Button
-            variant="contained"
-            startIcon={<DownloadIcon />}
-            onClick={handleExport}
+            placeholder="Search here"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+            }}
             sx={{ 
-              backgroundColor: '#1976D2',
-              '&:hover': { backgroundColor: '#1565C0' }
+              backgroundColor: 'white',
+              minWidth: 200,
+              '& .MuiOutlinedInput-root': {
+                borderRadius: 2,
+              }
+            }}
+          />
+          <IconButton
+            size="small"
+            sx={{ 
+              backgroundColor: 'white',
+              border: '1px solid #ddd',
+              '&:hover': { backgroundColor: '#f5f5f5' }
             }}
           >
-            Export
-          </Button>
+            <FilterListIcon />
+          </IconButton>
         </Box>
       </Box>
 
@@ -500,6 +508,39 @@ const TransportJobStatusPage = () => {
               </Select>
             </FormControl>
 
+            {/* Date Picker - moved next to All Branches */}
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
+                value={globalFilters.date}
+                onChange={(newDate) => setGlobalFilters({ ...globalFilters, date: newDate })}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    size="small"
+                    placeholder="Select Date"
+                    startAdornment={<CalendarTodayIcon sx={{ mr: 1, color: '#666' }} />}
+                    inputFormat="dd/MM/yyyy"
+                    sx={{ 
+                      backgroundColor: 'white',
+                      minWidth: 150,
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        height: '32px',
+                      },
+                      '& .MuiInputBase-input': {
+                        height: '32px',
+                        padding: '6px 14px',
+                      }
+                    }}
+                  />
+                )}
+                openTo="day"
+                views={['year', 'month', 'day']}
+                showDaysOutsideCurrentMonth
+                disableFuture={false}
+              />
+            </LocalizationProvider>
+
             <FormControl size="small" sx={{ minWidth: 150 }}>
               <Select
                 value={globalFilters.vehicle}
@@ -609,44 +650,45 @@ const TransportJobStatusPage = () => {
           ))}
         </Box>
 
-        {/* Search and Filter */}
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <TextField
+        {/* View Toggle and Export Buttons */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* View Toggle Buttons */}
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={handleViewModeChange}
             size="small"
-            placeholder="Search here"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }}
+          >
+            <ToggleButton value="list" sx={{ px: 2 }}>
+              <ViewListIcon sx={{ mr: 1 }} />
+              List
+            </ToggleButton>
+            <ToggleButton value="grid" sx={{ px: 2 }}>
+              <ViewModuleIcon sx={{ mr: 1 }} />
+              Grid
+            </ToggleButton>
+          </ToggleButtonGroup>
+
+          {/* Export Button */}
+          <Button
+            variant="contained"
+            startIcon={<DownloadIcon />}
+            onClick={handleExport}
             sx={{ 
-              backgroundColor: 'white',
-              minWidth: 200,
-              '& .MuiOutlinedInput-root': {
-                borderRadius: 2,
-              }
-            }}
-          />
-          <IconButton
-            size="small"
-            sx={{ 
-              backgroundColor: 'white',
-              border: '1px solid #ddd',
-              '&:hover': { backgroundColor: '#f5f5f5' }
+              backgroundColor: '#1976D2',
+              '&:hover': { backgroundColor: '#1565C0' }
             }}
           >
-            <FilterListIcon />
-          </IconButton>
+            Export
+          </Button>
         </Box>
       </Box>
+      </Box>
 
-             {/* Jobs Display - Table or Grid */}
+      {/* Jobs Display - Table or Grid - Scrollable */}
+      <Box sx={{ flex: 1, overflow: 'hidden', px: 3, pb: 3 }}>
        {viewMode === 'list' ? (
-         <TableContainer component={Paper} sx={{ borderRadius: 2, maxHeight: 'calc(100vh - 500px)', minHeight: 400 }}>
+         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto' }}>
            <Table stickyHeader>
              <TableHead>
                <TableRow sx={{ backgroundColor: '#fafafa' }}>
@@ -848,6 +890,7 @@ const TransportJobStatusPage = () => {
            ))}
          </Box>
        )}
+      </Box>
 
       {/* Actions Menu */}
       <Menu
