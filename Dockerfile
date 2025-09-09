@@ -33,7 +33,10 @@ RUN if [ "$BUILD_MODE" = "uat" ]; then \
       mv apps/vehicle/.env.uat apps/vehicle/.env && \
       rm -f apps/transport-order/.env && \
       rm -f apps/transport-order/.env.production && \
-      mv apps/transport-order/.env.uat apps/transport-order/.env; \
+      mv apps/transport-order/.env.uat apps/transport-order/.env && \
+       rm -f packages/shared/.env && \
+      rm -f packages/shared/.env.production && \
+      mv packages/shared/.env.uat packages/shared/.env; \
     else \
       echo "Build for Production" && \
       rm -f apps/host/.env && \
