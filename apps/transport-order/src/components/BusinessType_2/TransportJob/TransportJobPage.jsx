@@ -1,5 +1,5 @@
 // src/App.jsx
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
   Box,
@@ -80,7 +80,7 @@ export default function TransportJobPage() {
   };
 
   // Date filter navigation functions
-  const navigateDate = (direction) => {
+  const navigateDate = useCallback((direction) => {
     const newDate = new Date(selectedDate);
     
     if (direction === 'left') {
@@ -89,7 +89,7 @@ export default function TransportJobPage() {
       newDate.setDate(newDate.getDate() + 1);
     }
     setSelectedDate(newDate);
-  };
+  }, [selectedDate]);
 
   // Keyboard navigation support
   useEffect(() => {
@@ -103,18 +103,42 @@ export default function TransportJobPage() {
 
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [selectedDate]);
+  }, [selectedDate, navigateDate]);
 
   const formatDate = (date) => {
-    return date.toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric'
-    });
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    
+    // Reset time to compare only dates
+    const compareDate = new Date(date);
+    compareDate.setHours(0, 0, 0, 0);
+    const compareToday = new Date(today);
+    compareToday.setHours(0, 0, 0, 0);
+    const compareYesterday = new Date(yesterday);
+    compareYesterday.setHours(0, 0, 0, 0);
+    const compareTomorrow = new Date(tomorrow);
+    compareTomorrow.setHours(0, 0, 0, 0);
+    
+    if (compareDate.getTime() === compareToday.getTime()) {
+      return 'Today';
+    } else if (compareDate.getTime() === compareYesterday.getTime()) {
+      return 'Yesterday';
+    } else if (compareDate.getTime() === compareTomorrow.getTime()) {
+      return 'Tomorrow';
+    } else {
+      return date.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
   };
 
   // Filter transport orders based on selected date
-  const filterTransportOrdersByDate = (transportOrders) => {
+  const filterTransportOrdersByDate = useCallback((transportOrders) => {
     const selectedDateStart = new Date(selectedDate);
     selectedDateStart.setHours(0, 0, 0, 0);
     
@@ -127,7 +151,7 @@ export default function TransportJobPage() {
       const deliveryDate = new Date(order.deliveryDateFrom);
       return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
     });
-  };
+  }, [selectedDate]);
 
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
@@ -161,7 +185,7 @@ export default function TransportJobPage() {
     
     // Apply date filter
     return filterTransportOrdersByDate(unassignedOrders);
-  }, [routes, allTransportOrders, selectedDate]);
+  }, [routes, allTransportOrders, filterTransportOrdersByDate]);
 
   // Filter routes to show only those with transport orders for the selected date
   const filteredRoutes = useMemo(() => {
@@ -175,7 +199,7 @@ export default function TransportJobPage() {
         transportIds: filteredTransportOrders.map(to => to.id)
       };
     }).filter(route => getRouteTransportOrders(route).length > 0);
-  }, [routes, selectedDate]);
+  }, [routes, filterTransportOrdersByDate]);
 
   const onDragStart = ({ active }) => {
     setActiveId(active.id);
@@ -339,8 +363,6 @@ export default function TransportJobPage() {
         );
   
         // Show appropriate message based on operation type and capacity
-        const operationType = sourceRoute ? 'moved' : 'added';
-        const sourceInfo = sourceRoute ? ` from ${getRouteName(sourceRoute)}` : '';
         const targetRouteName = getRouteName(targetRoute);
   
         if (newTotalItems > targetRoute.capacity) {
@@ -515,7 +537,7 @@ export default function TransportJobPage() {
     };
 
     fetchRoutes();
-  }, []); // Empty dependency array - only run on mount
+  }, [t]); // Include t dependency
 
   // Fetch outlets on component mount (separate useEffect)
   useEffect(() => {
@@ -545,7 +567,7 @@ export default function TransportJobPage() {
     };
 
     fetchOutlets();
-  }, []); // Empty dependency array - only run on mount
+  }, [t]); // Include t dependency
 
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
@@ -812,7 +834,7 @@ export default function TransportJobPage() {
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <span>🚚</span>
+                <span role="img" aria-label="truck">🚚</span>
                 <Typography variant="body2" fontWeight="medium">
                   {activeTransportOrder.branchName}
                 </Typography>

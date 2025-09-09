@@ -281,6 +281,7 @@ export const outlets = [
                 itemCount: 150, 
                 shift: "day",
                 orderId: "MC 123301978872991",
+                deliveryDateFrom: "2024-12-16T12:00:00.000Z", // Today - Fixed date for testing
                 branchAddress: {
                     street: "No. 45, Galle Road",
                     area: "Dehiwala",
@@ -327,6 +328,7 @@ export const outlets = [
                 itemCount: 200, 
                 shift: "night",
                 orderId: "MC 123301978872996",
+                deliveryDateFrom: "2024-12-15T12:00:00.000Z", // Yesterday - Fixed date for testing
                 branchAddress: {
                     street: "No. 78, Hotel Road",
                     area: "Mount Lavinia",
@@ -391,6 +393,7 @@ export const outlets = [
                 itemCount: 180, 
                 shift: "day",
                 orderId: "MC 123301978872998",
+                deliveryDateFrom: "2024-12-17T12:00:00.000Z", // Tomorrow - Fixed date for testing
                 branchAddress: {
                     street: "No. 201, High Level Road",
                     area: "Nugegoda",
