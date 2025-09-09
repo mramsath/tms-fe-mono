@@ -22,8 +22,7 @@ const ProductPageV2 = () => {
         'description',
         'categoryId',
         'unit',
-        'unitPrice',
-        'active'
+        'unitPrice'
     ];
 
     const productFieldMapping = {
@@ -31,8 +30,7 @@ const ProductPageV2 = () => {
         description: 'description',
         categoryId: 'categoryId',
         unit: 'unit',
-        unitPrice: 'unitPrice',
-        active: 'active'
+        unitPrice: 'unitPrice'
     };
 
     const [products, setProducts] = useState([]);
@@ -233,8 +231,7 @@ const ProductPageV2 = () => {
                     description: p.description || '',
                     categoryId: p.categoryId || p.category?.id || '',
                     unit: p.unit || '',
-                    unitPrice: p.unitPrice || '',
-                    active: typeof p.active === 'boolean' ? (p.active ? 'true' : 'false') : (p.active || ''),
+                    unitPrice: p.unitPrice || ''
                 }));
                 exportToCSV(flattened, productExportHeaders, 'Products_Export');
             } else {
@@ -269,8 +266,7 @@ const ProductPageV2 = () => {
                 { header: 'description', key: 'description', width: 30 },
                 { header: 'categoryId', key: 'categoryId', width: 20 },
                 { header: 'unit', key: 'unit', width: 15 },
-                { header: 'unitPrice', key: 'unitPrice', width: 15 },
-                { header: 'active', key: 'active', width: 15 },
+                { header: 'unitPrice', key: 'unitPrice', width: 15 }
             ];
 
             // Style header with required fields highlighted
@@ -293,8 +289,7 @@ const ProductPageV2 = () => {
                     description: p.description || '',
                     categoryId: p.categoryId || p.category?.id || '',
                     unit: p.unit || '',
-                    unitPrice: p.unitPrice || '',
-                    active: typeof p.active === 'boolean' ? (p.active ? 'true' : 'false') : (p.active || ''),
+                    unitPrice: p.unitPrice || ''
                 });
             });
 

@@ -3,13 +3,8 @@ import { saveAs } from 'file-saver';
 import * as XLSX from 'xlsx';
 import { 
   EXCEL_TEMPLATE_CONFIG, 
-  DEFAULT_PACKAGE_TYPES,
-  VALIDATION_MESSAGES 
+  DEFAULT_PACKAGE_TYPES
 } from '../constants/transportOrderConstants';
-import { 
-  extractPackageTypesFromPackageData,
-  extractBranchesFromCustomers 
-} from './transportOrderUtils';
 import { validateExcelData, validateExcelRow } from '../validation/transportOrderValidation';
 
 // Generate Excel template
@@ -216,8 +211,7 @@ export const generateProductExcelTemplate = async () => {
       { header: 'description', key: 'description', width: 30 },
       { header: 'categoryId', key: 'categoryId', width: 20 },
       { header: 'unit', key: 'unit', width: 15 },
-      { header: 'unitPrice', key: 'unitPrice', width: 15 },
-      { header: 'active', key: 'active', width: 15 },
+      { header: 'unitPrice', key: 'unitPrice', width: 15 }
     ];
 
     // Style header
@@ -234,7 +228,7 @@ export const generateProductExcelTemplate = async () => {
 
     // Add sample rows
     for (let i = 0; i < 5; i++) {
-      sheet.addRow(new Array(6).fill(''));
+      sheet.addRow(new Array(5).fill(''));
     }
 
     // Add borders
@@ -317,8 +311,7 @@ export const generatePackageExcelTemplate = async () => {
     
     sheet.columns = [
       { header: 'name', key: 'name', width: 25 },
-      { header: 'description', key: 'description', width: 30 },
-      { header: 'active', key: 'active', width: 15 },
+      { header: 'description', key: 'description', width: 30 }
     ];
 
     // Style header
@@ -335,7 +328,7 @@ export const generatePackageExcelTemplate = async () => {
 
     // Add sample rows
     for (let i = 0; i < 5; i++) {
-      sheet.addRow(new Array(3).fill(''));
+      sheet.addRow(new Array(2).fill(''));
     }
 
     // Add borders
