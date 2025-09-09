@@ -575,7 +575,10 @@ const CategoryPageV2 = () => {
         }}>
             {/* Header Section with Tabs and Controls */}
             <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#F7F7F7' }}>
-                {/* Controls Section */}
+                {/* Left side - empty for now */}
+                <Box></Box>
+
+                {/* Right side - Controls Section */}
                 <Box display="flex" alignItems="center" width={isMobile ? '100%' : 'auto'} gap={isMobile ? 1 : '16px'}>
                     <Calendar
                         value={dateRange}
@@ -610,17 +613,17 @@ const CategoryPageV2 = () => {
                             Clear Filters
                         </Button>
                     )}
-                </Box>
 
-                <SplitButton
-                    label={t('categories.newCategory')}
-                    onLabelClick={() => setShowCategoryForm(true)}
-                    showDropdown={true}
-                    onExport={handleExportCategories}
-                    onImport={() => setModalOpen(true)}
-                    exportLabel="Export Categories"
-                    importLabel="Import Categories"
-                />
+                    <SplitButton
+                        label={t('categories.newCategory')}
+                        onLabelClick={() => setShowCategoryForm(true)}
+                        showDropdown={true}
+                        onExport={handleExportCategories}
+                        onImport={() => setModalOpen(true)}
+                        exportLabel="Export Categories"
+                        importLabel="Import Categories"
+                    />
+                </Box>
             </Box>
 
             {/* Content Section */}
