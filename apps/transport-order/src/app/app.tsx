@@ -9,6 +9,7 @@ import ProductPageV2 from '../components/BusinessType_1/Product/ProductPageV2';
 import CategoryPageV2 from '../components/BusinessType_1/Category/CategoryPageV2';
 import TransportJobPage from '../components/BusinessType_2/TransportJob/TransportJobPage';
 import TransportOrderAllTabsV2 from '../components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2';
+import PackageType from '../components/BusinessType_2/PackageType/PackageType';
 
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
@@ -81,12 +82,14 @@ const App = () => {
         { label: 'Transport Orders', index: 1 },
         { label: 'Categories', index: 2 },
         { label: 'Products', index:  3},
+        { label: 'Packages', index:  4},
       ],
       content: {
         0: <TransportJobPage />, // Replace with actual component
         1: <TransportOrderAllTabsV2 />,
         2: <CategoryPageV2 />,
         3: <ProductPageV2 />,
+        4: <PackageType />,
       },
     },
   };
