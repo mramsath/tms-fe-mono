@@ -28,8 +28,7 @@ import AddPackage from './AddPackage';
 import {
   orderFormValidationSchema,
   getFormInitialValues,
-  useTransportOrderData,
-  MOBILE_BREAKPOINTS
+  useTransportOrderData
 } from '../../../index';
 
 const OrderForm = ({ order }) => {
@@ -55,12 +54,10 @@ const OrderForm = ({ order }) => {
 
   // Use the centralized data hook
   const {
-    masterData,
     categories,
     allProducts,
     customers,
     packageData,
-    packageTypeOptions,
     getProductsByCategory,
     getProductById
   } = useTransportOrderData();
@@ -91,7 +88,7 @@ const OrderForm = ({ order }) => {
       try {
         if (order) {
           // Update existing order
-          const response = await updateTransportOrder(order.id, values);
+          await updateTransportOrder(order.id, values);
           setSnackbar({
             open: true,
             message: 'Order updated successfully!',
@@ -104,23 +101,31 @@ const OrderForm = ({ order }) => {
         } else {
           // Create new order
           const response = await createTransportOrder(values);
-          setSnackbar({
-            open: true,
-            message: 'Order created successfully!',
-            severity: 'success',
-          });
-          // Clear the form after successful creation
-          formik.resetForm();
-          setEditingProductIndex(null);
-          setProductCategoryId(null);
-          setDateRange(null);
-          setPackageType('');
-          setPackageQuantity('');
+          console.log('response', response);
+          
+          // Check if response is valid (not null/undefined and has expected structure)
+          if (response) {
+            setSnackbar({
+              open: true,
+              message: 'Order created successfully!',
+              severity: 'success',
+            });
+            // Clear the form after successful creation
+            formik.resetForm();
+            setEditingProductIndex(null);
+            setProductCategoryId(null);
+            setOrderDate(null);
+            setPackageType('');
+            setPackageQuantity('');
+          } else {
+            throw new Error('Invalid response from server');
+          }
         }
       } catch (error) {
+        console.error('Form submission error:', error);
         setSnackbar({
           open: true,
-          message: 'Error creating transport order. Please try again.',
+          message: error.message || 'Error creating transport order. Please try again.',
           severity: 'error',
         });
       }
@@ -129,10 +134,12 @@ const OrderForm = ({ order }) => {
 
   // Set default customer when customers are loaded
   useEffect(() => {
-    if (customers.length > 0) {
+    if (customers.length > 0 && !defaultCustomerSetRef.current) {
       formik.setFieldValue('customerId', customers[0]?.id || '');
+      defaultCustomerSetRef.current = true;
     }
-  }, [customers]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customers]); // Intentionally exclude formik to avoid infinite loop
 
   // Initialize single date once from initial Formik values (avoid loops)
   useEffect(() => {
@@ -143,6 +150,7 @@ const OrderForm = ({ order }) => {
   }, []);
 
   const calendarRef = useRef(null);
+  const defaultCustomerSetRef = useRef(false);
 
   if (showTransportOrderTabs) {
     return <TransportOrderAllTabs />;
