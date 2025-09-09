@@ -4,7 +4,6 @@ import * as Yup from "yup";
 export const baseValidationSchema = Yup.object({
   name: Yup.string().required('Category name is required'),
   description: Yup.string().nullable(),
-  active: Yup.boolean().nullable(),
 });
 
 // Form validation schema
@@ -14,15 +13,4 @@ export const formValidationSchema = baseValidationSchema;
 export const bulkUploadValidationSchema = Yup.object({
   name: Yup.string().required('Category name is required'),
   description: Yup.string().nullable(),
-  active: Yup.boolean()
-    .nullable()
-    .transform((value, originalValue) => {
-      if (originalValue === '' || originalValue === null || originalValue === undefined) {
-        return null;
-      }
-      if (typeof originalValue === 'string') {
-        return originalValue.toLowerCase() === 'true';
-      }
-      return originalValue;
-    }),
 });

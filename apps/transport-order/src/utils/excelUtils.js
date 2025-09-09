@@ -3,13 +3,8 @@ import { saveAs } from 'file-saver';
 import * as XLSX from 'xlsx';
 import { 
   EXCEL_TEMPLATE_CONFIG, 
-  DEFAULT_PACKAGE_TYPES,
-  VALIDATION_MESSAGES 
+  DEFAULT_PACKAGE_TYPES
 } from '../constants/transportOrderConstants';
-import { 
-  extractPackageTypesFromPackageData,
-  extractBranchesFromCustomers 
-} from './transportOrderUtils';
 import { validateExcelData, validateExcelRow } from '../validation/transportOrderValidation';
 
 // Generate Excel template
@@ -206,18 +201,35 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
 };
 
 // Generate Product Excel template
-export const generateProductExcelTemplate = async () => {
+export const generateProductExcelTemplate = async (categoryData = []) => {
   try {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Product Upload');
     
     sheet.columns = [
       { header: 'name', key: 'name', width: 25 },
-      { header: 'description', key: 'description', width: 30 },
-      { header: 'categoryId', key: 'categoryId', width: 20 },
-      { header: 'unit', key: 'unit', width: 15 },
-      { header: 'unitPrice', key: 'unitPrice', width: 15 },
-      { header: 'active', key: 'active', width: 15 },
+      { header: 'itemCode', key: 'itemCode', width: 20 },
+      { header: 'categoryName', key: 'categoryName', width: 20 },
+      { header: 'baseUom', key: 'baseUom', width: 15 },
+      { header: 'transportableVehicleCategory', key: 'transportableVehicleCategory', width: 25 },
+      { header: 'isPerishable', key: 'isPerishable', width: 15 },
+      { header: 'expiryDate', key: 'expiryDate', width: 20 },
+      { header: 'erpReference', key: 'erpReference', width: 20 },
+      { header: 'height', key: 'height', width: 12 },
+      { header: 'heightUnit', key: 'heightUnit', width: 12 },
+      { header: 'weight', key: 'weight', width: 12 },
+      { header: 'weightUnit', key: 'weightUnit', width: 12 },
+      { header: 'volume', key: 'volume', width: 12 },
+      { header: 'volumeUnit', key: 'volumeUnit', width: 12 },
+      { header: 'width', key: 'width', width: 12 },
+      { header: 'length', key: 'length', width: 12 },
+      { header: 'quantity', key: 'quantity', width: 12 },
+      { header: 'temperatureControlled', key: 'temperatureControlled', width: 18 },
+      { header: 'hazardousMaterial', key: 'hazardousMaterial', width: 18 },
+      { header: 'fragility', key: 'fragility', width: 15 },
+      { header: 'orientation', key: 'orientation', width: 15 },
+      { header: 'handlingInstructions', key: 'handlingInstructions', width: 25 },
+      { header: 'handlingCharge', key: 'handlingCharge', width: 18 }
     ];
 
     // Style header
@@ -225,16 +237,139 @@ export const generateProductExcelTemplate = async () => {
     headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
     headerRow.eachCell((cell, colNumber) => {
       const columnKey = sheet.columns[colNumber - 1]?.key;
-      if (['name', 'categoryId'].includes(columnKey)) {
+      if (['name', 'itemCode', 'categoryName', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit'].includes(columnKey)) {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
       } else {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
       }
     });
 
+    // Create hidden categories reference sheet
+    const categoriesSheet = workbook.addWorksheet('Categories');
+    categoriesSheet.state = 'veryHidden';
+    categoriesSheet.addRow(['CategoryID', 'CategoryName']);
+    
+    // Add category data to hidden sheet
+    if (categoryData && categoryData.length > 0) {
+      categoryData.forEach((category) => {
+        categoriesSheet.addRow([category.id, category.name]);
+      });
+    } else {
+      // Add some default categories if none provided
+      categoriesSheet.addRow([1, 'Electronics']);
+      categoriesSheet.addRow([2, 'Clothing']);
+      categoriesSheet.addRow([3, 'Food']);
+      categoriesSheet.addRow([4, 'Books']);
+      categoriesSheet.addRow([5, 'Home & Garden']);
+    }
+
+    // Add data validation for predefined values
+    const rowCount = 10;
+    for (let row = 2; row <= rowCount + 1; row++) {
+      // Category Name dropdown (from hidden sheet)
+      sheet.getCell(`C${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['=OFFSET(Categories!$B$2,0,0,COUNTA(Categories!$B:$B)-1,1)'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Category',
+        error: 'Please select a valid category name',
+      };
+
+      // Base UOM dropdown
+      sheet.getCell(`D${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"piece,box,pallet,bundle,set"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Base UOM',
+        error: 'Please select a valid base unit of measure',
+      };
+
+      // Transportable Vehicle Category dropdown
+      sheet.getCell(`E${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"Truck,Van,Bike"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Vehicle Category',
+        error: 'Please select a valid transportable vehicle category',
+      };
+
+      // Is Perishable dropdown
+      sheet.getCell(`F${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['"true,false"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Perishable Value',
+        error: 'Please select true or false',
+      };
+
+      // Height Unit dropdown
+      sheet.getCell(`J${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"cm,m,ft,inch"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Height Unit',
+        error: 'Please select a valid height unit',
+      };
+
+      // Weight Unit dropdown
+      sheet.getCell(`L${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"kg,g,mg"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Weight Unit',
+        error: 'Please select a valid weight unit',
+      };
+
+      // Volume Unit dropdown
+      sheet.getCell(`N${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"m³,cm³"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Volume Unit',
+        error: 'Please select a valid volume unit',
+      };
+
+      // Temperature Controlled dropdown
+      sheet.getCell(`R${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['"true,false"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Temperature Controlled Value',
+        error: 'Please select true or false',
+      };
+
+      // Hazardous Material dropdown
+      sheet.getCell(`S${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['"true,false"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Hazardous Material Value',
+        error: 'Please select true or false',
+      };
+
+
+      // Set number format for numeric fields
+      sheet.getCell(`I${row}`).numFmt = '0.00'; // height
+      sheet.getCell(`K${row}`).numFmt = '0.00'; // weight
+      sheet.getCell(`M${row}`).numFmt = '0.00'; // volume
+      sheet.getCell(`O${row}`).numFmt = '0.00'; // width
+      sheet.getCell(`P${row}`).numFmt = '0.00'; // length
+      sheet.getCell(`Q${row}`).numFmt = '0.00'; // quantity
+      sheet.getCell(`V${row}`).numFmt = '0.00'; // handlingCharge
+    }
+
     // Add sample rows
     for (let i = 0; i < 5; i++) {
-      sheet.addRow(new Array(6).fill(''));
+      sheet.addRow(new Array(23).fill(''));
     }
 
     // Add borders
@@ -268,7 +403,6 @@ export const generateCategoryExcelTemplate = async () => {
     sheet.columns = [
       { header: 'name', key: 'name', width: 25 },
       { header: 'description', key: 'description', width: 30 },
-      { header: 'active', key: 'active', width: 15 },
     ];
 
     // Style header
@@ -285,7 +419,7 @@ export const generateCategoryExcelTemplate = async () => {
 
     // Add sample rows
     for (let i = 0; i < 5; i++) {
-      sheet.addRow(new Array(3).fill(''));
+      sheet.addRow(new Array(2).fill(''));
     }
 
     // Add borders
@@ -318,8 +452,7 @@ export const generatePackageExcelTemplate = async () => {
     
     sheet.columns = [
       { header: 'name', key: 'name', width: 25 },
-      { header: 'description', key: 'description', width: 30 },
-      { header: 'active', key: 'active', width: 15 },
+      { header: 'description', key: 'description', width: 30 }
     ];
 
     // Style header
@@ -336,7 +469,7 @@ export const generatePackageExcelTemplate = async () => {
 
     // Add sample rows
     for (let i = 0; i < 5; i++) {
-      sheet.addRow(new Array(3).fill(''));
+      sheet.addRow(new Array(2).fill(''));
     }
 
     // Add borders
