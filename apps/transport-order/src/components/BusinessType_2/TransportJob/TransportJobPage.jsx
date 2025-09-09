@@ -68,7 +68,7 @@ export default function TransportJobPage() {
   const [selectedShift, setSelectedShift] = useState('Morning');
   
   // Date filter state
-  const [dateFilterType, setDateFilterType] = useState('today'); // 'all', 'future', 'today', 'past'
+  const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
 
   const shiftStatuses = [
     { status: t('jobPlanner.morning') },
@@ -80,66 +80,52 @@ export default function TransportJobPage() {
   };
 
   // Date filter navigation functions
-  const navigateFilter = (direction) => {
-    const filterOptions = ['all', 'future', 'today', 'past'];
-    const currentIndex = filterOptions.indexOf(dateFilterType);
+  const navigateDate = (direction) => {
+    const newDate = new Date(selectedDate);
     
     if (direction === 'left') {
-      const newIndex = currentIndex === 0 ? filterOptions.length - 1 : currentIndex - 1;
-      setDateFilterType(filterOptions[newIndex]);
+      newDate.setDate(newDate.getDate() - 1);
     } else {
-      const newIndex = currentIndex === filterOptions.length - 1 ? 0 : currentIndex + 1;
-      setDateFilterType(filterOptions[newIndex]);
+      newDate.setDate(newDate.getDate() + 1);
     }
+    setSelectedDate(newDate);
   };
 
   // Keyboard navigation support
   useEffect(() => {
     const handleKeyPress = (event) => {
       if (event.key === 'ArrowLeft') {
-        navigateFilter('left');
+        navigateDate('left');
       } else if (event.key === 'ArrowRight') {
-        navigateFilter('right');
+        navigateDate('right');
       }
     };
 
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [dateFilterType]);
+  }, [selectedDate]);
 
-  const getFilterLabel = (type) => {
-    switch (type) {
-      case 'all': return 'All Orders';
-      case 'future': return 'Upcoming';
-      case 'today': return 'Today';
-      case 'past': return 'Completed';
-      default: return 'All Orders';
-    }
+  const formatDate = (date) => {
+    return date.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric'
+    });
   };
 
-  // Filter transport orders based on date filter
+  // Filter transport orders based on selected date
   const filterTransportOrdersByDate = (transportOrders) => {
-    if (dateFilterType === 'all') return transportOrders;
+    const selectedDateStart = new Date(selectedDate);
+    selectedDateStart.setHours(0, 0, 0, 0);
     
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const selectedDateEnd = new Date(selectedDate);
+    selectedDateEnd.setHours(23, 59, 59, 999);
     
     return transportOrders.filter(order => {
       if (!order.deliveryDateFrom) return false;
       
       const deliveryDate = new Date(order.deliveryDateFrom);
-      deliveryDate.setHours(0, 0, 0, 0);
-      
-      switch (dateFilterType) {
-        case 'future':
-          return deliveryDate > today;
-        case 'today':
-          return deliveryDate.getTime() === today.getTime();
-        case 'past':
-          return deliveryDate < today;
-        default:
-          return true;
-      }
+      return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
     });
   };
 
@@ -175,12 +161,10 @@ export default function TransportJobPage() {
     
     // Apply date filter
     return filterTransportOrdersByDate(unassignedOrders);
-  }, [routes, allTransportOrders, dateFilterType]);
+  }, [routes, allTransportOrders, selectedDate]);
 
   // Filter routes to show only those with transport orders for the selected date
   const filteredRoutes = useMemo(() => {
-    if (dateFilterType === 'all') return routes;
-    
     return routes.map(route => {
       const routeTransportOrders = getRouteTransportOrders(route);
       const filteredTransportOrders = filterTransportOrdersByDate(routeTransportOrders);
@@ -191,7 +175,7 @@ export default function TransportJobPage() {
         transportIds: filteredTransportOrders.map(to => to.id)
       };
     }).filter(route => getRouteTransportOrders(route).length > 0);
-  }, [routes, dateFilterType]);
+  }, [routes, selectedDate]);
 
   const onDragStart = ({ active }) => {
     setActiveId(active.id);
@@ -729,9 +713,9 @@ export default function TransportJobPage() {
                 minWidth: 80,
                 justifyContent: 'center'
               }}>
-                <Tooltip title="Previous Filter (←)">
+                <Tooltip title="Previous Day (←)">
                   <IconButton 
-                    onClick={() => navigateFilter('left')}
+                    onClick={() => navigateDate('left')}
                     size="small"
                     sx={{ 
                       color: 'primary.main',
@@ -746,12 +730,12 @@ export default function TransportJobPage() {
                 </Tooltip>
                 
                 <Typography variant="caption" fontWeight="600" color="primary.main" sx={{ px: 0.5, fontSize: '0.7rem' }}>
-                  {getFilterLabel(dateFilterType)}
+                  {formatDate(selectedDate)}
                 </Typography>
                 
-                <Tooltip title="Next Filter (→)">
+                <Tooltip title="Next Day (→)">
                   <IconButton 
-                    onClick={() => navigateFilter('right')}
+                    onClick={() => navigateDate('right')}
                     size="small"
                     sx={{ 
                       color: 'primary.main',
@@ -781,32 +765,6 @@ export default function TransportJobPage() {
                 }}
               />
               
-              {/* Quick Filter Buttons - Horizontal */}
-              <Box sx={{ display: 'flex', gap: 0.25 }}>
-                {['all', 'future', 'today', 'past'].map((type) => (
-                  <Chip
-                    key={type}
-                    label={type === 'all' ? 'A' : type === 'future' ? 'F' : type === 'today' ? 'T' : 'C'}
-                    onClick={() => setDateFilterType(type)}
-                    variant={dateFilterType === type ? 'filled' : 'outlined'}
-                    color={dateFilterType === type ? 'primary' : 'default'}
-                    size="small"
-                    sx={{ 
-                      cursor: 'pointer',
-                      fontWeight: dateFilterType === type ? 'bold' : 'normal',
-                      transition: 'all 0.2s ease',
-                      fontSize: '0.65rem',
-                      height: 18,
-                      minWidth: 20,
-                      px: 0.5,
-                      '&:hover': {
-                        transform: 'translateY(-1px)',
-                        boxShadow: 1
-                      }
-                    }}
-                  />
-                ))}
-              </Box>
             </Box>
           </Box>
 
