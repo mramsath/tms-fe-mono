@@ -20,11 +20,27 @@ ARG BUILD_MODE=production
 RUN if [ "$BUILD_MODE" = "uat" ]; then \
       echo "Build for UAT" && \
       rm -f apps/host/.env && \
-      mv apps/host/.env.uat apps/host/.env; \
+      mv apps/host/.env.uat apps/host/.env && \
+      rm -f apps/driver/.env && \
+      mv apps/driver/.env.uat apps/driver/.env && \
+      rm -f apps/customer/.env && \
+      mv apps/customer/.env.uat apps/customer/.env && \
+      rm -f apps/vehicle/.env && \
+      mv apps/vehicle/.env.uat apps/vehicle/.env && \
+      rm -f apps/transport-order/.env && \
+      mv apps/transport-order/.env.uat apps/transport-order/.env; \
     else \
       echo "Build for Production" && \
       rm -f apps/host/.env && \
-      mv apps/host/.env.production apps/host/.env; \
+      mv apps/host/.env.production apps/host/.env && \
+      rm -f apps/driver/.env && \
+      mv apps/driver/.env.production apps/driver/.env && \
+      rm -f apps/customer/.env && \
+      mv apps/customer/.env.production apps/customer/.env && \
+      rm -f apps/vehicle/.env && \
+      mv apps/vehicle/.env.production apps/vehicle/.env && \
+      rm -f apps/transport-order/.env && \
+      mv apps/transport-order/.env.production apps/transport-order/.env; \
     fi
 
 RUN nx run-many --target=build --all --verbose
