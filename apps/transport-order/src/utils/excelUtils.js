@@ -220,7 +220,17 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       { header: 'weight', key: 'weight', width: 12 },
       { header: 'weightUnit', key: 'weightUnit', width: 12 },
       { header: 'volume', key: 'volume', width: 12 },
-      { header: 'volumeUnit', key: 'volumeUnit', width: 12 }
+      { header: 'volumeUnit', key: 'volumeUnit', width: 12 },
+      { header: 'width', key: 'width', width: 12 },
+      { header: 'length', key: 'length', width: 12 },
+      { header: 'quantity', key: 'quantity', width: 12 },
+      { header: 'temperatureControlled', key: 'temperatureControlled', width: 18 },
+      { header: 'hazardousMaterial', key: 'hazardousMaterial', width: 18 },
+      { header: 'fragility', key: 'fragility', width: 15 },
+      { header: 'orientation', key: 'orientation', width: 15 },
+      { header: 'handlingInstructions', key: 'handlingInstructions', width: 25 },
+      { header: 'handlingCharge', key: 'handlingCharge', width: 18 },
+      { header: 'active', key: 'active', width: 12 }
     ];
 
     // Style header
@@ -228,7 +238,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
     headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
     headerRow.eachCell((cell, colNumber) => {
       const columnKey = sheet.columns[colNumber - 1]?.key;
-      if (['name', 'itemCode', 'categoryName', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit'].includes(columnKey)) {
+      if (['name', 'itemCode', 'categoryName', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit', 'active'].includes(columnKey)) {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
       } else {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
@@ -327,15 +337,49 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
         error: 'Please select a valid volume unit',
       };
 
+      // Temperature Controlled dropdown
+      sheet.getCell(`R${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['"true,false"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Temperature Controlled Value',
+        error: 'Please select true or false',
+      };
+
+      // Hazardous Material dropdown
+      sheet.getCell(`S${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['"true,false"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Hazardous Material Value',
+        error: 'Please select true or false',
+      };
+
+      // Active dropdown
+      sheet.getCell(`Y${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"true,false"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Active Value',
+        error: 'Please select true or false',
+      };
+
       // Set number format for numeric fields
       sheet.getCell(`I${row}`).numFmt = '0.00'; // height
       sheet.getCell(`K${row}`).numFmt = '0.00'; // weight
       sheet.getCell(`M${row}`).numFmt = '0.00'; // volume
+      sheet.getCell(`O${row}`).numFmt = '0.00'; // width
+      sheet.getCell(`P${row}`).numFmt = '0.00'; // length
+      sheet.getCell(`Q${row}`).numFmt = '0.00'; // quantity
+      sheet.getCell(`V${row}`).numFmt = '0.00'; // handlingCharge
     }
 
     // Add sample rows
     for (let i = 0; i < 5; i++) {
-      sheet.addRow(new Array(14).fill(''));
+      sheet.addRow(new Array(24).fill(''));
     }
 
     // Add borders

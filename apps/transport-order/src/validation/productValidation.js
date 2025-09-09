@@ -71,4 +71,76 @@ export const bulkUploadValidationSchema = Yup.object({
       return value;
     }),
   volumeUnit: Yup.string().required('Volume unit is required'),
+  width: Yup.number()
+    .positive('Width must be positive')
+    .nullable()
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
+  length: Yup.number()
+    .positive('Length must be positive')
+    .nullable()
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
+  quantity: Yup.number()
+    .positive('Quantity must be positive')
+    .nullable()
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
+  temperatureControlled: Yup.boolean()
+    .nullable()
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      if (typeof originalValue === 'string') {
+        return originalValue.toLowerCase() === 'true';
+      }
+      return originalValue;
+    }),
+  hazardousMaterial: Yup.boolean()
+    .nullable()
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      if (typeof originalValue === 'string') {
+        return originalValue.toLowerCase() === 'true';
+      }
+      return originalValue;
+    }),
+  fragility: Yup.string().nullable(),
+  orientation: Yup.string().nullable(),
+  handlingInstructions: Yup.string().nullable(),
+  handlingCharge: Yup.number()
+    .positive('Handling charge must be positive')
+    .nullable()
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
+  active: Yup.boolean()
+    .required('Active status is required')
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return true; // Default to true
+      }
+      if (typeof originalValue === 'string') {
+        return originalValue.toLowerCase() === 'true';
+      }
+      return originalValue;
+    }),
 });
