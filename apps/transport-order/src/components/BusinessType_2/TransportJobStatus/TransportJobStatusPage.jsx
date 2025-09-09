@@ -483,17 +483,27 @@ const TransportJobStatusPage = () => {
                 renderInput={(params) => (
                   <TextField
                     {...params}
-                    size="small"
+                    size="large"
                     fullWidth
                     sx={{
                       backgroundColor: "white",
-                      minWidth: 150,
+                      minWidth: 200,
                       "& .MuiOutlinedInput-root": {
                         borderRadius: 2,
-                        height: "40px", // match Select height
+                        height: "56px",
+                        "& fieldset": {
+                          border: "1px solid #E0E0E0",
+                        },
+                        "&:hover fieldset": {
+                          border: "1px solid #E0E0E0",
+                        },
+                        "&.Mui-focused fieldset": {
+                          border: "1px solid #1976D2",
+                        },
                       },
                       "& .MuiInputBase-input": {
-                        padding: "8px 12px", // align with Select
+                        padding: "16px 18px",
+                        fontSize: "1rem",
                       },
                     }}
                   />
@@ -502,15 +512,25 @@ const TransportJobStatusPage = () => {
             </LocalizationProvider>
 
             <FormControl
-              size="small"
+              size="large"
               sx={{
-                minWidth: 150,
+                minWidth: 200,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
-                  height: "40px", // same as DatePicker
+                  height: "56px",
+                  "& fieldset": {
+                    border: "1px solid #E0E0E0",
+                  },
+                  "&:hover fieldset": {
+                    border: "1px solid #E0E0E0",
+                  },
+                  "&.Mui-focused fieldset": {
+                    border: "1px solid #1976D2",
+                  },
                 },
                 "& .MuiInputBase-input": {
-                  padding: "8px 12px",
+                  padding: "16px 18px",
+                  fontSize: "1rem",
                 },
               }}
             >
@@ -528,7 +548,29 @@ const TransportJobStatusPage = () => {
               </Select>
             </FormControl>
 
-            <FormControl size="small" sx={{ minWidth: 150 }}>
+            <FormControl 
+              size="large" 
+              sx={{
+                minWidth: 200,
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: 2,
+                  height: "56px",
+                  "& fieldset": {
+                    border: "1px solid #E0E0E0",
+                  },
+                  "&:hover fieldset": {
+                    border: "1px solid #E0E0E0",
+                  },
+                  "&.Mui-focused fieldset": {
+                    border: "1px solid #1976D2",
+                  },
+                },
+                "& .MuiInputBase-input": {
+                  padding: "16px 18px",
+                  fontSize: "1rem",
+                },
+              }}
+            >
               <Select
                 value={globalFilters.vehicle}
                 onChange={(e) => setGlobalFilters({ ...globalFilters, vehicle: e.target.value })}
@@ -541,7 +583,29 @@ const TransportJobStatusPage = () => {
               </Select>
             </FormControl>
 
-            <FormControl size="small" sx={{ minWidth: 150 }}>
+            <FormControl 
+              size="large" 
+              sx={{
+                minWidth: 200,
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: 2,
+                  height: "56px",
+                  "& fieldset": {
+                    border: "1px solid #E0E0E0",
+                  },
+                  "&:hover fieldset": {
+                    border: "1px solid #E0E0E0",
+                  },
+                  "&.Mui-focused fieldset": {
+                    border: "1px solid #1976D2",
+                  },
+                },
+                "& .MuiInputBase-input": {
+                  padding: "16px 18px",
+                  fontSize: "1rem",
+                },
+              }}
+            >
               <Select
                 value={globalFilters.status}
                 onChange={(e) => setGlobalFilters({ ...globalFilters, status: e.target.value })}
