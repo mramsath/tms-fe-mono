@@ -15,25 +15,39 @@ export const convertExcelDataToJson = (tableData) => {
 };
 
 // Normalize product data for backend submission
-export const normalizeProductData = (productData) => {
+export const normalizeProductData = (productData, categories = []) => {
   const normalized = { ...productData };
-  
+
+  // Map categoryName to categoryId if categoryName is provided
+  if (normalized.categoryName && !normalized.categoryId) {
+    const category = categories.find(cat => cat.name === normalized.categoryName);
+    if (category) {
+      normalized.categoryId = category.id;
+    }
+  }
+
   // Convert categoryId to number if it's a string
   if (normalized.categoryId && typeof normalized.categoryId === 'string') {
     normalized.categoryId = parseInt(normalized.categoryId, 10);
   }
-  
-  // Convert unitPrice to number if it's a string
-  if (normalized.unitPrice && typeof normalized.unitPrice === 'string') {
-    normalized.unitPrice = parseFloat(normalized.unitPrice);
-  }
-  
-  // Convert active to boolean if it's a string
-  if (normalized.active !== undefined && normalized.active !== null && normalized.active !== '') {
-    if (typeof normalized.active === 'string') {
-      normalized.active = normalized.active.toLowerCase() === 'true';
+
+  // Convert numeric fields to numbers if they're strings
+  const numericFields = ['height', 'weight', 'volume'];
+  numericFields.forEach(field => {
+    if (normalized[field] && typeof normalized[field] === 'string') {
+      normalized[field] = parseFloat(normalized[field]);
+    }
+  });
+
+  // Convert isPerishable to boolean if it's a string
+  if (normalized.isPerishable !== undefined && normalized.isPerishable !== null && normalized.isPerishable !== '') {
+    if (typeof normalized.isPerishable === 'string') {
+      normalized.isPerishable = normalized.isPerishable.toLowerCase() === 'true';
     }
   }
-  
+
+  // Remove categoryName from the final data as it's not needed for backend
+  delete normalized.categoryName;
+
   return normalized;
 };

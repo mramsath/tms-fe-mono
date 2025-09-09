@@ -201,17 +201,26 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
 };
 
 // Generate Product Excel template
-export const generateProductExcelTemplate = async () => {
+export const generateProductExcelTemplate = async (categoryData = []) => {
   try {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Product Upload');
     
     sheet.columns = [
       { header: 'name', key: 'name', width: 25 },
-      { header: 'description', key: 'description', width: 30 },
-      { header: 'categoryId', key: 'categoryId', width: 20 },
-      { header: 'unit', key: 'unit', width: 15 },
-      { header: 'unitPrice', key: 'unitPrice', width: 15 }
+      { header: 'itemCode', key: 'itemCode', width: 20 },
+      { header: 'categoryName', key: 'categoryName', width: 20 },
+      { header: 'baseUom', key: 'baseUom', width: 15 },
+      { header: 'transportableVehicleCategory', key: 'transportableVehicleCategory', width: 25 },
+      { header: 'isPerishable', key: 'isPerishable', width: 15 },
+      { header: 'expiryDate', key: 'expiryDate', width: 20 },
+      { header: 'erpReference', key: 'erpReference', width: 20 },
+      { header: 'height', key: 'height', width: 12 },
+      { header: 'heightUnit', key: 'heightUnit', width: 12 },
+      { header: 'weight', key: 'weight', width: 12 },
+      { header: 'weightUnit', key: 'weightUnit', width: 12 },
+      { header: 'volume', key: 'volume', width: 12 },
+      { header: 'volumeUnit', key: 'volumeUnit', width: 12 }
     ];
 
     // Style header
@@ -219,16 +228,114 @@ export const generateProductExcelTemplate = async () => {
     headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
     headerRow.eachCell((cell, colNumber) => {
       const columnKey = sheet.columns[colNumber - 1]?.key;
-      if (['name', 'categoryId'].includes(columnKey)) {
+      if (['name', 'itemCode', 'categoryName', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit'].includes(columnKey)) {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
       } else {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
       }
     });
 
+    // Create hidden categories reference sheet
+    const categoriesSheet = workbook.addWorksheet('Categories');
+    categoriesSheet.state = 'veryHidden';
+    categoriesSheet.addRow(['CategoryID', 'CategoryName']);
+    
+    // Add category data to hidden sheet
+    if (categoryData && categoryData.length > 0) {
+      categoryData.forEach((category) => {
+        categoriesSheet.addRow([category.id, category.name]);
+      });
+    } else {
+      // Add some default categories if none provided
+      categoriesSheet.addRow([1, 'Electronics']);
+      categoriesSheet.addRow([2, 'Clothing']);
+      categoriesSheet.addRow([3, 'Food']);
+      categoriesSheet.addRow([4, 'Books']);
+      categoriesSheet.addRow([5, 'Home & Garden']);
+    }
+
+    // Add data validation for predefined values
+    const rowCount = 10;
+    for (let row = 2; row <= rowCount + 1; row++) {
+      // Category Name dropdown (from hidden sheet)
+      sheet.getCell(`C${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['=OFFSET(Categories!$B$2,0,0,COUNTA(Categories!$B:$B)-1,1)'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Category',
+        error: 'Please select a valid category name',
+      };
+
+      // Base UOM dropdown
+      sheet.getCell(`D${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"piece,kg,liter,box,set"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Base UOM',
+        error: 'Please select a valid base unit of measure',
+      };
+
+      // Transportable Vehicle Category dropdown
+      sheet.getCell(`E${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"Van,Truck,Motorcycle,Bicycle"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Vehicle Category',
+        error: 'Please select a valid transportable vehicle category',
+      };
+
+      // Is Perishable dropdown
+      sheet.getCell(`F${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['"true,false"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Perishable Value',
+        error: 'Please select true or false',
+      };
+
+      // Height Unit dropdown
+      sheet.getCell(`J${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"cm,m,mm"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Height Unit',
+        error: 'Please select a valid height unit',
+      };
+
+      // Weight Unit dropdown
+      sheet.getCell(`L${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"kg,g,lb"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Weight Unit',
+        error: 'Please select a valid weight unit',
+      };
+
+      // Volume Unit dropdown
+      sheet.getCell(`N${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: ['"m³,cm³,liter"'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Volume Unit',
+        error: 'Please select a valid volume unit',
+      };
+
+      // Set number format for numeric fields
+      sheet.getCell(`I${row}`).numFmt = '0.00'; // height
+      sheet.getCell(`K${row}`).numFmt = '0.00'; // weight
+      sheet.getCell(`M${row}`).numFmt = '0.00'; // volume
+    }
+
     // Add sample rows
     for (let i = 0; i < 5; i++) {
-      sheet.addRow(new Array(5).fill(''));
+      sheet.addRow(new Array(14).fill(''));
     }
 
     // Add borders

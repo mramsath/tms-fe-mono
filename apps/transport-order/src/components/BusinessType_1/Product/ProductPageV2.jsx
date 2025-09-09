@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ProductCard from './ProductCard';
 import { getAllProducts, deleteProduct, createBulkProducts } from '../../../services/ProductService';
+import { getAllCategories } from '../../../services/CategoryService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
 import ProductForm from './ProductFormV2';
@@ -19,18 +20,36 @@ const ProductPageV2 = () => {
     // Product export configuration
     const productExportHeaders = [
         'name',
-        'description',
-        'categoryId',
-        'unit',
-        'unitPrice'
+        'itemCode',
+        'categoryName',
+        'baseUom',
+        'transportableVehicleCategory',
+        'isPerishable',
+        'expiryDate',
+        'erpReference',
+        'height',
+        'heightUnit',
+        'weight',
+        'weightUnit',
+        'volume',
+        'volumeUnit'
     ];
 
     const productFieldMapping = {
         name: 'name',
-        description: 'description',
-        categoryId: 'categoryId',
-        unit: 'unit',
-        unitPrice: 'unitPrice'
+        itemCode: 'itemCode',
+        categoryName: 'categoryName',
+        baseUom: 'baseUom',
+        transportableVehicleCategory: 'transportableVehicleCategory',
+        isPerishable: 'isPerishable',
+        expiryDate: 'expiryDate',
+        erpReference: 'erpReference',
+        height: 'height',
+        heightUnit: 'heightUnit',
+        weight: 'weight',
+        weightUnit: 'weightUnit',
+        volume: 'volume',
+        volumeUnit: 'volumeUnit'
     };
 
     const [products, setProducts] = useState([]);
@@ -41,6 +60,7 @@ const ProductPageV2 = () => {
     const [dateRange, setDateRange] = useState(null);
     const [showProductForm, setShowProductForm] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [categories, setCategories] = useState([]);
     const [snackbar, setSnackbar] = useState({
         open: false,
         message: '',
@@ -100,6 +120,19 @@ const ProductPageV2 = () => {
             // });
         }
     };
+
+    // Fetch categories on component mount
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                const response = await getAllCategories();
+                setCategories(response.content || response);
+            } catch (error) {
+                console.error('Error fetching categories:', error);
+            }
+        };
+        fetchCategories();
+    }, []);
 
     // Fetch products when filters change
     useEffect(() => {
@@ -179,7 +212,7 @@ const ProductPageV2 = () => {
     // Excel upload handlers
     const handleDownloadTemplate = () => {
         try {
-            generateProductExcelTemplate();
+            generateProductExcelTemplate(categories);
         } catch (error) {
             console.error('Error generating template:', error);
             setSnackbar({
@@ -228,10 +261,19 @@ const ProductPageV2 = () => {
                 // For CSV, flatten nested fields to match template structure
                 const flattened = (allProductsForExport || []).map((p) => ({
                     name: p.name || '',
-                    description: p.description || '',
-                    categoryId: p.categoryId || p.category?.id || '',
-                    unit: p.unit || '',
-                    unitPrice: p.unitPrice || ''
+                    itemCode: p.itemCode || '',
+                    categoryName: p.category?.name || '',
+                    baseUom: p.baseUom || '',
+                    transportableVehicleCategory: p.transportableVehicleCategory || '',
+                    isPerishable: typeof p.isPerishable === 'boolean' ? (p.isPerishable ? 'true' : 'false') : (p.isPerishable || 'false'),
+                    expiryDate: p.expiryDate || '',
+                    erpReference: p.erpReference || '',
+                    height: p.height || '',
+                    heightUnit: p.heightUnit || '',
+                    weight: p.weight || '',
+                    weightUnit: p.weightUnit || '',
+                    volume: p.volume || '',
+                    volumeUnit: p.volumeUnit || ''
                 }));
                 exportToCSV(flattened, productExportHeaders, 'Products_Export');
             } else {
@@ -263,16 +305,25 @@ const ProductPageV2 = () => {
             // Define columns matching upload expectations
             sheet.columns = [
                 { header: 'name', key: 'name', width: 25 },
-                { header: 'description', key: 'description', width: 30 },
-                { header: 'categoryId', key: 'categoryId', width: 20 },
-                { header: 'unit', key: 'unit', width: 15 },
-                { header: 'unitPrice', key: 'unitPrice', width: 15 }
+                { header: 'itemCode', key: 'itemCode', width: 20 },
+                { header: 'categoryName', key: 'categoryName', width: 20 },
+                { header: 'baseUom', key: 'baseUom', width: 15 },
+                { header: 'transportableVehicleCategory', key: 'transportableVehicleCategory', width: 25 },
+                { header: 'isPerishable', key: 'isPerishable', width: 15 },
+                { header: 'expiryDate', key: 'expiryDate', width: 20 },
+                { header: 'erpReference', key: 'erpReference', width: 20 },
+                { header: 'height', key: 'height', width: 12 },
+                { header: 'heightUnit', key: 'heightUnit', width: 12 },
+                { header: 'weight', key: 'weight', width: 12 },
+                { header: 'weightUnit', key: 'weightUnit', width: 12 },
+                { header: 'volume', key: 'volume', width: 12 },
+                { header: 'volumeUnit', key: 'volumeUnit', width: 12 }
             ];
 
             // Style header with required fields highlighted
             const headerRow = sheet.getRow(1);
             headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-            const required = ['name', 'categoryId'];
+            const required = ['name', 'itemCode', 'categoryName', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit'];
             headerRow.eachCell((cell, colNumber) => {
                 const key = sheet.columns[colNumber - 1]?.key;
                 if (required.includes(key)) {
@@ -286,10 +337,19 @@ const ProductPageV2 = () => {
             (data || []).forEach((p) => {
                 sheet.addRow({
                     name: p.name || '',
-                    description: p.description || '',
-                    categoryId: p.categoryId || p.category?.id || '',
-                    unit: p.unit || '',
-                    unitPrice: p.unitPrice || ''
+                    itemCode: p.itemCode || '',
+                    categoryName: p.category?.name || '',
+                    baseUom: p.baseUom || '',
+                    transportableVehicleCategory: p.transportableVehicleCategory || '',
+                    isPerishable: typeof p.isPerishable === 'boolean' ? (p.isPerishable ? 'true' : 'false') : (p.isPerishable || 'false'),
+                    expiryDate: p.expiryDate || '',
+                    erpReference: p.erpReference || '',
+                    height: p.height || '',
+                    heightUnit: p.heightUnit || '',
+                    weight: p.weight || '',
+                    weightUnit: p.weightUnit || '',
+                    volume: p.volume || '',
+                    volumeUnit: p.volumeUnit || ''
                 });
             });
 
@@ -533,9 +593,14 @@ const ProductPageV2 = () => {
         if (!tableData || tableData.length < 2) return;
         
         const jsonData = convertExcelDataToJson(tableData);
+        
+        // Normalize data with category mapping
+        const normalizedData = jsonData.map(productData => 
+            normalizeProductData(productData, categories)
+        );
 
         try {
-            const res = await createBulkProducts(jsonData);
+            const res = await createBulkProducts(normalizedData);
             if (res && !res.error) {
                 setSnackbar({
                     open: true,
