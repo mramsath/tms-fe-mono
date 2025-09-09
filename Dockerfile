@@ -21,19 +21,19 @@ RUN if [ "$BUILD_MODE" = "uat" ]; then \
       echo "Build for UAT" && \
       rm -f apps/host/.env && \
       rm -f apps/host/.env.production && \
-      mv apps/host/.env.uat apps/host/.env.production && \
+      mv apps/host/.env.uat apps/host/.env && \
       rm -f apps/driver/.env && \
       rm -f apps/driver/.env.production && \
-      mv apps/driver/.env.uat apps/driver/.env.production && \
+      mv apps/driver/.env.uat apps/driver/.env && \
       rm -f apps/customer/.env && \
       rm -f apps/customer/.env.production && \
-      mv apps/customer/.env.uat apps/customer/.env.production && \
+      mv apps/customer/.env.uat apps/customer/.env && \
       rm -f apps/vehicle/.env && \
       rm -f apps/vehicle/.env.production && \
-      mv apps/vehicle/.env.uat apps/vehicle/.env.production && \
+      mv apps/vehicle/.env.uat apps/vehicle/.env && \
       rm -f apps/transport-order/.env && \
       rm -f apps/transport-order/.env.production && \
-      mv apps/transport-order/.env.uat apps/transport-order/.env.production; \
+      mv apps/transport-order/.env.uat apps/transport-order/.env; \
     else \
       echo "Build for Production" && \
       rm -f apps/host/.env && \
