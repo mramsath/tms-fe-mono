@@ -27,8 +27,7 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       { header: 'packageType', key: 'packageType', width: 20 },
       { header: 'packageQty', key: 'packageQty', width: 15 },
       { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
-      { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
-      { header: 'deliveryDateTo', key: 'deliveryDateTo', width: 20 }
+      { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 }
     ];
 
     // Style header with required fields highlighted in red
@@ -181,9 +180,8 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       uploadSheet.getCell(`F${row}`).numFmt = '0'; // packageQty
       uploadSheet.getCell(`G${row}`).numFmt = '0'; // totalItemQty
       
-      // Date fields - set as text format for flexible date input
+      // Date field - set as text format for flexible date input
       uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateFrom
-      uploadSheet.getCell(`I${row}`).numFmt = '@'; // deliveryDateTo
     }
 
     // Borders for readability

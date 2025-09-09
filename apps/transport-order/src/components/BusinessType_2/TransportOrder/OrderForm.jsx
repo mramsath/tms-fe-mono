@@ -38,7 +38,7 @@ const OrderForm = ({ order }) => {
   const [editingProductIndex, setEditingProductIndex] = useState(null);
 
   const [productCategoryId, setProductCategoryId] = useState(null);
-  const [dateRange, setDateRange] = useState(null); // Separate state for Calendar
+  const [orderDate, setOrderDate] = useState(null); // Single date for deliveryDateFrom
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -134,17 +134,10 @@ const OrderForm = ({ order }) => {
     }
   }, [customers]);
 
-  // Initialize date range once from initial Formik values (avoid loops)
+  // Initialize single date once from initial Formik values (avoid loops)
   useEffect(() => {
-    const from = formik.values.deliveryDateFrom
-      ? new Date(formik.values.deliveryDateFrom)
-      : null;
-    const to = formik.values.deliveryDateTo
-      ? new Date(formik.values.deliveryDateTo)
-      : null;
-    if (from || to) {
-      setDateRange([from, to]);
-    }
+    const from = formik.values.deliveryDateFrom ? new Date(formik.values.deliveryDateFrom) : null;
+    if (from) setOrderDate(from);
     // run once on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -180,29 +173,16 @@ const OrderForm = ({ order }) => {
             alignItems={'flex-end'}
             mb={2}
           >
-            {/* PrimeReact Date Range Picker */}
+            {/* PrimeReact Single Date Picker */}
             <Calendar
               ref={calendarRef}
-              value={dateRange}
+              value={orderDate}
               onChange={(e) => {
-                setDateRange(e.value);
-                if (e.value && e.value[0]) {
-                  formik.setFieldValue('deliveryDateFrom', e.value[0]);
-                } else {
-                  formik.setFieldValue('deliveryDateFrom', null);
-                }
-                if (e.value && e.value[1]) {
-                  formik.setFieldValue('deliveryDateTo', e.value[1]);
-                } else {
-                  formik.setFieldValue('deliveryDateTo', null);
-                }
-                // Close after selecting both dates
-                if (e.value && e.value[0] && e.value[1] && calendarRef.current) {
-                  calendarRef.current.hide();
-                }
+                setOrderDate(e.value);
+                formik.setFieldValue('deliveryDateFrom', e.value || null);
               }}
-              selectionMode="range"
-              placeholder="Select Delivery Date Range"
+              selectionMode="single"
+              placeholder="Select Delivery Date"
               showIcon
               style={{ width: '31%', marginBottom: '8px' }}
               dateFormat="yy-mm-dd"
@@ -214,14 +194,6 @@ const OrderForm = ({ order }) => {
                 formik.errors.deliveryDateFrom && (
                   <Typography color="error" variant="body2">
                     {formik.errors.deliveryDateFrom}
-                  </Typography>
-                )}
-            </Box>
-            <Box sx={{ width: '31%' }}>
-              {formik.touched.deliveryDateTo &&
-                formik.errors.deliveryDateTo && (
-                  <Typography color="error" variant="body2">
-                    {formik.errors.deliveryDateTo}
                   </Typography>
                 )}
             </Box>
@@ -271,7 +243,7 @@ const OrderForm = ({ order }) => {
               formik.resetForm();
               setEditingProductIndex(null);
               setProductCategoryId(null);
-              setDateRange(null);
+              setOrderDate(null);
             }}
             onSave={formik.handleSubmit}
             isLastTab={true}
