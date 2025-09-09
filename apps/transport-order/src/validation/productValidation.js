@@ -132,15 +132,4 @@ export const bulkUploadValidationSchema = Yup.object({
       }
       return value;
     }),
-  active: Yup.boolean()
-    .required('Active status is required')
-    .transform((value, originalValue) => {
-      if (originalValue === '' || originalValue === null || originalValue === undefined) {
-        return true; // Default to true
-      }
-      if (typeof originalValue === 'string') {
-        return originalValue.toLowerCase() === 'true';
-      }
-      return originalValue;
-    }),
 });

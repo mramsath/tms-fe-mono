@@ -41,8 +41,7 @@ const ProductPageV2 = () => {
         'fragility',
         'orientation',
         'handlingInstructions',
-        'handlingCharge',
-        'active'
+        'handlingCharge'
     ];
 
     const productFieldMapping = {
@@ -68,8 +67,7 @@ const ProductPageV2 = () => {
         fragility: 'fragility',
         orientation: 'orientation',
         handlingInstructions: 'handlingInstructions',
-        handlingCharge: 'handlingCharge',
-        active: 'active'
+        handlingCharge: 'handlingCharge'
     };
 
     const [products, setProducts] = useState([]);
@@ -312,8 +310,7 @@ const ProductPageV2 = () => {
                         fragility: p.fragility || '',
                         orientation: p.orientation || '',
                         handlingInstructions: p.handlingInstructions || '',
-                        handlingCharge: p.handlingCharge || '',
-                        active: typeof p.active === 'boolean' ? (p.active ? 'true' : 'false') : (p.active || 'true')
+                        handlingCharge: p.handlingCharge || ''
                     };
                 });
                 exportToCSV(flattened, productExportHeaders, 'Products_Export');
@@ -367,8 +364,7 @@ const ProductPageV2 = () => {
                 { header: 'fragility', key: 'fragility', width: 15 },
                 { header: 'orientation', key: 'orientation', width: 15 },
                 { header: 'handlingInstructions', key: 'handlingInstructions', width: 25 },
-                { header: 'handlingCharge', key: 'handlingCharge', width: 18 },
-                { header: 'active', key: 'active', width: 12 }
+                { header: 'handlingCharge', key: 'handlingCharge', width: 18 }
             ];
 
             // Create hidden categories reference sheet
@@ -393,7 +389,7 @@ const ProductPageV2 = () => {
             // Style header with required fields highlighted
             const headerRow = sheet.getRow(1);
             headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-            const required = ['name', 'itemCode', 'categoryName', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit', 'active'];
+            const required = ['name', 'itemCode', 'categoryName', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit'];
             headerRow.eachCell((cell, colNumber) => {
                 const key = sheet.columns[colNumber - 1]?.key;
                 if (required.includes(key)) {
@@ -497,15 +493,6 @@ const ProductPageV2 = () => {
                     error: 'Please select true or false',
                 };
 
-                // Active dropdown
-                sheet.getCell(`Y${row}`).dataValidation = {
-                    type: 'list',
-                    allowBlank: false,
-                    formulae: ['"true,false"'],
-                    showErrorMessage: true,
-                    errorTitle: 'Invalid Active Value',
-                    error: 'Please select true or false',
-                };
 
                 // Set number format for numeric fields
                 sheet.getCell(`I${row}`).numFmt = '0.00'; // height
@@ -553,8 +540,7 @@ const ProductPageV2 = () => {
                     p.fragility || '',
                     p.orientation || '',
                     p.handlingInstructions || '',
-                    p.handlingCharge || '',
-                    typeof p.active === 'boolean' ? (p.active ? 'true' : 'false') : (p.active || 'true')
+                    p.handlingCharge || ''
                 ];
             });
 
@@ -562,7 +548,7 @@ const ProductPageV2 = () => {
             const emptyRowsCount = 10;
             for (let i = 0; i < emptyRowsCount; i++) {
                 const emptyRowNumber = 2 + (data || []).length + i;
-                sheet.getRow(emptyRowNumber).values = new Array(24).fill('');
+                sheet.getRow(emptyRowNumber).values = new Array(23).fill('');
             }
 
             // Add borders to all rows (header + data + empty rows)

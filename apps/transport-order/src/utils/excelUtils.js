@@ -229,8 +229,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       { header: 'fragility', key: 'fragility', width: 15 },
       { header: 'orientation', key: 'orientation', width: 15 },
       { header: 'handlingInstructions', key: 'handlingInstructions', width: 25 },
-      { header: 'handlingCharge', key: 'handlingCharge', width: 18 },
-      { header: 'active', key: 'active', width: 12 }
+      { header: 'handlingCharge', key: 'handlingCharge', width: 18 }
     ];
 
     // Style header
@@ -238,7 +237,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
     headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
     headerRow.eachCell((cell, colNumber) => {
       const columnKey = sheet.columns[colNumber - 1]?.key;
-      if (['name', 'itemCode', 'categoryName', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit', 'active'].includes(columnKey)) {
+      if (['name', 'itemCode', 'categoryName', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit'].includes(columnKey)) {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
       } else {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
@@ -357,15 +356,6 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
         error: 'Please select true or false',
       };
 
-      // Active dropdown
-      sheet.getCell(`Y${row}`).dataValidation = {
-        type: 'list',
-        allowBlank: false,
-        formulae: ['"true,false"'],
-        showErrorMessage: true,
-        errorTitle: 'Invalid Active Value',
-        error: 'Please select true or false',
-      };
 
       // Set number format for numeric fields
       sheet.getCell(`I${row}`).numFmt = '0.00'; // height
@@ -379,7 +369,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
 
     // Add sample rows
     for (let i = 0; i < 5; i++) {
-      sheet.addRow(new Array(24).fill(''));
+      sheet.addRow(new Array(23).fill(''));
     }
 
     // Add borders

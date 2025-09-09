@@ -40,7 +40,7 @@ export const normalizeProductData = (productData, categories = []) => {
   });
 
   // Convert boolean fields to boolean if they're strings
-  const booleanFields = ['isPerishable', 'temperatureControlled', 'hazardousMaterial', 'active'];
+  const booleanFields = ['isPerishable', 'temperatureControlled', 'hazardousMaterial'];
   booleanFields.forEach(field => {
     if (normalized[field] !== undefined && normalized[field] !== null && normalized[field] !== '') {
       if (typeof normalized[field] === 'string') {
