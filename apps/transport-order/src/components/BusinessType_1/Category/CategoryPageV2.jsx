@@ -20,14 +20,12 @@ const CategoryPageV2 = () => {
     // Category export configuration
     const categoryExportHeaders = [
         'name',
-        'description',
-        'active'
+        'description'
     ];
 
     const categoryFieldMapping = {
         name: 'name',
-        description: 'description',
-        active: 'active'
+        description: 'description'
     };
 
     const [categories, setCategories] = useState([]);
@@ -239,7 +237,6 @@ const CategoryPageV2 = () => {
                 const flattened = (allCategoriesForExport || []).map((c) => ({
                     name: c.name || '',
                     description: c.description || '',
-                    active: typeof c.active === 'boolean' ? (c.active ? 'true' : 'false') : (c.active || ''),
                 }));
                 exportToCSV(flattened, categoryExportHeaders, 'Categories_Export');
             } else {
@@ -272,7 +269,6 @@ const CategoryPageV2 = () => {
             sheet.columns = [
                 { header: 'name', key: 'name', width: 25 },
                 { header: 'description', key: 'description', width: 30 },
-                { header: 'active', key: 'active', width: 15 },
             ];
 
             // Style header with required fields highlighted
@@ -293,7 +289,6 @@ const CategoryPageV2 = () => {
                 sheet.addRow({
                     name: c.name || '',
                     description: c.description || '',
-                    active: typeof c.active === 'boolean' ? (c.active ? 'true' : 'false') : (c.active || ''),
                 });
             });
 

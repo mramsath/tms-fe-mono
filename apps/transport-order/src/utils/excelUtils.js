@@ -268,7 +268,6 @@ export const generateCategoryExcelTemplate = async () => {
     sheet.columns = [
       { header: 'name', key: 'name', width: 25 },
       { header: 'description', key: 'description', width: 30 },
-      { header: 'active', key: 'active', width: 15 },
     ];
 
     // Style header
@@ -285,7 +284,7 @@ export const generateCategoryExcelTemplate = async () => {
 
     // Add sample rows
     for (let i = 0; i < 5; i++) {
-      sheet.addRow(new Array(3).fill(''));
+      sheet.addRow(new Array(2).fill(''));
     }
 
     // Add borders
