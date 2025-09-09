@@ -18,34 +18,17 @@ RUN npm install -g nx@latest
 ARG BUILD_MODE=production
 
 RUN if [ "$BUILD_MODE" = "uat" ]; then \
-      echo "Build for UAT" && \
-      rm -f apps/host/.env && \
-      rm -f apps/host/.env.production && \
-      mv apps/host/.env.uat apps/host/.env && \
-      rm -f apps/driver/.env && \
-      rm -f apps/driver/.env.production && \
-      mv apps/driver/.env.uat apps/driver/.env && \
-      rm -f apps/customer/.env && \
-      rm -f apps/customer/.env.production && \
-      mv apps/customer/.env.uat apps/customer/.env && \
-      rm -f apps/vehicle/.env && \
-      rm -f apps/vehicle/.env.production && \
-      mv apps/vehicle/.env.uat apps/vehicle/.env && \
-      rm -f apps/transport-order/.env && \
-      rm -f apps/transport-order/.env.production && \
-      mv apps/transport-order/.env.uat apps/transport-order/.env; \
+      echo "Build for UAT"; \
+      for app in host driver customer vehicle transport-order; do \
+        cp apps/$app/.env.uat apps/$app/.env.production && \
+        rm -f apps/$app/.env.uat; \
+      done; \
     else \
-      echo "Build for Production" && \
-      rm -f apps/host/.env && \
-      mv apps/host/.env.production apps/host/.env && \
-      rm -f apps/driver/.env && \
-      mv apps/driver/.env.production apps/driver/.env && \
-      rm -f apps/customer/.env && \
-      mv apps/customer/.env.production apps/customer/.env && \
-      rm -f apps/vehicle/.env && \
-      mv apps/vehicle/.env.production apps/vehicle/.env && \
-      rm -f apps/transport-order/.env && \
-      mv apps/transport-order/.env.production apps/transport-order/.env; \
+      echo "Build for Production"; \
+      for app in host driver customer vehicle transport-order; do \
+        cp apps/$app/.env.production apps/$app/.env && \
+        rm -f apps/$app/.env.production; \
+      done; \
     fi
 
 RUN nx run-many --target=build --all --verbose
