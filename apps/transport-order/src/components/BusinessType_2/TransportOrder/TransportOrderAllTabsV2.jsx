@@ -90,7 +90,6 @@ const TransportOrderAllTabs = () => {
     'customerName',
     'branchName',
     'deliveryDateFrom',
-    'deliveryDateTo',
     'totalAmount',
     'notes'
   ];
@@ -102,7 +101,6 @@ const TransportOrderAllTabs = () => {
     customerName: 'customerName',
     branchName: 'branchName',
     deliveryDateFrom: 'deliveryDateFrom',
-    deliveryDateTo: 'deliveryDateTo',
     totalAmount: 'totalAmount',
     notes: 'notes'
   };
@@ -278,12 +276,10 @@ const TransportOrderAllTabs = () => {
       };
 
       // Add date range if set
-      if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
-        const fromDate = formatDate(dateRange[0]);
-        const toDate = formatDate(dateRange[1]);
-        if (fromDate && toDate) {
+      if (dateRange) {
+        const fromDate = Array.isArray(dateRange) ? formatDate(dateRange[0]) : formatDate(dateRange);
+        if (fromDate) {
           exportParams.fromDate = fromDate;
-          exportParams.toDate = toDate;
         }
       }
 
@@ -354,14 +350,13 @@ const TransportOrderAllTabs = () => {
         { header: 'packageType', key: 'packageType', width: 20 },
         { header: 'packageQty', key: 'packageQty', width: 15 },
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
-        { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
-        { header: 'deliveryDateTo', key: 'deliveryDateTo', width: 20 }
+        { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 }
       ];
 
       // Style header with required fields highlighted in red (same as template)
       const headerRow = uploadSheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      const requiredFields = ['branchName', 'deliveryDateFrom', 'deliveryDateTo'];
+      const requiredFields = ['branchName', 'deliveryDateFrom'];
       headerRow.eachCell((cell, colNumber) => {
         const columnKey = uploadSheet.columns[colNumber - 1]?.key;
         if (requiredFields.includes(columnKey)) {
@@ -453,12 +448,6 @@ const TransportOrderAllTabs = () => {
           order.deliveryStartDate,
           order.orderDate
         );
-        const dTo = getFirstNonEmpty(
-          order.deliveryDateTo,
-          order.deliveryTo,
-          order.deliveryEndDate,
-          order.orderDate
-        );
 
         const packages = getFirstNonEmpty(
           order.packageDTOS,
@@ -494,7 +483,6 @@ const TransportOrderAllTabs = () => {
                   packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                   totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
                   deliveryDateFrom: dFrom,
-                  deliveryDateTo: dTo,
                 };
                 pushRow(row);
               });
@@ -508,7 +496,6 @@ const TransportOrderAllTabs = () => {
                 packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                 totalItemQty: '',
                 deliveryDateFrom: dFrom,
-                deliveryDateTo: dTo,
               };
               pushRow(row);
             }
@@ -530,7 +517,6 @@ const TransportOrderAllTabs = () => {
                 packageQty: '',
                 totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
                 deliveryDateFrom: dFrom,
-                deliveryDateTo: dTo,
               };
               pushRow(row);
             });
@@ -544,7 +530,6 @@ const TransportOrderAllTabs = () => {
               packageQty: '',
               totalItemQty: '',
               deliveryDateFrom: dFrom,
-              deliveryDateTo: dTo,
             };
             pushRow(row);
           }
@@ -620,7 +605,7 @@ const TransportOrderAllTabs = () => {
         uploadSheet.getCell(`F${row}`).numFmt = '0';
         uploadSheet.getCell(`G${row}`).numFmt = '0';
         uploadSheet.getCell(`H${row}`).numFmt = '@';
-        uploadSheet.getCell(`I${row}`).numFmt = '@';
+        // single date only
       }
 
       // Borders for readability
@@ -1227,23 +1212,10 @@ const TransportOrderAllTabs = () => {
         }
 
         // Date validation
-        if (cleanRowObj.deliveryDateFrom && cleanRowObj.deliveryDateTo && 
-            cleanRowObj.deliveryDateFrom.trim() !== '' && cleanRowObj.deliveryDateTo.trim() !== '') {
+        if (cleanRowObj.deliveryDateFrom && cleanRowObj.deliveryDateFrom.trim() !== '') {
           const fromDate = new Date(cleanRowObj.deliveryDateFrom);
-          const toDate = new Date(cleanRowObj.deliveryDateTo);
-          
           if (isNaN(fromDate.getTime())) {
             errors.deliveryDateFrom = VALIDATION_MESSAGES.INVALID_DATE_FORMAT;
-            hasError = true;
-          }
-          
-          if (isNaN(toDate.getTime())) {
-            errors.deliveryDateTo = VALIDATION_MESSAGES.INVALID_DATE_FORMAT;
-            hasError = true;
-          }
-          
-          if (!isNaN(fromDate.getTime()) && !isNaN(toDate.getTime()) && fromDate > toDate) {
-            errors.deliveryDateTo = 'End date must be after start date';
             hasError = true;
           }
         }
@@ -1342,8 +1314,8 @@ const TransportOrderAllTabs = () => {
       if (!order.branchId || order.branchId <= 0) {
         validationErrors.push(`Order ${index + 1}: Branch ID is required and must be greater than 0`);
       }
-      if (!order.deliveryDateFrom || !order.deliveryDateTo) {
-        validationErrors.push(`Order ${index + 1}: Delivery date range is required`);
+      if (!order.deliveryDateFrom) {
+        validationErrors.push(`Order ${index + 1}: Delivery date is required`);
       }
       if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
         validationErrors.push(`Order ${index + 1}: At least one package is required`);
@@ -1548,10 +1520,7 @@ const TransportOrderAllTabs = () => {
   // Debounced search effect - only trigger API call after user stops typing
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
-      // If dateRange exists but only has start date → don't fetch yet
-      if (dateRange && dateRange[0] && !dateRange[1]) {
-        return;
-      }
+      // Single date: no need to wait for end date
 
       if (currentPage !== 1) {
         setCurrentPage(1);
@@ -1572,10 +1541,7 @@ const TransportOrderAllTabs = () => {
 
   // Main effect for pagination and status changes (without search)
   useEffect(() => {
-    // If dateRange exists but only has start date → don't fetch yet
-    if (dateRange && dateRange[0] && !dateRange[1]) {
-      return;
-    }
+    // Single date: no need to wait for end date
 
     fetchTransportOrders(searchQuery);
   }, [currentPage, pageSize, selectedStatus, dateRange]);
@@ -1591,9 +1557,9 @@ const TransportOrderAllTabs = () => {
         params.search = searchQuery.trim();
       }
 
-      if (dateRange && dateRange.length === 2) {
-        params.startDate = formatDate(dateRange[0]);
-        params.endDate = formatDate(dateRange[1]);
+      if (dateRange) {
+        const fromDate = Array.isArray(dateRange) ? dateRange[0] : dateRange;
+        params.startDate = formatDate(fromDate);
       }
 
       if (selectedStatus && selectedStatus !== 'All') {
@@ -1789,7 +1755,7 @@ const TransportOrderAllTabs = () => {
 
   const handleDateRangeChange = (e) => {
     setDateRange(e.value);
-    if (e.value && e.value[0] && e.value[1] && calendarRef.current) {
+    if (e.value && calendarRef.current) {
       calendarRef.current.hide();
     }
   };
@@ -1968,8 +1934,8 @@ const TransportOrderAllTabs = () => {
                 ref={calendarRef}
                 value={dateRange}
                 onChange={handleDateRangeChange}
-                selectionMode="range"
-                placeholder="Select Date Range"
+                selectionMode="single"
+                placeholder="Select Date"
                 showIcon
                 dateFormat="yy-mm-dd"
                 style={{

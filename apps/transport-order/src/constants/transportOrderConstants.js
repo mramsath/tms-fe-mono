@@ -47,9 +47,9 @@ export const DEFAULT_PACKAGE_TYPES = [
 // Excel template configuration
 export const EXCEL_TEMPLATE_CONFIG = {
   MAX_ROWS: 50,
-  REQUIRED_FIELDS: ['branchName', 'deliveryDateFrom', 'deliveryDateTo'],
+  REQUIRED_FIELDS: ['branchName', 'deliveryDateFrom'],
   OPTIONAL_FIELDS: ['categoryName', 'productName', 'uomName', 'packageType', 'packageQty', 'totalItemQty'],
-  ALL_FIELDS: ['branchName', 'categoryName', 'productName', 'uomName', 'packageType', 'packageQty', 'totalItemQty', 'deliveryDateFrom', 'deliveryDateTo']
+  ALL_FIELDS: ['branchName', 'categoryName', 'productName', 'uomName', 'packageType', 'packageQty', 'totalItemQty', 'deliveryDateFrom']
 };
 
 // Search field configuration

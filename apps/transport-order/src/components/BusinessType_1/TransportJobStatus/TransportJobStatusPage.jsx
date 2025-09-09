@@ -25,6 +25,8 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Stack,
+  Drawer,
+  Divider,
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -44,6 +46,8 @@ import {
   Warning as WarningIcon,
   Close as CloseIcon,
   CalendarToday as CalendarTodayIcon,
+  InfoOutlined as InfoOutlinedIcon,
+  ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
 import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
 
@@ -54,6 +58,7 @@ const TransportJobStatusPage = () => {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [anchorEl, setAnchorEl] = useState(null);
   const [selectedJob, setSelectedJob] = useState(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -266,6 +271,26 @@ const TransportJobStatusPage = () => {
     });
   };
 
+  const openDetails = (job) => {
+    setSelectedJob(job);
+    setDetailsOpen(true);
+  };
+
+  const closeDetails = () => {
+    setDetailsOpen(false);
+  };
+
+  const formatDrawerDate = (date) => {
+    try {
+      const d = date instanceof Date ? date : new Date(date);
+      return d.toLocaleDateString(undefined, {
+        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+      });
+    } catch {
+      return '';
+    }
+  };
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'On-Route':
@@ -318,7 +343,14 @@ const TransportJobStatusPage = () => {
   }
 
   return (
-    <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
+    <Box sx={{ 
+      display: 'flex', 
+      flexDirection: 'column', 
+      height: '100vh', 
+      backgroundColor: '#f7f7f7',
+      overflow: 'hidden'
+    }}>
+      <Box sx={{ p: 3, flex: '0 0 auto' }}>
       {/* Header with Controls on same line */}
       <Box sx={{ 
         display: 'flex', 
@@ -338,37 +370,38 @@ const TransportJobStatusPage = () => {
           </Typography>
         </Box>
 
-        {/* Controls Right Side */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          {/* View Toggle Buttons */}
-          <ToggleButtonGroup
-            value={viewMode}
-            exclusive
-            onChange={handleViewModeChange}
+        {/* Search Bar - Right Side */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TextField
             size="small"
-          >
-            <ToggleButton value="list" sx={{ px: 2 }}>
-              <ViewListIcon sx={{ mr: 1 }} />
-              List
-            </ToggleButton>
-            <ToggleButton value="grid" sx={{ px: 2 }}>
-              <ViewModuleIcon sx={{ mr: 1 }} />
-              Grid
-            </ToggleButton>
-          </ToggleButtonGroup>
-
-          {/* Export Button */}
-          <Button
-            variant="contained"
-            startIcon={<DownloadIcon />}
-            onClick={handleExport}
+            placeholder="Search here"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+            }}
             sx={{ 
-              backgroundColor: '#1976D2',
-              '&:hover': { backgroundColor: '#1565C0' }
+              backgroundColor: 'white',
+              minWidth: 200,
+              '& .MuiOutlinedInput-root': {
+                borderRadius: 2,
+              }
+            }}
+          />
+          <IconButton
+            size="small"
+            sx={{ 
+              backgroundColor: 'white',
+              border: '1px solid #ddd',
+              '&:hover': { backgroundColor: '#f5f5f5' }
             }}
           >
-            Export
-          </Button>
+            <FilterListIcon />
+          </IconButton>
         </Box>
       </Box>
 
@@ -500,6 +533,39 @@ const TransportJobStatusPage = () => {
               </Select>
             </FormControl>
 
+            {/* Date Picker - moved next to All Branches */}
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
+                value={globalFilters.date}
+                onChange={(newDate) => setGlobalFilters({ ...globalFilters, date: newDate })}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    size="small"
+                    placeholder="Select Date"
+                    startAdornment={<CalendarTodayIcon sx={{ mr: 1, color: '#666' }} />}
+                    inputFormat="dd/MM/yyyy"
+                    sx={{ 
+                      backgroundColor: 'white',
+                      minWidth: 150,
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        height: '32px',
+                      },
+                      '& .MuiInputBase-input': {
+                        height: '32px',
+                        padding: '6px 14px',
+                      }
+                    }}
+                  />
+                )}
+                openTo="day"
+                views={['year', 'month', 'day']}
+                showDaysOutsideCurrentMonth
+                disableFuture={false}
+              />
+            </LocalizationProvider>
+
             <FormControl size="small" sx={{ minWidth: 150 }}>
               <Select
                 value={globalFilters.vehicle}
@@ -609,44 +675,45 @@ const TransportJobStatusPage = () => {
           ))}
         </Box>
 
-        {/* Search and Filter */}
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <TextField
+        {/* View Toggle and Export Buttons */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* View Toggle Buttons */}
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={handleViewModeChange}
             size="small"
-            placeholder="Search here"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }}
+          >
+            <ToggleButton value="list" sx={{ px: 2 }}>
+              <ViewListIcon sx={{ mr: 1 }} />
+              List
+            </ToggleButton>
+            <ToggleButton value="grid" sx={{ px: 2 }}>
+              <ViewModuleIcon sx={{ mr: 1 }} />
+              Grid
+            </ToggleButton>
+          </ToggleButtonGroup>
+
+          {/* Export Button */}
+          <Button
+            variant="contained"
+            startIcon={<DownloadIcon />}
+            onClick={handleExport}
             sx={{ 
-              backgroundColor: 'white',
-              minWidth: 200,
-              '& .MuiOutlinedInput-root': {
-                borderRadius: 2,
-              }
-            }}
-          />
-          <IconButton
-            size="small"
-            sx={{ 
-              backgroundColor: 'white',
-              border: '1px solid #ddd',
-              '&:hover': { backgroundColor: '#f5f5f5' }
+              backgroundColor: '#1976D2',
+              '&:hover': { backgroundColor: '#1565C0' }
             }}
           >
-            <FilterListIcon />
-          </IconButton>
+            Export
+          </Button>
         </Box>
       </Box>
+      </Box>
 
-             {/* Jobs Display - Table or Grid */}
+      {/* Jobs Display - Table or Grid - Scrollable */}
+      <Box sx={{ flex: 1, overflow: 'hidden', px: 3, pb: 3 }}>
        {viewMode === 'list' ? (
-         <TableContainer component={Paper} sx={{ borderRadius: 2, maxHeight: 'calc(100vh - 500px)', minHeight: 400 }}>
+         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto' }}>
            <Table stickyHeader>
              <TableHead>
                <TableRow sx={{ backgroundColor: '#fafafa' }}>
@@ -747,12 +814,18 @@ const TransportJobStatusPage = () => {
                    </TableCell>
                    
                    <TableCell>
-                     <IconButton
-                       size="small"
-                       onClick={(event) => handleMenuClick(event, job)}
-                     >
-                       <MoreVertIcon />
-                     </IconButton>
+                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                       <IconButton size="small" onClick={() => openDetails(job)} title="Info">
+                         <InfoOutlinedIcon />
+                       </IconButton>
+                       <IconButton
+                         size="small"
+                         onClick={(event) => handleMenuClick(event, job)}
+                         title="Actions"
+                       >
+                         <MoreVertIcon />
+                       </IconButton>
+                     </Box>
                    </TableCell>
                  </TableRow>
                ))}
@@ -848,6 +921,7 @@ const TransportJobStatusPage = () => {
            ))}
          </Box>
        )}
+      </Box>
 
       {/* Actions Menu */}
       <Menu
@@ -855,7 +929,7 @@ const TransportJobStatusPage = () => {
         open={Boolean(anchorEl)}
         onClose={handleMenuClose}
       >
-        <MenuItem onClick={() => handleAction('View')}>
+        <MenuItem onClick={() => { if (selectedJob) openDetails(selectedJob); handleMenuClose(); }}>
           <VisibilityIcon sx={{ mr: 1, fontSize: 16 }} />
           View Details
         </MenuItem>
@@ -868,6 +942,85 @@ const TransportJobStatusPage = () => {
           Delete
         </MenuItem>
       </Menu>
+
+      {/* Right-side Details Drawer */}
+      <Drawer anchor="right" open={detailsOpen} onClose={closeDetails} PaperProps={{ sx: { width: 520 } }}>
+        {/* Drawer Header */}
+        <Box sx={{ p: 2, borderBottom: '1px solid #E6EEF6', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <IconButton onClick={closeDetails} size="small"><ArrowBackIcon /></IconButton>
+            <Typography variant="body1" color="text.secondary">Details</Typography>
+          </Box>
+          <Typography variant="body2" color="text.secondary">{formatDrawerDate(globalFilters.date)}</Typography>
+        </Box>
+
+        {selectedJob && (
+          <Box sx={{ p: 2 }}>
+            {/* Vehicle + Driver Row */}
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <LocalShippingIcon sx={{ color: '#053E7F' }} />
+                <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>{selectedJob.vehicle} <Typography component="span" variant="caption" color="text.secondary">| {selectedJob.vehicleType}</Typography></Typography>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Avatar sx={{ width: 28, height: 28, fontSize: 12 }}>{selectedJob.driver.name.split(' ').map(n => n[0]).join('')}</Avatar>
+                <Typography variant="body2">{selectedJob.driver.name}</Typography>
+              </Box>
+            </Box>
+
+            {/* Summary Badges */}
+            <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
+              <Box sx={{ px: 2, py: 0.5, backgroundColor: '#F1F5F9', borderRadius: 1 }}>
+                <Typography variant="caption" color="text.secondary">Total delivery points: 4</Typography>
+              </Box>
+              <Box sx={{ px: 2, py: 0.5, backgroundColor: '#F1F5F9', borderRadius: 1 }}>
+                <Typography variant="caption" color="text.secondary">Pending deliver points : 3</Typography>
+              </Box>
+            </Box>
+
+            {/* Route Cards (mocked segments using selectedJob data) */}
+            {[selectedJob, selectedJob, selectedJob].map((seg, idx) => (
+              <Paper key={idx} variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2, borderColor: idx === 1 ? '#2979FF' : '#E6EEF6', boxShadow: 'none' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <LocalShippingIcon sx={{ color: '#2979FF' }} />
+                    <Box>
+                      <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{seg.route}</Typography>
+                      <Typography variant="caption" color="text.secondary">#46{idx}</Typography>
+                    </Box>
+                    {idx === 0 && (
+                      <Chip label="Dispatched" size="small" sx={{ backgroundColor: '#E8F5E9', color: '#388E3C' }} />
+                    )}
+                    {idx === 1 && (
+                      <Chip label="In Progress" size="small" sx={{ backgroundColor: '#E3F2FD', color: '#1976D2' }} />
+                    )}
+                  </Box>
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" align="right">Arrival time 10:00 am</Typography>
+                    <Typography variant="caption" color="text.secondary" align="right">Dispatched time -</Typography>
+                  </Box>
+                </Box>
+
+                <Box sx={{ mt: 2 }}>
+                  <LinearProgress variant="determinate" value={idx === 0 ? 100 : idx === 1 ? seg.progress : 0} sx={{ height: 8, borderRadius: 4 }} />
+                  <Typography variant="caption" color="text.secondary" sx={{ float: 'right' }}>{idx === 0 ? '100%' : idx === 1 ? `${seg.progress}%` : '0%'}</Typography>
+                </Box>
+
+                <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Box sx={{ transform: 'rotate(180deg)' }}>↺</Box>
+                  <Box>
+                    <Typography variant="body2">{seg.route}</Typography>
+                    <Typography variant="caption" color="text.secondary">{seg.destination}</Typography>
+                  </Box>
+                  <Box sx={{ ml: 'auto' }}>
+                    <Button size="small" variant="contained" color="primary" sx={{ textTransform: 'none', px: 2 }}>Details</Button>
+                  </Box>
+                </Box>
+              </Paper>
+            ))}
+          </Box>
+        )}
+      </Drawer>
 
       {/* Snackbar */}
       <SnackbarComponentMUI

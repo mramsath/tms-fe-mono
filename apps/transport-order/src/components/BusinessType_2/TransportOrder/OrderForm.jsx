@@ -28,8 +28,7 @@ import AddPackage from './AddPackage';
 import {
   orderFormValidationSchema,
   getFormInitialValues,
-  useTransportOrderData,
-  MOBILE_BREAKPOINTS
+  useTransportOrderData
 } from '../../../index';
 
 const OrderForm = ({ order }) => {
@@ -38,7 +37,7 @@ const OrderForm = ({ order }) => {
   const [editingProductIndex, setEditingProductIndex] = useState(null);
 
   const [productCategoryId, setProductCategoryId] = useState(null);
-  const [dateRange, setDateRange] = useState(null); // Separate state for Calendar
+  const [orderDate, setOrderDate] = useState(null); // Single date for deliveryDateFrom
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -55,12 +54,10 @@ const OrderForm = ({ order }) => {
 
   // Use the centralized data hook
   const {
-    masterData,
     categories,
     allProducts,
     customers,
     packageData,
-    packageTypeOptions,
     getProductsByCategory,
     getProductById
   } = useTransportOrderData();
@@ -91,7 +88,7 @@ const OrderForm = ({ order }) => {
       try {
         if (order) {
           // Update existing order
-          const response = await updateTransportOrder(order.id, values);
+          await updateTransportOrder(order.id, values);
           setSnackbar({
             open: true,
             message: 'Order updated successfully!',
@@ -104,23 +101,31 @@ const OrderForm = ({ order }) => {
         } else {
           // Create new order
           const response = await createTransportOrder(values);
-          setSnackbar({
-            open: true,
-            message: 'Order created successfully!',
-            severity: 'success',
-          });
-          // Clear the form after successful creation
-          formik.resetForm();
-          setEditingProductIndex(null);
-          setProductCategoryId(null);
-          setDateRange(null);
-          setPackageType('');
-          setPackageQuantity('');
+          console.log('response', response);
+          
+          // Check if response is valid (not null/undefined and has expected structure)
+          if (response) {
+            setSnackbar({
+              open: true,
+              message: 'Order created successfully!',
+              severity: 'success',
+            });
+            // Clear the form after successful creation
+            formik.resetForm();
+            setEditingProductIndex(null);
+            setProductCategoryId(null);
+            setOrderDate(null);
+            setPackageType('');
+            setPackageQuantity('');
+          } else {
+            throw new Error('Invalid response from server');
+          }
         }
       } catch (error) {
+        console.error('Form submission error:', error);
         setSnackbar({
           open: true,
-          message: 'Error creating transport order. Please try again.',
+          message: error.message || 'Error creating transport order. Please try again.',
           severity: 'error',
         });
       }
@@ -129,27 +134,23 @@ const OrderForm = ({ order }) => {
 
   // Set default customer when customers are loaded
   useEffect(() => {
-    if (customers.length > 0) {
+    if (customers.length > 0 && !defaultCustomerSetRef.current) {
       formik.setFieldValue('customerId', customers[0]?.id || '');
+      defaultCustomerSetRef.current = true;
     }
-  }, [customers]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customers]); // Intentionally exclude formik to avoid infinite loop
 
-  // Initialize date range once from initial Formik values (avoid loops)
+  // Initialize single date once from initial Formik values (avoid loops)
   useEffect(() => {
-    const from = formik.values.deliveryDateFrom
-      ? new Date(formik.values.deliveryDateFrom)
-      : null;
-    const to = formik.values.deliveryDateTo
-      ? new Date(formik.values.deliveryDateTo)
-      : null;
-    if (from || to) {
-      setDateRange([from, to]);
-    }
+    const from = formik.values.deliveryDateFrom ? new Date(formik.values.deliveryDateFrom) : null;
+    if (from) setOrderDate(from);
     // run once on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const calendarRef = useRef(null);
+  const defaultCustomerSetRef = useRef(false);
 
   if (showTransportOrderTabs) {
     return <TransportOrderAllTabs />;
@@ -180,29 +181,16 @@ const OrderForm = ({ order }) => {
             alignItems={'flex-end'}
             mb={2}
           >
-            {/* PrimeReact Date Range Picker */}
+            {/* PrimeReact Single Date Picker */}
             <Calendar
               ref={calendarRef}
-              value={dateRange}
+              value={orderDate}
               onChange={(e) => {
-                setDateRange(e.value);
-                if (e.value && e.value[0]) {
-                  formik.setFieldValue('deliveryDateFrom', e.value[0]);
-                } else {
-                  formik.setFieldValue('deliveryDateFrom', null);
-                }
-                if (e.value && e.value[1]) {
-                  formik.setFieldValue('deliveryDateTo', e.value[1]);
-                } else {
-                  formik.setFieldValue('deliveryDateTo', null);
-                }
-                // Close after selecting both dates
-                if (e.value && e.value[0] && e.value[1] && calendarRef.current) {
-                  calendarRef.current.hide();
-                }
+                setOrderDate(e.value);
+                formik.setFieldValue('deliveryDateFrom', e.value || null);
               }}
-              selectionMode="range"
-              placeholder="Select Delivery Date Range"
+              selectionMode="single"
+              placeholder="Select Delivery Date"
               showIcon
               style={{ width: '31%', marginBottom: '8px' }}
               dateFormat="yy-mm-dd"
@@ -214,14 +202,6 @@ const OrderForm = ({ order }) => {
                 formik.errors.deliveryDateFrom && (
                   <Typography color="error" variant="body2">
                     {formik.errors.deliveryDateFrom}
-                  </Typography>
-                )}
-            </Box>
-            <Box sx={{ width: '31%' }}>
-              {formik.touched.deliveryDateTo &&
-                formik.errors.deliveryDateTo && (
-                  <Typography color="error" variant="body2">
-                    {formik.errors.deliveryDateTo}
                   </Typography>
                 )}
             </Box>
@@ -271,7 +251,7 @@ const OrderForm = ({ order }) => {
               formik.resetForm();
               setEditingProductIndex(null);
               setProductCategoryId(null);
-              setDateRange(null);
+              setOrderDate(null);
             }}
             onSave={formik.handleSubmit}
             isLastTab={true}
