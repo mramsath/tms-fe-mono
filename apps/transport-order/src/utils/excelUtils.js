@@ -271,7 +271,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       sheet.getCell(`D${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
-        formulae: ['"piece,kg,liter,box,set"'],
+        formulae: ['"piece,box,pallet,bundle,set"'],
         showErrorMessage: true,
         errorTitle: 'Invalid Base UOM',
         error: 'Please select a valid base unit of measure',
@@ -281,7 +281,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       sheet.getCell(`E${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
-        formulae: ['"Van,Truck,Motorcycle,Bicycle"'],
+        formulae: ['"Truck,Van,Bike"'],
         showErrorMessage: true,
         errorTitle: 'Invalid Vehicle Category',
         error: 'Please select a valid transportable vehicle category',
@@ -301,7 +301,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       sheet.getCell(`J${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
-        formulae: ['"cm,m,mm"'],
+        formulae: ['"cm,m,ft,inch"'],
         showErrorMessage: true,
         errorTitle: 'Invalid Height Unit',
         error: 'Please select a valid height unit',
@@ -311,7 +311,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       sheet.getCell(`L${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
-        formulae: ['"kg,g,lb"'],
+        formulae: ['"kg,g,mg"'],
         showErrorMessage: true,
         errorTitle: 'Invalid Weight Unit',
         error: 'Please select a valid weight unit',
@@ -321,7 +321,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       sheet.getCell(`N${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
-        formulae: ['"m³,cm³,liter"'],
+        formulae: ['"m³,cm³"'],
         showErrorMessage: true,
         errorTitle: 'Invalid Volume Unit',
         error: 'Please select a valid volume unit',
