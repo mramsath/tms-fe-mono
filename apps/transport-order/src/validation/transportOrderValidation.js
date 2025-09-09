@@ -13,14 +13,7 @@ export const orderFormValidationSchema = Yup.object({
     .nullable()
     .typeError('Invalid start date')
     .required(VALIDATION_MESSAGES.DELIVERY_DATE_FROM_REQUIRED),
-  deliveryDateTo: Yup.date()
-    .nullable()
-    .typeError('Invalid end date')
-    .min(
-      Yup.ref('deliveryDateFrom'),
-      VALIDATION_MESSAGES.DELIVERY_DATE_TO_AFTER_FROM
-    )
-    .required(VALIDATION_MESSAGES.DELIVERY_DATE_TO_REQUIRED),
+  // deliveryDateTo removed: no date range anymore
 });
 
 // Product form validation schema
@@ -81,15 +74,7 @@ export const excelValidationSchema = Yup.object({
       return value;
     })
     .required(VALIDATION_MESSAGES.DELIVERY_DATE_FROM_REQUIRED),
-  deliveryDateTo: Yup.date()
-    .transform((value, originalValue) => {
-      // If empty string or null/undefined, return undefined (optional)
-      if (originalValue === '' || originalValue === null || originalValue === undefined) {
-        return undefined;
-      }
-      return value;
-    })
-    .required(VALIDATION_MESSAGES.DELIVERY_DATE_TO_REQUIRED),
+  // deliveryDateTo removed
 });
 
 // Bulk order validation schema
@@ -102,8 +87,7 @@ export const bulkOrderValidationSchema = Yup.object({
     .required(VALIDATION_MESSAGES.BRANCH_REQUIRED),
   deliveryDateFrom: Yup.date()
     .required(VALIDATION_MESSAGES.DELIVERY_DATE_FROM_REQUIRED),
-  deliveryDateTo: Yup.date()
-    .required(VALIDATION_MESSAGES.DELIVERY_DATE_TO_REQUIRED),
+  // deliveryDateTo removed
   packageCreateDTOS: Yup.array()
     .min(1, 'At least one package is required')
     .required('At least one package is required'),
@@ -174,24 +158,7 @@ export const validateDateRange = (fromDate, toDate) => {
   if (!fromDate) {
     errors.deliveryDateFrom = VALIDATION_MESSAGES.DELIVERY_DATE_FROM_REQUIRED;
   }
-  if (!toDate) {
-    errors.deliveryDateTo = VALIDATION_MESSAGES.DELIVERY_DATE_TO_REQUIRED;
-  }
-  
-  if (fromDate && toDate) {
-    const from = new Date(fromDate);
-    const to = new Date(toDate);
-    
-    if (isNaN(from.getTime())) {
-      errors.deliveryDateFrom = VALIDATION_MESSAGES.INVALID_DATE_FORMAT;
-    }
-    if (isNaN(to.getTime())) {
-      errors.deliveryDateTo = VALIDATION_MESSAGES.INVALID_DATE_FORMAT;
-    }
-    if (!isNaN(from.getTime()) && !isNaN(to.getTime()) && from > to) {
-      errors.deliveryDateTo = VALIDATION_MESSAGES.DELIVERY_DATE_TO_AFTER_FROM;
-    }
-  }
+  // No end date validation anymore
   
   return errors;
 };

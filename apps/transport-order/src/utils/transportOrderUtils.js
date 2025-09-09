@@ -159,8 +159,8 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
   });
   
   validRows.forEach((row) => {
-    // Create a unique key for each order based on branch and delivery dates
-    const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}_${row.deliveryDateTo || ''}`;
+    // Create a unique key for each order based on branch and delivery date (single)
+    const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}`;
     
     if (!orderGroups[orderKey]) {
       const branchId = getBranchIdByName(row.branchName, branchData);
@@ -173,7 +173,6 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
         deliveryLocationId: branchId,
         priority: DEFAULT_VALUES.PRIORITY,
         deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
-        deliveryDateTo: row.deliveryDateTo || new Date().toISOString(),
         packageCreateDTOS: []
       };
     }
@@ -287,10 +286,12 @@ export const buildSearchPayload = (searchTerm, enabledFields, dateRange, selecte
     }
   }
 
-  // Handle date range
-  if (dateRange && dateRange[0] && dateRange[1]) {
-    payload.deliveryDateFrom = formatDate(dateRange[0]);
-    payload.deliveryDateTo = formatDate(dateRange[1]);
+  // Handle date (single); support both a Date or an array with first element
+  if (dateRange) {
+    const dateValue = Array.isArray(dateRange) ? dateRange[0] : dateRange;
+    if (dateValue) {
+      payload.deliveryDateFrom = formatDate(dateValue);
+    }
   }
 
   // Handle status (only if not "All")
