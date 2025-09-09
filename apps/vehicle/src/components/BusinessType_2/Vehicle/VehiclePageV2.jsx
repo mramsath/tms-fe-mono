@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Button,
@@ -11,7 +11,6 @@ import {
   Grid,
   Divider,
   Chip,
-  Tooltip,
   Stack,
   CircularProgress,
 } from '@mui/material';
@@ -32,26 +31,21 @@ import { useTranslation } from 'react-i18next';
 import {
   getAllVehicles,
   deleteVehicle,
-  updateVehicle,
   getAllWialonVehicles,
   createBulkVehicles,
   filterVehicles,
 } from '../../../services/VehicleService';
-import AddIcon from '@mui/icons-material/Add';
 import {
-  AutocompleteField,
   ConfirmationDialog,
   GenericSearch,
   SplitButton,
   PaginationComponent,
-  SnackbarComponent,
   SnackbarComponentMUI,
   StatusDropdown,
   StatusIndicators,
   ModalView,
 } from '@tms/shared';
 import SyncIcon from '@mui/icons-material/Sync';
-import WialonCard from './WialonCard';
 import {
   dutyOptions,
   vehicleCategoryOptions,
@@ -66,17 +60,15 @@ import {
 } from '../../../constants/vehicleOptions';
 import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
-import * as XLSX from 'xlsx';
+import DriverAssignmentModal from './DriverAssignmentModal';
 import ExcelJS from 'exceljs';
 import { validationSchemas, getOptionLabel } from '../../../validation/vehicleValidation';
 import { 
   getStatusesWithCounts, 
-  normalizeVehicleData, 
-  cleanDataForValidation,
   convertExcelDataToJson,
   getServiceStatus,
 } from '../../../utils/vehicleUtils';
-import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import { 
   generateVehicleExcelTemplate, 
@@ -130,13 +122,11 @@ const VehiclePageV2 = () => {
   };
 
   const [vehicles, setVehicles] = useState([]);
-  const [wialonVehicles, setWialonVehicles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [statuses, setStatuses] = useState(orderStatuses);
   const [vehicleCountByDuty, setVehicleCountByDuty] = useState([]);
-  const [viewType, setViewType] = useState('grid');
   
 
   const [selectedVehicle, setSelectedVehicle] = useState(null);
@@ -147,7 +137,6 @@ const VehiclePageV2 = () => {
   const [modalOpen, setModalOpen] = useState(false);
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
-  const [dateRange, setDateRange] = useState(null);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
@@ -159,7 +148,7 @@ const VehiclePageV2 = () => {
   const [selectedId, setSelectedId] = useState(null);
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
 
-  const [isSynced, setIsSynced] = useState(false);
+  const [isSynced] = useState(false);
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -170,6 +159,10 @@ const VehiclePageV2 = () => {
   // View modal state
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [vehicleToView, setVehicleToView] = useState(null);
+  
+  // Driver assignment modal state
+  const [driverAssignmentModalOpen, setDriverAssignmentModalOpen] = useState(false);
+  const [vehicleToAssignDriver, setVehicleToAssignDriver] = useState(null);
   const [uploadStatus, setUploadStatus] = useState(null);
   const [uploadMessage, setUploadMessage] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -256,66 +249,6 @@ const VehiclePageV2 = () => {
     }
   };
 
-  // Generate styled Excel export matching template formatting
-  const generateStyledVehicleExport = async (data, headers, fieldMapping) => {
-    try {
-      const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet('Vehicles_Export');
-      
-      // Add headers with styling
-      sheet.columns = headers.map(header => ({
-        header,
-        key: header,
-        width: 20
-      }));
-      
-      // Style header row with required fields highlighted
-      const headerRow = sheet.getRow(1);
-      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      
-      // Apply styling to each header cell
-      headerRow.eachCell((cell, colNumber) => {
-        const columnKey = headers[colNumber - 1];
-        if (excelConfig.requiredFields.includes(columnKey)) {
-          // Red background for required fields
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
-        } else {
-          // Blue background for optional fields
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
-        }
-      });
-      
-      // Add data rows
-      data.forEach(vehicle => {
-        const rowData = headers.map(header => vehicle[fieldMapping[header]] || '');
-        sheet.addRow(rowData);
-      });
-      
-      // Add borders for readability
-      sheet.eachRow((row) => {
-        row.eachCell((cell) => {
-          cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' },
-          };
-        });
-      });
-      
-      // Download
-      const buffer = await workbook.xlsx.writeBuffer();
-      const blob = new Blob([buffer], { 
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
-      });
-      const filename = `Vehicles_Export_${new Date().toISOString().split('T')[0]}.xlsx`;
-      saveAs(blob, filename);
-      
-    } catch (error) {
-      console.error('Error generating styled export:', error);
-      throw error;
-    }
-  };
 
   // Export vehicles by filling the existing Vehicle Upload template with current data
   const exportVehiclesIntoTemplate = async (data) => {
@@ -783,7 +716,7 @@ const VehiclePageV2 = () => {
   // };
 
   // Fetch vehicles from the API
-  const fetchVehicles = async (isSearch = false) => {
+  const fetchVehicles = useCallback(async (isSearch = false) => {
     try {
       if (isSearch) {
         setSearchLoading(true);
@@ -834,7 +767,7 @@ const VehiclePageV2 = () => {
         setLoading(false);
       }
     }
-  };
+  }, [currentPage, pageSize, searchQuery, selectedStatus]);
 
   const fetchWialonVehicles = async () => {
     setLoading(true);
@@ -902,7 +835,7 @@ const VehiclePageV2 = () => {
     }, 800); // Increased debounce time to 800ms
 
     return () => clearTimeout(delayedSearch);
-  }, [searchQuery]);
+  }, [searchQuery, currentPage, fetchVehicles]);
 
   // Clear search loading when search query is empty
   useEffect(() => {
@@ -914,7 +847,7 @@ const VehiclePageV2 = () => {
   // Main effect for pagination and status changes (without search)
   useEffect(() => {
     fetchVehicles();
-  }, [currentPage, pageSize, selectedStatus]);
+  }, [fetchVehicles]);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -988,6 +921,22 @@ const VehiclePageV2 = () => {
     setSelectedVehicle(vehicleToView);
     setShowVehicleForm(true);
     setViewModalOpen(false);
+  };
+
+  // Driver assignment handlers
+  const handleAssignDriver = (vehicle) => {
+    setVehicleToAssignDriver(vehicle);
+    setDriverAssignmentModalOpen(true);
+  };
+
+  const handleCloseDriverAssignmentModal = () => {
+    setDriverAssignmentModalOpen(false);
+    setVehicleToAssignDriver(null);
+  };
+
+  const handleDriverAssignmentSuccess = () => {
+    // Refresh vehicle data after successful assignment
+    fetchVehicles();
   };
 
   if (showVehicleForm) {
@@ -1139,6 +1088,7 @@ const VehiclePageV2 = () => {
               onDelete={openConfirmation}
               onUpdate={handleUpdate}
               onView={handleView} // Pass the view handler
+              onAssignDriver={handleAssignDriver} // Pass the assign driver handler
             />
           ))}
         </Box>
@@ -1483,6 +1433,14 @@ const VehiclePageV2 = () => {
           />
         </VehicleExcelModal>
       </ModalView>
+
+      {/* Driver Assignment Modal */}
+      <DriverAssignmentModal
+        open={driverAssignmentModalOpen}
+        onClose={handleCloseDriverAssignmentModal}
+        vehicle={vehicleToAssignDriver}
+        onSuccess={handleDriverAssignmentSuccess}
+      />
     </div>
   );
 };

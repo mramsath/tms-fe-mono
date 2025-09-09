@@ -8,9 +8,8 @@ import {
 } from '../../../constants/vehicleOptions';
 import { getOptionLabel } from '../../../validation/vehicleValidation';
 import { getServiceStatus, isVehicleExpired } from '../../../utils/vehicleUtils';
-import DriverAssignment from './DriverAssignment';
 
-const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
+const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) => {
   const {
     id,
     registrationPlate = 'N/A',
@@ -31,6 +30,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
   const menuOptions = [
     { label: t('view'), action: () => onView(vehicle) },
     { label: t('update'), action: () => onUpdate(vehicle) },
+    { label: 'Assign Driver', action: () => onAssignDriver(vehicle) },
     { label: t('delete'), action: () => onDelete(id) },
   ];
 
@@ -41,7 +41,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
     <Box
       sx={{
         width: { xs: '100%', sm: '48%', md: '31.8%', lg: '23.8%' },
-        height: '280px', // Increased height to accommodate driver dropdown
+        height: '240px', // Reduced height after removing driver assignment section
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
@@ -191,14 +191,6 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView }) => {
         />
       </Box>
 
-      {/* Driver Assignment Section */}
-      <Box sx={{ zIndex: isExpired ? 0 : 2 }}>
-        <DriverAssignment 
-          vehicleId={id}
-          currentDriverId={assignedDriverId}
-          disabled={isExpired}
-        />
-      </Box>
 
       <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
         {/* Chassis Number */}
