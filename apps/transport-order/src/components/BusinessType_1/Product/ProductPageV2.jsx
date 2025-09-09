@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import ProductCard from './ProductCard';
 import { getAllProducts, deleteProduct, createBulkProducts } from '../../../services/ProductService';
 import { getAllCategories } from '../../../services/CategoryService';
@@ -6,13 +6,12 @@ import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
 import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
-import AddIcon from '@mui/icons-material/Add';
-import { ConfirmationDialog, GenericSearch, SplitButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, ModalView, ExcelUpload } from '@tms/shared';
+import { ConfirmationDialog, GenericSearch, SplitButton, PaginationComponent, SnackbarComponentMUI, ModalView, ExcelUpload } from '@tms/shared';
 import ProductExcelTable from './ProductExcelTable';
 import { generateProductExcelTemplate, processExcelFile } from '../../../utils/excelUtils';
 import { convertExcelDataToJson, normalizeProductData } from '../../../utils/productUtils';
 import { bulkUploadValidationSchema } from '../../../validation/productValidation';
-import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 
@@ -44,31 +43,6 @@ const ProductPageV2 = () => {
         'handlingCharge'
     ];
 
-    const productFieldMapping = {
-        name: 'name',
-        itemCode: 'itemCode',
-        categoryName: 'categoryName',
-        baseUom: 'baseUom',
-        transportableVehicleCategory: 'transportableVehicleCategory',
-        isPerishable: 'isPerishable',
-        expiryDate: 'expiryDate',
-        erpReference: 'erpReference',
-        height: 'height',
-        heightUnit: 'heightUnit',
-        weight: 'weight',
-        weightUnit: 'weightUnit',
-        volume: 'volume',
-        volumeUnit: 'volumeUnit',
-        width: 'width',
-        length: 'length',
-        quantity: 'quantity',
-        temperatureControlled: 'temperatureControlled',
-        hazardousMaterial: 'hazardousMaterial',
-        fragility: 'fragility',
-        orientation: 'orientation',
-        handlingInstructions: 'handlingInstructions',
-        handlingCharge: 'handlingCharge'
-    };
 
     const [products, setProducts] = useState([]);
     const [totalItems, setTotalItems] = useState(0);
@@ -107,7 +81,7 @@ const ProductPageV2 = () => {
         return date.toISOString().split('T')[0]; // Format as YYYY-MM-DD
     };
 
-    const fetchProducts = async () => {
+    const fetchProducts = useCallback(async () => {
         try {
             const params = {
                 page: currentPage - 1, // Convert to 0-based for API
@@ -126,8 +100,10 @@ const ProductPageV2 = () => {
             }
 
             const response = await getAllProducts(params);
-            setProducts(response.content);
-            setTotalItems(response.totalElements);
+            // Filter products to show only active ones
+            const activeProducts = response.content.filter(product => product.active === true);
+            setProducts(activeProducts);
+            setTotalItems(activeProducts.length);
             setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
         } catch (error) {
             console.error('Error fetching products:', error);
@@ -137,7 +113,7 @@ const ProductPageV2 = () => {
             //     severity: 'error',
             // });
         }
-    };
+    }, [currentPage, pageSize, searchQuery, dateRange]);
 
     // Fetch categories on component mount
     useEffect(() => {
@@ -155,7 +131,7 @@ const ProductPageV2 = () => {
     // Fetch products when filters change
     useEffect(() => {
         fetchProducts();
-    }, [currentPage, pageSize, searchQuery, dateRange]);
+    }, [fetchProducts]);
 
     // Debounced search - reset to first page when searching
     useEffect(() => {
@@ -166,14 +142,14 @@ const ProductPageV2 = () => {
         }, 500);
 
         return () => clearTimeout(delayedSearch);
-    }, [searchQuery]);
+    }, [searchQuery, currentPage]);
 
     // Reset to first page when date range changes
     useEffect(() => {
         if (dateRange && currentPage !== 1) {
             setCurrentPage(1);
         }
-    }, [dateRange]);
+    }, [dateRange, currentPage]);
 
     const handlePageChange = (newPage) => {
         setCurrentPage(newPage);
@@ -263,7 +239,8 @@ const ProductPageV2 = () => {
 
             // Fetch all products for export
             const exportResponse = await getAllProducts(exportParams);
-            const allProductsForExport = exportResponse.content || [];
+            // Filter products to export only active ones
+            const allProductsForExport = (exportResponse.content || []).filter(product => product.active === true);
 
             if (allProductsForExport.length === 0) {
                 setSnackbar({
@@ -755,13 +732,6 @@ const ProductPageV2 = () => {
         const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
         setTableData(updatedTableData);
 
-        // Update validatedProductData with the remaining data
-        if (updatedTableData.length > 1) { // More than just headers
-            const updatedValidatedData = convertExcelDataToJson(updatedTableData);
-            // setValidatedProductData(updatedValidatedData);
-        } else {
-            // setValidatedProductData([]);
-        }
 
         // Re-validate remaining rows to update upload status
         const remainingRows = updatedPreviewData.slice(1); // Skip header row
