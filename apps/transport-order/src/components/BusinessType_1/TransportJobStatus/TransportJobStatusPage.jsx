@@ -280,6 +280,17 @@ const TransportJobStatusPage = () => {
     setDetailsOpen(false);
   };
 
+  const formatDrawerDate = (date) => {
+    try {
+      const d = date instanceof Date ? date : new Date(date);
+      return d.toLocaleDateString(undefined, {
+        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+      });
+    } catch {
+      return '';
+    }
+  };
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'On-Route':
