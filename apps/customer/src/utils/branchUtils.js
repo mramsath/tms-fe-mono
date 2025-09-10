@@ -71,6 +71,14 @@ export const convertExcelDataToJson = (tableData) => {
         country: obj.branchCountry || '',
         postalCode: obj.branchZipCode || '',
       };
+      
+      // Include addressId if provided for updates
+      if (obj.addressId !== undefined && obj.addressId !== null && obj.addressId !== '') {
+        const parsedAddressId = parseInt(obj.addressId, 10);
+        if (!Number.isNaN(parsedAddressId)) {
+          payload.addressDTO.id = parsedAddressId;
+        }
+      }
     }
 
     // Only add geofenceId if provided
@@ -89,6 +97,14 @@ export const convertExcelDataToJson = (tableData) => {
         phoneNumber: obj.branchPhone || '',
         altPhoneNumber: obj.branchAltPhone || '',
       };
+      
+      // Include contactId if provided for updates
+      if (obj.contactId !== undefined && obj.contactId !== null && obj.contactId !== '') {
+        const parsedContactId = parseInt(obj.contactId, 10);
+        if (!Number.isNaN(parsedContactId)) {
+          payload.primaryContactDTO.id = parsedContactId;
+        }
+      }
     }
 
     return payload;
