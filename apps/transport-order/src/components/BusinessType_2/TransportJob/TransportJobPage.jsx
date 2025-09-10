@@ -13,7 +13,7 @@ import {
   Tooltip,
 } from '@mui/material';
 import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
-import { vehicles } from './data'; // Remove outlets from this import
+// import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
@@ -50,7 +50,7 @@ const theme = createTheme({
 
 export default function TransportJobPage() {
   const { t } = useTranslation('transportOrder');
-  // Initialize routes and outlets as empty arrays, will be populated via API or fallback
+  // Initialize routes and outlets as empty arrays, will be populated via API only
   const [routes, setRoutes] = useState([]);
   const [outlets, setOutlets] = useState([]);
   const [routesLoading, setRoutesLoading] = useState(true);
@@ -522,14 +522,14 @@ export default function TransportJobPage() {
         setRoutes(routesData.content || routesData);
         setApiFailures(prev => ({ ...prev, routes: false }));
       } catch (error) {
-        console.error('Failed to fetch routes, falling back to vehicles:', error);
-        // Fallback to vehicles data if API call fails
-        setRoutes(vehicles);
+        console.error('Failed to fetch routes:', error);
+        // Comment out fallback to vehicles data - show error instead
+        // setRoutes(vehicles);
         setApiFailures(prev => ({ ...prev, routes: true }));
         setSnackbar({
           open: true,
-          message: t('jobPlanner.routesApiError') || 'Failed to load routes from server, using default data',
-          severity: 'warning',
+          message: t('jobPlanner.routesApiError') || 'Failed to load routes from server. Please check your connection and try again.',
+          severity: 'error',
         });
       } finally {
         setRoutesLoading(false);
@@ -549,17 +549,17 @@ export default function TransportJobPage() {
         setOutlets(outletsData.content || outletsData);
         setApiFailures(prev => ({ ...prev, outlets: false }));
       } catch (error) {
-        console.error('Failed to fetch outlets, falling back to default data:', error);
-        // Fallback to outlets data from file if API call fails
-        const { outlets: fallbackOutlets } = await import('./data');
-        setOutlets(fallbackOutlets);
+        console.error('Failed to fetch outlets:', error);
+        // Comment out fallback to outlets data from file - show error instead
+        // const { outlets: fallbackOutlets } = await import('./data');
+        // setOutlets(fallbackOutlets);
         setApiFailures(prev => ({ ...prev, outlets: true }));
         setSnackbar(prev => ({
           open: true,
           message: prev.open
-            ? `${prev.message}. Also failed to load outlets from server, using default data`
-            : t('jobPlanner.outletsApiError') || 'Failed to load outlets from server, using default data',
-          severity: 'warning',
+            ? `${prev.message}. Also failed to load outlets from server. Please check your connection and try again.`
+            : t('jobPlanner.outletsApiError') || 'Failed to load outlets from server. Please check your connection and try again.',
+          severity: 'error',
         }));
       } finally {
         setOutletsLoading(false);
@@ -597,7 +597,7 @@ export default function TransportJobPage() {
     );
   }
 
-  // Show fallback component if either API failed
+  // Show error component if either API failed
   if (hasApiFailures) {
     return (
       <ThemeProvider theme={theme}>
@@ -618,10 +618,10 @@ export default function TransportJobPage() {
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
             {apiFailures.routes && apiFailures.outlets
-              ? t('jobPlanner.bothApisFailedMessage') || 'Both routes and outlets services are currently unavailable. Please try again later.'
+              ? t('jobPlanner.bothApisFailedMessage') || 'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
               : apiFailures.routes
-              ? t('jobPlanner.routesApiFailedMessage') || 'Routes service is currently unavailable. Please try again later.'
-              : t('jobPlanner.outletsApiFailedMessage') || 'Outlets service is currently unavailable. Please try again later.'
+              ? t('jobPlanner.routesApiFailedMessage') || 'Routes service is currently unavailable. Please check your connection and try again.'
+              : t('jobPlanner.outletsApiFailedMessage') || 'Outlets service is currently unavailable. Please check your connection and try again.'
             }
           </Typography>
           <Box sx={{ display: 'flex', gap: 2 }}>
@@ -638,7 +638,8 @@ export default function TransportJobPage() {
             >
               {t('jobPlanner.retryButton') || 'Retry'}
             </button>
-            <button
+            {/* Comment out fallback button - no longer using dummy data */}
+            {/* <button
               onClick={() => {
                 setApiFailures({ routes: false, outlets: false });
                 // Continue with fallback data
@@ -653,7 +654,7 @@ export default function TransportJobPage() {
               }}
             >
               {t('jobPlanner.continueWithFallbackButton') || 'Continue with Default Data'}
-            </button>
+            </button> */}
           </Box>
         </Box>
       </ThemeProvider>
