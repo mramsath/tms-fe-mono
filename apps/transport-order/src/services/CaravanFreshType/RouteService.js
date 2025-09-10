@@ -42,7 +42,7 @@ export const getRoute = async (id) => {
 
 export const updateTransportOrdersOfRoute = async (routeId, branches) => {
     try {
-        const response = await adminApiClient.post(`/routes/${routeId}/branches`,  branches );
+        const response = await apiClient.post(`/routes/${routeId}/branches`,  branches );
         return response.data;
     } catch (error) {
         console.error('Error updating branches of route:', error);
@@ -106,7 +106,7 @@ export const getAllVehicles = async (params = {}) => {
 
 export const createRoute = async (routeData) => {
     try {
-        const response = await adminApiClient.post('/routes', routeData);
+        const response = await apiClient.post('/routes', routeData);
         return response.data;
     } catch (error) {
         console.error('Error creating route:', error);
@@ -116,7 +116,7 @@ export const createRoute = async (routeData) => {
 
 export const deleteRoute = async (routeId) => {
     try {
-        const response = await adminApiClient.delete(`/routes/${routeId}`);
+        const response = await apiClient.delete(`/routes/${routeId}`);
         return response.data;
     } catch (error) {
         console.error('Error deleting route:', error);
@@ -126,7 +126,7 @@ export const deleteRoute = async (routeId) => {
 
 export const updateTransportOrdersOfRoutes = async (routes) => {
     try {
-        const response = await adminApiClient.put('/routes/batch', { routes });
+        const response = await apiClient.put('/routes/batch', { routes });
         return response.data;
     } catch (error) {
         console.error('Error updating branches of routes:', error);
