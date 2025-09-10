@@ -391,17 +391,7 @@ const VehiclePageV2 = () => {
         sheet.getCell(`V${row}`).numFmt = '0'; // gprsTrafficCounter
       }
 
-      // Borders for readability
-      sheet.eachRow((row) => {
-        row.eachCell((cell) => {
-          cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' },
-          };
-        });
-      });
+      // No borders
 
       // Download
       const buffer = await workbook.xlsx.writeBuffer();

@@ -264,17 +264,7 @@ export const generateVehicleExcelTemplate = async () => {
       uploadSheet.getCell(`V${row}`).numFmt = '0.00'; // gprsTrafficCounter
     }
 
-    // Borders for readability
-    uploadSheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     // Download
     const buffer = await workbook.xlsx.writeBuffer();

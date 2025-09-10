@@ -518,21 +518,12 @@ const Branches = ({
         });
       });
 
-      // Simple formats & borders
+      // Simple formats
       const lastRow = sheet.lastRow?.number || 1;
       for (let r = 2; r <= Math.max(lastRow, 2) + 50; r++) {
         sheet.getCell(`G${r}`).numFmt = '@'; // Zip as text
       }
-      sheet.eachRow((row) => {
-        row.eachCell((cell) => {
-          cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' },
-          };
-        });
-      });
+      
 
       // Download
       const buffer = await workbook.xlsx.writeBuffer();
