@@ -87,3 +87,19 @@ export const createBulkBranches = async (customerId, branchesData) => {
         throw error;
     }
 };
+
+export const updateBulkBranches = async (branchesData) => {
+    try {
+        console.log('Updating bulk branches');
+        console.log('Branches data:', branchesData);
+
+        const response = await apiClient.put(`/branch-location/bulk`, branchesData);
+
+        console.log('Bulk branches updated successfully:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error updating bulk branches:', error);
+        console.error('Error response:', error.response?.data);
+        throw error;
+    }
+};

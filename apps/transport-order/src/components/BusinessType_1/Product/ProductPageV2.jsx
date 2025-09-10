@@ -483,19 +483,7 @@ const ProductPageV2 = () => {
                 sheet.getRow(emptyRowNumber).values = new Array(15).fill(''); // 15 columns for the specified keys
             }
 
-            // Add borders to all rows (header + data + empty rows)
-            const totalRows = 1 + (data || []).length + 10; // header + data + empty rows
-            for (let rowNum = 1; rowNum <= totalRows; rowNum++) {
-                const row = sheet.getRow(rowNum);
-                row.eachCell((cell) => {
-                    cell.border = {
-                        top: { style: 'thin' },
-                        left: { style: 'thin' },
-                        bottom: { style: 'thin' },
-                        right: { style: 'thin' },
-                    };
-                });
-            }
+            // No borders
 
             // Download
             const buffer = await workbook.xlsx.writeBuffer();

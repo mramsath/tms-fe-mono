@@ -8,6 +8,7 @@ export const excelConfig = {
 
 // Field configuration for validation and UI
 export const fieldConfig = {
+  'branchId': { type: 'number', label: 'Branch ID', required: false },
   'branchName': { type: 'text', label: 'Branch Name', required: true },
   'branchAddressLine1': { type: 'text', label: 'Street Address', required: false },
   'branchAddressLine2': { type: 'text', label: 'Area/District', required: false },
