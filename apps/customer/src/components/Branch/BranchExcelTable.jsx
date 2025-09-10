@@ -31,6 +31,7 @@ const BranchExcelTable = ({
   onEditRow,
   onSaveRow,
   onSendToBackend,
+  uploading = false,
 }) => {
   if (!previewData || previewData.length < 2) return null;
   const headers = previewData[0];
@@ -195,10 +196,10 @@ const BranchExcelTable = ({
           variant="contained"
           color={hasAnyErrors ? "error" : "success"}
           onClick={onSendToBackend}
-          disabled={previewData.length < 2 || hasAnyErrors}
+          disabled={previewData.length < 2 || hasAnyErrors || uploading}
           sx={{ ml: 'auto' }}
         >
-          {hasAnyErrors ? 'Fix Errors First' : 'Save All'}
+          {uploading ? 'Saving...' : (hasAnyErrors ? 'Fix Errors First' : 'Save All')}
         </Button>
       </Box>
     </Box>

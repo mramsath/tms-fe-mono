@@ -179,17 +179,7 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateFrom
     }
 
-    // Borders for readability
-    uploadSheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     // Download
     const buffer = await workbook.xlsx.writeBuffer();
@@ -369,17 +359,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       sheet.addRow(new Array(15).fill('')); // 15 columns for the specified keys
     }
 
-    // Add borders
-    sheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(new Blob([buffer]), `Product_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -419,17 +399,7 @@ export const generateCategoryExcelTemplate = async () => {
       sheet.addRow(new Array(2).fill(''));
     }
 
-    // Add borders
-    sheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(new Blob([buffer]), `Category_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -469,17 +439,7 @@ export const generatePackageExcelTemplate = async () => {
       sheet.addRow(new Array(2).fill(''));
     }
 
-    // Add borders
-    sheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(new Blob([buffer]), `Package_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);

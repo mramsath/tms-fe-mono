@@ -46,7 +46,7 @@ export const generateBranchExcelTemplate = async () => {
 
     // Add empty rows for user input (no sample data)
     for (let i = 0; i < 5; i++) {
-      uploadSheet.addRow(new Array(15).fill(''));
+      uploadSheet.addRow(new Array(16).fill(''));
     }
 
     // Data validation for numeric fields
@@ -68,17 +68,7 @@ export const generateBranchExcelTemplate = async () => {
       uploadSheet.getCell(`O${row}`).numFmt = '@'; // branchAltPhone
     }
 
-    // Borders for readability
-    uploadSheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     // Download
     const buffer = await workbook.xlsx.writeBuffer();

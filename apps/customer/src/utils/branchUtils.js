@@ -48,6 +48,17 @@ export const convertExcelDataToJson = (tableData) => {
       branchName: obj.branchName,
     };
 
+    // Include id when id (preferred) or branchId (back-compat) provided for update flows
+    const candidateId = (obj.id !== undefined && obj.id !== null && obj.id !== '')
+      ? obj.id
+      : obj.branchId;
+    if (candidateId !== undefined && candidateId !== null && candidateId !== '') {
+      const parsedId = parseInt(candidateId, 10);
+      if (!Number.isNaN(parsedId)) {
+        payload.id = parsedId;
+      }
+    }
+
     // Only add addressDTO if at least one field is provided
     if (!isEmpty(obj.branchAddressLine1) || !isEmpty(obj.branchAddressLine2) || 
         !isEmpty(obj.branchCity) || !isEmpty(obj.branchProvince) || 
@@ -60,6 +71,14 @@ export const convertExcelDataToJson = (tableData) => {
         country: obj.branchCountry || '',
         postalCode: obj.branchZipCode || '',
       };
+      
+      // Include addressId if provided for updates
+      if (obj.addressId !== undefined && obj.addressId !== null && obj.addressId !== '') {
+        const parsedAddressId = parseInt(obj.addressId, 10);
+        if (!Number.isNaN(parsedAddressId)) {
+          payload.addressDTO.id = parsedAddressId;
+        }
+      }
     }
 
     // Only add geofenceId if provided
@@ -78,6 +97,14 @@ export const convertExcelDataToJson = (tableData) => {
         phoneNumber: obj.branchPhone || '',
         altPhoneNumber: obj.branchAltPhone || '',
       };
+      
+      // Include contactId if provided for updates
+      if (obj.contactId !== undefined && obj.contactId !== null && obj.contactId !== '') {
+        const parsedContactId = parseInt(obj.contactId, 10);
+        if (!Number.isNaN(parsedContactId)) {
+          payload.primaryContactDTO.id = parsedContactId;
+        }
+      }
     }
 
     return payload;

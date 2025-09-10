@@ -26,6 +26,7 @@ import {
   getBranchesByCustomerId,
   syncBranchesWithWialon,
   createBulkBranches,
+  updateBulkBranches,
 } from '../../../services/BranchService';
 import { useTheme, useMediaQuery } from '@mui/material';
 
@@ -63,7 +64,9 @@ const Branches = ({
 
   // Branch export configuration
   const branchExportHeaders = [
+    'id',
     'branchName',
+    'addressId',
     'branchAddressLine1',
     'branchAddressLine2',
     'branchCity',
@@ -73,6 +76,7 @@ const Branches = ({
     'branchLatitude',
     'branchLongitude',
     'branchGeofence',
+    'contactId',
     'branchFirstName',
     'branchLastName',
     'branchEmail',
@@ -82,7 +86,9 @@ const Branches = ({
   ];
 
   const branchFieldMapping = {
+    id: 'id',
     branchName: 'branchName',
+    addressId: 'addressId',
     branchAddressLine1: 'branchAddressLine1',
     branchAddressLine2: 'branchAddressLine2',
     branchCity: 'branchCity',
@@ -90,6 +96,7 @@ const Branches = ({
     branchCountry: 'branchCountry',
     branchZipCode: 'branchZipCode',
     branchGeofence: 'branchGeofence',
+    contactId: 'contactId',
     branchFirstName: 'branchFirstName',
     branchLastName: 'branchLastName',
     branchEmail: 'branchEmail',
@@ -403,7 +410,9 @@ const Branches = ({
       if (format === 'csv') {
         // For CSV, flatten nested fields to match template structure
         const flattened = (allBranchesForExport || []).map((b) => ({
+          id: b.id || b.branchId || '',
           branchName: b.branchName || b.name || '',
+          addressId: b.addressDTO?.id || '',
           branchAddressLine1: b.branchAddressLine1 || b.addressDTO?.street || b.addressLine1 || b.address || '',
           branchAddressLine2: b.branchAddressLine2 || b.addressLine2 || '',
           branchCity: b.branchCity || b.addressDTO?.city || b.city || '',
@@ -413,6 +422,7 @@ const Branches = ({
           branchLatitude: b.branchLatitude ?? b.addressDTO?.latitude ?? '',
           branchLongitude: b.branchLongitude ?? b.addressDTO?.longitude ?? '',
           branchGeofence: b.branchGeofence || b.geofenceId || '',
+          contactId: b.primaryContactDTO?.id || '',
           branchFirstName: b.branchFirstName || b.primaryContactDTO?.firstName || b.contactFirstName || '',
           branchLastName: b.branchLastName || b.primaryContactDTO?.lastName || b.contactLastName || '',
           branchEmail: b.branchEmail || b.primaryContactDTO?.email || b.email || '',
@@ -449,7 +459,9 @@ const Branches = ({
 
       // Define columns matching upload expectations
       sheet.columns = [
+        { header: 'id', key: 'id', width: 15 },
         { header: 'branchName', key: 'branchName', width: 25 },
+        { header: 'addressId', key: 'addressId', width: 15 },
         { header: 'branchAddressLine1', key: 'branchAddressLine1', width: 25 },
         { header: 'branchAddressLine2', key: 'branchAddressLine2', width: 25 },
         { header: 'branchCity', key: 'branchCity', width: 18 },
@@ -459,6 +471,7 @@ const Branches = ({
         { header: 'branchLatitude', key: 'branchLatitude', width: 14 },
         { header: 'branchLongitude', key: 'branchLongitude', width: 14 },
         { header: 'branchGeofence', key: 'branchGeofence', width: 20 },
+        { header: 'contactId', key: 'contactId', width: 15 },
         { header: 'branchFirstName', key: 'branchFirstName', width: 18 },
         { header: 'branchLastName', key: 'branchLastName', width: 18 },
         { header: 'branchEmail', key: 'branchEmail', width: 22 },
@@ -483,7 +496,9 @@ const Branches = ({
       // Write branch rows first
       (data || []).forEach(b => {
         sheet.addRow({
+          id: b.id || b.branchId || '',
           branchName: b.branchName || b.name || '',
+          addressId: b.addressDTO?.id || '',
           branchAddressLine1: b.branchAddressLine1 || b.addressLine1 || b.address || '',
           branchAddressLine2: b.branchAddressLine2 || b.addressLine2 || '',
           branchCity: b.branchCity || b.addressDTO?.city || b.city || '',
@@ -493,6 +508,7 @@ const Branches = ({
           branchLatitude: b.branchLatitude ?? b.addressDTO?.latitude ?? '',
           branchLongitude: b.branchLongitude ?? b.addressDTO?.longitude ?? '',
           branchGeofence: b.branchGeofence || '',
+          contactId: b.primaryContactDTO?.id || '',
           branchFirstName: b.branchFirstName || b.primaryContactDTO?.firstName || b.contactFirstName || '',
           branchLastName: b.branchLastName || b.primaryContactDTO?.lastName || b.contactLastName || '',
           branchEmail: b.branchEmail || b.primaryContactDTO?.email || b.email || '',
@@ -502,21 +518,12 @@ const Branches = ({
         });
       });
 
-      // Simple formats & borders
+      // Simple formats
       const lastRow = sheet.lastRow?.number || 1;
       for (let r = 2; r <= Math.max(lastRow, 2) + 50; r++) {
         sheet.getCell(`G${r}`).numFmt = '@'; // Zip as text
       }
-      sheet.eachRow((row) => {
-        row.eachCell((cell) => {
-          cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' },
-          };
-        });
-      });
+      
 
       // Download
       const buffer = await workbook.xlsx.writeBuffer();
@@ -539,7 +546,7 @@ const Branches = ({
     setEditRowData([]);
   };
 
-  // Function to handle saving validated data to backend
+  // Function to handle saving validated data to backend (legacy - use handleSendToBackend instead)
   const handleSaveBranchData = async () => {
     if (!validatedBranchData || validatedBranchData.length === 0) {
       setSnackbar({
@@ -582,21 +589,18 @@ const Branches = ({
       // Call the actual bulk API
       const response = await createBulkBranches(selectedCustomerId, validatedBranchData);
       
-      setUploadStatus('success');
-      setUploadMessage(`Successfully saved ${validatedBranchData.length} branches!`);
+      // Show success message
+      setSnackbar({
+        open: true,
+        message: `Successfully saved ${validatedBranchData.length} branches!`,
+        severity: 'success',
+      });
       
       // Refresh the branches list
       fetchBranches(selectedCustomerId);
       
-      // Close modal after short delay
-      setTimeout(() => {
-        setModalOpen(false);
-        setSnackbar({
-          open: true,
-          message: `${validatedBranchData.length} branches added successfully`,
-          severity: 'success',
-        });
-      }, 1500);
+      // Close modal and clear all state immediately
+      handleModalClose();
       
     } catch (error) {
       console.error('Error creating bulk branches:', error);
@@ -879,30 +883,37 @@ const Branches = ({
         throw new Error(`${invalidBranches.length} branches are missing required branch names`);
       }
       
-      console.log('Sending bulk branches to API:', {
-        customerId: selectedCustomerId,
-        branchCount: validatedBranchData.length,
-        data: validatedBranchData
+      // Split payload into updates (with id) and creates (without id)
+      const updates = validatedBranchData.filter(b => b.id);
+      const creates = validatedBranchData.filter(b => !b.id);
+
+      console.log('Bulk operation breakdown:', {
+        updates: updates.length,
+        creates: creates.length
       });
+
+      // Execute updates first if any
+      if (updates.length > 0) {
+        await updateBulkBranches(updates);
+      }
+
+      // Then execute creates for the selected customer if any
+      if (creates.length > 0) {
+        await createBulkBranches(selectedCustomerId, creates);
+      }
       
-      // Call the actual bulk API
-      const response = await createBulkBranches(selectedCustomerId, validatedBranchData);
-      
-      setUploadStatus('success');
-      setUploadMessage(`Successfully saved ${validatedBranchData.length} branches!`);
+      // Show success message
+      setSnackbar({
+        open: true,
+        message: `Successfully processed ${validatedBranchData.length} branch record(s)!`,
+        severity: 'success',
+      });
       
       // Refresh the branches list
       fetchBranches(selectedCustomerId);
       
-      // Close modal after short delay
-      setTimeout(() => {
-        setModalOpen(false);
-        setSnackbar({
-          open: true,
-          message: `${validatedBranchData.length} branches added successfully`,
-          severity: 'success',
-        });
-      }, 1500);
+      // Close modal and clear all state immediately
+      handleModalClose();
       
     } catch (error) {
       console.error('Error creating bulk branches:', error);
@@ -1309,6 +1320,7 @@ const Branches = ({
             onEditRow={handleEditRow}
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
+            uploading={uploading}
           />
         )}
       </ModalView>

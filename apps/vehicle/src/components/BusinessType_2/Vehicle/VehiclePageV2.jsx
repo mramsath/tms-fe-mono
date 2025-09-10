@@ -137,6 +137,7 @@ const VehiclePageV2 = () => {
   const [modalOpen, setModalOpen] = useState(false);
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
+  const [dateRange, setDateRange] = useState(null);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
@@ -391,17 +392,7 @@ const VehiclePageV2 = () => {
         sheet.getCell(`V${row}`).numFmt = '0'; // gprsTrafficCounter
       }
 
-      // Borders for readability
-      sheet.eachRow((row) => {
-        row.eachCell((cell) => {
-          cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' },
-          };
-        });
-      });
+      // No borders
 
       // Download
       const buffer = await workbook.xlsx.writeBuffer();
