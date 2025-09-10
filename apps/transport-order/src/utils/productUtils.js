@@ -18,21 +18,23 @@ export const convertExcelDataToJson = (tableData) => {
 export const normalizeProductData = (productData, categories = []) => {
   const normalized = { ...productData };
 
-  // Map categoryName to categoryId if categoryName is provided
-  if (normalized.categoryName && !normalized.categoryId) {
-    const category = categories.find(cat => cat.name === normalized.categoryName);
-    if (category) {
-      normalized.categoryId = category.id;
-    }
-  }
-
   // Convert categoryId to number if it's a string
   if (normalized.categoryId && typeof normalized.categoryId === 'string') {
     normalized.categoryId = parseInt(normalized.categoryId, 10);
   }
 
+  // Parse uomData if it's a JSON string
+  if (normalized.uomData && typeof normalized.uomData === 'string') {
+    try {
+      normalized.uomData = JSON.parse(normalized.uomData);
+    } catch (error) {
+      console.error('Error parsing uomData:', error);
+      normalized.uomData = [];
+    }
+  }
+
   // Convert numeric fields to numbers if they're strings
-  const numericFields = ['height', 'weight', 'volume', 'width', 'length', 'quantity', 'handlingCharge'];
+  const numericFields = ['height', 'weight', 'volume'];
   numericFields.forEach(field => {
     if (normalized[field] && typeof normalized[field] === 'string') {
       normalized[field] = parseFloat(normalized[field]);
@@ -40,7 +42,7 @@ export const normalizeProductData = (productData, categories = []) => {
   });
 
   // Convert boolean fields to boolean if they're strings
-  const booleanFields = ['isPerishable', 'temperatureControlled', 'hazardousMaterial'];
+  const booleanFields = ['isPerishable'];
   booleanFields.forEach(field => {
     if (normalized[field] !== undefined && normalized[field] !== null && normalized[field] !== '') {
       if (typeof normalized[field] === 'string') {
@@ -48,9 +50,6 @@ export const normalizeProductData = (productData, categories = []) => {
       }
     }
   });
-
-  // Remove categoryName from the final data as it's not needed for backend
-  delete normalized.categoryName;
 
   return normalized;
 };
