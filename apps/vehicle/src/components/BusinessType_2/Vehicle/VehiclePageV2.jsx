@@ -137,6 +137,7 @@ const VehiclePageV2 = () => {
   const [modalOpen, setModalOpen] = useState(false);
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
+  const [dateRange, setDateRange] = useState(null);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
