@@ -40,7 +40,9 @@ const DriverAssignmentModal = ({
   // Reset state when modal opens/closes
   useEffect(() => {
     if (open) {
-      setSelectedDriverId(vehicle?.assignedDriverId || '');
+      // Check if vehicle has an assigned driver
+      const assignedDriverId = vehicle?.driver?.id || vehicle?.assignedDriverId || '';
+      setSelectedDriverId(assignedDriverId);
       setError('');
       fetchDrivers();
     } else {
@@ -218,6 +220,52 @@ const DriverAssignmentModal = ({
           </Grid>
         </Box>
 
+        {/* Current Driver Assignment */}
+        {vehicle?.driver && (
+          <Box sx={{ mb: 3, p: 2, bgcolor: '#e8f5e8', borderRadius: 1 }}>
+            <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
+              Currently Assigned Driver
+            </Typography>
+            <Divider sx={{ mb: 2 }} />
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="subtitle2" color="text.secondary">
+                  Driver Name
+                </Typography>
+                <Typography variant="body1" fontWeight={600}>
+                  {vehicle.driver.firstName} {vehicle.driver.lastName || ''}
+                </Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="subtitle2" color="text.secondary">
+                  Phone Number
+                </Typography>
+                <Typography variant="body1" fontWeight={600}>
+                  {vehicle.driver.primaryPhoneNumber || 'N/A'}
+                </Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="subtitle2" color="text.secondary">
+                  License Number
+                </Typography>
+                <Typography variant="body1" fontWeight={600}>
+                  {vehicle.driver.licenseNumber || 'N/A'}
+                </Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="subtitle2" color="text.secondary">
+                  Status
+                </Typography>
+                <Chip
+                  label={vehicle.driver.active ? 'Active' : 'Inactive'}
+                  color={vehicle.driver.active ? 'success' : 'default'}
+                  size="small"
+                />
+              </Grid>
+            </Grid>
+          </Box>
+        )}
+
         {/* Driver Selection */}
         <Box sx={{ mb: 2 }}>
           <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
@@ -272,12 +320,6 @@ const DriverAssignmentModal = ({
                   );
                 }}
               >
-                <MenuItem value="">
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <PersonIcon sx={{ fontSize: 20, color: '#4A4A4A' }} />
-                    <Typography>No Driver (Unassign)</Typography>
-                  </Box>
-                </MenuItem>
                 
                 {drivers.map((driver) => (
                   <MenuItem key={driver.id} value={driver.id}>

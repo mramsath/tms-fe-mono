@@ -128,7 +128,57 @@ export const convertExcelDataToJson = (tableData) => {
       obj[header] = row[idx];
     });
     
-    return normalizeVehicleData(obj);
+    // Helper function to check if value is empty
+    const isEmpty = (value) => value === '' || value === null || value === undefined;
+    
+    // Transform to backend payload structure
+    const payload = {
+      name: obj.name,
+      registrationPlate: obj.registrationPlate,
+      model: obj.model,
+      brand: obj.brand,
+      duty: obj.duty,
+      vehicleCategory: obj.vehicleCategory,
+      chassisNumber: obj.chassisNumber,
+      modelYear: obj.modelYear,
+      serviceDate: obj.serviceDate,
+      phoneNumber: obj.phoneNumber,
+      color: obj.color,
+      fuelType: obj.fuelType,
+      cargoType: obj.cargoType,
+      unitType: obj.unitType,
+      deviceType: obj.deviceType,
+      uniqueId: obj.uniqueId,
+      capacity: obj.capacity,
+      averageCO2Emission: obj.averageCO2Emission,
+      mileageCounterValue: obj.mileageCounterValue,
+      engineHoursCounterValue: obj.engineHoursCounterValue,
+      gprsTrafficCounter: obj.gprsTrafficCounter,
+      vnCode: obj.vnCode,
+      vehicleType: obj.vehicleType,
+      engineModel: obj.engineModel,
+      enginePower: obj.enginePower,
+      engineDisplacement: obj.engineDisplacement,
+    };
+
+    // Include id when provided for update flows
+    if (obj.id !== undefined && obj.id !== null && obj.id !== '') {
+      const parsedId = parseInt(obj.id, 10);
+      if (!Number.isNaN(parsedId)) {
+        payload.id = parsedId;
+      }
+    }
+
+    // Handle active field - convert string 'true'/'false' to boolean
+    if (obj.active !== undefined && obj.active !== null && obj.active !== '') {
+      if (typeof obj.active === 'string') {
+        payload.active = obj.active.toLowerCase() === 'true';
+      } else {
+        payload.active = obj.active;
+      }
+    }
+    
+    return normalizeVehicleData(payload);
   });
   
   return jsonData;
