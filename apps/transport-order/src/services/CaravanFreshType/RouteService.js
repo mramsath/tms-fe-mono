@@ -21,7 +21,7 @@ export const getAllRoutes = async (params = {}) => {
         //     queryParams.endDate = params.endDate;
         // }
 
-        const response = await adminApiClient.get('/routes', { params: queryParams });
+        const response = await apiClient.get('/routes', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching all routes:', error);
