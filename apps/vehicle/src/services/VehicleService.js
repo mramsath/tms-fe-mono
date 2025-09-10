@@ -142,3 +142,13 @@ export const filterVehicles = async (vehiclesData) => {
     throw error;
   }
 };
+
+export const assignDriverToVehicle = async (vehicleId, driverId) => {
+  try {
+    const response = await apiClient.put(`/vehicles/${vehicleId}/assign-driver/${driverId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error assigning driver to vehicle:', error);
+    throw error;
+  }
+};

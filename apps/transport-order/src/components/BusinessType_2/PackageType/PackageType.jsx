@@ -561,6 +561,10 @@ const PackageTypePageV2 = () => {
           backgroundColor: '#F7F7F7',
         }}
       >
+        {/* Left side - empty for now */}
+        <Box></Box>
+
+        {/* Right side - Controls Section */}
         <Box
           display="flex"
           alignItems="center"
@@ -597,16 +601,16 @@ const PackageTypePageV2 = () => {
               Clear Filters
             </Button>
           )}
+          <SplitButton
+            label="Package"
+            onLabelClick={() => setShowForm(true)}
+            showDropdown={true}
+            onExport={handleExportPackages}
+            onImport={() => setModalOpen(true)}
+            exportLabel="Export Packages"
+            importLabel="Import Packages"
+          />
         </Box>
-        <SplitButton
-          label="Package"
-          onLabelClick={() => setShowForm(true)}
-          showDropdown={true}
-          onExport={handleExportPackages}
-          onImport={() => setModalOpen(true)}
-          exportLabel="Export Packages"
-          importLabel="Import Packages"
-        />
       </Box>
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         <Box display="flex" flexWrap="wrap" gap={2} padding={2}>

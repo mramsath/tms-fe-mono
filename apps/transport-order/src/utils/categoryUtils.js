@@ -18,12 +18,6 @@ export const convertExcelDataToJson = (tableData) => {
 export const normalizeCategoryData = (categoryData) => {
   const normalized = { ...categoryData };
   
-  // Convert active to boolean if it's a string
-  if (normalized.active !== undefined && normalized.active !== null && normalized.active !== '') {
-    if (typeof normalized.active === 'string') {
-      normalized.active = normalized.active.toLowerCase() === 'true';
-    }
-  }
-  
+  // No special processing needed for category data
   return normalized;
 };
