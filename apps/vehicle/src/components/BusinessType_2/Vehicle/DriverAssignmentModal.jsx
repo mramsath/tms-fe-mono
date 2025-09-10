@@ -110,17 +110,16 @@ const DriverAssignmentModal = ({
   };
 
   const handleAssignDriver = async () => {
+    if (!selectedDriverId) {
+      setError('Please select a driver to assign.');
+      return;
+    }
+
     setAssigning(true);
     setError('');
 
     try {
-      // If selectedDriverId is empty, we're unassigning the driver
-      if (!selectedDriverId) {
-        // For unassigning, we might need to pass null or empty string
-        await assignDriverToVehicle(vehicle.id, null);
-      } else {
-        await assignDriverToVehicle(vehicle.id, selectedDriverId);
-      }
+      await assignDriverToVehicle(vehicle.id, selectedDriverId);
       
       // Call success callback to refresh vehicle data
       if (onSuccess) {
@@ -321,12 +320,6 @@ const DriverAssignmentModal = ({
                   );
                 }}
               >
-                <MenuItem value="">
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <PersonIcon sx={{ fontSize: 20, color: '#4A4A4A' }} />
-                    <Typography>No Driver (Unassign)</Typography>
-                  </Box>
-                </MenuItem>
                 
                 {drivers.map((driver) => (
                   <MenuItem key={driver.id} value={driver.id}>
@@ -458,10 +451,10 @@ const DriverAssignmentModal = ({
         <Button
           onClick={handleAssignDriver}
           variant="contained"
-          disabled={assigning}
+          disabled={assigning || !selectedDriverId}
           startIcon={assigning ? <CircularProgress size={16} /> : <PersonIcon />}
         >
-          {assigning ? 'Processing...' : (selectedDriverId ? 'Update Assignment' : 'Unassign Driver')}
+          {assigning ? 'Assigning...' : 'Assign Driver'}
         </Button>
       </DialogActions>
     </Dialog>
