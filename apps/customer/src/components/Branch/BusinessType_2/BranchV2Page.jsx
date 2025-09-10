@@ -555,7 +555,7 @@ const Branches = ({
     setEditRowData([]);
   };
 
-  // Function to handle saving validated data to backend
+  // Function to handle saving validated data to backend (legacy - use handleSendToBackend instead)
   const handleSaveBranchData = async () => {
     if (!validatedBranchData || validatedBranchData.length === 0) {
       setSnackbar({
@@ -598,21 +598,18 @@ const Branches = ({
       // Call the actual bulk API
       const response = await createBulkBranches(selectedCustomerId, validatedBranchData);
       
-      setUploadStatus('success');
-      setUploadMessage(`Successfully saved ${validatedBranchData.length} branches!`);
+      // Show success message
+      setSnackbar({
+        open: true,
+        message: `Successfully saved ${validatedBranchData.length} branches!`,
+        severity: 'success',
+      });
       
       // Refresh the branches list
       fetchBranches(selectedCustomerId);
       
-      // Close modal after short delay
-      setTimeout(() => {
-        setModalOpen(false);
-        setSnackbar({
-          open: true,
-          message: `${validatedBranchData.length} branches added successfully`,
-          severity: 'success',
-        });
-      }, 1500);
+      // Close modal and clear all state immediately
+      handleModalClose();
       
     } catch (error) {
       console.error('Error creating bulk branches:', error);
@@ -914,21 +911,18 @@ const Branches = ({
         await createBulkBranches(selectedCustomerId, creates);
       }
       
-      setUploadStatus('success');
-      setUploadMessage(`Successfully processed ${validatedBranchData.length} branch record(s)!`);
+      // Show success message
+      setSnackbar({
+        open: true,
+        message: `Successfully processed ${validatedBranchData.length} branch record(s)!`,
+        severity: 'success',
+      });
       
       // Refresh the branches list
       fetchBranches(selectedCustomerId);
       
-      // Close modal after short delay
-      setTimeout(() => {
-        setModalOpen(false);
-        setSnackbar({
-          open: true,
-          message: `${validatedBranchData.length} branches added successfully`,
-          severity: 'success',
-        });
-      }, 1500);
+      // Close modal and clear all state immediately
+      handleModalClose();
       
     } catch (error) {
       console.error('Error creating bulk branches:', error);
@@ -1335,6 +1329,7 @@ const Branches = ({
             onEditRow={handleEditRow}
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
+            uploading={uploading}
           />
         )}
       </ModalView>
