@@ -46,7 +46,7 @@ export const generateBranchExcelTemplate = async () => {
 
     // Add empty rows for user input (no sample data)
     for (let i = 0; i < 5; i++) {
-      uploadSheet.addRow(new Array(15).fill(''));
+      uploadSheet.addRow(new Array(16).fill(''));
     }
 
     // Data validation for numeric fields

@@ -26,6 +26,7 @@ import {
   getBranchesByCustomerId,
   syncBranchesWithWialon,
   createBulkBranches,
+  updateBulkBranches,
 } from '../../../services/BranchService';
 import { useTheme, useMediaQuery } from '@mui/material';
 
@@ -63,6 +64,7 @@ const Branches = ({
 
   // Branch export configuration
   const branchExportHeaders = [
+    'id',
     'branchName',
     'branchAddressLine1',
     'branchAddressLine2',
@@ -82,6 +84,7 @@ const Branches = ({
   ];
 
   const branchFieldMapping = {
+    id: 'id',
     branchName: 'branchName',
     branchAddressLine1: 'branchAddressLine1',
     branchAddressLine2: 'branchAddressLine2',
@@ -403,6 +406,7 @@ const Branches = ({
       if (format === 'csv') {
         // For CSV, flatten nested fields to match template structure
         const flattened = (allBranchesForExport || []).map((b) => ({
+          id: b.id || b.branchId || '',
           branchName: b.branchName || b.name || '',
           branchAddressLine1: b.branchAddressLine1 || b.addressDTO?.street || b.addressLine1 || b.address || '',
           branchAddressLine2: b.branchAddressLine2 || b.addressLine2 || '',
@@ -449,6 +453,7 @@ const Branches = ({
 
       // Define columns matching upload expectations
       sheet.columns = [
+        { header: 'id', key: 'id', width: 15 },
         { header: 'branchName', key: 'branchName', width: 25 },
         { header: 'branchAddressLine1', key: 'branchAddressLine1', width: 25 },
         { header: 'branchAddressLine2', key: 'branchAddressLine2', width: 25 },
@@ -483,6 +488,7 @@ const Branches = ({
       // Write branch rows first
       (data || []).forEach(b => {
         sheet.addRow({
+          id: b.id || b.branchId || '',
           branchName: b.branchName || b.name || '',
           branchAddressLine1: b.branchAddressLine1 || b.addressLine1 || b.address || '',
           branchAddressLine2: b.branchAddressLine2 || b.addressLine2 || '',
@@ -879,17 +885,27 @@ const Branches = ({
         throw new Error(`${invalidBranches.length} branches are missing required branch names`);
       }
       
-      console.log('Sending bulk branches to API:', {
-        customerId: selectedCustomerId,
-        branchCount: validatedBranchData.length,
-        data: validatedBranchData
+      // Split payload into updates (with id) and creates (without id)
+      const updates = validatedBranchData.filter(b => b.id);
+      const creates = validatedBranchData.filter(b => !b.id);
+
+      console.log('Bulk operation breakdown:', {
+        updates: updates.length,
+        creates: creates.length
       });
-      
-      // Call the actual bulk API
-      const response = await createBulkBranches(selectedCustomerId, validatedBranchData);
+
+      // Execute updates first if any
+      if (updates.length > 0) {
+        await updateBulkBranches(updates);
+      }
+
+      // Then execute creates for the selected customer if any
+      if (creates.length > 0) {
+        await createBulkBranches(selectedCustomerId, creates);
+      }
       
       setUploadStatus('success');
-      setUploadMessage(`Successfully saved ${validatedBranchData.length} branches!`);
+      setUploadMessage(`Successfully processed ${validatedBranchData.length} branch record(s)!`);
       
       // Refresh the branches list
       fetchBranches(selectedCustomerId);
