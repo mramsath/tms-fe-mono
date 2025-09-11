@@ -33,6 +33,7 @@ import {
   deleteVehicle,
   getAllWialonVehicles,
   createBulkVehicles,
+  updateBulkVehicles,
   filterVehicles,
 } from '../../../services/VehicleService';
 import {
@@ -137,6 +138,7 @@ const VehiclePageV2 = () => {
   const [modalOpen, setModalOpen] = useState(false);
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
+  const [dateRange, setDateRange] = useState(null);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
@@ -258,6 +260,7 @@ const VehiclePageV2 = () => {
       // Main sheet matching the upload template
       const sheet = workbook.addWorksheet(excelConfig.sheetName);
       sheet.columns = [
+        { header: 'id', key: 'id', width: 15 },
         { header: 'name', key: 'name', width: 25 },
         { header: 'registrationPlate', key: 'registrationPlate', width: 20 },
         { header: 'model', key: 'model', width: 20 },
@@ -321,6 +324,7 @@ const VehiclePageV2 = () => {
       // Add vehicle rows first
       (data || []).forEach(v => {
         sheet.addRow({
+          id: v.id || '',
           name: v.name || '',
           registrationPlate: v.registrationPlate || '',
           model: v.model || '',
@@ -369,39 +373,30 @@ const VehiclePageV2 = () => {
         }
       };
 
-      // Column letters per defined columns
-      addListValidation('E', 'Duty');
-      addListValidation('F', 'VehicleCategory');
-      addListValidation('C', 'Models');
-      addListValidation('D', 'Brands');
-      addListValidation('L', 'FuelType');
-      addListValidation('M', 'CargoType');
-      addListValidation('O', 'UnitType');
-      addListValidation('P', 'DeviceType');
-      addListValidation('X', 'VehicleType');
+      // Column letters per defined columns (shifted by 1 due to id column)
+      addListValidation('F', 'Duty');
+      addListValidation('G', 'VehicleCategory');
+      addListValidation('D', 'Models');
+      addListValidation('E', 'Brands');
+      addListValidation('M', 'FuelType');
+      addListValidation('N', 'CargoType');
+      addListValidation('P', 'UnitType');
+      addListValidation('Q', 'DeviceType');
+      addListValidation('Y', 'VehicleType');
 
       // Formats
       for (let row = 2; row <= applyUntil; row++) {
-        sheet.getCell(`H${row}`).numFmt = '0'; // modelYear
-        sheet.getCell(`I${row}`).numFmt = '@'; // serviceDate as text
-        sheet.getCell(`R${row}`).numFmt = '0'; // capacity
-        sheet.getCell(`S${row}`).numFmt = '0'; // averageCO2Emission
-        sheet.getCell(`T${row}`).numFmt = '0'; // mileageCounterValue
-        sheet.getCell(`U${row}`).numFmt = '0'; // engineHoursCounterValue
-        sheet.getCell(`V${row}`).numFmt = '0'; // gprsTrafficCounter
+        sheet.getCell(`A${row}`).numFmt = '@'; // id as text
+        sheet.getCell(`I${row}`).numFmt = '0'; // modelYear
+        sheet.getCell(`J${row}`).numFmt = '@'; // serviceDate as text
+        sheet.getCell(`S${row}`).numFmt = '0'; // capacity
+        sheet.getCell(`T${row}`).numFmt = '0'; // averageCO2Emission
+        sheet.getCell(`U${row}`).numFmt = '0'; // mileageCounterValue
+        sheet.getCell(`V${row}`).numFmt = '0'; // engineHoursCounterValue
+        sheet.getCell(`W${row}`).numFmt = '0'; // gprsTrafficCounter
       }
 
-      // Borders for readability
-      sheet.eachRow((row) => {
-        row.eachCell((cell) => {
-          cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' },
-          };
-        });
-      });
+      // No borders
 
       // Download
       const buffer = await workbook.xlsx.writeBuffer();
@@ -646,40 +641,46 @@ const VehiclePageV2 = () => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
-      const res = await createBulkVehicles(jsonData);
-      if (res && !res.error) {
-        setSnackbar({
-          open: true,
-          message: 'Vehicle created successfully!',
-          severity: 'success',
-        });
-        fetchVehicles();
-        handleModalClose();
-      } else {
-        // Backend responded with an error object
-        setSnackbar({
-          open: true,
-          message: res?.message || 'Bulk vehicle creation failed.',
-          severity: 'error',
-        });
+      // Split payload into updates (with id) and creates (without id)
+      const updates = jsonData.filter(v => v.id);
+      const creates = jsonData.filter(v => !v.id);
+
+      console.log('Bulk operation breakdown:', {
+        updates: updates.length,
+        creates: creates.length
+      });
+
+      // Execute updates first if any
+      if (updates.length > 0) {
+        await updateBulkVehicles(updates);
       }
-    } catch (error) {
-      // Network or server error
-      let message = 'Bulk vehicle creation failed.';
-      if (
-        error.response &&
-        error.response.data &&
-        error.response.data.message
-      ) {
-        message = error.response.data.message;
-      } else if (error.message) {
-        message = error.message;
+
+      // Then execute creates if any
+      if (creates.length > 0) {
+        await createBulkVehicles(creates);
       }
+      
+      // Show success message
       setSnackbar({
         open: true,
-        message,
-        severity: 'error',
+        message: `Successfully processed ${jsonData.length} vehicle record(s)!`,
+        severity: 'success',
       });
+      
+      // Refresh the vehicles list
+      fetchVehicles();
+      
+      // Close modal and clear all state immediately
+      handleModalClose();
+      
+    } catch (error) {
+      console.error('Error processing bulk vehicles:', error);
+      setUploadStatus('error');
+      setUploadMessage(
+        error.response?.data?.message || 
+        error.message ||
+        'Error saving vehicles. Please try again.'
+      );
     }
   };
 

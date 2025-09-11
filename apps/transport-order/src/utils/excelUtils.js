@@ -179,17 +179,7 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateFrom
     }
 
-    // Borders for readability
-    uploadSheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     // Download
     const buffer = await workbook.xlsx.writeBuffer();
@@ -209,7 +199,8 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
     sheet.columns = [
       { header: 'name', key: 'name', width: 25 },
       { header: 'itemCode', key: 'itemCode', width: 20 },
-      { header: 'categoryName', key: 'categoryName', width: 20 },
+      { header: 'categoryId', key: 'categoryId', width: 15 },
+      { header: 'uomData', key: 'uomData', width: 30 },
       { header: 'baseUom', key: 'baseUom', width: 15 },
       { header: 'transportableVehicleCategory', key: 'transportableVehicleCategory', width: 25 },
       { header: 'isPerishable', key: 'isPerishable', width: 15 },
@@ -220,16 +211,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       { header: 'weight', key: 'weight', width: 12 },
       { header: 'weightUnit', key: 'weightUnit', width: 12 },
       { header: 'volume', key: 'volume', width: 12 },
-      { header: 'volumeUnit', key: 'volumeUnit', width: 12 },
-      { header: 'width', key: 'width', width: 12 },
-      { header: 'length', key: 'length', width: 12 },
-      { header: 'quantity', key: 'quantity', width: 12 },
-      { header: 'temperatureControlled', key: 'temperatureControlled', width: 18 },
-      { header: 'hazardousMaterial', key: 'hazardousMaterial', width: 18 },
-      { header: 'fragility', key: 'fragility', width: 15 },
-      { header: 'orientation', key: 'orientation', width: 15 },
-      { header: 'handlingInstructions', key: 'handlingInstructions', width: 25 },
-      { header: 'handlingCharge', key: 'handlingCharge', width: 18 }
+      { header: 'volumeUnit', key: 'volumeUnit', width: 12 }
     ];
 
     // Style header
@@ -237,7 +219,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
     headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
     headerRow.eachCell((cell, colNumber) => {
       const columnKey = sheet.columns[colNumber - 1]?.key;
-      if (['name', 'itemCode', 'categoryName', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit'].includes(columnKey)) {
+      if (['name', 'itemCode', 'categoryId', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit'].includes(columnKey)) {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
       } else {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
@@ -263,21 +245,51 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       categoriesSheet.addRow([5, 'Home & Garden']);
     }
 
+    // Create hidden UOM reference sheet
+    const uomSheet = workbook.addWorksheet('UOM Options');
+    uomSheet.state = 'veryHidden';
+    uomSheet.addRow(['UOMCode', 'UOMName']);
+    
+    // Add UOM data to hidden sheet (similar to product form)
+    const uomMasterData = [
+      { code: 'KG', name: 'Kilogram' },
+      { code: 'G', name: 'Gram' },
+      { code: 'LB', name: 'Pound' },
+      { code: 'L', name: 'Liter' },
+      { code: 'ML', name: 'Milliliter' },
+      { code: 'M', name: 'Meter' },
+      { code: 'CM', name: 'Centimeter' },
+      { code: 'MM', name: 'Millimeter' },
+      { code: 'FT', name: 'Feet' },
+      { code: 'INCH', name: 'Inch' },
+      { code: 'M3', name: 'Cubic Meter' },
+      { code: 'CM3', name: 'Cubic Centimeter' },
+      { code: 'BOX', name: 'Box' },
+      { code: 'CARTON', name: 'Carton' },
+      { code: 'PALLET', name: 'Pallet' },
+      { code: 'BUNDLE', name: 'Bundle' },
+      { code: 'SET', name: 'Set' }
+    ];
+    
+    uomMasterData.forEach((uom) => {
+      uomSheet.addRow([uom.code, uom.name]);
+    });
+
     // Add data validation for predefined values
     const rowCount = 10;
     for (let row = 2; row <= rowCount + 1; row++) {
-      // Category Name dropdown (from hidden sheet)
+      // Category ID - numeric validation
       sheet.getCell(`C${row}`).dataValidation = {
-        type: 'list',
-        allowBlank: false,
-        formulae: ['=OFFSET(Categories!$B$2,0,0,COUNTA(Categories!$B:$B)-1,1)'],
+        type: 'whole',
+        operator: 'greaterThan',
+        formulae: [0],
         showErrorMessage: true,
-        errorTitle: 'Invalid Category',
-        error: 'Please select a valid category name',
+        errorTitle: 'Invalid Category ID',
+        error: 'Please enter a valid category ID (number greater than 0)',
       };
 
       // Base UOM dropdown
-      sheet.getCell(`D${row}`).dataValidation = {
+      sheet.getCell(`E${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: ['"piece,box,pallet,bundle,set"'],
@@ -287,7 +299,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       };
 
       // Transportable Vehicle Category dropdown
-      sheet.getCell(`E${row}`).dataValidation = {
+      sheet.getCell(`F${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: ['"Truck,Van,Bike"'],
@@ -297,7 +309,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       };
 
       // Is Perishable dropdown
-      sheet.getCell(`F${row}`).dataValidation = {
+      sheet.getCell(`G${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: ['"true,false"'],
@@ -307,7 +319,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       };
 
       // Height Unit dropdown
-      sheet.getCell(`J${row}`).dataValidation = {
+      sheet.getCell(`K${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: ['"cm,m,ft,inch"'],
@@ -317,7 +329,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       };
 
       // Weight Unit dropdown
-      sheet.getCell(`L${row}`).dataValidation = {
+      sheet.getCell(`M${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: ['"kg,g,mg"'],
@@ -327,7 +339,7 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       };
 
       // Volume Unit dropdown
-      sheet.getCell(`N${row}`).dataValidation = {
+      sheet.getCell(`O${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: ['"m³,cm³"'],
@@ -336,53 +348,18 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
         error: 'Please select a valid volume unit',
       };
 
-      // Temperature Controlled dropdown
-      sheet.getCell(`R${row}`).dataValidation = {
-        type: 'list',
-        allowBlank: true,
-        formulae: ['"true,false"'],
-        showErrorMessage: true,
-        errorTitle: 'Invalid Temperature Controlled Value',
-        error: 'Please select true or false',
-      };
-
-      // Hazardous Material dropdown
-      sheet.getCell(`S${row}`).dataValidation = {
-        type: 'list',
-        allowBlank: true,
-        formulae: ['"true,false"'],
-        showErrorMessage: true,
-        errorTitle: 'Invalid Hazardous Material Value',
-        error: 'Please select true or false',
-      };
-
-
       // Set number format for numeric fields
-      sheet.getCell(`I${row}`).numFmt = '0.00'; // height
-      sheet.getCell(`K${row}`).numFmt = '0.00'; // weight
-      sheet.getCell(`M${row}`).numFmt = '0.00'; // volume
-      sheet.getCell(`O${row}`).numFmt = '0.00'; // width
-      sheet.getCell(`P${row}`).numFmt = '0.00'; // length
-      sheet.getCell(`Q${row}`).numFmt = '0.00'; // quantity
-      sheet.getCell(`V${row}`).numFmt = '0.00'; // handlingCharge
+      sheet.getCell(`J${row}`).numFmt = '0.00'; // height
+      sheet.getCell(`L${row}`).numFmt = '0.00'; // weight
+      sheet.getCell(`N${row}`).numFmt = '0.00'; // volume
     }
 
     // Add sample rows
     for (let i = 0; i < 5; i++) {
-      sheet.addRow(new Array(23).fill(''));
+      sheet.addRow(new Array(15).fill('')); // 15 columns for the specified keys
     }
 
-    // Add borders
-    sheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(new Blob([buffer]), `Product_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -422,17 +399,7 @@ export const generateCategoryExcelTemplate = async () => {
       sheet.addRow(new Array(2).fill(''));
     }
 
-    // Add borders
-    sheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(new Blob([buffer]), `Category_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -472,17 +439,7 @@ export const generatePackageExcelTemplate = async () => {
       sheet.addRow(new Array(2).fill(''));
     }
 
-    // Add borders
-    sheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(new Blob([buffer]), `Package_Upload_Template_${new Date().toISOString().split('T')[0]}.xlsx`);
