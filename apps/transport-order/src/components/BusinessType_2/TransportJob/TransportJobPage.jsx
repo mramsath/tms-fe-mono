@@ -187,19 +187,10 @@ export default function TransportJobPage() {
     return filterTransportOrdersByDate(unassignedOrders);
   }, [routes, allTransportOrders, filterTransportOrdersByDate]);
 
-  // Filter routes to show only those with transport orders for the selected date
+  // Show all routes without date filtering
   const filteredRoutes = useMemo(() => {
-    return routes.map(route => {
-      const routeTransportOrders = getRouteTransportOrders(route);
-      const filteredTransportOrders = filterTransportOrdersByDate(routeTransportOrders);
-      
-      return {
-        ...route,
-        transportOrderDTOS: filteredTransportOrders,
-        transportIds: filteredTransportOrders.map(to => to.id)
-      };
-    }).filter(route => getRouteTransportOrders(route).length > 0);
-  }, [routes, filterTransportOrdersByDate]);
+    return routes;
+  }, [routes]);
 
   const onDragStart = ({ active }) => {
     setActiveId(active.id);
@@ -774,8 +765,8 @@ export default function TransportJobPage() {
               </Box>
               
               {/* Quick stats */}
-              <Chip 
-                label={availableTransportOrders.length}
+              {/* <Chip 
+                label={`${availableTransportOrders.length} Orders`}
                 size="small"
                 color="primary"
                 variant="outlined"
@@ -787,7 +778,20 @@ export default function TransportJobPage() {
                   px: 0.5
                 }}
               />
-              
+              <Chip 
+                label={`${routes.length} Routes`}
+                size="small"
+                color="secondary"
+                variant="outlined"
+                sx={{ 
+                  fontWeight: 600,
+                  fontSize: '0.65rem',
+                  height: 18,
+                  minWidth: 20,
+                  px: 0.5
+                }}
+              />
+               */}
             </Box>
           </Box>
 
