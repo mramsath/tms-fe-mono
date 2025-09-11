@@ -66,6 +66,7 @@ export default function TransportJobPage() {
     severity: 'error',
   });
   const [selectedShift, setSelectedShift] = useState('Morning');
+  const [selectedDate, setSelectedDate] = useState(new Date());
 
   const shiftStatuses = [
     { status: t('jobPlanner.morning') },
@@ -157,80 +158,6 @@ export default function TransportJobPage() {
     setSelectedShift(shift);
   };
 
-  // Date filter navigation functions
-  const navigateDate = useCallback((direction) => {
-    const newDate = new Date(selectedDate);
-    
-    if (direction === 'left') {
-      newDate.setDate(newDate.getDate() - 1);
-    } else {
-      newDate.setDate(newDate.getDate() + 1);
-    }
-    setSelectedDate(newDate);
-  }, [selectedDate]);
-
-  // Keyboard navigation support
-  useEffect(() => {
-    const handleKeyPress = (event) => {
-      if (event.key === 'ArrowLeft') {
-        navigateDate('left');
-      } else if (event.key === 'ArrowRight') {
-        navigateDate('right');
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [selectedDate, navigateDate]);
-
-  const formatDate = (date) => {
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
-    
-    // Reset time to compare only dates
-    const compareDate = new Date(date);
-    compareDate.setHours(0, 0, 0, 0);
-    const compareToday = new Date(today);
-    compareToday.setHours(0, 0, 0, 0);
-    const compareYesterday = new Date(yesterday);
-    compareYesterday.setHours(0, 0, 0, 0);
-    const compareTomorrow = new Date(tomorrow);
-    compareTomorrow.setHours(0, 0, 0, 0);
-    
-    if (compareDate.getTime() === compareToday.getTime()) {
-      return 'Today';
-    } else if (compareDate.getTime() === compareYesterday.getTime()) {
-      return 'Yesterday';
-    } else if (compareDate.getTime() === compareTomorrow.getTime()) {
-      return 'Tomorrow';
-    } else {
-      return date.toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric'
-      });
-    }
-  };
-
-  // Filter transport orders based on selected date
-  const filterTransportOrdersByDate = useCallback((transportOrders) => {
-    const selectedDateStart = new Date(selectedDate);
-    selectedDateStart.setHours(0, 0, 0, 0);
-    
-    const selectedDateEnd = new Date(selectedDate);
-    selectedDateEnd.setHours(23, 59, 59, 999);
-    
-    return transportOrders.filter(order => {
-      if (!order.deliveryDateFrom) return false;
-      
-      const deliveryDate = new Date(order.deliveryDateFrom);
-      return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
-    });
-  }, [selectedDate]);
-
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
     return route.branches || route.branchLocations || [];
@@ -261,10 +188,10 @@ export default function TransportJobPage() {
       getRouteTransportOrders(route).map(transportOrder => transportOrder.id)
     );
     
-    return allTransportOrders.filter(transportOrder => 
+    return dateFilteredOrders.filter(transportOrder => 
       !assignedTransportOrderIds.includes(transportOrder.id)
     );
-  }, [routes, allTransportOrders]);
+  }, [routes, allTransportOrders, filterTransportOrdersByDate]);
 
   // Use all routes without date filtering
   const filteredRoutes = useMemo(() => {
