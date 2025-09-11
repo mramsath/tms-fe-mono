@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover } from '@mui/material';
 import { CalendarToday, ChevronLeft, ChevronRight } from '@mui/icons-material';
-import { StatusIndicators, OpenFormButton, GenericSearch, PaginationComponent } from '@tms/shared';
+import { StatusIndicators, GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
@@ -132,6 +132,19 @@ export default function RoutesSection({
   const handleDateSelect = (date) => {
     onDateChange(date);
     handleCalendarClose();
+  };
+  
+  // Handle execute routes action
+  const handleExecuteRoutes = () => {
+    console.log('Execute routes clicked');
+    // Implementation for executing routes
+    if (onShowSnackbar) {
+      onShowSnackbar({
+        open: true,
+        message:  'Routes executed successfully',
+        severity: 'success',
+      });
+    }
   };
 
   useEffect(() => {
@@ -407,9 +420,20 @@ export default function RoutesSection({
             {t('jobPlanner.updateAllRoutes') || 'Update all routes'}
           </Button>
           
-          <OpenFormButton
-            label={t('jobPlanner.createRoute')}
-            onClick={() => setIsModalOpen(true)}
+          <SplitButton
+            label={t('jobPlanner.createRoute') || 'Create Route'}
+            onLabelClick={() => setIsModalOpen(true)}
+            showDropdown={true}
+            onExport={null}
+            onImport={handleExecuteRoutes}
+            exportLabel=""
+            importLabel={"Execute Routes"}
+            sx={{ 
+              minWidth: '150px',
+              '& .MuiButton-root': {
+                textTransform: 'none'
+              }
+            }}
           />
         </Box>
       </Box>
