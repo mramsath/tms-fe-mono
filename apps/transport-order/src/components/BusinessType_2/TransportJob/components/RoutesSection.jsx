@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Grid, Typography, Paper, Box, Button } from '@mui/material';
+import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Chip } from '@mui/material';
+import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import { StatusIndicators, OpenFormButton, GenericSearch, PaginationComponent } from '@tms/shared';
 import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
@@ -8,6 +9,39 @@ import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
 import { updateTransportOrdersOfRoutes } from '../../../../services/CaravanFreshType/RouteService';
 
+// Add inline styles to override PrimeReact calendar defaults
+const calendarGlobalStyles = `
+  .p-datepicker {
+    font-size: 0.7rem !important;
+  }
+  .p-datepicker table {
+    font-size: 0.7rem !important;
+    margin: 0 !important;
+  }
+  .p-datepicker table th {
+    padding: 0.2rem !important;
+  }
+  .p-datepicker table td {
+    padding: 0 !important;
+  }
+  .p-datepicker table td > span {
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+  }
+  .p-datepicker .p-datepicker-header {
+    padding: 0.2rem !important;
+  }
+  .p-datepicker .p-month-picker .p-monthpicker-month,
+  .p-datepicker .p-yearpicker .p-yearpicker-year {
+    font-size: 0.7rem !important;
+    padding: 0.2rem !important;
+  }
+  @keyframes calendarFadeIn {
+    from { opacity: 0; transform: translateY(-5px) scale(0.75); }
+    to { opacity: 1; transform: translateY(0) scale(0.75); }
+  }
+`;
+
 export default function RoutesSection({
   routes,
   onRemoveTransportOrder,
@@ -15,6 +49,10 @@ export default function RoutesSection({
   onDeleteRoute,
   onShowSnackbar,
   onRestoreInitialState, // Add this prop to handle restoration from parent
+  selectedDate,
+  navigateDate,
+  formatDate,
+  availableTransportOrders
 }) {
   const { t } = useTranslation('transportOrder');
   const [selectedStatus, setSelectedStatus] = useState('Morning');
@@ -24,6 +62,7 @@ export default function RoutesSection({
   const [width, setWidth] = useState(272);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [routeSearch, setRouteSearch] = useState('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
   
   // Track initial routes data and modifications
   const [initialRoutesData, setInitialRoutesData] = useState(null);
@@ -32,6 +71,22 @@ export default function RoutesSection({
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(6);
+  
+  // Reference for the date picker container
+  const datePickerRef = useRef(null);
+  
+  // Add global styles for calendar
+  useEffect(() => {
+    // Add global styles
+    const styleEl = document.createElement('style');
+    styleEl.innerHTML = calendarGlobalStyles;
+    document.head.appendChild(styleEl);
+    
+    return () => {
+      // Clean up styles when component unmounts
+      document.head.removeChild(styleEl);
+    };
+  }, []);
 
   const statuses = [
     { status: t('jobPlanner.all'), count: 10 },
@@ -109,6 +164,17 @@ export default function RoutesSection({
     setDateRange(e.value);
     if (e.value && e.value[0] && e.value[1] && calendarRef.current) {
       calendarRef.current.hide();
+    }
+  };
+
+  // Handle date selection from calendar
+  const handleDateSelection = (date) => {
+    // Close the date picker
+    setShowDatePicker(false);
+    
+    // Call the parent component's navigateDate function with the specific date
+    if (date) {
+      navigateDate(null, date);
     }
   };
 
@@ -255,6 +321,24 @@ export default function RoutesSection({
   useEffect(() => {
     setCurrentPage(1);
   }, [routeSearch]);
+  
+  // Handle click outside date picker to close it
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (datePickerRef.current && !datePickerRef.current.contains(event.target) && 
+          !event.target.closest('button[data-calendar-trigger="true"]')) {
+        setShowDatePicker(false);
+      }
+    };
+    
+    if (showDatePicker) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showDatePicker]);
 
   return (
     <Paper elevation={2} sx={{ flex: 2.2, p: 2 }} ref={containerRef}>
@@ -269,9 +353,148 @@ export default function RoutesSection({
             handleStatusClick={handleStatusClick}
           /> */}
         </Box>
-        <Box sx={{ width: { xs: '50%', md: 'auto' }, display: 'flex', gap: 1, alignItems: 'center' }}>
+        <Box sx={{ width: { xs: '70%', md: 'auto' }, display: 'flex', gap: 1, alignItems: 'center' }}>
+          {/* Date Filter - Next to search bar */}
+          <Box sx={{ 
+            bgcolor: 'white',
+            borderRadius: 1.5,
+            boxShadow: 1,
+            border: '1px solid',
+            borderColor: 'grey.200',
+            overflow: 'visible', // Changed from 'hidden' to allow calendar to show
+            transition: 'all 0.3s ease',
+            position: 'relative', // Added for positioning the date picker
+            '&:hover': {
+              boxShadow: 3,
+              transform: 'translateY(-1px)'
+            }
+          }}>
+            {/* Compact Single Row Design */}
+            <Box sx={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: 0.5,
+              p: 1,
+              bgcolor: 'grey.50',
+              position: 'relative',  // Ensure this has relative positioning
+              zIndex: 2  // Increased z-index to ensure proper stacking
+            }}>
+              <Tooltip title="Select date">
+                <IconButton
+                  onClick={() => setShowDatePicker(!showDatePicker)}
+                  size="small"
+                  data-calendar-trigger="true"
+                  sx={{ 
+                    color: 'primary.main', 
+                    p: 0,
+                    position: 'relative' // Add positioning context
+                  }}
+                >
+                  <CalendarToday sx={{ color: 'primary.main', fontSize: 16 }} />
+                  {/* Date Picker Popover - Moved directly inside the button for better positioning */}
+                  {showDatePicker && (
+                    <div 
+                      ref={datePickerRef}
+                      style={{
+                        position: 'absolute',
+                        top: '24px',
+                        left: '-100px',  // Adjusted for the larger size
+                        zIndex: 1200,
+                        boxShadow: '0px 5px 15px rgba(0,0,0,0.2)',
+                        borderRadius: '4px',
+                        overflow: 'hidden',
+                        backgroundColor: 'white',
+                        transform: 'scale(0.75)', // Increased from 0.65 to 0.75 for a larger size
+                        transformOrigin: 'top center',
+                        animation: 'calendarFadeIn 0.2s ease-in-out'
+                      }}>
+                      <Calendar 
+                        value={selectedDate} 
+                        onChange={(e) => handleDateSelection(e.value)} 
+                        inline
+                        showButtonBar={false}
+                        dateFormat="MM/dd/yy"
+                        style={{ 
+                          width: '280px', // Increased width to match the larger scale
+                          fontSize: '0.75rem', // Slightly larger font size
+                          padding: '0'
+                        }}
+                      />
+                    </div>
+                  )}
+                </IconButton>
+              </Tooltip>
+              
+              {/* Current filter with navigation */}
+              <Box sx={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: 0.25,
+                bgcolor: 'white',
+                px: 1,
+                py: 0.25,
+                borderRadius: 1.5,
+                border: '1px solid',
+                borderColor: 'primary.main',
+                minWidth: 80,
+                justifyContent: 'center'
+              }}>
+                <Tooltip title="Previous Day (←)">
+                  <IconButton 
+                    onClick={() => navigateDate('left')}
+                    size="small"
+                    sx={{ 
+                      color: 'primary.main',
+                      p: 0.25,
+                      minWidth: 20,
+                      height: 20,
+                      '&:hover': { bgcolor: 'primary.50' }
+                    }}
+                  >
+                    <ChevronLeft sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Tooltip>
+                
+                <Typography variant="caption" fontWeight="600" color="primary.main" sx={{ px: 0.5, fontSize: '0.7rem' }}>
+                  {formatDate(selectedDate)}
+                </Typography>
+                
+                <Tooltip title="Next Day (→)">
+                  <IconButton 
+                    onClick={() => navigateDate('right')}
+                    size="small"
+                    sx={{ 
+                      color: 'primary.main',
+                      p: 0.25,
+                      minWidth: 20,
+                      height: 20,
+                      '&:hover': { bgcolor: 'primary.50' }
+                    }}
+                  >
+                    <ChevronRight sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+              
+              {/* Quick stats */}
+              <Chip 
+                label={availableTransportOrders.length}
+                size="small"
+                color="primary"
+                variant="outlined"
+                sx={{ 
+                  fontWeight: 600,
+                  fontSize: '0.65rem',
+                  height: 18,
+                  minWidth: 20,
+                  px: 0.5
+                }}
+              />
+            </Box>
+          </Box>
+          
           {/* Route search */}
-          <Box sx={{ width: { xs: 160, md: 260 } }}>
+          <Box sx={{ width: { xs: 160, md: 220 } }}>
             <GenericSearch
               placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
               value={routeSearch}
