@@ -4,6 +4,7 @@ import {
   deleteDriver,
   getAllWialonDrivers,
   createBulkDrivers,
+  updateBulkDrivers,
 } from '../../services/DriverService';
 import {
   Box,
@@ -449,6 +450,7 @@ const DriverPageV2 = () => {
       // Main sheet matching upload template
       const uploadSheet = workbook.addWorksheet(driverExcelConfig.sheetName || 'Driver Upload');
       uploadSheet.columns = [
+        { header: 'id', key: 'id', width: 15 },
         { header: 'firstName', key: 'firstName', width: 20 },
         { header: 'lastName', key: 'lastName', width: 20 },
         { header: 'dateOfBirth', key: 'dateOfBirth', width: 15 },
@@ -497,6 +499,7 @@ const DriverPageV2 = () => {
       // Add driver rows first
       (data || []).forEach(d => {
         uploadSheet.addRow({
+          id: d.id || '',
           firstName: d.firstName || '',
           lastName: d.lastName || '',
           dateOfBirth: d.dateOfBirth || '',
@@ -530,43 +533,43 @@ const DriverPageV2 = () => {
       const healthConditionValues = (healthConditions || []).map(hc => hc.value);
 
       for (let row = 2; row <= applyUntil; row++) {
-        // Gender (E)
-        uploadSheet.getCell(`E${row}`).dataValidation = {
+        // Gender (F)
+        uploadSheet.getCell(`F${row}`).dataValidation = {
           type: 'list', allowBlank: true, formulae: [`"${genderValues.join(',')}"`], showErrorMessage: true,
           errorTitle: 'Invalid Gender', error: 'Please select a valid gender',
         };
-        // Blood Group (F)
-        uploadSheet.getCell(`F${row}`).dataValidation = {
+        // Blood Group (G)
+        uploadSheet.getCell(`G${row}`).dataValidation = {
           type: 'list', allowBlank: true, formulae: [`"${bloodGroupValues.join(',')}"`], showErrorMessage: true,
           errorTitle: 'Invalid Blood Group', error: 'Please select a valid blood group',
         };
-        // License Type (I)
-        uploadSheet.getCell(`I${row}`).dataValidation = {
+        // License Type (J)
+        uploadSheet.getCell(`J${row}`).dataValidation = {
           type: 'list', allowBlank: false, formulae: [`"${licenseTypeValues.join(',')}"`], showErrorMessage: true,
           errorTitle: 'Invalid License Type', error: 'Please select a valid license type',
         };
-        // Vehicle Categories (N)
-        uploadSheet.getCell(`N${row}`).dataValidation = {
+        // Vehicle Categories (O)
+        uploadSheet.getCell(`O${row}`).dataValidation = {
           type: 'list', allowBlank: false, formulae: [`"${vehicleCategoryValues.join(',')}"`], showErrorMessage: true,
           errorTitle: 'Invalid Vehicle Category', error: 'Please select a valid vehicle category',
         };
-        // Health Condition (P)
-        uploadSheet.getCell(`P${row}`).dataValidation = {
+        // Health Condition (Q)
+        uploadSheet.getCell(`Q${row}`).dataValidation = {
           type: 'list', allowBlank: false, formulae: [`"${healthConditionValues.join(',')}"`], showErrorMessage: true,
           errorTitle: 'Invalid Health Condition', error: 'Please select a valid health condition',
         };
-        // Active (Q)
-        uploadSheet.getCell(`Q${row}`).dataValidation = {
+        // Active (R)
+        uploadSheet.getCell(`R${row}`).dataValidation = {
           type: 'list', allowBlank: false, formulae: [`"${statusValues.join(',')}"`], showErrorMessage: true,
           errorTitle: 'Invalid Status', error: 'Please select a valid status',
         };
 
         // Formats: dates as text, phones as text
-        uploadSheet.getCell(`C${row}`).numFmt = '@';
-        uploadSheet.getCell(`H${row}`).numFmt = '@';
-        uploadSheet.getCell(`O${row}`).numFmt = '@';
-        uploadSheet.getCell(`J${row}`).numFmt = '@';
+        uploadSheet.getCell(`D${row}`).numFmt = '@';
+        uploadSheet.getCell(`I${row}`).numFmt = '@';
+        uploadSheet.getCell(`P${row}`).numFmt = '@';
         uploadSheet.getCell(`K${row}`).numFmt = '@';
+        uploadSheet.getCell(`L${row}`).numFmt = '@';
       }
 
       // No borders
@@ -790,29 +793,28 @@ const DriverPageV2 = () => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
-      const res = await createBulkDrivers(jsonData);
-      if (res && !res.error) {
-        setSnackbar({
-          open: true,
-          message: 'Drivers created successfully!',
-          severity: 'success',
-        });
-        fetchDrivers();
-        handleModalClose();
-      } else {
-        setSnackbar({
-          open: true,
-          message: res?.message || 'Bulk driver creation failed.',
-          severity: 'error',
-        });
+      // Split payload into updates (with id) and creates (without id)
+      const updates = jsonData.filter((d) => d.id);
+      const creates = jsonData.filter((d) => !d.id);
+
+      if (updates.length > 0) {
+        await updateBulkDrivers(updates);
       }
+
+      if (creates.length > 0) {
+        await createBulkDrivers(creates);
+      }
+
+      setSnackbar({
+        open: true,
+        message: `Successfully processed ${jsonData.length} driver record(s)!`,
+        severity: 'success',
+      });
+      fetchDrivers();
+      handleModalClose();
     } catch (error) {
-      let message = 'Bulk driver creation failed.';
-      if (
-        error.response &&
-        error.response.data &&
-        error.response.data.message
-      ) {
+      let message = 'Bulk driver save failed.';
+      if (error.response?.data?.message) {
         message = error.response.data.message;
       } else if (error.message) {
         message = error.message;
