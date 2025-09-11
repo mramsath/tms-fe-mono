@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Grid, Typography, Paper, Box, Button } from '@mui/material';
+import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover } from '@mui/material';
+import { CalendarToday, ChevronLeft, ChevronRight } from '@mui/icons-material';
 import { StatusIndicators, OpenFormButton, GenericSearch, PaginationComponent } from '@tms/shared';
 import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
@@ -14,7 +15,10 @@ export default function RoutesSection({
   onRouteCreated,
   onDeleteRoute,
   onShowSnackbar,
-  onRestoreInitialState, // Add this prop to handle restoration from parent
+  onRestoreInitialState,
+  selectedDate,
+  onDateChange,
+  formatDate,
 }) {
   const { t } = useTranslation('transportOrder');
   const [selectedStatus, setSelectedStatus] = useState('Morning');
@@ -101,15 +105,33 @@ export default function RoutesSection({
     return false;
   };
 
-  const handleStatusClick = (shift) => {
-    setSelectedStatus(shift);
+  const [anchorEl, setAnchorEl] = useState(null);
+  const openCalendar = Boolean(anchorEl);
+  
+  const handleCalendarClick = (event) => {
+    setAnchorEl(event.currentTarget);
   };
 
-  const handleDateRangeChange = (e) => {
-    setDateRange(e.value);
-    if (e.value && e.value[0] && e.value[1] && calendarRef.current) {
-      calendarRef.current.hide();
+  const handleCalendarClose = () => {
+    setAnchorEl(null);
+  };
+
+  // Function to navigate dates (prev/next day)
+  const navigateDate = (direction) => {
+    const newDate = new Date(selectedDate);
+    
+    if (direction === 'left') {
+      newDate.setDate(newDate.getDate() - 1);
+    } else {
+      newDate.setDate(newDate.getDate() + 1);
     }
+    onDateChange(newDate);
+  };
+
+  // Calendar date selection
+  const handleDateSelect = (date) => {
+    onDateChange(date);
+    handleCalendarClose();
   };
 
   useEffect(() => {
@@ -270,8 +292,83 @@ export default function RoutesSection({
           /> */}
         </Box>
         <Box sx={{ width: { xs: '50%', md: 'auto' }, display: 'flex', gap: 1, alignItems: 'center' }}>
-          {/* Route search */}
-          <Box sx={{ width: { xs: 160, md: 260 } }}>
+          {/* Date Picker Component - Now on the left side */}
+          <Box sx={{ 
+            display: 'flex',
+            alignItems: 'center',
+            mr: 1,
+            bgcolor: 'white',
+            borderRadius: 1,
+            border: '1px solid',
+            borderColor: 'grey.300',
+            overflow: 'hidden',
+            '&:hover': { borderColor: 'primary.main' }
+          }}>
+            <Tooltip title="Previous Day">
+              <IconButton 
+                onClick={() => navigateDate('left')}
+                size="small" 
+                sx={{ color: 'primary.main' }}
+              >
+                <ChevronLeft />
+              </IconButton>
+            </Tooltip>
+            
+            <Tooltip title="Select Date">
+              <Box 
+                onClick={handleCalendarClick}
+                sx={{ 
+                  display: 'flex', 
+                  alignItems: 'center',
+                  px: 1,
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: 'grey.100' }
+                }}
+              >
+                <CalendarToday sx={{ color: 'primary.main', fontSize: 18, mr: 0.5 }} />
+                <Typography variant="body2" color="primary">
+                  {formatDate(selectedDate)}
+                </Typography>
+              </Box>
+            </Tooltip>
+            
+            <Tooltip title="Next Day">
+              <IconButton 
+                onClick={() => navigateDate('right')}
+                size="small"
+                sx={{ color: 'primary.main' }}
+              >
+                <ChevronRight />
+              </IconButton>
+            </Tooltip>
+            
+            {/* Calendar Popover */}
+            <Popover
+              open={Boolean(anchorEl)}
+              anchorEl={anchorEl}
+              onClose={handleCalendarClose}
+              anchorOrigin={{
+                vertical: 'bottom',
+                horizontal: 'center',
+              }}
+              transformOrigin={{
+                vertical: 'top',
+                horizontal: 'center',
+              }}
+            >
+              <Box sx={{ p: 2 }}>
+                <Calendar
+                  value={selectedDate}
+                  onChange={(e) => handleDateSelect(e.value)}
+                  inline
+                  showButtonBar
+                />
+              </Box>
+            </Popover>
+          </Box>
+          
+          {/* Route search - Now on the right side */}
+          <Box sx={{ width: { xs: 160, md: 220 } }}>
             <GenericSearch
               placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
               value={routeSearch}
@@ -279,6 +376,7 @@ export default function RoutesSection({
               isMobile={false}
             />
           </Box>
+          
           {/* Clear Changes Button - temporarily hidden/commented out */}
           {/* {hasModifications && (
             <Button

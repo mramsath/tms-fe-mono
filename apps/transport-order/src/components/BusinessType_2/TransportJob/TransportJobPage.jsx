@@ -1,4 +1,3 @@
-// src/App.jsx
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
@@ -9,10 +8,7 @@ import {
   createTheme,
   CssBaseline,
   Chip,
-  IconButton,
-  Tooltip,
 } from '@mui/material';
-import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
@@ -69,7 +65,7 @@ export default function TransportJobPage() {
   
   // Date filter state
   const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
-
+  
   const shiftStatuses = [
     { status: t('jobPlanner.morning') },
     { status: t('jobPlanner.night') },
@@ -78,33 +74,7 @@ export default function TransportJobPage() {
   const handleShiftClick = (shift) => {
     setSelectedShift(shift);
   };
-
-  // Date filter navigation functions
-  const navigateDate = useCallback((direction) => {
-    const newDate = new Date(selectedDate);
-    
-    if (direction === 'left') {
-      newDate.setDate(newDate.getDate() - 1);
-    } else {
-      newDate.setDate(newDate.getDate() + 1);
-    }
-    setSelectedDate(newDate);
-  }, [selectedDate]);
-
-  // Keyboard navigation support
-  useEffect(() => {
-    const handleKeyPress = (event) => {
-      if (event.key === 'ArrowLeft') {
-        navigateDate('left');
-      } else if (event.key === 'ArrowRight') {
-        navigateDate('right');
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [selectedDate, navigateDate]);
-
+  
   const formatDate = (date) => {
     const today = new Date();
     const yesterday = new Date(today);
@@ -685,115 +655,6 @@ export default function TransportJobPage() {
             position: 'relative',
           }}
         >
-          {/* Ultra-Compact Date Filter - Top Right Corner */}
-          <Box sx={{ 
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            zIndex: 10,
-            bgcolor: 'white',
-            borderRadius: 1.5,
-            boxShadow: 1,
-            border: '1px solid',
-            borderColor: 'grey.200',
-            overflow: 'hidden',
-            transition: 'all 0.3s ease',
-            '&:hover': {
-              boxShadow: 3,
-              transform: 'translateY(-1px)'
-            }
-          }}>
-            {/* Compact Single Row Design */}
-            <Box sx={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: 0.5,
-              p: 1,
-              bgcolor: 'grey.50'
-            }}>
-              <CalendarToday sx={{ color: 'primary.main', fontSize: 16 }} />
-              
-              {/* Current filter with navigation */}
-              <Box sx={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 0.25,
-                bgcolor: 'white',
-                px: 1,
-                py: 0.25,
-                borderRadius: 1.5,
-                border: '1px solid',
-                borderColor: 'primary.main',
-                minWidth: 80,
-                justifyContent: 'center'
-              }}>
-                <Tooltip title="Previous Day (←)">
-                  <IconButton 
-                    onClick={() => navigateDate('left')}
-                    size="small"
-                    sx={{ 
-                      color: 'primary.main',
-                      p: 0.25,
-                      minWidth: 20,
-                      height: 20,
-                      '&:hover': { bgcolor: 'primary.50' }
-                    }}
-                  >
-                    <ChevronLeft sx={{ fontSize: 14 }} />
-                  </IconButton>
-                </Tooltip>
-                
-                <Typography variant="caption" fontWeight="600" color="primary.main" sx={{ px: 0.5, fontSize: '0.7rem' }}>
-                  {formatDate(selectedDate)}
-                </Typography>
-                
-                <Tooltip title="Next Day (→)">
-                  <IconButton 
-                    onClick={() => navigateDate('right')}
-                    size="small"
-                    sx={{ 
-                      color: 'primary.main',
-                      p: 0.25,
-                      minWidth: 20,
-                      height: 20,
-                      '&:hover': { bgcolor: 'primary.50' }
-                    }}
-                  >
-                    <ChevronRight sx={{ fontSize: 14 }} />
-                  </IconButton>
-                </Tooltip>
-              </Box>
-              
-              {/* Quick stats */}
-              {/* <Chip 
-                label={`${availableTransportOrders.length} Orders`}
-                size="small"
-                color="primary"
-                variant="outlined"
-                sx={{ 
-                  fontWeight: 600,
-                  fontSize: '0.65rem',
-                  height: 18,
-                  minWidth: 20,
-                  px: 0.5
-                }}
-              />
-              <Chip 
-                label={`${routes.length} Routes`}
-                size="small"
-                color="secondary"
-                variant="outlined"
-                sx={{ 
-                  fontWeight: 600,
-                  fontSize: '0.65rem',
-                  height: 18,
-                  minWidth: 20,
-                  px: 0.5
-                }}
-              />
-               */}
-            </Box>
-          </Box>
 
           {/* Main Content */}
           <Box display={'flex'} gap={2} flex={1} sx={{ pt: 6 }}>
@@ -822,6 +683,9 @@ export default function TransportJobPage() {
               onRemoveTransportOrder={removeTransportOrder}
               onShowSnackbar={handleShowSnackbar}
               onRestoreInitialState={handleRestoreInitialState}
+              selectedDate={selectedDate}
+              onDateChange={setSelectedDate}
+              formatDate={formatDate}
             />
           </Box>
         </Box>
