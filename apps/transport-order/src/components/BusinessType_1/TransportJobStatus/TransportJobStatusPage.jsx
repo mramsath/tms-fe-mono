@@ -362,13 +362,13 @@ const TransportJobStatusPage = () => {
       }}>
         {/* Header Left Side */}
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 1 }}>
-            Transport Jobs Status
-          </Typography>
-          <Typography variant="subtitle1" color="text.secondary">
+        <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 1 }}>
+          Transport Jobs Status
+        </Typography>
+        <Typography variant="subtitle1" color="text.secondary">
             Monday, August 22nd 2025 • {transportJobs.length} active jobs
-          </Typography>
-        </Box>
+        </Typography>
+      </Box>
 
         {/* Search Bar - Right Side */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -620,7 +620,7 @@ const TransportJobStatusPage = () => {
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <WarningIcon />
-            2 vehicles delayed • 1 vehicle need attention
+          2 vehicles delayed • 1 vehicle need attention
           </Box>
         </Alert>
       )}
@@ -715,123 +715,123 @@ const TransportJobStatusPage = () => {
        {viewMode === 'list' ? (
          <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto' }}>
            <Table stickyHeader>
-             <TableHead>
-               <TableRow sx={{ backgroundColor: '#fafafa' }}>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Vehicle</TableCell>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Route</TableCell>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Progress</TableCell>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Current Location</TableCell>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Driver</TableCell>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
-               </TableRow>
-             </TableHead>
-             <TableBody>
-               {filteredJobs.map((job) => (
-                 <TableRow key={job.id} hover>
-                   <TableCell>
-                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       <LocalShippingIcon sx={{ color: '#053E7F' }} />
-                       <Box>
-                         <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
-                           {job.vehicle}
-                         </Typography>
-                         <Typography variant="caption" color="text.secondary">
-                           {job.vehicleType}
-                         </Typography>
-                       </Box>
-                     </Box>
-                   </TableCell>
-                   
-                   <TableCell>
-                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       <Box sx={{ transform: 'rotate(180deg)' }}>
-                         ↺
-                       </Box>
-                       <Box>
-                         <Typography variant="subtitle2">
-                           {job.route}
-                         </Typography>
-                         <Typography variant="caption" color="text.secondary">
-                           {job.destination}
-                         </Typography>
-                       </Box>
-                     </Box>
-                   </TableCell>
-                   
-                   <TableCell>
-                     <Box sx={{ width: '100%', maxWidth: 120 }}>
-                       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                         <Typography variant="caption">{job.progress}%</Typography>
-                       </Box>
-                       <LinearProgress 
-                         variant="determinate" 
-                         value={job.progress}
-                         sx={{
-                           height: 6,
-                           borderRadius: 3,
-                           backgroundColor: '#e0e0e0',
-                           '& .MuiLinearProgress-bar': {
-                             backgroundColor: job.status === 'Delayed' ? '#F57C00' : '#1976D2',
-                           },
-                         }}
-                       />
-                       <Typography variant="caption" color="text.secondary">
-                         {job.currentSteps} of {job.totalSteps} stops
-                       </Typography>
-                     </Box>
-                   </TableCell>
-                   
-                   <TableCell>
-                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
-                       <Typography variant="body2">
-                         {job.currentLocation}
-                       </Typography>
-                     </Box>
-                   </TableCell>
-                   
-                   <TableCell>
-                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       <Avatar sx={{ width: 24, height: 24, fontSize: 12 }}>
-                         {job.driver.name.split(' ').map(n => n[0]).join('')}
-                       </Avatar>
-                       <Typography variant="body2">
-                         {job.driver.name}
-                       </Typography>
-                     </Box>
-                   </TableCell>
-                   
-                   <TableCell>
-                     <Chip
-                       label={job.status}
-                       size="small"
-                       sx={{
-                         ...getStatusColor(job.status),
-                         fontWeight: 'medium',
-                       }}
-                     />
-                   </TableCell>
-                   
-                   <TableCell>
+          <TableHead>
+            <TableRow sx={{ backgroundColor: '#fafafa' }}>
+              <TableCell sx={{ fontWeight: 'bold' }}>Vehicle</TableCell>
+              <TableCell sx={{ fontWeight: 'bold' }}>Route</TableCell>
+              <TableCell sx={{ fontWeight: 'bold' }}>Progress</TableCell>
+              <TableCell sx={{ fontWeight: 'bold' }}>Current Location</TableCell>
+              <TableCell sx={{ fontWeight: 'bold' }}>Driver</TableCell>
+              <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
+              <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filteredJobs.map((job) => (
+              <TableRow key={job.id} hover>
+                <TableCell>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <LocalShippingIcon sx={{ color: '#053E7F' }} />
+                    <Box>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+                        {job.vehicle}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {job.vehicleType}
+                      </Typography>
+                    </Box>
+                  </Box>
+                </TableCell>
+                
+                <TableCell>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ transform: 'rotate(180deg)' }}>
+                      ↺
+                    </Box>
+                    <Box>
+                      <Typography variant="subtitle2">
+                        {job.route}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {job.destination}
+                      </Typography>
+                    </Box>
+                  </Box>
+                </TableCell>
+                
+                <TableCell>
+                  <Box sx={{ width: '100%', maxWidth: 120 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                      <Typography variant="caption">{job.progress}%</Typography>
+                    </Box>
+                    <LinearProgress 
+                      variant="determinate" 
+                      value={job.progress}
+                      sx={{
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor: '#e0e0e0',
+                        '& .MuiLinearProgress-bar': {
+                          backgroundColor: job.status === 'Delayed' ? '#F57C00' : '#1976D2',
+                        },
+                      }}
+                    />
+                    <Typography variant="caption" color="text.secondary">
+                      {job.currentSteps} of {job.totalSteps} stops
+                    </Typography>
+                  </Box>
+                </TableCell>
+                
+                <TableCell>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
+                    <Typography variant="body2">
+                      {job.currentLocation}
+                    </Typography>
+                  </Box>
+                </TableCell>
+                
+                <TableCell>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Avatar sx={{ width: 24, height: 24, fontSize: 12 }}>
+                      {job.driver.name.split(' ').map(n => n[0]).join('')}
+                    </Avatar>
+                    <Typography variant="body2">
+                      {job.driver.name}
+                    </Typography>
+                  </Box>
+                </TableCell>
+                
+                <TableCell>
+                  <Chip
+                    label={job.status}
+                    size="small"
+                    sx={{
+                      ...getStatusColor(job.status),
+                      fontWeight: 'medium',
+                    }}
+                  />
+                </TableCell>
+                
+                <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                        <IconButton size="small" onClick={() => openDetails(job)} title="Info">
                          <InfoOutlinedIcon />
                        </IconButton>
-                       <IconButton
-                         size="small"
-                         onClick={(event) => handleMenuClick(event, job)}
+                  <IconButton
+                    size="small"
+                    onClick={(event) => handleMenuClick(event, job)}
                          title="Actions"
-                       >
-                         <MoreVertIcon />
-                       </IconButton>
+                  >
+                    <MoreVertIcon />
+                  </IconButton>
                      </Box>
-                   </TableCell>
-                 </TableRow>
-               ))}
-             </TableBody>
-           </Table>
-         </TableContainer>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
        ) : (
          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: 2 }}>
            {filteredJobs.map((job) => (
@@ -956,61 +956,142 @@ const TransportJobStatusPage = () => {
 
         {selectedJob && (
           <Box sx={{ p: 2 }}>
-            {/* Vehicle + Driver Row */}
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <LocalShippingIcon sx={{ color: '#053E7F' }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>{selectedJob.vehicle} <Typography component="span" variant="caption" color="text.secondary">| {selectedJob.vehicleType}</Typography></Typography>
+            {/* Vehicle + Driver Row with Profile Images */}
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 4, mb: 3 }}>
+              {/* Vehicle Profile Image - Larger and more prominent */}
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ 
+                  width: 60, 
+                  height: 60, 
+                  backgroundColor: '#f8f9fa', 
+                  borderRadius: 2, 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  border: '2px solid #e9ecef',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                  mb: 1
+                }}>
+                  <LocalShippingIcon sx={{ color: '#053E7F', fontSize: 32 }} />
+                </Box>
+                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium', mb: 0.5, textAlign: 'center' }}>
+                  Heavy Truck
+                </Typography>
+                <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#212529', textAlign: 'center' }}>
+                  {selectedJob.vehicle}
+                </Typography>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Avatar sx={{ width: 28, height: 28, fontSize: 12 }}>{selectedJob.driver.name.split(' ').map(n => n[0]).join('')}</Avatar>
-                <Typography variant="body2">{selectedJob.driver.name}</Typography>
+              
+              {/* Driver Profile Image - Larger and more prominent */}
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ 
+                  width: 60, 
+                  height: 60, 
+                  backgroundColor: '#f8f9fa', 
+                  borderRadius: '50%', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  border: '2px solid #e9ecef',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                  mb: 1
+                }}>
+                  <Avatar sx={{ width: 56, height: 56, fontSize: 18, backgroundColor: '#6c757d', fontWeight: 'bold' }}>
+                    {selectedJob.driver.name.split(' ').map(n => n[0]).join('')}
+                  </Avatar>
+                </Box>
+                <Typography variant="body1" sx={{ fontWeight: 'medium', color: '#212529', textAlign: 'center' }}>
+                  {selectedJob.driver.name}
+                </Typography>
               </Box>
-            </Box>
-
-            {/* Summary Badges */}
-            <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
-              <Box sx={{ px: 2, py: 0.5, backgroundColor: '#F1F5F9', borderRadius: 1 }}>
-                <Typography variant="caption" color="text.secondary">Total delivery points: 4</Typography>
-              </Box>
-              <Box sx={{ px: 2, py: 0.5, backgroundColor: '#F1F5F9', borderRadius: 1 }}>
-                <Typography variant="caption" color="text.secondary">Pending deliver points : 3</Typography>
+              
+              {/* Delivery Points Summary - Near user profile */}
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
+                <Box sx={{ 
+                  px: 2, 
+                  py: 1, 
+                  backgroundColor: '#f8f9fa', 
+                  borderRadius: 2,
+                  border: '1px solid #e9ecef'
+                }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
+                    Total delivery points: 4
+                  </Typography>
+                </Box>
+                <Box sx={{ 
+                  px: 2, 
+                  py: 1, 
+                  backgroundColor: '#f8f9fa', 
+                  borderRadius: 2,
+                  border: '1px solid #e9ecef'
+                }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
+                    Pending deliver points: 3
+                  </Typography>
+                </Box>
               </Box>
             </Box>
 
             {/* Route Cards (mocked segments using selectedJob data) */}
-            {[selectedJob, selectedJob, selectedJob].map((seg, idx) => (
-              <Paper key={idx} variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2, borderColor: idx === 1 ? '#2979FF' : '#E6EEF6', boxShadow: 'none' }}>
+            {[
+              { name: 'Bambalapitiya', id: '456', status: 'Dispatched', progress: 100, arrival: '10:00 am', dispatched: '12.30 pm', from: 'Chatham Street', to: 'Bambalapitiya' },
+              { name: 'Horana', id: '467', status: 'In Progress', progress: 60, arrival: '10:00 am', dispatched: '-', from: 'Bambalapitiya', to: 'Horana' },
+              { name: 'Wellawatte', id: '567', status: 'Not Started', progress: 0, arrival: '10:00 am', dispatched: '-', from: 'Horana', to: 'Wellawatte' },
+              { name: 'Slave Island', id: '678', status: 'Not Started', progress: 0, arrival: '10:00 am', dispatched: '-', from: 'Wellawatte', to: 'Slave Island' }
+            ].map((seg, idx) => (
+              <Paper key={idx} variant="outlined" sx={{ 
+                p: 2, 
+                mb: 2, 
+                borderRadius: 2, 
+                borderColor: idx === 1 ? '#2979FF' : '#E6EEF6', 
+                boxShadow: 'none',
+                backgroundColor: idx === 0 ? '#F8F9FF' : 'white'
+              }}>
+                
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <LocalShippingIcon sx={{ color: '#2979FF' }} />
                     <Box>
-                      <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{seg.route}</Typography>
-                      <Typography variant="caption" color="text.secondary">#46{idx}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{seg.name}</Typography>
+                      <Typography variant="caption" color="text.secondary">#{seg.id}</Typography>
                     </Box>
-                    {idx === 0 && (
+                    {seg.status === 'Dispatched' && (
                       <Chip label="Dispatched" size="small" sx={{ backgroundColor: '#E8F5E9', color: '#388E3C' }} />
                     )}
-                    {idx === 1 && (
+                    {seg.status === 'In Progress' && (
                       <Chip label="In Progress" size="small" sx={{ backgroundColor: '#E3F2FD', color: '#1976D2' }} />
+                    )}
+                    {seg.status === 'Not Started' && (
+                      <Chip label="Not Started" size="small" sx={{ backgroundColor: '#F5F5F5', color: '#666' }} />
                     )}
                   </Box>
                   <Box>
-                    <Typography variant="caption" color="text.secondary" align="right">Arrival time 10:00 am</Typography>
-                    <Typography variant="caption" color="text.secondary" align="right">Dispatched time -</Typography>
+                    <Typography variant="caption" color="text.secondary" align="right">Arrival time {seg.arrival}</Typography>
+                    <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>Dispatched time {seg.dispatched}</Typography>
                   </Box>
                 </Box>
 
                 <Box sx={{ mt: 2 }}>
-                  <LinearProgress variant="determinate" value={idx === 0 ? 100 : idx === 1 ? seg.progress : 0} sx={{ height: 8, borderRadius: 4 }} />
-                  <Typography variant="caption" color="text.secondary" sx={{ float: 'right' }}>{idx === 0 ? '100%' : idx === 1 ? `${seg.progress}%` : '0%'}</Typography>
+                  <LinearProgress 
+                    variant="determinate" 
+                    value={seg.progress} 
+                    sx={{ 
+                      height: 8, 
+                      borderRadius: 4,
+                      backgroundColor: seg.progress === 0 ? '#E0E0E0' : '#E3F2FD',
+                      '& .MuiLinearProgress-bar': {
+                        backgroundColor: seg.progress === 100 ? '#4CAF50' : '#2979FF'
+                      }
+                    }} 
+                  />
+                  <Typography variant="caption" color="text.secondary" sx={{ float: 'right' }}>{seg.progress}%</Typography>
                 </Box>
 
                 <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Box sx={{ transform: 'rotate(180deg)' }}>↺</Box>
+                  <Box sx={{ transform: 'rotate(180deg)', fontSize: '16px' }}>↺</Box>
                   <Box>
-                    <Typography variant="body2">{seg.route}</Typography>
-                    <Typography variant="caption" color="text.secondary">{seg.destination}</Typography>
+                    <Typography variant="body2">{seg.from}</Typography>
+                    <Typography variant="caption" color="text.secondary">{seg.to}</Typography>
                   </Box>
                   <Box sx={{ ml: 'auto' }}>
                     <Button size="small" variant="contained" color="primary" sx={{ textTransform: 'none', px: 2 }}>Details</Button>
