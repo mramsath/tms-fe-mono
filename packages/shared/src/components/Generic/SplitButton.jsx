@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { Button, ButtonGroup, useMediaQuery, Menu, MenuItem, ListItemIcon, ListItemText, Divider } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import AddIcon from '@mui/icons-material/Add';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import DescriptionIcon from '@mui/icons-material/Description';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 
 const SplitButton = ({
   label,
@@ -18,8 +18,10 @@ const SplitButton = ({
   showDropdown = false,
   onExport,
   onImport,
+  onExecute,
   exportLabel = "Export",
   importLabel = "Import",
+  executeLabel = "Execute",
 }) => {
   const isXs = useMediaQuery('(max-width:900px)');
   const [anchorEl, setAnchorEl] = useState(null);
@@ -57,6 +59,13 @@ const SplitButton = ({
     handleMenuClose();
     if (onImport) {
       onImport();
+    }
+  };
+
+  const handleExecuteClick = () => {
+    handleMenuClose();
+    if (onExecute) {
+      onExecute();
     }
   };
 
@@ -190,6 +199,21 @@ const SplitButton = ({
               </ListItemIcon>
               <ListItemText 
                 primary={importLabel}
+                primaryTypographyProps={{
+                  fontSize: 14,
+                  fontWeight: 500,
+                }}
+              />
+            </MenuItem>
+          )}
+          
+          {onExecute && (
+            <MenuItem onClick={handleExecuteClick} sx={{ py: 1.5 }}>
+              <ListItemIcon>
+                <PlayArrowIcon sx={{ color: '#4CAF50' }} />
+              </ListItemIcon>
+              <ListItemText 
+                primary={executeLabel}
                 primaryTypographyProps={{
                   fontSize: 14,
                   fontWeight: 500,
