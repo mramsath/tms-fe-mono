@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Chip } from '@mui/material';
 import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
-import { StatusIndicators, OpenFormButton, GenericSearch, PaginationComponent } from '@tms/shared';
+import { StatusIndicators, GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
@@ -210,6 +210,16 @@ export default function RoutesSection({
       }
     };
   }, []);
+
+  // Handle route execution
+  const handleExecuteClick = () => {
+    // Add the execution logic here
+    onShowSnackbar?.({
+      open: true,
+      message: t('Execute') || 'Routes executed successfully!',
+      severity: 'success',
+    });
+  };
 
   const handleDeleteRoute = (route) => {
     // Call the parent component's delete handler
@@ -532,9 +542,12 @@ export default function RoutesSection({
             {t('jobPlanner.updateAllRoutes') || 'Update all routes'}
           </Button>
           
-          <OpenFormButton
-            label={t('jobPlanner.createRoute')}
-            onClick={() => setIsModalOpen(true)}
+          <SplitButton
+            label={t('jobPlanner.createRoute') || 'Create Route'}
+            onLabelClick={() => setIsModalOpen(true)}
+            showDropdown={true}
+            onExecute={handleExecuteClick}
+            executeLabel={ 'Execute'}
           />
         </Box>
       </Box>
