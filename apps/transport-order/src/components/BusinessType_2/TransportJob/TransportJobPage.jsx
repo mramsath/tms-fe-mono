@@ -66,21 +66,22 @@ export default function TransportJobPage() {
     severity: 'error',
   });
   const [selectedShift, setSelectedShift] = useState('Morning');
-  
-  // Date filter state
-  const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
+  const [selectedDate, setSelectedDate] = useState(new Date());
 
   const shiftStatuses = [
     { status: t('jobPlanner.morning') },
     { status: t('jobPlanner.night') },
   ];
-
-  const handleShiftClick = (shift) => {
-    setSelectedShift(shift);
-  };
-
+  
   // Date filter navigation functions
-  const navigateDate = useCallback((direction) => {
+  const navigateDate = useCallback((direction, customDate) => {
+    // If a specific date is provided, use that
+    if (customDate) {
+      setSelectedDate(new Date(customDate));
+      return;
+    }
+    
+    // Otherwise navigate by direction
     const newDate = new Date(selectedDate);
     
     if (direction === 'left') {
@@ -153,6 +154,10 @@ export default function TransportJobPage() {
     });
   }, [selectedDate]);
 
+  const handleShiftClick = (shift) => {
+    setSelectedShift(shift);
+  };
+
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
     return route.branches || route.branchLocations || [];
@@ -175,22 +180,41 @@ export default function TransportJobPage() {
 
   // Calculate available transport orders (not assigned to any route) with date filtering
   const availableTransportOrders = useMemo(() => {
+    // First filter by date
+    const dateFilteredOrders = filterTransportOrdersByDate(allTransportOrders);
+    
+    // Then filter out orders already assigned to routes
     const assignedTransportOrderIds = routes.flatMap(route => 
       getRouteTransportOrders(route).map(transportOrder => transportOrder.id)
     );
     
-    const unassignedOrders = allTransportOrders.filter(transportOrder => 
+    return dateFilteredOrders.filter(transportOrder => 
       !assignedTransportOrderIds.includes(transportOrder.id)
     );
-    
-    // Apply date filter
-    return filterTransportOrdersByDate(unassignedOrders);
   }, [routes, allTransportOrders, filterTransportOrdersByDate]);
 
-  // Show all routes without date filtering
+  // Use all routes without date filtering
   const filteredRoutes = useMemo(() => {
-    return routes;
-  }, [routes]);
+    return routes.filter(route => {
+      // If the route has transportOrders, check if any match the selected date
+      const routeTransportOrders = getRouteTransportOrders(route);
+      if (routeTransportOrders.length === 0) return false;
+      
+      // Check if any transport order matches the selected date
+      return routeTransportOrders.some(order => {
+        if (!order.deliveryDateFrom) return false;
+        
+        const selectedDateStart = new Date(selectedDate);
+        selectedDateStart.setHours(0, 0, 0, 0);
+        
+        const selectedDateEnd = new Date(selectedDate);
+        selectedDateEnd.setHours(23, 59, 59, 999);
+        
+        const deliveryDate = new Date(order.deliveryDateFrom);
+        return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
+      });
+    });
+  }, [routes, selectedDate]);
 
   const onDragStart = ({ active }) => {
     setActiveId(active.id);
@@ -685,115 +709,6 @@ export default function TransportJobPage() {
             position: 'relative',
           }}
         >
-          {/* Ultra-Compact Date Filter - Top Right Corner */}
-          <Box sx={{ 
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            zIndex: 10,
-            bgcolor: 'white',
-            borderRadius: 1.5,
-            boxShadow: 1,
-            border: '1px solid',
-            borderColor: 'grey.200',
-            overflow: 'hidden',
-            transition: 'all 0.3s ease',
-            '&:hover': {
-              boxShadow: 3,
-              transform: 'translateY(-1px)'
-            }
-          }}>
-            {/* Compact Single Row Design */}
-            <Box sx={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: 0.5,
-              p: 1,
-              bgcolor: 'grey.50'
-            }}>
-              <CalendarToday sx={{ color: 'primary.main', fontSize: 16 }} />
-              
-              {/* Current filter with navigation */}
-              <Box sx={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 0.25,
-                bgcolor: 'white',
-                px: 1,
-                py: 0.25,
-                borderRadius: 1.5,
-                border: '1px solid',
-                borderColor: 'primary.main',
-                minWidth: 80,
-                justifyContent: 'center'
-              }}>
-                <Tooltip title="Previous Day (←)">
-                  <IconButton 
-                    onClick={() => navigateDate('left')}
-                    size="small"
-                    sx={{ 
-                      color: 'primary.main',
-                      p: 0.25,
-                      minWidth: 20,
-                      height: 20,
-                      '&:hover': { bgcolor: 'primary.50' }
-                    }}
-                  >
-                    <ChevronLeft sx={{ fontSize: 14 }} />
-                  </IconButton>
-                </Tooltip>
-                
-                <Typography variant="caption" fontWeight="600" color="primary.main" sx={{ px: 0.5, fontSize: '0.7rem' }}>
-                  {formatDate(selectedDate)}
-                </Typography>
-                
-                <Tooltip title="Next Day (→)">
-                  <IconButton 
-                    onClick={() => navigateDate('right')}
-                    size="small"
-                    sx={{ 
-                      color: 'primary.main',
-                      p: 0.25,
-                      minWidth: 20,
-                      height: 20,
-                      '&:hover': { bgcolor: 'primary.50' }
-                    }}
-                  >
-                    <ChevronRight sx={{ fontSize: 14 }} />
-                  </IconButton>
-                </Tooltip>
-              </Box>
-              
-              {/* Quick stats */}
-              {/* <Chip 
-                label={`${availableTransportOrders.length} Orders`}
-                size="small"
-                color="primary"
-                variant="outlined"
-                sx={{ 
-                  fontWeight: 600,
-                  fontSize: '0.65rem',
-                  height: 18,
-                  minWidth: 20,
-                  px: 0.5
-                }}
-              />
-              <Chip 
-                label={`${routes.length} Routes`}
-                size="small"
-                color="secondary"
-                variant="outlined"
-                sx={{ 
-                  fontWeight: 600,
-                  fontSize: '0.65rem',
-                  height: 18,
-                  minWidth: 20,
-                  px: 0.5
-                }}
-              />
-               */}
-            </Box>
-          </Box>
 
           {/* Main Content */}
           <Box display={'flex'} gap={2} flex={1} sx={{ pt: 6 }}>
@@ -822,6 +737,10 @@ export default function TransportJobPage() {
               onRemoveTransportOrder={removeTransportOrder}
               onShowSnackbar={handleShowSnackbar}
               onRestoreInitialState={handleRestoreInitialState}
+              selectedDate={selectedDate}
+              navigateDate={navigateDate}
+              formatDate={formatDate}
+              availableTransportOrders={availableTransportOrders}
             />
           </Box>
         </Box>
