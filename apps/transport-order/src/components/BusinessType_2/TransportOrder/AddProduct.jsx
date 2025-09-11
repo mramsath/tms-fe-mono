@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AutocompleteField, InputField } from '@tms/shared';
-import { validateProductFields, VALIDATION_MESSAGES } from '../../../index';
+import { validateProductFields } from '../../../index';
 
 const AddProduct = ({
   formik,
@@ -13,15 +13,19 @@ const AddProduct = ({
   isMobile,
   categories = [],
   products = [],
+  allProducts = [],
   packageType,
   packageQuantity,
 }) => {
+  // Debug logs removed to prevent noisy console and potential reflows
+  
   const { t } = useTranslation('transportOrder');
 
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('');
   const [uom, setUom] = useState('');
   const [errors, setErrors] = useState({});
+  const prefillKeyRef = useRef(null);
 
   // Find selected product and its uomData
   const selectedProduct = products.find((prod) => prod.id === productId);
@@ -35,14 +39,30 @@ const AddProduct = ({
           ?.transportItemCreateDTOS[editingProductIndex.productIndex];
 
       if (product) {
-        const product_data = products.find(
-          (prod) => prod.id === product.productId
-        );
+        const newKey = `${editingProductIndex.packageIndex}-${editingProductIndex.productIndex}`;
+        if (prefillKeyRef.current === newKey) {
+          return;
+        }
+        // Prefer master list to resolve categoryId by productId
+        const product_data = (allProducts || []).find((p) => p.id === product.productId) ||
+          (products || []).find((p) => p.id === product.productId);
 
-        setProductCategoryId(product.categoryId || null);
-        setProductId(product.productId);
-        setQuantity(product.totalItemQty.toString());
-        setUom(product.uomId || '');
+        const resolvedCategoryId = (product_data && product_data.categoryId) || product.categoryId || null;
+        if (resolvedCategoryId !== productCategoryId) {
+          setProductCategoryId(resolvedCategoryId);
+        }
+        if (product.productId !== productId) {
+          setProductId(product.productId);
+        }
+        const resolvedQty = ((product.totalItemQty ?? product.quantity) ?? '').toString();
+        if (resolvedQty !== quantity) {
+          setQuantity(resolvedQty);
+        }
+        const resolvedUom = product.uomId || '';
+        if (resolvedUom !== uom) {
+          setUom(resolvedUom);
+        }
+        prefillKeyRef.current = newKey;
       }
     } else if (
       editingProductIndex === null &&
@@ -50,8 +70,9 @@ const AddProduct = ({
       quantity === ''
     ) {
       handleClear();
+      prefillKeyRef.current = null;
     }
-  }, [editingProductIndex, formik.values.transportItemCreateDTOS]);
+  }, [editingProductIndex]);
 
   const validateFields = () => {
     const validationValues = {
