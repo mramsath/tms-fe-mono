@@ -148,7 +148,19 @@ export const getAllRouteSchedules = async (params = {}) => {
         }
 
         const response = await apiClient.get('/route-schedules', { params: queryParams });
-        return getPaginatedContent(response);
+        console.log('getAllRouteSchedules - Raw API response:', response);
+        console.log('getAllRouteSchedules - Response data:', response.data);
+        
+        // Check if response.data is already an array (not paginated)
+        if (Array.isArray(response.data)) {
+            console.log('getAllRouteSchedules - Response is array, returning directly:', response.data);
+            return response.data;
+        }
+        
+        // Otherwise use pagination handling
+        const paginatedResult = getPaginatedContent(response);
+        console.log('getAllRouteSchedules - Paginated result:', paginatedResult);
+        return paginatedResult;
     } catch (error) {
         console.error('Error fetching route schedules:', error);
         throw error;

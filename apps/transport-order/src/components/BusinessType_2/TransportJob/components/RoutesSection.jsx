@@ -102,10 +102,24 @@ export default function RoutesSection({
   // Initialize and track initial routes data
   useEffect(() => {
     if (routes && routes.length > 0) {
-      const routesSnapshot = routes.map(route => ({
-        routeId: route.id || route.routeId,
-        transportIds: route.transportIds || route.transportOrderDTOS?.map(transportOrder => transportOrder.id) || []
-      }));
+      const routesSnapshot = routes.map(route => {
+        const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+        let transportIds = [];
+        
+        // Handle different data structures
+        if (route.transportJobDTO?.transportOrders) {
+          transportIds = route.transportJobDTO.transportOrders.map(transportOrder => transportOrder.id);
+        } else if (route.transportOrderDTOS) {
+          transportIds = route.transportOrderDTOS.map(transportOrder => transportOrder.id);
+        } else if (route.transportIds) {
+          transportIds = route.transportIds;
+        }
+        
+        return {
+          routeId,
+          transportIds
+        };
+      });
       
       // Only set initial data if it hasn't been set yet
       if (!initialRoutesData) {
@@ -117,10 +131,24 @@ export default function RoutesSection({
   // Check for modifications whenever routes change
   useEffect(() => {
     if (initialRoutesData && routes) {
-      const currentRoutesData = routes.map(route => ({
-        routeId: route.id || route.routeId,
-        transportIds: route.transportIds || route.transportOrderDTOS?.map(transportOrder => transportOrder.id) || []
-      }));
+      const currentRoutesData = routes.map(route => {
+        const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+        let transportIds = [];
+        
+        // Handle different data structures
+        if (route.transportJobDTO?.transportOrders) {
+          transportIds = route.transportJobDTO.transportOrders.map(transportOrder => transportOrder.id);
+        } else if (route.transportOrderDTOS) {
+          transportIds = route.transportOrderDTOS.map(transportOrder => transportOrder.id);
+        } else if (route.transportIds) {
+          transportIds = route.transportIds;
+        }
+        
+        return {
+          routeId,
+          transportIds
+        };
+      });
 
       const hasChanges = checkForModifications(initialRoutesData, currentRoutesData);
       setHasModifications(hasChanges);
@@ -286,10 +314,24 @@ export default function RoutesSection({
         await updateTransportOrdersOfRoutes(values.routes);
 
         // Update initial data to current state after successful update
-        const updatedInitialData = routes.map(route => ({
-          routeId: route.id || route.routeId,
-          transportIds: route.transportIds || route.transportOrderDTOS?.map(transportOrder => transportOrder.id) || []
-        }));
+        const updatedInitialData = routes.map(route => {
+          const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+          let transportIds = [];
+          
+          // Handle different data structures
+          if (route.transportJobDTO?.transportOrders) {
+            transportIds = route.transportJobDTO.transportOrders.map(transportOrder => transportOrder.id);
+          } else if (route.transportOrderDTOS) {
+            transportIds = route.transportOrderDTOS.map(transportOrder => transportOrder.id);
+          } else if (route.transportIds) {
+            transportIds = route.transportIds;
+          }
+          
+          return {
+            routeId,
+            transportIds
+          };
+        });
         setInitialRoutesData(JSON.parse(JSON.stringify(updatedInitialData)));
         setHasModifications(false);
 
@@ -316,10 +358,24 @@ export default function RoutesSection({
   // Prepare the payload based on current routes
   const prepareRoutesPayload = () => {
     console.log('Preparing routes payload from:', routes);
-    const routesPayload = routes.map(route => ({
-      routeId: route.id || route.routeId,
-      transportIds: route.transportIds || route.transportOrderDTOS?.map(transportOrder => transportOrder.id) || []
-    }));
+    const routesPayload = routes.map(route => {
+      const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+      let transportIds = [];
+      
+      // Handle different data structures
+      if (route.transportJobDTO?.transportOrders) {
+        transportIds = route.transportJobDTO.transportOrders.map(transportOrder => transportOrder.id);
+      } else if (route.transportOrderDTOS) {
+        transportIds = route.transportOrderDTOS.map(transportOrder => transportOrder.id);
+      } else if (route.transportIds) {
+        transportIds = route.transportIds;
+      }
+      
+      return {
+        routeId,
+        transportIds
+      };
+    });
 
     formik.setFieldValue('routes', routesPayload);
     return routesPayload;
@@ -334,21 +390,41 @@ export default function RoutesSection({
     formik.submitForm();
   };
 
-  // Get route name helper
-  const getRouteName = (route) => route.name || route.routeName || `Route ${route.id}`;
+  // Get route name helper - handle new getAllRouteSchedules structure
+  const getRouteName = (route) => {
+    const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+    return route.routeDTO?.routeName || route.name || route.routeName || `Route ${routeId}`;
+  };
 
   // Filter routes by route name
   const filteredRoutes = React.useMemo(() => {
+    console.log('RoutesSection - Input routes:', routes);
+    console.log('RoutesSection - Routes length:', Array.isArray(routes) ? routes.length : 'Not an array');
+    
     const term = (routeSearch || '').toLowerCase().trim();
-    if (!term) return routes;
-    return (routes || []).filter(r => getRouteName(r).toLowerCase().includes(term));
+    if (!term) {
+      console.log('RoutesSection - No search term, returning all routes:', routes);
+      return routes;
+    }
+    
+    const filtered = (routes || []).filter(r => getRouteName(r).toLowerCase().includes(term));
+    console.log('RoutesSection - Filtered routes:', filtered);
+    return filtered;
   }, [routes, routeSearch]);
 
   // Paginate filtered routes
   const visibleRoutes = React.useMemo(() => {
+    console.log('RoutesSection - Filtered routes for pagination:', filteredRoutes);
+    console.log('RoutesSection - Current page:', currentPage, 'Page size:', pageSize);
+    
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
-    return filteredRoutes.slice(startIndex, endIndex);
+    const visible = filteredRoutes.slice(startIndex, endIndex);
+    
+    console.log('RoutesSection - Visible routes:', visible);
+    console.log('RoutesSection - Visible routes length:', visible.length);
+    
+    return visible;
   }, [filteredRoutes, currentPage, pageSize]);
 
   // Pagination handlers
@@ -533,7 +609,7 @@ export default function RoutesSection({
 
       <Grid container spacing={2} sx={{ minHeight: { lg: '50vh', md: '60vh' } }}>
         {visibleRoutes.map((route) => (
-          <Grid item xs={12} sm={6} md={4} lg={4} key={route.id}>
+          <Grid item xs={12} sm={6} md={4} lg={4} key={route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id}>
             <RouteCard
               route={route}
               onRemoveTransportOrder={onRemoveTransportOrder}
