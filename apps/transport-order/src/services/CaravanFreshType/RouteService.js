@@ -124,6 +124,37 @@ export const createRouteSchedule = async (scheduleData) => {
     }
 };
 
+export const getAllRouteSchedules = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
+
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+
+        // Add route filter
+        if (params.routeId) {
+            queryParams.routeId = params.routeId;
+        }
+
+        const response = await apiClient.get('/route-schedules', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching route schedules:', error);
+        throw error;
+    }
+};
+
 export const deleteRoute = async (routeId) => {
     try {
         const response = await apiClient.delete(`/routes/${routeId}`);
