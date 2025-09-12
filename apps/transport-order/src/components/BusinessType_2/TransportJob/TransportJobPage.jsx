@@ -157,9 +157,9 @@ export default function TransportJobPage() {
     });
   }, [selectedDate]);
 
-  const handleShiftClick = (shift) => {
-    setSelectedShift(shift);
-  };
+  // const handleShiftClick = (shift) => {
+  //   setSelectedShift(shift);
+  // };
 
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
@@ -198,25 +198,26 @@ export default function TransportJobPage() {
 
   // Use all routes without date filtering
   const filteredRoutes = useMemo(() => {
-    return routes.filter(route => {
-      // If the route has transportOrders, check if any match the selected date
-      const routeTransportOrders = getRouteTransportOrders(route);
-      if (routeTransportOrders.length === 0) return false;
+    return routes;
+    // return routes.filter(route => {
+    //   // If the route has transportOrders, check if any match the selected date
+    //   const routeTransportOrders = getRouteTransportOrders(route);
+    //   if (routeTransportOrders.length === 0) return false;
       
-      // Check if any transport order matches the selected date
-      return routeTransportOrders.some(order => {
-        if (!order.deliveryDateFrom) return false;
+    //   // Check if any transport order matches the selected date
+    //   return routeTransportOrders.some(order => {
+    //     if (!order.deliveryDateFrom) return false;
         
-        const selectedDateStart = new Date(selectedDate);
-        selectedDateStart.setHours(0, 0, 0, 0);
+    //     const selectedDateStart = new Date(selectedDate);
+    //     selectedDateStart.setHours(0, 0, 0, 0);
         
-        const selectedDateEnd = new Date(selectedDate);
-        selectedDateEnd.setHours(23, 59, 59, 999);
+    //     const selectedDateEnd = new Date(selectedDate);
+    //     selectedDateEnd.setHours(23, 59, 59, 999);
         
-        const deliveryDate = new Date(order.deliveryDateFrom);
-        return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
-      });
-    });
+    //     const deliveryDate = new Date(order.deliveryDateFrom);
+    //     return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
+    //   });
+    // });
   }, [routes, selectedDate]);
 
   const onDragStart = ({ active }) => {

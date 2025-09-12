@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover } from '@mui/material';
-import { CalendarToday, ChevronLeft, ChevronRight } from '@mui/icons-material';
+import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Chip,Popover } from '@mui/material';
+import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import { StatusIndicators, GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
@@ -48,10 +48,14 @@ export default function RoutesSection({
   onRouteCreated,
   onDeleteRoute,
   onShowSnackbar,
-  onRestoreInitialState,
+  onRestoreInitialState, // Add this prop to handle restoration from parent
   selectedDate,
-  onDateChange,
+  // navigateDate,
   formatDate,
+  availableTransportOrders,
+
+  onDateChange,
+  
 }) {
   const { t } = useTranslation('transportOrder');
   const [selectedStatus, setSelectedStatus] = useState('Morning');
