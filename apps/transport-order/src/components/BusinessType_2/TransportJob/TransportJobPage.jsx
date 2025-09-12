@@ -105,9 +105,9 @@ export default function TransportJobPage() {
   }, [selectedDate, navigateDate]);
 
 
-  const handleShiftClick = (shift) => {
-    setSelectedShift(shift);
-  };
+  // const handleShiftClick = (shift) => {
+  //   setSelectedShift(shift);
+  // };
   
   const formatDate = (date) => {
     const today = new Date();
