@@ -4,7 +4,6 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  TextField,
   FormControl,
   InputLabel,
   Select,
@@ -15,19 +14,27 @@ import {
   IconButton,
   CircularProgress,
   FormControlLabel,
-  Switch
+  Switch,
+  Autocomplete,
+  TextField
 } from '@mui/material';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { getAllVehicles, createRoute } from '../../../../services/CaravanFreshType/RouteService';
+import { getAllVehicles, createRoute, getAllRoutes, createRouteSchedule } from '../../../../services/CaravanFreshType/RouteService';
 
 const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   const { t } = useTranslation('transportOrder');
   const [vehicles, setVehicles] = useState([]);
+  const [routes, setRoutes] = useState([]);
   const [loadingVehicles, setLoadingVehicles] = useState(false);
+  const [loadingRoutes, setLoadingRoutes] = useState(false);
   const [creatingRoute, setCreatingRoute] = useState(false);
+  const [selectedRoute, setSelectedRoute] = useState(null); // Track selected route object
 
   const validationSchema = Yup.object({
     routeName: Yup.string()
@@ -35,36 +42,69 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
       .required(t('jobPlanner.routeNameRequired')),
     vehicleId: Yup.string()
       .required(t('jobPlanner.vehicleRequired')),
-    active: Yup.boolean()
+    active: Yup.boolean(),
+    deliveryDate: Yup.date()
+      .required(t('jobPlanner.dateRequired'))
   });
 
   const formik = useFormik({
     initialValues: {
       routeName: '',
       vehicleId: '',
-      active: true
+      active: true,
+      deliveryDate: new Date()
     },
     validationSchema,
     onSubmit: async (values) => {
       setCreatingRoute(true);
       try {
-        const routeData = {
-          routeName: values.routeName.trim(),
-          vehicleId: values.vehicleId,
-          active: values.active
+        // Check if the route name matches an existing route
+        let routeId;
+        
+        if (selectedRoute && selectedRoute.id) {
+          // Use existing route ID from selected route
+          routeId = selectedRoute.id;
+        } else {
+          // Check if typed name matches existing route
+          const existingRoute = routes.find(route => 
+            (route.routeName || route.name) === values.routeName.trim()
+          );
+          
+          if (existingRoute) {
+            routeId = existingRoute.id;
+          } else {
+            // Create new route first
+            const newRouteData = {
+              routeName: values.routeName.trim(),
+              active: values.active
+            };
+            const createdRoute = await createRoute(newRouteData);
+            routeId = createdRoute.id;
+          }
+        }
+
+        // Format date to YYYY-MM-DD format
+        const formattedDate = values.deliveryDate.toISOString().split('T')[0];
+
+        // Create route schedule
+        const scheduleData = {
+          routeId: routeId,
+          routeDate: formattedDate,
+          vehicleId: parseInt(values.vehicleId),
+          branchIds: [] // Empty for now, can be populated later
         };
 
-        const createdRoute = await createRoute(routeData);
-        console.log('Route created successfully:', createdRoute);
+        const createdSchedule = await createRouteSchedule(scheduleData);
+        console.log('Route schedule created successfully:', createdSchedule);
 
         // Call callback if provided to refresh routes in parent component
         if (onRouteCreated) {
-          onRouteCreated(createdRoute);
+          onRouteCreated(createdSchedule);
         }
 
         handleClose();
       } catch (error) {
-        console.error('Failed to create route:', error);
+        console.error('Failed to create route schedule:', error);
         // You might want to show a toast/snackbar here
         // For now, we'll just log the error
       } finally {
@@ -77,6 +117,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   useEffect(() => {
     if (open) {
       fetchVehicles();
+      fetchRoutes();
     }
   }, [open]);
 
@@ -93,10 +134,24 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
     }
   };
 
+  const fetchRoutes = async () => {
+    setLoadingRoutes(true);
+    try {
+      const routesData = await getAllRoutes({ size: 100 });
+      setRoutes(routesData.content || []);
+    } catch (error) {
+      console.error('Failed to fetch routes:', error);
+      setRoutes([]);
+    } finally {
+      setLoadingRoutes(false);
+    }
+  };
+
   const handleClose = () => {
     if (!creatingRoute) {
       formik.resetForm();
       setVehicles([]);
+      setSelectedRoute(null);
       onClose();
     }
   };
@@ -118,7 +173,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
         <DialogTitle sx={{ p: 3, pb: 2 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center">
             <Typography variant="h6" fontWeight={600}>
-              {t('jobPlanner.createNewRoute')}
+              {t('jobPlanner.assignRoute')}
             </Typography>
             <IconButton onClick={handleClose} size="small" disabled={creatingRoute}>
               <CloseIcon />
@@ -128,23 +183,85 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
 
         <DialogContent sx={{ p: 3, pt: 1 }}>
           <Box display="flex" flexDirection="column" gap={3} pt={2}>
-            <TextField
-              fullWidth
-              name="routeName"
-              label={t('jobPlanner.routeName')}
+            <Autocomplete
+              freeSolo
+              options={routes}
+              getOptionLabel={(option) => {
+                // Handle both string (when user types) and object (when selecting from dropdown)
+                if (typeof option === 'string') {
+                  return option;
+                }
+                return option.routeName || option.name || `Route ${option.id}`;
+              }}
               value={formik.values.routeName}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              error={formik.touched.routeName && Boolean(formik.errors.routeName)}
-              helperText={formik.touched.routeName && formik.errors.routeName}
+              onChange={(event, newValue) => {
+                if (typeof newValue === 'string') {
+                  formik.setFieldValue('routeName', newValue);
+                  setSelectedRoute(null); // Clear selected route when typing
+                } else if (newValue) {
+                  const routeName = newValue.routeName || newValue.name || `Route ${newValue.id}`;
+                  formik.setFieldValue('routeName', routeName);
+                  setSelectedRoute(newValue); // Store the selected route object
+                } else {
+                  formik.setFieldValue('routeName', '');
+                  setSelectedRoute(null);
+                }
+              }}
+              onInputChange={(event, newInputValue) => {
+                formik.setFieldValue('routeName', newInputValue);
+                // If user is typing and input doesn't match any existing route, clear selectedRoute
+                const matchingRoute = routes.find(route => 
+                  (route.routeName || route.name) === newInputValue
+                );
+                if (!matchingRoute) {
+                  setSelectedRoute(null);
+                }
+              }}
+              loading={loadingRoutes}
               disabled={creatingRoute}
-              variant="outlined"
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={t('jobPlanner.selectRoute')}
+                  variant="outlined"
+                  fullWidth
+                  error={formik.touched.routeName && Boolean(formik.errors.routeName)}
+                  helperText={formik.touched.routeName && formik.errors.routeName}
+                  onBlur={formik.handleBlur}
+                  name="routeName"
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      '&:hover fieldset': {
+                        borderColor: '#1976d2',
+                      },
+                      '&.Mui-focused fieldset': {
+                        borderColor: '#1976d2',
+                      },
+                    },
+                  }}
+                  InputProps={{
+                    ...params.InputProps,
+                    endAdornment: (
+                      <>
+                        {loadingRoutes ? <CircularProgress color="inherit" size={20} /> : null}
+                        {params.InputProps.endAdornment}
+                      </>
+                    ),
+                  }}
+                />
+              )}
+              renderOption={(props, option) => (
+                <Box component="li" {...props}>
+                  {option.routeName || option.name || `Route ${option.id}`}
+                </Box>
+              )}
+              noOptionsText={t('noRoutesAvailable')}
               sx={{
                 '& .MuiOutlinedInput-root': {
-                  '&:hover fieldset': {
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
                     borderColor: '#1976d2',
                   },
-                  '&.Mui-focused fieldset': {
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
                     borderColor: '#1976d2',
                   },
                 },
@@ -191,7 +308,6 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 ) : (
                   vehicles.map((vehicle) => (
                     <MenuItem key={vehicle.id} value={vehicle.id}>
-                      {/* {vehicle.name + ' : ' + vehicle.registrationPlate || `Vehicle ${vehicle.id}`} */}
                       {(vehicle.name && vehicle.name !== "null" ? `vehicle name: ${vehicle.name}` : null) ||
                         (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `vehicle No:${vehicle.registrationPlate}` : null) ||
                         (vehicle.id ? `Vehicle id: ${vehicle.id}` : "Unnamed Vehicle")}
@@ -205,6 +321,43 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 </Typography>
               )}
             </FormControl>
+
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
+                label={t('jobPlanner.selectDate')}
+                value={formik.values.deliveryDate}
+                onChange={(date) => formik.setFieldValue('deliveryDate', date)}
+                disabled={creatingRoute}
+                slotProps={{
+                  textField: {
+                    fullWidth: true,
+                    variant: 'outlined',
+                    error: formik.touched.deliveryDate && Boolean(formik.errors.deliveryDate),
+                    helperText: formik.touched.deliveryDate && formik.errors.deliveryDate,
+                    sx: {
+                      '& .MuiOutlinedInput-root': {
+                        '&:hover fieldset': {
+                          borderColor: '#1976d2',
+                        },
+                        '&.Mui-focused fieldset': {
+                          borderColor: '#1976d2',
+                        },
+                      },
+                    }
+                  }
+                }}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    '&:hover fieldset': {
+                      borderColor: '#1976d2',
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: '#1976d2',
+                    },
+                  },
+                }}
+              />
+            </LocalizationProvider>
 
             <FormControlLabel
               control={
@@ -247,7 +400,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           <Button
             type="submit"
             variant="contained"
-            disabled={loadingVehicles || creatingRoute}
+            disabled={loadingVehicles || loadingRoutes || creatingRoute}
             sx={{
               backgroundColor: '#1976d2',
               '&:hover': {
@@ -259,7 +412,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
             {creatingRoute ? (
               <Box display="flex" alignItems="center" gap={1}>
                 <CircularProgress size={16} color="inherit" />
-                {t('jobPlanner.creating')}...
+                {t('jobPlanner.processing')}...
               </Box>
             ) : (
               t('jobPlanner.createRoute')

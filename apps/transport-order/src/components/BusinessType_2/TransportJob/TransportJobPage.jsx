@@ -14,7 +14,7 @@ import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, getAllOutlets, getAllRoutes } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, getAllOutlets, getAllRouteSchedules } from '../../../services/CaravanFreshType/RouteService';
 
 const theme = createTheme({
   palette: {
@@ -166,14 +166,22 @@ export default function TransportJobPage() {
     return route.branches || route.branchLocations || [];
   };
 
-  // Helper function to get transport orders from route (handles both data structures)
+  // Helper function to get transport orders from route (handles both data structures including getAllRouteSchedules)
   const getRouteTransportOrders = (route) => {
-    return route.transportOrderDTOS || route.transportOrders || [];
+    // From getAllRouteSchedules API response: transportJobDTO.transportOrders
+    return route.transportJobDTO?.transportOrders || 
+           route.transportOrderDTOS || 
+           route.transportOrders || 
+           [];
   };
 
-  // Helper function to get route name (handles both data structures)
+  // Helper function to get route name (handles both data structures including getAllRouteSchedules)
   const getRouteName = (route) => {
-    return route.name || route.routeName || `Route ${route.id}`;
+    // From getAllRouteSchedules API response: routeDTO.routeName
+    return route.routeDTO?.routeName || 
+           route.name || 
+           route.routeName || 
+           `Route ${route.id}`;
   };
 
   // Get all transport orders from all outlets
@@ -198,6 +206,8 @@ export default function TransportJobPage() {
 
   // Use all routes without date filtering
   const filteredRoutes = useMemo(() => {
+    console.log('TransportJobPage - filteredRoutes calculation, routes state:', routes);
+    console.log('TransportJobPage - routes length:', Array.isArray(routes) ? routes.length : 'Not an array');
     return routes;
     // return routes.filter(route => {
     //   // If the route has transportOrders, check if any match the selected date
@@ -218,7 +228,7 @@ export default function TransportJobPage() {
     //     return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
     //   });
     // });
-  }, [routes, selectedDate]);
+  }, [routes]);
 
   const onDragStart = ({ active }) => {
     setActiveId(active.id);
@@ -243,13 +253,20 @@ export default function TransportJobPage() {
         getRouteTransportOrders(route).some(to => to.id === transportOrder.id)
       );
   
-      // Find target route
-      const targetRoute = routes.find(route => route.id === routeId);
+      // Find target route - handle both route.id and route.routeId
+      const targetRoute = routes.find(route => {
+        const currentRouteId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+        return currentRouteId === routeId;
+      });
   
       // If source and target are the same route, don't do anything
-      if (sourceRoute && targetRoute && sourceRoute.id === targetRoute.id) {
-        setActiveId(null);
-        return;
+      if (sourceRoute && targetRoute) {
+        const sourceRouteId = sourceRoute.routeId || sourceRoute.transportJobDTO?.routeId || sourceRoute.transportJobDTO?.id || sourceRoute.id;
+        const targetRouteId = targetRoute.routeId || targetRoute.transportJobDTO?.routeId || targetRoute.transportJobDTO?.id || targetRoute.id;
+        if (sourceRouteId === targetRouteId) {
+          setActiveId(null);
+          return;
+        }
       }
   
       // Check if transport order already exists in target route
@@ -269,29 +286,62 @@ export default function TransportJobPage() {
       // Update routes - either move from source route or add from outlets
       setRoutes((prev) =>
         prev.map((r) => {
-          if (r.id === routeId) {
+          const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
+          
+          if (currentRouteId === routeId) {
             // Add to target route
             const currentTransportOrders = getRouteTransportOrders(r);
             const updatedTransportOrders = [...currentTransportOrders, transportOrder];
             const updatedTransportIds = updatedTransportOrders.map(to => to.id);
             
-            return {
-              ...r,
-              transportOrderDTOS: updatedTransportOrders,
-              transportIds: updatedTransportIds
-            };
+            // Handle both data structures
+            if (r.transportJobDTO) {
+              // For getAllRouteSchedules structure
+              return {
+                ...r,
+                transportJobDTO: {
+                  ...r.transportJobDTO,
+                  transportOrders: updatedTransportOrders,
+                },
+                transportIds: updatedTransportIds
+              };
+            } else {
+              // For regular route structure
+              return {
+                ...r,
+                transportOrderDTOS: updatedTransportOrders,
+                transportIds: updatedTransportIds
+              };
+            }
           }
           // Handle source route removal if moving from another route
-          else if (sourceRoute && r.id === sourceRoute.id) {
-            const currentTransportOrders = getRouteTransportOrders(r);
-            const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
-            const updatedTransportIds = updatedTransportOrders.map(to => to.id);
-            
-            return {
-              ...r,
-              transportOrderDTOS: updatedTransportOrders,
-              transportIds: updatedTransportIds
-            };
+          else if (sourceRoute) {
+            const sourceRouteId = sourceRoute.routeId || sourceRoute.transportJobDTO?.routeId || sourceRoute.transportJobDTO?.id || sourceRoute.id;
+            if (sourceRouteId === currentRouteId) {
+              const currentTransportOrders = getRouteTransportOrders(r);
+              const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
+              const updatedTransportIds = updatedTransportOrders.map(to => to.id);
+              
+              // Handle both data structures
+              if (r.transportJobDTO) {
+                // For getAllRouteSchedules structure
+                return {
+                  ...r,
+                  transportJobDTO: {
+                    ...r.transportJobDTO,
+                    transportOrders: updatedTransportOrders,
+                  },
+                  transportIds: updatedTransportIds
+                };
+              } else {
+                // For regular route structure
+                return {
+                  ...r,
+                  transportOrderDTOS: updatedTransportOrders,
+                  transportIds: updatedTransportIds
+                };
+              }
+            }
           }
           return r;
         })
@@ -446,22 +496,41 @@ export default function TransportJobPage() {
   };
 
   const removeTransportOrder = (routeId, transportOrderId) => {
-    const route = routes.find((r) => r.id === routeId);
+    const route = routes.find((r) => {
+      const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
+      return currentRouteId === routeId;
+    });
     const routeTransportOrders = getRouteTransportOrders(route);
     const transportOrder = routeTransportOrders?.find((to) => to.id === transportOrderId);
   
     setRoutes((prev) =>
       prev.map((r) => {
-        if (r.id === routeId) {
+        const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
+        
+        if (currentRouteId === routeId) {
           const currentTransportOrders = getRouteTransportOrders(r);
           const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrderId);
           const updatedTransportIds = updatedTransportOrders.map(to => to.id);
           
-          return {
-            ...r,
-            transportOrderDTOS: updatedTransportOrders,
-            transportIds: updatedTransportIds
-          };
+          // Handle both data structures
+          if (r.transportJobDTO) {
+            // For getAllRouteSchedules structure
+            return {
+              ...r,
+              transportJobDTO: {
+                ...r.transportJobDTO,
+                transportOrders: updatedTransportOrders,
+              },
+              transportIds: updatedTransportIds
+            };
+          } else {
+            // For regular route structure
+            return {
+              ...r,
+              transportOrderDTOS: updatedTransportOrders,
+              transportIds: updatedTransportIds
+            };
+          }
         }
         return r;
       })
@@ -537,11 +606,32 @@ export default function TransportJobPage() {
     const fetchRoutes = async () => {
       try {
         setRoutesLoading(true);
-        const routesData = await getAllRoutes();
-        setRoutes(routesData.content || routesData);
+        // Use getAllRouteSchedules to get route data with vehicle and driver information
+        const routeSchedulesData = await getAllRouteSchedules();
+        console.log('Fetched route schedules:', routeSchedulesData);
+        console.log('Route schedules data type:', typeof routeSchedulesData);
+        console.log('Route schedules data content:', routeSchedulesData.content);
+        console.log('Route schedules data length:', Array.isArray(routeSchedulesData) ? routeSchedulesData.length : 'Not an array');
+        
+        // Handle both direct array response and paginated response
+        let routesArray;
+        if (Array.isArray(routeSchedulesData)) {
+          routesArray = routeSchedulesData;
+        } else if (routeSchedulesData && routeSchedulesData.content) {
+          routesArray = routeSchedulesData.content;
+        } else if (routeSchedulesData && Array.isArray(routeSchedulesData.data)) {
+          routesArray = routeSchedulesData.data;
+        } else {
+          routesArray = [];
+        }
+        
+        console.log('Routes array to set:', routesArray);
+        console.log('Routes array length:', Array.isArray(routesArray) ? routesArray.length : 'Not an array');
+        
+        setRoutes(routesArray);
         setApiFailures(prev => ({ ...prev, routes: false }));
       } catch (error) {
-        console.error('Failed to fetch routes:', error);
+        console.error('Failed to fetch route schedules:', error);
         // Comment out fallback to vehicles data - show error instead
         // setRoutes(vehicles);
         setApiFailures(prev => ({ ...prev, routes: true }));
