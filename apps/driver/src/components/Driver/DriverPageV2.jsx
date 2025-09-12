@@ -54,6 +54,26 @@ import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import { dummyStatuses, excelConfig as driverExcelConfig, drivingLicenseTypes, genderList, statusList, eligibleVehicles, healthConditions, bloodGroups } from '../../constants/driverOptions';
 
+// Helper function to format dates to YYYY-MM-DD format for Excel export
+const formatDateForExport = (dateValue) => {
+  if (!dateValue) return '';
+  
+  try {
+    const date = new Date(dateValue);
+    if (isNaN(date.getTime())) return '';
+    
+    // Format as YYYY-MM-DD
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    
+    return `${year}-${month}-${day}`;
+  } catch (error) {
+    console.error('Error formatting date:', error);
+    return '';
+  }
+};
+
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
@@ -372,8 +392,26 @@ const DriverPageV2 = () => {
 
       // Export based on format
       if (format === 'csv') {
-        // For CSV, use the shared function since CSV doesn't support styling
-        const formattedData = formatDataForExport(allDriversForExport, driverFieldMapping);
+        // For CSV, format data with proper date formatting
+        const formattedData = allDriversForExport.map(driver => ({
+          firstName: driver.firstName || '',
+          lastName: driver.lastName || '',
+          dateOfBirth: formatDateForExport(driver.dateOfBirth),
+          nationalId: driver.nationalId || '',
+          gender: driver.gender || '',
+          bloodGroup: driver.bloodGroup || '',
+          licenseNumber: driver.licenseNumber || '',
+          licenseValidity: formatDateForExport(driver.licenseValidity),
+          licenseType: driver.licenseType || '',
+          primaryPhoneNumber: driver.primaryPhoneNumber || '',
+          secondaryPhoneNumber: driver.secondaryPhoneNumber || '',
+          email: driver.email || '',
+          address: driver.address || '',
+          vehicleCategories: Array.isArray(driver.vehicleCategories) ? driver.vehicleCategories.join(',') : (driver.vehicleCategories || ''),
+          hireDate: formatDateForExport(driver.hireDate),
+          healthCondition: driver.healthCondition || '',
+          active: typeof driver.active === 'boolean' ? (driver.active ? 'true' : 'false') : (driver.active || ''),
+        }));
         exportToCSV(formattedData, driverExportHeaders, 'Drivers_Export');
       } else {
         // For Excel, export into the same upload template with predefined validations
@@ -502,19 +540,19 @@ const DriverPageV2 = () => {
           id: d.id || '',
           firstName: d.firstName || '',
           lastName: d.lastName || '',
-          dateOfBirth: d.dateOfBirth || '',
+          dateOfBirth: formatDateForExport(d.dateOfBirth),
           nationalId: d.nationalId || '',
           gender: d.gender || '',
           bloodGroup: d.bloodGroup || '',
           licenseNumber: d.licenseNumber || '',
-          licenseValidity: d.licenseValidity || '',
+          licenseValidity: formatDateForExport(d.licenseValidity),
           licenseType: d.licenseType || '',
           primaryPhoneNumber: d.primaryPhoneNumber || '',
           secondaryPhoneNumber: d.secondaryPhoneNumber || '',
           email: d.email || '',
           address: d.address || '',
           vehicleCategories: Array.isArray(d.vehicleCategories) ? d.vehicleCategories.join(',') : (d.vehicleCategories || ''),
-          hireDate: d.hireDate || '',
+          hireDate: formatDateForExport(d.hireDate),
           healthCondition: d.healthCondition || '',
           active: typeof d.active === 'boolean' ? (d.active ? 'true' : 'false') : (d.active || ''),
         });
