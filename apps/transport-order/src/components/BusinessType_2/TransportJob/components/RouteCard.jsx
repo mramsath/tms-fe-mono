@@ -26,40 +26,81 @@ export default function RouteCard({
   onShowSnackbar, // Add this prop
   width = 272,
 }) {
+  console.log('RouteCard - Rendering with route:', route);
+  
   const { t } = useTranslation('transportOrder');
+  
+  // Get route ID from either the schedule structure or regular route structure
+  const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+  console.log('RouteCard - Determined routeId:', routeId);
+  
+  // Helper function to check if route is active
+  const isRouteActive = () => {
+    const active = route.active ?? route.routeDTO?.active ?? true;
+    console.log('RouteCard - Route active status:', active);
+    return active;
+  };
+  
   const { setNodeRef, isOver } = useDroppable({ 
-    id: route.id,
-    disabled: !route.active
+    id: routeId,
+    disabled: !isRouteActive() // Handle different active field locations
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
 
-  // Helper functions to handle transport orders
+  // Helper functions to handle transport orders and new route schedule data structure
   const getVehicleNo = () => {
-    return route.vehicleNumber || route.vehicle?.registrationPlate || route.vehicle?.name || 'N/A';
+    // From getAllRouteSchedules API response: transportJobDTO.vehicleRegistration
+    return route.transportJobDTO?.vehicleRegistration || 
+           route.vehicleNumber || 
+           route.vehicle?.registrationPlate || 
+           route.vehicle?.name || 
+           'N/A';
   };
 
   const getDriver = () => {
-    return route.driverName || route.driver?.name || 'Unassigned';
+    // From getAllRouteSchedules API response: transportJobDTO.driverName
+    return route.transportJobDTO?.driverName || 
+           route.driverName || 
+           route.driver?.name || 
+           'Unassigned';
   };
 
   const getRouteName = () => {
-    return route.name || route.routeName || `Route ${route.id}`;
+    // From getAllRouteSchedules API response: routeDTO.routeName
+    return route.routeDTO?.routeName || 
+           route.name || 
+           route.routeName || 
+           `Route ${route.id}`;
   };
 
   const getTransportOrders = () => {
-    return route.transportOrderDTOS || route.transportOrders || [];
+    // From getAllRouteSchedules API response: transportJobDTO.transportOrders
+    return route.transportJobDTO?.transportOrders || 
+           route.transportOrderDTOS || 
+           route.transportOrders || 
+           [];
   };
 
   const getCapacity = () => {
-    const capacity = route.capacity ?? route.vehicle?.capacity;
+    // From getAllRouteSchedules API response: vehicleCapacity or transportJobDTO.vehicleCapacity
+    const capacity = route.vehicleCapacity ?? 
+                    route.transportJobDTO?.vehicleCapacity ?? 
+                    route.capacity ?? 
+                    route.vehicle?.capacity;
     return capacity !== undefined && capacity !== null ? capacity : 'N/A';
   };
 
   const transportOrders = getTransportOrders();
   const totalItems = transportOrders.reduce(
-    (sum, transportOrder) => sum + (transportOrder.packageQty || 0),
+    (sum, transportOrder) => {
+      // Handle different data structures for package quantity
+      const packageQty = transportOrder.packageQty || 
+                        transportOrder.packageDTOS?.reduce((pkgSum, pkg) => pkgSum + (pkg.packageQty || 0), 0) ||
+                        0;
+      return sum + packageQty;
+    },
     0
   );
   const capacity = getCapacity();
@@ -69,7 +110,7 @@ export default function RouteCard({
   // Handle save route with console logging and API call
   const handleSaveRoute = async () => {
     console.log('=== SAVE ROUTE ===');
-    console.log('Route ID:', route.id);
+    console.log('Route ID:', routeId);
     console.log('Updated Transport Orders Array:', transportOrders);
     
     setIsSaving(true);
@@ -79,7 +120,7 @@ export default function RouteCard({
       console.log('Transport IDs to save:', transportIds);
       
       // Call the API to update transport orders
-      const result = await updateTransportOrdersOfRoute(route.id, transportIds);
+      const result = await updateTransportOrdersOfRoute(routeId, transportIds);
       console.log('Route saved successfully:', result);
     } catch (error) {
       console.error('Failed to save route:', error);
@@ -96,7 +137,7 @@ export default function RouteCard({
 
   const getBackgroundColor = () => {
     // If route is inactive, use a disabled background
-    if (!route.active) return 'rgba(0, 0, 0, 0.12)';
+    if (!isRouteActive()) return 'rgba(0, 0, 0, 0.12)';
     
     if (isOver) return 'primary.light';
     
@@ -108,7 +149,7 @@ export default function RouteCard({
   };
 
   const handleInfoClick = () => {
-    if (!route.active) return; // Prevent action if inactive
+    if (!isRouteActive()) return; // Prevent action if inactive
     setIsInfoModalOpen(true);
   };
 
@@ -152,7 +193,7 @@ export default function RouteCard({
     {
       label: t('jobPlanner.deleteRoute') || 'Delete Route',
       action: handleDeleteRoute,
-      disabled: !route.active,
+      disabled: !isRouteActive(),
       icon: <Delete fontSize="small" color="error" />
     },
     // Add more options here as needed
@@ -187,9 +228,9 @@ export default function RouteCard({
           MozUserSelect: 'none',
           msUserSelect: 'none',
           // Disable the entire card when route is inactive
-          opacity: route.active ? 1 : 0.5,
-          pointerEvents: route.active ? 'auto' : 'none',
-          filter: route.active ? 'none' : 'grayscale(50%)',
+          opacity: isRouteActive() ? 1 : 0.5,
+          pointerEvents: isRouteActive() ? 'auto' : 'none',
+          filter: isRouteActive() ? 'none' : 'grayscale(50%)',
         }}
       >
         {/* Route Name Section - Top */}
@@ -281,7 +322,7 @@ export default function RouteCard({
                     <IconButton
                       size="small"
                       color="error"
-                      onClick={() => onRemoveTransportOrder(route.id, transportOrder.id)}
+                      onClick={() => onRemoveTransportOrder(routeId, transportOrder.id)}
                       sx={{
                         position: 'absolute',
                         right: 33,
@@ -336,7 +377,7 @@ export default function RouteCard({
             {getDriver()}
           </Typography>
           {/* Show inactive status */}
-          {!route.active && (
+          {!isRouteActive() && (
             <>
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
                 |
@@ -397,14 +438,14 @@ export default function RouteCard({
             <IconButton
               size="small"
               onClick={handleInfoClick}
-              disabled={!route.active}
+              disabled={!isRouteActive()}
               sx={{
                 width: 24,
                 height: 24,
-                bgcolor: route.active ? '#276CB9' : 'grey.400',
+                bgcolor: isRouteActive() ? '#276CB9' : 'grey.400',
                 color: 'white',
                 '&:hover': {
-                  bgcolor: route.active ? '#1e5a9e' : 'grey.400',
+                  bgcolor: isRouteActive() ? '#1e5a9e' : 'grey.400',
                 },
               }}
             >
@@ -413,15 +454,15 @@ export default function RouteCard({
 
             <IconButton
               size="small"
-              onClick={() => route.active && onShowLocation?.(route)}
-              disabled={!route.active}
+              onClick={() => isRouteActive() && onShowLocation?.(route)}
+              disabled={!isRouteActive()}
               sx={{
                 width: 24,
                 height: 24,
-                bgcolor: route.active ? '#8B322C' : 'grey.400',
+                bgcolor: isRouteActive() ? '#8B322C' : 'grey.400',
                 color: 'white',
                 '&:hover': {
-                  bgcolor: route.active ? '#7a2b24' : 'grey.400',
+                  bgcolor: isRouteActive() ? '#7a2b24' : 'grey.400',
                 },
               }}
             >
@@ -436,16 +477,16 @@ export default function RouteCard({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                bgcolor: route.active ? '#313131' : 'grey.400',
+                bgcolor: isRouteActive() ? '#313131' : 'grey.400',
                 borderRadius: '20px',
                 '&:hover': {
-                  bgcolor: route.active ? '#252525' : 'grey.400',
+                  bgcolor: isRouteActive() ? '#252525' : 'grey.400',
                 },
               }}
             >
               <ThreeDotMenu 
                 options={menuOptions} 
-                color={route.active ? "white" : "#555555"} 
+                color={isRouteActive() ? "white" : "#555555"} 
               />
             </Box>
           </Box>
@@ -454,16 +495,16 @@ export default function RouteCard({
           <Button
             variant="outlined"
             onClick={handleSaveRoute}
-            disabled={!route.active || transportOrders.length === 0 || isSaving || filledPercentage > 100}
+            disabled={!isRouteActive() || transportOrders.length === 0 || isSaving || filledPercentage > 100}
             sx={{
-              color: route.active ? '#276CB9' : 'grey.400',
+              color: isRouteActive() ? '#276CB9' : 'grey.400',
               textTransform: 'none',
               fontWeight: 500,
               fontSize: '0.75rem',
               minWidth: 'auto',
               padding: '2px 6px',
               '&:hover': {
-                bgcolor: route.active ? 'rgba(39, 108, 185, 0.04)' : 'transparent',
+                bgcolor: isRouteActive() ? 'rgba(39, 108, 185, 0.04)' : 'transparent',
               },
               '&:disabled': {
                 color: 'grey.400',

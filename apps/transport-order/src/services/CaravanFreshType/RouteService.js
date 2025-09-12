@@ -114,6 +114,59 @@ export const createRoute = async (routeData) => {
     }
 };
 
+export const createRouteSchedule = async (scheduleData) => {
+    try {
+        const response = await apiClient.post('/route-schedules', scheduleData);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating route schedule:', error);
+        throw error;
+    }
+};
+
+export const getAllRouteSchedules = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
+
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+
+        // Add route filter
+        if (params.routeId) {
+            queryParams.routeId = params.routeId;
+        }
+
+        const response = await apiClient.get('/route-schedules', { params: queryParams });
+        console.log('getAllRouteSchedules - Raw API response:', response);
+        console.log('getAllRouteSchedules - Response data:', response.data);
+        
+        // Check if response.data is already an array (not paginated)
+        if (Array.isArray(response.data)) {
+            console.log('getAllRouteSchedules - Response is array, returning directly:', response.data);
+            return response.data;
+        }
+        
+        // Otherwise use pagination handling
+        const paginatedResult = getPaginatedContent(response);
+        console.log('getAllRouteSchedules - Paginated result:', paginatedResult);
+        return paginatedResult;
+    } catch (error) {
+        console.error('Error fetching route schedules:', error);
+        throw error;
+    }
+};
+
 export const deleteRoute = async (routeId) => {
     try {
         const response = await apiClient.delete(`/routes/${routeId}`);
