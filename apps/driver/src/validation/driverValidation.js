@@ -18,7 +18,16 @@ export const isPhoneValid = (phone) => {
 export const baseValidationSchema = Yup.object({
   firstName: Yup.string().required('First name is required'),
   lastName: Yup.string().required('Last name is required'),
-  dateOfBirth: Yup.date().nullable().required('Date of birth is required'),
+  dateOfBirth: Yup.date()
+    .nullable()
+    .required('Date of birth is required')
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return undefined;
+      }
+      return value;
+    })
+    .max(new Date(), 'Date of birth cannot be in the future'),
   nationalId: Yup.string()
     .matches(/^(\d{9}[VvXx]|\d{12})$/, "NIC must be 9 digits followed by V/X or 12-digit number")
     .required('National ID is required'),
