@@ -1,4 +1,3 @@
-// src/App.jsx
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
@@ -9,10 +8,7 @@ import {
   createTheme,
   CssBaseline,
   Chip,
-  IconButton,
-  Tooltip,
 } from '@mui/material';
-import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
@@ -66,8 +62,10 @@ export default function TransportJobPage() {
     severity: 'error',
   });
   const [selectedShift, setSelectedShift] = useState('Morning');
-  const [selectedDate, setSelectedDate] = useState(new Date());
-
+  
+  // Date filter state
+  const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
+  
   const shiftStatuses = [
     { status: t('jobPlanner.morning') },
     { status: t('jobPlanner.night') },
@@ -106,6 +104,11 @@ export default function TransportJobPage() {
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [selectedDate, navigateDate]);
 
+
+  // const handleShiftClick = (shift) => {
+  //   setSelectedShift(shift);
+  // };
+  
   const formatDate = (date) => {
     const today = new Date();
     const yesterday = new Date(today);
@@ -741,6 +744,8 @@ export default function TransportJobPage() {
               navigateDate={navigateDate}
               formatDate={formatDate}
               availableTransportOrders={availableTransportOrders}
+              onDateChange={setSelectedDate}
+             
             />
           </Box>
         </Box>
