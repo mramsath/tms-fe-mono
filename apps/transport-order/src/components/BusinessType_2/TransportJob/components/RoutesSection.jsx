@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Chip } from '@mui/material';
+import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Chip,Popover } from '@mui/material';
 import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import { StatusIndicators, GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
@@ -50,9 +50,12 @@ export default function RoutesSection({
   onShowSnackbar,
   onRestoreInitialState, // Add this prop to handle restoration from parent
   selectedDate,
-  navigateDate,
+  // navigateDate,
   formatDate,
-  availableTransportOrders
+  availableTransportOrders,
+
+  onDateChange,
+  
 }) {
   const { t } = useTranslation('transportOrder');
   const [selectedStatus, setSelectedStatus] = useState('Morning');
@@ -156,14 +159,45 @@ export default function RoutesSection({
     return false;
   };
 
-  const handleStatusClick = (shift) => {
-    setSelectedStatus(shift);
+  const [anchorEl, setAnchorEl] = useState(null);
+  const openCalendar = Boolean(anchorEl);
+  
+  const handleCalendarClick = (event) => {
+    setAnchorEl(event.currentTarget);
   };
 
-  const handleDateRangeChange = (e) => {
-    setDateRange(e.value);
-    if (e.value && e.value[0] && e.value[1] && calendarRef.current) {
-      calendarRef.current.hide();
+  const handleCalendarClose = () => {
+    setAnchorEl(null);
+  };
+
+  // Function to navigate dates (prev/next day)
+  const navigateDate = (direction) => {
+    const newDate = new Date(selectedDate);
+    
+    if (direction === 'left') {
+      newDate.setDate(newDate.getDate() - 1);
+    } else {
+      newDate.setDate(newDate.getDate() + 1);
+    }
+    onDateChange(newDate);
+  };
+
+  // Calendar date selection
+  const handleDateSelect = (date) => {
+    onDateChange(date);
+    handleCalendarClose();
+  };
+  
+  // Handle execute routes action
+  const handleExecuteRoutes = () => {
+    console.log('Execute routes clicked');
+    // Implementation for executing routes
+    if (onShowSnackbar) {
+      onShowSnackbar({
+        open: true,
+        message:  'Routes executed successfully',
+        severity: 'success',
+      });
     }
   };
 
@@ -363,147 +397,83 @@ export default function RoutesSection({
             handleStatusClick={handleStatusClick}
           /> */}
         </Box>
-        <Box sx={{ width: { xs: '70%', md: 'auto' }, display: 'flex', gap: 1, alignItems: 'center' }}>
-          {/* Date Filter - Next to search bar */}
+        <Box sx={{ width: { xs: '50%', md: 'auto' }, display: 'flex', gap: 1, alignItems: 'center' }}>
+          {/* Date Picker Component - Now on the left side */}
           <Box sx={{ 
+            display: 'flex',
+            alignItems: 'center',
+            mr: 1,
             bgcolor: 'white',
-            borderRadius: 1.5,
-            boxShadow: 1,
+            borderRadius: 1,
             border: '1px solid',
-            borderColor: 'grey.200',
-            overflow: 'visible', // Changed from 'hidden' to allow calendar to show
-            transition: 'all 0.3s ease',
-            position: 'relative', // Added for positioning the date picker
-            '&:hover': {
-              boxShadow: 3,
-              transform: 'translateY(-1px)'
-            }
+            borderColor: 'grey.300',
+            overflow: 'hidden',
+            '&:hover': { borderColor: 'primary.main' }
           }}>
-            {/* Compact Single Row Design */}
-            <Box sx={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: 0.5,
-              p: 1,
-              bgcolor: 'grey.50',
-              position: 'relative',  // Ensure this has relative positioning
-              zIndex: 2  // Increased z-index to ensure proper stacking
-            }}>
-              <Tooltip title="Select date">
-                <IconButton
-                  onClick={() => setShowDatePicker(!showDatePicker)}
-                  size="small"
-                  data-calendar-trigger="true"
-                  sx={{ 
-                    color: 'primary.main', 
-                    p: 0,
-                    position: 'relative' // Add positioning context
-                  }}
-                >
-                  <CalendarToday sx={{ color: 'primary.main', fontSize: 16 }} />
-                  {/* Date Picker Popover - Moved directly inside the button for better positioning */}
-                  {showDatePicker && (
-                    <div 
-                      ref={datePickerRef}
-                      style={{
-                        position: 'absolute',
-                        top: '24px',
-                        left: '-100px',  // Adjusted for the larger size
-                        zIndex: 1200,
-                        boxShadow: '0px 5px 15px rgba(0,0,0,0.2)',
-                        borderRadius: '4px',
-                        overflow: 'hidden',
-                        backgroundColor: 'white',
-                        transform: 'scale(0.75)', // Increased from 0.65 to 0.75 for a larger size
-                        transformOrigin: 'top center',
-                        animation: 'calendarFadeIn 0.2s ease-in-out'
-                      }}>
-                      <Calendar 
-                        value={selectedDate} 
-                        onChange={(e) => handleDateSelection(e.value)} 
-                        inline
-                        showButtonBar={false}
-                        dateFormat="MM/dd/yy"
-                        style={{ 
-                          width: '280px', // Increased width to match the larger scale
-                          fontSize: '0.75rem', // Slightly larger font size
-                          padding: '0'
-                        }}
-                      />
-                    </div>
-                  )}
-                </IconButton>
-              </Tooltip>
-              
-              {/* Current filter with navigation */}
-              <Box sx={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 0.25,
-                bgcolor: 'white',
-                px: 1,
-                py: 0.25,
-                borderRadius: 1.5,
-                border: '1px solid',
-                borderColor: 'primary.main',
-                minWidth: 80,
-                justifyContent: 'center'
-              }}>
-                <Tooltip title="Previous Day (←)">
-                  <IconButton 
-                    onClick={() => navigateDate('left')}
-                    size="small"
-                    sx={{ 
-                      color: 'primary.main',
-                      p: 0.25,
-                      minWidth: 20,
-                      height: 20,
-                      '&:hover': { bgcolor: 'primary.50' }
-                    }}
-                  >
-                    <ChevronLeft sx={{ fontSize: 14 }} />
-                  </IconButton>
-                </Tooltip>
-                
-                <Typography variant="caption" fontWeight="600" color="primary.main" sx={{ px: 0.5, fontSize: '0.7rem' }}>
+            <Tooltip title="Previous Day">
+              <IconButton 
+                onClick={() => navigateDate('left')}
+                size="small" 
+                sx={{ color: 'primary.main' }}
+              >
+                <ChevronLeft />
+              </IconButton>
+            </Tooltip>
+            
+            <Tooltip title="Select Date">
+              <Box 
+                onClick={handleCalendarClick}
+                sx={{ 
+                  display: 'flex', 
+                  alignItems: 'center',
+                  px: 1,
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: 'grey.100' }
+                }}
+              >
+                <CalendarToday sx={{ color: 'primary.main', fontSize: 18, mr: 0.5 }} />
+                <Typography variant="body2" color="primary">
                   {formatDate(selectedDate)}
                 </Typography>
-                
-                <Tooltip title="Next Day (→)">
-                  <IconButton 
-                    onClick={() => navigateDate('right')}
-                    size="small"
-                    sx={{ 
-                      color: 'primary.main',
-                      p: 0.25,
-                      minWidth: 20,
-                      height: 20,
-                      '&:hover': { bgcolor: 'primary.50' }
-                    }}
-                  >
-                    <ChevronRight sx={{ fontSize: 14 }} />
-                  </IconButton>
-                </Tooltip>
               </Box>
-              
-              {/* Quick stats */}
-              <Chip 
-                label={availableTransportOrders.length}
+            </Tooltip>
+            
+            <Tooltip title="Next Day">
+              <IconButton 
+                onClick={() => navigateDate('right')}
                 size="small"
-                color="primary"
-                variant="outlined"
-                sx={{ 
-                  fontWeight: 600,
-                  fontSize: '0.65rem',
-                  height: 18,
-                  minWidth: 20,
-                  px: 0.5
-                }}
-              />
-            </Box>
+                sx={{ color: 'primary.main' }}
+              >
+                <ChevronRight />
+              </IconButton>
+            </Tooltip>
+            
+            {/* Calendar Popover */}
+            <Popover
+              open={Boolean(anchorEl)}
+              anchorEl={anchorEl}
+              onClose={handleCalendarClose}
+              anchorOrigin={{
+                vertical: 'bottom',
+                horizontal: 'center',
+              }}
+              transformOrigin={{
+                vertical: 'top',
+                horizontal: 'center',
+              }}
+            >
+              <Box sx={{ p: 2 }}>
+                <Calendar
+                  value={selectedDate}
+                  onChange={(e) => handleDateSelect(e.value)}
+                  inline
+                  showButtonBar
+                />
+              </Box>
+            </Popover>
           </Box>
           
-          {/* Route search */}
+          {/* Route search - Now on the right side */}
           <Box sx={{ width: { xs: 160, md: 220 } }}>
             <GenericSearch
               placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
@@ -512,6 +482,7 @@ export default function RoutesSection({
               isMobile={false}
             />
           </Box>
+          
           {/* Clear Changes Button - temporarily hidden/commented out */}
           {/* {hasModifications && (
             <Button
@@ -546,8 +517,16 @@ export default function RoutesSection({
             label={t('jobPlanner.createRoute') || 'Create Route'}
             onLabelClick={() => setIsModalOpen(true)}
             showDropdown={true}
-            onExecute={handleExecuteClick}
-            executeLabel={ 'Execute'}
+            onExport={null}
+            onImport={handleExecuteRoutes}
+            exportLabel=""
+            importLabel={"Execute Routes"}
+            sx={{ 
+              minWidth: '150px',
+              '& .MuiButton-root': {
+                textTransform: 'none'
+              }
+            }}
           />
         </Box>
       </Box>

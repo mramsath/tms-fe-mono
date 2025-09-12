@@ -1,4 +1,3 @@
-// src/App.jsx
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
@@ -9,10 +8,7 @@ import {
   createTheme,
   CssBaseline,
   Chip,
-  IconButton,
-  Tooltip,
 } from '@mui/material';
-import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
@@ -66,8 +62,10 @@ export default function TransportJobPage() {
     severity: 'error',
   });
   const [selectedShift, setSelectedShift] = useState('Morning');
-  const [selectedDate, setSelectedDate] = useState(new Date());
-
+  
+  // Date filter state
+  const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
+  
   const shiftStatuses = [
     { status: t('jobPlanner.morning') },
     { status: t('jobPlanner.night') },
@@ -106,6 +104,11 @@ export default function TransportJobPage() {
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [selectedDate, navigateDate]);
 
+
+  const handleShiftClick = (shift) => {
+    setSelectedShift(shift);
+  };
+  
   const formatDate = (date) => {
     const today = new Date();
     const yesterday = new Date(today);
@@ -154,9 +157,9 @@ export default function TransportJobPage() {
     });
   }, [selectedDate]);
 
-  const handleShiftClick = (shift) => {
-    setSelectedShift(shift);
-  };
+  // const handleShiftClick = (shift) => {
+  //   setSelectedShift(shift);
+  // };
 
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
@@ -195,25 +198,26 @@ export default function TransportJobPage() {
 
   // Use all routes without date filtering
   const filteredRoutes = useMemo(() => {
-    return routes.filter(route => {
-      // If the route has transportOrders, check if any match the selected date
-      const routeTransportOrders = getRouteTransportOrders(route);
-      if (routeTransportOrders.length === 0) return false;
+    return routes;
+    // return routes.filter(route => {
+    //   // If the route has transportOrders, check if any match the selected date
+    //   const routeTransportOrders = getRouteTransportOrders(route);
+    //   if (routeTransportOrders.length === 0) return false;
       
-      // Check if any transport order matches the selected date
-      return routeTransportOrders.some(order => {
-        if (!order.deliveryDateFrom) return false;
+    //   // Check if any transport order matches the selected date
+    //   return routeTransportOrders.some(order => {
+    //     if (!order.deliveryDateFrom) return false;
         
-        const selectedDateStart = new Date(selectedDate);
-        selectedDateStart.setHours(0, 0, 0, 0);
+    //     const selectedDateStart = new Date(selectedDate);
+    //     selectedDateStart.setHours(0, 0, 0, 0);
         
-        const selectedDateEnd = new Date(selectedDate);
-        selectedDateEnd.setHours(23, 59, 59, 999);
+    //     const selectedDateEnd = new Date(selectedDate);
+    //     selectedDateEnd.setHours(23, 59, 59, 999);
         
-        const deliveryDate = new Date(order.deliveryDateFrom);
-        return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
-      });
-    });
+    //     const deliveryDate = new Date(order.deliveryDateFrom);
+    //     return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
+    //   });
+    // });
   }, [routes, selectedDate]);
 
   const onDragStart = ({ active }) => {
@@ -741,6 +745,8 @@ export default function TransportJobPage() {
               navigateDate={navigateDate}
               formatDate={formatDate}
               availableTransportOrders={availableTransportOrders}
+              onDateChange={setSelectedDate}
+             
             />
           </Box>
         </Box>
