@@ -377,6 +377,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.registrationPlate &&
                 formik.errors.registrationPlate
               }
+              placeholder={'SP - 1000'}
             />
             <AutocompleteField
               label={t('duty')}
@@ -428,6 +429,7 @@ const VehicleForm = ({ vehicle }) => {
               // required={true}
               helperText={formik.touched.capacity && formik.errors.capacity}
               allowOnlyNumbers={true}
+              placeholder={'100'}
             />
           </Box>
         )}
@@ -587,6 +589,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.averageCO2Emission &&
                 formik.errors.averageCO2Emission
               }
+              placeholder={'100'}
             />
           </Box>
         )}
@@ -616,6 +619,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.mileageCounterValue &&
                 formik.errors.mileageCounterValue
               }
+              placeholder={'100'}
             />
             <InputField
               label={t('engineHoursCounterValue')}
@@ -631,6 +635,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.engineHoursCounterValue &&
                 formik.errors.engineHoursCounterValue
               }
+              placeholder={'100'}
             />
             <InputField
               label={t('gprsTrafficCounter')}
@@ -646,6 +651,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.gprsTrafficCounter &&
                 formik.errors.gprsTrafficCounter
               }
+              placeholder={'100'}
             />
           </Box>
         )}
