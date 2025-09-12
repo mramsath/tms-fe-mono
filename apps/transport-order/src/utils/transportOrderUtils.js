@@ -110,10 +110,15 @@ export const extractPackageTypesFromPackageData = (packageData) => {
       .map(pkg => pkg.type)
       .filter(type => type && typeof type === 'string' && type.trim() !== '')
   )];
-  return uniqueTypes.map(type => ({
-    label: type,
-    value: type
-  }));
+  return uniqueTypes.map(type => {
+    // Find the first package with this type to get the ID
+    const packageWithType = packageData.find(pkg => pkg.type === type);
+    return {
+      label: type,
+      value: type,
+      id: packageWithType?.id || null
+    };
+  });
 };
 
 export const extractBranchesFromCustomers = (customers) => {
@@ -179,6 +184,7 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
     
     // Create a package for each transport item with quantities from Excel
     const packageData = {
+      productPackageId: 0, // Default to 0 for bulk upload
       type: row.packageType || DEFAULT_VALUES.PACKAGE_TYPE,
       packageQty: Number(row.packageQty) || DEFAULT_VALUES.PACKAGE_QUANTITY,
       transportItemCreateDTOS: []
@@ -313,9 +319,11 @@ export const getFormInitialValues = (order) => {
     deliveryLocationId: order?.branchId || 0,
     priority: order?.priority || DEFAULT_VALUES.PRIORITY,
     packageCreateDTOS: order?.packageDTOS?.map((pkg) => ({
+      productPackageId: pkg.id || 0, // Use the package ID from packageDTOS
       type: pkg.type,
       packageQty: pkg.packageQty,
       transportItemCreateDTOS: pkg?.transportItemDTOS?.map((item) => ({
+        transportItemId: item.id, // Use the transport item ID from transportItemDTOS
         productId: item.product?.id,
         name: item.product?.name,
         categoryId: item.product?.categoryId,

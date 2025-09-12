@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AutocompleteField, InputField } from '@tms/shared';
@@ -16,6 +16,7 @@ const AddProduct = ({
   allProducts = [],
   packageType,
   packageQuantity,
+  selectedPackageId,
 }) => {
   // Debug logs removed to prevent noisy console and potential reflows
   
@@ -30,6 +31,15 @@ const AddProduct = ({
   // Find selected product and its uomData
   const selectedProduct = products.find((prod) => prod.id === productId);
   const uomOptions = selectedProduct?.uomData || [];
+
+  const handleClear = useCallback(() => {
+    setProductCategoryId(null);
+    setProductId('');
+    setQuantity('');
+    setUom('');
+    setErrors({});
+    setEditingProductIndex(null);
+  }, [setProductCategoryId, setEditingProductIndex]);
 
   // Populate fields when editingProductIndex changes
   useEffect(() => {
@@ -72,7 +82,7 @@ const AddProduct = ({
       handleClear();
       prefillKeyRef.current = null;
     }
-  }, [editingProductIndex]);
+  }, [editingProductIndex, handleClear]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const validateFields = () => {
     const validationValues = {
@@ -97,6 +107,15 @@ const AddProduct = ({
       uomId: uomOptions.length > 0 ? uom : selectedProduct?.uom || '',
     };
 
+    // If editing an existing item, preserve the transportItemId
+    if (editingProductIndex !== null) {
+      const existingItem = formik.values.packageCreateDTOS[editingProductIndex.packageIndex]
+        ?.transportItemCreateDTOS[editingProductIndex.productIndex];
+      if (existingItem?.transportItemId) {
+        newProduct.transportItemId = existingItem.transportItemId;
+      }
+    }
+
     // If packageType is passed via props or exists in initialValues
     if (packageType) {
       const updatedPackages = [...formik.values.packageCreateDTOS];
@@ -105,7 +124,11 @@ const AddProduct = ({
       );
 
       if (packageIndex > -1) {
-        // Package exists
+        // Package exists - update the productPackageId if it's not set
+        if (!updatedPackages[packageIndex].productPackageId && selectedPackageId) {
+          updatedPackages[packageIndex].productPackageId = selectedPackageId;
+        }
+        
         const updatedTransportList = [
           ...updatedPackages[packageIndex].transportItemCreateDTOS,
         ];
@@ -122,6 +145,7 @@ const AddProduct = ({
       } else {
         // Package doesn't exist — create it
         updatedPackages.push({
+          productPackageId: selectedPackageId || 0,
           type: packageType,
           packageQty: packageQuantity, // or default value
           transportItemCreateDTOS: [newProduct],
@@ -146,15 +170,6 @@ const AddProduct = ({
     // }
 
     handleClear();
-  };
-
-  const handleClear = () => {
-    setProductCategoryId(null);
-    setProductId('');
-    setQuantity('');
-    setUom('');
-    setErrors({});
-    setEditingProductIndex(null);
   };
 
   return (
