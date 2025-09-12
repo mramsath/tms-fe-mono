@@ -13,8 +13,10 @@ const AddPackage = ({
   formik,
   editingProductIndex, // { packageIndex, productIndex }
   packageData = [], // Add packageData prop from backend
+  onPackageIdChange, // Callback to pass package ID to parent
 }) => {
   const [packageTypeOptions, setPackageTypeOptions] = useState([]);
+  const [selectedPackageId, setSelectedPackageId] = useState(null);
   const [loading, setLoading] = useState(false);
 
   // Generate package type options from packageData or use defaults
@@ -25,19 +27,25 @@ const AddPackage = ({
     
     // If packageData is provided, use it
     if (packageData && packageData.length > 0) {
-      // Extract unique package types from backend data
+      // Extract unique package types from backend data with their IDs
       const uniqueTypes = [...new Set(packageData.map(pkg => pkg.type).filter(type => type && typeof type === 'string' && type.trim() !== ''))];
-      packageTypes = uniqueTypes.map(type => ({
-        label: type,
-        value: type
-      }));
+      packageTypes = uniqueTypes.map(type => {
+        // Find the first package with this type to get the ID
+        const packageWithType = packageData.find(pkg => pkg.type === type);
+        return {
+          label: type,
+          value: type,
+          id: packageWithType?.id || null
+        };
+      });
     }
     
     // If still no package types, use fallback
     if (packageTypes.length === 0) {
       packageTypes = DEFAULT_PACKAGE_TYPES.map(type => ({
         label: type,
-        value: type
+        value: type,
+        id: null // No ID for default types
       }));
     }
     
@@ -56,9 +64,14 @@ const AddPackage = ({
       if (pkg) {
         setPackageType(pkg.type || '');
         setPackageQuantity(pkg.packageQty?.toString() || '');
+        setSelectedPackageId(pkg.productPackageId || null);
+        // Notify parent component of the package ID when editing
+        if (onPackageIdChange && pkg.productPackageId) {
+          onPackageIdChange(pkg.productPackageId);
+        }
       }
     }
-  }, [editingProductIndex, formik.values.packageCreateDTOS]);
+  }, [editingProductIndex, formik.values.packageCreateDTOS, onPackageIdChange]);
 
   return (
     <Box display={'flex'} flexDirection={'column'}>
@@ -80,7 +93,17 @@ const AddPackage = ({
             name="type"
             options={packageTypeOptions}
             value={packageType}
-            onChange={(_, value) => setPackageType(value)}
+            onChange={(_, value) => {
+              setPackageType(value);
+              // Find the selected package option to get the ID
+              const selectedOption = packageTypeOptions.find(option => option.value === value);
+              const packageId = selectedOption?.id || null;
+              setSelectedPackageId(packageId);
+              // Notify parent component of the package ID change
+              if (onPackageIdChange) {
+                onPackageIdChange(packageId);
+              }
+            }}
             onBlur={formik.handleBlur}
             error={Boolean(packageErrors.packageType)}
             helperText={packageErrors.packageType}
