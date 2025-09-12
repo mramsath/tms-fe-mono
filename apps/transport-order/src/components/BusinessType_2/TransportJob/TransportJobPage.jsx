@@ -157,9 +157,9 @@ export default function TransportJobPage() {
     });
   }, [selectedDate]);
 
-  // const handleShiftClick = (shift) => {
-  //   setSelectedShift(shift);
-  // };
+  const handleShiftClick = (shift) => {
+    setSelectedShift(shift);
+  };
 
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
