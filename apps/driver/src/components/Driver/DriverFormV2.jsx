@@ -427,6 +427,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
               error={formik.touched.nationalId && Boolean(formik.errors.nationalId)}
               required={true}
               helperText={formik.touched.nationalId && formik.errors.nationalId}
+              placeholder={'9 digits followed by V/X or 12-digit number'}
             />
           </Box>
         )}
@@ -461,20 +462,20 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
             /> */}
             <CountryPhoneInput
               label={t('primaryPhoneNumber')}
-              name="primary_phone_number"
-              value={formik.values.primary_phone_number}
+              name="primaryPhoneNumber"
+              value={formik.values.primaryPhoneNumber}
               onChange={(value) =>
-                formik.setFieldValue('primary_phone_number', value)
+                formik.setFieldValue('primaryPhoneNumber', value)
               }
               onBlur={formik.handleBlur}
               error={
-                formik.touched.primary_phone_number &&
-                Boolean(formik.errors.primary_phone_number)
+                formik.touched.primaryPhoneNumber &&
+                Boolean(formik.errors.primaryPhoneNumber)
               }
               required={true}
               helperText={
-                formik.touched.primary_phone_number &&
-                formik.errors.primary_phone_number
+                formik.touched.primaryPhoneNumber &&
+                formik.errors.primaryPhoneNumber
               }
             />
             <InputField
@@ -506,20 +507,20 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
             /> */}
             <CountryPhoneInput
               label={t('secondaryPhoneNumber')}
-              name="secondary_phone_number"
-              value={formik.values.secondary_phone_number}
+              name="secondaryPhoneNumber"
+              value={formik.values.secondaryPhoneNumber}
               onChange={(value) =>
-                formik.setFieldValue('secondary_phone_number', value)
+                formik.setFieldValue('secondaryPhoneNumber', value)
               }
               onBlur={formik.handleBlur}
               error={
-                formik.touched.secondary_phone_number &&
-                Boolean(formik.errors.secondary_phone_number)
+                formik.touched.secondaryPhoneNumber &&
+                Boolean(formik.errors.secondaryPhoneNumber)
               }
               required={true}
               helperText={
-                formik.touched.secondary_phone_number &&
-                formik.errors.secondary_phone_number
+                formik.touched.secondaryPhoneNumber &&
+                formik.errors.secondaryPhoneNumber
               }
             />
             <InputField
@@ -548,47 +549,47 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           >
             <InputField
               label={t('licenseNumber')}
-              name="license_no"
-              value={formik.values.license_no}
+              name="licenseNumber"
+              value={formik.values.licenseNumber}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={
-                formik.touched.license_no && Boolean(formik.errors.license_no)
+                formik.touched.licenseNumber && Boolean(formik.errors.licenseNumber)
               }
               required={true}
-              helperText={formik.touched.license_no && formik.errors.license_no}
+              helperText={formik.touched.licenseNumber && formik.errors.licenseNumber}
             />
             <DateInputField
               label={t('licenseValidity')}
-              name="license_validity"
-              value={formik.values.license_validity}
+              name="licenseValidity"
+              value={formik.values.licenseValidity}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={
-                formik.touched.license_validity &&
-                formik.errors.license_validity
+                formik.touched.licenseValidity &&
+                formik.errors.licenseValidity
               }
               required={true}
               helperText={
-                formik.touched.license_validity &&
-                formik.errors.license_validity
+                formik.touched.licenseValidity &&
+                formik.errors.licenseValidity
               }
             />
             <AutocompleteField
               label={t('licenseType')}
-              name="license_type"
+              name="licenseType"
               options={drivingLicenseTypes}
-              value={formik.values.license_type}
+              value={formik.values.licenseType}
               onChange={(event, value) =>
-                formik.setFieldValue('license_type', value)
+                formik.setFieldValue('licenseType', value)
               }
               onBlur={formik.handleBlur}
               error={
-                formik.touched.license_type &&
-                Boolean(formik.errors.license_type)
+                formik.touched.licenseType &&
+                Boolean(formik.errors.licenseType)
               }
               helperText={
-                formik.touched.license_type && formik.errors.license_type
+                formik.touched.licenseType && formik.errors.licenseType
               }
               required={true}
             />
@@ -608,63 +609,63 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           >
             <AutocompleteMultiple
               label={t('vehicleCategoriesEligible')}
-              name="vehicle_categories_eligible"
+              name="vehicleCategories"
               options={eligibleVehicles}
-              value={formik.values.vehicle_categories_eligible}
+              value={formik.values.vehicleCategories}
               onChange={(event, value) =>
-                formik.setFieldValue('vehicle_categories_eligible', value)
+                formik.setFieldValue('vehicleCategories', value)
               }
               onBlur={formik.handleBlur}
               error={
-                formik.touched.vehicle_categories_eligible &&
-                Boolean(formik.errors.vehicle_categories_eligible)
+                formik.touched.vehicleCategories &&
+                Boolean(formik.errors.vehicleCategories)
               }
               helperText={
-                formik.touched.vehicle_categories_eligible &&
-                formik.errors.vehicle_categories_eligible
+                formik.touched.vehicleCategories &&
+                formik.errors.vehicleCategories
               }
               required={true}
-              placeholder={t('selectVehicleCategories')}
+              // placeholder={t('selectVehicleCategories')}
               limitTags={2}
             />
             <DateInputField
               label={t('hireDate')}
-              name="hire_date"
-              value={formik.values.hire_date}
+              name="hireDate"
+              value={formik.values.hireDate}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.hire_date && formik.errors.hire_date}
+              error={formik.touched.hireDate && formik.errors.hireDate}
               required={true}
-              helperText={formik.touched.hire_date && formik.errors.hire_date}
+              helperText={formik.touched.hireDate && formik.errors.hireDate}
             />
             <AutocompleteField
               label={t('healthCondition')}
-              name="health_condition"
+              name="healthCondition"
               options={healthConditions}
-              value={formik.values.health_condition}
+              value={formik.values.healthCondition}
               onChange={(event, value) =>
-                formik.setFieldValue('health_condition', value)
+                formik.setFieldValue('healthCondition', value)
               }
               onBlur={formik.handleBlur}
               error={
-                formik.touched.health_condition &&
-                Boolean(formik.errors.health_condition)
+                formik.touched.healthCondition &&
+                Boolean(formik.errors.healthCondition)
               }
               helperText={
-                formik.touched.health_condition &&
-                formik.errors.health_condition
+                formik.touched.healthCondition &&
+                formik.errors.healthCondition
               }
               required={true}
             />
             <AutocompleteField
               label={t('activeOrInactive')}
-              name="status"
+              name="active"
               options={statusList}
-              value={formik.values.status}
-              onChange={(event, value) => formik.setFieldValue('status', value)}
+              value={formik.values.active}
+              onChange={(event, value) => formik.setFieldValue('active', value)}
               onBlur={formik.handleBlur}
-              error={formik.touched.status && Boolean(formik.errors.status)}
-              helperText={formik.touched.status && formik.errors.status}
+              error={formik.touched.active && Boolean(formik.errors.active)}
+              helperText={formik.touched.active && formik.errors.active}
               required={true}
             />
           </Box>
