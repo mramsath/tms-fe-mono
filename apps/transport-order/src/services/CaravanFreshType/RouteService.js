@@ -21,7 +21,7 @@ export const getAllRoutes = async (params = {}) => {
         //     queryParams.endDate = params.endDate;
         // }
 
-        const response = await adminApiClient.get('/routes', { params: queryParams });
+        const response = await apiClient.get('/routes', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching all routes:', error);
@@ -42,7 +42,7 @@ export const getRoute = async (id) => {
 
 export const updateTransportOrdersOfRoute = async (routeId, branches) => {
     try {
-        const response = await adminApiClient.post(`/routes/${routeId}/branches`,  branches );
+        const response = await apiClient.post(`/routes/${routeId}/branches`,  branches );
         return response.data;
     } catch (error) {
         console.error('Error updating branches of route:', error);
@@ -106,7 +106,7 @@ export const getAllVehicles = async (params = {}) => {
 
 export const createRoute = async (routeData) => {
     try {
-        const response = await adminApiClient.post('/routes', routeData);
+        const response = await apiClient.post('/routes', routeData);
         return response.data;
     } catch (error) {
         console.error('Error creating route:', error);
@@ -114,9 +114,62 @@ export const createRoute = async (routeData) => {
     }
 };
 
+export const createRouteSchedule = async (scheduleData) => {
+    try {
+        const response = await apiClient.post('/route-schedules', scheduleData);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating route schedule:', error);
+        throw error;
+    }
+};
+
+export const getAllRouteSchedules = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
+
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+
+        // Add route filter
+        if (params.routeId) {
+            queryParams.routeId = params.routeId;
+        }
+
+        const response = await apiClient.get('/route-schedules', { params: queryParams });
+        console.log('getAllRouteSchedules - Raw API response:', response);
+        console.log('getAllRouteSchedules - Response data:', response.data);
+        
+        // Check if response.data is already an array (not paginated)
+        if (Array.isArray(response.data)) {
+            console.log('getAllRouteSchedules - Response is array, returning directly:', response.data);
+            return response.data;
+        }
+        
+        // Otherwise use pagination handling
+        const paginatedResult = getPaginatedContent(response);
+        console.log('getAllRouteSchedules - Paginated result:', paginatedResult);
+        return paginatedResult;
+    } catch (error) {
+        console.error('Error fetching route schedules:', error);
+        throw error;
+    }
+};
+
 export const deleteRoute = async (routeId) => {
     try {
-        const response = await adminApiClient.delete(`/routes/${routeId}`);
+        const response = await apiClient.delete(`/routes/${routeId}`);
         return response.data;
     } catch (error) {
         console.error('Error deleting route:', error);
@@ -126,7 +179,7 @@ export const deleteRoute = async (routeId) => {
 
 export const updateTransportOrdersOfRoutes = async (routes) => {
     try {
-        const response = await adminApiClient.put('/routes/batch', { routes });
+        const response = await apiClient.put('/routes/batch', { routes });
         return response.data;
     } catch (error) {
         console.error('Error updating branches of routes:', error);

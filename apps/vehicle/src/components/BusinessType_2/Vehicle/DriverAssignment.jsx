@@ -36,9 +36,9 @@ const assignDriverToVehicle = async (vehicleId, driverId) => {
   });
 };
 
-const DriverAssignment = ({ vehicleId, currentDriverId = null, disabled = false }) => {
+const DriverAssignment = ({ vehicleId, currentDriverId = null, vehicle = null, disabled = false }) => {
   const [drivers, setDrivers] = useState([]);
-  const [selectedDriverId, setSelectedDriverId] = useState(currentDriverId || '');
+  const [selectedDriverId, setSelectedDriverId] = useState(currentDriverId || vehicle?.driver?.id || '');
   const [loading, setLoading] = useState(false);
   const [assigning, setAssigning] = useState(false);
 
@@ -46,6 +46,12 @@ const DriverAssignment = ({ vehicleId, currentDriverId = null, disabled = false 
   useEffect(() => {
     fetchDrivers();
   }, []);
+
+  // Update selected driver when vehicle changes
+  useEffect(() => {
+    const driverId = vehicle?.driver?.id || currentDriverId || '';
+    setSelectedDriverId(driverId);
+  }, [vehicle, currentDriverId]);
 
   const fetchDrivers = async () => {
     setLoading(true);

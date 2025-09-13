@@ -1,4 +1,3 @@
-// src/App.jsx
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
@@ -9,16 +8,13 @@ import {
   createTheme,
   CssBaseline,
   Chip,
-  IconButton,
-  Tooltip,
 } from '@mui/material';
-import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
-import { vehicles } from './data'; // Remove outlets from this import
+// import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, getAllOutlets, getAllRoutes } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, getAllOutlets, getAllRouteSchedules } from '../../../services/CaravanFreshType/RouteService';
 
 const theme = createTheme({
   palette: {
@@ -50,7 +46,7 @@ const theme = createTheme({
 
 export default function TransportJobPage() {
   const { t } = useTranslation('transportOrder');
-  // Initialize routes and outlets as empty arrays, will be populated via API or fallback
+  // Initialize routes and outlets as empty arrays, will be populated via API only
   const [routes, setRoutes] = useState([]);
   const [outlets, setOutlets] = useState([]);
   const [routesLoading, setRoutesLoading] = useState(true);
@@ -69,18 +65,21 @@ export default function TransportJobPage() {
   
   // Date filter state
   const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
-
+  
   const shiftStatuses = [
     { status: t('jobPlanner.morning') },
     { status: t('jobPlanner.night') },
   ];
-
-  const handleShiftClick = (shift) => {
-    setSelectedShift(shift);
-  };
-
+  
   // Date filter navigation functions
-  const navigateDate = useCallback((direction) => {
+  const navigateDate = useCallback((direction, customDate) => {
+    // If a specific date is provided, use that
+    if (customDate) {
+      setSelectedDate(new Date(customDate));
+      return;
+    }
+    
+    // Otherwise navigate by direction
     const newDate = new Date(selectedDate);
     
     if (direction === 'left') {
@@ -105,6 +104,11 @@ export default function TransportJobPage() {
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [selectedDate, navigateDate]);
 
+
+  // const handleShiftClick = (shift) => {
+  //   setSelectedShift(shift);
+  // };
+  
   const formatDate = (date) => {
     const today = new Date();
     const yesterday = new Date(today);
@@ -153,19 +157,31 @@ export default function TransportJobPage() {
     });
   }, [selectedDate]);
 
+  const handleShiftClick = (shift) => {
+    setSelectedShift(shift);
+  };
+
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
     return route.branches || route.branchLocations || [];
   };
 
-  // Helper function to get transport orders from route (handles both data structures)
+  // Helper function to get transport orders from route (handles both data structures including getAllRouteSchedules)
   const getRouteTransportOrders = (route) => {
-    return route.transportOrderDTOS || route.transportOrders || [];
+    // From getAllRouteSchedules API response: transportJobDTO.transportOrders
+    return route.transportJobDTO?.transportOrders || 
+           route.transportOrderDTOS || 
+           route.transportOrders || 
+           [];
   };
 
-  // Helper function to get route name (handles both data structures)
+  // Helper function to get route name (handles both data structures including getAllRouteSchedules)
   const getRouteName = (route) => {
-    return route.name || route.routeName || `Route ${route.id}`;
+    // From getAllRouteSchedules API response: routeDTO.routeName
+    return route.routeDTO?.routeName || 
+           route.name || 
+           route.routeName || 
+           `Route ${route.id}`;
   };
 
   // Get all transport orders from all outlets
@@ -175,31 +191,44 @@ export default function TransportJobPage() {
 
   // Calculate available transport orders (not assigned to any route) with date filtering
   const availableTransportOrders = useMemo(() => {
+    // First filter by date
+    const dateFilteredOrders = filterTransportOrdersByDate(allTransportOrders);
+    
+    // Then filter out orders already assigned to routes
     const assignedTransportOrderIds = routes.flatMap(route => 
       getRouteTransportOrders(route).map(transportOrder => transportOrder.id)
     );
     
-    const unassignedOrders = allTransportOrders.filter(transportOrder => 
+    return dateFilteredOrders.filter(transportOrder => 
       !assignedTransportOrderIds.includes(transportOrder.id)
     );
-    
-    // Apply date filter
-    return filterTransportOrdersByDate(unassignedOrders);
   }, [routes, allTransportOrders, filterTransportOrdersByDate]);
 
-  // Filter routes to show only those with transport orders for the selected date
+  // Use all routes without date filtering
   const filteredRoutes = useMemo(() => {
-    return routes.map(route => {
-      const routeTransportOrders = getRouteTransportOrders(route);
-      const filteredTransportOrders = filterTransportOrdersByDate(routeTransportOrders);
+    console.log('TransportJobPage - filteredRoutes calculation, routes state:', routes);
+    console.log('TransportJobPage - routes length:', Array.isArray(routes) ? routes.length : 'Not an array');
+    return routes;
+    // return routes.filter(route => {
+    //   // If the route has transportOrders, check if any match the selected date
+    //   const routeTransportOrders = getRouteTransportOrders(route);
+    //   if (routeTransportOrders.length === 0) return false;
       
-      return {
-        ...route,
-        transportOrderDTOS: filteredTransportOrders,
-        transportIds: filteredTransportOrders.map(to => to.id)
-      };
-    }).filter(route => getRouteTransportOrders(route).length > 0);
-  }, [routes, filterTransportOrdersByDate]);
+    //   // Check if any transport order matches the selected date
+    //   return routeTransportOrders.some(order => {
+    //     if (!order.deliveryDateFrom) return false;
+        
+    //     const selectedDateStart = new Date(selectedDate);
+    //     selectedDateStart.setHours(0, 0, 0, 0);
+        
+    //     const selectedDateEnd = new Date(selectedDate);
+    //     selectedDateEnd.setHours(23, 59, 59, 999);
+        
+    //     const deliveryDate = new Date(order.deliveryDateFrom);
+    //     return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
+    //   });
+    // });
+  }, [routes]);
 
   const onDragStart = ({ active }) => {
     setActiveId(active.id);
@@ -224,13 +253,20 @@ export default function TransportJobPage() {
         getRouteTransportOrders(route).some(to => to.id === transportOrder.id)
       );
   
-      // Find target route
-      const targetRoute = routes.find(route => route.id === routeId);
+      // Find target route - handle both route.id and route.routeId
+      const targetRoute = routes.find(route => {
+        const currentRouteId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+        return currentRouteId === routeId;
+      });
   
       // If source and target are the same route, don't do anything
-      if (sourceRoute && targetRoute && sourceRoute.id === targetRoute.id) {
-        setActiveId(null);
-        return;
+      if (sourceRoute && targetRoute) {
+        const sourceRouteId = sourceRoute.routeId || sourceRoute.transportJobDTO?.routeId || sourceRoute.transportJobDTO?.id || sourceRoute.id;
+        const targetRouteId = targetRoute.routeId || targetRoute.transportJobDTO?.routeId || targetRoute.transportJobDTO?.id || targetRoute.id;
+        if (sourceRouteId === targetRouteId) {
+          setActiveId(null);
+          return;
+        }
       }
   
       // Check if transport order already exists in target route
@@ -250,29 +286,62 @@ export default function TransportJobPage() {
       // Update routes - either move from source route or add from outlets
       setRoutes((prev) =>
         prev.map((r) => {
-          if (r.id === routeId) {
+          const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
+          
+          if (currentRouteId === routeId) {
             // Add to target route
             const currentTransportOrders = getRouteTransportOrders(r);
             const updatedTransportOrders = [...currentTransportOrders, transportOrder];
             const updatedTransportIds = updatedTransportOrders.map(to => to.id);
             
-            return {
-              ...r,
-              transportOrderDTOS: updatedTransportOrders,
-              transportIds: updatedTransportIds
-            };
+            // Handle both data structures
+            if (r.transportJobDTO) {
+              // For getAllRouteSchedules structure
+              return {
+                ...r,
+                transportJobDTO: {
+                  ...r.transportJobDTO,
+                  transportOrders: updatedTransportOrders,
+                },
+                transportIds: updatedTransportIds
+              };
+            } else {
+              // For regular route structure
+              return {
+                ...r,
+                transportOrderDTOS: updatedTransportOrders,
+                transportIds: updatedTransportIds
+              };
+            }
           }
           // Handle source route removal if moving from another route
-          else if (sourceRoute && r.id === sourceRoute.id) {
-            const currentTransportOrders = getRouteTransportOrders(r);
-            const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
-            const updatedTransportIds = updatedTransportOrders.map(to => to.id);
-            
-            return {
-              ...r,
-              transportOrderDTOS: updatedTransportOrders,
-              transportIds: updatedTransportIds
-            };
+          else if (sourceRoute) {
+            const sourceRouteId = sourceRoute.routeId || sourceRoute.transportJobDTO?.routeId || sourceRoute.transportJobDTO?.id || sourceRoute.id;
+            if (sourceRouteId === currentRouteId) {
+              const currentTransportOrders = getRouteTransportOrders(r);
+              const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
+              const updatedTransportIds = updatedTransportOrders.map(to => to.id);
+              
+              // Handle both data structures
+              if (r.transportJobDTO) {
+                // For getAllRouteSchedules structure
+                return {
+                  ...r,
+                  transportJobDTO: {
+                    ...r.transportJobDTO,
+                    transportOrders: updatedTransportOrders,
+                  },
+                  transportIds: updatedTransportIds
+                };
+              } else {
+                // For regular route structure
+                return {
+                  ...r,
+                  transportOrderDTOS: updatedTransportOrders,
+                  transportIds: updatedTransportIds
+                };
+              }
+            }
           }
           return r;
         })
@@ -427,22 +496,41 @@ export default function TransportJobPage() {
   };
 
   const removeTransportOrder = (routeId, transportOrderId) => {
-    const route = routes.find((r) => r.id === routeId);
+    const route = routes.find((r) => {
+      const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
+      return currentRouteId === routeId;
+    });
     const routeTransportOrders = getRouteTransportOrders(route);
     const transportOrder = routeTransportOrders?.find((to) => to.id === transportOrderId);
   
     setRoutes((prev) =>
       prev.map((r) => {
-        if (r.id === routeId) {
+        const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
+        
+        if (currentRouteId === routeId) {
           const currentTransportOrders = getRouteTransportOrders(r);
           const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrderId);
           const updatedTransportIds = updatedTransportOrders.map(to => to.id);
           
-          return {
-            ...r,
-            transportOrderDTOS: updatedTransportOrders,
-            transportIds: updatedTransportIds
-          };
+          // Handle both data structures
+          if (r.transportJobDTO) {
+            // For getAllRouteSchedules structure
+            return {
+              ...r,
+              transportJobDTO: {
+                ...r.transportJobDTO,
+                transportOrders: updatedTransportOrders,
+              },
+              transportIds: updatedTransportIds
+            };
+          } else {
+            // For regular route structure
+            return {
+              ...r,
+              transportOrderDTOS: updatedTransportOrders,
+              transportIds: updatedTransportIds
+            };
+          }
         }
         return r;
       })
@@ -518,18 +606,39 @@ export default function TransportJobPage() {
     const fetchRoutes = async () => {
       try {
         setRoutesLoading(true);
-        const routesData = await getAllRoutes();
-        setRoutes(routesData.content || routesData);
+        // Use getAllRouteSchedules to get route data with vehicle and driver information
+        const routeSchedulesData = await getAllRouteSchedules();
+        console.log('Fetched route schedules:', routeSchedulesData);
+        console.log('Route schedules data type:', typeof routeSchedulesData);
+        console.log('Route schedules data content:', routeSchedulesData.content);
+        console.log('Route schedules data length:', Array.isArray(routeSchedulesData) ? routeSchedulesData.length : 'Not an array');
+        
+        // Handle both direct array response and paginated response
+        let routesArray;
+        if (Array.isArray(routeSchedulesData)) {
+          routesArray = routeSchedulesData;
+        } else if (routeSchedulesData && routeSchedulesData.content) {
+          routesArray = routeSchedulesData.content;
+        } else if (routeSchedulesData && Array.isArray(routeSchedulesData.data)) {
+          routesArray = routeSchedulesData.data;
+        } else {
+          routesArray = [];
+        }
+        
+        console.log('Routes array to set:', routesArray);
+        console.log('Routes array length:', Array.isArray(routesArray) ? routesArray.length : 'Not an array');
+        
+        setRoutes(routesArray);
         setApiFailures(prev => ({ ...prev, routes: false }));
       } catch (error) {
-        console.error('Failed to fetch routes, falling back to vehicles:', error);
-        // Fallback to vehicles data if API call fails
-        setRoutes(vehicles);
+        console.error('Failed to fetch route schedules:', error);
+        // Comment out fallback to vehicles data - show error instead
+        // setRoutes(vehicles);
         setApiFailures(prev => ({ ...prev, routes: true }));
         setSnackbar({
           open: true,
-          message: t('jobPlanner.routesApiError') || 'Failed to load routes from server, using default data',
-          severity: 'warning',
+          message: t('jobPlanner.routesApiError') || 'Failed to load routes from server. Please check your connection and try again.',
+          severity: 'error',
         });
       } finally {
         setRoutesLoading(false);
@@ -549,17 +658,17 @@ export default function TransportJobPage() {
         setOutlets(outletsData.content || outletsData);
         setApiFailures(prev => ({ ...prev, outlets: false }));
       } catch (error) {
-        console.error('Failed to fetch outlets, falling back to default data:', error);
-        // Fallback to outlets data from file if API call fails
-        const { outlets: fallbackOutlets } = await import('./data');
-        setOutlets(fallbackOutlets);
+        console.error('Failed to fetch outlets:', error);
+        // Comment out fallback to outlets data from file - show error instead
+        // const { outlets: fallbackOutlets } = await import('./data');
+        // setOutlets(fallbackOutlets);
         setApiFailures(prev => ({ ...prev, outlets: true }));
         setSnackbar(prev => ({
           open: true,
           message: prev.open
-            ? `${prev.message}. Also failed to load outlets from server, using default data`
-            : t('jobPlanner.outletsApiError') || 'Failed to load outlets from server, using default data',
-          severity: 'warning',
+            ? `${prev.message}. Also failed to load outlets from server. Please check your connection and try again.`
+            : t('jobPlanner.outletsApiError') || 'Failed to load outlets from server. Please check your connection and try again.',
+          severity: 'error',
         }));
       } finally {
         setOutletsLoading(false);
@@ -597,7 +706,7 @@ export default function TransportJobPage() {
     );
   }
 
-  // Show fallback component if either API failed
+  // Show error component if either API failed
   if (hasApiFailures) {
     return (
       <ThemeProvider theme={theme}>
@@ -618,10 +727,10 @@ export default function TransportJobPage() {
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
             {apiFailures.routes && apiFailures.outlets
-              ? t('jobPlanner.bothApisFailedMessage') || 'Both routes and outlets services are currently unavailable. Please try again later.'
+              ? t('jobPlanner.bothApisFailedMessage') || 'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
               : apiFailures.routes
-              ? t('jobPlanner.routesApiFailedMessage') || 'Routes service is currently unavailable. Please try again later.'
-              : t('jobPlanner.outletsApiFailedMessage') || 'Outlets service is currently unavailable. Please try again later.'
+              ? t('jobPlanner.routesApiFailedMessage') || 'Routes service is currently unavailable. Please check your connection and try again.'
+              : t('jobPlanner.outletsApiFailedMessage') || 'Outlets service is currently unavailable. Please check your connection and try again.'
             }
           </Typography>
           <Box sx={{ display: 'flex', gap: 2 }}>
@@ -638,7 +747,8 @@ export default function TransportJobPage() {
             >
               {t('jobPlanner.retryButton') || 'Retry'}
             </button>
-            <button
+            {/* Comment out fallback button - no longer using dummy data */}
+            {/* <button
               onClick={() => {
                 setApiFailures({ routes: false, outlets: false });
                 // Continue with fallback data
@@ -653,7 +763,7 @@ export default function TransportJobPage() {
               }}
             >
               {t('jobPlanner.continueWithFallbackButton') || 'Continue with Default Data'}
-            </button>
+            </button> */}
           </Box>
         </Box>
       </ThemeProvider>
@@ -693,102 +803,6 @@ export default function TransportJobPage() {
             position: 'relative',
           }}
         >
-          {/* Ultra-Compact Date Filter - Top Right Corner */}
-          <Box sx={{ 
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            zIndex: 10,
-            bgcolor: 'white',
-            borderRadius: 1.5,
-            boxShadow: 1,
-            border: '1px solid',
-            borderColor: 'grey.200',
-            overflow: 'hidden',
-            transition: 'all 0.3s ease',
-            '&:hover': {
-              boxShadow: 3,
-              transform: 'translateY(-1px)'
-            }
-          }}>
-            {/* Compact Single Row Design */}
-            <Box sx={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: 0.5,
-              p: 1,
-              bgcolor: 'grey.50'
-            }}>
-              <CalendarToday sx={{ color: 'primary.main', fontSize: 16 }} />
-              
-              {/* Current filter with navigation */}
-              <Box sx={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 0.25,
-                bgcolor: 'white',
-                px: 1,
-                py: 0.25,
-                borderRadius: 1.5,
-                border: '1px solid',
-                borderColor: 'primary.main',
-                minWidth: 80,
-                justifyContent: 'center'
-              }}>
-                <Tooltip title="Previous Day (←)">
-                  <IconButton 
-                    onClick={() => navigateDate('left')}
-                    size="small"
-                    sx={{ 
-                      color: 'primary.main',
-                      p: 0.25,
-                      minWidth: 20,
-                      height: 20,
-                      '&:hover': { bgcolor: 'primary.50' }
-                    }}
-                  >
-                    <ChevronLeft sx={{ fontSize: 14 }} />
-                  </IconButton>
-                </Tooltip>
-                
-                <Typography variant="caption" fontWeight="600" color="primary.main" sx={{ px: 0.5, fontSize: '0.7rem' }}>
-                  {formatDate(selectedDate)}
-                </Typography>
-                
-                <Tooltip title="Next Day (→)">
-                  <IconButton 
-                    onClick={() => navigateDate('right')}
-                    size="small"
-                    sx={{ 
-                      color: 'primary.main',
-                      p: 0.25,
-                      minWidth: 20,
-                      height: 20,
-                      '&:hover': { bgcolor: 'primary.50' }
-                    }}
-                  >
-                    <ChevronRight sx={{ fontSize: 14 }} />
-                  </IconButton>
-                </Tooltip>
-              </Box>
-              
-              {/* Quick stats */}
-              <Chip 
-                label={availableTransportOrders.length}
-                size="small"
-                color="primary"
-                variant="outlined"
-                sx={{ 
-                  fontWeight: 600,
-                  fontSize: '0.65rem',
-                  height: 18,
-                  minWidth: 20,
-                  px: 0.5
-                }}
-              />
-              
-            </Box>
-          </Box>
 
           {/* Main Content */}
           <Box display={'flex'} gap={2} flex={1} sx={{ pt: 6 }}>
@@ -817,6 +831,12 @@ export default function TransportJobPage() {
               onRemoveTransportOrder={removeTransportOrder}
               onShowSnackbar={handleShowSnackbar}
               onRestoreInitialState={handleRestoreInitialState}
+              selectedDate={selectedDate}
+              navigateDate={navigateDate}
+              formatDate={formatDate}
+              availableTransportOrders={availableTransportOrders}
+              onDateChange={setSelectedDate}
+             
             />
           </Box>
         </Box>

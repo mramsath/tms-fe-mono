@@ -9,6 +9,8 @@ import ProductPageV2 from '../components/BusinessType_1/Product/ProductPageV2';
 import CategoryPageV2 from '../components/BusinessType_1/Category/CategoryPageV2';
 import TransportJobPage from '../components/BusinessType_2/TransportJob/TransportJobPage';
 import TransportOrderAllTabsV2 from '../components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2';
+import PackageType from '../components/BusinessType_2/PackageType/PackageType';
+import TransportJobStatusPage from '../components/BusinessType_2/TransportJobStatus/TransportJobStatusPage';
 
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
@@ -78,11 +80,13 @@ const App = () => {
     type2: {
       tabs: [
         { label: 'Transport Jobs', index: 0 },
-        { label: 'Transport Orders', index: 1 },
+        { label: 'Transport Job Status', index: 1 },
+        { label: 'Transport Orders', index: 2 },
       ],
       content: {
         0: <TransportJobPage />, // Replace with actual component
-        1: <TransportOrderAllTabsV2 />,
+        1: <TransportJobStatusPage />,
+        2: <TransportOrderAllTabsV2 />,
       },
     },
   };
@@ -159,7 +163,7 @@ const App = () => {
 
                 {/* Content Section */}
                 <Box>
-                  {currentConfig.content[activeTab] || (
+                  {currentConfig.content[activeTab as keyof typeof currentConfig.content] || (
                     <div>Page not found</div>
                   )}
                 </Box>

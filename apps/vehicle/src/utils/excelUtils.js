@@ -37,6 +37,7 @@ export const generateVehicleExcelTemplate = async () => {
     // Main sheet with required columns - matching API keys exactly
     const uploadSheet = workbook.addWorksheet(excelConfig.sheetName);
     uploadSheet.columns = [
+      { header: 'id', key: 'id', width: 15 },
       { header: 'name', key: 'name', width: 25 },
       { header: 'registrationPlate', key: 'registrationPlate', width: 20 },
       { header: 'model', key: 'model', width: 20 },
@@ -148,8 +149,11 @@ export const generateVehicleExcelTemplate = async () => {
     const statusValues = ['true', 'false'];
 
     for (let row = 2; row <= rowCount + 1; row++) {
-      // Duty dropdown (column E)
-      uploadSheet.getCell(`E${row}`).dataValidation = {
+      // ID field - set as text format
+      uploadSheet.getCell(`A${row}`).numFmt = '@'; // id
+
+      // Duty dropdown (column F - shifted by 1 due to id column)
+      uploadSheet.getCell(`F${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [`"${dutyValues.join(',')}"`],
@@ -158,8 +162,8 @@ export const generateVehicleExcelTemplate = async () => {
         error: 'Please select a valid duty',
       };
 
-      // Vehicle Category dropdown (column F)
-      uploadSheet.getCell(`F${row}`).dataValidation = {
+      // Vehicle Category dropdown (column G)
+      uploadSheet.getCell(`G${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [`"${vehicleCategoryValues.join(',')}"`],
@@ -168,8 +172,8 @@ export const generateVehicleExcelTemplate = async () => {
         error: 'Please select a valid vehicle category',
       };
 
-      // Brand dropdown (column D)
-      uploadSheet.getCell(`D${row}`).dataValidation = {
+      // Brand dropdown (column E)
+      uploadSheet.getCell(`E${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [`"${brandValues.join(',')}"`],
@@ -178,8 +182,8 @@ export const generateVehicleExcelTemplate = async () => {
         error: 'Please select a valid brand',
       };
 
-      // Model dropdown (column C)
-      uploadSheet.getCell(`C${row}`).dataValidation = {
+      // Model dropdown (column D)
+      uploadSheet.getCell(`D${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [`"${modelValues.join(',')}"`],
@@ -188,8 +192,8 @@ export const generateVehicleExcelTemplate = async () => {
         error: 'Please select a valid model',
       };
 
-      // Fuel Type dropdown (column L)
-      uploadSheet.getCell(`L${row}`).dataValidation = {
+      // Fuel Type dropdown (column M)
+      uploadSheet.getCell(`M${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [`"${fuelTypeValues.join(',')}"`],
@@ -198,8 +202,8 @@ export const generateVehicleExcelTemplate = async () => {
         error: 'Please select a valid fuel type',
       };
 
-      // Cargo Type dropdown (column M)
-      uploadSheet.getCell(`M${row}`).dataValidation = {
+      // Cargo Type dropdown (column N)
+      uploadSheet.getCell(`N${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [`"${cargoTypeValues.join(',')}"`],
@@ -208,8 +212,8 @@ export const generateVehicleExcelTemplate = async () => {
         error: 'Please select a valid cargo type',
       };
 
-      // Active dropdown (column N)
-      uploadSheet.getCell(`N${row}`).dataValidation = {
+      // Active dropdown (column O)
+      uploadSheet.getCell(`O${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: [`"${statusValues.join(',')}"`],
@@ -218,8 +222,8 @@ export const generateVehicleExcelTemplate = async () => {
         error: 'Please select a valid status',
       };
 
-      // Unit Type dropdown (column O)
-      uploadSheet.getCell(`O${row}`).dataValidation = {
+      // Unit Type dropdown (column P)
+      uploadSheet.getCell(`P${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [`"${unitTypeValues.join(',')}"`],
@@ -228,8 +232,8 @@ export const generateVehicleExcelTemplate = async () => {
         error: 'Please select a valid unit type',
       };
 
-      // Device Type dropdown (column P)
-      uploadSheet.getCell(`P${row}`).dataValidation = {
+      // Device Type dropdown (column Q)
+      uploadSheet.getCell(`Q${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [`"${deviceTypeValues.join(',')}"`],
@@ -238,8 +242,8 @@ export const generateVehicleExcelTemplate = async () => {
         error: 'Please select a valid device type',
       };
 
-      // Vehicle Type dropdown (column V)
-      uploadSheet.getCell(`V${row}`).dataValidation = {
+      // Vehicle Type dropdown (column Y)
+      uploadSheet.getCell(`Y${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: [`"${vehicleTypeValues.join(',')}"`],
@@ -249,32 +253,22 @@ export const generateVehicleExcelTemplate = async () => {
       };
 
       // Date fields - set as text format for flexible date input
-      uploadSheet.getCell(`H${row}`).numFmt = '@'; // modelYear
-      uploadSheet.getCell(`I${row}`).numFmt = '@'; // serviceDate
+      uploadSheet.getCell(`I${row}`).numFmt = '@'; // modelYear
+      uploadSheet.getCell(`J${row}`).numFmt = '@'; // serviceDate
       
       // Phone number fields - set as text format to preserve leading zeros and formatting
-      uploadSheet.getCell(`J${row}`).numFmt = '@'; // phoneNumber
+      uploadSheet.getCell(`K${row}`).numFmt = '@'; // phoneNumber
       
       // Number fields
-      uploadSheet.getCell(`H${row}`).numFmt = '0'; // modelYear
-      uploadSheet.getCell(`R${row}`).numFmt = '0.00'; // capacity
-      uploadSheet.getCell(`S${row}`).numFmt = '0.00'; // averageCO2Emission
-      uploadSheet.getCell(`T${row}`).numFmt = '0.00'; // mileageCounterValue
-      uploadSheet.getCell(`U${row}`).numFmt = '0.00'; // engineHoursCounterValue
-      uploadSheet.getCell(`V${row}`).numFmt = '0.00'; // gprsTrafficCounter
+      uploadSheet.getCell(`I${row}`).numFmt = '0'; // modelYear
+      uploadSheet.getCell(`S${row}`).numFmt = '0.00'; // capacity
+      uploadSheet.getCell(`T${row}`).numFmt = '0.00'; // averageCO2Emission
+      uploadSheet.getCell(`U${row}`).numFmt = '0.00'; // mileageCounterValue
+      uploadSheet.getCell(`V${row}`).numFmt = '0.00'; // engineHoursCounterValue
+      uploadSheet.getCell(`W${row}`).numFmt = '0.00'; // gprsTrafficCounter
     }
 
-    // Borders for readability
-    uploadSheet.eachRow((row) => {
-      row.eachCell((cell) => {
-        cell.border = {
-          top: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
-          right: { style: 'thin' },
-        };
-      });
-    });
+    // No borders
 
     // Download
     const buffer = await workbook.xlsx.writeBuffer();

@@ -78,6 +78,22 @@ export const createBulkVehicles = async (vehiclesData) => {
   }
 };
 
+export const updateBulkVehicles = async (vehiclesData) => {
+  try {
+    console.log('Updating bulk vehicles');
+    console.log('Vehicles data:', vehiclesData);
+
+    const response = await apiClient.put('/vehicles/bulk', vehiclesData);
+
+    console.log('Bulk vehicles updated successfully:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating bulk vehicles:', error);
+    console.error('Error response:', error.response?.data);
+    throw error;
+  }
+};
+
 export const updateVehicle = async (id, vehicleData) => {
   try {
     const response = await apiClient.put(`/vehicles/${id}`, vehicleData);
@@ -139,6 +155,16 @@ export const filterVehicles = async (vehiclesData) => {
     return response.data;
   } catch (error) {
     console.error('Error creating vehicles in bulk:', error);
+    throw error;
+  }
+};
+
+export const assignDriverToVehicle = async (vehicleId, driverId) => {
+  try {
+    const response = await apiClient.put(`/vehicles/${vehicleId}/assign-driver/${driverId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error assigning driver to vehicle:', error);
     throw error;
   }
 };

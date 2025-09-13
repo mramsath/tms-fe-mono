@@ -1,39 +1,40 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import ProductCard from './ProductCard';
 import { getAllProducts, deleteProduct, createBulkProducts } from '../../../services/ProductService';
+import { getAllCategories } from '../../../services/CategoryService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
 import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
-import AddIcon from '@mui/icons-material/Add';
-import { ConfirmationDialog, GenericSearch, SplitButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, ModalView, ExcelUpload } from '@tms/shared';
+import { ConfirmationDialog, GenericSearch, SplitButton, PaginationComponent, SnackbarComponentMUI, ModalView, ExcelUpload } from '@tms/shared';
 import ProductExcelTable from './ProductExcelTable';
 import { generateProductExcelTemplate, processExcelFile } from '../../../utils/excelUtils';
 import { convertExcelDataToJson, normalizeProductData } from '../../../utils/productUtils';
 import { bulkUploadValidationSchema } from '../../../validation/productValidation';
-import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 
 const ProductPageV2 = () => {
-    // Product export configuration
+    // Product export configuration - only include specified keys
     const productExportHeaders = [
         'name',
-        'description',
+        'itemCode',
         'categoryId',
-        'unit',
-        'unitPrice',
-        'active'
+        'uomData',
+        'baseUom',
+        'transportableVehicleCategory',
+        'isPerishable',
+        'expiryDate',
+        'erpReference',
+        'height',
+        'heightUnit',
+        'weight',
+        'weightUnit',
+        'volume',
+        'volumeUnit'
     ];
 
-    const productFieldMapping = {
-        name: 'name',
-        description: 'description',
-        categoryId: 'categoryId',
-        unit: 'unit',
-        unitPrice: 'unitPrice',
-        active: 'active'
-    };
 
     const [products, setProducts] = useState([]);
     const [totalItems, setTotalItems] = useState(0);
@@ -43,6 +44,7 @@ const ProductPageV2 = () => {
     const [dateRange, setDateRange] = useState(null);
     const [showProductForm, setShowProductForm] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [categories, setCategories] = useState([]);
     const [snackbar, setSnackbar] = useState({
         open: false,
         message: '',
@@ -71,7 +73,7 @@ const ProductPageV2 = () => {
         return date.toISOString().split('T')[0]; // Format as YYYY-MM-DD
     };
 
-    const fetchProducts = async () => {
+    const fetchProducts = useCallback(async () => {
         try {
             const params = {
                 page: currentPage - 1, // Convert to 0-based for API
@@ -90,8 +92,10 @@ const ProductPageV2 = () => {
             }
 
             const response = await getAllProducts(params);
-            setProducts(response.content);
-            setTotalItems(response.totalElements);
+            // Filter products to show only active ones
+            const activeProducts = response.content.filter(product => product.active === true);
+            setProducts(activeProducts);
+            setTotalItems(activeProducts.length);
             setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
         } catch (error) {
             console.error('Error fetching products:', error);
@@ -101,12 +105,25 @@ const ProductPageV2 = () => {
             //     severity: 'error',
             // });
         }
-    };
+    }, [currentPage, pageSize, searchQuery, dateRange]);
+
+    // Fetch categories on component mount
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                const response = await getAllCategories();
+                setCategories(response.content || response);
+            } catch (error) {
+                console.error('Error fetching categories:', error);
+            }
+        };
+        fetchCategories();
+    }, []);
 
     // Fetch products when filters change
     useEffect(() => {
         fetchProducts();
-    }, [currentPage, pageSize, searchQuery, dateRange]);
+    }, [fetchProducts]);
 
     // Debounced search - reset to first page when searching
     useEffect(() => {
@@ -117,14 +134,14 @@ const ProductPageV2 = () => {
         }, 500);
 
         return () => clearTimeout(delayedSearch);
-    }, [searchQuery]);
+    }, [searchQuery, currentPage]);
 
     // Reset to first page when date range changes
     useEffect(() => {
         if (dateRange && currentPage !== 1) {
             setCurrentPage(1);
         }
-    }, [dateRange]);
+    }, [dateRange, currentPage]);
 
     const handlePageChange = (newPage) => {
         setCurrentPage(newPage);
@@ -181,7 +198,7 @@ const ProductPageV2 = () => {
     // Excel upload handlers
     const handleDownloadTemplate = () => {
         try {
-            generateProductExcelTemplate();
+            generateProductExcelTemplate(categories);
         } catch (error) {
             console.error('Error generating template:', error);
             setSnackbar({
@@ -214,7 +231,8 @@ const ProductPageV2 = () => {
 
             // Fetch all products for export
             const exportResponse = await getAllProducts(exportParams);
-            const allProductsForExport = exportResponse.content || [];
+            // Filter products to export only active ones
+            const allProductsForExport = (exportResponse.content || []).filter(product => product.active === true);
 
             if (allProductsForExport.length === 0) {
                 setSnackbar({
@@ -228,18 +246,29 @@ const ProductPageV2 = () => {
             // Export based on format
             if (format === 'csv') {
                 // For CSV, flatten nested fields to match template structure
-                const flattened = (allProductsForExport || []).map((p) => ({
-                    name: p.name || '',
-                    description: p.description || '',
-                    categoryId: p.categoryId || p.category?.id || '',
-                    unit: p.unit || '',
-                    unitPrice: p.unitPrice || '',
-                    active: typeof p.active === 'boolean' ? (p.active ? 'true' : 'false') : (p.active || ''),
-                }));
+                const flattened = (allProductsForExport || []).map((p) => {
+                    return {
+                        name: p.name || '',
+                        itemCode: p.itemCode || '',
+                        categoryId: p.categoryId || '',
+                        uomData: p.uomData ? JSON.stringify(p.uomData) : '',
+                        baseUom: p.baseUom || '',
+                        transportableVehicleCategory: p.transportableVehicleCategory || '',
+                        isPerishable: typeof p.isPerishable === 'boolean' ? (p.isPerishable ? 'true' : 'false') : (p.isPerishable || 'false'),
+                        expiryDate: p.expiryDate || '',
+                        erpReference: p.erpReference || '',
+                        height: p.height || '',
+                        heightUnit: p.heightUnit || '',
+                        weight: p.weight || '',
+                        weightUnit: p.weightUnit || '',
+                        volume: p.volume || '',
+                        volumeUnit: p.volumeUnit || ''
+                    };
+                });
                 exportToCSV(flattened, productExportHeaders, 'Products_Export');
             } else {
-                // For Excel, export into the same upload template with predefined columns
-                await exportProductsIntoTemplate(allProductsForExport);
+                // For Excel, export into the same upload template with predefined columns and validation
+                await exportProductsIntoTemplate(allProductsForExport, categories);
             }
             
             setSnackbar({
@@ -258,25 +287,53 @@ const ProductPageV2 = () => {
     };
 
     // Export products by filling the existing Product upload template with current data
-    const exportProductsIntoTemplate = async (data) => {
+    const exportProductsIntoTemplate = async (data, categoryData = []) => {
         try {
             const workbook = new ExcelJS.Workbook();
             const sheet = workbook.addWorksheet('Product Upload');
 
-            // Define columns matching upload expectations
+            // Define columns matching specified keys only
             sheet.columns = [
                 { header: 'name', key: 'name', width: 25 },
-                { header: 'description', key: 'description', width: 30 },
-                { header: 'categoryId', key: 'categoryId', width: 20 },
-                { header: 'unit', key: 'unit', width: 15 },
-                { header: 'unitPrice', key: 'unitPrice', width: 15 },
-                { header: 'active', key: 'active', width: 15 },
+                { header: 'itemCode', key: 'itemCode', width: 20 },
+                { header: 'categoryId', key: 'categoryId', width: 15 },
+                { header: 'uomData', key: 'uomData', width: 30 },
+                { header: 'baseUom', key: 'baseUom', width: 15 },
+                { header: 'transportableVehicleCategory', key: 'transportableVehicleCategory', width: 25 },
+                { header: 'isPerishable', key: 'isPerishable', width: 15 },
+                { header: 'expiryDate', key: 'expiryDate', width: 20 },
+                { header: 'erpReference', key: 'erpReference', width: 20 },
+                { header: 'height', key: 'height', width: 12 },
+                { header: 'heightUnit', key: 'heightUnit', width: 12 },
+                { header: 'weight', key: 'weight', width: 12 },
+                { header: 'weightUnit', key: 'weightUnit', width: 12 },
+                { header: 'volume', key: 'volume', width: 12 },
+                { header: 'volumeUnit', key: 'volumeUnit', width: 12 }
             ];
+
+            // Create hidden categories reference sheet
+            const categoriesSheet = workbook.addWorksheet('Categories');
+            categoriesSheet.state = 'veryHidden';
+            categoriesSheet.addRow(['CategoryID', 'CategoryName']);
+            
+            // Add category data to hidden sheet
+            if (categoryData && categoryData.length > 0) {
+                categoryData.forEach((category) => {
+                    categoriesSheet.addRow([category.id, category.name]);
+                });
+            } else {
+                // Add some default categories if none provided
+                categoriesSheet.addRow([1, 'Electronics']);
+                categoriesSheet.addRow([2, 'Clothing']);
+                categoriesSheet.addRow([3, 'Food']);
+                categoriesSheet.addRow([4, 'Books']);
+                categoriesSheet.addRow([5, 'Home & Garden']);
+            }
 
             // Style header with required fields highlighted
             const headerRow = sheet.getRow(1);
             headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-            const required = ['name', 'categoryId'];
+            const required = ['name', 'itemCode', 'categoryId', 'baseUom', 'transportableVehicleCategory', 'height', 'heightUnit', 'weight', 'weightUnit', 'volume', 'volumeUnit'];
             headerRow.eachCell((cell, colNumber) => {
                 const key = sheet.columns[colNumber - 1]?.key;
                 if (required.includes(key)) {
@@ -286,33 +343,151 @@ const ProductPageV2 = () => {
                 }
             });
 
-            // Write product rows
-            (data || []).forEach((p) => {
-                sheet.addRow({
-                    name: p.name || '',
-                    description: p.description || '',
-                    categoryId: p.categoryId || p.category?.id || '',
-                    unit: p.unit || '',
-                    unitPrice: p.unitPrice || '',
-                    active: typeof p.active === 'boolean' ? (p.active ? 'true' : 'false') : (p.active || ''),
-                });
+            // Create hidden UOM reference sheet
+            const uomSheet = workbook.addWorksheet('UOM Options');
+            uomSheet.state = 'veryHidden';
+            uomSheet.addRow(['UOMCode', 'UOMName']);
+            
+            // Add UOM data to hidden sheet (similar to product form)
+            const uomMasterData = [
+                { code: 'KG', name: 'Kilogram' },
+                { code: 'G', name: 'Gram' },
+                { code: 'LB', name: 'Pound' },
+                { code: 'L', name: 'Liter' },
+                { code: 'ML', name: 'Milliliter' },
+                { code: 'M', name: 'Meter' },
+                { code: 'CM', name: 'Centimeter' },
+                { code: 'MM', name: 'Millimeter' },
+                { code: 'FT', name: 'Feet' },
+                { code: 'INCH', name: 'Inch' },
+                { code: 'M3', name: 'Cubic Meter' },
+                { code: 'CM3', name: 'Cubic Centimeter' },
+                { code: 'BOX', name: 'Box' },
+                { code: 'CARTON', name: 'Carton' },
+                { code: 'PALLET', name: 'Pallet' },
+                { code: 'BUNDLE', name: 'Bundle' },
+                { code: 'SET', name: 'Set' }
+            ];
+            
+            uomMasterData.forEach((uom) => {
+                uomSheet.addRow([uom.code, uom.name]);
             });
 
-            // Add borders
-            sheet.eachRow((row) => {
-                row.eachCell((cell) => {
-                    cell.border = {
-                        top: { style: 'thin' },
-                        left: { style: 'thin' },
-                        bottom: { style: 'thin' },
-                        right: { style: 'thin' },
-                    };
-                });
+            // Add data validation for predefined values (same as template)
+            // Apply validation to all rows including existing data and extra rows for editing
+            const rowCount = Math.max(data.length + 10, 50); // Add extra rows for editing
+            for (let row = 2; row <= rowCount; row++) {
+                // Category ID - numeric validation
+                sheet.getCell(`C${row}`).dataValidation = {
+                    type: 'whole',
+                    operator: 'greaterThan',
+                    formulae: [0],
+                    showErrorMessage: true,
+                    errorTitle: 'Invalid Category ID',
+                    error: 'Please enter a valid category ID (number greater than 0)',
+                };
+
+                // Base UOM dropdown
+                sheet.getCell(`E${row}`).dataValidation = {
+                    type: 'list',
+                    allowBlank: false,
+                    formulae: ['"piece,box,pallet,bundle,set"'],
+                    showErrorMessage: true,
+                    errorTitle: 'Invalid Base UOM',
+                    error: 'Please select a valid base unit of measure',
+                };
+
+                // Transportable Vehicle Category dropdown
+                sheet.getCell(`F${row}`).dataValidation = {
+                    type: 'list',
+                    allowBlank: false,
+                    formulae: ['"Truck,Van,Bike"'],
+                    showErrorMessage: true,
+                    errorTitle: 'Invalid Vehicle Category',
+                    error: 'Please select a valid transportable vehicle category',
+                };
+
+                // Is Perishable dropdown
+                sheet.getCell(`G${row}`).dataValidation = {
+                    type: 'list',
+                    allowBlank: true,
+                    formulae: ['"true,false"'],
+                    showErrorMessage: true,
+                    errorTitle: 'Invalid Perishable Value',
+                    error: 'Please select true or false',
+                };
+
+                // Height Unit dropdown
+                sheet.getCell(`K${row}`).dataValidation = {
+                    type: 'list',
+                    allowBlank: false,
+                    formulae: ['"cm,m,ft,inch"'],
+                    showErrorMessage: true,
+                    errorTitle: 'Invalid Height Unit',
+                    error: 'Please select a valid height unit',
+                };
+
+                // Weight Unit dropdown
+                sheet.getCell(`M${row}`).dataValidation = {
+                    type: 'list',
+                    allowBlank: false,
+                    formulae: ['"kg,g,mg"'],
+                    showErrorMessage: true,
+                    errorTitle: 'Invalid Weight Unit',
+                    error: 'Please select a valid weight unit',
+                };
+
+                // Volume Unit dropdown
+                sheet.getCell(`O${row}`).dataValidation = {
+                    type: 'list',
+                    allowBlank: false,
+                    formulae: ['"m³,cm³"'],
+                    showErrorMessage: true,
+                    errorTitle: 'Invalid Volume Unit',
+                    error: 'Please select a valid volume unit',
+                };
+
+                // Set number format for numeric fields
+                sheet.getCell(`J${row}`).numFmt = '0.00'; // height
+                sheet.getCell(`L${row}`).numFmt = '0.00'; // weight
+                sheet.getCell(`N${row}`).numFmt = '0.00'; // volume
+            }
+
+            // Write product rows starting from row 2
+            (data || []).forEach((p, index) => {
+                // Add row at the correct position (row 2 + index)
+                const rowNumber = 2 + index;
+                sheet.getRow(rowNumber).values = [
+                    p.name || '',
+                    p.itemCode || '',
+                    p.categoryId || '',
+                    p.uomData ? JSON.stringify(p.uomData) : '',
+                    p.baseUom || '',
+                    p.transportableVehicleCategory || '',
+                    typeof p.isPerishable === 'boolean' ? (p.isPerishable ? 'true' : 'false') : (p.isPerishable || 'false'),
+                    p.expiryDate || '',
+                    p.erpReference || '',
+                    p.height || '',
+                    p.heightUnit || '',
+                    p.weight || '',
+                    p.weightUnit || '',
+                    p.volume || '',
+                    p.volumeUnit || ''
+                ];
             });
+
+            // Add empty rows after existing data for users to add new products
+            const emptyRowsCount = 10;
+            for (let i = 0; i < emptyRowsCount; i++) {
+                const emptyRowNumber = 2 + (data || []).length + i;
+                sheet.getRow(emptyRowNumber).values = new Array(15).fill(''); // 15 columns for the specified keys
+            }
+
+            // No borders
 
             // Download
             const buffer = await workbook.xlsx.writeBuffer();
-            saveAs(new Blob([buffer]), `Product_Upload_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
+            saveAs(new Blob([buffer]), `Product_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
         } catch (error) {
             console.error('Error exporting products into template:', error);
             throw error;
@@ -500,13 +675,6 @@ const ProductPageV2 = () => {
         const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
         setTableData(updatedTableData);
 
-        // Update validatedProductData with the remaining data
-        if (updatedTableData.length > 1) { // More than just headers
-            const updatedValidatedData = convertExcelDataToJson(updatedTableData);
-            // setValidatedProductData(updatedValidatedData);
-        } else {
-            // setValidatedProductData([]);
-        }
 
         // Re-validate remaining rows to update upload status
         const remainingRows = updatedPreviewData.slice(1); // Skip header row
@@ -538,9 +706,14 @@ const ProductPageV2 = () => {
         if (!tableData || tableData.length < 2) return;
         
         const jsonData = convertExcelDataToJson(tableData);
+        
+        // Normalize data with category mapping
+        const normalizedData = jsonData.map(productData => 
+            normalizeProductData(productData, categories)
+        );
 
         try {
-            const res = await createBulkProducts(jsonData);
+            const res = await createBulkProducts(normalizedData);
             if (res && !res.error) {
                 setSnackbar({
                     open: true,
@@ -589,7 +762,10 @@ const ProductPageV2 = () => {
         }}>
             {/* Header Section with Tabs and Controls */}
             <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#F7F7F7' }}>
-                {/* Controls Section */}
+                {/* Left side - empty for now */}
+                <Box></Box>
+
+                {/* Right side - Controls Section */}
                 <Box display="flex" alignItems="center" width={isMobile ? '100%' : 'auto'} gap={isMobile ? 1 : '16px'}>
                     <Calendar
                         value={dateRange}
@@ -624,17 +800,17 @@ const ProductPageV2 = () => {
                             Clear Filters
                         </Button>
                     )}
-                </Box>
 
-                <SplitButton
-                    label={t('products.newProduct')}
-                    onLabelClick={() => setShowProductForm(true)}
-                    showDropdown={true}
-                    onExport={handleExportProducts}
-                    onImport={() => setModalOpen(true)}
-                    exportLabel="Export Products"
-                    importLabel="Import Products"
-                />
+                    <SplitButton
+                        label={t('products.newProduct')}
+                        onLabelClick={() => setShowProductForm(true)}
+                        showDropdown={true}
+                        onExport={handleExportProducts}
+                        onImport={() => setModalOpen(true)}
+                        exportLabel="Export Products"
+                        importLabel="Import Products"
+                    />
+                </Box>
             </Box>
 
             {/* Content Section */}

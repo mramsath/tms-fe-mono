@@ -46,6 +46,7 @@ const OrderForm = ({ order }) => {
   const [products, setProducts] = useState([]); // Store products for selected category
   const [packageType, setPackageType] = useState('');
   const [packageQuantity, setPackageQuantity] = useState('');
+  const [selectedPackageId, setSelectedPackageId] = useState(null);
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -117,6 +118,7 @@ const OrderForm = ({ order }) => {
             setOrderDate(null);
             setPackageType('');
             setPackageQuantity('');
+            setSelectedPackageId(null);
           } else {
             throw new Error('Invalid response from server');
           }
@@ -222,6 +224,7 @@ const OrderForm = ({ order }) => {
             isMobile={isMobile}
             editingProductIndex={editingProductIndex}
             packageData={packageData}
+            onPackageIdChange={setSelectedPackageId}
           />
           <AddProduct
             formik={formik}
@@ -235,6 +238,7 @@ const OrderForm = ({ order }) => {
             allProducts={allProducts}
             packageType={packageType}
             packageQuantity={packageQuantity}
+            selectedPackageId={selectedPackageId}
           />
           <AddedProductList
             formik={formik}
@@ -252,6 +256,7 @@ const OrderForm = ({ order }) => {
               setEditingProductIndex(null);
               setProductCategoryId(null);
               setOrderDate(null);
+              setSelectedPackageId(null);
             }}
             onSave={formik.handleSubmit}
             isLastTab={true}

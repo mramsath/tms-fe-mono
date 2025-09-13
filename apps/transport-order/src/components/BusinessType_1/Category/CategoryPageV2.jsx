@@ -20,14 +20,12 @@ const CategoryPageV2 = () => {
     // Category export configuration
     const categoryExportHeaders = [
         'name',
-        'description',
-        'active'
+        'description'
     ];
 
     const categoryFieldMapping = {
         name: 'name',
-        description: 'description',
-        active: 'active'
+        description: 'description'
     };
 
     const [categories, setCategories] = useState([]);
@@ -239,7 +237,6 @@ const CategoryPageV2 = () => {
                 const flattened = (allCategoriesForExport || []).map((c) => ({
                     name: c.name || '',
                     description: c.description || '',
-                    active: typeof c.active === 'boolean' ? (c.active ? 'true' : 'false') : (c.active || ''),
                 }));
                 exportToCSV(flattened, categoryExportHeaders, 'Categories_Export');
             } else {
@@ -272,7 +269,6 @@ const CategoryPageV2 = () => {
             sheet.columns = [
                 { header: 'name', key: 'name', width: 25 },
                 { header: 'description', key: 'description', width: 30 },
-                { header: 'active', key: 'active', width: 15 },
             ];
 
             // Style header with required fields highlighted
@@ -293,21 +289,10 @@ const CategoryPageV2 = () => {
                 sheet.addRow({
                     name: c.name || '',
                     description: c.description || '',
-                    active: typeof c.active === 'boolean' ? (c.active ? 'true' : 'false') : (c.active || ''),
                 });
             });
 
-            // Add borders
-            sheet.eachRow((row) => {
-                row.eachCell((cell) => {
-                    cell.border = {
-                        top: { style: 'thin' },
-                        left: { style: 'thin' },
-                        bottom: { style: 'thin' },
-                        right: { style: 'thin' },
-                    };
-                });
-            });
+            // No borders
 
             // Download
             const buffer = await workbook.xlsx.writeBuffer();
@@ -580,7 +565,10 @@ const CategoryPageV2 = () => {
         }}>
             {/* Header Section with Tabs and Controls */}
             <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#F7F7F7' }}>
-                {/* Controls Section */}
+                {/* Left side - empty for now */}
+                <Box></Box>
+
+                {/* Right side - Controls Section */}
                 <Box display="flex" alignItems="center" width={isMobile ? '100%' : 'auto'} gap={isMobile ? 1 : '16px'}>
                     <Calendar
                         value={dateRange}
@@ -615,17 +603,17 @@ const CategoryPageV2 = () => {
                             Clear Filters
                         </Button>
                     )}
-                </Box>
 
-                <SplitButton
-                    label={t('categories.newCategory')}
-                    onLabelClick={() => setShowCategoryForm(true)}
-                    showDropdown={true}
-                    onExport={handleExportCategories}
-                    onImport={() => setModalOpen(true)}
-                    exportLabel="Export Categories"
-                    importLabel="Import Categories"
-                />
+                    <SplitButton
+                        label={t('categories.newCategory')}
+                        onLabelClick={() => setShowCategoryForm(true)}
+                        showDropdown={true}
+                        onExport={handleExportCategories}
+                        onImport={() => setModalOpen(true)}
+                        exportLabel="Export Categories"
+                        importLabel="Import Categories"
+                    />
+                </Box>
             </Box>
 
             {/* Content Section */}

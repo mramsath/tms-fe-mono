@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Button,
@@ -11,7 +11,6 @@ import {
   Grid,
   Divider,
   Chip,
-  Tooltip,
   Stack,
   CircularProgress,
 } from '@mui/material';
@@ -32,26 +31,22 @@ import { useTranslation } from 'react-i18next';
 import {
   getAllVehicles,
   deleteVehicle,
-  updateVehicle,
   getAllWialonVehicles,
   createBulkVehicles,
+  updateBulkVehicles,
   filterVehicles,
 } from '../../../services/VehicleService';
-import AddIcon from '@mui/icons-material/Add';
 import {
-  AutocompleteField,
   ConfirmationDialog,
   GenericSearch,
   SplitButton,
   PaginationComponent,
-  SnackbarComponent,
   SnackbarComponentMUI,
   StatusDropdown,
   StatusIndicators,
   ModalView,
 } from '@tms/shared';
 import SyncIcon from '@mui/icons-material/Sync';
-import WialonCard from './WialonCard';
 import {
   dutyOptions,
   vehicleCategoryOptions,
@@ -66,17 +61,15 @@ import {
 } from '../../../constants/vehicleOptions';
 import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
-import * as XLSX from 'xlsx';
+import DriverAssignmentModal from './DriverAssignmentModal';
 import ExcelJS from 'exceljs';
 import { validationSchemas, getOptionLabel } from '../../../validation/vehicleValidation';
 import { 
   getStatusesWithCounts, 
-  normalizeVehicleData, 
-  cleanDataForValidation,
   convertExcelDataToJson,
   getServiceStatus,
 } from '../../../utils/vehicleUtils';
-import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import { 
   generateVehicleExcelTemplate, 
@@ -130,13 +123,11 @@ const VehiclePageV2 = () => {
   };
 
   const [vehicles, setVehicles] = useState([]);
-  const [wialonVehicles, setWialonVehicles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [statuses, setStatuses] = useState(orderStatuses);
   const [vehicleCountByDuty, setVehicleCountByDuty] = useState([]);
-  const [viewType, setViewType] = useState('grid');
   
 
   const [selectedVehicle, setSelectedVehicle] = useState(null);
@@ -159,7 +150,7 @@ const VehiclePageV2 = () => {
   const [selectedId, setSelectedId] = useState(null);
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
 
-  const [isSynced, setIsSynced] = useState(false);
+  const [isSynced] = useState(false);
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -170,6 +161,10 @@ const VehiclePageV2 = () => {
   // View modal state
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [vehicleToView, setVehicleToView] = useState(null);
+  
+  // Driver assignment modal state
+  const [driverAssignmentModalOpen, setDriverAssignmentModalOpen] = useState(false);
+  const [vehicleToAssignDriver, setVehicleToAssignDriver] = useState(null);
   const [uploadStatus, setUploadStatus] = useState(null);
   const [uploadMessage, setUploadMessage] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -256,66 +251,6 @@ const VehiclePageV2 = () => {
     }
   };
 
-  // Generate styled Excel export matching template formatting
-  const generateStyledVehicleExport = async (data, headers, fieldMapping) => {
-    try {
-      const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet('Vehicles_Export');
-      
-      // Add headers with styling
-      sheet.columns = headers.map(header => ({
-        header,
-        key: header,
-        width: 20
-      }));
-      
-      // Style header row with required fields highlighted
-      const headerRow = sheet.getRow(1);
-      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      
-      // Apply styling to each header cell
-      headerRow.eachCell((cell, colNumber) => {
-        const columnKey = headers[colNumber - 1];
-        if (excelConfig.requiredFields.includes(columnKey)) {
-          // Red background for required fields
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
-        } else {
-          // Blue background for optional fields
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
-        }
-      });
-      
-      // Add data rows
-      data.forEach(vehicle => {
-        const rowData = headers.map(header => vehicle[fieldMapping[header]] || '');
-        sheet.addRow(rowData);
-      });
-      
-      // Add borders for readability
-      sheet.eachRow((row) => {
-        row.eachCell((cell) => {
-          cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' },
-          };
-        });
-      });
-      
-      // Download
-      const buffer = await workbook.xlsx.writeBuffer();
-      const blob = new Blob([buffer], { 
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
-      });
-      const filename = `Vehicles_Export_${new Date().toISOString().split('T')[0]}.xlsx`;
-      saveAs(blob, filename);
-      
-    } catch (error) {
-      console.error('Error generating styled export:', error);
-      throw error;
-    }
-  };
 
   // Export vehicles by filling the existing Vehicle Upload template with current data
   const exportVehiclesIntoTemplate = async (data) => {
@@ -325,6 +260,7 @@ const VehiclePageV2 = () => {
       // Main sheet matching the upload template
       const sheet = workbook.addWorksheet(excelConfig.sheetName);
       sheet.columns = [
+        { header: 'id', key: 'id', width: 15 },
         { header: 'name', key: 'name', width: 25 },
         { header: 'registrationPlate', key: 'registrationPlate', width: 20 },
         { header: 'model', key: 'model', width: 20 },
@@ -388,6 +324,7 @@ const VehiclePageV2 = () => {
       // Add vehicle rows first
       (data || []).forEach(v => {
         sheet.addRow({
+          id: v.id || '',
           name: v.name || '',
           registrationPlate: v.registrationPlate || '',
           model: v.model || '',
@@ -436,39 +373,30 @@ const VehiclePageV2 = () => {
         }
       };
 
-      // Column letters per defined columns
-      addListValidation('E', 'Duty');
-      addListValidation('F', 'VehicleCategory');
-      addListValidation('C', 'Models');
-      addListValidation('D', 'Brands');
-      addListValidation('L', 'FuelType');
-      addListValidation('M', 'CargoType');
-      addListValidation('O', 'UnitType');
-      addListValidation('P', 'DeviceType');
-      addListValidation('X', 'VehicleType');
+      // Column letters per defined columns (shifted by 1 due to id column)
+      addListValidation('F', 'Duty');
+      addListValidation('G', 'VehicleCategory');
+      addListValidation('D', 'Models');
+      addListValidation('E', 'Brands');
+      addListValidation('M', 'FuelType');
+      addListValidation('N', 'CargoType');
+      addListValidation('P', 'UnitType');
+      addListValidation('Q', 'DeviceType');
+      addListValidation('Y', 'VehicleType');
 
       // Formats
       for (let row = 2; row <= applyUntil; row++) {
-        sheet.getCell(`H${row}`).numFmt = '0'; // modelYear
-        sheet.getCell(`I${row}`).numFmt = '@'; // serviceDate as text
-        sheet.getCell(`R${row}`).numFmt = '0'; // capacity
-        sheet.getCell(`S${row}`).numFmt = '0'; // averageCO2Emission
-        sheet.getCell(`T${row}`).numFmt = '0'; // mileageCounterValue
-        sheet.getCell(`U${row}`).numFmt = '0'; // engineHoursCounterValue
-        sheet.getCell(`V${row}`).numFmt = '0'; // gprsTrafficCounter
+        sheet.getCell(`A${row}`).numFmt = '@'; // id as text
+        sheet.getCell(`I${row}`).numFmt = '0'; // modelYear
+        sheet.getCell(`J${row}`).numFmt = '@'; // serviceDate as text
+        sheet.getCell(`S${row}`).numFmt = '0'; // capacity
+        sheet.getCell(`T${row}`).numFmt = '0'; // averageCO2Emission
+        sheet.getCell(`U${row}`).numFmt = '0'; // mileageCounterValue
+        sheet.getCell(`V${row}`).numFmt = '0'; // engineHoursCounterValue
+        sheet.getCell(`W${row}`).numFmt = '0'; // gprsTrafficCounter
       }
 
-      // Borders for readability
-      sheet.eachRow((row) => {
-        row.eachCell((cell) => {
-          cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' },
-          };
-        });
-      });
+      // No borders
 
       // Download
       const buffer = await workbook.xlsx.writeBuffer();
@@ -713,40 +641,46 @@ const VehiclePageV2 = () => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
-      const res = await createBulkVehicles(jsonData);
-      if (res && !res.error) {
-        setSnackbar({
-          open: true,
-          message: 'Vehicle created successfully!',
-          severity: 'success',
-        });
-        fetchVehicles();
-        handleModalClose();
-      } else {
-        // Backend responded with an error object
-        setSnackbar({
-          open: true,
-          message: res?.message || 'Bulk vehicle creation failed.',
-          severity: 'error',
-        });
+      // Split payload into updates (with id) and creates (without id)
+      const updates = jsonData.filter(v => v.id);
+      const creates = jsonData.filter(v => !v.id);
+
+      console.log('Bulk operation breakdown:', {
+        updates: updates.length,
+        creates: creates.length
+      });
+
+      // Execute updates first if any
+      if (updates.length > 0) {
+        await updateBulkVehicles(updates);
       }
-    } catch (error) {
-      // Network or server error
-      let message = 'Bulk vehicle creation failed.';
-      if (
-        error.response &&
-        error.response.data &&
-        error.response.data.message
-      ) {
-        message = error.response.data.message;
-      } else if (error.message) {
-        message = error.message;
+
+      // Then execute creates if any
+      if (creates.length > 0) {
+        await createBulkVehicles(creates);
       }
+      
+      // Show success message
       setSnackbar({
         open: true,
-        message,
-        severity: 'error',
+        message: `Successfully processed ${jsonData.length} vehicle record(s)!`,
+        severity: 'success',
       });
+      
+      // Refresh the vehicles list
+      fetchVehicles();
+      
+      // Close modal and clear all state immediately
+      handleModalClose();
+      
+    } catch (error) {
+      console.error('Error processing bulk vehicles:', error);
+      setUploadStatus('error');
+      setUploadMessage(
+        error.response?.data?.message || 
+        error.message ||
+        'Error saving vehicles. Please try again.'
+      );
     }
   };
 
@@ -783,7 +717,7 @@ const VehiclePageV2 = () => {
   // };
 
   // Fetch vehicles from the API
-  const fetchVehicles = async (isSearch = false) => {
+  const fetchVehicles = useCallback(async (isSearch = false) => {
     try {
       if (isSearch) {
         setSearchLoading(true);
@@ -834,7 +768,7 @@ const VehiclePageV2 = () => {
         setLoading(false);
       }
     }
-  };
+  }, [currentPage, pageSize, searchQuery, selectedStatus]);
 
   const fetchWialonVehicles = async () => {
     setLoading(true);
@@ -902,7 +836,7 @@ const VehiclePageV2 = () => {
     }, 800); // Increased debounce time to 800ms
 
     return () => clearTimeout(delayedSearch);
-  }, [searchQuery]);
+  }, [searchQuery, currentPage, fetchVehicles]);
 
   // Clear search loading when search query is empty
   useEffect(() => {
@@ -914,7 +848,7 @@ const VehiclePageV2 = () => {
   // Main effect for pagination and status changes (without search)
   useEffect(() => {
     fetchVehicles();
-  }, [currentPage, pageSize, selectedStatus]);
+  }, [fetchVehicles]);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -988,6 +922,22 @@ const VehiclePageV2 = () => {
     setSelectedVehicle(vehicleToView);
     setShowVehicleForm(true);
     setViewModalOpen(false);
+  };
+
+  // Driver assignment handlers
+  const handleAssignDriver = (vehicle) => {
+    setVehicleToAssignDriver(vehicle);
+    setDriverAssignmentModalOpen(true);
+  };
+
+  const handleCloseDriverAssignmentModal = () => {
+    setDriverAssignmentModalOpen(false);
+    setVehicleToAssignDriver(null);
+  };
+
+  const handleDriverAssignmentSuccess = () => {
+    // Refresh vehicle data after successful assignment
+    fetchVehicles();
   };
 
   if (showVehicleForm) {
@@ -1139,6 +1089,7 @@ const VehiclePageV2 = () => {
               onDelete={openConfirmation}
               onUpdate={handleUpdate}
               onView={handleView} // Pass the view handler
+              onAssignDriver={handleAssignDriver} // Pass the assign driver handler
             />
           ))}
         </Box>
@@ -1483,6 +1434,14 @@ const VehiclePageV2 = () => {
           />
         </VehicleExcelModal>
       </ModalView>
+
+      {/* Driver Assignment Modal */}
+      <DriverAssignmentModal
+        open={driverAssignmentModalOpen}
+        onClose={handleCloseDriverAssignmentModal}
+        vehicle={vehicleToAssignDriver}
+        onSuccess={handleDriverAssignmentSuccess}
+      />
     </div>
   );
 };
