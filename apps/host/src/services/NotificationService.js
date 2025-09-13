@@ -1,0 +1,101 @@
+import { apiClient } from '@tms/shared';
+
+/**
+ * Notification Service
+ * Handles all notification-related API calls
+ */
+
+/**
+ * Get all notifications for the current user
+ * @param {Object} params - Query parameters (page, limit, status, etc.)
+ * @returns {Promise<Object>} Paginated notifications data
+ */
+export const getAllNotifications = async (params = {}) => {
+  try {
+    const queryParams = {
+      page: params.page || 1,
+      limit: params.limit || 10,
+      ...params
+    };
+
+    const response = await apiClient.get('/notifications', { params: queryParams });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching notifications:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get unread notification count
+ * @returns {Promise<number>} Count of unread notifications
+ */
+export const getUnreadNotificationCount = async () => {
+  try {
+    const response = await apiClient.get('/notifications/unread-count');
+    return response.data.count || 0;
+  } catch (error) {
+    console.error('Error fetching unread notification count:', error);
+    throw error;
+  }
+};
+
+/**
+ * Mark notification as read
+ * @param {string} notificationId - ID of the notification to mark as read
+ * @returns {Promise<Object>} Updated notification data
+ */
+export const markNotificationAsRead = async (notificationId) => {
+  try {
+    const response = await apiClient.patch(`/notifications/${notificationId}/read`);
+    return response.data;
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+    throw error;
+  }
+};
+
+/**
+ * Mark all notifications as read
+ * @returns {Promise<Object>} Success response
+ */
+export const markAllNotificationsAsRead = async () => {
+  try {
+    const response = await apiClient.patch('/notifications/mark-all-read');
+    return response.data;
+  } catch (error) {
+    console.error('Error marking all notifications as read:', error);
+    throw error;
+  }
+};
+
+/**
+ * Delete a notification
+ * @param {string} notificationId - ID of the notification to delete
+ * @returns {Promise<Object>} Success response
+ */
+export const deleteNotification = async (notificationId) => {
+  try {
+    const response = await apiClient.delete(`/notifications/${notificationId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting notification:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create a new notification (for admin/system use)
+ * @param {Object} notificationData - Notification data
+ * @returns {Promise<Object>} Created notification data
+ */
+export const createNotification = async (notificationData) => {
+  try {
+    const response = await apiClient.post('/notifications', notificationData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating notification:', error);
+    throw error;
+  }
+};
+
