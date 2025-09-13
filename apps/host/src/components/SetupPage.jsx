@@ -1,6 +1,32 @@
-import React, { useState, useEffect } from 'react';
-import { Box, Paper, Typography, Alert } from '@mui/material';
+import React, { useState, Suspense } from 'react';
+import { Box, Paper } from '@mui/material';
+import { ClipLoader } from 'react-spinners';
 import { CustomTabs } from '@tms/shared';
+
+// Remote component imports with fallbacks
+const RemoteCategoryPageV2 = React.lazy(() =>
+  import('mfe_transport_order/CategoryPage').catch(() => {
+    return {
+      default: () => <div>Category Page not found, please try again.</div>,
+    };
+  })
+);
+
+const RemoteProductPageV2 = React.lazy(() =>
+  import('mfe_transport_order/ProductPage').catch(() => {
+    return {
+      default: () => <div>Product Page not found, please try again.</div>,
+    };
+  })
+);
+
+const RemotePackageType = React.lazy(() =>
+  import('mfe_transport_order/PackageType').catch(() => {
+    return {
+      default: () => <div>Package Type Page not found, please try again.</div>,
+    };
+  })
+);
 
 const SetupPage = () => {
   const [tabIndex, setTabIndex] = useState(0);
@@ -18,66 +44,19 @@ const SetupPage = () => {
     { label: 'Package' },
   ];
 
-  useEffect(() => {
-    const loadComponents = async () => {
-      try {
-        setLoading(true);
-        const [CategoryPageV2, ProductPageV2, PackageType] = await Promise.allSettled([
-          import('mfe_transport_order/CategoryPage').catch(() => null),
-          import('mfe_transport_order/ProductPage').catch(() => null),
-          import('mfe_transport_order/PackageType').catch(() => null),
-        ]);
-
-        setComponents({
-          CategoryPageV2: CategoryPageV2.status === 'fulfilled' ? CategoryPageV2.value.default : null,
-          ProductPageV2: ProductPageV2.status === 'fulfilled' ? ProductPageV2.value.default : null,
-          PackageType: PackageType.status === 'fulfilled' ? PackageType.value.default : null,
-        });
-      } catch (err) {
-        setError('Failed to load micro-frontend components');
-        console.error('Error loading micro-frontends:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadComponents();
-  }, []);
-
-  const renderTabContent = () => {
-    if (loading) {
-      return (
-        <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
-          <Typography>Loading micro-frontend components...</Typography>
-        </Box>
-      );
-    }
-
-    if (error) {
-      return (
-        <Alert severity="error" sx={{ mt: 2 }}>
-          {error}
-        </Alert>
-      );
-    }
-
-    const componentsList = [components.CategoryPageV2, components.ProductPageV2, components.PackageType];
-    const Component = componentsList[tabIndex];
-
-    if (!Component) {
-      return (
-        <Alert severity="warning" sx={{ mt: 2 }}>
-          <Typography variant="h6">Micro-frontend not available</Typography>
-          <Typography>
-            The {tabs[tabIndex].label} component is not available. 
-            Make sure the transport-order micro-frontend is running and configured.
-          </Typography>
-        </Alert>
-      );
-    }
-
-    return <Component />;
-  };
+  const loadingFallback = (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '50vh',
+        backgroundColor: '#f5f5f5',
+      }}
+    >
+      <ClipLoader color="#053E7F" size={50} />
+    </div>
+  );
 
   return (
     <Paper sx={{ m: 2, p: 2, borderRadius: 2, minHeight: '80vh' }}>
@@ -87,7 +66,21 @@ const SetupPage = () => {
         onChange={(_, newValue) => setTabIndex(newValue)}
       />
       <Box mt={2}>
-        {renderTabContent()}
+        {tabIndex === 0 && (
+          <Suspense fallback={loadingFallback}>
+            <RemoteCategoryPageV2 />
+          </Suspense>
+        )}
+        {tabIndex === 1 && (
+          <Suspense fallback={loadingFallback}>
+            <RemoteProductPageV2 />
+          </Suspense>
+        )}
+        {tabIndex === 2 && (
+          <Suspense fallback={loadingFallback}>
+            <RemotePackageType />
+          </Suspense>
+        )}
       </Box>
     </Paper>
   );
