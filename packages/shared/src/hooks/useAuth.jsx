@@ -114,6 +114,22 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
         }
       } catch (error) {
         console.error('Keycloak initialization error:', error);
+        console.error('Error details:', {
+          message: error.message,
+          type: error.type,
+          error: error.error,
+          error_description: error.error_description,
+          url: error.url
+        });
+        
+        // Check if it's a 400 Bad Request error
+        if (error.error === 'invalid_request' || error.status === 400) {
+          console.error('400 Bad Request detected. Possible causes:');
+          console.error('1. User account might be disabled or locked');
+          console.error('2. User might be missing required attributes (tenant_id)');
+          console.error('3. Client configuration issue for mfe-host');
+          console.error('4. Session corruption - try clearing browser data');
+        }
       }
     };
 
