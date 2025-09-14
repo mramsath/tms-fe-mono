@@ -100,12 +100,38 @@ const Dashboard = () => {
   return (
     <MainContent>
       {/* Summary Cards */}
-      <Box sx={{ gridArea: 'notifications', display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
+      <Box sx={{ 
+        gridArea: 'notifications', 
+        display: 'flex', 
+        flexDirection: 'column', 
+        gap: 1.5, 
+        mt: 1,
+        px: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced horizontal padding
+        py: 1.5 // Reduced vertical padding
+      }}>
+        <Typography 
+          variant="h5" 
+          sx={{ 
+            fontWeight: 600,
+            color: 'text.primary',
+            mb: 0.5 // Reduced margin bottom
+          }}
+        >
+          Dashboard Overview
+        </Typography>
         <Box sx={{ 
           display: 'flex', 
           flexWrap: 'wrap', 
-          gap: 2,
-          '& > *': { flex: { xs: '1 1 100%', sm: '1 1 calc(50% - 16px)', md: '1 1 calc(25% - 24px)' } }
+          gap: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced responsive gap
+          '& > *': { 
+            flex: { 
+              xs: '1 1 100%', // Full width on mobile
+              sm: '1 1 calc(50% - 8px)', // 2 columns on small screens - reduced gap
+              md: '1 1 calc(33.333% - 12px)', // 3 columns on medium screens - reduced gap
+              lg: '1 1 calc(25% - 15px)' // 4 columns on large screens - reduced gap
+            },
+            minWidth: { xs: '100%', sm: 'calc(50% - 8px)', md: 'calc(33.333% - 12px)', lg: 'calc(25% - 15px)' }
+          }
         }}>
           {/* Active Orders Card */}
           <Card 
@@ -148,35 +174,69 @@ const Dashboard = () => {
       {/* Recent Orders Table - Full Width */}
       <Box sx={{ 
         width: '100%', 
-        mt: 2,
-        gridColumn: '1 / -1' // This ensures it spans the full width
+        mt: 1.5, // Reduced top margin
+        gridColumn: '1 / -1', // This ensures it spans the full width
+        px: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced responsive horizontal padding
+        py: 1.5, // Reduced vertical padding
+        // Add responsive container styling
+        overflow: 'hidden'
       }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          <Typography variant="h6">{t("recentOrders")}</Typography>
-          <Button 
-            variant="contained" 
-            color="primary" 
-            startIcon={<AssignmentIcon />}
-            onClick={handleCreateOrder}
-          >
-            {t("createOrder")}
-          </Button>
+        <Box sx={{
+          // Add a subtle background and border radius for better visual separation
+          backgroundColor: 'background.paper',
+          borderRadius: 2,
+          p: { xs: 1.5, sm: 2 }, // Reduced inner padding for the table container
+          boxShadow: 1, // Subtle shadow
+          border: '1px solid',
+          borderColor: 'divider'
+        }}>
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center', 
+            mb: 1.5, // Reduced margin bottom
+            flexWrap: 'wrap',
+            gap: 1.5 // Reduced gap
+          }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                fontWeight: 600,
+                color: 'text.primary'
+              }}
+            >
+              {t("recentOrders")}
+            </Typography>
+            <Button 
+              variant="contained" 
+              color="primary" 
+              startIcon={<AssignmentIcon />}
+              onClick={handleCreateOrder}
+              sx={{
+                minWidth: 'auto',
+                px: 1.5, // Reduced horizontal padding
+                py: 0.75 // Reduced vertical padding
+              }}
+            >
+              {t("createOrder")}
+            </Button>
+          </Box>
+          <Table 
+            columns={[
+              { field: 'id', headerName: t("orderId") },
+              { field: 'customer', headerName: t("customer") },
+              { field: 'status', headerName: t("status") },
+              { field: 'vehicle', headerName: t("vehicle") },
+              { field: 'driver', headerName: t("driver") },
+              { field: 'eta', headerName: t("eta") }
+            ]}
+            rows={recentOrders}
+          />
         </Box>
-        <Table 
-          columns={[
-            { field: 'id', headerName: t("orderId") },
-            { field: 'customer', headerName: t("customer") },
-            { field: 'status', headerName: t("status") },
-            { field: 'vehicle', headerName: t("vehicle") },
-            { field: 'driver', headerName: t("driver") },
-            { field: 'eta', headerName: t("eta") }
-          ]}
-          rows={recentOrders}
-        />
       </Box>
 
       {/* Performance Charts - 3 Column Layout */}
-      <Box sx={{ 
+      {/* <Box sx={{ 
         display: 'flex', 
         flexWrap: 'wrap', 
         gap: 2, 
@@ -190,34 +250,34 @@ const Dashboard = () => {
           },
           minWidth: { xs: '100%', md: 'calc(33.333% - 16px)' }
         }
-      }}>
+      }}> */}
         {/* Delivery Performance Chart */}
-        <Box sx={{ width: '100%' }}>
+        {/* <Box sx={{ width: '100%' }}>
           <Chart 
             title={t("deliveryPerformance")} 
             data={deliveryPerformanceData} 
             type="line"
           />
-        </Box>
+        </Box> */}
         
         {/* Vehicle Utilization Chart */}
-        <Box sx={{ width: '100%' }}>
+        {/* <Box sx={{ width: '100%' }}>
           <Chart 
             title={t("vehicleUtilization")} 
             data={vehicleUtilizationData} 
             type="bar"
           />
-        </Box>
+        </Box> */}
 
         {/* Driver Performance Chart */}
-        <Box sx={{ width: '100%' }}>
+        {/* <Box sx={{ width: '100%' }}>
           <Chart 
             title={t("driverPerformance")} 
             data={driverPerformanceData} 
             type="bar"
           />
-        </Box>
-      </Box>
+        </Box> */}
+      {/* </Box> */}
     </MainContent>
   );
 };
