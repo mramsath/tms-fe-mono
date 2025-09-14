@@ -9,9 +9,9 @@ import {
   AutocompleteField,
   CustomTabs,
 } from '@tms/shared';
-import { createTenant, getAllBusinessTypes } from '@tms/shared';
+import { createTenant, updateTenant, getAllBusinessTypes } from '@tms/shared';
 
-const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
+const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackbar }) => {
   const [businessTypes, setBusinessTypes] = useState([]);
   const [loadingBusinessTypes, setLoadingBusinessTypes] = useState(false);
   const [tabIndex, setTabIndex] = useState(0);
@@ -30,6 +30,19 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
     };
     fetchBusinessTypes();
   }, []);
+
+  // Reset form when tenant changes (for edit mode)
+  useEffect(() => {
+    if (tenant && mode === 'edit') {
+      formik.setValues({
+        tenantName: tenant.tenantName || '',
+        tenantDescription: tenant.tenantDescription || '',
+        resourceId: tenant.resourceId || '',
+        wialonAccessTokenId: tenant.wialonAccessTokenId || '',
+        businessTypeId: tenant.businessTypeId || '',
+      });
+    }
+  }, [tenant, mode]);
 
   const tabs = [{ label: 'Tenant Info' }, { label: 'UI Info' }];
 
@@ -78,11 +91,11 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
 
   const formik = useFormik({
     initialValues: {
-      tenantName: '',
-      tenantDescription: '',
-      resourceId: '',
-      wialonAccessTokenId: '',
-      businessTypeId: '',
+      tenantName: tenant?.tenantName || '',
+      tenantDescription: tenant?.tenantDescription || '',
+      resourceId: tenant?.resourceId || '',
+      wialonAccessTokenId: tenant?.wialonAccessTokenId || '',
+      businessTypeId: tenant?.businessTypeId || '',
     },
     validationSchema: Yup.object({
       tenantName: Yup.string().required('Tenant name is required'),
@@ -95,13 +108,19 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
     }),
     onSubmit: async (values) => {
       try {
-        await createTenant(values);
-        if (showSnackbar)
-          showSnackbar('Tenant created successfully!', 'success');
+        if (mode === 'edit' && tenant?.tenantId) {
+          await updateTenant(tenant.tenantId, values);
+          if (showSnackbar)
+            showSnackbar('Tenant updated successfully!', 'success');
+        } else {
+          await createTenant(values);
+          if (showSnackbar)
+            showSnackbar('Tenant created successfully!', 'success');
+        }
         if (onSaveComplete) onSaveComplete();
       } catch (error) {
         if (showSnackbar)
-          showSnackbar(error.message || 'Failed to create tenant', 'error');
+          showSnackbar(error.message || `Failed to ${mode === 'edit' ? 'update' : 'create'} tenant`, 'error');
       }
     },
   });
@@ -115,7 +134,7 @@ const TenantForm = ({ onSaveComplete, onCancel, showSnackbar }) => {
       minHeight="30vh"
     >
       <form onSubmit={formik.handleSubmit}>
-        <GenericHeader title="Add Tenant" onBackClick={onCancel} />
+        <GenericHeader title={mode === 'edit' ? 'Edit Tenant' : 'Add Tenant'} onBackClick={onCancel} />
         <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
 
         {tabIndex === 0 && (

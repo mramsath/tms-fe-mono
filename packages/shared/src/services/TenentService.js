@@ -23,6 +23,16 @@ export const createTenant = async (tenantData) => {
     throw error;
   }
 };
+
+export const updateTenant = async (id, tenantData) => {
+  try {
+    const response = await authApiClient.put(`/tenant/${id}`, tenantData);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating tenant:', error);
+    throw error;
+  }
+};
 export const getAllTenants = async (params = {}) => {
   try {
     const queryParams = createPaginationParams(params);
