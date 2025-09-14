@@ -4,8 +4,8 @@ import MainContent from './main_content/MainContent';
 import Card from './main_content/Card';
 import Chart from './main_content/Chart';
 import Table from './main_content/Table';
-import Notifications from './main_content/Notifications';
-import { useNavigate } from 'react-router-dom';
+// import Notifications from './main_content/Notifications';
+// import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Box, Typography, Button } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
@@ -14,10 +14,15 @@ import PersonIcon from '@mui/icons-material/Person';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 
 const Dashboard = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
+  
+  // State for view more functionality
+  const [showAllOrders, setShowAllOrders] = useState(false);
 
   // Sample data - in a real app, this would come from API calls
   const transportStats = {
@@ -44,7 +49,12 @@ const Dashboard = () => {
     { id: 'TO-2023-041', customer: 'XYZ Corporation', status: 'Pending', vehicle: '-', driver: '-', eta: 'Not assigned' },
     { id: 'TO-2023-040', customer: 'Global Trading', status: 'Completed', vehicle: 'VH-001', driver: 'Jane Smith', eta: 'Completed' },
     { id: 'TO-2023-039', customer: 'Local Distributors', status: 'In Progress', vehicle: 'VH-002', driver: 'Mike Johnson', eta: '4 hours' },
-    { id: 'TO-2023-038', customer: 'Regional Suppliers', status: 'Completed', vehicle: 'VH-004', driver: 'Sarah Williams', eta: 'Completed' }
+    { id: 'TO-2023-038', customer: 'Regional Suppliers', status: 'Completed', vehicle: 'VH-004', driver: 'Sarah Williams', eta: 'Completed' },
+    { id: 'TO-2023-037', customer: 'Tech Solutions Inc', status: 'In Progress', vehicle: 'VH-005', driver: 'David Brown', eta: '1 hour' },
+    { id: 'TO-2023-036', customer: 'Food Distributors', status: 'Pending', vehicle: '-', driver: '-', eta: 'Not assigned' },
+    { id: 'TO-2023-035', customer: 'Manufacturing Co', status: 'Completed', vehicle: 'VH-006', driver: 'Lisa Anderson', eta: 'Completed' },
+    { id: 'TO-2023-034', customer: 'Retail Chain', status: 'In Progress', vehicle: 'VH-007', driver: 'Tom Wilson', eta: '3 hours' },
+    { id: 'TO-2023-033', customer: 'Construction Ltd', status: 'Pending', vehicle: '-', driver: '-', eta: 'Not assigned' }
   ];
 
   const deliveryPerformanceData = {
@@ -93,9 +103,17 @@ const Dashboard = () => {
     ]
   };
 
-  const handleCreateOrder = () => {
-    navigate('/transport-order/create');
+  // const handleCreateOrder = () => {
+  //   navigate('/transport-order/create');
+  // };
+
+  // Handle view more orders
+  const handleViewMore = () => {
+    setShowAllOrders(!showAllOrders);
   };
+
+  // Get orders to display (first 5 or all)
+  const displayedOrders = showAllOrders ? recentOrders : recentOrders.slice(0, 5);
 
   return (
     <MainContent>
@@ -190,48 +208,78 @@ const Dashboard = () => {
           border: '1px solid',
           borderColor: 'divider'
         }}>
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center', 
-            mb: 1.5, // Reduced margin bottom
-            flexWrap: 'wrap',
-            gap: 1.5 // Reduced gap
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              fontWeight: 600,
+              color: 'text.primary',
+              mb: 1.5
+            }}
+          >
+            {t("recentOrders")}
+          </Typography>
+          
+          <Box sx={{
+            maxHeight: showAllOrders ? '400px' : 'none',
+            overflowY: showAllOrders ? 'auto' : 'visible',
+            border: showAllOrders ? '1px solid' : 'none',
+            borderColor: 'divider',
+            borderRadius: showAllOrders ? 1 : 0,
+            // Custom scrollbar styling
+            '&::-webkit-scrollbar': {
+              width: '8px',
+            },
+            '&::-webkit-scrollbar-track': {
+              backgroundColor: 'rgba(0,0,0,0.1)',
+              borderRadius: '4px',
+            },
+            '&::-webkit-scrollbar-thumb': {
+              backgroundColor: 'rgba(0,0,0,0.3)',
+              borderRadius: '4px',
+              '&:hover': {
+                backgroundColor: 'rgba(0,0,0,0.5)',
+              },
+            },
           }}>
-            <Typography 
-              variant="h6" 
-              sx={{ 
-                fontWeight: 600,
-                color: 'text.primary'
-              }}
-            >
-              {t("recentOrders")}
-            </Typography>
-            <Button 
-              variant="contained" 
-              color="primary" 
-              startIcon={<AssignmentIcon />}
-              onClick={handleCreateOrder}
-              sx={{
-                minWidth: 'auto',
-                px: 1.5, // Reduced horizontal padding
-                py: 0.75 // Reduced vertical padding
-              }}
-            >
-              {t("createOrder")}
-            </Button>
+            <Table 
+              columns={[
+                { field: 'id', headerName: t("orderId") },
+                { field: 'customer', headerName: t("customer") },
+                { field: 'status', headerName: t("status") },
+                { field: 'vehicle', headerName: t("vehicle") },
+                { field: 'driver', headerName: t("driver") },
+                { field: 'eta', headerName: t("eta") }
+              ]}
+              rows={displayedOrders}
+            />
           </Box>
-          <Table 
-            columns={[
-              { field: 'id', headerName: t("orderId") },
-              { field: 'customer', headerName: t("customer") },
-              { field: 'status', headerName: t("status") },
-              { field: 'vehicle', headerName: t("vehicle") },
-              { field: 'driver', headerName: t("driver") },
-              { field: 'eta', headerName: t("eta") }
-            ]}
-            rows={recentOrders}
-          />
+          
+          {/* View More Button */}
+          {recentOrders.length > 5 && (
+            <Box sx={{ 
+              display: 'flex', 
+              justifyContent: 'center', 
+              mt: 2,
+              pt: 1,
+              borderTop: '1px solid',
+              borderColor: 'divider'
+            }}>
+              <Button 
+                variant="text" 
+                color="primary" 
+                endIcon={showAllOrders ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                onClick={handleViewMore}
+                sx={{
+                  textTransform: 'none',
+                  fontWeight: 500,
+                  px: 2,
+                  py: 1
+                }}
+              >
+                {showAllOrders ? 'Show Less' : `View More (${recentOrders.length - 5} more)`}
+              </Button>
+            </Box>
+          )}
         </Box>
       </Box>
 
