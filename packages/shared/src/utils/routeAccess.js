@@ -21,7 +21,6 @@ export const hasRouteAccess = (route, userInfo = {}) => {
       'dashboard',
       'users',
       'tenant',
-      'business-types',
       'settings',
       'profile',
       'ui-types',
