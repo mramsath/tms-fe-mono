@@ -993,13 +993,14 @@ export default function TransportJobPage() {
             height: { lg: '85vh', md: '90vh' },
             bgcolor: '#f7f7f7',
             position: 'relative',
+            overflow: 'hidden', // Prevent page scrolling
           }}
         >
 
           {/* Main Content */}
-          <Box display={'flex'} gap={2} flex={1} sx={{ pt: 6 }}>
+          <Box display={'flex'} gap={2} flex={1} sx={{ pt: 6, overflow: 'hidden', minHeight: 0 }}>
             {/* Left Panel: Outlets with Transport Orders */}
-            <Box display={'flex'} flexDirection={'column'}>
+            <Box display={'flex'} flexDirection={'column'} sx={{ minHeight: 0, flex: '0 0 auto' }}>
               <Box sx={{ mb: 2 }}>
                 {/* Date and Time Filter Component - Independent from Routes Section */}
 <Box sx={{ 
@@ -1222,6 +1223,7 @@ export default function TransportJobPage() {
                 outlets={outlets}
                 availableTransportOrders={availableTransportOrders}
                 outletsLoading={outletsDateLoading}
+                sx={{ flex: 1, minHeight: 0 }}
               />
             </Box>
 

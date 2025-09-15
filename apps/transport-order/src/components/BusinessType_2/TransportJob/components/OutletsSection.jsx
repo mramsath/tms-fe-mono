@@ -3,7 +3,7 @@ import { Paper, Typography, Box, Chip, CircularProgress, Backdrop } from '@mui/m
 import OutletCard from './OutletCard';
 import { useTranslation } from 'react-i18next';
 
-export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading }) {
+export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading, sx }) {
   const { t } = useTranslation('transportOrder');
 
   console.log('OutletsSection outlets:', outlets);
@@ -22,13 +22,23 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
   const uniqueCustomers = new Set(availableTransportOrders.map(order => order.customerId)).size;
   
   return (
-    <Paper elevation={2} sx={{ flex: 0.8, p: 2, width: '240px' }}>
-      <Typography variant="h5" gutterBottom>
+    <Paper elevation={2} sx={{ 
+      flex: 0.8, 
+      p: 2, 
+      width: '240px', 
+      display: 'flex', 
+      flexDirection: 'column', 
+      minHeight: 0, 
+      height: '100%', 
+      overflow: 'hidden',
+      ...sx 
+    }}>
+      <Typography variant="h5" gutterBottom sx={{ flexShrink: 0 }}>
         {t('jobPlanner.outletsAndTransportOrders')}
       </Typography>
       
       {/* Summary Statistics */}
-      <Box sx={{ mb: 2, p: 1.5, bgcolor: 'grey.50', borderRadius: 1 }}>
+      <Box sx={{ mb: 2, p: 1.5, bgcolor: 'grey.50', borderRadius: 1, flexShrink: 0 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontWeight: 'medium' }}>
           Summary
         </Typography>
@@ -60,11 +70,11 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
         </Box>
       </Box>
       
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2, flexShrink: 0 }}>
         {t('jobPlanner.dragTransportOrdersToAssign')}
       </Typography>
       
-      <Box sx={{ maxHeight: {lg:'55vh', md:'75vh'}, overflowY: 'auto', position: 'relative' }}>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', position: 'relative', pr: 1 }}>
         {filteredOutlets.length > 0 ? (
           filteredOutlets.map((outlet) => (
             <OutletCard

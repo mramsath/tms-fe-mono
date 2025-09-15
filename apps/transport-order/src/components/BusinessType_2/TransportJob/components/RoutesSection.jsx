@@ -425,8 +425,16 @@ export default function RoutesSection({
   }, [routeSearch]);
   
   return (
-    <Paper elevation={2} sx={{ flex: 2.2, p: 2 }} ref={containerRef}>
-      <Box display={'flex'} sx={{ mb: 2 }} justifyContent={'space-between'}>
+    <Paper elevation={2} sx={{ 
+      flex: 2.2, 
+      p: 2, 
+      display: 'flex', 
+      flexDirection: 'column', 
+      minHeight: 0, 
+      height: '100%', 
+      overflow: 'hidden' 
+    }} ref={containerRef}>
+      <Box display={'flex'} sx={{ mb: 2, flexShrink: 0 }} justifyContent={'space-between'}>
         <Box display={'flex'} alignItems={'center'}>
           <Typography fontWeight={600} mr={2}>
             {t('jobPlanner.planYourRoute')}
@@ -571,8 +579,8 @@ export default function RoutesSection({
         </Box>
       </Box>
 
-      <Box sx={{ position: 'relative' }}>
-        <Grid container spacing={2} sx={{ minHeight: { lg: '50vh', md: '60vh' } }}>
+      <Box sx={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'auto' }}>
+        <Grid container spacing={2} sx={{ pr: 1 }}>
           {visibleRoutes.map((route) => (
             <Grid item xs={12} sm={6} md={4} lg={4} key={route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id}>
               <RouteCard
@@ -608,7 +616,7 @@ export default function RoutesSection({
 
       {/* Pagination Section */}
       {filteredRoutes.length > 0 && (
-        <Box sx={{ mt: 2 }}>
+        <Box sx={{ mt: 2, flexShrink: 0 }}>
           <PaginationComponent
             totalItems={filteredRoutes.length}
             pageSize={pageSize}
