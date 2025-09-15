@@ -55,24 +55,34 @@ export const getAllOutlets = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
 
-        // // Add search parameter
-        // if (params.search) {
-        //     queryParams.search = params.search;
-        // }
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
 
-        // // Add date range parameters
-        // if (params.startDate) {
-        //     queryParams.startDate = params.startDate;
-        // }
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
 
-        // if (params.endDate) {
-        //     queryParams.endDate = params.endDate;
-        // }
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
 
+        // Add single date parameter (for specific date filtering)
+        if (params.date) {
+            queryParams.date = params.date;
+        }
+
+        console.log('getAllOutlets - Request params:', queryParams);
+        console.log('getAllOutlets - Original params:', params);
+        
         const response = await apiClient.get('/transport-orders/grouped-by-delivery-location', { params: queryParams });
-        // return getPaginatedContent(response);
-
-        console.log('Fetched outlets:', response.data);
+        
+        console.log('getAllOutlets - API Response:', response.data);
+        console.log('getAllOutlets - Request URL:', response.config?.url);
+        console.log('getAllOutlets - Full response object:', response);
+        
         return response.data
     } catch (error) {
         console.error('Error fetching all outlets:', error);
@@ -163,6 +173,36 @@ export const getAllRouteSchedules = async (params = {}) => {
         return paginatedResult;
     } catch (error) {
         console.error('Error fetching route schedules:', error);
+        throw error;
+    }
+};
+
+export const getRouteSchedulesByDate = async (date) => {
+    try {
+        // Format date as YYYY-MM-DD
+        const formattedDate = date instanceof Date 
+            ? date.toISOString().split('T')[0] 
+            : date;
+
+        const response = await apiClient.get('/route-schedules/by-date', { 
+            params: { date: formattedDate } 
+        });
+        
+        console.log('getRouteSchedulesByDate - Raw API response:', response);
+        console.log('getRouteSchedulesByDate - Response data:', response.data);
+        
+        // Check if response.data is already an array (not paginated)
+        if (Array.isArray(response.data)) {
+            console.log('getRouteSchedulesByDate - Response is array, returning directly:', response.data);
+            return response.data;
+        }
+        
+        // Otherwise use pagination handling or return content if available
+        const result = response.data.content || response.data;
+        console.log('getRouteSchedulesByDate - Final result:', result);
+        return result;
+    } catch (error) {
+        console.error('Error fetching route schedules by date:', error);
         throw error;
     }
 };
