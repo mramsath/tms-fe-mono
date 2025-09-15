@@ -103,6 +103,18 @@ const AddPackage = ({
               if (onPackageIdChange) {
                 onPackageIdChange(packageId);
               }
+              
+              // Update the formik values for the current package
+              if (editingProductIndex && typeof editingProductIndex.packageIndex === 'number') {
+                const updatedPackages = [...formik.values.packageCreateDTOS];
+                if (updatedPackages[editingProductIndex.packageIndex]) {
+                  updatedPackages[editingProductIndex.packageIndex].type = value;
+                  if (packageId) {
+                    updatedPackages[editingProductIndex.packageIndex].productPackageId = packageId;
+                  }
+                  formik.setFieldValue('packageCreateDTOS', updatedPackages);
+                }
+              }
             }}
             onBlur={formik.handleBlur}
             error={Boolean(packageErrors.packageType)}
@@ -119,7 +131,19 @@ const AddPackage = ({
             label="Package Quantity"
             name="packageQty"
             value={packageQuantity}
-            onChange={(e) => setPackageQuantity(e.target.value)}
+            onChange={(e) => {
+              const newQuantity = e.target.value;
+              setPackageQuantity(newQuantity);
+              
+              // Update the formik values for the current package
+              if (editingProductIndex && typeof editingProductIndex.packageIndex === 'number') {
+                const updatedPackages = [...formik.values.packageCreateDTOS];
+                if (updatedPackages[editingProductIndex.packageIndex]) {
+                  updatedPackages[editingProductIndex.packageIndex].packageQty = Number(newQuantity) || 0;
+                  formik.setFieldValue('packageCreateDTOS', updatedPackages);
+                }
+              }
+            }}
             onBlur={formik.handleBlur}
             error={Boolean(packageErrors.packageQuantity)}
             helperText={packageErrors.packageQuantity}
