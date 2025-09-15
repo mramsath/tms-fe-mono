@@ -244,22 +244,6 @@ export default function TransportJobPage() {
     }
   };
 
-  // Filter transport orders based on selected date
-  const filterTransportOrdersByDate = useCallback((transportOrders) => {
-    const selectedDateStart = new Date(selectedDate);
-    selectedDateStart.setHours(0, 0, 0, 0);
-    
-    const selectedDateEnd = new Date(selectedDate);
-    selectedDateEnd.setHours(23, 59, 59, 999);
-    
-    return transportOrders.filter(order => {
-      if (!order.deliveryDateFrom) return false;
-      
-      const deliveryDate = new Date(order.deliveryDateFrom);
-      return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
-    });
-  }, [selectedDate]);
-
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
     return route.branches || route.branchLocations || [];
@@ -288,20 +272,18 @@ export default function TransportJobPage() {
     return outlets.flatMap(outlet => outlet.transportOrderDTOS || []);
   }, [outlets]);
 
-  // Calculate available transport orders (not assigned to any route) with date filtering
+  // Calculate available transport orders (not assigned to any route) without date filtering
   const availableTransportOrders = useMemo(() => {
-    // First filter by date
-    const dateFilteredOrders = filterTransportOrdersByDate(allTransportOrders);
-    
-    // Then filter out orders already assigned to routes
+    // No date filtering - show all transport orders from outlets
+    // Only filter out orders already assigned to routes
     const assignedTransportOrderIds = routes.flatMap(route => 
       getRouteTransportOrders(route).map(transportOrder => transportOrder.id)
     );
     
-    return dateFilteredOrders.filter(transportOrder => 
+    return allTransportOrders.filter(transportOrder => 
       !assignedTransportOrderIds.includes(transportOrder.id)
     );
-  }, [routes, allTransportOrders, filterTransportOrdersByDate]);
+  }, [routes, allTransportOrders]);
 
   // Use all routes without date filtering
   const filteredRoutes = useMemo(() => {
@@ -783,17 +765,44 @@ export default function TransportJobPage() {
     fetchRoutes();
   }, [t, selectedDate]); // Include selectedDate dependency to refetch when date changes
 
-  // Fetch outlets on component mount (separate useEffect)
+  // Fetch outlets on component mount and when left panel date changes (independent from routes)
   useEffect(() => {
     const fetchOutlets = async () => {
       try {
         setOutletsLoading(true);
-        const outletsData = await getAllOutlets();
-        console.log('Fetched outlets:', outletsData);
-        setOutlets(outletsData.content || outletsData);
+        
+        // Format date as YYYY-MM-DD using leftPanelDate
+        const formattedDate = leftPanelDate instanceof Date 
+          ? leftPanelDate.toISOString().split('T')[0] 
+          : leftPanelDate;
+          
+        // Try both single date and date range parameters
+        const outletsData = await getAllOutlets({ 
+          date: formattedDate,
+          startDate: formattedDate,
+          endDate: formattedDate
+        });
+        console.log('Fetched outlets by leftPanelDate (raw):', formattedDate, outletsData);
+        
+        // Filter the data on frontend if backend filtering is not working properly
+        let filteredOutletsData = outletsData;
+        if (Array.isArray(outletsData)) {
+          filteredOutletsData = outletsData.map(outlet => ({
+            ...outlet,
+            transportOrderDTOS: (outlet.transportOrderDTOS || []).filter(order => {
+              if (!order.deliveryDateFrom) return false;
+              // Extract date part from deliveryDateFrom (YYYY-MM-DD)
+              const orderDeliveryDate = order.deliveryDateFrom.split('T')[0];
+              return orderDeliveryDate === formattedDate;
+            })
+          })).filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
+        }
+        
+        console.log('Filtered outlets by deliveryDateFrom:', filteredOutletsData);
+        setOutlets(filteredOutletsData.content || filteredOutletsData);
         setApiFailures(prev => ({ ...prev, outlets: false }));
       } catch (error) {
-        console.error('Failed to fetch outlets:', error);
+        console.error('Failed to fetch outlets by leftPanelDate:', error);
         // Comment out fallback to outlets data from file - show error instead
         // const { outlets: fallbackOutlets } = await import('./data');
         // setOutlets(fallbackOutlets);
@@ -811,7 +820,7 @@ export default function TransportJobPage() {
     };
 
     fetchOutlets();
-  }, [t]); // Include t dependency
+  }, [t, leftPanelDate]); // Use leftPanelDate instead of selectedDate
 
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
