@@ -50,6 +50,7 @@ import {
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
 import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
+import { getAllVehicles } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
 
 const TransportJobStatusPage = () => {
@@ -74,6 +75,8 @@ const TransportJobStatusPage = () => {
     status: 'All Status',
     date: new Date('2025-08-22'),
   });
+  const [vehicles, setVehicles] = useState([]); // loaded from API
+  const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
 
   const getStatusCounts = () => {
     const counts = {
@@ -239,6 +242,9 @@ const TransportJobStatusPage = () => {
         setLoading(true);
         const params = { page: 0, size: 20 };
         const filterPayload = {};
+        if (selectedVehicleId && selectedVehicleId !== 'ALL') {
+          filterPayload.vehicleId = selectedVehicleId;
+        }
         const response = await getAllTransportJobsByFilter(filterPayload, params);
         const content = response.data || [];
         // Map API fields to UI model
@@ -265,8 +271,20 @@ const TransportJobStatusPage = () => {
       }
     };
 
+    const fetchVehicles = async () => {
+      try {
+        const res = await getAllVehicles({ page: 0, size: 1000 });
+        const list = res.content || [];
+        setVehicles(list);
+      } catch (e) {
+        console.error('Error fetching vehicles:', e);
+        setVehicles([]);
+      }
+    };
+
+    fetchVehicles();
     fetchTransportJobs();
-  }, []);
+  }, [selectedVehicleId]);
 
   const openDetails = (job) => {
     setSelectedJob(job);
@@ -585,14 +603,17 @@ const TransportJobStatusPage = () => {
               }}
             >
               <Select
-                value={globalFilters.vehicle}
-                onChange={(e) => setGlobalFilters({ ...globalFilters, vehicle: e.target.value })}
+                value={selectedVehicleId}
+                onChange={(e) => setSelectedVehicleId(e.target.value)}
                 displayEmpty
                 sx={{ backgroundColor: 'white' }}
               >
-                <SelectMenuItem value="All Vehicles">All Vehicles</SelectMenuItem>
-                <SelectMenuItem value="Heavy Truck">Heavy Truck</SelectMenuItem>
-                <SelectMenuItem value="Medium Truck">Medium Truck</SelectMenuItem>
+                <SelectMenuItem value="ALL">All Vehicles</SelectMenuItem>
+                {vehicles.map(v => (
+                  <SelectMenuItem key={v.id} value={v.id}>
+                    {v.registrationNumber || v.vehicleRegistration || v.name || v.id}
+                  </SelectMenuItem>
+                ))}
               </Select>
             </FormControl>
 
