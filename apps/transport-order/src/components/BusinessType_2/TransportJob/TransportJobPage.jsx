@@ -94,6 +94,110 @@ export default function TransportJobPage() {
   const openLeftPanelCalendar = Boolean(leftPanelAnchorEl);
   const openTimePicker = Boolean(timeAnchorEl);
   
+  // Add this function to handle snackbar from child components
+  const handleShowSnackbar = useCallback((snackbarData) => {
+    setSnackbar(snackbarData);
+  }, []);
+
+  // Function to fetch outlets by specific date (for outlet date filter)
+  const handleFetchOutletsByDate = useCallback(async (date) => {
+    try {
+      setOutletsDateLoading(true);
+      console.log('Fetching outlets by date:', date);
+      
+      // Format date as YYYY-MM-DD
+      const formattedDate = date instanceof Date 
+        ? date.toISOString().split('T')[0] 
+        : date;
+          
+      // Try both single date and date range parameters
+      const outletsData = await getAllOutlets({ 
+        date: formattedDate,
+        startDate: formattedDate,
+        endDate: formattedDate
+      });
+      console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
+      
+      // Filter the data on frontend if backend filtering is not working properly
+      let filteredOutletsData = outletsData;
+      if (Array.isArray(outletsData)) {
+        filteredOutletsData = outletsData.map(outlet => ({
+          ...outlet,
+          transportOrderDTOS: (outlet.transportOrderDTOS || []).filter(order => {
+            if (!order.deliveryDateFrom) return false;
+            // Extract date part from deliveryDateFrom (YYYY-MM-DD)
+            const orderDeliveryDate = order.deliveryDateFrom.split('T')[0];
+            return orderDeliveryDate === formattedDate;
+          })
+        })).filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
+      }
+      
+      console.log('Filtered outlets by deliveryDateFrom:', filteredOutletsData);
+      setOutlets(filteredOutletsData.content || filteredOutletsData);
+      setApiFailures(prev => ({ ...prev, outlets: false }));
+      
+    } catch (error) {
+      console.error('Failed to fetch outlets by date:', error);
+      handleShowSnackbar({
+        open: true,
+        message: t('jobPlanner.outletsApiError') || 'Failed to load outlets by date. Please check your connection and try again.',
+        severity: 'error',
+      });
+    } finally {
+      setOutletsDateLoading(false);
+    }
+  }, [t, handleShowSnackbar]);
+
+  // Function to fetch routes by specific date (for route date filter)
+  const handleFetchRoutesByDate = useCallback(async (date) => {
+    try {
+      setRoutesDateLoading(true);
+      console.log('Fetching routes by date:', date);
+      
+      // Clear routes immediately when starting fetch to prevent stale data
+      setRoutes([]);
+      
+      const routeSchedulesData = await getRouteSchedulesByDate(date);
+      console.log('Fetched route schedules by date:', routeSchedulesData);
+      
+      // Handle both direct array response and paginated response
+      let routesArray = []; // Default to empty array
+      
+      if (Array.isArray(routeSchedulesData)) {
+        routesArray = routeSchedulesData;
+      } else if (routeSchedulesData && routeSchedulesData.content) {
+        routesArray = Array.isArray(routeSchedulesData.content) ? routeSchedulesData.content : [];
+      } else if (routeSchedulesData && Array.isArray(routeSchedulesData.data)) {
+        routesArray = routeSchedulesData.data;
+      } else if (routeSchedulesData === null || routeSchedulesData === undefined) {
+        // Explicitly handle null/undefined responses
+        routesArray = [];
+      } else {
+        // For any other response structure, default to empty
+        console.warn('Unexpected route schedules response structure:', routeSchedulesData);
+        routesArray = [];
+      }
+      
+      console.log('Routes array to set (by date):', routesArray);
+      console.log('Routes array length:', routesArray.length);
+      
+      // Always set the routes state, even if empty
+      setRoutes(routesArray);
+      
+    } catch (error) {
+      console.error('Failed to fetch route schedules by date:', error);
+      // On error, set routes to empty array to clear previous data
+      setRoutes([]);
+      handleShowSnackbar({
+        open: true,
+        message: t('jobPlanner.routesApiError') || 'Failed to load routes by date. Please check your connection and try again.',
+        severity: 'error',
+      });
+    } finally {
+      setRoutesDateLoading(false);
+    }
+  }, [t, handleShowSnackbar]);
+  
   // Date filter navigation functions (for main date filter)
   const navigateDate = useCallback((direction, customDate) => {
     // If a specific date is provided, use that
@@ -118,6 +222,8 @@ export default function TransportJobPage() {
     // If a specific date is provided, use that
     if (customDate) {
       setLeftPanelDate(new Date(customDate));
+      // Fetch outlets by the new date
+      handleFetchOutletsByDate(new Date(customDate));
       return;
     }
     
@@ -130,7 +236,9 @@ export default function TransportJobPage() {
       newDate.setDate(newDate.getDate() + 1);
     }
     setLeftPanelDate(newDate);
-  }, [leftPanelDate]);
+    // Fetch outlets by the new date
+    handleFetchOutletsByDate(newDate);
+  }, [leftPanelDate, handleFetchOutletsByDate]);
 
   // Left panel calendar handler functions
   const handleLeftPanelCalendarClick = (event) => {
@@ -292,26 +400,8 @@ export default function TransportJobPage() {
   const filteredRoutes = useMemo(() => {
     console.log('TransportJobPage - filteredRoutes calculation, routes state:', routes);
     console.log('TransportJobPage - routes length:', Array.isArray(routes) ? routes.length : 'Not an array');
-    return routes;
-    // return routes.filter(route => {
-    //   // If the route has transportOrders, check if any match the selected date
-    //   const routeTransportOrders = getRouteTransportOrders(route);
-    //   if (routeTransportOrders.length === 0) return false;
-      
-    //   // Check if any transport order matches the selected date
-    //   return routeTransportOrders.some(order => {
-    //     if (!order.deliveryDateFrom) return false;
-        
-    //     const selectedDateStart = new Date(selectedDate);
-    //     selectedDateStart.setHours(0, 0, 0, 0);
-        
-    //     const selectedDateEnd = new Date(selectedDate);
-    //     selectedDateEnd.setHours(23, 59, 59, 999);
-        
-    //     const deliveryDate = new Date(order.deliveryDateFrom);
-    //     return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
-    //   });
-    // });
+    console.log('TransportJobPage - routes data:', routes);
+    return routes || []; // Ensure we always return an array
   }, [routes]);
 
   const onDragStart = ({ active }) => {
@@ -647,12 +737,6 @@ export default function TransportJobPage() {
       severity: 'success',
     });
   };
-
-  // Add this function to handle snackbar from child components
-  const handleShowSnackbar = (snackbarData) => {
-    setSnackbar(snackbarData);
-  };
-
   // Add this function to handle restoring initial state
   const handleRestoreInitialState = (initialRoutesData) => {
     // Restore routes based on initial routes data
@@ -678,91 +762,6 @@ export default function TransportJobPage() {
     });
   };
 
-  // Function to fetch routes by specific date (for route date filter)
-  const handleFetchRoutesByDate = async (date) => {
-    try {
-      setRoutesDateLoading(true);
-      console.log('Fetching routes by date:', date);
-      
-      const routeSchedulesData = await getRouteSchedulesByDate(date);
-      console.log('Fetched route schedules by date:', routeSchedulesData);
-      
-      // Handle both direct array response and paginated response
-      let routesArray;
-      if (Array.isArray(routeSchedulesData)) {
-        routesArray = routeSchedulesData;
-      } else if (routeSchedulesData && routeSchedulesData.content) {
-        routesArray = routeSchedulesData.content;
-      } else if (routeSchedulesData && Array.isArray(routeSchedulesData.data)) {
-        routesArray = routeSchedulesData.data;
-      } else {
-        routesArray = [];
-      }
-      
-      console.log('Routes array to set (by date):', routesArray);
-      setRoutes(routesArray);
-      
-    } catch (error) {
-      console.error('Failed to fetch route schedules by date:', error);
-      handleShowSnackbar({
-        open: true,
-        message: t('jobPlanner.routesApiError') || 'Failed to load routes by date. Please check your connection and try again.',
-        severity: 'error',
-      });
-    } finally {
-      setRoutesDateLoading(false);
-    }
-  };
-
-  // Function to fetch outlets by specific date (for outlet date filter)
-  const handleFetchOutletsByDate = async (date) => {
-    try {
-      setOutletsDateLoading(true);
-      console.log('Fetching outlets by date:', date);
-      
-      // Format date as YYYY-MM-DD
-      const formattedDate = date instanceof Date 
-        ? date.toISOString().split('T')[0] 
-        : date;
-          
-      // Try both single date and date range parameters
-      const outletsData = await getAllOutlets({ 
-        date: formattedDate,
-        startDate: formattedDate,
-        endDate: formattedDate
-      });
-      console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
-      
-      // Filter the data on frontend if backend filtering is not working properly
-      let filteredOutletsData = outletsData;
-      if (Array.isArray(outletsData)) {
-        filteredOutletsData = outletsData.map(outlet => ({
-          ...outlet,
-          transportOrderDTOS: (outlet.transportOrderDTOS || []).filter(order => {
-            if (!order.deliveryDateFrom) return false;
-            // Extract date part from deliveryDateFrom (YYYY-MM-DD)
-            const orderDeliveryDate = order.deliveryDateFrom.split('T')[0];
-            return orderDeliveryDate === formattedDate;
-          })
-        })).filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
-      }
-      
-      console.log('Filtered outlets by deliveryDateFrom:', filteredOutletsData);
-      setOutlets(filteredOutletsData.content || filteredOutletsData);
-      setApiFailures(prev => ({ ...prev, outlets: false }));
-      
-    } catch (error) {
-      console.error('Failed to fetch outlets by date:', error);
-      handleShowSnackbar({
-        open: true,
-        message: t('jobPlanner.outletsApiError') || 'Failed to load outlets by date. Please check your connection and try again.',
-        severity: 'error',
-      });
-    } finally {
-      setOutletsDateLoading(false);
-    }
-  };
-
 
 
   // Find the active dragging item for overlay
@@ -770,13 +769,14 @@ export default function TransportJobPage() {
     ? allTransportOrders.find((transportOrder) => `transportOrder-${transportOrder.id}` === activeId)
     : null;
 
-  // Fetch routes on component mount and when date changes
+  // Fetch routes on component mount only (for initial load)
   useEffect(() => {
-    const fetchRoutes = async () => {
+    const fetchInitialRoutes = async () => {
       try {
         setRoutesLoading(true);
-        // Use getRouteSchedulesByDate to get route data for the selected date
-        const routeSchedulesData = await getRouteSchedulesByDate(selectedDate);
+        // Use today's date for initial load instead of selectedDate
+        const today = new Date();
+        const routeSchedulesData = await getRouteSchedulesByDate(today);
         console.log('Fetched route schedules for initial load:', routeSchedulesData);
         console.log('Route schedules data type:', typeof routeSchedulesData);
         console.log('Route schedules data content:', routeSchedulesData.content);
@@ -814,8 +814,8 @@ export default function TransportJobPage() {
       }
     };
 
-    fetchRoutes();
-  }, [t, selectedDate]); // Include selectedDate dependency to refetch when date changes
+    fetchInitialRoutes();
+  }, [t]); // Only run on mount, not when selectedDate changes
 
   // Fetch outlets on component mount only (for initial load)
   useEffect(() => {
