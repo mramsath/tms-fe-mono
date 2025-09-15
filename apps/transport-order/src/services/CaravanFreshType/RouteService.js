@@ -167,6 +167,36 @@ export const getAllRouteSchedules = async (params = {}) => {
     }
 };
 
+export const getRouteSchedulesByDate = async (date) => {
+    try {
+        // Format date as YYYY-MM-DD
+        const formattedDate = date instanceof Date 
+            ? date.toISOString().split('T')[0] 
+            : date;
+
+        const response = await apiClient.get('/route-schedules/by-date', { 
+            params: { date: formattedDate } 
+        });
+        
+        console.log('getRouteSchedulesByDate - Raw API response:', response);
+        console.log('getRouteSchedulesByDate - Response data:', response.data);
+        
+        // Check if response.data is already an array (not paginated)
+        if (Array.isArray(response.data)) {
+            console.log('getRouteSchedulesByDate - Response is array, returning directly:', response.data);
+            return response.data;
+        }
+        
+        // Otherwise use pagination handling or return content if available
+        const result = response.data.content || response.data;
+        console.log('getRouteSchedulesByDate - Final result:', result);
+        return result;
+    } catch (error) {
+        console.error('Error fetching route schedules by date:', error);
+        throw error;
+    }
+};
+
 export const deleteRoute = async (routeId) => {
     try {
         const response = await apiClient.delete(`/routes/${routeId}`);

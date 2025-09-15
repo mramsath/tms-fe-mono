@@ -20,7 +20,7 @@ import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, getAllOutlets, getAllRouteSchedules } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, getAllOutlets, getRouteSchedulesByDate } from '../../../services/CaravanFreshType/RouteService';
 
 const theme = createTheme({
   palette: {
@@ -67,6 +67,7 @@ export default function TransportJobPage() {
   const [outlets, setOutlets] = useState([]);
   const [routesLoading, setRoutesLoading] = useState(true);
   const [outletsLoading, setOutletsLoading] = useState(true);
+  const [routesDateLoading, setRoutesDateLoading] = useState(false); // Loading state for route date filtering
   const [apiFailures, setApiFailures] = useState({
     routes: false,
     outlets: false
@@ -692,6 +693,42 @@ export default function TransportJobPage() {
     });
   };
 
+  // Function to fetch routes by specific date (for route date filter)
+  const handleFetchRoutesByDate = async (date) => {
+    try {
+      setRoutesDateLoading(true);
+      console.log('Fetching routes by date:', date);
+      
+      const routeSchedulesData = await getRouteSchedulesByDate(date);
+      console.log('Fetched route schedules by date:', routeSchedulesData);
+      
+      // Handle both direct array response and paginated response
+      let routesArray;
+      if (Array.isArray(routeSchedulesData)) {
+        routesArray = routeSchedulesData;
+      } else if (routeSchedulesData && routeSchedulesData.content) {
+        routesArray = routeSchedulesData.content;
+      } else if (routeSchedulesData && Array.isArray(routeSchedulesData.data)) {
+        routesArray = routeSchedulesData.data;
+      } else {
+        routesArray = [];
+      }
+      
+      console.log('Routes array to set (by date):', routesArray);
+      setRoutes(routesArray);
+      
+    } catch (error) {
+      console.error('Failed to fetch route schedules by date:', error);
+      handleShowSnackbar({
+        open: true,
+        message: t('jobPlanner.routesApiError') || 'Failed to load routes by date. Please check your connection and try again.',
+        severity: 'error',
+      });
+    } finally {
+      setRoutesDateLoading(false);
+    }
+  };
+
 
 
   // Find the active dragging item for overlay
@@ -699,14 +736,14 @@ export default function TransportJobPage() {
     ? allTransportOrders.find((transportOrder) => `transportOrder-${transportOrder.id}` === activeId)
     : null;
 
-  // Fetch routes on component mount
+  // Fetch routes on component mount and when date changes
   useEffect(() => {
     const fetchRoutes = async () => {
       try {
         setRoutesLoading(true);
-        // Use getAllRouteSchedules to get route data with vehicle and driver information
-        const routeSchedulesData = await getAllRouteSchedules();
-        console.log('Fetched route schedules:', routeSchedulesData);
+        // Use getRouteSchedulesByDate to get route data for the selected date
+        const routeSchedulesData = await getRouteSchedulesByDate(selectedDate);
+        console.log('Fetched route schedules for initial load:', routeSchedulesData);
         console.log('Route schedules data type:', typeof routeSchedulesData);
         console.log('Route schedules data content:', routeSchedulesData.content);
         console.log('Route schedules data length:', Array.isArray(routeSchedulesData) ? routeSchedulesData.length : 'Not an array');
@@ -744,7 +781,7 @@ export default function TransportJobPage() {
     };
 
     fetchRoutes();
-  }, [t]); // Include t dependency
+  }, [t, selectedDate]); // Include selectedDate dependency to refetch when date changes
 
   // Fetch outlets on component mount (separate useEffect)
   useEffect(() => {
@@ -1123,18 +1160,17 @@ export default function TransportJobPage() {
             {/* Right Panel: Vehicle Routes */}
             <RoutesSection 
               routes={filteredRoutes} 
-              onRemoveBranch={removeBranch} 
               onDeleteRoute={handleDeleteRoute}
               onRouteCreated={handleRouteCreated}
               onRemoveTransportOrder={removeTransportOrder}
               onShowSnackbar={handleShowSnackbar}
               onRestoreInitialState={handleRestoreInitialState}
               selectedDate={selectedDate}
-              navigateDate={navigateDate}
               formatDate={formatDate}
               availableTransportOrders={availableTransportOrders}
               onDateChange={setSelectedDate}
-             
+              routesLoading={routesDateLoading}
+              onFetchRoutesByDate={handleFetchRoutesByDate}
             />
           </Box>
         </Box>
