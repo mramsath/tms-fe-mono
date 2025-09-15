@@ -8,6 +8,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
+import { PRIORITY_COLORS, STATUS_COLORS } from '../../../constants/transportOrderConstants';
 
 const TransportOrderCard = ({
   orderId,
@@ -49,6 +50,18 @@ const TransportOrderCard = ({
   };
 
   const actualProductCount = calculateProductCount();
+  
+  // Calculate total package quantity from the order data
+  const calculateTotalPackageQty = () => {
+    if (order && order.packageDTOS) {
+      return order.packageDTOS.reduce((total, pkg) => {
+        return total + (pkg.packageQty || 0);
+      }, 0);
+    }
+    return 0;
+  };
+  
+  const totalPackageQty = calculateTotalPackageQty();
 
   const getWidth = () => {
     if (isSmallScreen) return '100%';
@@ -81,21 +94,11 @@ const TransportOrderCard = ({
     { label: t('products.delete'), action: () => onDelete(orderId) },
   ];
 
-  // Get status display text and color
-  const getStatusDisplay = () => {
-    const statusText = status || 'UNKNOWN';
-    const statusColors = {
-      'PENDING': { bg: '#FFD041', color: '#573300' },
-      'IN_PROGRESS': { bg: '#1976D2', color: '#FFFFFF' },
-      'COMPLETED': { bg: '#006355', color: '#EBFFF8' },
-      'CANCELLED': { bg: '#8B322C', color: '#FFEBEA' },
-      'UNKNOWN': { bg: '#E3F2FD', color: '#1976D2' }
-    };
-    
-    return statusColors[statusText] || statusColors['UNKNOWN'];
-  };
-
-  const statusDisplay = getStatusDisplay();
+  // Resolve colors for status and priority from centralized constants
+  const resolvedStatus = (status || 'UNKNOWN').toUpperCase();
+  const statusDisplay = STATUS_COLORS[resolvedStatus] || { backgroundColor: '#E3F2FD', color: '#1976D2' };
+  const resolvedPriority = (order?.priority || 'LOW').toUpperCase();
+  const priorityDisplay = PRIORITY_COLORS[resolvedPriority] || { backgroundColor: '#E3F2FD', color: '#1976D2' };
 
   return (
     <Box
@@ -194,40 +197,80 @@ const TransportOrderCard = ({
         </Typography>
       </Box>
 
-      {/* Product Count */}
-      <Box
-        sx={{
-          width: 'fit-content',
-          height: 'fit-content',
-        }}
-      >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('orders.productQuantity')}
-        </Typography>
+      {/* Package Qty (left) and Product Qty (right) */}
+      <Box display={'flex'} gap={2} justifyContent={'space-between'}>
+        {/* Package Quantity - Left */}
         <Box
           sx={{
-            backgroundColor: '#DDEDFF',
-            color: '#053E7F',
-            padding: '4px 8px',
-            borderRadius: '4px',
-            fontSize: '12px',
-            fontWeight: '500',
-            textAlign: 'center',
             width: 'fit-content',
-            height: '27px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            height: 'fit-content',
           }}
         >
-          {actualProductCount}
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            Package Quantity
+          </Typography>
+          <Box
+            sx={{
+              backgroundColor: '#EAF7EE',
+              color: '#0B6B2D',
+              padding: '4px 8px',
+              borderRadius: '4px',
+              fontSize: '12px',
+              fontWeight: '500',
+              textAlign: 'center',
+              width: 'fit-content',
+              height: '27px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {totalPackageQty}
+          </Box>
+        </Box>
+
+        {/* Product Quantity - Right */}
+        <Box
+          sx={{
+            width: 'fit-content',
+            height: 'fit-content',
+          }}
+        >
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            {t('orders.productQuantity')}
+          </Typography>
+          <Box
+            sx={{
+              backgroundColor: '#DDEDFF',
+              color: '#053E7F',
+              padding: '4px 8px',
+              borderRadius: '4px',
+              fontSize: '12px',
+              fontWeight: '500',
+              textAlign: 'center',
+              width: 'fit-content',
+              height: '27px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {actualProductCount}
+          </Box>
         </Box>
       </Box>
 
@@ -279,27 +322,8 @@ const TransportOrderCard = ({
           {/* Priority */}
           <Typography
             sx={{
-              // position: 'absolute',
-              // top: '108px',
-              // left: '100px',
-              // backgroundColor:
-              //   normalizedStatus === 'pending'
-              //     ? '#8B322C'
-              //     : normalizedStatus === 'completed'
-              //     ? '#8B322C'
-              //     : normalizedStatus === 'cancelled'
-              //     ? '#8B322C'
-              //     : '#8B322C',
-              // color:
-              //   normalizedStatus === 'pending'
-              //     ? '#FFEBEA'
-              //     : normalizedStatus === 'completed'
-              //     ? '#FFEBEA'
-              //     : normalizedStatus === 'cancelled'
-              //     ? '#FFEBEA'
-              //     : '#FFEBEA',
-              backgroundColor: '#8B322C',
-              color: '#FFEBEA',
+              backgroundColor: priorityDisplay.backgroundColor,
+              color: priorityDisplay.color,
               padding: '4px 8px',
               borderRadius: '4px',
               fontSize: '12px',
@@ -308,25 +332,25 @@ const TransportOrderCard = ({
               width: 'fit-content',
               height: 'fit-content',
             }}
-                     >
-             {order?.priority || 'LOW'}
-           </Typography>
+          >
+            {resolvedPriority}
+          </Typography>
           {/* Status */}
-                     <Typography
-             sx={{
-               backgroundColor: statusDisplay.bg,
-               color: statusDisplay.color,
-               padding: '4px 8px',
-               borderRadius: '4px',
-               fontSize: '12px',
-               fontWeight: 'bold',
-               textAlign: 'center',
-               width: 'fit-content',
-               height: 'fit-content',
-             }}
-           >
-             {status || 'UNKNOWN'}
-           </Typography>
+          <Typography
+            sx={{
+              backgroundColor: statusDisplay.backgroundColor,
+              color: statusDisplay.color,
+              padding: '4px 8px',
+              borderRadius: '4px',
+              fontSize: '12px',
+              fontWeight: 'bold',
+              textAlign: 'center',
+              width: 'fit-content',
+              height: 'fit-content',
+            }}
+          >
+            {resolvedStatus}
+          </Typography>
         </Box>
       </Box>
 

@@ -8,13 +8,19 @@ import {
   createTheme,
   CssBaseline,
   Chip,
+  IconButton,
+  Tooltip,
+  Popover,
+  TextField,
 } from '@mui/material';
+import { ChevronLeft, ChevronRight, CalendarToday, AccessTime } from '@mui/icons-material';
+import { Calendar } from 'primereact/calendar';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
-import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
+import { SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, getAllOutlets, getAllRouteSchedules } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, getAllOutlets, getRouteSchedulesByDate } from '../../../services/CaravanFreshType/RouteService';
 
 const theme = createTheme({
   palette: {
@@ -46,11 +52,23 @@ const theme = createTheme({
 
 export default function TransportJobPage() {
   const { t } = useTranslation('transportOrder');
+  
+  // Helper functions
+  const formatTime = (time) => {
+    return time.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    });
+  };
+
   // Initialize routes and outlets as empty arrays, will be populated via API only
   const [routes, setRoutes] = useState([]);
   const [outlets, setOutlets] = useState([]);
   const [routesLoading, setRoutesLoading] = useState(true);
   const [outletsLoading, setOutletsLoading] = useState(true);
+  const [routesDateLoading, setRoutesDateLoading] = useState(false); // Loading state for route date filtering
+  const [outletsDateLoading, setOutletsDateLoading] = useState(false); // Loading state for outlet date filtering
   const [apiFailures, setApiFailures] = useState({
     routes: false,
     outlets: false
@@ -61,17 +79,126 @@ export default function TransportJobPage() {
     message: '',
     severity: 'error',
   });
-  const [selectedShift, setSelectedShift] = useState('Morning');
   
-  // Date filter state
+  // Main date filter state (shared with routes section)
   const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
   
-  const shiftStatuses = [
-    { status: t('jobPlanner.morning') },
-    { status: t('jobPlanner.night') },
-  ];
+  // Left panel date and time filter state (independent)
+  const [leftPanelDate, setLeftPanelDate] = useState(new Date());
+  const [leftPanelTime, setLeftPanelTime] = useState(new Date());
+  const [timeInputValue, setTimeInputValue] = useState(formatTime(new Date()));
   
-  // Date filter navigation functions
+  // Left panel date filter component state
+  const [leftPanelAnchorEl, setLeftPanelAnchorEl] = useState(null);
+  const [timeAnchorEl, setTimeAnchorEl] = useState(null);
+  const openLeftPanelCalendar = Boolean(leftPanelAnchorEl);
+  const openTimePicker = Boolean(timeAnchorEl);
+  
+  // Add this function to handle snackbar from child components
+  const handleShowSnackbar = useCallback((snackbarData) => {
+    setSnackbar(snackbarData);
+  }, []);
+
+  // Function to fetch outlets by specific date (for outlet date filter)
+  const handleFetchOutletsByDate = useCallback(async (date) => {
+    try {
+      setOutletsDateLoading(true);
+      console.log('Fetching outlets by date:', date);
+      
+      // Format date as YYYY-MM-DD
+      const formattedDate = date instanceof Date 
+        ? date.toISOString().split('T')[0] 
+        : date;
+          
+      // Try both single date and date range parameters
+      const outletsData = await getAllOutlets({ 
+        date: formattedDate,
+        startDate: formattedDate,
+        endDate: formattedDate
+      });
+      console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
+      
+      // Filter the data on frontend if backend filtering is not working properly
+      let filteredOutletsData = outletsData;
+      if (Array.isArray(outletsData)) {
+        filteredOutletsData = outletsData.map(outlet => ({
+          ...outlet,
+          transportOrderDTOS: (outlet.transportOrderDTOS || []).filter(order => {
+            if (!order.deliveryDateFrom) return false;
+            // Extract date part from deliveryDateFrom (YYYY-MM-DD)
+            const orderDeliveryDate = order.deliveryDateFrom.split('T')[0];
+            return orderDeliveryDate === formattedDate;
+          })
+        })).filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
+      }
+      
+      console.log('Filtered outlets by deliveryDateFrom:', filteredOutletsData);
+      setOutlets(filteredOutletsData.content || filteredOutletsData);
+      setApiFailures(prev => ({ ...prev, outlets: false }));
+      
+    } catch (error) {
+      console.error('Failed to fetch outlets by date:', error);
+      handleShowSnackbar({
+        open: true,
+        message: t('jobPlanner.outletsApiError') || 'Failed to load outlets by date. Please check your connection and try again.',
+        severity: 'error',
+      });
+    } finally {
+      setOutletsDateLoading(false);
+    }
+  }, [t, handleShowSnackbar]);
+
+  // Function to fetch routes by specific date (for route date filter)
+  const handleFetchRoutesByDate = useCallback(async (date) => {
+    try {
+      setRoutesDateLoading(true);
+      console.log('Fetching routes by date:', date);
+      
+      // Clear routes immediately when starting fetch to prevent stale data
+      setRoutes([]);
+      
+      const routeSchedulesData = await getRouteSchedulesByDate(date);
+      console.log('Fetched route schedules by date:', routeSchedulesData);
+      
+      // Handle both direct array response and paginated response
+      let routesArray = []; // Default to empty array
+      
+      if (Array.isArray(routeSchedulesData)) {
+        routesArray = routeSchedulesData;
+      } else if (routeSchedulesData && routeSchedulesData.content) {
+        routesArray = Array.isArray(routeSchedulesData.content) ? routeSchedulesData.content : [];
+      } else if (routeSchedulesData && Array.isArray(routeSchedulesData.data)) {
+        routesArray = routeSchedulesData.data;
+      } else if (routeSchedulesData === null || routeSchedulesData === undefined) {
+        // Explicitly handle null/undefined responses
+        routesArray = [];
+      } else {
+        // For any other response structure, default to empty
+        console.warn('Unexpected route schedules response structure:', routeSchedulesData);
+        routesArray = [];
+      }
+      
+      console.log('Routes array to set (by date):', routesArray);
+      console.log('Routes array length:', routesArray.length);
+      
+      // Always set the routes state, even if empty
+      setRoutes(routesArray);
+      
+    } catch (error) {
+      console.error('Failed to fetch route schedules by date:', error);
+      // On error, set routes to empty array to clear previous data
+      setRoutes([]);
+      handleShowSnackbar({
+        open: true,
+        message: t('jobPlanner.routesApiError') || 'Failed to load routes by date. Please check your connection and try again.',
+        severity: 'error',
+      });
+    } finally {
+      setRoutesDateLoading(false);
+    }
+  }, [t, handleShowSnackbar]);
+  
+  // Date filter navigation functions (for main date filter)
   const navigateDate = useCallback((direction, customDate) => {
     // If a specific date is provided, use that
     if (customDate) {
@@ -90,6 +217,97 @@ export default function TransportJobPage() {
     setSelectedDate(newDate);
   }, [selectedDate]);
 
+  // Left panel date navigation functions (independent)
+  const navigateLeftPanelDate = useCallback((direction, customDate) => {
+    // If a specific date is provided, use that
+    if (customDate) {
+      setLeftPanelDate(new Date(customDate));
+      // Fetch outlets by the new date
+      handleFetchOutletsByDate(new Date(customDate));
+      return;
+    }
+    
+    // Otherwise navigate by direction
+    const newDate = new Date(leftPanelDate);
+    
+    if (direction === 'left') {
+      newDate.setDate(newDate.getDate() - 1);
+    } else {
+      newDate.setDate(newDate.getDate() + 1);
+    }
+    setLeftPanelDate(newDate);
+    // Fetch outlets by the new date
+    handleFetchOutletsByDate(newDate);
+  }, [leftPanelDate, handleFetchOutletsByDate]);
+
+  // Left panel calendar handler functions
+  const handleLeftPanelCalendarClick = (event) => {
+    setLeftPanelAnchorEl(event.currentTarget);
+  };
+
+  const handleLeftPanelCalendarClose = () => {
+    setLeftPanelAnchorEl(null);
+  };
+
+  const handleLeftPanelDateSelect = (date) => {
+    setLeftPanelDate(date);
+    handleLeftPanelCalendarClose();
+    // Fetch outlets by the new date
+    handleFetchOutletsByDate(date);
+  };
+
+  // Time picker handler functions
+  const handleTimeClick = (event) => {
+    setTimeAnchorEl(event.currentTarget);
+  };
+
+  const handleTimeClose = () => {
+    setTimeAnchorEl(null);
+  };
+
+  const handleTimeSelect = (time) => {
+    setLeftPanelTime(time);
+    setTimeInputValue(formatTime(time));
+    handleTimeClose();
+  };
+
+  // Time input handler functions
+  const handleTimeInputChange = (event) => {
+    setTimeInputValue(event.target.value);
+  };
+
+  const handleTimeInputBlur = () => {
+    // Parse the input value and update the time state
+    const timePattern = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i;
+    const match = timeInputValue.match(timePattern);
+    
+    if (match) {
+      const [, hours, minutes, period] = match;
+      let hour = parseInt(hours, 10);
+      const minute = parseInt(minutes, 10);
+      
+      if (period.toUpperCase() === 'PM' && hour !== 12) {
+        hour += 12;
+      } else if (period.toUpperCase() === 'AM' && hour === 12) {
+        hour = 0;
+      }
+      
+      const newTime = new Date(leftPanelTime);
+      newTime.setHours(hour, minute, 0, 0);
+      setLeftPanelTime(newTime);
+      setTimeInputValue(formatTime(newTime));
+    } else {
+      // If invalid input, revert to current time
+      setTimeInputValue(formatTime(leftPanelTime));
+    }
+  };
+
+  const handleTimeInputKeyPress = (event) => {
+    if (event.key === 'Enter') {
+      handleTimeInputBlur();
+    }
+  };
+
   // Keyboard navigation support
   useEffect(() => {
     const handleKeyPress = (event) => {
@@ -105,10 +323,6 @@ export default function TransportJobPage() {
   }, [selectedDate, navigateDate]);
 
 
-  // const handleShiftClick = (shift) => {
-  //   setSelectedShift(shift);
-  // };
-  
   const formatDate = (date) => {
     const today = new Date();
     const yesterday = new Date(today);
@@ -141,26 +355,6 @@ export default function TransportJobPage() {
     }
   };
 
-  // Filter transport orders based on selected date
-  const filterTransportOrdersByDate = useCallback((transportOrders) => {
-    const selectedDateStart = new Date(selectedDate);
-    selectedDateStart.setHours(0, 0, 0, 0);
-    
-    const selectedDateEnd = new Date(selectedDate);
-    selectedDateEnd.setHours(23, 59, 59, 999);
-    
-    return transportOrders.filter(order => {
-      if (!order.deliveryDateFrom) return false;
-      
-      const deliveryDate = new Date(order.deliveryDateFrom);
-      return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
-    });
-  }, [selectedDate]);
-
-  const handleShiftClick = (shift) => {
-    setSelectedShift(shift);
-  };
-
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
     return route.branches || route.branchLocations || [];
@@ -189,45 +383,25 @@ export default function TransportJobPage() {
     return outlets.flatMap(outlet => outlet.transportOrderDTOS || []);
   }, [outlets]);
 
-  // Calculate available transport orders (not assigned to any route) with date filtering
+  // Calculate available transport orders (not assigned to any route) without date filtering
   const availableTransportOrders = useMemo(() => {
-    // First filter by date
-    const dateFilteredOrders = filterTransportOrdersByDate(allTransportOrders);
-    
-    // Then filter out orders already assigned to routes
+    // No date filtering - show all transport orders from outlets
+    // Only filter out orders already assigned to routes
     const assignedTransportOrderIds = routes.flatMap(route => 
       getRouteTransportOrders(route).map(transportOrder => transportOrder.id)
     );
     
-    return dateFilteredOrders.filter(transportOrder => 
+    return allTransportOrders.filter(transportOrder => 
       !assignedTransportOrderIds.includes(transportOrder.id)
     );
-  }, [routes, allTransportOrders, filterTransportOrdersByDate]);
+  }, [routes, allTransportOrders]);
 
   // Use all routes without date filtering
   const filteredRoutes = useMemo(() => {
     console.log('TransportJobPage - filteredRoutes calculation, routes state:', routes);
     console.log('TransportJobPage - routes length:', Array.isArray(routes) ? routes.length : 'Not an array');
-    return routes;
-    // return routes.filter(route => {
-    //   // If the route has transportOrders, check if any match the selected date
-    //   const routeTransportOrders = getRouteTransportOrders(route);
-    //   if (routeTransportOrders.length === 0) return false;
-      
-    //   // Check if any transport order matches the selected date
-    //   return routeTransportOrders.some(order => {
-    //     if (!order.deliveryDateFrom) return false;
-        
-    //     const selectedDateStart = new Date(selectedDate);
-    //     selectedDateStart.setHours(0, 0, 0, 0);
-        
-    //     const selectedDateEnd = new Date(selectedDate);
-    //     selectedDateEnd.setHours(23, 59, 59, 999);
-        
-    //     const deliveryDate = new Date(order.deliveryDateFrom);
-    //     return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
-    //   });
-    // });
+    console.log('TransportJobPage - routes data:', routes);
+    return routes || []; // Ensure we always return an array
   }, [routes]);
 
   const onDragStart = ({ active }) => {
@@ -563,12 +737,6 @@ export default function TransportJobPage() {
       severity: 'success',
     });
   };
-
-  // Add this function to handle snackbar from child components
-  const handleShowSnackbar = (snackbarData) => {
-    setSnackbar(snackbarData);
-  };
-
   // Add this function to handle restoring initial state
   const handleRestoreInitialState = (initialRoutesData) => {
     // Restore routes based on initial routes data
@@ -601,14 +769,15 @@ export default function TransportJobPage() {
     ? allTransportOrders.find((transportOrder) => `transportOrder-${transportOrder.id}` === activeId)
     : null;
 
-  // Fetch routes on component mount
+  // Fetch routes on component mount only (for initial load)
   useEffect(() => {
-    const fetchRoutes = async () => {
+    const fetchInitialRoutes = async () => {
       try {
         setRoutesLoading(true);
-        // Use getAllRouteSchedules to get route data with vehicle and driver information
-        const routeSchedulesData = await getAllRouteSchedules();
-        console.log('Fetched route schedules:', routeSchedulesData);
+        // Use today's date for initial load instead of selectedDate
+        const today = new Date();
+        const routeSchedulesData = await getRouteSchedulesByDate(today);
+        console.log('Fetched route schedules for initial load:', routeSchedulesData);
         console.log('Route schedules data type:', typeof routeSchedulesData);
         console.log('Route schedules data content:', routeSchedulesData.content);
         console.log('Route schedules data length:', Array.isArray(routeSchedulesData) ? routeSchedulesData.length : 'Not an array');
@@ -645,23 +814,46 @@ export default function TransportJobPage() {
       }
     };
 
-    fetchRoutes();
-  }, [t]); // Include t dependency
+    fetchInitialRoutes();
+  }, [t]); // Only run on mount, not when selectedDate changes
 
-  // Fetch outlets on component mount (separate useEffect)
+  // Fetch outlets on component mount only (for initial load)
   useEffect(() => {
-    const fetchOutlets = async () => {
+    const fetchInitialOutlets = async () => {
       try {
         setOutletsLoading(true);
-        const outletsData = await getAllOutlets();
-        console.log('Fetched outlets:', outletsData);
-        setOutlets(outletsData.content || outletsData);
+        
+        // Format today's date as YYYY-MM-DD
+        const today = new Date();
+        const formattedDate = today.toISOString().split('T')[0];
+          
+        // Try both single date and date range parameters
+        const outletsData = await getAllOutlets({ 
+          date: formattedDate,
+          startDate: formattedDate,
+          endDate: formattedDate
+        });
+        console.log('Fetched outlets for initial load:', formattedDate, outletsData);
+        
+        // Filter the data on frontend if backend filtering is not working properly
+        let filteredOutletsData = outletsData;
+        if (Array.isArray(outletsData)) {
+          filteredOutletsData = outletsData.map(outlet => ({
+            ...outlet,
+            transportOrderDTOS: (outlet.transportOrderDTOS || []).filter(order => {
+              if (!order.deliveryDateFrom) return false;
+              // Extract date part from deliveryDateFrom (YYYY-MM-DD)
+              const orderDeliveryDate = order.deliveryDateFrom.split('T')[0];
+              return orderDeliveryDate === formattedDate;
+            })
+          })).filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
+        }
+        
+        console.log('Filtered outlets by deliveryDateFrom (initial):', filteredOutletsData);
+        setOutlets(filteredOutletsData.content || filteredOutletsData);
         setApiFailures(prev => ({ ...prev, outlets: false }));
       } catch (error) {
-        console.error('Failed to fetch outlets:', error);
-        // Comment out fallback to outlets data from file - show error instead
-        // const { outlets: fallbackOutlets } = await import('./data');
-        // setOutlets(fallbackOutlets);
+        console.error('Failed to fetch outlets (initial load):', error);
         setApiFailures(prev => ({ ...prev, outlets: true }));
         setSnackbar(prev => ({
           open: true,
@@ -675,13 +867,13 @@ export default function TransportJobPage() {
       }
     };
 
-    fetchOutlets();
-  }, [t]); // Include t dependency
+    fetchInitialOutlets();
+  }, [t]); // Only run on mount
 
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
 
-  // Show loading state while fetching both routes and outlets
+  // Show loading state while fetching both routes and outlets (initial load only, not date filtering)
   const isLoading = routesLoading || outletsLoading;
 
   if (isLoading) {
@@ -801,42 +993,254 @@ export default function TransportJobPage() {
             height: { lg: '85vh', md: '90vh' },
             bgcolor: '#f7f7f7',
             position: 'relative',
+            overflow: 'hidden', // Prevent page scrolling
           }}
         >
 
           {/* Main Content */}
-          <Box display={'flex'} gap={2} flex={1} sx={{ pt: 6 }}>
+          <Box display={'flex'} gap={2} flex={1} sx={{ pt: 6, overflow: 'hidden', minHeight: 0 }}>
             {/* Left Panel: Outlets with Transport Orders */}
-            <Box display={'flex'} flexDirection={'column'}>
+            <Box display={'flex'} flexDirection={'column'} sx={{ minHeight: 0, flex: '0 0 auto' }}>
               <Box sx={{ mb: 2 }}>
-                <StatusIndicators
-                  statuses={shiftStatuses}
-                  selectedStatus={selectedShift}
-                  handleStatusClick={handleShiftClick}
-                />
+                {/* Date and Time Filter Component - Independent from Routes Section */}
+<Box sx={{ 
+  display: 'flex',
+  alignItems: 'center',
+  gap: 0.25,
+  bgcolor: 'white',
+  borderRadius: 1,
+  border: '1px solid',
+  borderColor: 'grey.300',
+  p: 0.25,
+  width: '240px',
+  minWidth: '240px',
+  maxWidth: '240px',
+  overflow: 'hidden',
+  '&:hover': { borderColor: 'primary.main' },
+}}>
+
+                  {/* Date Filter Section */}
+                  <Box sx={{ 
+                    display: 'flex',
+                    alignItems: 'center',
+                    flex: '1 1 auto',
+                    minWidth: 0
+                  }}>
+                    <Tooltip title="Previous Day">
+                      <IconButton 
+                        onClick={() => {
+                          navigateLeftPanelDate('left');
+                          const newDate = new Date(leftPanelDate);
+                          newDate.setDate(newDate.getDate() - 1);
+                          handleFetchOutletsByDate(newDate);
+                        }}
+                        size="small" 
+                        sx={{ 
+                          color: 'primary.main',
+                          p: 0.25,
+                          minWidth: '20px',
+                          width: '20px',
+                          height: '20px'
+                        }}
+                      >
+                        <ChevronLeft sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    </Tooltip>
+                    
+                    <Tooltip title="Select Date">
+                      <Box 
+                        onClick={handleLeftPanelCalendarClick}
+                        sx={{ 
+                          display: 'flex', 
+                          alignItems: 'center',
+                          px: 0.5,
+                          py: 0.25,
+                          cursor: 'pointer',
+                          '&:hover': { bgcolor: 'grey.100' },
+                          flex: 1,
+                          minWidth: 0,
+                          justifyContent: 'center',
+                          borderRadius: 0.5
+                        }}
+                      >
+                        <CalendarToday sx={{ color: 'primary.main', fontSize: 14, mr: 0.25 }} />
+                        <Typography 
+                          variant="caption" 
+                          color="primary" 
+                          fontWeight="medium"
+                          sx={{ 
+                            fontSize: '0.7rem',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
+                          }}
+                        >
+                          {formatDate(leftPanelDate)}
+                        </Typography>
+                      </Box>
+                    </Tooltip>
+                    
+                    <Tooltip title="Next Day">
+                      <IconButton 
+                        onClick={() => {
+                          navigateLeftPanelDate('right');
+                          const newDate = new Date(leftPanelDate);
+                          newDate.setDate(newDate.getDate() + 1);
+                          handleFetchOutletsByDate(newDate);
+                        }}
+                        size="small"
+                        sx={{ 
+                          color: 'primary.main',
+                          p: 0.25,
+                          minWidth: '20px',
+                          width: '20px',
+                          height: '20px'
+                        }}
+                      >
+                        <ChevronRight sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+
+                  {/* Divider */}
+                  <Box sx={{ 
+                    width: '1px', 
+                    height: '24px', 
+                    bgcolor: 'grey.300',
+                    flexShrink: 0
+                  }} />
+
+                  {/* Time Filter Section */}
+                  <Box sx={{ 
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.25,
+                    flex: '0 0 auto',
+                    minWidth: 0
+                  }}>
+                    <AccessTime sx={{ color: 'primary.main', fontSize: 14, flexShrink: 0 }} />
+                    <TextField
+                      value={timeInputValue}
+                      onChange={handleTimeInputChange}
+                      onBlur={handleTimeInputBlur}
+                      onKeyPress={handleTimeInputKeyPress}
+                      size="small"
+                      variant="outlined"
+                      placeholder="12:00 PM"
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          height: '24px',
+                          fontSize: '0.65rem',
+                          '& fieldset': {
+                            borderColor: 'transparent',
+                          },
+                          '&:hover fieldset': {
+                            borderColor: 'grey.300',
+                          },
+                          '&.Mui-focused fieldset': {
+                            borderColor: 'primary.main',
+                          },
+                        },
+                        '& .MuiOutlinedInput-input': {
+                          padding: '2px 4px',
+                          textAlign: 'center',
+                          color: 'primary.main',
+                          fontWeight: 'medium',
+                          width: '50px',
+                          minWidth: '50px'
+                        }
+                      }}
+                    />
+                    <Tooltip title="Select Time from Picker">
+                      <IconButton 
+                        onClick={handleTimeClick}
+                        size="small"
+                        sx={{ 
+                          color: 'primary.main',
+                          p: 0.25,
+                          minWidth: '16px',
+                          width: '16px',
+                          height: '16px'
+                        }}
+                      >
+                        <AccessTime sx={{ fontSize: 12 }} />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+                  
+                  {/* Date Calendar Popover */}
+                  <Popover
+                    open={openLeftPanelCalendar}
+                    anchorEl={leftPanelAnchorEl}
+                    onClose={handleLeftPanelCalendarClose}
+                    anchorOrigin={{
+                      vertical: 'bottom',
+                      horizontal: 'center',
+                    }}
+                    transformOrigin={{
+                      vertical: 'top',
+                      horizontal: 'center',
+                    }}
+                  >
+                    <Box sx={{ p: 2 }}>
+                      <Calendar
+                        value={leftPanelDate}
+                        onChange={(e) => handleLeftPanelDateSelect(e.value)}
+                        inline
+                        showButtonBar
+                      />
+                    </Box>
+                  </Popover>
+
+                  {/* Time Picker Popover */}
+                  <Popover
+                    open={openTimePicker}
+                    anchorEl={timeAnchorEl}
+                    onClose={handleTimeClose}
+                    anchorOrigin={{
+                      vertical: 'bottom',
+                      horizontal: 'center',
+                    }}
+                    transformOrigin={{
+                      vertical: 'top',
+                      horizontal: 'center',
+                    }}
+                  >
+                    <Box sx={{ p: 2 }}>
+                      <Calendar
+                        value={leftPanelTime}
+                        onChange={(e) => handleTimeSelect(e.value)}
+                        timeOnly
+                        inline
+                        showButtonBar
+                      />
+                    </Box>
+                  </Popover>
+                </Box>
               </Box>
 
               <OutletsSection
                 outlets={outlets}
                 availableTransportOrders={availableTransportOrders}
+                outletsLoading={outletsDateLoading}
+                sx={{ flex: 1, minHeight: 0 }}
               />
             </Box>
 
             {/* Right Panel: Vehicle Routes */}
             <RoutesSection 
               routes={filteredRoutes} 
-              onRemoveBranch={removeBranch} 
               onDeleteRoute={handleDeleteRoute}
               onRouteCreated={handleRouteCreated}
               onRemoveTransportOrder={removeTransportOrder}
               onShowSnackbar={handleShowSnackbar}
               onRestoreInitialState={handleRestoreInitialState}
               selectedDate={selectedDate}
-              navigateDate={navigateDate}
               formatDate={formatDate}
               availableTransportOrders={availableTransportOrders}
               onDateChange={setSelectedDate}
-             
+              routesLoading={routesDateLoading}
+              onFetchRoutesByDate={handleFetchRoutesByDate}
             />
           </Box>
         </Box>

@@ -144,12 +144,19 @@ const AddProduct = ({
           updatedTransportList;
       } else {
         // Package doesn't exist — create it
-        updatedPackages.push({
-          productPackageId: selectedPackageId || 0,
+        // For new packages, don't set productPackageId (will be handled by payload processing)
+        const newPackage = {
           type: packageType,
           packageQty: packageQuantity, // or default value
           transportItemCreateDTOS: [newProduct],
-        });
+        };
+        
+        // Only set productPackageId if we're editing an existing package
+        if (editingProductIndex !== null && selectedPackageId) {
+          newPackage.productPackageId = selectedPackageId;
+        }
+        
+        updatedPackages.push(newPackage);
       }
 
       formik.setFieldValue('packageCreateDTOS', updatedPackages);

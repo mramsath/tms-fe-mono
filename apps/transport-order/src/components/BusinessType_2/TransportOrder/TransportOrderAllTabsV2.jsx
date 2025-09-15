@@ -350,7 +350,9 @@ const TransportOrderAllTabs = () => {
         { header: 'packageType', key: 'packageType', width: 20 },
         { header: 'packageQty', key: 'packageQty', width: 15 },
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
-        { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 }
+        { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
+        { header: 'orderStatus', key: 'orderStatus', width: 18 },
+        { header: 'priority', key: 'priority', width: 14 }
       ];
 
       // Style header with required fields highlighted in red (same as template)
@@ -414,6 +416,17 @@ const TransportOrderAllTabs = () => {
         [...new Set(currentPackageData.map(pkg => pkg.type).filter(type => type && typeof type === 'string' && type.trim() !== ''))] :
         ['Box', 'Pallet', 'Container', 'Bag', 'Crate', 'Barrel', 'Drum', 'Bundle'];
       packageTypes.forEach((type) => packageTypesSheet.addRow([type]));
+
+      // Hidden lists for order statuses and priorities
+      const statusesSheet = workbook.addWorksheet('OrderStatuses');
+      statusesSheet.state = 'veryHidden';
+      statusesSheet.addRow(['OrderStatus']);
+      ;['PENDING','IN_PROGRESS','COMPLETED','CANCELLED'].forEach(s => statusesSheet.addRow([s]));
+
+      const prioritiesSheet = workbook.addWorksheet('Priorities');
+      prioritiesSheet.state = 'veryHidden';
+      prioritiesSheet.addRow(['Priority']);
+      ;['LOW','MEDIUM','HIGH'].forEach(p => prioritiesSheet.addRow([p]));
 
       // Helpers
       const getFirstNonEmpty = (...vals) => vals.find(v => v !== undefined && v !== null && String(v).trim() !== '') || '';
@@ -483,6 +496,8 @@ const TransportOrderAllTabs = () => {
                   packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                   totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
                   deliveryDateFrom: dFrom,
+                  orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
+                  priority: getFirstNonEmpty(order.priority, ''),
                 };
                 pushRow(row);
               });
@@ -496,6 +511,8 @@ const TransportOrderAllTabs = () => {
                 packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                 totalItemQty: '',
                 deliveryDateFrom: dFrom,
+                orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
+                priority: getFirstNonEmpty(order.priority, ''),
               };
               pushRow(row);
             }
@@ -517,6 +534,8 @@ const TransportOrderAllTabs = () => {
                 packageQty: '',
                 totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
                 deliveryDateFrom: dFrom,
+                orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
+                priority: getFirstNonEmpty(order.priority, ''),
               };
               pushRow(row);
             });
@@ -530,6 +549,8 @@ const TransportOrderAllTabs = () => {
               packageQty: '',
               totalItemQty: '',
               deliveryDateFrom: dFrom,
+              orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
+              priority: getFirstNonEmpty(order.priority, ''),
             };
             pushRow(row);
           }
@@ -605,6 +626,26 @@ const TransportOrderAllTabs = () => {
         uploadSheet.getCell(`F${row}`).numFmt = '0';
         uploadSheet.getCell(`G${row}`).numFmt = '0';
         uploadSheet.getCell(`H${row}`).numFmt = '@';
+
+        // Order Status dropdown
+        uploadSheet.getCell(`I${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: true,
+          formulae: ['=OFFSET(OrderStatuses!$A$2,0,0,COUNTA(OrderStatuses!$A:$A)-1,1)'],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Status',
+          error: 'Please select a valid order status',
+        };
+
+        // Priority dropdown
+        uploadSheet.getCell(`J${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: true,
+          formulae: ['=OFFSET(Priorities!$A$2,0,0,COUNTA(Priorities!$A:$A)-1,1)'],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Priority',
+          error: 'Please select a valid priority',
+        };
         // single date only
       }
 

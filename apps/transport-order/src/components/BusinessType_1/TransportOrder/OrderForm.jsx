@@ -5,6 +5,8 @@ import {
   createTransportOrder,
   updateTransportOrder,
 } from '../../../services/TransportOrderService';
+import { processTransportOrderPayload } from '../../../utils/transportOrderUtils';
+import { DEFAULT_VALUES } from '../../../constants/transportOrderConstants';
 import {
   getProductMasterData,
   getProductsByCategory,
@@ -160,7 +162,7 @@ const OrderForm = ({ order }) => {
       orderDate: order?.orderDate || new Date().toISOString().slice(0, 16),
       pickupLocationId: order?.pickupLocationId || 0,
       deliveryLocationId: order?.branchId || 0,
-      priority: order?.priority || 'LOW',
+      priority: order?.priority || DEFAULT_VALUES.PRIORITY,
       transportItemCreateDTOList:
         order?.transportItems?.map((item) => ({
           productId: item.product?.id,
@@ -181,8 +183,10 @@ const OrderForm = ({ order }) => {
       console.log('Submitting form with values:', values);
       try {
         if (order) {
-          // Update existing order
-          const response = await updateTransportOrder(order.id, values);
+          // Update existing order - process payload for update
+          const processedValues = processTransportOrderPayload(values, true);
+          console.log('Processed values for update:', processedValues);
+          const response = await updateTransportOrder(order.id, processedValues);
           setSnackbar({
             open: true,
             message: 'Order updated successfully!',
@@ -193,8 +197,10 @@ const OrderForm = ({ order }) => {
             setShowTransportOrderTabs(true);
           }, 1500); // Delay to show the success message
         } else {
-          // Create new order
-          const response = await createTransportOrder(values);
+          // Create new order - process payload for creation
+          const processedValues = processTransportOrderPayload(values, false);
+          console.log('Processed values for creation:', processedValues);
+          const response = await createTransportOrder(processedValues);
           setSnackbar({
             open: true,
             message: 'Order created successfully!',

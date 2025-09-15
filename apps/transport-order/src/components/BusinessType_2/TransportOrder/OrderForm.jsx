@@ -30,6 +30,7 @@ import {
   getFormInitialValues,
   useTransportOrderData
 } from '../../../index';
+import { processTransportOrderPayload } from '../../../utils/transportOrderUtils';
 
 const OrderForm = ({ order }) => {
   const [isEditingOrderName, setIsEditingOrderName] = useState(false);
@@ -88,8 +89,10 @@ const OrderForm = ({ order }) => {
       console.log('Submitting form with values:', values);
       try {
         if (order) {
-          // Update existing order
-          await updateTransportOrder(order.id, values);
+          // Update existing order - process payload for update
+          const processedValues = processTransportOrderPayload(values, true);
+          console.log('Processed values for update:', processedValues);
+          await updateTransportOrder(order.id, processedValues);
           setSnackbar({
             open: true,
             message: 'Order updated successfully!',
@@ -100,8 +103,10 @@ const OrderForm = ({ order }) => {
             setShowTransportOrderTabs(true);
           }, 1500); // Delay to show the success message
         } else {
-          // Create new order
-          const response = await createTransportOrder(values);
+          // Create new order - process payload for creation
+          const processedValues = processTransportOrderPayload(values, false);
+          console.log('Processed values for creation:', processedValues);
+          const response = await createTransportOrder(processedValues);
           console.log('response', response);
           
           // Check if response is valid (not null/undefined and has expected structure)
