@@ -421,14 +421,6 @@ const TransportJobStatusPage = () => {
         )
       );
 
-  if (loading) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <Typography>Loading transport job status...</Typography>
-      </Box>
-    );
-  }
-
   if (error) {
     return (
       <Box sx={{ p: 3 }}>
@@ -800,7 +792,11 @@ const TransportJobStatusPage = () => {
 
       {/* Jobs Display - Table or Grid - Scrollable */}
       <Box sx={{ px: 3, pb: 3 }}>
-       {viewMode === 'list' ? (
+       {loading ? (
+         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '500px', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+           <Typography>Loading transport job status...</Typography>
+         </TableContainer>
+       ) : viewMode === 'list' ? (
          <TableContainer component={Paper} sx={{ borderRadius: 2, height: '500px', overflow: 'auto' }}>
            <Table stickyHeader>
              <TableHead>
