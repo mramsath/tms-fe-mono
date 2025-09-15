@@ -50,6 +50,7 @@ import {
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
 import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
+import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
 
 const TransportJobStatusPage = () => {
   const [transportJobs, setTransportJobs] = useState([]);
@@ -236,18 +237,30 @@ const TransportJobStatusPage = () => {
     const fetchTransportJobs = async () => {
       try {
         setLoading(true);
-        // For now using mock data, but you can replace with API call
-        // const response = await getAllTransportJobs();
-        // setTransportJobs(response.content || []);
-        
-        // Simulate API delay
-        setTimeout(() => {
-          setTransportJobs(mockTransportJobs);
-          setLoading(false);
-        }, 1000);
+        const params = { page: 0, size: 20 };
+        const filterPayload = {};
+        const response = await getAllTransportJobsByFilter(filterPayload, params);
+        const content = response.data || [];
+        // Map API fields to UI model
+        const mapped = content.map(job => ({
+          id: job.id,
+          vehicle: job.vehicleRegistration || job.vehicleName || '-',
+          vehicleType: job.vehicleType || 'Truck',
+          route: job.routeName || '-',
+          destination: job.endLocation || '-',
+          progress: 0,
+          currentSteps: 0,
+          totalSteps: 0,
+          currentLocation: job.startLocation || '-',
+          driver: { name: job.driverName || '-', avatar: null },
+          status: job.transportJobStatus || 'PENDING',
+          routeType: 'Standard',
+        }));
+        setTransportJobs(mapped);
       } catch (error) {
         console.error('Error fetching transport jobs:', error);
         setError('Failed to fetch transport jobs');
+      } finally {
         setLoading(false);
       }
     };
