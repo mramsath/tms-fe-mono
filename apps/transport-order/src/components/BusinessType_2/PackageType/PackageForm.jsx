@@ -12,7 +12,7 @@ import {
 
 const validationSchema = Yup.object({
   name: Yup.string().required('Package type name is required'),
-  description: Yup.string().required('Description is required'),
+  description: Yup.string(),
 });
 
 const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
@@ -110,7 +110,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             error={
               formik.touched.description && Boolean(formik.errors.description)
             }
-            required={true}
+            required={false}
             placeholder="Enter Description"
           />
         </Box>

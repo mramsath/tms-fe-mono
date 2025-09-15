@@ -19,7 +19,7 @@ import {
 
 export const validationSchema = Yup.object({
   name: Yup.string().required('Category name is required'),
-  description: Yup.string().required('Description is required'),
+  description: Yup.string(),
 });
 
 const CategoryForm = ({ category }) => {
@@ -133,7 +133,7 @@ const CategoryForm = ({ category }) => {
             error={
               formik.touched.description && Boolean(formik.errors.description)
             }
-            required={true}
+            required={false}
             placeholder="Enter Description"
           />
         </Box>
