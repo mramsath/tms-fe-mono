@@ -169,6 +169,14 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
     
     if (!orderGroups[orderKey]) {
       const branchId = getBranchIdByName(row.branchName, branchData);
+
+      // Normalize and validate optional fields from Excel
+      const normalizedPriority = typeof row.priority === 'string' ? row.priority.trim().toUpperCase() : undefined;
+      const normalizedStatus = typeof row.orderStatus === 'string' ? row.orderStatus.trim().toUpperCase() : undefined;
+
+      const allowedPriorities = ['LOW','MEDIUM','HIGH'];
+      const allowedStatuses = ['PENDING','IN_PROGRESS','COMPLETED','CANCELLED'];
+
       orderGroups[orderKey] = {
         customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
         branchId: branchId,
@@ -176,7 +184,8 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
         orderDate: new Date().toISOString().slice(0, 16),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
-        priority: DEFAULT_VALUES.PRIORITY,
+        priority: allowedPriorities.includes(normalizedPriority) ? normalizedPriority : DEFAULT_VALUES.PRIORITY,
+        orderStatus: allowedStatuses.includes(normalizedStatus) ? normalizedStatus : 'PENDING',
         deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
         packageCreateDTOS: []
       };
