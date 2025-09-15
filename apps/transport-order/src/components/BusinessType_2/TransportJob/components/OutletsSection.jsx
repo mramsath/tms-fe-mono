@@ -1,9 +1,9 @@
 import React from 'react';
-import { Paper, Typography, Box, Chip } from '@mui/material';
+import { Paper, Typography, Box, Chip, CircularProgress, Backdrop } from '@mui/material';
 import OutletCard from './OutletCard';
 import { useTranslation } from 'react-i18next';
 
-export default function OutletsSection({ outlets, availableTransportOrders }) {
+export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading }) {
   const { t } = useTranslation('transportOrder');
 
   console.log('OutletsSection outlets:', outlets);
@@ -64,7 +64,7 @@ export default function OutletsSection({ outlets, availableTransportOrders }) {
         {t('jobPlanner.dragTransportOrdersToAssign')}
       </Typography>
       
-      <Box sx={{ maxHeight: {lg:'55vh', md:'75vh'}, overflowY: 'auto' }}>
+      <Box sx={{ maxHeight: {lg:'55vh', md:'75vh'}, overflowY: 'auto', position: 'relative' }}>
         {filteredOutlets.length > 0 ? (
           filteredOutlets.map((outlet) => (
             <OutletCard
@@ -82,6 +82,25 @@ export default function OutletsSection({ outlets, availableTransportOrders }) {
           }}>
             No transport orders available
           </Box>
+        )}
+        
+        {/* Loading overlay for outlets section only */}
+        {outletsLoading && (
+          <Backdrop
+            open={outletsLoading}
+            sx={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: (theme) => theme.zIndex.drawer + 1,
+              backgroundColor: 'rgba(255, 255, 255, 0.8)',
+              borderRadius: 1,
+            }}
+          >
+            <CircularProgress color="primary" />
+          </Backdrop>
         )}
       </Box>
     </Paper>

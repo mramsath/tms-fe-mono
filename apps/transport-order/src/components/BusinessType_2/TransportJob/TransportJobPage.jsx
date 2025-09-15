@@ -68,6 +68,7 @@ export default function TransportJobPage() {
   const [routesLoading, setRoutesLoading] = useState(true);
   const [outletsLoading, setOutletsLoading] = useState(true);
   const [routesDateLoading, setRoutesDateLoading] = useState(false); // Loading state for route date filtering
+  const [outletsDateLoading, setOutletsDateLoading] = useState(false); // Loading state for outlet date filtering
   const [apiFailures, setApiFailures] = useState({
     routes: false,
     outlets: false
@@ -143,6 +144,8 @@ export default function TransportJobPage() {
   const handleLeftPanelDateSelect = (date) => {
     setLeftPanelDate(date);
     handleLeftPanelCalendarClose();
+    // Fetch outlets by the new date
+    handleFetchOutletsByDate(date);
   };
 
   // Time picker handler functions
@@ -711,6 +714,55 @@ export default function TransportJobPage() {
     }
   };
 
+  // Function to fetch outlets by specific date (for outlet date filter)
+  const handleFetchOutletsByDate = async (date) => {
+    try {
+      setOutletsDateLoading(true);
+      console.log('Fetching outlets by date:', date);
+      
+      // Format date as YYYY-MM-DD
+      const formattedDate = date instanceof Date 
+        ? date.toISOString().split('T')[0] 
+        : date;
+          
+      // Try both single date and date range parameters
+      const outletsData = await getAllOutlets({ 
+        date: formattedDate,
+        startDate: formattedDate,
+        endDate: formattedDate
+      });
+      console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
+      
+      // Filter the data on frontend if backend filtering is not working properly
+      let filteredOutletsData = outletsData;
+      if (Array.isArray(outletsData)) {
+        filteredOutletsData = outletsData.map(outlet => ({
+          ...outlet,
+          transportOrderDTOS: (outlet.transportOrderDTOS || []).filter(order => {
+            if (!order.deliveryDateFrom) return false;
+            // Extract date part from deliveryDateFrom (YYYY-MM-DD)
+            const orderDeliveryDate = order.deliveryDateFrom.split('T')[0];
+            return orderDeliveryDate === formattedDate;
+          })
+        })).filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
+      }
+      
+      console.log('Filtered outlets by deliveryDateFrom:', filteredOutletsData);
+      setOutlets(filteredOutletsData.content || filteredOutletsData);
+      setApiFailures(prev => ({ ...prev, outlets: false }));
+      
+    } catch (error) {
+      console.error('Failed to fetch outlets by date:', error);
+      handleShowSnackbar({
+        open: true,
+        message: t('jobPlanner.outletsApiError') || 'Failed to load outlets by date. Please check your connection and try again.',
+        severity: 'error',
+      });
+    } finally {
+      setOutletsDateLoading(false);
+    }
+  };
+
 
 
   // Find the active dragging item for overlay
@@ -765,16 +817,15 @@ export default function TransportJobPage() {
     fetchRoutes();
   }, [t, selectedDate]); // Include selectedDate dependency to refetch when date changes
 
-  // Fetch outlets on component mount and when left panel date changes (independent from routes)
+  // Fetch outlets on component mount only (for initial load)
   useEffect(() => {
-    const fetchOutlets = async () => {
+    const fetchInitialOutlets = async () => {
       try {
         setOutletsLoading(true);
         
-        // Format date as YYYY-MM-DD using leftPanelDate
-        const formattedDate = leftPanelDate instanceof Date 
-          ? leftPanelDate.toISOString().split('T')[0] 
-          : leftPanelDate;
+        // Format today's date as YYYY-MM-DD
+        const today = new Date();
+        const formattedDate = today.toISOString().split('T')[0];
           
         // Try both single date and date range parameters
         const outletsData = await getAllOutlets({ 
@@ -782,7 +833,7 @@ export default function TransportJobPage() {
           startDate: formattedDate,
           endDate: formattedDate
         });
-        console.log('Fetched outlets by leftPanelDate (raw):', formattedDate, outletsData);
+        console.log('Fetched outlets for initial load:', formattedDate, outletsData);
         
         // Filter the data on frontend if backend filtering is not working properly
         let filteredOutletsData = outletsData;
@@ -798,14 +849,11 @@ export default function TransportJobPage() {
           })).filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
         }
         
-        console.log('Filtered outlets by deliveryDateFrom:', filteredOutletsData);
+        console.log('Filtered outlets by deliveryDateFrom (initial):', filteredOutletsData);
         setOutlets(filteredOutletsData.content || filteredOutletsData);
         setApiFailures(prev => ({ ...prev, outlets: false }));
       } catch (error) {
-        console.error('Failed to fetch outlets by leftPanelDate:', error);
-        // Comment out fallback to outlets data from file - show error instead
-        // const { outlets: fallbackOutlets } = await import('./data');
-        // setOutlets(fallbackOutlets);
+        console.error('Failed to fetch outlets (initial load):', error);
         setApiFailures(prev => ({ ...prev, outlets: true }));
         setSnackbar(prev => ({
           open: true,
@@ -819,13 +867,13 @@ export default function TransportJobPage() {
       }
     };
 
-    fetchOutlets();
-  }, [t, leftPanelDate]); // Use leftPanelDate instead of selectedDate
+    fetchInitialOutlets();
+  }, [t]); // Only run on mount
 
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
 
-  // Show loading state while fetching both routes and outlets
+  // Show loading state while fetching both routes and outlets (initial load only, not date filtering)
   const isLoading = routesLoading || outletsLoading;
 
   if (isLoading) {
@@ -979,7 +1027,12 @@ export default function TransportJobPage() {
                   }}>
                     <Tooltip title="Previous Day">
                       <IconButton 
-                        onClick={() => navigateLeftPanelDate('left')}
+                        onClick={() => {
+                          navigateLeftPanelDate('left');
+                          const newDate = new Date(leftPanelDate);
+                          newDate.setDate(newDate.getDate() - 1);
+                          handleFetchOutletsByDate(newDate);
+                        }}
                         size="small" 
                         sx={{ 
                           color: 'primary.main',
@@ -1028,7 +1081,12 @@ export default function TransportJobPage() {
                     
                     <Tooltip title="Next Day">
                       <IconButton 
-                        onClick={() => navigateLeftPanelDate('right')}
+                        onClick={() => {
+                          navigateLeftPanelDate('right');
+                          const newDate = new Date(leftPanelDate);
+                          newDate.setDate(newDate.getDate() + 1);
+                          handleFetchOutletsByDate(newDate);
+                        }}
                         size="small"
                         sx={{ 
                           color: 'primary.main',
@@ -1163,6 +1221,7 @@ export default function TransportJobPage() {
               <OutletsSection
                 outlets={outlets}
                 availableTransportOrders={availableTransportOrders}
+                outletsLoading={outletsDateLoading}
               />
             </Box>
 
