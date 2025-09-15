@@ -55,24 +55,34 @@ export const getAllOutlets = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
 
-        // // Add search parameter
-        // if (params.search) {
-        //     queryParams.search = params.search;
-        // }
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
 
-        // // Add date range parameters
-        // if (params.startDate) {
-        //     queryParams.startDate = params.startDate;
-        // }
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
 
-        // if (params.endDate) {
-        //     queryParams.endDate = params.endDate;
-        // }
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
 
+        // Add single date parameter (for specific date filtering)
+        if (params.date) {
+            queryParams.date = params.date;
+        }
+
+        console.log('getAllOutlets - Request params:', queryParams);
+        console.log('getAllOutlets - Original params:', params);
+        
         const response = await apiClient.get('/transport-orders/grouped-by-delivery-location', { params: queryParams });
-        // return getPaginatedContent(response);
-
-        console.log('Fetched outlets:', response.data);
+        
+        console.log('getAllOutlets - API Response:', response.data);
+        console.log('getAllOutlets - Request URL:', response.config?.url);
+        console.log('getAllOutlets - Full response object:', response);
+        
         return response.data
     } catch (error) {
         console.error('Error fetching all outlets:', error);
