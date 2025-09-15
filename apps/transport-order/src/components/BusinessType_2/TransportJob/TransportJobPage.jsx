@@ -8,11 +8,17 @@ import {
   createTheme,
   CssBaseline,
   Chip,
+  IconButton,
+  Tooltip,
+  Popover,
+  TextField,
 } from '@mui/material';
+import { ChevronLeft, ChevronRight, CalendarToday, AccessTime } from '@mui/icons-material';
+import { Calendar } from 'primereact/calendar';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
-import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
+import { SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import { deleteRoute, getAllOutlets, getAllRouteSchedules } from '../../../services/CaravanFreshType/RouteService';
 
@@ -46,6 +52,16 @@ const theme = createTheme({
 
 export default function TransportJobPage() {
   const { t } = useTranslation('transportOrder');
+  
+  // Helper functions
+  const formatTime = (time) => {
+    return time.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    });
+  };
+
   // Initialize routes and outlets as empty arrays, will be populated via API only
   const [routes, setRoutes] = useState([]);
   const [outlets, setOutlets] = useState([]);
@@ -61,17 +77,22 @@ export default function TransportJobPage() {
     message: '',
     severity: 'error',
   });
-  const [selectedShift, setSelectedShift] = useState('Morning');
   
-  // Date filter state
+  // Main date filter state (shared with routes section)
   const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
   
-  const shiftStatuses = [
-    { status: t('jobPlanner.morning') },
-    { status: t('jobPlanner.night') },
-  ];
+  // Left panel date and time filter state (independent)
+  const [leftPanelDate, setLeftPanelDate] = useState(new Date());
+  const [leftPanelTime, setLeftPanelTime] = useState(new Date());
+  const [timeInputValue, setTimeInputValue] = useState(formatTime(new Date()));
   
-  // Date filter navigation functions
+  // Left panel date filter component state
+  const [leftPanelAnchorEl, setLeftPanelAnchorEl] = useState(null);
+  const [timeAnchorEl, setTimeAnchorEl] = useState(null);
+  const openLeftPanelCalendar = Boolean(leftPanelAnchorEl);
+  const openTimePicker = Boolean(timeAnchorEl);
+  
+  // Date filter navigation functions (for main date filter)
   const navigateDate = useCallback((direction, customDate) => {
     // If a specific date is provided, use that
     if (customDate) {
@@ -90,6 +111,91 @@ export default function TransportJobPage() {
     setSelectedDate(newDate);
   }, [selectedDate]);
 
+  // Left panel date navigation functions (independent)
+  const navigateLeftPanelDate = useCallback((direction, customDate) => {
+    // If a specific date is provided, use that
+    if (customDate) {
+      setLeftPanelDate(new Date(customDate));
+      return;
+    }
+    
+    // Otherwise navigate by direction
+    const newDate = new Date(leftPanelDate);
+    
+    if (direction === 'left') {
+      newDate.setDate(newDate.getDate() - 1);
+    } else {
+      newDate.setDate(newDate.getDate() + 1);
+    }
+    setLeftPanelDate(newDate);
+  }, [leftPanelDate]);
+
+  // Left panel calendar handler functions
+  const handleLeftPanelCalendarClick = (event) => {
+    setLeftPanelAnchorEl(event.currentTarget);
+  };
+
+  const handleLeftPanelCalendarClose = () => {
+    setLeftPanelAnchorEl(null);
+  };
+
+  const handleLeftPanelDateSelect = (date) => {
+    setLeftPanelDate(date);
+    handleLeftPanelCalendarClose();
+  };
+
+  // Time picker handler functions
+  const handleTimeClick = (event) => {
+    setTimeAnchorEl(event.currentTarget);
+  };
+
+  const handleTimeClose = () => {
+    setTimeAnchorEl(null);
+  };
+
+  const handleTimeSelect = (time) => {
+    setLeftPanelTime(time);
+    setTimeInputValue(formatTime(time));
+    handleTimeClose();
+  };
+
+  // Time input handler functions
+  const handleTimeInputChange = (event) => {
+    setTimeInputValue(event.target.value);
+  };
+
+  const handleTimeInputBlur = () => {
+    // Parse the input value and update the time state
+    const timePattern = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i;
+    const match = timeInputValue.match(timePattern);
+    
+    if (match) {
+      const [, hours, minutes, period] = match;
+      let hour = parseInt(hours, 10);
+      const minute = parseInt(minutes, 10);
+      
+      if (period.toUpperCase() === 'PM' && hour !== 12) {
+        hour += 12;
+      } else if (period.toUpperCase() === 'AM' && hour === 12) {
+        hour = 0;
+      }
+      
+      const newTime = new Date(leftPanelTime);
+      newTime.setHours(hour, minute, 0, 0);
+      setLeftPanelTime(newTime);
+      setTimeInputValue(formatTime(newTime));
+    } else {
+      // If invalid input, revert to current time
+      setTimeInputValue(formatTime(leftPanelTime));
+    }
+  };
+
+  const handleTimeInputKeyPress = (event) => {
+    if (event.key === 'Enter') {
+      handleTimeInputBlur();
+    }
+  };
+
   // Keyboard navigation support
   useEffect(() => {
     const handleKeyPress = (event) => {
@@ -105,10 +211,6 @@ export default function TransportJobPage() {
   }, [selectedDate, navigateDate]);
 
 
-  // const handleShiftClick = (shift) => {
-  //   setSelectedShift(shift);
-  // };
-  
   const formatDate = (date) => {
     const today = new Date();
     const yesterday = new Date(today);
@@ -156,10 +258,6 @@ export default function TransportJobPage() {
       return deliveryDate >= selectedDateStart && deliveryDate <= selectedDateEnd;
     });
   }, [selectedDate]);
-
-  const handleShiftClick = (shift) => {
-    setSelectedShift(shift);
-  };
 
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
@@ -809,11 +907,211 @@ export default function TransportJobPage() {
             {/* Left Panel: Outlets with Transport Orders */}
             <Box display={'flex'} flexDirection={'column'}>
               <Box sx={{ mb: 2 }}>
-                <StatusIndicators
-                  statuses={shiftStatuses}
-                  selectedStatus={selectedShift}
-                  handleStatusClick={handleShiftClick}
-                />
+                {/* Date and Time Filter Component - Independent from Routes Section */}
+<Box sx={{ 
+  display: 'flex',
+  alignItems: 'center',
+  gap: 0.25,
+  bgcolor: 'white',
+  borderRadius: 1,
+  border: '1px solid',
+  borderColor: 'grey.300',
+  p: 0.25,
+  width: '240px',
+  minWidth: '240px',
+  maxWidth: '240px',
+  overflow: 'hidden',
+  '&:hover': { borderColor: 'primary.main' },
+}}>
+
+                  {/* Date Filter Section */}
+                  <Box sx={{ 
+                    display: 'flex',
+                    alignItems: 'center',
+                    flex: '1 1 auto',
+                    minWidth: 0
+                  }}>
+                    <Tooltip title="Previous Day">
+                      <IconButton 
+                        onClick={() => navigateLeftPanelDate('left')}
+                        size="small" 
+                        sx={{ 
+                          color: 'primary.main',
+                          p: 0.25,
+                          minWidth: '20px',
+                          width: '20px',
+                          height: '20px'
+                        }}
+                      >
+                        <ChevronLeft sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    </Tooltip>
+                    
+                    <Tooltip title="Select Date">
+                      <Box 
+                        onClick={handleLeftPanelCalendarClick}
+                        sx={{ 
+                          display: 'flex', 
+                          alignItems: 'center',
+                          px: 0.5,
+                          py: 0.25,
+                          cursor: 'pointer',
+                          '&:hover': { bgcolor: 'grey.100' },
+                          flex: 1,
+                          minWidth: 0,
+                          justifyContent: 'center',
+                          borderRadius: 0.5
+                        }}
+                      >
+                        <CalendarToday sx={{ color: 'primary.main', fontSize: 14, mr: 0.25 }} />
+                        <Typography 
+                          variant="caption" 
+                          color="primary" 
+                          fontWeight="medium"
+                          sx={{ 
+                            fontSize: '0.7rem',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
+                          }}
+                        >
+                          {formatDate(leftPanelDate)}
+                        </Typography>
+                      </Box>
+                    </Tooltip>
+                    
+                    <Tooltip title="Next Day">
+                      <IconButton 
+                        onClick={() => navigateLeftPanelDate('right')}
+                        size="small"
+                        sx={{ 
+                          color: 'primary.main',
+                          p: 0.25,
+                          minWidth: '20px',
+                          width: '20px',
+                          height: '20px'
+                        }}
+                      >
+                        <ChevronRight sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+
+                  {/* Divider */}
+                  <Box sx={{ 
+                    width: '1px', 
+                    height: '24px', 
+                    bgcolor: 'grey.300',
+                    flexShrink: 0
+                  }} />
+
+                  {/* Time Filter Section */}
+                  <Box sx={{ 
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.25,
+                    flex: '0 0 auto',
+                    minWidth: 0
+                  }}>
+                    <AccessTime sx={{ color: 'primary.main', fontSize: 14, flexShrink: 0 }} />
+                    <TextField
+                      value={timeInputValue}
+                      onChange={handleTimeInputChange}
+                      onBlur={handleTimeInputBlur}
+                      onKeyPress={handleTimeInputKeyPress}
+                      size="small"
+                      variant="outlined"
+                      placeholder="12:00 PM"
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          height: '24px',
+                          fontSize: '0.65rem',
+                          '& fieldset': {
+                            borderColor: 'transparent',
+                          },
+                          '&:hover fieldset': {
+                            borderColor: 'grey.300',
+                          },
+                          '&.Mui-focused fieldset': {
+                            borderColor: 'primary.main',
+                          },
+                        },
+                        '& .MuiOutlinedInput-input': {
+                          padding: '2px 4px',
+                          textAlign: 'center',
+                          color: 'primary.main',
+                          fontWeight: 'medium',
+                          width: '50px',
+                          minWidth: '50px'
+                        }
+                      }}
+                    />
+                    <Tooltip title="Select Time from Picker">
+                      <IconButton 
+                        onClick={handleTimeClick}
+                        size="small"
+                        sx={{ 
+                          color: 'primary.main',
+                          p: 0.25,
+                          minWidth: '16px',
+                          width: '16px',
+                          height: '16px'
+                        }}
+                      >
+                        <AccessTime sx={{ fontSize: 12 }} />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+                  
+                  {/* Date Calendar Popover */}
+                  <Popover
+                    open={openLeftPanelCalendar}
+                    anchorEl={leftPanelAnchorEl}
+                    onClose={handleLeftPanelCalendarClose}
+                    anchorOrigin={{
+                      vertical: 'bottom',
+                      horizontal: 'center',
+                    }}
+                    transformOrigin={{
+                      vertical: 'top',
+                      horizontal: 'center',
+                    }}
+                  >
+                    <Box sx={{ p: 2 }}>
+                      <Calendar
+                        value={leftPanelDate}
+                        onChange={(e) => handleLeftPanelDateSelect(e.value)}
+                        inline
+                        showButtonBar
+                      />
+                    </Box>
+                  </Popover>
+
+                  {/* Time Picker Popover */}
+                  <Popover
+                    open={openTimePicker}
+                    anchorEl={timeAnchorEl}
+                    onClose={handleTimeClose}
+                    anchorOrigin={{
+                      vertical: 'bottom',
+                      horizontal: 'center',
+                    }}
+                    transformOrigin={{
+                      vertical: 'top',
+                      horizontal: 'center',
+                    }}
+                  >
+                    <Box sx={{ p: 2 }}>
+                      <Calendar
+                        value={leftPanelTime}
+                        onChange={(e) => handleTimeSelect(e.value)}
+                        timeOnly
+                        inline
+                        showButtonBar
+                      />
+                    </Box>
+                  </Popover>
+                </Box>
               </Box>
 
               <OutletsSection
