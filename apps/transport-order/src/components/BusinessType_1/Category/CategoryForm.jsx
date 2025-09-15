@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useFormik } from 'formik';
-import * as Yup from 'yup';
 import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
 import {
   createCategory,
@@ -13,14 +12,9 @@ import {
   ActionButtons,
   GenericHeader,
   InputField,
-  SnackbarComponent,
   SnackbarComponentMUI,
 } from '@tms/shared';
-
-export const validationSchema = Yup.object({
-  name: Yup.string().required('Category name is required'),
-  description: Yup.string().required('Description is required'),
-});
+import { formValidationSchema as categoryFormValidation } from '../../../validation/categoryValidation';
 
 const CategoryForm = ({ category }) => {
   const { t } = useTranslation('transportOrder');
@@ -40,7 +34,7 @@ const CategoryForm = ({ category }) => {
       name: category?.name || '',
       description: category?.description || '',
     },
-    validationSchema: validationSchema,
+    validationSchema: categoryFormValidation,
     onSubmit: async (values) => {
       try {
         if (category) {
@@ -123,6 +117,7 @@ const CategoryForm = ({ category }) => {
             error={formik.touched.name && Boolean(formik.errors.name)}
             required={true}
             placeholder="Enter Category Name"
+            helperText={formik.touched.name && formik.errors.name}
           />
           <InputField
             label={t('categories.description')}
@@ -133,8 +128,9 @@ const CategoryForm = ({ category }) => {
             error={
               formik.touched.description && Boolean(formik.errors.description)
             }
-            required={true}
+            required={false}
             placeholder="Enter Description"
+            helperText={formik.touched.description && formik.errors.description}
           />
         </Box>
       </Box>

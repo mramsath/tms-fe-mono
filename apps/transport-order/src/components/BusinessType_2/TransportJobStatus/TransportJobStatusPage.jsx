@@ -50,6 +50,8 @@ import {
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
 import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
+import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
+import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
 
 const TransportJobStatusPage = () => {
   const [transportJobs, setTransportJobs] = useState([]);
@@ -73,6 +75,10 @@ const TransportJobStatusPage = () => {
     status: 'All Status',
     date: new Date('2025-08-22'),
   });
+  const [vehicles, setVehicles] = useState([]); // loaded from API
+  const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
+  const [branches, setBranches] = useState([]);
+  const [selectedBranchId, setSelectedBranchId] = useState('ALL');
 
   const getStatusCounts = () => {
     const counts = {
@@ -236,24 +242,78 @@ const TransportJobStatusPage = () => {
     const fetchTransportJobs = async () => {
       try {
         setLoading(true);
-        // For now using mock data, but you can replace with API call
-        // const response = await getAllTransportJobs();
-        // setTransportJobs(response.content || []);
-        
-        // Simulate API delay
-        setTimeout(() => {
-          setTransportJobs(mockTransportJobs);
-          setLoading(false);
-        }, 1000);
+        const params = { page: 0, size: 20 };
+        const filterPayload = {};
+        if (selectedVehicleId && selectedVehicleId !== 'ALL') {
+          filterPayload.vehicleId = selectedVehicleId;
+        }
+        if (selectedBranchId && selectedBranchId !== 'ALL') {
+          filterPayload.branchIDs = [selectedBranchId];
+        }
+        const response = await getAllTransportJobsByFilter(filterPayload, params);
+        const content = response.data || [];
+        // Map API fields to UI model
+        const mapped = content.map(job => ({
+          id: job.id,
+          vehicle: job.vehicleRegistration || job.vehicleName || '-',
+          vehicleType: job.vehicleType || 'Truck',
+          route: job.routeName || '-',
+          destination: job.endLocation || '-',
+          progress: 0,
+          currentSteps: 0,
+          totalSteps: 0,
+          currentLocation: job.startLocation || '-',
+          driver: { name: job.driverName || '-', avatar: null },
+          status: job.transportJobStatus || 'PENDING',
+          routeType: 'Standard',
+        }));
+        setTransportJobs(mapped);
       } catch (error) {
         console.error('Error fetching transport jobs:', error);
         setError('Failed to fetch transport jobs');
+      } finally {
         setLoading(false);
       }
     };
 
+    const fetchVehicles = async () => {
+      try {
+        const res = await getAllVehicles({ page: 0, size: 1000 });
+        const list = res.content || [];
+        setVehicles(list);
+      } catch (e) {
+        console.error('Error fetching vehicles:', e);
+        setVehicles([]);
+      }
+    };
+
+    const fetchBranches = async () => {
+      try {
+        const res = await getAllCustomers({ page: 0, size: 1000 });
+        const customersList = res.content || [];
+        const allBranches = [];
+        customersList.forEach(customer => {
+          if (customer.branchLocations && Array.isArray(customer.branchLocations)) {
+            customer.branchLocations.forEach(branch => {
+              if (branch && branch.id && branch.branchName) {
+                allBranches.push({ id: branch.id, branchName: branch.branchName });
+              }
+            });
+          }
+        });
+        // dedupe by id
+        const unique = allBranches.filter((b, i, self) => i === self.findIndex(x => x.id === b.id));
+        setBranches(unique);
+      } catch (e) {
+        console.error('Error fetching branches:', e);
+        setBranches([]);
+      }
+    };
+
+    fetchVehicles();
+    fetchBranches();
     fetchTransportJobs();
-  }, []);
+  }, [selectedVehicleId, selectedBranchId]);
 
   const openDetails = (job) => {
     setSelectedJob(job);
@@ -360,14 +420,6 @@ const TransportJobStatusPage = () => {
          job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase())
         )
       );
-
-  if (loading) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <Typography>Loading transport job status...</Typography>
-      </Box>
-    );
-  }
 
   if (error) {
     return (
@@ -535,16 +587,15 @@ const TransportJobStatusPage = () => {
               }}
             >
               <Select
-                value={globalFilters.branch}
-                onChange={(e) =>
-                  setGlobalFilters({ ...globalFilters, branch: e.target.value })
-                }
+                value={selectedBranchId}
+                onChange={(e) => setSelectedBranchId(e.target.value)}
                 displayEmpty
                 sx={{ backgroundColor: "white" }}
               >
-                <SelectMenuItem value="All Branches">All Branches</SelectMenuItem>
-                <SelectMenuItem value="Branch 1">Branch 1</SelectMenuItem>
-                <SelectMenuItem value="Branch 2">Branch 2</SelectMenuItem>
+                <SelectMenuItem value="ALL">All Branches</SelectMenuItem>
+                {branches.map(b => (
+                  <SelectMenuItem key={b.id} value={b.id}>{b.branchName}</SelectMenuItem>
+                ))}
               </Select>
             </FormControl>
 
@@ -572,14 +623,17 @@ const TransportJobStatusPage = () => {
               }}
             >
               <Select
-                value={globalFilters.vehicle}
-                onChange={(e) => setGlobalFilters({ ...globalFilters, vehicle: e.target.value })}
+                value={selectedVehicleId}
+                onChange={(e) => setSelectedVehicleId(e.target.value)}
                 displayEmpty
                 sx={{ backgroundColor: 'white' }}
               >
-                <SelectMenuItem value="All Vehicles">All Vehicles</SelectMenuItem>
-                <SelectMenuItem value="Heavy Truck">Heavy Truck</SelectMenuItem>
-                <SelectMenuItem value="Medium Truck">Medium Truck</SelectMenuItem>
+                <SelectMenuItem value="ALL">All Vehicles</SelectMenuItem>
+                {vehicles.map(v => (
+                  <SelectMenuItem key={v.id} value={v.id}>
+                    {v.registrationNumber || v.vehicleRegistration || v.name || v.id}
+                  </SelectMenuItem>
+                ))}
               </Select>
             </FormControl>
 
@@ -738,7 +792,11 @@ const TransportJobStatusPage = () => {
 
       {/* Jobs Display - Table or Grid - Scrollable */}
       <Box sx={{ px: 3, pb: 3 }}>
-       {viewMode === 'list' ? (
+       {loading ? (
+         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '500px', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+           <Typography>Loading transport job status...</Typography>
+         </TableContainer>
+       ) : viewMode === 'list' ? (
          <TableContainer component={Paper} sx={{ borderRadius: 2, height: '500px', overflow: 'auto' }}>
            <Table stickyHeader>
              <TableHead>
