@@ -49,6 +49,18 @@ const TransportOrderCard = ({
   };
 
   const actualProductCount = calculateProductCount();
+  
+  // Calculate total package quantity from the order data
+  const calculateTotalPackageQty = () => {
+    if (order && order.packageDTOS) {
+      return order.packageDTOS.reduce((total, pkg) => {
+        return total + (pkg.packageQty || 0);
+      }, 0);
+    }
+    return 0;
+  };
+  
+  const totalPackageQty = calculateTotalPackageQty();
 
   const getWidth = () => {
     if (isSmallScreen) return '100%';
@@ -194,40 +206,80 @@ const TransportOrderCard = ({
         </Typography>
       </Box>
 
-      {/* Product Count */}
-      <Box
-        sx={{
-          width: 'fit-content',
-          height: 'fit-content',
-        }}
-      >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('orders.productQuantity')}
-        </Typography>
+      {/* Package Qty (left) and Product Qty (right) */}
+      <Box display={'flex'} gap={2} justifyContent={'space-between'}>
+        {/* Package Quantity - Left */}
         <Box
           sx={{
-            backgroundColor: '#DDEDFF',
-            color: '#053E7F',
-            padding: '4px 8px',
-            borderRadius: '4px',
-            fontSize: '12px',
-            fontWeight: '500',
-            textAlign: 'center',
             width: 'fit-content',
-            height: '27px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            height: 'fit-content',
           }}
         >
-          {actualProductCount}
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            Package Quantity
+          </Typography>
+          <Box
+            sx={{
+              backgroundColor: '#EAF7EE',
+              color: '#0B6B2D',
+              padding: '4px 8px',
+              borderRadius: '4px',
+              fontSize: '12px',
+              fontWeight: '500',
+              textAlign: 'center',
+              width: 'fit-content',
+              height: '27px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {totalPackageQty}
+          </Box>
+        </Box>
+
+        {/* Product Quantity - Right */}
+        <Box
+          sx={{
+            width: 'fit-content',
+            height: 'fit-content',
+          }}
+        >
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            {t('orders.productQuantity')}
+          </Typography>
+          <Box
+            sx={{
+              backgroundColor: '#DDEDFF',
+              color: '#053E7F',
+              padding: '4px 8px',
+              borderRadius: '4px',
+              fontSize: '12px',
+              fontWeight: '500',
+              textAlign: 'center',
+              width: 'fit-content',
+              height: '27px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {actualProductCount}
+          </Box>
         </Box>
       </Box>
 
