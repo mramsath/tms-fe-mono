@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Chip,Popover } from '@mui/material';
+import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, CircularProgress, Backdrop } from '@mui/material';
 import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
-import { StatusIndicators, GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
+import { GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
@@ -53,19 +53,15 @@ export default function RoutesSection({
   // navigateDate,
   formatDate,
   availableTransportOrders,
-
   onDateChange,
-  
+  routesLoading, // Add loading state for routes date filtering
+  onFetchRoutesByDate, // Add callback to fetch routes by date
 }) {
   const { t } = useTranslation('transportOrder');
-  const [selectedStatus, setSelectedStatus] = useState('Morning');
-  const calendarRef = useRef(null);
-  const [dateRange, setDateRange] = useState(null);
   const containerRef = useRef(null);
   const [width, setWidth] = useState(272);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [routeSearch, setRouteSearch] = useState('');
-  const [showDatePicker, setShowDatePicker] = useState(false);
   
   // Track initial routes data and modifications
   const [initialRoutesData, setInitialRoutesData] = useState(null);
@@ -75,28 +71,8 @@ export default function RoutesSection({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(6);
   
-  // Reference for the date picker container
-  const datePickerRef = useRef(null);
-  
-  // Add global styles for calendar
-  useEffect(() => {
-    // Add global styles
-    const styleEl = document.createElement('style');
-    styleEl.innerHTML = calendarGlobalStyles;
-    document.head.appendChild(styleEl);
-    
-    return () => {
-      // Clean up styles when component unmounts
-      document.head.removeChild(styleEl);
-    };
-  }, []);
-
-  const statuses = [
-    { status: t('jobPlanner.all'), count: 10 },
-    { status: t('jobPlanner.large'), count: 5 },
-    { status: t('jobPlanner.medium'), count: 2 },
-    { status: t('jobPlanner.small'), count: 3 },
-  ];
+  // Calendar popover state
+  const [anchorEl, setAnchorEl] = useState(null);
 
 
   // Initialize and track initial routes data
@@ -187,9 +163,6 @@ export default function RoutesSection({
     return false;
   };
 
-  const [anchorEl, setAnchorEl] = useState(null);
-  const openCalendar = Boolean(anchorEl);
-  
   const handleCalendarClick = (event) => {
     setAnchorEl(event.currentTarget);
   };
@@ -207,12 +180,21 @@ export default function RoutesSection({
     } else {
       newDate.setDate(newDate.getDate() + 1);
     }
+    
+    // Call the date change handler and fetch routes by date
     onDateChange(newDate);
+    if (onFetchRoutesByDate) {
+      onFetchRoutesByDate(newDate);
+    }
   };
 
   // Calendar date selection
   const handleDateSelect = (date) => {
+    // Call the date change handler and fetch routes by date
     onDateChange(date);
+    if (onFetchRoutesByDate) {
+      onFetchRoutesByDate(date);
+    }
     handleCalendarClose();
   };
   
@@ -442,24 +424,6 @@ export default function RoutesSection({
     setCurrentPage(1);
   }, [routeSearch]);
   
-  // Handle click outside date picker to close it
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (datePickerRef.current && !datePickerRef.current.contains(event.target) && 
-          !event.target.closest('button[data-calendar-trigger="true"]')) {
-        setShowDatePicker(false);
-      }
-    };
-    
-    if (showDatePicker) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showDatePicker]);
-
   return (
     <Paper elevation={2} sx={{ flex: 2.2, p: 2 }} ref={containerRef}>
       <Box display={'flex'} sx={{ mb: 2 }} justifyContent={'space-between'}>
@@ -607,19 +571,40 @@ export default function RoutesSection({
         </Box>
       </Box>
 
-      <Grid container spacing={2} sx={{ minHeight: { lg: '50vh', md: '60vh' } }}>
-        {visibleRoutes.map((route) => (
-          <Grid item xs={12} sm={6} md={4} lg={4} key={route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id}>
-            <RouteCard
-              route={route}
-              onRemoveTransportOrder={onRemoveTransportOrder}
-              onDeleteRoute={handleDeleteRoute}
-              onShowSnackbar={onShowSnackbar}
-              width={width}
-            />
-          </Grid>
-        ))}
-      </Grid>
+      <Box sx={{ position: 'relative' }}>
+        <Grid container spacing={2} sx={{ minHeight: { lg: '50vh', md: '60vh' } }}>
+          {visibleRoutes.map((route) => (
+            <Grid item xs={12} sm={6} md={4} lg={4} key={route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id}>
+              <RouteCard
+                route={route}
+                onRemoveTransportOrder={onRemoveTransportOrder}
+                onDeleteRoute={handleDeleteRoute}
+                onShowSnackbar={onShowSnackbar}
+                width={width}
+              />
+            </Grid>
+          ))}
+        </Grid>
+
+        {/* Loading overlay for routes section only */}
+        {routesLoading && (
+          <Backdrop
+            open={routesLoading}
+            sx={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: (theme) => theme.zIndex.drawer + 1,
+              backgroundColor: 'rgba(255, 255, 255, 0.8)',
+              borderRadius: 1,
+            }}
+          >
+            <CircularProgress color="primary" />
+          </Backdrop>
+        )}
+      </Box>
 
       {/* Pagination Section */}
       {filteredRoutes.length > 0 && (
