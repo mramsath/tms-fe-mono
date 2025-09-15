@@ -50,7 +50,7 @@ import {
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
 import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
-import { getAllVehicles } from '../../../services/TransportOrderService';
+import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
 
 const TransportJobStatusPage = () => {
@@ -77,6 +77,8 @@ const TransportJobStatusPage = () => {
   });
   const [vehicles, setVehicles] = useState([]); // loaded from API
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
+  const [branches, setBranches] = useState([]);
+  const [selectedBranchId, setSelectedBranchId] = useState('ALL');
 
   const getStatusCounts = () => {
     const counts = {
@@ -245,6 +247,9 @@ const TransportJobStatusPage = () => {
         if (selectedVehicleId && selectedVehicleId !== 'ALL') {
           filterPayload.vehicleId = selectedVehicleId;
         }
+        if (selectedBranchId && selectedBranchId !== 'ALL') {
+          filterPayload.branchIDs = [selectedBranchId];
+        }
         const response = await getAllTransportJobsByFilter(filterPayload, params);
         const content = response.data || [];
         // Map API fields to UI model
@@ -282,9 +287,33 @@ const TransportJobStatusPage = () => {
       }
     };
 
+    const fetchBranches = async () => {
+      try {
+        const res = await getAllCustomers({ page: 0, size: 1000 });
+        const customersList = res.content || [];
+        const allBranches = [];
+        customersList.forEach(customer => {
+          if (customer.branchLocations && Array.isArray(customer.branchLocations)) {
+            customer.branchLocations.forEach(branch => {
+              if (branch && branch.id && branch.branchName) {
+                allBranches.push({ id: branch.id, branchName: branch.branchName });
+              }
+            });
+          }
+        });
+        // dedupe by id
+        const unique = allBranches.filter((b, i, self) => i === self.findIndex(x => x.id === b.id));
+        setBranches(unique);
+      } catch (e) {
+        console.error('Error fetching branches:', e);
+        setBranches([]);
+      }
+    };
+
     fetchVehicles();
+    fetchBranches();
     fetchTransportJobs();
-  }, [selectedVehicleId]);
+  }, [selectedVehicleId, selectedBranchId]);
 
   const openDetails = (job) => {
     setSelectedJob(job);
@@ -566,16 +595,15 @@ const TransportJobStatusPage = () => {
               }}
             >
               <Select
-                value={globalFilters.branch}
-                onChange={(e) =>
-                  setGlobalFilters({ ...globalFilters, branch: e.target.value })
-                }
+                value={selectedBranchId}
+                onChange={(e) => setSelectedBranchId(e.target.value)}
                 displayEmpty
                 sx={{ backgroundColor: "white" }}
               >
-                <SelectMenuItem value="All Branches">All Branches</SelectMenuItem>
-                <SelectMenuItem value="Branch 1">Branch 1</SelectMenuItem>
-                <SelectMenuItem value="Branch 2">Branch 2</SelectMenuItem>
+                <SelectMenuItem value="ALL">All Branches</SelectMenuItem>
+                {branches.map(b => (
+                  <SelectMenuItem key={b.id} value={b.id}>{b.branchName}</SelectMenuItem>
+                ))}
               </Select>
             </FormControl>
 
