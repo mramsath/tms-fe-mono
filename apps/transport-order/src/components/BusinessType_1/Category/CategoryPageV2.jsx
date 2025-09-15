@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import CategoryCard from './CategoryCard';
-import { getAllCategories, deleteCategory, updateCategory } from '../../../services/CategoryService';
+import { getAllCategories, deleteCategory, updateCategory, createBulkCategories, updateBulkCategories } from '../../../services/CategoryService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
@@ -14,16 +14,18 @@ import { bulkUploadValidationSchema } from '../../../validation/categoryValidati
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
-import { createBulkCategories } from '../../../services/CategoryService';
+// bulk create/update handled above
 
 const CategoryPageV2 = () => {
     // Category export configuration
     const categoryExportHeaders = [
+        'id',
         'name',
         'description'
     ];
 
     const categoryFieldMapping = {
+        id: 'id',
         name: 'name',
         description: 'description'
     };
@@ -233,8 +235,9 @@ const CategoryPageV2 = () => {
 
             // Export based on format
             if (format === 'csv') {
-                // For CSV, flatten nested fields to match template structure
+                // For CSV, include id to enable bulk update on re-import
                 const flattened = (allCategoriesForExport || []).map((c) => ({
+                    id: c.id || '',
                     name: c.name || '',
                     description: c.description || '',
                 }));
@@ -265,8 +268,9 @@ const CategoryPageV2 = () => {
             const workbook = new ExcelJS.Workbook();
             const sheet = workbook.addWorksheet('Category Upload');
 
-            // Define columns matching upload expectations
+            // Define columns including id for bulk updates
             sheet.columns = [
+                { header: 'id', key: 'id', width: 12 },
                 { header: 'name', key: 'name', width: 25 },
                 { header: 'description', key: 'description', width: 30 },
             ];
@@ -284,9 +288,10 @@ const CategoryPageV2 = () => {
                 }
             });
 
-            // Write category rows
+            // Write category rows (include id)
             (data || []).forEach((c) => {
                 sheet.addRow({
+                    id: c.id || '',
                     name: c.name || '',
                     description: c.description || '',
                 });
@@ -516,22 +521,25 @@ const CategoryPageV2 = () => {
         const jsonData = convertExcelDataToJson(tableData);
 
         try {
-            const res = await createBulkCategories(jsonData);
-            if (res && !res.error) {
-                setSnackbar({
-                    open: true,
-                    message: 'Categories created successfully!',
-                    severity: 'success',
-                });
-                fetchCategories();
-                handleModalClose();
-            } else {
-                setSnackbar({
-                    open: true,
-                    message: res?.message || 'Bulk category creation failed.',
-                    severity: 'error',
-                });
+            // Split into updates (with id) and creates (without id)
+            const updates = jsonData.filter((c) => c.id);
+            const creates = jsonData.filter((c) => !c.id);
+
+            if (updates.length > 0) {
+                await updateBulkCategories(updates);
             }
+
+            if (creates.length > 0) {
+                await createBulkCategories(creates);
+            }
+
+            setSnackbar({
+                open: true,
+                message: `Successfully processed ${jsonData.length} category record(s)!`,
+                severity: 'success',
+            });
+            fetchCategories();
+            handleModalClose();
         } catch (error) {
             let message = 'Bulk category creation failed.';
             if (
