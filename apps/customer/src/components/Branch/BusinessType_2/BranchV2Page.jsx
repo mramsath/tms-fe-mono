@@ -18,6 +18,7 @@ import {
   SplitButton,
   ModalView,
   ExcelUpload,
+  InputTextField,
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddFormV2';
@@ -53,7 +54,6 @@ const dummyStatuses = [
   { status: 'All', count: 10 },
   { status: 'Active', count: 5 },
   { status: 'Inactive', count: 3 },
-  { status: 'Pending', count: 2 },
 ];
 
 const Branches = ({
@@ -1050,7 +1050,7 @@ const Branches = ({
             minWidth: 'fit-content',
           }}
         >
-          <Button
+          {/* <Button
             startIcon={<ArrowBack />}
             variant="text"
             onClick={handleBackToEntities}
@@ -1074,7 +1074,7 @@ const Branches = ({
             }}
           >
             Back
-          </Button>
+          </Button> */}
 
           <Box
             sx={{
@@ -1082,24 +1082,26 @@ const Branches = ({
               width: 200,
             }}
           >
-            <AutocompleteField
-              options={customers}
-              value={selectedCustomerId}
-              onChange={handleCustomerChange}
-              placeholder={t('customer')}
-              getOptionLabel={(option) =>
-                option.name || option.customerName || ''
-              }
-              valueKey="id"
-              labelKey="customerName"
-              disabled={
-                loading || customers.length === 0 || customers.length === 1
-              }
-            />
+           
+          {customers.length>0 &&  <InputTextField 
+            value={customers[0].customerName}
+            disabled
+            />}
           </Box>
         </Box>
 
-        {/* Center Section: Status and Search */}
+       
+
+        {/* Right Section: Action Buttons */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            minWidth: 'fit-content',
+          }}
+        >
+           {/* Center Section: Status and Search */}
         <Box
           sx={{
             display: 'flex',
@@ -1139,16 +1141,6 @@ const Branches = ({
             />
           </Box>
         </Box>
-
-        {/* Right Section: Action Buttons */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            minWidth: 'fit-content',
-          }}
-        >
           <Button
             variant="contained"
             color={'success'}
