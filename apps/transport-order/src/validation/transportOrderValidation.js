@@ -29,11 +29,6 @@ export const productFormValidationSchema = Yup.object({
     .test('is-number', VALIDATION_MESSAGES.QUANTITY_NUMBER, (value) => {
       return /^\d+$/.test(value);
     }),
-  uom: Yup.string().when('uomOptions', {
-    is: (uomOptions) => uomOptions && uomOptions.length > 0,
-    then: Yup.string().required(VALIDATION_MESSAGES.UOM_REQUIRED),
-    otherwise: Yup.string().optional(),
-  }),
   packageType: Yup.string().required(VALIDATION_MESSAGES.PACKAGE_TYPE_REQUIRED),
   packageQuantity: Yup.string().required(VALIDATION_MESSAGES.PACKAGE_QUANTITY_REQUIRED),
 });
@@ -107,9 +102,8 @@ export const packageValidationSchema = Yup.object({
       totalItemQty: Yup.number()
         .positive(VALIDATION_MESSAGES.TOTAL_ITEM_QUANTITY_POSITIVE)
         .required(VALIDATION_MESSAGES.TOTAL_ITEM_QUANTITY_POSITIVE),
-      uomId: Yup.number()
-        .min(1, VALIDATION_MESSAGES.UOM_REQUIRED)
-        .required(VALIDATION_MESSAGES.UOM_REQUIRED),
+      // UOM no longer required at validation layer
+      uomId: Yup.number().optional().nullable(),
     })
   ),
 });
@@ -129,9 +123,7 @@ export const validateProductFields = (values) => {
   } else if (!/^\d+$/.test(values.quantity)) {
     errors.quantity = VALIDATION_MESSAGES.QUANTITY_NUMBER;
   }
-  if (values.uomOptions && values.uomOptions.length > 0 && !values.uom) {
-    errors.uom = VALIDATION_MESSAGES.UOM_REQUIRED;
-  }
+  // UOM validation removed
   
   return errors;
 };
