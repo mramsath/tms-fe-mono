@@ -1,5 +1,7 @@
 import React from 'react';
 import { Box, Typography, useMediaQuery } from '@mui/material';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
 
@@ -23,8 +25,8 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
     };
 
     const menuOptions = [
-        { label: t('products.update'), action: () => onUpdate(product) }, // Pass the entire product object
-        { label: t('products.delete'), action: () => onDelete(id) },
+        { label: t('products.update'), action: () => onUpdate(product), icon: <EditIcon fontSize="small" /> }, // Pass the entire product object
+        { label: t('products.delete'), action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
     ];
 
     return (

@@ -8,6 +8,9 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { PRIORITY_COLORS, STATUS_COLORS } from '../../../constants/transportOrderConstants';
 
 const TransportOrderCard = ({
@@ -89,9 +92,9 @@ const TransportOrderCard = ({
   };
 
   const menuOptions = [
-    { label: t('orders.view'), action: () => onView(order) },
-    { label: t('products.update'), action: () => onUpdate(order) },
-    { label: t('products.delete'), action: () => onDelete(orderId) },
+    { label: t('orders.view'), action: () => onView(order), icon: <VisibilityIcon fontSize="small" /> },
+    { label: t('products.update'), action: () => onUpdate(order), icon: <EditIcon fontSize="small" /> },
+    { label: t('products.delete'), action: () => onDelete(orderId), icon: <DeleteIcon fontSize="small" /> },
   ];
 
   // Resolve colors for status and priority from centralized constants
