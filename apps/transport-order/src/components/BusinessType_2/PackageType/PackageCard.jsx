@@ -1,6 +1,8 @@
 import React from 'react';
 import { Box, Typography, useMediaQuery } from '@mui/material';
 import { ThreeDotMenu } from '@tms/shared';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
 
 const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
   const { id, name, description, createdAt } = packageType;
@@ -20,8 +22,8 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
   };
 
   const menuOptions = [
-    { label: 'Update', action: () => onUpdate(packageType) },
-    { label: 'Delete', action: () => onDelete(id) },
+    { label: 'Update', action: () => onUpdate(packageType), icon: <EditIcon fontSize="small" /> },
+    { label: 'Delete', action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
   ];
 
   return (
