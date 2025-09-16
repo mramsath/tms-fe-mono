@@ -39,7 +39,7 @@ const VehicleForm = ({ vehicle }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showVehiclePage, setShowVehiclePage] = useState(false);
   const [vehicleType, setVehicleType] = useState('vehicle'); // Add state for radio buttons
-  // Retained for compatibility: category selection is driven via formik.values.vehicleCategory
+  // Category selection is driven via formik.values.vehicleCategory
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -104,7 +104,8 @@ const VehicleForm = ({ vehicle }) => {
           formik.resetForm();
           setTabIndex(0); // Reset to first tab
           setVehicleType('vehicle'); // Reset radio button state
-          setVehicleCat('pickup'); // Reset vehicle category radio button state
+          // Reset vehicle category to default via formik
+          formik.setFieldValue('vehicleCategory', 'pickup');
         }
       } catch (error) {
         console.error('Error saving vehicle:', error);
@@ -142,7 +143,6 @@ const VehicleForm = ({ vehicle }) => {
 
   const handleVehicleCatChange = (event) => {
     const value = event.target.value;
-    setVehicleCat(value);
     formik.setFieldValue('vehicleCategory', value);
   };
 
