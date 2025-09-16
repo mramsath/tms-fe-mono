@@ -1083,8 +1083,12 @@ const DriverPageV2 = () => {
               >
                 <Box>
                   <img
-                    src={driverToView.imageUrl}
+                    src={driverToView.imageUrl || '/favicon.png'}
                     alt="Driver"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = '/favicon.png';
+                    }}
                     style={{
                       width: 120,
                       height: 120,
@@ -1202,7 +1206,7 @@ const DriverPageV2 = () => {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <Typography variant="subtitle2" color="text.secondary">
-                    Vehicle Categories
+                    Vehicle Categories Eligible
                   </Typography>
                   <Box display="flex" flexWrap="wrap" gap={1}>
                     {driverToView.vehicleCategories &&
