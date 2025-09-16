@@ -138,7 +138,7 @@ const VehiclePageV2 = () => {
   const [modalOpen, setModalOpen] = useState(false);
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
-  const [dateRange, setDateRange] = useState(null);
+  const [dateRange] = useState(null);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
@@ -828,10 +828,13 @@ const VehiclePageV2 = () => {
   // Debounced search effect - only trigger API call after user stops typing
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
-      if (currentPage !== 1) {
-        setCurrentPage(1);
-      } else {
-        fetchVehicles(true); // Pass true to indicate this is a search
+      if (searchQuery.trim()) {
+        // Only reset to page 1 when there's a search query
+        if (currentPage !== 1) {
+          setCurrentPage(1);
+        } else {
+          fetchVehicles(true); // Pass true to indicate this is a search
+        }
       }
     }, 800); // Increased debounce time to 800ms
 
@@ -845,10 +848,20 @@ const VehiclePageV2 = () => {
     }
   }, [searchQuery]);
 
+  // Handle search clearing - fetch data when search is cleared
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      fetchVehicles();
+    }
+  }, [searchQuery, currentPage, fetchVehicles]);
+
   // Main effect for pagination and status changes (without search)
   useEffect(() => {
-    fetchVehicles();
-  }, [fetchVehicles]);
+    // Only fetch if there's no active search query to avoid conflicts
+    if (!searchQuery.trim()) {
+      fetchVehicles();
+    }
+  }, [currentPage, pageSize, selectedStatus, searchQuery, fetchVehicles]);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
