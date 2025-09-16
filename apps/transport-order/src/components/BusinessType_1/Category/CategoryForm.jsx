@@ -71,6 +71,23 @@ const CategoryForm = ({ category }) => {
     },
   });
 
+  // Warn on browser/tab close or refresh if there are unsaved changes
+  React.useEffect(() => {
+    const handleBeforeUnload = (event) => {
+      if (formik.dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [formik.dirty]);
+
+  const confirmAndNavigate = (navigateFn) => {
+    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    if (canLeave && typeof navigateFn === 'function') navigateFn();
+  };
+
   if (showCategoryPage) {
     return <CategoryPageV2 />;
   }
@@ -88,7 +105,7 @@ const CategoryForm = ({ category }) => {
         title={
           category ? t('categories.editCategory') : t('categories.newCategory')
         } // Dynamic title
-        onBackClick={() => setShowCategoryPage(true)} // Back button functionality
+        onBackClick={() => confirmAndNavigate(() => setShowCategoryPage(true))} // Back button functionality
         isMobile={isMobile} // Responsive behavior
       />
 
@@ -136,7 +153,7 @@ const CategoryForm = ({ category }) => {
       </Box>
 
       <ActionButtons
-        onCancel={() => setShowCategoryPage(true)}
+        onCancel={() => confirmAndNavigate(() => setShowCategoryPage(true))}
         onClear={() => formik.resetForm()}
         onSave={formik.handleSubmit}
         isLastTab={true}

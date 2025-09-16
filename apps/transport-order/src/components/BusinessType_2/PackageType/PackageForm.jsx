@@ -58,6 +58,23 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     },
   });
 
+  // Warn on browser/tab close or refresh if there are unsaved changes
+  React.useEffect(() => {
+    const handleBeforeUnload = (event) => {
+      if (formik.dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [formik.dirty]);
+
+  const confirmAndNavigate = (navigateFn) => {
+    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    if (canLeave && typeof navigateFn === 'function') navigateFn();
+  };
+
   return (
     <Box
       bgcolor={'#FFFFFF'}
@@ -69,7 +86,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     >
       <GenericHeader
         title={packageType ? 'Edit Package Type' : 'New Package Type'}
-        onBackClick={onBack}
+        onBackClick={() => confirmAndNavigate(onBack)}
         isMobile={isMobile}
       />
       <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
@@ -114,7 +131,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
         </Box>
       </Box>
       <ActionButtons
-        onCancel={onBack}
+        onCancel={() => confirmAndNavigate(onBack)}
         onClear={() => formik.resetForm()}
         onSave={formik.handleSubmit}
         isLastTab={true}

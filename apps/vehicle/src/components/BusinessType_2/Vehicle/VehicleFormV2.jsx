@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
   Box,
-  Typography,
   Radio,
   RadioGroup,
   FormControlLabel,
   FormControl,
-  FormLabel,
 } from '@mui/material';
 import { useFormik } from 'formik';
 import VehiclePageV2 from './VehiclePageV2';
@@ -19,14 +17,12 @@ import {
   DateInputField,
   GenericHeader,
   InputField,
-  SnackbarComponent,
   SnackbarComponentMUI,
   CountryPhoneInput,
 } from '@tms/shared';
 import {
   dutyOptions,
   modelOptions,
-  vehicleCategoryOptions,
   unitTypeOptions,
   deviceTypeOptions,
   vehicleTypeOptions,
@@ -43,7 +39,7 @@ const VehicleForm = ({ vehicle }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showVehiclePage, setShowVehiclePage] = useState(false);
   const [vehicleType, setVehicleType] = useState('vehicle'); // Add state for radio buttons
-  const [vehicleCat, setVehicleCat] = useState('pickup'); // State for vehicle category radio buttons
+  // Retained for compatibility: category selection is driven via formik.values.vehicleCategory
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -120,6 +116,23 @@ const VehicleForm = ({ vehicle }) => {
       }
     },
   });
+
+  // Warn on browser/tab close or refresh if there are unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (event) => {
+      if (formik.dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [formik.dirty]);
+
+  const confirmAndNavigate = (navigateFn) => {
+    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    if (canLeave && typeof navigateFn === 'function') navigateFn();
+  };
 
   const handleVehicleTypeChange = (event) => {
     const value = event.target.value;
@@ -239,7 +252,7 @@ const VehicleForm = ({ vehicle }) => {
       <form onSubmit={formik.handleSubmit}>
         <GenericHeader
           title={vehicle ? t('editVehicle') : t('addVehicle')}
-          onBackClick={() => setShowVehiclePage(true)}
+          onBackClick={() => confirmAndNavigate(() => setShowVehiclePage(true))}
           // dateTime={{ date: "2025-01-20", time: "09:30 AM" }}
         />
 
@@ -711,7 +724,7 @@ const VehicleForm = ({ vehicle }) => {
         )}
 
         <ActionButtons
-          onCancel={() => setShowVehiclePage(true)}
+          onCancel={() => confirmAndNavigate(() => setShowVehiclePage(true))}
           onClear={() => formik.resetForm()}
           onSave={formik.handleSubmit}
           onNext={handleNext}
