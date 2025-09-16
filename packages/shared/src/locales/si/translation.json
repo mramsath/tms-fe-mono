@@ -22,6 +22,9 @@
   "status": "තත්වය",
   "eta": "පැමිණීමේ අපේක්ෂිත වේලාව",
   "notifications": "දැනුම්දීම්",
+  "messages": "පණිවිඩ",
+  "no_notifications": "දැනුම්දීම් නැත",
+  "no_messages": "පණිවිඩ නැත",
   "settings": "සැකසුම්",
   "profile": "පැතිකඩ",
   "logout": "පිටවීම"

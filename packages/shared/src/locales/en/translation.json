@@ -23,6 +23,9 @@
   "status": "Status",
   "eta": "ETA",
   "notifications": "Notifications",
+  "messages": "Messages",
+  "no_notifications": "No notifications",
+  "no_messages": "No messages",
   "menu": {
     "dashboard": "Dashboard",
     "entities": "Entities",
