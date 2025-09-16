@@ -12,7 +12,7 @@ import {
 import { Close, Info, LocationOn, Delete } from '@mui/icons-material';
 import TransportOrderItem from './TransportOrderItem';
 import { useTranslation } from 'react-i18next';
-import { updateTransportOrdersOfRoute } from '../../../../services/CaravanFreshType/RouteService';
+import { processRouteScheduleJob } from '../../../../services/CaravanFreshType/RouteService';
 import RouteInfoModal from './RouteInfoModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 
@@ -59,6 +59,19 @@ export default function RouteCard({
            'N/A';
   };
 
+  const getVehicleId = () => {
+    // From getAllRouteSchedules API response: transportJobDTO.vehicleId
+    return route.transportJobDTO?.vehicleId || 
+           route.vehicleId || 
+           route.vehicle?.id || 
+           null;
+  };
+
+  const getScheduleId = () => {
+    // The route schedule ID should be the main ID of the route schedule
+    return route.id || route.scheduleId || null;
+  };
+
   const getDriver = () => {
     // From getAllRouteSchedules API response: transportJobDTO.driverName
     return route.transportJobDTO?.driverName || 
@@ -81,6 +94,11 @@ export default function RouteCard({
            route.transportOrderDTOS || 
            route.transportOrders || 
            [];
+  };
+
+  const getRouteDate = () => {
+    // Extract route date from the route data
+    return route.routeDate || new Date().toISOString().split('T')[0];
   };
 
   const getCapacity = () => {
@@ -111,19 +129,78 @@ export default function RouteCard({
   const handleSaveRoute = async () => {
     console.log('=== SAVE ROUTE ===');
     console.log('Route ID:', routeId);
+    console.log('Route Object:', route);
     console.log('Updated Transport Orders Array:', transportOrders);
     
+    const scheduleId = getScheduleId();
+    const vehicleId = getVehicleId();
+    const routeDate = getRouteDate();
+    
+    console.log('Schedule ID:', scheduleId);
+    console.log('Vehicle ID:', vehicleId);
+    console.log('Route Date:', routeDate);
+    
+    if (!scheduleId) {
+      console.error('Schedule ID is required but not found');
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'Schedule ID not found. Cannot save route.',
+          severity: 'error',
+        });
+      }
+      return;
+    }
+    
+    if (!vehicleId) {
+      console.error('Vehicle ID is required but not found');
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'Vehicle ID not found. Cannot save route.',
+          severity: 'error',
+        });
+      }
+      return;
+    }
+
     setIsSaving(true);
     try {
       // Prepare transportIds from transport orders
       const transportIds = transportOrders.map(transportOrder => transportOrder.id);
       console.log('Transport IDs to save:', transportIds);
       
-      // Call the API to update transport orders
-      const result = await updateTransportOrdersOfRoute(routeId, transportIds);
-      console.log('Route saved successfully:', result);
+      // Prepare request body for the new API
+      const requestBody = {
+        routeId: routeId,
+        routeDate: routeDate,
+        vehicleId: vehicleId,
+        transportIds: transportIds,
+        active: true
+      };
+      
+      console.log('Request Body:', requestBody);
+      
+      // Call the new API to process route schedule job
+      const result = await processRouteScheduleJob(scheduleId, requestBody);
+      console.log('Route schedule job processed successfully:', result);
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'Route saved successfully!',
+          severity: 'success',
+        });
+      }
     } catch (error) {
       console.error('Failed to save route:', error);
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'Failed to save route. Please try again.',
+          severity: 'error',
+        });
+      }
     } finally {
       setIsSaving(false);
     }

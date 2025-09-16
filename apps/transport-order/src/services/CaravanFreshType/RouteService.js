@@ -226,3 +226,13 @@ export const updateTransportOrdersOfRoutes = async (routes) => {
         throw error;
     }
 }
+
+export const processRouteScheduleJob = async (scheduleId, jobData) => {
+    try {
+        const response = await apiClient.post(`/route-schedules/${scheduleId}/process-job`, jobData);
+        return response.data;
+    } catch (error) {
+        console.error('Error processing route schedule job:', error);
+        throw error;
+    }
+}
