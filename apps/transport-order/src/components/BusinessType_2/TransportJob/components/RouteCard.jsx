@@ -40,10 +40,37 @@ export default function RouteCard({
     console.log('RouteCard - Route active status:', active);
     return active;
   };
+
+  // Helper function to check if route is from a past date
+  const isRouteFromPastDate = () => {
+    try {
+      const routeDate = getRouteDate();
+      if (!routeDate) return false; // If no date is available, assume it's current/future
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Reset time to compare only dates
+      
+      const routeDateObj = new Date(routeDate);
+      routeDateObj.setHours(0, 0, 0, 0);
+      
+      // Check if the date is valid
+      if (isNaN(routeDateObj.getTime())) return false;
+      
+      return routeDateObj < today;
+    } catch (error) {
+      console.warn('Error checking route date:', error);
+      return false; // Default to assuming it's current/future if there's an error
+    }
+  };
+
+  // Helper function to check if route is editable (active and not from past date)
+  const isRouteEditable = () => {
+    return isRouteActive() && !isRouteFromPastDate();
+  };
   
   const { setNodeRef, isOver } = useDroppable({ 
     id: routeId,
-    disabled: !isRouteActive() // Handle different active field locations
+    disabled: !isRouteEditable() // Disable if route is inactive or from past date
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
@@ -99,8 +126,12 @@ export default function RouteCard({
   };
 
   const getRouteDate = () => {
-    // Extract route date from the route data
-    return route.routeDate || new Date().toISOString().split('T')[0];
+    // Extract route date from the route data - be more specific about fallbacks
+    return route.routeDate || 
+           route.transportJobDTO?.routeDate || 
+           route.routeDTO?.routeDate || 
+           route.date || 
+           null; // Return null if no date found instead of current date
   };
 
   const getCapacity = () => {
@@ -237,8 +268,8 @@ export default function RouteCard({
   };
 
   const getBackgroundColor = () => {
-    // If route is inactive, use a disabled background
-    if (!isRouteActive()) return 'rgba(0, 0, 0, 0.12)';
+    // If route is not editable (inactive or past date), use a very light disabled background
+    if (!isRouteEditable()) return 'rgba(0, 0, 0, 0.04)'; // Reduced from 0.12 to 0.04 for more subtle effect
     
     if (isOver) return 'primary.light';
     
@@ -250,7 +281,7 @@ export default function RouteCard({
   };
 
   const handleInfoClick = () => {
-    if (!isRouteActive()) return; // Prevent action if inactive
+    if (!isRouteActive()) return; // Prevent action if inactive (but allow for past dates)
     setIsInfoModalOpen(true);
   };
 
@@ -294,14 +325,14 @@ export default function RouteCard({
     {
       label: t('jobPlanner.deleteRoute') || 'Delete Route',
       action: handleDeleteRoute,
-      disabled: !isRouteActive(),
+      disabled: !isRouteEditable(),
       icon: <Delete fontSize="small" color="error" />
     },
     // Add more options here as needed
     // {
     //   label: 'Edit Route',
     //   action: () => console.log('Edit route'),
-    //   disabled: !route.active,
+    //   disabled: !isRouteEditable(),
     //   icon: <Edit fontSize="small" />
     // }
   ];
@@ -328,10 +359,10 @@ export default function RouteCard({
           WebkitUserSelect: 'none',
           MozUserSelect: 'none',
           msUserSelect: 'none',
-          // Disable the entire card when route is inactive
-          opacity: isRouteActive() ? 1 : 0.5,
-          pointerEvents: isRouteActive() ? 'auto' : 'none',
-          filter: isRouteActive() ? 'none' : 'grayscale(50%)',
+          // Disable the entire card when route is inactive or from past date
+          opacity: isRouteEditable() ? 1 : 0.8, // Reduced from 0.5 to 0.8 for less dimming
+          pointerEvents: isRouteEditable() ? 'auto' : 'none',
+          filter: isRouteEditable() ? 'none' : 'grayscale(20%)', // Reduced from 50% to 20%
         }}
       >
         {/* Route Name Section - Top */}
@@ -420,27 +451,30 @@ export default function RouteCard({
                     <Box sx={{ flex: 1 }}>
                       <TransportOrderItem transportOrder={transportOrder} />
                     </Box>
-                    <IconButton
-                      size="small"
-                      color="error"
-                      onClick={() => onRemoveTransportOrder(routeId, transportOrder.id)}
-                      sx={{
-                        position: 'absolute',
-                        right: 33,
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        bgcolor: 'background.paper',
-                        boxShadow: 1,
-                        width: 20,
-                        height: 20,
-                        '&:hover': {
-                          bgcolor: 'error.light',
-                          color: 'error.contrastText',
-                        },
-                      }}
-                    >
-                      <Close sx={{ fontSize: 12 }} />
-                    </IconButton>
+                    {/* Only show remove button for editable routes */}
+                    {isRouteEditable() && (
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() => onRemoveTransportOrder(routeId, transportOrder.id)}
+                        sx={{
+                          position: 'absolute',
+                          right: 33,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          bgcolor: 'background.paper',
+                          boxShadow: 1,
+                          width: 20,
+                          height: 20,
+                          '&:hover': {
+                            bgcolor: 'error.light',
+                            color: 'error.contrastText',
+                          },
+                        }}
+                      >
+                        <Close sx={{ fontSize: 12 }} />
+                      </IconButton>
+                    )}
                   </Box>
                 ))}
               </Box>
@@ -477,7 +511,7 @@ export default function RouteCard({
           <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
             {getDriver()}
           </Typography>
-          {/* Show inactive status */}
+          {/* Show inactive status and past date status */}
           {!isRouteActive() && (
             <>
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
@@ -485,6 +519,16 @@ export default function RouteCard({
               </Typography>
               <Typography variant="caption" color="error" sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}>
                 {t('jobPlanner.inactive')}
+              </Typography>
+            </>
+          )}
+          {isRouteFromPastDate() && (
+            <>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+                
+              </Typography>
+              <Typography variant="caption" color="warning.main" sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}>
+                {/* {t('jobPlanner.pastDate') || 'Past Date'} */}
               </Typography>
             </>
           )}
@@ -555,15 +599,15 @@ export default function RouteCard({
 
             <IconButton
               size="small"
-              onClick={() => isRouteActive() && onShowLocation?.(route)}
-              disabled={!isRouteActive()}
+              onClick={() => isRouteEditable() && onShowLocation?.(route)}
+              disabled={!isRouteEditable()}
               sx={{
                 width: 24,
                 height: 24,
-                bgcolor: isRouteActive() ? '#8B322C' : 'grey.400',
+                bgcolor: isRouteEditable() ? '#8B322C' : 'grey.400',
                 color: 'white',
                 '&:hover': {
-                  bgcolor: isRouteActive() ? '#7a2b24' : 'grey.400',
+                  bgcolor: isRouteEditable() ? '#7a2b24' : 'grey.400',
                 },
               }}
             >
@@ -578,16 +622,16 @@ export default function RouteCard({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                bgcolor: isRouteActive() ? '#313131' : 'grey.400',
+                bgcolor: isRouteEditable() ? '#313131' : 'grey.400',
                 borderRadius: '20px',
                 '&:hover': {
-                  bgcolor: isRouteActive() ? '#252525' : 'grey.400',
+                  bgcolor: isRouteEditable() ? '#252525' : 'grey.400',
                 },
               }}
             >
               <ThreeDotMenu 
                 options={menuOptions} 
-                color={isRouteActive() ? "white" : "#555555"} 
+                color={isRouteEditable() ? "white" : "#555555"} 
               />
             </Box>
           </Box>
@@ -596,16 +640,16 @@ export default function RouteCard({
           <Button
             variant="outlined"
             onClick={handleSaveRoute}
-            disabled={!isRouteActive() || transportOrders.length === 0 || isSaving || filledPercentage > 100 || !hasUnsavedChanges}
+            disabled={!isRouteEditable() || transportOrders.length === 0 || isSaving || filledPercentage > 100 || !hasUnsavedChanges}
             sx={{
-              color: isRouteActive() ? '#276CB9' : 'grey.400',
+              color: isRouteEditable() ? '#276CB9' : 'grey.400',
               textTransform: 'none',
               fontWeight: 500,
               fontSize: '0.75rem',
               minWidth: 'auto',
               padding: '2px 6px',
               '&:hover': {
-                bgcolor: isRouteActive() ? 'rgba(39, 108, 185, 0.04)' : 'transparent',
+                bgcolor: isRouteEditable() ? 'rgba(39, 108, 185, 0.04)' : 'transparent',
               },
               '&:disabled': {
                 color: 'grey.400',
