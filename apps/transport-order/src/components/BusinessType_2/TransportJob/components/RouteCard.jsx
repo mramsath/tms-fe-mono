@@ -1,5 +1,5 @@
 // src/components/RouteCard.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import {
   Paper,
@@ -48,6 +48,8 @@ export default function RouteCard({
   const [isSaving, setIsSaving] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
+  const [lastSavedState, setLastSavedState] = useState(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true); // Start with true to show save button initially
 
   // Helper functions to handle transport orders and new route schedule data structure
   const getVehicleNo = () => {
@@ -125,6 +127,20 @@ export default function RouteCard({
   const filledPercentage = (totalItems / capacity) * 100;
   const availableSpace = capacity - totalItems;
 
+  // Track changes in transport orders to determine if there are unsaved changes
+  useEffect(() => {
+    const currentState = JSON.stringify({
+      transportOrderIds: transportOrders.map(order => order.id).sort(),
+      routeId: routeId
+    });
+    
+    if (lastSavedState !== null) {
+      // Only check for changes if we have a saved state to compare against
+      setHasUnsavedChanges(currentState !== lastSavedState);
+    }
+    // If lastSavedState is null, keep hasUnsavedChanges as true (initial state)
+  }, [transportOrders, routeId, lastSavedState]);
+
   // Handle save route with console logging and API call
   const handleSaveRoute = async () => {
     console.log('=== SAVE ROUTE ===');
@@ -184,6 +200,14 @@ export default function RouteCard({
       // Call the new API to process route schedule job
       const result = await processRouteScheduleJob(scheduleId, requestBody);
       console.log('Route schedule job processed successfully:', result);
+      
+      // Update the saved state to reflect current state
+      const currentState = JSON.stringify({
+        transportOrderIds: transportOrders.map(order => order.id).sort(),
+        routeId: routeId
+      });
+      setLastSavedState(currentState);
+      setHasUnsavedChanges(false);
       
       if (onShowSnackbar) {
         onShowSnackbar({
@@ -572,7 +596,7 @@ export default function RouteCard({
           <Button
             variant="outlined"
             onClick={handleSaveRoute}
-            disabled={!isRouteActive() || transportOrders.length === 0 || isSaving || filledPercentage > 100}
+            disabled={!isRouteActive() || transportOrders.length === 0 || isSaving || filledPercentage > 100 || !hasUnsavedChanges}
             sx={{
               color: isRouteActive() ? '#276CB9' : 'grey.400',
               textTransform: 'none',
@@ -588,7 +612,12 @@ export default function RouteCard({
               },
             }}
           >
-            {isSaving ? t('jobPlanner.saving') : t('jobPlanner.saveRoute')}
+            {isSaving 
+              ? t('jobPlanner.saving') 
+              : !hasUnsavedChanges && lastSavedState !== null 
+                ? t('jobPlanner.saved') 
+                : t('jobPlanner.saveRoute')
+            }
           </Button>
         </Box>
 
