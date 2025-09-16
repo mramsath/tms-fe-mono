@@ -139,6 +139,23 @@ const OrderForm = ({ order }) => {
     },
   });
 
+  // Warn on browser/tab close or refresh if there are unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (event) => {
+      if (formik.dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [formik.dirty]);
+
+  const confirmAndNavigate = (navigateFn) => {
+    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    if (canLeave && typeof navigateFn === 'function') navigateFn();
+  };
+
   // Set default customer when customers are loaded
   useEffect(() => {
     if (customers.length > 0 && !defaultCustomerSetRef.current) {
@@ -177,7 +194,7 @@ const OrderForm = ({ order }) => {
         formik={formik}
         fieldName="orderName"
         placeholder="Click to add order name"
-        onBackClick={() => setShowTransportOrderTabs(true)}
+        onBackClick={() => confirmAndNavigate(() => setShowTransportOrderTabs(true))}
       />
       <Box display="flex" gap={4} flexDirection={isMobile ? 'column' : 'row'}>
         <SelectCustomer formik={formik} customers={customers} />
@@ -255,7 +272,7 @@ const OrderForm = ({ order }) => {
           />
 
           <ActionButtons
-            onCancel={() => setShowTransportOrderTabs(true)}
+            onCancel={() => confirmAndNavigate(() => setShowTransportOrderTabs(true))}
             onClear={() => {
               formik.resetForm();
               setEditingProductIndex(null);

@@ -104,7 +104,8 @@ const AddProduct = ({
     const newProduct = {
       productId: productId,
       totalItemQty: parseInt(quantity, 10),
-      uomId: uomOptions.length > 0 ? uom : selectedProduct?.uom || '',
+      // Auto-select first available UOM if options exist; otherwise fall back to product default
+      uomId: uomOptions.length > 0 ? (uom || uomOptions[0]?.id) : (selectedProduct?.uom || ''),
     };
 
     // If editing an existing item, preserve the transportItemId
@@ -251,56 +252,7 @@ const AddProduct = ({
               allowOnlyNumbers
             />
           </Box>
-          <Box flex={1}>
-            {/* {uomOptions.length > 0 ? ( */}
-            <AutocompleteField
-              label={t('orders.uom')}
-              options={uomOptions}
-              value={uom}
-              onChange={(event, value) => setUom(value)}
-              placeholder={t('orders.selectUom')}
-              error={!!errors.uom}
-              // required
-              labelKey="uomCode"
-              valueKey="id"
-            />
-            {/* <TextField
-              select
-              label={t('orders.uom')}
-              name="uom"
-              value={uom}
-              onChange={(e) => setUom(e.target.value)}
-              error={!!errors.uom}
-              helperText={errors.uom}
-              required
-              fullWidth
-              placeholder={t('orders.selectUom')}
-              sx={{ backgroundColor: '#FFFFFF', borderRadius: '8px' }}
-              size="small"
-            >
-              <MenuItem value="">-- {t('orders.selectUom')} --</MenuItem>
-              {uomOptions.map((u) => (
-                <MenuItem key={u.id} value={u.uomCode}>
-                  {u.uomName}
-                </MenuItem>
-              ))}
-            </TextField> */}
-            {/* ) : (
-              <InputField
-                label={t('orders.uom')}
-                name="uom"
-                size="small"
-                value={
-                  productId
-                    ? products.find((prod) => prod.id === productId)?.uom ||
-                      'Not Found'
-                    : ''
-                }
-                disabled
-                placeholder={t('orders.selectAProduct1st')}
-              />
-            )} */}
-          </Box>
+          {/* UOM input hidden intentionally */}
         </Box>
 
         <Box display="flex" justifyContent="flex-end" gap={2}>
@@ -315,7 +267,6 @@ const AddProduct = ({
               !productCategoryId ||
               !productId ||
               !quantity ||
-              (uomOptions.length > 0 && !uom) ||
               packageType === '' ||
               packageQuantity === ''
             }

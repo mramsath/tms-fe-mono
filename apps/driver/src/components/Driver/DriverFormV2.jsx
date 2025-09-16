@@ -180,6 +180,25 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
     },
   });
 
+  // Warn on browser/tab close or refresh if there are unsaved changes
+  React.useEffect(() => {
+    const handleBeforeUnload = (event) => {
+      if (formik.dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [formik.dirty]);
+
+  const confirmAndNavigate = (navigateFn) => {
+    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    if (canLeave && typeof navigateFn === 'function') {
+      navigateFn();
+    }
+  };
+
   // 1. Define fields for each step/tab
   const stepFields = [
     [
@@ -257,7 +276,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
       <form onSubmit={formik.handleSubmit}>
         <GenericHeader
           title={selectedDriver ? t('updateDriver') : t('addDriver')}
-          onBackClick={() => setShowDriverPage(true)}
+          onBackClick={() => confirmAndNavigate(() => setShowDriverPage(true))}
         />
 
         <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
@@ -672,7 +691,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
         )}
 
         <ActionButtons
-          onCancel={() => setShowDriverPage(true)}
+          onCancel={() => confirmAndNavigate(() => setShowDriverPage(true))}
           onClear={() => formik.resetForm()}
           onSave={formik.handleSubmit}
           onNext={handleNext}
