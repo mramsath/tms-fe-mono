@@ -41,7 +41,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
     <Box
       sx={{
         width: { xs: '100%', sm: '48%', md: '31.8%', lg: '23.8%' },
-        height: '240px', // Reduced height after removing driver assignment section
+        height: '205px', // Reduced height after removing driver assignment section
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
