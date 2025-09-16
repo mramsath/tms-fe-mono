@@ -30,6 +30,13 @@ const RemotePackageType = React.lazy(() =>
 
 const SetupPage = () => {
   const [tabIndex, setTabIndex] = useState(0);
+  const [components, setComponents] = useState({
+    CategoryPageV2: null,
+    ProductPageV2: null,
+    PackageType: null,
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const tabs = [
     { label: 'Category' },

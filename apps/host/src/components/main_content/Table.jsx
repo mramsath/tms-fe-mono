@@ -83,7 +83,11 @@ const Table = ({ columns, rows, title }) => {
                 key={row.id || index}
                 sx={{
                   '&:last-child td, &:last-child th': { border: 0 },
-                  '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' },
+                  transition: 'background-color 0.2s ease-in-out',
+                  '&:hover': { 
+                    backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                    cursor: 'pointer'
+                  },
                 }}
               >
                 {columns.map((column) => (

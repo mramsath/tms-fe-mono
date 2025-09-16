@@ -2,9 +2,9 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import SignupPage from '../components/SignupPage';
 import MainFrame from '../components/MainFrame';
+import LandingPage from '../components/LandingPage';
 import { useAuth } from '@tms/shared';
 import { ThemeProviderWrapper } from '@tms/shared';
-// import LandingPage from "./components/LandingPage";
 
 //kc configs
 const kcUrl = import.meta.env.VITE_KC_URL;
@@ -12,15 +12,34 @@ const kcRealm = import.meta.env.VITE_KC_REALM;
 const kcClientId = import.meta.env.VITE_KC_CLIENTID;
 
 function App() {
+  // Use real Keycloak authentication
   const { isLoggedin, token, keycloak, userInfo } = useAuth({
     kcUrl,
     kcRealm,
     kcClientId,
   });
+  
   console.log('User info:', userInfo);
+  console.log('Keycloak config:', { kcUrl, kcRealm, kcClientId });
 
   if (!keycloak) {
-    return <div>Loading...</div>; // Add a loading spinner or skeleton screen
+    return (
+      <ThemeProviderWrapper>
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'center', 
+          alignItems: 'center', 
+          height: '100vh',
+          flexDirection: 'column',
+          gap: '16px'
+        }}>
+          <div>Loading Keycloak...</div>
+          <div style={{ fontSize: '14px', color: '#666' }}>
+            Initializing authentication system
+          </div>
+        </div>
+      </ThemeProviderWrapper>
+    );
   }
 
   return (
@@ -40,10 +59,10 @@ function App() {
                   token={token}
                   keycloak={keycloak}
                   userInfo={userInfo}
-                  userRoles={userInfo.roles}
+                  userRoles={userInfo?.roles || []}
                 />
               ) : (
-                <div>Redirecting to login...</div>
+                <LandingPage keycloak={keycloak} />
               )
             }
           />
