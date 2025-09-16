@@ -1,5 +1,9 @@
 import React from 'react';
 import { Box, Typography, Chip } from '@mui/material';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
 import {
@@ -13,7 +17,6 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
   const {
     id,
     registrationPlate = 'N/A',
-    model = 'N/A',
     duty = 'N/A',
     vehicleCategory = 'N/A',
     chassisNumber = 'N/A',
@@ -22,16 +25,15 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
     serviceDate,
     status = 'N/A',
     name = 'N/A',
-    assignedDriverId, // Add this field if available in vehicle data
   } = vehicle;
 
   const { t } = useTranslation('vehicle');
 
   const menuOptions = [
-    { label: t('view'), action: () => onView(vehicle) },
-    { label: t('update'), action: () => onUpdate(vehicle) },
-    { label: 'Assign Driver', action: () => onAssignDriver(vehicle) },
-    { label: t('delete'), action: () => onDelete(id) },
+    { label: t('view'), action: () => onView(vehicle), icon: <VisibilityIcon fontSize="small" /> },
+    { label: t('update'), action: () => onUpdate(vehicle), icon: <EditIcon fontSize="small" /> },
+    { label: t('assignDriver'), action: () => onAssignDriver(vehicle), icon: <PersonAddAltIcon fontSize="small" /> },
+    { label: t('delete'), action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
   ];
 
   const statusLabel = getServiceStatus(serviceDate);
