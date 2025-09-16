@@ -192,6 +192,7 @@ const Branches = ({
       const params = {
         page: currentPage - 1, // Convert to 0-based for API
         size: pageSize,
+        sort: 'id,desc',
       };
 
       // Add search query if present
@@ -1088,6 +1089,21 @@ const Branches = ({
             disabled
             />}
           </Box>
+          <Box sx={{ minWidth: 120 }}>
+            {isStatusDropdown ? (
+              <StatusDropdown
+                value={selectedStatus}
+                onChange={(e) => handleStatusClick(e.target.value)}
+                options={statuses}
+              />
+            ) : (
+              <StatusIndicators
+                statuses={statuses}
+                selectedStatus={selectedStatus}
+                handleStatusClick={handleStatusClick}
+              />
+            )}
+          </Box>
         </Box>
 
        
@@ -1112,27 +1128,13 @@ const Branches = ({
             justifyContent: 'center',
           }}
         >
-          <Box sx={{ minWidth: 120 }}>
-            {isStatusDropdown ? (
-              <StatusDropdown
-                value={selectedStatus}
-                onChange={(e) => handleStatusClick(e.target.value)}
-                options={statuses}
-              />
-            ) : (
-              <StatusIndicators
-                statuses={statuses}
-                selectedStatus={selectedStatus}
-                handleStatusClick={handleStatusClick}
-              />
-            )}
-          </Box>
+         
 
           <Box
-            sx={{
-              minWidth: 120,
-              maxWidth: 250,
-            }}
+            // sx={{
+            //   minWidth: 120,
+            //   maxWidth: 250,
+            // }}
           >
             <GenericSearch
               onSearch={handleSearchResults}
