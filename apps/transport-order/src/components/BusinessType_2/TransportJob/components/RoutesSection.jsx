@@ -338,6 +338,14 @@ export default function RoutesSection({
   };
 
   const handleUpdateAllRoutes = () => {
+    // Check if we're in template creation mode (past date with selected routes)
+    if (isPastDate(selectedDate) && selectedScheduleIds.size > 0) {
+      // Create templates from selected routes
+      handleCreateTemplates();
+      return;
+    }
+    
+    // Otherwise, use the original functionality (update existing routes)
     const payload = prepareRoutesPayload();
     console.log('Prepared payload:', { routes: payload });
 
@@ -377,10 +385,42 @@ export default function RoutesSection({
       
       for (const template of templates) {
         try {
+          // Find the original route from the selected routes to get vehicle ID
+          const originalRoute = routes.find(route => {
+            const scheduleId = route.id || route.scheduleId;
+            return selectedIds.includes(scheduleId);
+          });
+          
+          // Try to find the route by matching with template route ID if direct schedule match fails
+          const fallbackRoute = !originalRoute ? routes.find(route => {
+            const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+            return routeId === template.route?.id;
+          }) : null;
+          
+          const targetRoute = originalRoute || fallbackRoute;
+          
+          const vehicleId = template.vehicleId || 
+                           (targetRoute && (
+                             targetRoute.transportJobDTO?.vehicleId || 
+                             targetRoute.vehicleId || 
+                             targetRoute.vehicle?.id
+                           ));
+
+          console.log('Template:', template);
+          console.log('Target route (original or fallback):', targetRoute);
+          console.log('Extracted vehicle ID:', vehicleId);
+
+          if (!vehicleId) {
+            console.error('Vehicle ID not found for template:', template);
+            console.error('Available route structure:', targetRoute);
+            continue; // Skip this template if no vehicle ID
+          }
+
           // Prepare route schedule data for today
           const scheduleData = {
             routeId: template.route.id,
-            scheduledDate: today.toISOString().split('T')[0], // Format as YYYY-MM-DD
+            vehicleId: parseInt(vehicleId),
+            routeDate: today.toISOString().split('T')[0], // Format as YYYY-MM-DD
             // Include branch IDs if available
             ...(template.branchIds && { branchIds: template.branchIds })
           };
@@ -444,15 +484,6 @@ export default function RoutesSection({
       }
     }
   };
-
-  // Determine button behavior and styling
-  const hasSelectedRoutes = selectedScheduleIds.size > 0;
-  const isTemplateMode = isPastDate(selectedDate) && hasSelectedRoutes;
-  const buttonDisabled = !hasModifications && !hasSelectedRoutes;
-  const buttonText = isTemplateMode 
-    ? (t('jobPlanner.createTemplates') || `Create Templates (${selectedScheduleIds.size})`)
-    : (t('jobPlanner.useTemplates') || 'Use Template');
-  const buttonHandler = isTemplateMode ? handleCreateTemplates : handleUpdateAllRoutes;
 
   // Get route name helper - handle new getAllRouteSchedules structure
   const getRouteName = (route) => {
@@ -632,19 +663,15 @@ export default function RoutesSection({
           <Button
             variant="contained"
             color="primary"
-            onClick={buttonHandler}
-            disabled={buttonDisabled}
+            onClick={handleUpdateAllRoutes}
+            disabled={!hasModifications && selectedScheduleIds.size === 0}
             sx={{
               minWidth: '140px',
               fontSize: { xs: "9px", md: "12px" },
-              opacity: buttonDisabled ? 0.6 : 1,
-              backgroundColor: isTemplateMode ? 'secondary.main' : 'primary.main',
-              '&:hover': {
-                backgroundColor: isTemplateMode ? 'secondary.dark' : 'primary.dark',
-              }
+              opacity: (!hasModifications && selectedScheduleIds.size === 0) ? 0.6 : 1
             }}
           >
-            {buttonText}
+            {t('jobPlanner.useTemplates') || 'Use Template'}
           </Button>
           
           <SplitButton
