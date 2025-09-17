@@ -1,0 +1,57 @@
+{
+  "success": true,
+  "data": {
+    "summary": {
+      "activeOrders": 24,
+      "pendingOrders": 12,
+      "completedOrders": 156,
+      "cancelledOrders": 3,
+      "totalOrders": 195
+    },
+    "vehicles": {
+      "totalVehicles": 18,
+      "availableVehicles": 12,
+      "inUseVehicles": 5,
+      "maintenanceVehicles": 1,
+      "utilizationRate": 66.7
+    },
+    "drivers": {
+      "totalDrivers": 22,
+      "availableDrivers": 15,
+      "busyDrivers": 6,
+      "offlineDrivers": 1,
+      "utilizationRate": 68.2
+    },
+    "performance": {
+      "onTimeDelivery": 92.5,
+      "delayedDelivery": 7.5,
+      "averageDeliveryTime": "4.2 hours",
+      "customerSatisfaction": 4.6
+    },
+    "trends": {
+      "ordersTrend": {
+        "direction": "up",
+        "percentage": 15.2,
+        "period": "vs last month"
+      },
+      "revenueTrend": {
+        "direction": "up",
+        "percentage": 8.7,
+        "period": "vs last month"
+      },
+      "efficiencyTrend": {
+        "direction": "up",
+        "percentage": 3.4,
+        "period": "vs last month"
+      }
+    },
+    "alerts": {
+      "critical": 2,
+      "warning": 5,
+      "info": 8
+    },
+    "lastUpdated": "2024-01-15T10:30:00Z",
+    "dateRange": "30d"
+  },
+  "message": "Dashboard statistics retrieved successfully"
+}

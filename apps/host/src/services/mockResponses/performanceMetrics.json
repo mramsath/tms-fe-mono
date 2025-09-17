@@ -1,0 +1,159 @@
+{
+  "success": true,
+  "data": {
+    "deliveryPerformance": {
+      "onTimeDeliveries": 92.5,
+      "delayedDeliveries": 7.5,
+      "averageDeliveryTime": "4.2 hours",
+      "customerSatisfaction": 4.6,
+      "trends": {
+        "onTimeTrend": {
+          "direction": "up",
+          "percentage": 2.3,
+          "period": "vs last month"
+        },
+        "satisfactionTrend": {
+          "direction": "up",
+          "percentage": 0.2,
+          "period": "vs last month"
+        }
+      }
+    },
+    "vehicleUtilization": {
+      "overallUtilization": 66.7,
+      "byVehicle": [
+        {
+          "vehicleId": "VH-001",
+          "registrationPlate": "ABC-123",
+          "utilizationRate": 85.0,
+          "totalHours": 180,
+          "activeHours": 153
+        },
+        {
+          "vehicleId": "VH-002",
+          "registrationPlate": "DEF-456",
+          "utilizationRate": 92.0,
+          "totalHours": 200,
+          "activeHours": 184
+        },
+        {
+          "vehicleId": "VH-003",
+          "registrationPlate": "GHI-789",
+          "utilizationRate": 78.0,
+          "totalHours": 160,
+          "activeHours": 125
+        },
+        {
+          "vehicleId": "VH-004",
+          "registrationPlate": "JKL-012",
+          "utilizationRate": 88.0,
+          "totalHours": 190,
+          "activeHours": 167
+        },
+        {
+          "vehicleId": "VH-005",
+          "registrationPlate": "MNO-345",
+          "utilizationRate": 95.0,
+          "totalHours": 210,
+          "activeHours": 200
+        },
+        {
+          "vehicleId": "VH-006",
+          "registrationPlate": "PQR-678",
+          "utilizationRate": 82.0,
+          "totalHours": 170,
+          "activeHours": 139
+        }
+      ],
+      "trends": {
+        "utilizationTrend": {
+          "direction": "up",
+          "percentage": 3.4,
+          "period": "vs last month"
+        }
+      }
+    },
+    "driverPerformance": {
+      "overallPerformance": 68.2,
+      "byDriver": [
+        {
+          "driverId": "DRV-001",
+          "name": "John Doe",
+          "onTimeRate": 95.0,
+          "totalDeliveries": 45,
+          "onTimeDeliveries": 43,
+          "rating": 4.8
+        },
+        {
+          "driverId": "DRV-002",
+          "name": "Jane Smith",
+          "onTimeRate": 88.0,
+          "totalDeliveries": 38,
+          "onTimeDeliveries": 33,
+          "rating": 4.6
+        },
+        {
+          "driverId": "DRV-003",
+          "name": "Mike Johnson",
+          "onTimeRate": 92.0,
+          "totalDeliveries": 42,
+          "onTimeDeliveries": 39,
+          "rating": 4.7
+        },
+        {
+          "driverId": "DRV-004",
+          "name": "Sarah Williams",
+          "onTimeRate": 85.0,
+          "totalDeliveries": 40,
+          "onTimeDeliveries": 34,
+          "rating": 4.5
+        },
+        {
+          "driverId": "DRV-005",
+          "name": "David Brown",
+          "onTimeRate": 90.0,
+          "totalDeliveries": 35,
+          "onTimeDeliveries": 32,
+          "rating": 4.6
+        },
+        {
+          "driverId": "DRV-006",
+          "name": "Lisa Anderson",
+          "onTimeRate": 87.0,
+          "totalDeliveries": 36,
+          "onTimeDeliveries": 31,
+          "rating": 4.4
+        }
+      ],
+      "trends": {
+        "performanceTrend": {
+          "direction": "up",
+          "percentage": 1.8,
+          "period": "vs last month"
+        }
+      }
+    },
+    "revenueMetrics": {
+      "totalRevenue": 125000.00,
+      "averageOrderValue": 641.03,
+      "revenueGrowth": 8.7,
+      "byMonth": [
+        { "month": "2023-07", "revenue": 115000.00 },
+        { "month": "2023-08", "revenue": 118000.00 },
+        { "month": "2023-09", "revenue": 120000.00 },
+        { "month": "2023-10", "revenue": 122000.00 },
+        { "month": "2023-11", "revenue": 123000.00 },
+        { "month": "2023-12", "revenue": 125000.00 }
+      ]
+    },
+    "operationalMetrics": {
+      "fuelEfficiency": 8.5,
+      "maintenanceCosts": 15000.00,
+      "averageRouteOptimization": 12.3,
+      "customerRetentionRate": 94.2
+    },
+    "period": "30d",
+    "lastUpdated": "2024-01-15T10:30:00Z"
+  },
+  "message": "Performance metrics retrieved successfully"
+}
