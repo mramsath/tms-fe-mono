@@ -247,3 +247,40 @@ export const createRouteScheduleTemplates = async (routeScheduleIds) => {
         throw error;
     }
 }
+
+export const getRouteScheduleTemplatesByDay = async (dayOfWeek) => {
+    try {
+        const response = await apiClient.get('/route-schedule-templates/by-day', {
+            params: { dayOfWeek: dayOfWeek }
+        });
+        console.log('getRouteScheduleTemplatesByDay - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching route schedule templates by day:', error);
+        throw error;
+    }
+}
+
+export const saveTemplateAsRouteSchedule = async (templateId, scheduleDate) => {
+    try {
+        const response = await apiClient.post(`/route-schedule-templates/${templateId}/create-schedule`, {
+            scheduleDate: scheduleDate
+        });
+        console.log('saveTemplateAsRouteSchedule - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error saving template as route schedule:', error);
+        throw error;
+    }
+}
+
+export const deleteRouteScheduleTemplate = async (templateId) => {
+    try {
+        const response = await apiClient.delete(`/route-schedule-templates/${templateId}`);
+        console.log('deleteRouteScheduleTemplate - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting route schedule template:', error);
+        throw error;
+    }
+}
