@@ -26,7 +26,7 @@ const App = () => {
     kcRealm,
     kcClientId,
   });
-  const [activeTab, setActiveTab] = useState(3);
+  const [activeTab, setActiveTab] = useState(6);
 
   // Define email sets for different user types
   const type1Emails = [

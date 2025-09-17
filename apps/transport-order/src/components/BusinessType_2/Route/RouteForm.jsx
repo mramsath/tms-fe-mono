@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useFormik } from 'formik';
-import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Typography, useMediaQuery, useTheme, FormControlLabel, Switch } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
   ActionButtons,
@@ -19,16 +19,16 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
   const formik = useFormik({
     initialValues: {
       routeName: route?.routeName || route?.name || '',
-      description: route?.description || '',
+      active: typeof route?.active === 'boolean' ? route.active : true,
     },
     enableReinitialize: true,
     onSubmit: async (values) => {
       try {
         if (route?.id) {
-          await updateRoute(route.id, { routeName: values.routeName, description: values.description });
+          await updateRoute(route.id, { routeName: values.routeName, active: values.active });
           setSnackbar({ open: true, message: 'Route updated successfully!', severity: 'success' });
         } else {
-          await createRoute({ routeName: values.routeName, description: values.description });
+          await createRoute({ routeName: values.routeName, active: values.active });
           setSnackbar({ open: true, message: 'Route created successfully!', severity: 'success' });
           formik.resetForm();
         }
@@ -77,14 +77,9 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
             placeholder="Enter Route Name"
           />
 
-          <InputField
-            label={t('routes.description') || 'Description'}
-            name="description"
-            value={formik.values.description}
-            onChange={formik.handleChange}
-            onBlur={formik.handleBlur}
-            required={false}
-            placeholder="Enter Description"
+          <FormControlLabel
+            control={<Switch name="active" checked={formik.values.active} onChange={formik.handleChange} />}
+            label={formik.values.active ? (t('routes.active') || 'Active') : (t('routes.inactive') || 'Inactive')}
           />
         </Box>
       </Box>

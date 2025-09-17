@@ -92,6 +92,8 @@
     "details": "මාර්ගයේ විස්තර",
     "name": "මාර්ග නාමය",
     "description": "විස්තරය",
+    "active": "සක්‍රිය",
+    "inactive": "අක්‍රිය",
     "newRoute": "මාර්ගය",
     "editRoute": "මාර්ගය සංස්කරණය",
     "createdAt": "නිර්මාණය කළ දිනය",

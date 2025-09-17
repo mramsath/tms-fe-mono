@@ -130,6 +130,8 @@
     "details": "Route Details",
     "name": "Route Name",
     "description": "Description",
+    "active": "Active",
+    "inactive": "Inactive",
     "newRoute": "Route",
     "editRoute": "Edit Route",
     "createdAt": "Created At",
