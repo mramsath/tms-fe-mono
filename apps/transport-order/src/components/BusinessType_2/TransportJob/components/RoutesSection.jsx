@@ -558,7 +558,7 @@ export default function RoutesSection({
               opacity: hasModifications ? 1 : 0.6 // Visual indication of disabled state
             }}
           >
-            {t('jobPlanner.updateAllRoutes') || 'Update all routes'}
+            {t('jobPlanner.useTemplates') || 'Use Template'}
           </Button>
           
           <SplitButton
