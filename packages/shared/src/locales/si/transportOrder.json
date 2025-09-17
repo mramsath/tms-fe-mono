@@ -86,6 +86,18 @@
     "name": "නම",
     "description": "විස්තරය"
   },
+  "routes": {
+    "routes": "මාර්ග",
+    "route": "මාර්ගය",
+    "details": "මාර්ගයේ විස්තර",
+    "name": "මාර්ග නාමය",
+    "description": "විස්තරය",
+    "newRoute": "මාර්ගය",
+    "editRoute": "මාර්ගය සංස්කරණය",
+    "createdAt": "නිර්මාණය කළ දිනය",
+    "delete": "මකන්න",
+    "update": "යාවත්කාලීන"
+  },
   "actions": {
     "add": "එක් කරන්න",
     "edit": "සංස්කරණය කරන්න",

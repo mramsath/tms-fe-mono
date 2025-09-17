@@ -124,6 +124,16 @@ export const createRoute = async (routeData) => {
     }
 };
 
+export const updateRoute = async (routeId, routeData) => {
+    try {
+        const response = await apiClient.put(`/routes/${routeId}`, routeData);
+        return response.data;
+    } catch (error) {
+        console.error('Error updating route:', error);
+        throw error;
+    }
+};
+
 export const createRouteSchedule = async (scheduleData) => {
     try {
         const response = await apiClient.post('/route-schedules', scheduleData);
