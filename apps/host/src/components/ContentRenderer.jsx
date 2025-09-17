@@ -185,33 +185,33 @@ const RemoteUIComponentPage = React.lazy(() =>
 );
 
 const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
-  const [businessType, setBusinessType] = useState(null);
-  const [businessTypeLoading, setBusinessTypeLoading] = useState(false);
-  const [businessTypeError, setBusinessTypeError] = useState(null);
+  // const [businessType, setBusinessType] = useState(null);
+  // const [businessTypeLoading, setBusinessTypeLoading] = useState(false);
+  // const [businessTypeError, setBusinessTypeError] = useState(null);
 
   const route = activeMenuItem.toLowerCase();
 
   // Fetch business type when component mounts or userInfo.tenantId changes
-  useEffect(() => {
-    const fetchBusinessType = async () => {
-      if (!userInfo?.tenantId) return;
+  // useEffect(() => {
+  //   const fetchBusinessType = async () => {
+  //     if (!userInfo?.tenantId) return;
 
-      setBusinessTypeLoading(true);
-      setBusinessTypeError(null);
+  //     setBusinessTypeLoading(true);
+  //     setBusinessTypeError(null);
 
-      try {
-        const data = await getBusinessTypeByTenantId(userInfo.tenantId);
-        setBusinessType(data);
-      } catch (error) {
-        setBusinessTypeError(error.message || 'Failed to fetch business type');
-        console.error('Error fetching business type:', error);
-      } finally {
-        setBusinessTypeLoading(false);
-      }
-    };
+  //     try {
+  //       const data = await getBusinessTypeByTenantId(userInfo.tenantId);
+  //       setBusinessType(data);
+  //     } catch (error) {
+  //       setBusinessTypeError(error.message || 'Failed to fetch business type');
+  //       console.error('Error fetching business type:', error);
+  //     } finally {
+  //       setBusinessTypeLoading(false);
+  //     }
+  //   };
 
-    fetchBusinessType();
-  }, [userInfo?.tenantId]);
+  //   fetchBusinessType();
+  // }, [userInfo?.tenantId]);
 
   if (!hasRouteAccess(route, userInfo)) {
     return <div>Unauthorized Access</div>;

@@ -186,6 +186,7 @@ const DriverPageV2 = () => {
       const params = {
         page: currentPage - 1,
         size: pageSize,
+        sort: 'id,desc',
       };
 
       if (searchQuery.trim()) {
@@ -217,6 +218,7 @@ const DriverPageV2 = () => {
       const params = {
         page: currentPage - 1,
         size: pageSize,
+
       };
 
       if (searchQuery.trim()) {
