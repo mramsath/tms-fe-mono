@@ -5,7 +5,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { ThreeDotMenu } from '@tms/shared';
 
 const RouteCard = ({ route, onDelete, onUpdate }) => {
-  const { id, routeName, name, description, createdAt } = route;
+  const { id, routeName, name, active, createdAt } = route;
 
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
   const isMediumScreen = useMediaQuery('(max-width: 1050px)');
@@ -60,16 +60,14 @@ const RouteCard = ({ route, onDelete, onUpdate }) => {
         </Typography>
       </Box>
 
-      {description && (
-        <Box sx={{ width: 'fit-content', height: '100%' }}>
-          <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '12px' }}>
-            Description
-          </Typography>
-          <Typography variant="body1" sx={{ fontWeight: '500', color: '#1F1E1E', fontSize: '12px' }}>
-            {description}
-          </Typography>
-        </Box>
-      )}
+      <Box sx={{ width: 'fit-content', height: '100%' }}>
+        <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '12px' }}>
+          Status
+        </Typography>
+        <Typography variant="body1" sx={{ fontWeight: '500', color: active ? '#059669' : '#991B1B', fontSize: '12px' }}>
+          {active ? 'Active' : 'Inactive'}
+        </Typography>
+      </Box>
 
       <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
         <Box sx={{ width: 'fit-content', height: 'fit-content' }}>

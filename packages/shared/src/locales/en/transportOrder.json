@@ -130,6 +130,8 @@
     "details": "Route Details",
     "name": "Route Name",
     "description": "Description",
+    "active": "Active",
+    "inactive": "Inactive",
     "newRoute": "Route",
     "editRoute": "Edit Route",
     "createdAt": "Created At",
@@ -150,6 +152,10 @@
     "deleteSuccess": "Order deleted successfully",
     "updateSuccess": "Order updated successfully",
     "error": "An error occurred"
+  },
+  "validation": {
+    "min": "{{field}} must be at least {{count}} characters",
+    "max": "{{field}} must be at most {{count}} characters"
   },
 
   "jobPlanner": {
