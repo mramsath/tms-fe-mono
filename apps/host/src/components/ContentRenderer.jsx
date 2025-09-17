@@ -84,6 +84,20 @@ const RemoteCategoryPage = React.lazy(() =>
   })
 );
 
+const RemoteItemPageV2 = React.lazy(() =>
+  import('mfe_transport_order/ProductPageV2').catch(() => {
+    return { default: () => <div>Item Page not found, please try again.</div> };
+  })
+);
+
+const RemoteCategoryPageV2 = React.lazy(() =>
+  import('mfe_transport_order/CategoryPageV2').catch(() => {
+    return {
+      default: () => <div>Category Page not found, please try again.</div>,
+    };
+  })
+);
+
 const RemotePackagePage = React.lazy(() =>
   import('mfe_transport_order/PackageType').catch(() => {
     return {
@@ -333,13 +347,21 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Categories':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteCategoryPage token={token} keycloak={keycloak} />
+             {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteCategoryPageV2 token={token} keycloak={keycloak} />
+            ) : (
+              <RemoteCategoryPage token={token} keycloak={keycloak} />
+            )}
           </Suspense>
         );
       case 'Items':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteItemPage token={token} keycloak={keycloak} />
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteItemPageV2 token={token} keycloak={keycloak} />
+            ) : ( 
+              <RemoteItemPage token={token} keycloak={keycloak} />
+            )}
           </Suspense>
         );
       case 'Packages':

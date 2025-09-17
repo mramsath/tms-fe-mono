@@ -1,0 +1,716 @@
+import React, { useEffect, useState } from 'react';
+import CategoryCard from './CategoryCard';
+import { getAllCategories, deleteCategory, updateCategory, createBulkCategories, updateBulkCategories } from '../../../services/CategoryService';
+import { Box, Button, useMediaQuery } from '@mui/material';
+import { Calendar } from 'primereact/calendar';
+import { useTranslation } from 'react-i18next';
+import CategoryForm from './CategoryForm';
+import AddIcon from '@mui/icons-material/Add';
+import { ConfirmationDialog, GenericSearch, SplitButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, ModalView, ExcelUpload } from '@tms/shared';
+import CategoryExcelTable from './CategoryExcelTable';
+import { generateCategoryExcelTemplate, processExcelFile } from '../../../utils/excelUtils';
+import { convertExcelDataToJson, normalizeCategoryData } from '../../../utils/categoryUtils';
+import { bulkUploadValidationSchema } from '../../../validation/categoryValidation';
+import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { saveAs } from 'file-saver';
+import ExcelJS from 'exceljs';
+// bulk create/update handled above
+
+const CategoryPageV2 = () => {
+    // Category export configuration
+    const categoryExportHeaders = [
+        'id',
+        'name',
+        'description'
+    ];
+
+    const categoryFieldMapping = {
+        id: 'id',
+        name: 'name',
+        description: 'description'
+    };
+
+    const [categories, setCategories] = useState([]);
+    const [totalItems, setTotalItems] = useState(0);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    const [dateRange, setDateRange] = useState(null);
+    const [showCategoryForm, setShowCategoryForm] = useState(false);
+    const [selectedCategory, setSelectedCategory] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [snackbar, setSnackbar] = useState({
+        open: false,
+        message: '',
+        severity: 'success',
+    });
+
+    const [showConfirm, setShowConfirm] = useState(false);
+    const [selectedId, setSelectedId] = useState(null);
+
+    // Excel upload states
+    const [modalOpen, setModalOpen] = useState(false);
+    const [uploadStatus, setUploadStatus] = useState(null);
+    const [uploadMessage, setUploadMessage] = useState('');
+    const [uploading, setUploading] = useState(false);
+    const [tableData, setTableData] = useState(null);
+    const [previewData, setPreviewData] = useState(null);
+    const [editRowIdx, setEditRowIdx] = useState(null);
+    const [editRowData, setEditRowData] = useState([]);
+
+    const isMobile = useMediaQuery('(max-width: 885px)');
+    const { t } = useTranslation('transportOrder');
+
+    // Helper function to format date
+    const formatDate = (date) => {
+        if (!date) return null;
+        return date.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+    };
+
+    const fetchCategories = async () => {
+        try {
+            const params = {
+                page: currentPage - 1, // Convert to 0-based for API
+                size: pageSize,
+                sort:"id,desc"
+            };
+
+            // Add search query
+            if (searchQuery.trim()) {
+                params.search = searchQuery.trim();
+            }
+
+            // Add date range filter
+            if (dateRange && dateRange.length === 2) {
+                params.startDate = formatDate(dateRange[0]);
+                params.endDate = formatDate(dateRange[1]);
+            }
+
+            const response = await getAllCategories(params);
+            setCategories(response.content);
+            setTotalItems(response.totalElements);
+            // Don't update currentPage here to avoid loops
+        } catch (error) {
+            console.error('Error fetching categories:', error);
+            // setSnackbar({
+            //     open: true,
+            //     message: 'Error fetching categories',
+            //     severity: 'error',
+            // });
+        }
+    };
+
+    // Main effect - fetch categories when page or pageSize changes
+    useEffect(() => {
+        fetchCategories();
+    }, [currentPage, pageSize]);
+
+    // Debounced search effect
+    useEffect(() => {
+        const delayedSearch = setTimeout(() => {
+            if (currentPage !== 1) {
+                setCurrentPage(1); // This will trigger fetchCategories via the main effect
+            } else {
+                fetchCategories(); // If already on page 1, fetch directly
+            }
+        }, 500);
+
+        return () => clearTimeout(delayedSearch);
+    }, [searchQuery]);
+
+    // Date range effect
+    useEffect(() => {
+        if (currentPage !== 1) {
+            setCurrentPage(1); // This will trigger fetchCategories via the main effect
+        } else {
+            fetchCategories(); // If already on page 1, fetch directly
+        }
+    }, [dateRange]);
+
+    const handlePageChange = (newPage) => {
+        setCurrentPage(newPage);
+    };
+
+    const handlePageSizeChange = (newSize) => {
+        setPageSize(newSize);
+        setCurrentPage(1); // Reset to first page when changing page size
+    };
+
+    const openConfirmation = (id) => {
+        setSelectedId(id);
+        setShowConfirm(true);
+    };
+
+    const handleDelete = async (id) => {
+        try {
+            await deleteCategory(id);
+            setSnackbar({
+                open: true,
+                message: 'Category deleted successfully',
+                severity: 'success',
+            });
+            fetchCategories();
+        } catch (error) {
+            console.error('Error deleting category:', error.response.data.message);
+            
+            // Check if error is due to foreign key constraint
+            const errorMessage = error.response?.data?.message || '';
+            let displayMessage = 'Error deleting category: ' + errorMessage;
+            
+            if (errorMessage.includes('could not execute statement [ERROR: update or delete on table "product" violates foreign key constraint')) {
+                displayMessage = "Can't delete this category since it's still referenced by some products. Try removing the products or references first.";
+            }
+            
+            setSnackbar({
+                open: true,
+                message: displayMessage,
+                severity: 'error',
+            });
+        }
+    };
+
+    const handleUpdate = (category) => {
+        setSelectedCategory(category);
+        setShowCategoryForm(true);
+    };
+
+    const handleSearch = (query) => {
+        setSearchQuery(query);
+    };
+
+    const handleDateRangeChange = (e) => {
+        setDateRange(e.value);
+    };
+
+    const clearAllFilters = () => {
+        setSearchQuery('');
+        setDateRange(null);
+        setCurrentPage(1);
+    };
+
+    // Excel upload handlers
+    const handleDownloadTemplate = () => {
+        try {
+            generateCategoryExcelTemplate();
+        } catch (error) {
+            console.error('Error generating template:', error);
+            setSnackbar({
+                open: true,
+                message: 'Error generating template. Please try again.',
+                severity: 'error',
+            });
+        }
+    };
+
+    // Export categories handler
+    const handleExportCategories = async (format = 'excel') => {
+        try {
+            // Fetch all categories for export (up to 1000) regardless of current pagination
+            const exportParams = {
+                page: 0,
+                size: 1000,
+                search: searchQuery?.trim() || undefined,
+            };
+
+            // Add date range if set
+            if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
+                const fromDate = formatDate(dateRange[0]);
+                const toDate = formatDate(dateRange[1]);
+                if (fromDate && toDate) {
+                    exportParams.startDate = fromDate;
+                    exportParams.endDate = toDate;
+                }
+            }
+
+            // Fetch all categories for export
+            const exportResponse = await getAllCategories(exportParams);
+            const allCategoriesForExport = exportResponse.content || [];
+
+            if (allCategoriesForExport.length === 0) {
+                setSnackbar({
+                    open: true,
+                    message: 'No categories found to export',
+                    severity: 'warning',
+                });
+                return;
+            }
+
+            // Export based on format
+            if (format === 'csv') {
+                // For CSV, include id to enable bulk update on re-import
+                const flattened = (allCategoriesForExport || []).map((c) => ({
+                    id: c.id || '',
+                    name: c.name || '',
+                    description: c.description || '',
+                }));
+                exportToCSV(flattened, categoryExportHeaders, 'Categories_Export');
+            } else {
+                // For Excel, export into the same upload template with predefined columns
+                await exportCategoriesIntoTemplate(allCategoriesForExport);
+            }
+            
+            setSnackbar({
+                open: true,
+                message: `${allCategoriesForExport.length} categories exported successfully to ${format.toUpperCase()}!`,
+                severity: 'success',
+            });
+        } catch (error) {
+            console.error('Error exporting categories:', error);
+            setSnackbar({
+                open: true,
+                message: 'Error exporting categories. Please try again.',
+                severity: 'error',
+            });
+        }
+    };
+
+    // Export categories by filling the existing Category upload template with current data
+    const exportCategoriesIntoTemplate = async (data) => {
+        try {
+            const workbook = new ExcelJS.Workbook();
+            const sheet = workbook.addWorksheet('Category Upload');
+
+            // Define columns including id for bulk updates
+            sheet.columns = [
+                { header: 'id', key: 'id', width: 12 },
+                { header: 'name', key: 'name', width: 25 },
+                { header: 'description', key: 'description', width: 30 },
+            ];
+
+            // Style header with required fields highlighted
+            const headerRow = sheet.getRow(1);
+            headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+            const required = ['name'];
+            headerRow.eachCell((cell, colNumber) => {
+                const key = sheet.columns[colNumber - 1]?.key;
+                if (required.includes(key)) {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+                } else {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+                }
+            });
+
+            // Write category rows (include id)
+            (data || []).forEach((c) => {
+                sheet.addRow({
+                    id: c.id || '',
+                    name: c.name || '',
+                    description: c.description || '',
+                });
+            });
+
+            // No borders
+
+            // Download
+            const buffer = await workbook.xlsx.writeBuffer();
+            saveAs(new Blob([buffer]), `Category_Upload_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
+        } catch (error) {
+            console.error('Error exporting categories into template:', error);
+            throw error;
+        }
+    };
+
+    const handleModalClose = () => {
+        setModalOpen(false);
+        setUploading(false);
+        setUploadStatus(null);
+        setUploadMessage('');
+        setTableData(null);
+        setPreviewData(null);
+        setEditRowIdx(null);
+        setEditRowData([]);
+    };
+
+    const handleFileUpload = async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        
+        setUploading(true);
+        setUploadStatus(null);
+        setUploadMessage('');
+        setPreviewData(null);
+        setTableData(null);
+
+        try {
+            const { headers, dataRows } = await processExcelFile(file);
+            
+            let hasError = false;
+            const failedRows = [];
+
+            // Validate each row and attach errors
+            const validatedRows = dataRows.map((row, rowIndex) => {
+                const rowObj = {};
+                
+                // Map all schema fields, ensuring all required fields are included
+                Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
+                    const idx = headers.findIndex(
+                        schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+                    );
+                    // Always include the field in validation, even if empty
+                    rowObj[key] = (idx !== -1 && row[idx] !== undefined && row[idx] !== null) 
+                        ? row[idx] 
+                        : '';
+                });
+
+                const errors = {};
+                try {
+                    bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
+                } catch (err) {
+                    hasError = true;
+                    if (err.inner) {
+                        err.inner.forEach((e) => {
+                            errors[e.path] = e.message;
+                        });
+                    }
+                    failedRows.push({
+                        rowNumber: rowIndex + 2,
+                        data: rowObj,
+                        errors: { ...errors },
+                    });
+                }
+
+                return [...row, JSON.parse(JSON.stringify(errors))];
+            });
+
+            const previewWithErrors = [headers, ...validatedRows];
+
+            if (failedRows.length > 0) {
+                console.error('Validation failed for rows:', failedRows);
+            }
+
+            setPreviewData(previewWithErrors);
+            setTableData([headers, ...dataRows]);
+            setUploading(false);
+
+            if (hasError) {
+                setUploadStatus('error');
+                setUploadMessage(
+                    `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+                );
+            } else {
+                setUploadStatus('success');
+                setUploadMessage('Bulk upload successful! All fields are correct.');
+            }
+        } catch (err) {
+            console.error('Unexpected file upload error:', err);
+            setUploading(false);
+            setUploadStatus('error');
+            setUploadMessage(
+                'Bulk upload failed. Please check your file and required fields.'
+            );
+            setPreviewData(null);
+            setTableData(null);
+        }
+    };
+
+    // Table editing functions
+    const handleEditRow = (rowIdx) => {
+        setEditRowIdx(rowIdx);
+        setEditRowData([
+            ...previewData[rowIdx + 1].slice(0, previewData[0].length),
+        ]);
+    };
+
+    const handleSaveRow = async (rowIdx) => {
+        const headers = previewData[0];
+        const rowObj = {};
+        
+        // Map all schema fields, ensuring all required fields are included
+        Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
+            const idx = headers.findIndex(
+                schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+            );
+            // Always include the field in validation, even if empty
+            rowObj[key] = (idx !== -1 && editRowData[idx] !== undefined && editRowData[idx] !== null) 
+                ? editRowData[idx] 
+                : '';
+        });
+
+        const errors = {};
+        try {
+            bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
+        } catch (err) {
+            if (err.inner) {
+                err.inner.forEach((e) => {
+                    errors[e.path] = e.message;
+                });
+            }
+        }
+
+        const serializableErrors = JSON.parse(JSON.stringify(errors));
+
+        const updatedPreviewData = previewData.map((row, idx) => {
+            if (idx === rowIdx + 1) {
+                return [...editRowData, serializableErrors];
+            }
+            return row;
+        });
+
+        setPreviewData(updatedPreviewData);
+
+        const updatedTableData = tableData.map((row, idx) =>
+            idx === rowIdx + 1 ? editRowData : row
+        );
+        setTableData(updatedTableData);
+
+        const newFailedRows = updatedPreviewData
+            .slice(1)
+            .reduce((acc, row, index) => {
+                const rowErrors = row[row.length - 1];
+                if (rowErrors && Object.keys(rowErrors).length > 0) {
+                    acc.push(index + 2);
+                }
+                return acc;
+            }, []);
+
+        if (newFailedRows.length > 0) {
+            setUploadStatus('error');
+            setUploadMessage(
+                `Validation errors found in ${newFailedRows.length} data row(s). Please review the highlighted errors below.`
+            );
+        } else {
+            setUploadStatus('success');
+            setUploadMessage('Bulk upload successful! All fields are correct.');
+        }
+
+        setEditRowIdx(null);
+        setEditRowData([]);
+    };
+
+    const handleCancelEdit = () => {
+        setEditRowIdx(null);
+        setEditRowData([]);
+    };
+
+    const handleDeleteRow = (rowIdx) => {
+        const updatedPreviewData = previewData.filter(
+            (_, idx) => idx !== rowIdx + 1
+        );
+        setPreviewData(updatedPreviewData);
+
+        const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+        setTableData(updatedTableData);
+
+        // Re-validate remaining rows to update upload status
+        const remainingRows = updatedPreviewData.slice(1); // Skip header row
+        const failedRows = remainingRows.reduce((acc, row, index) => {
+            const rowErrors = row[row.length - 1]; // Errors are in the last column
+            if (rowErrors && Object.keys(rowErrors).length > 0) {
+                acc.push(index + 2); // +2 because we skip header and use 1-based indexing
+            }
+            return acc;
+        }, []);
+
+        // Update upload status based on remaining validation errors
+        if (failedRows.length > 0) {
+            setUploadStatus('error');
+            setUploadMessage(
+                `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+            );
+        } else if (remainingRows.length > 0) {
+            setUploadStatus('success');
+            setUploadMessage('Bulk upload successful! All fields are correct.');
+        } else {
+            // No rows left
+            setUploadStatus(null);
+            setUploadMessage('');
+        }
+    };
+
+    const handleSendToBackend = async () => {
+        if (!tableData || tableData.length < 2) return;
+        
+        const jsonData = convertExcelDataToJson(tableData);
+
+        try {
+            // Split into updates (with id) and creates (without id)
+            const updates = jsonData.filter((c) => c.id);
+            const creates = jsonData.filter((c) => !c.id);
+
+            if (updates.length > 0) {
+                await updateBulkCategories(updates);
+            }
+
+            if (creates.length > 0) {
+                await createBulkCategories(creates);
+            }
+
+            setSnackbar({
+                open: true,
+                message: `Successfully processed ${jsonData.length} category record(s)!`,
+                severity: 'success',
+            });
+            fetchCategories();
+            handleModalClose();
+        } catch (error) {
+            let message = 'Bulk category creation failed.';
+            if (
+                error.response &&
+                error.response.data &&
+                error.response.data.message
+            ) {
+                message = error.response.data.message;
+            } else if (error.message) {
+                message = error.message;
+            }
+            setSnackbar({
+                open: true,
+                message,
+                severity: 'error',
+            });
+        }
+    };
+
+    if (showCategoryForm) {
+        return <CategoryForm category={selectedCategory} />;
+    }
+
+    return (
+        <Box sx={{
+            height: '84vh',
+            backgroundColor: '#F7F7F7',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px'
+        }}>
+            {/* Header Section with Tabs and Controls */}
+            <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#F7F7F7' }}>
+                {/* Left side - empty for now */}
+                <Box></Box>
+
+                {/* Right side - Controls Section */}
+                <Box display="flex" alignItems="center" width={isMobile ? '100%' : 'auto'} gap={isMobile ? 1 : '16px'}>
+                    <Calendar
+                        value={dateRange}
+                        onChange={handleDateRangeChange}
+                        selectionMode="range"
+                        placeholder="Select Date Range"
+                        showIcon
+                        style={{
+                            width: isMobile ? '50%' : '250px',
+                            borderColor: '#0056b3',
+                            color: '#0056b3',
+                            backgroundColor: 'transparent',
+                        }}
+                        inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
+                    />
+
+                    <GenericSearch
+                        onSearch={handleSearch}
+                        placeholder="Search Categories"
+                        isMobile={isMobile}
+                        value={searchQuery}
+                    />
+
+                    {/* Clear Filters Button */}
+                    {(searchQuery || dateRange) && (
+                        <Button 
+                            variant="outlined" 
+                            onClick={clearAllFilters}
+                            size="small"
+                            sx={{ whiteSpace: 'nowrap' }}
+                        >
+                            Clear Filters
+                        </Button>
+                    )}
+
+                    <SplitButton
+                        label={t('categories.newCategory')}
+                        onLabelClick={() => setShowCategoryForm(true)}
+                        showDropdown={true}
+                        onExport={handleExportCategories}
+                        onImport={() => setModalOpen(true)}
+                        exportLabel="Export Categories"
+                        importLabel="Import Categories"
+                    />
+                </Box>
+            </Box>
+
+            {/* Content Section */}
+            <Box sx={{ flex: 1, overflow: 'auto' }}>
+                <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
+                    {categories.length === 0 ? (
+                        <Box sx={{ 
+                            width: "100%", 
+                            display: "flex", 
+                            justifyContent: "center", 
+                            alignItems: "center",
+                            color: "#666",
+                            fontSize: "1.1rem"
+                        }}>
+                            {searchQuery || dateRange 
+                                ? "No categories found matching your criteria" 
+                                : "No categories found"
+                            }
+                        </Box>
+                    ) : (
+                        categories.map((category) => (
+                            <CategoryCard
+                                key={category.id}
+                                category={category}
+                                onDelete={openConfirmation}
+                                onUpdate={handleUpdate}
+                            />
+                        ))
+                    )}
+                </Box>
+            </Box>
+
+            <PaginationComponent
+                totalItems={totalItems}
+                pageSize={pageSize}
+                currentPage={currentPage}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+                first={currentPage === 1}
+                last={currentPage >= Math.ceil(totalItems / pageSize)}
+                empty={totalItems === 0}
+            />
+
+            <SnackbarComponentMUI
+                open={snackbar.open}
+                handleClose={() => setSnackbar({ ...snackbar, open: false })}
+                message={snackbar.message}
+                severity={snackbar.severity}
+            />
+
+            <ConfirmationDialog
+                visible={showConfirm}
+                onAccept={() => handleDelete(selectedId)}
+                onReject={() => setShowConfirm(false)}
+                message="Do you really want to delete this category?"
+                header="Delete Confirmation"
+            />
+
+            {/* Excel Upload Modal */}
+            <ModalView
+                open={modalOpen}
+                onClose={handleModalClose}
+                maxWidth={previewData ? 'md' : 'sm'}
+            >
+                <ExcelUpload
+                    handleDownloadTemplate={handleDownloadTemplate}
+                    handleFileUpload={handleFileUpload}
+                    uploadStatus={uploadStatus}
+                    uploadMessage={uploadMessage}
+                    uploading={uploading}
+                />
+                {/* Editable Preview Table - Show when there's data */}
+                {previewData && previewData.length > 0 && (uploadStatus === 'error' || uploadStatus === 'success') && (
+                    <CategoryExcelTable
+                        previewData={previewData}
+                        editRowIdx={editRowIdx}
+                        setEditRowData={setEditRowData}
+                        editRowData={editRowData}
+                        onCancelEdit={handleCancelEdit}
+                        onDeleteRow={handleDeleteRow}
+                        onEditRow={handleEditRow}
+                        onSaveRow={handleSaveRow}
+                        onSendToBackend={handleSendToBackend}
+                    />
+                )}
+            </ModalView>
+        </Box>
+    );
+};
+
+export default CategoryPageV2;

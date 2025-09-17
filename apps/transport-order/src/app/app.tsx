@@ -5,8 +5,10 @@ import LanguageSwitcher from '../components/BusinessType_1/LanguageSwitcher';
 import { LogoutButton, useAuth } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState, useMemo } from 'react';
-import ProductPageV2 from '../components/BusinessType_1/Product/ProductPageV2';
-import CategoryPageV2 from '../components/BusinessType_1/Category/CategoryPageV2';
+import ProductPageV1 from '../components/BusinessType_1/Product/ProductPageV2';
+import CategoryPageV1 from '../components/BusinessType_1/Category/CategoryPageV2';
+import ProductPageV2 from '../components/BusinessType_2/Product/ProductPageV2';
+import CategoryPageV2 from '../components/BusinessType_2/Category/CategoryPageV2';
 import TransportJobPage from '../components/BusinessType_2/TransportJob/TransportJobPage';
 import TransportOrderAllTabsV2 from '../components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2';
 import PackageType from '../components/BusinessType_2/PackageType/PackageType';
@@ -73,8 +75,8 @@ const App = () => {
         { label: 'Orders', index: 2 },
       ],
       content: {
-        0: <CategoryPageV2 />,
-        1: <ProductPageV2 />,
+        0: <CategoryPageV1 />,
+        1: <ProductPageV1 />,
         2: <TransportOrderAllTabs />,
       },
     },
