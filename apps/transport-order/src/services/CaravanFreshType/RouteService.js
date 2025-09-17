@@ -246,3 +246,73 @@ export const processRouteScheduleJob = async (scheduleId, jobData) => {
         throw error;
     }
 }
+
+export const createRouteScheduleTemplates = async (routeScheduleIds) => {
+    try {
+        const response = await apiClient.post('/route-schedule-templates', routeScheduleIds);
+        console.log('createRouteScheduleTemplates - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating route schedule templates:', error);
+        throw error;
+    }
+}
+
+export const getRouteScheduleTemplatesByDay = async (dayOfWeek) => {
+    try {
+        const response = await apiClient.get('/route-schedule-templates/by-day', {
+            params: { dayOfWeek: dayOfWeek }
+        });
+        console.log('getRouteScheduleTemplatesByDay - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching route schedule templates by day:', error);
+        throw error;
+    }
+}
+
+export const saveTemplateAsRouteSchedule = async (templateId, scheduleDate) => {
+    try {
+        const response = await apiClient.post(`/route-schedule-templates/${templateId}/create-schedule`, {
+            scheduleDate: scheduleDate
+        });
+        console.log('saveTemplateAsRouteSchedule - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error saving template as route schedule:', error);
+        throw error;
+    }
+}
+
+export const deleteRouteScheduleTemplate = async (templateId) => {
+    try {
+        const response = await apiClient.delete(`/route-schedule-templates/${templateId}`);
+        console.log('deleteRouteScheduleTemplate - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting route schedule template:', error);
+        throw error;
+    }
+}
+
+export const deleteRouteSchedule = async (scheduleId) => {
+    try {
+        const response = await apiClient.delete(`/route-schedules/${scheduleId}`);
+        console.log('deleteRouteSchedule - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting route schedule:', error);
+        throw error;
+    }
+}
+
+export const bulkUpdateRouteSchedules = async (routeSchedules) => {
+    try {
+        const response = await apiClient.post('/route-schedules/bulk', routeSchedules);
+        console.log('bulkUpdateRouteSchedules - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error bulk updating route schedules:', error);
+        throw error;
+    }
+}

@@ -1,5 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, CircularProgress, Backdrop } from '@mui/material';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, CircularProgress, Backdrop, Checkbox, FormControlLabel } from '@mui/material';
 import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import { GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
@@ -7,40 +7,7 @@ import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
-import { updateTransportOrdersOfRoutes } from '../../../../services/CaravanFreshType/RouteService';
-
-// Add inline styles to override PrimeReact calendar defaults
-const calendarGlobalStyles = `
-  .p-datepicker {
-    font-size: 0.7rem !important;
-  }
-  .p-datepicker table {
-    font-size: 0.7rem !important;
-    margin: 0 !important;
-  }
-  .p-datepicker table th {
-    padding: 0.2rem !important;
-  }
-  .p-datepicker table td {
-    padding: 0 !important;
-  }
-  .p-datepicker table td > span {
-    width: 1.5rem !important;
-    height: 1.5rem !important;
-  }
-  .p-datepicker .p-datepicker-header {
-    padding: 0.2rem !important;
-  }
-  .p-datepicker .p-month-picker .p-monthpicker-month,
-  .p-datepicker .p-yearpicker .p-yearpicker-year {
-    font-size: 0.7rem !important;
-    padding: 0.2rem !important;
-  }
-  @keyframes calendarFadeIn {
-    from { opacity: 0; transform: translateY(-5px) scale(0.75); }
-    to { opacity: 1; transform: translateY(0) scale(0.75); }
-  }
-`;
+import { updateTransportOrdersOfRoutes, bulkUpdateRouteSchedules } from '../../../../services/CaravanFreshType/RouteService';
 
 export default function RoutesSection({
   routes,
@@ -73,7 +40,90 @@ export default function RoutesSection({
   
   // Calendar popover state
   const [anchorEl, setAnchorEl] = useState(null);
+  
 
+  const [selectedScheduleIds, setSelectedScheduleIds] = useState(new Set());
+  
+  // Helper function to get schedule ID from route
+  const getScheduleId = (route) => {
+    return route.id || route.scheduleId || null;
+  };
+
+  // Helper function to check if date is today
+  const isToday = (date) => {
+    const today = new Date();
+    return date.toDateString() === today.toDateString();
+  };
+
+  // Helper function to check if the current date is a past date
+  const isPastDate = (date) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const compareDate = new Date(date);
+    compareDate.setHours(0, 0, 0, 0);
+    
+    return compareDate < today;
+  };
+  
+  // Helper function to check if a route is selectable (for past dates)
+  const isRouteSelectable = useCallback((route) => {
+    return isPastDate(selectedDate);
+  }, [selectedDate]);
+  
+  // Handle route selection toggle
+  const handleToggleRouteSelection = (scheduleId) => {
+    setSelectedScheduleIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(scheduleId)) {
+        newSet.delete(scheduleId);
+      } else {
+        newSet.add(scheduleId);
+      }
+      return newSet;
+    });
+  };
+  
+  // Get selectable route schedule IDs for current date
+  const getSelectableRouteScheduleIds = useCallback(() => {
+    return routes
+      .filter(route => isRouteSelectable(route))
+      .map(route => getScheduleId(route))
+      .filter(scheduleId => scheduleId !== null);
+  }, [routes, isRouteSelectable]);
+  
+  // Check if all selectable routes are selected
+  const isAllSelected = useCallback(() => {
+    const selectableIds = getSelectableRouteScheduleIds();
+    return selectableIds.length > 0 && selectableIds.every(id => selectedScheduleIds.has(id));
+  }, [getSelectableRouteScheduleIds, selectedScheduleIds]);
+  
+  // Check if some but not all selectable routes are selected
+  const isIndeterminate = useCallback(() => {
+    const selectableIds = getSelectableRouteScheduleIds();
+    const selectedCount = selectableIds.filter(id => selectedScheduleIds.has(id)).length;
+    return selectedCount > 0 && selectedCount < selectableIds.length;
+  }, [getSelectableRouteScheduleIds, selectedScheduleIds]);
+  
+  // Handle select all toggle
+  const handleSelectAllToggle = () => {
+    const selectableIds = getSelectableRouteScheduleIds();
+    
+    if (isAllSelected()) {
+      // Deselect all
+      console.log('Deselecting all routes for date:', formatDate(selectedDate));
+      setSelectedScheduleIds(new Set());
+    } else {
+      // Select all selectable routes
+      console.log('Selecting all routes for date:', formatDate(selectedDate), 'Route Schedule IDs:', selectableIds);
+      setSelectedScheduleIds(new Set(selectableIds));
+    }
+  };
+  
+  // Clear selection when date changes
+  useEffect(() => {
+    setSelectedScheduleIds(new Set());
+  }, [selectedDate]);
 
   // Initialize and track initial routes data
   useEffect(() => {
@@ -211,17 +261,6 @@ export default function RoutesSection({
     }
   };
 
-  // Handle date selection from calendar
-  const handleDateSelection = (date) => {
-    // Close the date picker
-    setShowDatePicker(false);
-    
-    // Call the parent component's navigateDate function with the specific date
-    if (date) {
-      navigateDate(null, date);
-    }
-  };
-
   useEffect(() => {
     const updateWidth = () => {
       if (containerRef.current) {
@@ -241,48 +280,24 @@ export default function RoutesSection({
     };
 
     const resizeObserver = new ResizeObserver(updateWidth);
-    if (containerRef.current) {
-      resizeObserver.observe(containerRef.current);
+    const currentContainer = containerRef.current;
+    if (currentContainer) {
+      resizeObserver.observe(currentContainer);
     }
 
     // Initial calculation
     updateWidth();
 
     return () => {
-      if (containerRef.current) {
-        resizeObserver.unobserve(containerRef.current);
+      if (currentContainer) {
+        resizeObserver.unobserve(currentContainer);
       }
     };
   }, []);
 
-  // Handle route execution
-  const handleExecuteClick = () => {
-    // Add the execution logic here
-    onShowSnackbar?.({
-      open: true,
-      message: t('Execute') || 'Routes executed successfully!',
-      severity: 'success',
-    });
-  };
-
   const handleDeleteRoute = (route) => {
     // Call the parent component's delete handler
     onDeleteRoute?.(route);
-  };
-
-  // Handle clearing changes and restoring initial state
-  const handleClearChanges = () => {
-    if (initialRoutesData && onRestoreInitialState) {
-      onRestoreInitialState(initialRoutesData);
-      setHasModifications(false);
-      
-      // Show info snackbar
-      onShowSnackbar?.({
-        open: true,
-        message: t('jobPlanner.changesCleared') || 'Changes cleared. Routes restored to initial state.',
-        severity: 'info',
-      });
-    }
   };
 
   const formik = useFormik({
@@ -363,14 +378,114 @@ export default function RoutesSection({
     return routesPayload;
   };
 
-  const handleUpdateAllRoutes = () => {
-    const payload = prepareRoutesPayload();
-    console.log('Prepared payload:', { routes: payload });
+  const handleUpdateAllRoutes = async () => {
+    try {
+      // Check if we're working with today's date (Save Route Schedule)
+      if (isToday(selectedDate)) {
+        // Save current route modifications as route schedule using bulk API
+        if (hasModifications) {
+          console.log('Saving route schedule for today - hasModifications:', hasModifications);
+          
+          // Prepare bulk update payload
+          const bulkPayload = routes.map(route => {
+            const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
+            const branchIds = transportOrders.map(order => order.branchId).filter(id => id);
+            
+            return {
+              routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+              routeDate: selectedDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
+              vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+              branchIds: branchIds,
+              active: route.active !== undefined ? route.active : true
+            };
+          }).filter(item => item.routeId && item.vehicleId); // Only include valid entries
+          
+          console.log('Bulk save payload:', bulkPayload);
+          
+          // Call bulk update API
+          await bulkUpdateRouteSchedules(bulkPayload);
+          
+          if (onShowSnackbar) {
+            onShowSnackbar({
+              open: true,
+              message: t('jobPlanner.routeScheduleSaved') || 'Route schedules saved successfully',
+              severity: 'success'
+            });
+          }
+          
+          // Reset modifications tracking
+          setHasModifications(false);
+          setInitialRoutesData(JSON.parse(JSON.stringify(routes)));
+        } else {
+          console.log('No modifications to save for today');
+        }
+        return;
+      }
+      
+      // For past dates - handle selected routes for template creation
+      if (selectedScheduleIds.size > 0) {
+        console.log('Handling selected route schedules for past date:', Array.from(selectedScheduleIds));
+        
+        // Prepare bulk update payload for selected routes
+        const selectedRoutes = routes.filter(route => {
+          const scheduleId = route.id || route.scheduleId;
+          return selectedScheduleIds.has(scheduleId);
+        });
+        
+        const bulkPayload = selectedRoutes.map(route => {
+          const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
+          const branchIds = transportOrders.map(order => order.branchId).filter(id => id);
+          
+          return {
+            routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+            routeDate: selectedDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
+            vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+            branchIds: branchIds,
+            active: route.active !== undefined ? route.active : true
+          };
+        }).filter(item => item.routeId && item.vehicleId); // Only include valid entries
+        
+        console.log('Bulk save payload for selected routes:', bulkPayload);
+        
+        // Call bulk update API
+        await bulkUpdateRouteSchedules(bulkPayload);
+        
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: t('jobPlanner.selectedRouteSchedulesSaved') || 'Selected route schedules saved successfully',
+            severity: 'success'
+          });
+        }
+        
+        // Clear selection
+        setSelectedScheduleIds(new Set());
+        return;
+      }
+      
+      // Fallback to original functionality for other cases
+      console.log('Fallback functionality - date:', formatDate(selectedDate));
+      const payload = prepareRoutesPayload();
+      console.log('Prepared payload:', { routes: payload });
 
-    // Submit the form with the prepared payload
-    formik.setFieldValue('routes', payload);
-    formik.submitForm();
+      // Submit the form with the prepared payload
+      formik.setFieldValue('routes', payload);
+      formik.submitForm();
+      
+    } catch (error) {
+      console.error('Error saving route schedules:', error);
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.saveRouteSchedulesFailed') || 'Failed to save route schedules',
+          severity: 'error'
+        });
+      }
+    }
   };
+
+
 
   // Get route name helper - handle new getAllRouteSchedules structure
   const getRouteName = (route) => {
@@ -439,6 +554,36 @@ export default function RoutesSection({
           <Typography fontWeight={600} mr={2}>
             {t('jobPlanner.planYourRoute')}
           </Typography>
+          
+          {/* Select All Checkbox - Only show for past dates when routes are selectable */}
+          {isPastDate(selectedDate) && getSelectableRouteScheduleIds().length > 0 && (
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={isAllSelected()}
+                  indeterminate={isIndeterminate()}
+                  onChange={handleSelectAllToggle}
+                  size="small"
+                  sx={{
+                    color: 'primary.main',
+                    '&.Mui-checked': {
+                      color: 'primary.main',
+                    },
+                    '&.MuiCheckbox-indeterminate': {
+                      color: 'primary.main',
+                    }
+                  }}
+                />
+              }
+              label={
+                <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                  {t('jobPlanner.selectAllRoutes') || 'Select All Routes'}
+                </Typography>
+              }
+              sx={{ mr: 2 }}
+            />
+          )}
+          
           {/* <StatusIndicators
             statuses={statuses}
             selectedStatus={selectedStatus}
@@ -551,14 +696,22 @@ export default function RoutesSection({
             variant="contained"
             color="primary"
             onClick={handleUpdateAllRoutes}
-            disabled={!hasModifications} // Enable only when there are modifications
+            disabled={
+              isToday(selectedDate) 
+                ? !hasModifications  // For today: only enable if there are modifications to save
+                : selectedScheduleIds.size === 0  // For past dates: only enable if routes are selected
+            }
             sx={{
               minWidth: '140px',
               fontSize: { xs: "9px", md: "12px" },
-              opacity: hasModifications ? 1 : 0.6 // Visual indication of disabled state
+              opacity: (
+                isToday(selectedDate) 
+                  ? !hasModifications 
+                  : selectedScheduleIds.size === 0
+              ) ? 0.6 : 1
             }}
           >
-            {t('jobPlanner.useTemplates') || 'Use Template'}
+            {t('jobPlanner.saveRouteSchedule') || 'Save Route Schedule'}
           </Button>
           
           <SplitButton
@@ -581,17 +734,27 @@ export default function RoutesSection({
 
       <Box sx={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'auto' }}>
         <Grid container spacing={2} sx={{ pr: 1 }}>
-          {visibleRoutes.map((route) => (
-            <Grid item xs={12} sm={6} md={4} lg={4} key={route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id}>
-              <RouteCard
-                route={route}
-                onRemoveTransportOrder={onRemoveTransportOrder}
-                onDeleteRoute={handleDeleteRoute}
-                onShowSnackbar={onShowSnackbar}
-                width={width}
-              />
-            </Grid>
-          ))}
+          {visibleRoutes.map((route) => {
+            const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+            const scheduleId = getScheduleId(route);
+            const isSelectable = isRouteSelectable(route);
+            const isSelected = selectedScheduleIds.has(scheduleId);
+            
+            return (
+              <Grid item xs={12} sm={6} md={4} lg={4} key={routeId}>
+                <RouteCard
+                  route={route}
+                  onRemoveTransportOrder={onRemoveTransportOrder}
+                  onDeleteRoute={handleDeleteRoute}
+                  onShowSnackbar={onShowSnackbar}
+                  width={width}
+                  isSelectable={isSelectable}
+                  isSelected={isSelected}
+                  onToggleSelection={handleToggleRouteSelection}
+                />
+              </Grid>
+            );
+          })}
         </Grid>
 
         {/* Loading overlay for routes section only */}

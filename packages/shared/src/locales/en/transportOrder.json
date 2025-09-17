@@ -130,6 +130,8 @@
     "details": "Route Details",
     "name": "Route Name",
     "description": "Description",
+    "active": "Active",
+    "inactive": "Inactive",
     "newRoute": "Route",
     "editRoute": "Edit Route",
     "createdAt": "Created At",
@@ -150,6 +152,10 @@
     "deleteSuccess": "Order deleted successfully",
     "updateSuccess": "Order updated successfully",
     "error": "An error occurred"
+  },
+  "validation": {
+    "min": "{{field}} must be at least {{count}} characters",
+    "max": "{{field}} must be at most {{count}} characters"
   },
 
   "jobPlanner": {
@@ -218,6 +224,8 @@
     "routeCreatedSuccessfully": "Route \"{{routeName}}\" created successfully",
     "updateAllRoutesSuccess": "All routes updated successfully!",
     "updateAllRoutesError": "Failed to update routes. Please try again.",
+    "selectAllRoutes":"Select All",
+    "saveRouteSchedule": "Save Plan",
     "apiFailureTitle": "Service Unavailable",
     "bothApisFailedMessage": "Both routes and outlets services are currently unavailable. Please try again later.",
     "routesApiFailedMessage": "Routes service is currently unavailable. Please try again later.",
@@ -226,6 +234,19 @@
     "continueWithFallbackButton": "Continue with Default dummy Data for UI demo",
     "inactive": "Inactive",
     "noVehiclesAvailable": "No vehicles available. Please add vehicles first.",
-    "searchRoutes": "Search routes..."	
+    "searchRoutes": "Search routes...",
+    "templateSavedSuccess": "Template saved as route schedule successfully!",
+    "templateSaveError": "Failed to save template. Please try again.",
+    "templateDiscardedSuccess": "Template discarded successfully!",
+    "templateDiscardError": "Failed to discard template. Please try again.",
+    "templatePreview": "Template Preview",
+    "saveAsRoute": "Save as Route",
+    "discardTemplate": "Discard",
+    "saveTemplate": "Save",
+    "vehicle": "Vehicle",
+    "dayOfWeek": "Day of Week",
+    "routeScheduleSaved":"Route schedules saved successfully!",
+    "deleteRouteScheduleFailed": "Route schedule deleted "
+
   }
 }

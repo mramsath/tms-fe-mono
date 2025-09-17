@@ -8,11 +8,15 @@ import {
   LinearProgress,
   IconButton,
   Button,
+  Checkbox,
 } from '@mui/material';
 import { Close, Info, LocationOn, Delete } from '@mui/icons-material';
 import TransportOrderItem from './TransportOrderItem';
 import { useTranslation } from 'react-i18next';
-import { processRouteScheduleJob } from '../../../../services/CaravanFreshType/RouteService';
+import { 
+  processRouteScheduleJob, 
+  deleteRouteSchedule 
+} from '../../../../services/CaravanFreshType/RouteService';
 import RouteInfoModal from './RouteInfoModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 
@@ -25,6 +29,10 @@ export default function RouteCard({
   onDeleteRoute,
   onShowSnackbar, // Add this prop
   width = 272,
+  // New props for template selection
+  isSelectable = false, // Whether this route can be selected for template creation
+  isSelected = false, // Whether this route is currently selected
+  onToggleSelection, // Handler for selection toggle
 }) {
   console.log('RouteCard - Rendering with route:', route);
   
@@ -142,6 +150,10 @@ export default function RouteCard({
                     route.vehicle?.capacity;
     return capacity !== undefined && capacity !== null ? capacity : 'N/A';
   };
+
+  // Get schedule ID for template creation (this is what the API needs)
+  const scheduleId = getScheduleId();
+  console.log('RouteCard - Determined scheduleId:', scheduleId);
 
   const transportOrders = getTransportOrders();
   const totalItems = transportOrders.reduce(
@@ -291,24 +303,42 @@ export default function RouteCard({
 
   const handleConfirmDelete = async () => {
     try {
-      // Call the parent's delete handler
-      await onDeleteRoute?.(route);
+      const scheduleId = getScheduleId();
+      console.log('Deleting route schedule with ID:', scheduleId);
       
-      // Show success snackbar
-      onShowSnackbar?.({
-        open: true,
-        message: t('jobPlanner.routeDeleted') || 'Route deleted successfully',
-        severity: 'success',
-      });
+      if (scheduleId) {
+        // Use the new delete route schedule API
+        await deleteRouteSchedule(scheduleId);
+        
+        // Show success snackbar
+        onShowSnackbar?.({
+          open: true,
+          message: t('jobPlanner.routeScheduleDeleted') || 'Route schedule deleted successfully',
+          severity: 'success',
+        });
+        
+        // Call the parent's delete handler to update the UI
+        await onDeleteRoute?.(route);
+      } else {
+        // Fallback to parent's delete handler for routes without schedule ID
+        await onDeleteRoute?.(route);
+        
+        // Show success snackbar
+        onShowSnackbar?.({
+          open: true,
+          message: t('jobPlanner.routeDeleted') || 'Route deleted successfully',
+          severity: 'success',
+        });
+      }
       
       setShowDeleteConfirmation(false);
     } catch (error) {
-      console.error('Error deleting route:', error);
+      console.error('Error deleting route schedule:', error);
       
       // Show error snackbar
       onShowSnackbar?.({
         open: true,
-        message: t('jobPlanner.deleteRouteFailed') || 'Failed to delete route',
+        message: t('jobPlanner.deleteRouteScheduleFailed') || 'Failed to delete route schedule',
         severity: 'error',
       });
       
@@ -337,15 +367,29 @@ export default function RouteCard({
     // }
   ];
 
+  // Handler for card selection
+  const handleCardClick = (event) => {
+    // Prevent selection when clicking on interactive elements
+    if (event.target.closest('button') || event.target.closest('[role="button"]')) {
+      return;
+    }
+    
+    // Only allow selection for selectable routes
+    if (isSelectable && onToggleSelection) {
+      onToggleSelection(scheduleId);
+    }
+  };
+
   return (
     <>
       <Paper
         ref={setNodeRef}
         elevation={isOver ? 8 : 3}
+        onClick={handleCardClick}
         sx={{
           border: 2,
-          borderColor: isOver ? 'primary.main' : 'grey.300',
-          bgcolor: getBackgroundColor(),
+          borderColor: isSelected ? 'primary.main' : (isOver ? 'primary.main' : 'grey.300'),
+          bgcolor: isSelected ? 'primary.50' : getBackgroundColor(),
           p: 1,
           width: width,
           height: 290,
@@ -359,17 +403,37 @@ export default function RouteCard({
           WebkitUserSelect: 'none',
           MozUserSelect: 'none',
           msUserSelect: 'none',
-          // Disable the entire card when route is inactive or from past date
-          opacity: isRouteEditable() ? 1 : 0.8, // Reduced from 0.5 to 0.8 for less dimming
-          pointerEvents: isRouteEditable() ? 'auto' : 'none',
-          filter: isRouteEditable() ? 'none' : 'grayscale(20%)', // Reduced from 50% to 20%
+          // Conditional styling based on editability and selectability
+          opacity: isRouteEditable() ? 1 : (isSelectable ? 0.9 : 0.8), // Keep more visible if selectable
+          pointerEvents: (isRouteEditable() || isSelectable) ? 'auto' : 'none', // Allow interaction if selectable
+          filter: (isRouteEditable() || isSelectable) ? 'none' : 'grayscale(20%)',
+          cursor: isSelectable ? 'pointer' : (isRouteEditable() ? 'default' : 'not-allowed'),
+          // Add selection highlight
+          boxShadow: isSelected ? '0 0 0 3px rgba(25, 118, 210, 0.3)' : undefined,
         }}
       >
         {/* Route Name Section - Top */}
-        <Box sx={{ mb: 1 }}>
-          <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
+        <Box sx={{ mb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem', flex: 1 }}>
             Route name : {getRouteName()}
           </Typography>
+          {/* Selection indicator for selectable routes */}
+          {isSelectable && (
+            <Checkbox
+              checked={isSelected}
+              onChange={(e) => {
+                e.stopPropagation();
+                if (onToggleSelection) {
+                  onToggleSelection(scheduleId);
+                }
+              }}
+              size="small"
+              sx={{
+                padding: 0.5,
+                '& .MuiSvgIcon-root': { fontSize: 18 }
+              }}
+            />
+          )}
         </Box>
 
         {/* Branches Section */}
