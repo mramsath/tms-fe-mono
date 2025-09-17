@@ -153,6 +153,10 @@
     "updateSuccess": "Order updated successfully",
     "error": "An error occurred"
   },
+  "validation": {
+    "min": "{{field}} must be at least {{count}} characters",
+    "max": "{{field}} must be at most {{count}} characters"
+  },
 
   "jobPlanner": {
     "planYourRoute": "Plan Your Route",

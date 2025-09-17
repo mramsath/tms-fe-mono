@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useFormik } from 'formik';
+import { formValidationSchema as routeFormValidation } from '../../../validation/routeValidation';
 import { Box, Typography, useMediaQuery, useTheme, FormControlLabel, Switch } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,7 +9,7 @@ import {
   InputField,
   SnackbarComponentMUI,
 } from '@tms/shared';
-import { createRoute, updateRoute, getRoute } from '../../../services/CaravanFreshType/RouteService';
+import { createRoute, updateRoute } from '../../../services/CaravanFreshType/RouteService';
 
 const RouteForm = ({ route, onSaved, onCancel }) => {
   const { t } = useTranslation('transportOrder');
@@ -21,6 +22,7 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
       routeName: route?.routeName || route?.name || '',
       active: typeof route?.active === 'boolean' ? route.active : true,
     },
+    validationSchema: routeFormValidation,
     enableReinitialize: true,
     onSubmit: async (values) => {
       try {
@@ -74,7 +76,10 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             required={true}
+            error={formik.touched.routeName && Boolean(formik.errors.routeName)}
+            helperText={formik.touched.routeName && formik.errors.routeName}
             placeholder="Enter Route Name"
+            inputProps={{ maxLength: 100 }}
           />
 
           <FormControlLabel

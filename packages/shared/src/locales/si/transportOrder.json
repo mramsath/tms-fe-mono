@@ -113,6 +113,10 @@
     "updateSuccess": "ඇණවුම සාර්ථකව යාවත්කාලීන කරන ලදී",
     "error": "දෝෂයක් ඇති විය"
   },
+  "validation": {
+    "min": "{{field}} අවම වශයෙන් අකුරු {{count}} කි විය යුතුය",
+    "max": "{{field}} ඉහලම අකුරු {{count}} පමණක් විය යුතුය"
+  },
   "jobPlanner": {
     "planYourRoute": "මාර්ගය සැලසුම් කරන්න",
     "selectDateRange": "දිනය පරාසය තෝරන්න",
