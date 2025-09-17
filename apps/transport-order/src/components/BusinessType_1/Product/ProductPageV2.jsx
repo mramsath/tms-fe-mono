@@ -77,7 +77,8 @@ const ProductPageV2 = () => {
         try {
             const params = {
                 page: currentPage - 1, // Convert to 0-based for API
-                size: pageSize
+                size: pageSize,
+                sort:"id,desc"
             };
 
             // Add search query

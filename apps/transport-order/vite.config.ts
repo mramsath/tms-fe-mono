@@ -39,6 +39,10 @@ export default defineConfig(() => ({
           './src/components/BusinessType_1/Product/ProductPageV2.jsx',
         './CategoryPage':
           './src/components/BusinessType_1/Category/CategoryPageV2.jsx',
+          './ProductPageV2':
+          './src/components/BusinessType_2/Product/ProductPageV2.jsx',
+        './CategoryPageV2':
+          './src/components/BusinessType_2/Category/CategoryPageV2.jsx',
         './RoutePage':
           './src/components/BusinessType_2/Route/RoutePage.jsx',
         './WarehousePage':
