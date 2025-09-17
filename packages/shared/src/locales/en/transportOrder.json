@@ -205,6 +205,8 @@
     "routeCreatedSuccessfully": "Route \"{{routeName}}\" created successfully",
     "updateAllRoutesSuccess": "All routes updated successfully!",
     "updateAllRoutesError": "Failed to update routes. Please try again.",
+    "selectAllRoutes":"Select All",
+    "saveRouteSchedule": "Save Plan",
     "apiFailureTitle": "Service Unavailable",
     "bothApisFailedMessage": "Both routes and outlets services are currently unavailable. Please try again later.",
     "routesApiFailedMessage": "Routes service is currently unavailable. Please try again later.",

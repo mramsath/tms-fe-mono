@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, CircularProgress, Backdrop } from '@mui/material';
+import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, CircularProgress, Backdrop, Checkbox, FormControlLabel } from '@mui/material';
 import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import { GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
@@ -113,9 +113,9 @@ export default function RoutesSection({
   };
   
   // Helper function to check if a route is selectable (for past dates)
-  const isRouteSelectable = (route) => {
+  const isRouteSelectable = useCallback((route) => {
     return isPastDate(selectedDate);
-  };
+  }, [selectedDate]);
   
   // Handle route selection toggle
   const handleToggleRouteSelection = (scheduleId) => {
@@ -128,6 +128,42 @@ export default function RoutesSection({
       }
       return newSet;
     });
+  };
+  
+  // Get selectable route schedule IDs for current date
+  const getSelectableRouteScheduleIds = useCallback(() => {
+    return routes
+      .filter(route => isRouteSelectable(route))
+      .map(route => getScheduleId(route))
+      .filter(scheduleId => scheduleId !== null);
+  }, [routes, isRouteSelectable]);
+  
+  // Check if all selectable routes are selected
+  const isAllSelected = useCallback(() => {
+    const selectableIds = getSelectableRouteScheduleIds();
+    return selectableIds.length > 0 && selectableIds.every(id => selectedScheduleIds.has(id));
+  }, [getSelectableRouteScheduleIds, selectedScheduleIds]);
+  
+  // Check if some but not all selectable routes are selected
+  const isIndeterminate = useCallback(() => {
+    const selectableIds = getSelectableRouteScheduleIds();
+    const selectedCount = selectableIds.filter(id => selectedScheduleIds.has(id)).length;
+    return selectedCount > 0 && selectedCount < selectableIds.length;
+  }, [getSelectableRouteScheduleIds, selectedScheduleIds]);
+  
+  // Handle select all toggle
+  const handleSelectAllToggle = () => {
+    const selectableIds = getSelectableRouteScheduleIds();
+    
+    if (isAllSelected()) {
+      // Deselect all
+      console.log('Deselecting all routes for date:', formatDate(selectedDate));
+      setSelectedScheduleIds(new Set());
+    } else {
+      // Select all selectable routes
+      console.log('Selecting all routes for date:', formatDate(selectedDate), 'Route Schedule IDs:', selectableIds);
+      setSelectedScheduleIds(new Set(selectableIds));
+    }
   };
   
   // Clear selection when date changes
@@ -394,14 +430,41 @@ export default function RoutesSection({
   };
 
   const handleUpdateAllRoutes = () => {
+    // Check if we're working with today's date (Save Route Schedule)
+    if (isToday(selectedDate)) {
+      // Save current route modifications as route schedule
+      if (hasModifications) {
+        console.log('Saving route schedule for today - hasModifications:', hasModifications);
+        const payload = prepareRoutesPayload();
+        console.log('Saving route schedule for today:', { routes: payload });
+
+        // Submit the form with the prepared payload
+        formik.setFieldValue('routes', payload);
+        formik.submitForm();
+        
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: t('jobPlanner.routeScheduleSaved') || 'Route schedule saved successfully',
+            severity: 'success'
+          });
+        }
+      } else {
+        console.log('No modifications to save for today');
+      }
+      return;
+    }
+    
     // Check if we're in template creation mode (past date with selected routes)
     if (isPastDate(selectedDate) && selectedScheduleIds.size > 0) {
       // Create templates from selected routes
+      console.log('Using templates for past date - selectedScheduleIds:', Array.from(selectedScheduleIds));
       handleCreateTemplates();
       return;
     }
     
-    // Otherwise, use the original functionality (update existing routes)
+    // Fallback to original functionality for other cases
+    console.log('Fallback functionality - date:', formatDate(selectedDate));
     const payload = prepareRoutesPayload();
     console.log('Prepared payload:', { routes: payload });
 
@@ -740,6 +803,36 @@ export default function RoutesSection({
           <Typography fontWeight={600} mr={2}>
             {t('jobPlanner.planYourRoute')}
           </Typography>
+          
+          {/* Select All Checkbox - Only show for past dates when routes are selectable */}
+          {isPastDate(selectedDate) && getSelectableRouteScheduleIds().length > 0 && (
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={isAllSelected()}
+                  indeterminate={isIndeterminate()}
+                  onChange={handleSelectAllToggle}
+                  size="small"
+                  sx={{
+                    color: 'primary.main',
+                    '&.Mui-checked': {
+                      color: 'primary.main',
+                    },
+                    '&.MuiCheckbox-indeterminate': {
+                      color: 'primary.main',
+                    }
+                  }}
+                />
+              }
+              label={
+                <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                  {t('jobPlanner.selectAllRoutes') || 'Select All Routes'}
+                </Typography>
+              }
+              sx={{ mr: 2 }}
+            />
+          )}
+          
           {/* <StatusIndicators
             statuses={statuses}
             selectedStatus={selectedStatus}
@@ -852,14 +945,25 @@ export default function RoutesSection({
             variant="contained"
             color="primary"
             onClick={handleUpdateAllRoutes}
-            disabled={!hasModifications && selectedScheduleIds.size === 0}
+            disabled={
+              isToday(selectedDate) 
+                ? !hasModifications  // For today: only enable if there are modifications to save
+                : selectedScheduleIds.size === 0  // For past dates: only enable if routes are selected
+            }
             sx={{
               minWidth: '140px',
               fontSize: { xs: "9px", md: "12px" },
-              opacity: (!hasModifications && selectedScheduleIds.size === 0) ? 0.6 : 1
+              opacity: (
+                isToday(selectedDate) 
+                  ? !hasModifications 
+                  : selectedScheduleIds.size === 0
+              ) ? 0.6 : 1
             }}
           >
-            {t('jobPlanner.useTemplates') || 'Use Template'}
+            {isToday(selectedDate) 
+              ? (t('jobPlanner.saveRouteSchedule') || 'Save Route Schedule')
+              : (t('jobPlanner.useTemplates') || 'Use Template')
+            }
           </Button>
           
           <SplitButton
