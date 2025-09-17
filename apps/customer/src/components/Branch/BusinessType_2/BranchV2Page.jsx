@@ -1077,18 +1077,6 @@ const Branches = ({
             Back
           </Button> */}
 
-          <Box
-            sx={{
-              minWidth: 200,
-              width: 200,
-            }}
-          >
-           
-          {customers.length>0 &&  <InputTextField 
-            value={customers[0].customerName}
-            disabled
-            />}
-          </Box>
           <Box sx={{ minWidth: 120 }}>
             {isStatusDropdown ? (
               <StatusDropdown

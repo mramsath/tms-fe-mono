@@ -9,8 +9,8 @@
     "contactDetails": "Contact Details",
     "addressDetails": "Address Details"
   },
-  "vehicle": "Vehicle",
-  "driver": "Driver",
+  "vehicle": "Vehicles",
+  "drivers": "Drivers",
   "dashboard": "Dashboard",
   "activeOrders": "Active Orders",
   "availableVehicles": "Available Vehicles",
@@ -25,16 +25,5 @@
   "notifications": "Notifications",
   "messages": "Messages",
   "no_notifications": "No notifications",
-  "no_messages": "No messages",
-  "menu": {
-    "dashboard": "Dashboard",
-    "entities": "Entities",
-    "customers": "Customers",
-    "vehicles": "Vehicles",
-    "drivers": "Drivers",
-    "transportorders": "Transport Orders",
-    "categories": "Categories",
-    "items": "Items",
-    "warehouses": "Warehouses"
-  }
+  "no_messages": "No messages"
 }

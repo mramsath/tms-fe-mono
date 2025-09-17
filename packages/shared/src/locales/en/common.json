@@ -18,6 +18,8 @@
     "businessTypes": "Business Types",
     "businessType": "Business Type",
     "uiComponents": "UI Components",
-    "uiTypes": "UI Types"
+    "uiTypes": "UI Types",
+    "setup": "Setup",
+    "packages": "Packages"
   }
 }

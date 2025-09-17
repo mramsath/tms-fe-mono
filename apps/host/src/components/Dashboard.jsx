@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import MainFrame from './MainFrame';
 import MainContent from './main_content/MainContent';
 import Card from './main_content/Card';
@@ -7,7 +7,7 @@ import Table from './main_content/Table';
 // import Notifications from './main_content/Notifications';
 // import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, Typography, Button } from '@mui/material';
+import { Box, Typography, Button, CircularProgress, Alert, Snackbar } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import PersonIcon from '@mui/icons-material/Person';
@@ -16,46 +16,126 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import { getDashboardData } from '../services/DashboardService';
 
 const Dashboard = () => {
   const { t } = useTranslation();
   // const navigate = useNavigate();
   
-  // State for view more functionality
+  // State management
   const [showAllOrders, setShowAllOrders] = useState(false);
+  const [dashboardData, setDashboardData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
 
-  // Sample data - in a real app, this would come from API calls
-  const transportStats = {
-    activeOrders: 24,
-    pendingOrders: 12,
-    completedOrders: 156,
-    totalVehicles: 18,
-    availableVehicles: 12,
-    totalDrivers: 22,
-    availableDrivers: 15,
-    onTimeDelivery: 92,
-    delayedDelivery: 8
+  // Fetch dashboard data
+  const fetchDashboardData = async (showRefreshIndicator = false) => {
+    try {
+      if (showRefreshIndicator) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      setError(null);
+
+      const data = await getDashboardData({
+        dateRange: '30d',
+        recentOrdersLimit: 10,
+        period: '30d'
+      });
+
+      setDashboardData(data);
+      
+      if (showRefreshIndicator) {
+        setSnackbarMessage('Dashboard data refreshed successfully');
+        setSnackbarOpen(true);
+      }
+    } catch (err) {
+      console.error('Error fetching dashboard data:', err);
+      setError('Failed to load dashboard data. Please try again.');
+      setSnackbarMessage('Failed to refresh dashboard data');
+      setSnackbarOpen(true);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   };
 
-  const notifications = [
-    'New transport order #TO-2023-042 created',
-    'Vehicle VH-001 is due for maintenance',
-    'Driver John Doe completed delivery #TO-2023-038',
-    'Route optimization completed for 5 pending orders'
-  ];
+  // Load data on component mount
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
 
-  const recentOrders = [
-    { id: 'TO-2023-042', customer: 'ABC Logistics', status: 'In Progress', vehicle: 'VH-003', driver: 'John Doe', eta: '2 hours' },
-    { id: 'TO-2023-041', customer: 'XYZ Corporation', status: 'Pending', vehicle: '-', driver: '-', eta: 'Not assigned' },
-    { id: 'TO-2023-040', customer: 'Global Trading', status: 'Completed', vehicle: 'VH-001', driver: 'Jane Smith', eta: 'Completed' },
-    { id: 'TO-2023-039', customer: 'Local Distributors', status: 'In Progress', vehicle: 'VH-002', driver: 'Mike Johnson', eta: '4 hours' },
-    { id: 'TO-2023-038', customer: 'Regional Suppliers', status: 'Completed', vehicle: 'VH-004', driver: 'Sarah Williams', eta: 'Completed' },
-    { id: 'TO-2023-037', customer: 'Tech Solutions Inc', status: 'In Progress', vehicle: 'VH-005', driver: 'David Brown', eta: '1 hour' },
-    { id: 'TO-2023-036', customer: 'Food Distributors', status: 'Pending', vehicle: '-', driver: '-', eta: 'Not assigned' },
-    { id: 'TO-2023-035', customer: 'Manufacturing Co', status: 'Completed', vehicle: 'VH-006', driver: 'Lisa Anderson', eta: 'Completed' },
-    { id: 'TO-2023-034', customer: 'Retail Chain', status: 'In Progress', vehicle: 'VH-007', driver: 'Tom Wilson', eta: '3 hours' },
-    { id: 'TO-2023-033', customer: 'Construction Ltd', status: 'Pending', vehicle: '-', driver: '-', eta: 'Not assigned' }
-  ];
+  // Handle refresh
+  const handleRefresh = () => {
+    fetchDashboardData(true);
+  };
+
+  // Handle snackbar close
+  const handleSnackbarClose = () => {
+    setSnackbarOpen(false);
+  };
+
+  // Loading state
+  if (loading) {
+    return (
+      <MainContent>
+        <Box sx={{ 
+          display: 'flex', 
+          justifyContent: 'center', 
+          alignItems: 'center', 
+          height: '400px',
+          flexDirection: 'column',
+          gap: 2
+        }}>
+          <CircularProgress size={60} />
+          <Typography variant="h6" color="text.secondary">
+            Loading dashboard data...
+          </Typography>
+        </Box>
+      </MainContent>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <MainContent>
+        <Box sx={{ p: 3 }}>
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+          <Button 
+            variant="contained" 
+            onClick={() => fetchDashboardData()}
+            startIcon={<RefreshIcon />}
+          >
+            Retry
+          </Button>
+        </Box>
+      </MainContent>
+    );
+  }
+
+  // No data state
+  if (!dashboardData) {
+    return (
+      <MainContent>
+        <Box sx={{ p: 3 }}>
+          <Alert severity="info">
+            No dashboard data available.
+          </Alert>
+        </Box>
+      </MainContent>
+    );
+  }
+
+  // Extract data from API response
+  const { summary, vehicles, drivers, performance, recentOrders, notifications } = dashboardData;
 
   const deliveryPerformanceData = {
     labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
@@ -115,6 +195,16 @@ const Dashboard = () => {
   // Get orders to display (first 5 or all)
   const displayedOrders = showAllOrders ? recentOrders : recentOrders.slice(0, 5);
 
+  // Transform recent orders data for table display
+  const transformedOrders = displayedOrders.map(order => ({
+    id: order.orderNumber || order.id,
+    customer: order.customer?.name || 'Unknown',
+    status: order.status,
+    vehicle: order.vehicle?.registrationPlate || order.vehicle?.id || '-',
+    driver: order.vehicle?.driver?.name || '-',
+    eta: order.eta
+  }));
+
   return (
     <MainContent>
       {/* Summary Cards */}
@@ -127,16 +217,32 @@ const Dashboard = () => {
         px: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced horizontal padding
         py: 1.5 // Reduced vertical padding
       }}>
-        <Typography 
-          variant="h5" 
-          sx={{ 
-            fontWeight: 600,
-            color: 'text.primary',
-            mb: 0.5 // Reduced margin bottom
-          }}
-        >
-          Dashboard Overview
-        </Typography>
+        <Box sx={{ 
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          alignItems: 'center',
+          mb: 0.5
+        }}>
+          <Typography 
+            variant="h5" 
+            sx={{ 
+              fontWeight: 600,
+              color: 'text.primary'
+            }}
+          >
+            Dashboard Overview
+          </Typography>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={refreshing ? <CircularProgress size={16} /> : <RefreshIcon />}
+            onClick={handleRefresh}
+            disabled={refreshing}
+            sx={{ minWidth: '120px' }}
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
+        </Box>
         <Box sx={{ 
           display: 'flex', 
           flexWrap: 'wrap', 
@@ -154,37 +260,37 @@ const Dashboard = () => {
           {/* Active Orders Card */}
           <Card 
             title={t("activeOrders")} 
-            content={transportStats.activeOrders.toString()} 
+            content={summary.activeOrders.toString()} 
             icon={<AssignmentIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
-            trend={transportStats.activeOrders > 20 ? 'up' : 'down'}
-            trendValue={`${Math.abs(transportStats.activeOrders - 20)}%`}
+            trend={summary.activeOrders > 20 ? 'up' : 'down'}
+            trendValue={`${Math.abs(summary.activeOrders - 20)}%`}
           />
           
-          {/* Available Vehicles Card */}
+          {/* Vehicle Card */}
           <Card 
-            title={t("availableVehicles")} 
-            content={`${transportStats.availableVehicles}/${transportStats.totalVehicles}`} 
+            title={t("vehicle")} 
+            content={`${vehicles.availableVehicles}/${vehicles.totalVehicles}`} 
             icon={<DirectionsCarIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
-            trend={transportStats.availableVehicles > transportStats.totalVehicles * 0.6 ? 'up' : 'down'}
-            trendValue={`${Math.round((transportStats.availableVehicles / transportStats.totalVehicles) * 100)}%`}
+            trend={vehicles.availableVehicles > vehicles.totalVehicles * 0.6 ? 'up' : 'down'}
+            trendValue={`${Math.round(vehicles.utilizationRate)}%`}
           />
           
-          {/* Available Drivers Card */}
+          {/* Drivers Card */}
           <Card 
-            title={t("availableDrivers")} 
-            content={`${transportStats.availableDrivers}/${transportStats.totalDrivers}`} 
+            title={t("drivers")} 
+            content={`${drivers.availableDrivers}/${drivers.totalDrivers}`} 
             icon={<PersonIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
-            trend={transportStats.availableDrivers > transportStats.totalDrivers * 0.6 ? 'up' : 'down'}
-            trendValue={`${Math.round((transportStats.availableDrivers / transportStats.totalDrivers) * 100)}%`}
+            trend={drivers.availableDrivers > drivers.totalDrivers * 0.6 ? 'up' : 'down'}
+            trendValue={`${Math.round(drivers.utilizationRate)}%`}
           />
           
           {/* On-time Delivery Card */}
           <Card 
             title={t("onTimeDelivery")} 
-            content={`${transportStats.onTimeDelivery}%`} 
+            content={`${performance.onTimeDelivery}%`} 
             icon={<LocalShippingIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
-            trend={transportStats.onTimeDelivery > 90 ? 'up' : 'down'}
-            trendValue={`${Math.abs(transportStats.onTimeDelivery - 90)}%`}
+            trend={performance.onTimeDelivery > 90 ? 'up' : 'down'}
+            trendValue={`${Math.abs(performance.onTimeDelivery - 90)}%`}
           />
         </Box>
       </Box>
@@ -250,7 +356,7 @@ const Dashboard = () => {
                 { field: 'driver', headerName: t("driver") },
                 { field: 'eta', headerName: t("eta") }
               ]}
-              rows={displayedOrders}
+              rows={transformedOrders}
             />
           </Box>
           
@@ -326,6 +432,22 @@ const Dashboard = () => {
           />
         </Box> */}
       {/* </Box> */}
+      
+      {/* Snackbar for notifications */}
+      <Snackbar
+        open={snackbarOpen}
+        autoHideDuration={4000}
+        onClose={handleSnackbarClose}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Alert 
+          onClose={handleSnackbarClose} 
+          severity={error ? 'error' : 'success'}
+          sx={{ width: '100%' }}
+        >
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
     </MainContent>
   );
 };
