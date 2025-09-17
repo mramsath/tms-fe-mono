@@ -30,6 +30,7 @@
   "delete": "Delete",
   "update": "Update",
   "view": "View",
+  "assignDriver": "Assign Driver",
 
   "manufacturer": "Manufacturer",
   "model": "Model",

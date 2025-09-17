@@ -18,6 +18,7 @@ import {
   SplitButton,
   ModalView,
   ExcelUpload,
+  InputTextField,
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddFormV2';
@@ -53,7 +54,6 @@ const dummyStatuses = [
   { status: 'All', count: 10 },
   { status: 'Active', count: 5 },
   { status: 'Inactive', count: 3 },
-  { status: 'Pending', count: 2 },
 ];
 
 const Branches = ({
@@ -192,6 +192,7 @@ const Branches = ({
       const params = {
         page: currentPage - 1, // Convert to 0-based for API
         size: pageSize,
+        sort: 'id,desc',
       };
 
       // Add search query if present
@@ -1050,7 +1051,7 @@ const Branches = ({
             minWidth: 'fit-content',
           }}
         >
-          <Button
+          {/* <Button
             startIcon={<ArrowBack />}
             variant="text"
             onClick={handleBackToEntities}
@@ -1074,42 +1075,8 @@ const Branches = ({
             }}
           >
             Back
-          </Button>
+          </Button> */}
 
-          <Box
-            sx={{
-              minWidth: 200,
-              width: 200,
-            }}
-          >
-            <AutocompleteField
-              options={customers}
-              value={selectedCustomerId}
-              onChange={handleCustomerChange}
-              placeholder={t('customer')}
-              getOptionLabel={(option) =>
-                option.name || option.customerName || ''
-              }
-              valueKey="id"
-              labelKey="customerName"
-              disabled={
-                loading || customers.length === 0 || customers.length === 1
-              }
-            />
-          </Box>
-        </Box>
-
-        {/* Center Section: Status and Search */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            flex: 1,
-            minWidth: 300,
-            justifyContent: 'center',
-          }}
-        >
           <Box sx={{ minWidth: 120 }}>
             {isStatusDropdown ? (
               <StatusDropdown
@@ -1125,20 +1092,9 @@ const Branches = ({
               />
             )}
           </Box>
-
-          <Box
-            sx={{
-              minWidth: 120,
-              maxWidth: 250,
-            }}
-          >
-            <GenericSearch
-              onSearch={handleSearchResults}
-              placeholder="Search branches..."
-              value={searchQuery}
-            />
-          </Box>
         </Box>
+
+       
 
         {/* Right Section: Action Buttons */}
         <Box
@@ -1149,6 +1105,32 @@ const Branches = ({
             minWidth: 'fit-content',
           }}
         >
+           {/* Center Section: Status and Search */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            flex: 1,
+            minWidth: 300,
+            justifyContent: 'center',
+          }}
+        >
+         
+
+          <Box
+            // sx={{
+            //   minWidth: 120,
+            //   maxWidth: 250,
+            // }}
+          >
+            <GenericSearch
+              onSearch={handleSearchResults}
+              placeholder="Search branches..."
+              value={searchQuery}
+            />
+          </Box>
+        </Box>
           <Button
             variant="contained"
             color={'success'}

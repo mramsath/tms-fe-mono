@@ -22,7 +22,9 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       { header: 'packageType', key: 'packageType', width: 20 },
       { header: 'packageQty', key: 'packageQty', width: 15 },
       { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
-      { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 }
+      { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
+      { header: 'orderStatus', key: 'orderStatus', width: 18 },
+      { header: 'priority', key: 'priority', width: 14 }
     ];
 
     // Style header with required fields highlighted in red
@@ -101,6 +103,17 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
     
     packageTypes.forEach((type) => packageTypesSheet.addRow([type]));
 
+    // Hidden sheets for Order Statuses and Priorities
+    const statusesSheet = workbook.addWorksheet('OrderStatuses');
+    statusesSheet.state = 'veryHidden';
+    statusesSheet.addRow(['OrderStatus']);
+    ;['PENDING','IN_PROGRESS','COMPLETED','CANCELLED'].forEach(s => statusesSheet.addRow([s]));
+
+    const prioritiesSheet = workbook.addWorksheet('Priorities');
+    prioritiesSheet.state = 'veryHidden';
+    prioritiesSheet.addRow(['Priority']);
+    ;['LOW','MEDIUM','HIGH'].forEach(p => prioritiesSheet.addRow([p]));
+
     // Data validation for first N rows
     const rowCount = EXCEL_TEMPLATE_CONFIG.MAX_ROWS;
     const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
@@ -177,6 +190,26 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       
       // Date field - set as text format for flexible date input
       uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateFrom
+
+      // Order Status dropdown
+      uploadSheet.getCell(`I${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['=OFFSET(OrderStatuses!$A$2,0,0,COUNTA(OrderStatuses!$A:$A)-1,1)'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Status',
+        error: 'Please select a valid order status',
+      };
+
+      // Priority dropdown
+      uploadSheet.getCell(`J${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['=OFFSET(Priorities!$A$2,0,0,COUNTA(Priorities!$A:$A)-1,1)'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Priority',
+        error: 'Please select a valid priority',
+      };
     }
 
     // No borders

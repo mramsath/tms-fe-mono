@@ -25,7 +25,7 @@ const App = () => {
     kcRealm,
     kcClientId,
   });
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab, setActiveTab] = useState(3);
 
   // Define email sets for different user types
   const type1Emails = [
@@ -82,11 +82,17 @@ const App = () => {
         { label: 'Transport Jobs', index: 0 },
         { label: 'Transport Job Status', index: 1 },
         { label: 'Transport Orders', index: 2 },
+        { label: 'Categories', index: 3 },
+        { label: 'Products', index: 4 },
+        { label: 'Package Types', index: 5 },
       ],
       content: {
         0: <TransportJobPage />, // Replace with actual component
         1: <TransportJobStatusPage />,
         2: <TransportOrderAllTabsV2 />,
+        3: <CategoryPageV2 />,
+        4: <ProductPageV2 />,
+        5: <PackageType />,
       },
     },
   };

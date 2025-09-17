@@ -42,6 +42,32 @@ export const getAllTransportJobs = async (params = {}) => {
     }
 };
 
+export const getAllTransportJobsByFilter = async (filterData = {}, params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+
+        // Optional search, date, status passthrough
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+        if (params.status && params.status !== 'All') {
+            queryParams.status = params.status;
+        }
+
+        const response = await apiClient.post('/transport-jobs/filter', filterData, { params: queryParams }); 
+        return response
+    } catch (error) {
+        console.error('Error fetching filtered transport jobs:', error);
+        throw error;
+    }
+};
+
 export const createTransportJob = async (transportJobData) => {
     try {
         const response = await apiClient.post('/transport-jobs', transportJobData);

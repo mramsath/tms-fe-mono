@@ -1,0 +1,194 @@
+{
+  "success": true,
+  "data": {
+    "orders": [
+      {
+        "id": "TO-2024-001",
+        "orderNumber": "TO-2024-001",
+        "customer": {
+          "id": "CUST-001",
+          "name": "ABC Logistics",
+          "contact": "+1-555-0123"
+        },
+        "status": "In Progress",
+        "statusCode": "IN_PROGRESS",
+        "priority": "High",
+        "vehicle": {
+          "id": "VH-003",
+          "registrationPlate": "ABC-123",
+          "driver": {
+            "id": "DRV-001",
+            "name": "John Doe",
+            "phone": "+1-555-0124"
+          }
+        },
+        "route": {
+          "pickup": {
+            "address": "123 Main St, City A",
+            "coordinates": { "lat": 40.7128, "lng": -74.0060 },
+            "scheduledTime": "2024-01-15T08:00:00Z"
+          },
+          "delivery": {
+            "address": "456 Oak Ave, City B",
+            "coordinates": { "lat": 40.7589, "lng": -73.9851 },
+            "scheduledTime": "2024-01-15T12:00:00Z"
+          }
+        },
+        "eta": "2 hours",
+        "progress": 65,
+        "createdAt": "2024-01-15T06:30:00Z",
+        "updatedAt": "2024-01-15T10:15:00Z"
+      },
+      {
+        "id": "TO-2024-002",
+        "orderNumber": "TO-2024-002",
+        "customer": {
+          "id": "CUST-002",
+          "name": "XYZ Corporation",
+          "contact": "+1-555-0125"
+        },
+        "status": "Pending",
+        "statusCode": "PENDING",
+        "priority": "Medium",
+        "vehicle": null,
+        "route": {
+          "pickup": {
+            "address": "789 Pine St, City C",
+            "coordinates": { "lat": 40.7831, "lng": -73.9712 },
+            "scheduledTime": "2024-01-15T14:00:00Z"
+          },
+          "delivery": {
+            "address": "321 Elm St, City D",
+            "coordinates": { "lat": 40.7505, "lng": -73.9934 },
+            "scheduledTime": "2024-01-15T18:00:00Z"
+          }
+        },
+        "eta": "Not assigned",
+        "progress": 0,
+        "createdAt": "2024-01-15T07:45:00Z",
+        "updatedAt": "2024-01-15T07:45:00Z"
+      },
+      {
+        "id": "TO-2024-003",
+        "orderNumber": "TO-2024-003",
+        "customer": {
+          "id": "CUST-003",
+          "name": "Global Trading",
+          "contact": "+1-555-0126"
+        },
+        "status": "Completed",
+        "statusCode": "COMPLETED",
+        "priority": "Low",
+        "vehicle": {
+          "id": "VH-001",
+          "registrationPlate": "XYZ-789",
+          "driver": {
+            "id": "DRV-002",
+            "name": "Jane Smith",
+            "phone": "+1-555-0127"
+          }
+        },
+        "route": {
+          "pickup": {
+            "address": "654 Maple Ave, City E",
+            "coordinates": { "lat": 40.7282, "lng": -73.7949 },
+            "scheduledTime": "2024-01-15T09:00:00Z"
+          },
+          "delivery": {
+            "address": "987 Cedar St, City F",
+            "coordinates": { "lat": 40.7614, "lng": -73.9776 },
+            "scheduledTime": "2024-01-15T13:00:00Z"
+          }
+        },
+        "eta": "Completed",
+        "progress": 100,
+        "completedAt": "2024-01-15T12:45:00Z",
+        "createdAt": "2024-01-15T08:15:00Z",
+        "updatedAt": "2024-01-15T12:45:00Z"
+      },
+      {
+        "id": "TO-2024-004",
+        "orderNumber": "TO-2024-004",
+        "customer": {
+          "id": "CUST-004",
+          "name": "Local Distributors",
+          "contact": "+1-555-0128"
+        },
+        "status": "In Progress",
+        "statusCode": "IN_PROGRESS",
+        "priority": "High",
+        "vehicle": {
+          "id": "VH-002",
+          "registrationPlate": "DEF-456",
+          "driver": {
+            "id": "DRV-003",
+            "name": "Mike Johnson",
+            "phone": "+1-555-0129"
+          }
+        },
+        "route": {
+          "pickup": {
+            "address": "147 Birch St, City G",
+            "coordinates": { "lat": 40.6892, "lng": -74.0445 },
+            "scheduledTime": "2024-01-15T10:30:00Z"
+          },
+          "delivery": {
+            "address": "258 Spruce Ave, City H",
+            "coordinates": { "lat": 40.7505, "lng": -73.9934 },
+            "scheduledTime": "2024-01-15T15:30:00Z"
+          }
+        },
+        "eta": "4 hours",
+        "progress": 35,
+        "createdAt": "2024-01-15T09:20:00Z",
+        "updatedAt": "2024-01-15T11:00:00Z"
+      },
+      {
+        "id": "TO-2024-005",
+        "orderNumber": "TO-2024-005",
+        "customer": {
+          "id": "CUST-005",
+          "name": "Regional Suppliers",
+          "contact": "+1-555-0130"
+        },
+        "status": "Completed",
+        "statusCode": "COMPLETED",
+        "priority": "Medium",
+        "vehicle": {
+          "id": "VH-004",
+          "registrationPlate": "GHI-789",
+          "driver": {
+            "id": "DRV-004",
+            "name": "Sarah Williams",
+            "phone": "+1-555-0131"
+          }
+        },
+        "route": {
+          "pickup": {
+            "address": "369 Willow St, City I",
+            "coordinates": { "lat": 40.6782, "lng": -73.9442 },
+            "scheduledTime": "2024-01-15T07:00:00Z"
+          },
+          "delivery": {
+            "address": "741 Poplar Ave, City J",
+            "coordinates": { "lat": 40.7589, "lng": -73.9851 },
+            "scheduledTime": "2024-01-15T11:00:00Z"
+          }
+        },
+        "eta": "Completed",
+        "progress": 100,
+        "completedAt": "2024-01-15T10:30:00Z",
+        "createdAt": "2024-01-15T06:45:00Z",
+        "updatedAt": "2024-01-15T10:30:00Z"
+      }
+    ],
+    "pagination": {
+      "total": 195,
+      "page": 1,
+      "limit": 10,
+      "totalPages": 20
+    },
+    "lastUpdated": "2024-01-15T10:30:00Z"
+  },
+  "message": "Recent orders retrieved successfully"
+}

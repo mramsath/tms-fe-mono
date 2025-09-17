@@ -1,0 +1,238 @@
+import { apiClient } from '@tms/shared';
+
+// Mock data imports - Remove these when real APIs are ready
+import dashboardStatsMock from './mockResponses/dashboardStats.json';
+import recentOrdersMock from './mockResponses/recentOrders.json';
+import performanceMetricsMock from './mockResponses/performanceMetrics.json';
+import dashboardDataMock from './mockResponses/dashboardData.json';
+
+/**
+ * Dashboard Service - Centralized service for dashboard data aggregation
+ * This service handles all dashboard-related API calls and data processing
+ */
+
+/**
+ * Get dashboard summary statistics
+ * @param {Object} params - Optional parameters for filtering
+ * @param {string} params.dateRange - Date range for statistics (e.g., '7d', '30d', '90d')
+ * @param {string} params.tenantId - Tenant ID for multi-tenant support
+ * @returns {Promise<Object>} Dashboard summary statistics
+ */
+export const getDashboardStats = async (params = {}) => {
+  try {
+    // TODO: Replace with real API call when backend is ready
+    // const queryParams = {};
+    // 
+    // if (params.dateRange) {
+    //   queryParams.dateRange = params.dateRange;
+    // }
+    // 
+    // if (params.tenantId) {
+    //   queryParams.tenantId = params.tenantId;
+    // }
+    //
+    // const response = await apiClient.get('/dashboard/summary-stats', {
+    //   params: queryParams,
+    // });
+    // 
+    // return response.data;
+
+    // Mock implementation - Remove when real API is ready
+    console.log('Using mock data for dashboard stats. Params:', params);
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve(dashboardStatsMock.data);
+      }, 500); // Simulate API delay
+    });
+  } catch (error) {
+    console.error('Error fetching dashboard stats:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get recent transport orders for dashboard
+ * @param {Object} params - Parameters for recent orders
+ * @param {number} params.limit - Number of orders to fetch (default: 10)
+ * @param {string} params.status - Filter by order status
+ * @param {string} params.tenantId - Tenant ID for multi-tenant support
+ * @returns {Promise<Object>} Recent orders data
+ */
+export const getRecentOrders = async (params = {}) => {
+  try {
+    // TODO: Replace with real API call when backend is ready
+    // const queryParams = {
+    //   limit: params.limit || 10,
+    //   sort: 'createdAt',
+    //   order: 'desc'
+    // };
+    // 
+    // if (params.status) {
+    //   queryParams.status = params.status;
+    // }
+    // 
+    // if (params.tenantId) {
+    //   queryParams.tenantId = params.tenantId;
+    // }
+    //
+    // const response = await apiClient.get('/dashboard/recent-orders', {
+    //   params: queryParams,
+    // });
+    // 
+    // return response.data;
+
+    // Mock implementation - Remove when real API is ready
+    console.log('Using mock data for recent orders. Params:', params);
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        const mockData = { ...recentOrdersMock.data };
+        if (params.limit) {
+          mockData.orders = mockData.orders.slice(0, params.limit);
+        }
+        resolve(mockData);
+      }, 300); // Simulate API delay
+    });
+  } catch (error) {
+    console.error('Error fetching recent orders:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get dashboard performance metrics
+ * @param {Object} params - Parameters for performance metrics
+ * @param {string} params.period - Time period for metrics (e.g., '7d', '30d', '90d')
+ * @param {string} params.metricType - Type of metrics (e.g., 'delivery', 'vehicle', 'driver')
+ * @param {string} params.tenantId - Tenant ID for multi-tenant support
+ * @returns {Promise<Object>} Performance metrics data
+ */
+export const getPerformanceMetrics = async (params = {}) => {
+  try {
+    // TODO: Replace with real API call when backend is ready
+    // const queryParams = {
+    //   period: params.period || '30d',
+    //   metricType: params.metricType || 'all'
+    // };
+    // 
+    // if (params.tenantId) {
+    //   queryParams.tenantId = params.tenantId;
+    // }
+    //
+    // const response = await apiClient.get('/dashboard/performance-metrics', {
+    //   params: queryParams,
+    // });
+    // 
+    // return response.data;
+
+    // Mock implementation - Remove when real API is ready
+    console.log('Using mock data for performance metrics. Params:', params);
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve(performanceMetricsMock.data);
+      }, 400); // Simulate API delay
+    });
+  } catch (error) {
+    console.error('Error fetching performance metrics:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get dashboard notifications
+ * @param {Object} params - Parameters for notifications
+ * @param {number} params.limit - Number of notifications to fetch
+ * @param {boolean} params.unreadOnly - Fetch only unread notifications
+ * @param {string} params.tenantId - Tenant ID for multi-tenant support
+ * @returns {Promise<Object>} Notifications data
+ */
+export const getDashboardNotifications = async (params = {}) => {
+  try {
+    const queryParams = {
+      limit: params.limit || 5,
+      unreadOnly: params.unreadOnly || false
+    };
+    
+    if (params.tenantId) {
+      queryParams.tenantId = params.tenantId;
+    }
+
+    const response = await apiClient.get('/dashboard/notifications', {
+      params: queryParams,
+    });
+    
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching dashboard notifications:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get comprehensive dashboard data (all-in-one endpoint)
+ * This endpoint aggregates all dashboard data in a single call for better performance
+ * @param {Object} params - Parameters for dashboard data
+ * @param {string} params.dateRange - Date range for statistics
+ * @param {number} params.recentOrdersLimit - Limit for recent orders
+ * @param {string} params.period - Period for performance metrics
+ * @param {string} params.tenantId - Tenant ID for multi-tenant support
+ * @returns {Promise<Object>} Complete dashboard data
+ */
+export const getDashboardData = async (params = {}) => {
+  try {
+    // TODO: Replace with real API call when backend is ready
+    // const queryParams = {
+    //   dateRange: params.dateRange || '30d',
+    //   recentOrdersLimit: params.recentOrdersLimit || 10,
+    //   period: params.period || '30d',
+    //   includeMetrics: params.includeMetrics !== false,
+    //   includeNotifications: params.includeNotifications !== false
+    // };
+    // 
+    // if (params.tenantId) {
+    //   queryParams.tenantId = params.tenantId;
+    // }
+    //
+    // const response = await apiClient.get('/dashboard/data', {
+    //   params: queryParams,
+    // });
+    // 
+    // return response.data;
+
+    // Mock implementation - Remove when real API is ready
+    console.log('Using mock data for dashboard data. Params:', params);
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        const mockData = { ...dashboardDataMock.data };
+        if (params.recentOrdersLimit) {
+          mockData.recentOrders = mockData.recentOrders.slice(0, params.recentOrdersLimit);
+        }
+        resolve(mockData);
+      }, 600); // Simulate API delay
+    });
+  } catch (error) {
+    console.error('Error fetching dashboard data:', error);
+    throw error;
+  }
+};
+
+/**
+ * Refresh dashboard data (for real-time updates)
+ * @param {string} tenantId - Tenant ID for multi-tenant support
+ * @returns {Promise<Object>} Updated dashboard data
+ */
+export const refreshDashboardData = async (tenantId = null) => {
+  try {
+    const queryParams = {};
+    
+    if (tenantId) {
+      queryParams.tenantId = tenantId;
+    }
+
+    const response = await apiClient.post('/dashboard/refresh', queryParams);
+    
+    return response.data;
+  } catch (error) {
+    console.error('Error refreshing dashboard data:', error);
+    throw error;
+  }
+};

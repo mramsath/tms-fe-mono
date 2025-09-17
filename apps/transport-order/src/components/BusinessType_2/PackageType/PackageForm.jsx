@@ -3,17 +3,13 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { createPackage, updatePackage } from '../../../services/packageService';
+import { formValidationSchema as packageFormValidation } from '../../../validation/packageValidation';
 import {
   ActionButtons,
   GenericHeader,
   InputField,
   SnackbarComponentMUI,
 } from '@tms/shared';
-
-const validationSchema = Yup.object({
-  name: Yup.string().required('Package type name is required'),
-  description: Yup.string().required('Description is required'),
-});
 
 const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   const [snackbar, setSnackbar] = useState({
@@ -29,7 +25,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
       name: packageType?.name || '',
       description: packageType?.description || '',
     },
-    validationSchema,
+    validationSchema: packageFormValidation,
     onSubmit: async (values) => {
       try {
         if (packageType) {
@@ -62,6 +58,23 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     },
   });
 
+  // Warn on browser/tab close or refresh if there are unsaved changes
+  React.useEffect(() => {
+    const handleBeforeUnload = (event) => {
+      if (formik.dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [formik.dirty]);
+
+  const confirmAndNavigate = (navigateFn) => {
+    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    if (canLeave && typeof navigateFn === 'function') navigateFn();
+  };
+
   return (
     <Box
       bgcolor={'#FFFFFF'}
@@ -73,7 +86,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     >
       <GenericHeader
         title={packageType ? 'Edit Package Type' : 'New Package Type'}
-        onBackClick={onBack}
+        onBackClick={() => confirmAndNavigate(onBack)}
         isMobile={isMobile}
       />
       <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
@@ -100,6 +113,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             error={formik.touched.name && Boolean(formik.errors.name)}
             required={true}
             placeholder="Enter Package Type Name"
+            helperText={formik.touched.name && formik.errors.name}
           />
           <InputField
             label="Description"
@@ -110,13 +124,14 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             error={
               formik.touched.description && Boolean(formik.errors.description)
             }
-            required={true}
+            required={false}
             placeholder="Enter Description"
+            helperText={formik.touched.description && formik.errors.description}
           />
         </Box>
       </Box>
       <ActionButtons
-        onCancel={onBack}
+        onCancel={() => confirmAndNavigate(onBack)}
         onClear={() => formik.resetForm()}
         onSave={formik.handleSubmit}
         isLastTab={true}

@@ -98,3 +98,13 @@ export const createBulkCategories = async (categoriesData) => {
         throw error;
     }
 };
+
+export const updateBulkCategories = async (categoriesData) => {
+    try {
+        const response = await apiClient.put('/categories/bulk', categoriesData);
+        return response.data;
+    } catch (error) {
+        console.error('Error updating bulk categories:', error);
+        throw error;
+    }
+};

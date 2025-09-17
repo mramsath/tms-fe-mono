@@ -14,7 +14,9 @@
     "warehouses": "ගබඩා",
     "tenant": "කුලීකරු",
     "users": "පරිශීලකයන්",
-    "logout": "පිටවීම"
+    "logout": "පිටවීම",
+    "setup": "සැකසුම්",
+    "packages": "පැකේජ"
   },
   "settings": {
     "title": "සැකසුම්",

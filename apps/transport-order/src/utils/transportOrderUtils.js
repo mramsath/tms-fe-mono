@@ -169,6 +169,14 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
     
     if (!orderGroups[orderKey]) {
       const branchId = getBranchIdByName(row.branchName, branchData);
+
+      // Normalize and validate optional fields from Excel
+      const normalizedPriority = typeof row.priority === 'string' ? row.priority.trim().toUpperCase() : undefined;
+      const normalizedStatus = typeof row.orderStatus === 'string' ? row.orderStatus.trim().toUpperCase() : undefined;
+
+      const allowedPriorities = ['LOW','MEDIUM','HIGH'];
+      const allowedStatuses = ['PENDING','IN_PROGRESS','COMPLETED','CANCELLED'];
+
       orderGroups[orderKey] = {
         customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
         branchId: branchId,
@@ -176,7 +184,8 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
         orderDate: new Date().toISOString().slice(0, 16),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
-        priority: DEFAULT_VALUES.PRIORITY,
+        priority: allowedPriorities.includes(normalizedPriority) ? normalizedPriority : DEFAULT_VALUES.PRIORITY,
+        orderStatus: allowedStatuses.includes(normalizedStatus) ? normalizedStatus : 'PENDING',
         deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
         packageCreateDTOS: []
       };
@@ -184,7 +193,7 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
     
     // Create a package for each transport item with quantities from Excel
     const packageData = {
-      productPackageId: 0, // Default to 0 for bulk upload
+      // Don't include productPackageId for bulk upload creation
       type: row.packageType || DEFAULT_VALUES.PACKAGE_TYPE,
       packageQty: Number(row.packageQty) || DEFAULT_VALUES.PACKAGE_QUANTITY,
       transportItemCreateDTOS: []
@@ -334,4 +343,71 @@ export const getFormInitialValues = (order) => {
     deliveryDateFrom: order?.deliveryDateFrom ? new Date(order.deliveryDateFrom) : null,
     deliveryDateTo: order?.deliveryDateTo ? new Date(order.deliveryDateTo) : null,
   };
+};
+
+// Process payload before sending to API
+export const processTransportOrderPayload = (values, isUpdate = false) => {
+  const processedValues = { ...values };
+  
+  // Process packageCreateDTOS
+  if (processedValues.packageCreateDTOS && Array.isArray(processedValues.packageCreateDTOS)) {
+    processedValues.packageCreateDTOS = processedValues.packageCreateDTOS.map(pkg => {
+      const processedPkg = { ...pkg };
+      
+      // For creation, remove productPackageId (should not be sent)
+      if (!isUpdate) {
+        delete processedPkg.productPackageId;
+      }
+      
+      // Ensure packageQty is properly set for updates
+      if (isUpdate && processedPkg.packageQty !== undefined) {
+        processedPkg.packageQty = Number(processedPkg.packageQty);
+      }
+      
+      // Process transport items
+      if (processedPkg.transportItemCreateDTOS && Array.isArray(processedPkg.transportItemCreateDTOS)) {
+        processedPkg.transportItemCreateDTOS = processedPkg.transportItemCreateDTOS.map(item => {
+          const processedItem = { ...item };
+          
+          // For creation, remove transportItemId (should not be sent)
+          if (!isUpdate) {
+            delete processedItem.transportItemId;
+          }
+          
+          // Ensure numeric fields are properly converted
+          if (processedItem.productId) {
+            processedItem.productId = Number(processedItem.productId);
+          }
+          if (processedItem.uomId) {
+            processedItem.uomId = Number(processedItem.uomId);
+          }
+          if (processedItem.totalItemQty) {
+            processedItem.totalItemQty = Number(processedItem.totalItemQty);
+          }
+          
+          return processedItem;
+        });
+      }
+      
+      return processedPkg;
+    });
+  }
+  
+  // Ensure other numeric fields are properly converted
+  if (processedValues.customerId) {
+    processedValues.customerId = Number(processedValues.customerId);
+  }
+  if (processedValues.branchId) {
+    processedValues.branchId = Number(processedValues.branchId);
+  }
+  if (processedValues.pickupLocationId) {
+    processedValues.pickupLocationId = Number(processedValues.pickupLocationId);
+  }
+  if (processedValues.deliveryLocationId) {
+    processedValues.deliveryLocationId = Number(processedValues.deliveryLocationId);
+  }
+  // Priority should remain as string (LOW, MEDIUM, HIGH)
+  // No conversion needed for priority field
+  
+  return processedValues;
 };

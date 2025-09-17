@@ -7,7 +7,42 @@ import federation from '@originjs/vite-plugin-federation';
 // Load environment variables explicitly
 function loadCustomEnv(mode: string) {
   const env = loadEnv(mode, process.cwd());
+  // In development mode, remoteEntry.js is served at the root path
+  // In production mode, it's served at /assets/remoteEntry.js
+  const isDev = mode === 'development';
+  const pathPrefix = isDev ? '' : '/assets';
+  
+  // Only include remotes if they are explicitly configured
+  // This allows the host app to work without all micro-frontends running
+  const remotes: Record<string, string> = {};
+  
+  if (env.VITE_MFE_CUSTOMER_URL) {
+    remotes.mfe_customer = env.VITE_MFE_CUSTOMER_URL;
+  } else if (isDev) {
+    // In development, only add if explicitly enabled
+    console.log('ℹ️  Customer micro-frontend not configured. Set VITE_MFE_CUSTOMER_URL to enable.');
+  }
+  
+  if (env.VITE_MFE_VEHICLE_URL) {
+    remotes.mfe_vehicle = env.VITE_MFE_VEHICLE_URL;
+  } else if (isDev) {
+    console.log('ℹ️  Vehicle micro-frontend not configured. Set VITE_MFE_VEHICLE_URL to enable.');
+  }
+  
+  if (env.VITE_MFE_DRIVER_URL) {
+    remotes.mfe_driver = env.VITE_MFE_DRIVER_URL;
+  } else if (isDev) {
+    console.log('ℹ️  Driver micro-frontend not configured. Set VITE_MFE_DRIVER_URL to enable.');
+  }
+  
+  if (env.VITE_MFE_TRANSPORT_URL) {
+    remotes.mfe_transport_order = env.VITE_MFE_TRANSPORT_URL;
+  } else if (isDev) {
+    console.log('ℹ️  Transport Order micro-frontend not configured. Set VITE_MFE_TRANSPORT_URL to enable.');
+  }
+  
   return {
+    remotes,
     mfeCustomerUrl: env.VITE_MFE_CUSTOMER_URL,
     mfeVehicleUrl: env.VITE_MFE_VEHICLE_URL,
     mfeDriverUrl: env.VITE_MFE_DRIVER_URL,
@@ -16,7 +51,16 @@ function loadCustomEnv(mode: string) {
 }
 
 const mode = process.env.NODE_ENV || "development";
-const { mfeCustomerUrl, mfeVehicleUrl, mfeDriverUrl, mfeTransportOrderUrl } = loadCustomEnv(mode);
+const { remotes, mfeCustomerUrl, mfeVehicleUrl, mfeDriverUrl, mfeTransportOrderUrl } = loadCustomEnv(mode);
+
+// Log the remote URLs for debugging
+console.log('🚀 Module Federation Configuration:');
+console.log('🔧 Mode:', mode);
+console.log('📋 Configured Remotes:', Object.keys(remotes));
+if (mfeCustomerUrl) console.log('📦 Customer:', mfeCustomerUrl);
+if (mfeVehicleUrl) console.log('🚗 Vehicle:', mfeVehicleUrl);
+if (mfeDriverUrl) console.log('👤 Driver:', mfeDriverUrl);
+if (mfeTransportOrderUrl) console.log('📋 Transport Order:', mfeTransportOrderUrl);
 
 
 export default defineConfig(() => ({
@@ -34,12 +78,7 @@ export default defineConfig(() => ({
     react(),
     federation({
       name: 'hostApp',
-      remotes: {
-        mfe_driver: mfeDriverUrl, // Replace with the actual remote URL
-        mfe_customer: mfeCustomerUrl, // Replace with the actual remote URL
-        mfe_transport_order: mfeTransportOrderUrl, // Replace with the actual remote URL
-        mfe_vehicle: mfeVehicleUrl, // Replace with the actual remote URL
-      },
+      remotes: remotes, // Only include configured remotes
       shared: ['react', 'react-dom', "react-i18next", "i18next"], // Shared dependencies
     }),
   ],

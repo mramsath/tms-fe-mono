@@ -1,6 +1,5 @@
 import React from "react";
-import { Box, Typography, IconButton, Chip, useMediaQuery, useTheme } from "@mui/material";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import { Box, Typography, Chip, useMediaQuery, useTheme } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -13,8 +12,6 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
   const theme = useTheme();
   const formattedDriver = formatDriverForDisplay(driver);
   const { 
-    firstName, 
-    lastName, 
     id, 
     active, 
     primaryPhoneNumber, 
@@ -22,17 +19,14 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
     healthCondition, 
     vehicleCategories=[], 
     licenseNumber,
-    displayName,
-    displayPhoneNumber,
-    displayLicenseValidity,
-    displayLicenseNumber
+    displayName
   } = formattedDriver;
 
   // Media queries using MUI's default breakpoints
   const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm")); // xs and below
   const isMediumScreen = useMediaQuery(theme.breakpoints.down("md")); // sm and below
   const isLargeScreen = useMediaQuery(theme.breakpoints.down("lg")); // md and below
-  const isExtraLargeScreen = useMediaQuery(theme.breakpoints.down("xl")); // lg and below
+  // const isExtraLargeScreen = useMediaQuery(theme.breakpoints.down("xl")); // lg and below
 
   const getWidth = () => {
     if (isSmallScreen) return "100%";
@@ -136,16 +130,48 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
           >
             {t("license.vehicleCategories")}
           </Typography>
-          <Chip
-            label={vehicleCategories[0] || 'N/A'}
-            sx={{
-              backgroundColor: "#DDEDFF",
-              color: "#053E7F",
-              fontSize: "12px",
-              height: "24px",
-              borderRadius: "4px",
-            }}
-          />
+          <Box display="flex" gap={1} flexWrap="wrap">
+            {(vehicleCategories && vehicleCategories.length > 0) ? (
+              <>
+                {vehicleCategories.slice(0, 2).map((cat, idx) => (
+                  <Chip
+                    key={`${cat}-${idx}`}
+                    label={cat}
+                    sx={{
+                      backgroundColor: "#DDEDFF",
+                      color: "#053E7F",
+                      fontSize: "12px",
+                      height: "24px",
+                      borderRadius: "4px",
+                    }}
+                  />
+                ))}
+                {vehicleCategories.length > 2 && (
+                  <Chip
+                    label={`+${vehicleCategories.length - 2}`}
+                    sx={{
+                      backgroundColor: "#F0F0F0",
+                      color: "#4A4A4A",
+                      fontSize: "12px",
+                      height: "24px",
+                      borderRadius: "4px",
+                    }}
+                  />
+                )}
+              </>
+            ) : (
+              <Chip
+                label={'N/A'}
+                sx={{
+                  backgroundColor: "#DDEDFF",
+                  color: "#053E7F",
+                  fontSize: "12px",
+                  height: "24px",
+                  borderRadius: "4px",
+                }}
+              />
+            )}
+          </Box>
         </Box>
         <Chip
           label={t(`${healthCondition || 'unknown'}`)}

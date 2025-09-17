@@ -10,8 +10,8 @@
   "logout": "வெளியேறு",
   "settings": "அமைப்புகள்",
   "profile": "ப்ரொஃபைல்",
-  "vehicle": "வாகனம்",
-  "driver": "ஓட்டுனர்",
+  "vehicle": "வாகனங்கள்",
+  "drivers": "ஓட்டுனர்கள்",
   "customer": "வாடிக்கையாளர்",
   "dashboard": "டாஷ்போர்டு",
   "activeOrders": "செயலில் உள்ள ஆர்டர்கள்",
@@ -24,5 +24,8 @@
   "createOrder": "ஆர்டர் உருவாக்கு",
   "status": "நிலை",
   "eta": "எதிர்பார்க்கப்படும் வருகை நேரம்",
-  "notifications": "அறிவிப்புகள்"
+  "notifications": "அறிவிப்புகள்",
+  "messages": "செய்திகள்",
+  "no_notifications": "அறிவிப்புகள் இல்லை",
+  "no_messages": "செய்திகள் இல்லை"
 }

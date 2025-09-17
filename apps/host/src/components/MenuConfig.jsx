@@ -192,7 +192,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     //   route: 'setup',
     // },
     {
-      text: 'Setup',
+      text: t('menu.setup'),
       icon: <PeopleIcon />,
       onClick: () => setActiveMenuItem('Categories'),
       route: 'categories',
@@ -223,7 +223,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
           route: 'items',
         },
         {
-          text: 'Packages',
+          text: t('menu.packages'),
           icon: <InventoryIcon />,
           onClick: () => setActiveMenuItem('Packages'),
           route: 'packages',

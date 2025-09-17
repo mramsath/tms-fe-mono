@@ -44,6 +44,15 @@ nx preview vehicle
 nx preview driver
 ```
 
+./mfe.sh start dev           # Start all MFEs in dev (HMR) mode
+./mfe.sh start preview host  # Start only host in preview mode
+./mfe.sh stop all             # Stop all MFEs
+./mfe.sh stop vehicle         # Stop only vehicle MFE
+./mfe.sh restart dev customer # Restart only customer in dev mode
+
+
+
+
 ✨ Your new, shiny [Nx workspace](https://nx.dev) is almost ready ✨.
 
 [Learn more about this workspace setup and its capabilities](https://nx.dev/nx-api/js?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!

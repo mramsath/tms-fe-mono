@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useFormik } from 'formik';
-import * as Yup from 'yup';
 import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
 import {
   createCategory,
@@ -13,14 +12,9 @@ import {
   ActionButtons,
   GenericHeader,
   InputField,
-  SnackbarComponent,
   SnackbarComponentMUI,
 } from '@tms/shared';
-
-export const validationSchema = Yup.object({
-  name: Yup.string().required('Category name is required'),
-  description: Yup.string().required('Description is required'),
-});
+import { formValidationSchema as categoryFormValidation } from '../../../validation/categoryValidation';
 
 const CategoryForm = ({ category }) => {
   const { t } = useTranslation('transportOrder');
@@ -40,7 +34,7 @@ const CategoryForm = ({ category }) => {
       name: category?.name || '',
       description: category?.description || '',
     },
-    validationSchema: validationSchema,
+    validationSchema: categoryFormValidation,
     onSubmit: async (values) => {
       try {
         if (category) {
@@ -77,6 +71,23 @@ const CategoryForm = ({ category }) => {
     },
   });
 
+  // Warn on browser/tab close or refresh if there are unsaved changes
+  React.useEffect(() => {
+    const handleBeforeUnload = (event) => {
+      if (formik.dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [formik.dirty]);
+
+  const confirmAndNavigate = (navigateFn) => {
+    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    if (canLeave && typeof navigateFn === 'function') navigateFn();
+  };
+
   if (showCategoryPage) {
     return <CategoryPageV2 />;
   }
@@ -94,7 +105,7 @@ const CategoryForm = ({ category }) => {
         title={
           category ? t('categories.editCategory') : t('categories.newCategory')
         } // Dynamic title
-        onBackClick={() => setShowCategoryPage(true)} // Back button functionality
+        onBackClick={() => confirmAndNavigate(() => setShowCategoryPage(true))} // Back button functionality
         isMobile={isMobile} // Responsive behavior
       />
 
@@ -123,6 +134,7 @@ const CategoryForm = ({ category }) => {
             error={formik.touched.name && Boolean(formik.errors.name)}
             required={true}
             placeholder="Enter Category Name"
+            helperText={formik.touched.name && formik.errors.name}
           />
           <InputField
             label={t('categories.description')}
@@ -133,14 +145,15 @@ const CategoryForm = ({ category }) => {
             error={
               formik.touched.description && Boolean(formik.errors.description)
             }
-            required={true}
+            required={false}
             placeholder="Enter Description"
+            helperText={formik.touched.description && formik.errors.description}
           />
         </Box>
       </Box>
 
       <ActionButtons
-        onCancel={() => setShowCategoryPage(true)}
+        onCancel={() => confirmAndNavigate(() => setShowCategoryPage(true))}
         onClear={() => formik.resetForm()}
         onSave={formik.handleSubmit}
         isLastTab={true}

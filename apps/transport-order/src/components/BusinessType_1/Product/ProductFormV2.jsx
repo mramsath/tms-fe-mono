@@ -226,6 +226,23 @@ const ProductForm = ({ product }) => {
         formik.setFieldValue('uomData', newUomData);
     };
 
+    // Warn on browser/tab close or refresh if there are unsaved changes
+    useEffect(() => {
+        const handleBeforeUnload = (event) => {
+            if (formik.dirty) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [formik.dirty]);
+
+    const confirmAndNavigate = (navigateFn) => {
+        const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+        if (canLeave && typeof navigateFn === 'function') navigateFn();
+    };
+
     if (showProductPage) {
         return <ProductPageV2 />;
     }
@@ -234,7 +251,7 @@ const ProductForm = ({ product }) => {
         <Box bgcolor={'#FFFFFF'} display={'flex'} flexDirection="column" gap={2} flex={1} padding={2}>
             <GenericHeader
                 title={product ? t('products.editProduct') : t('products.newProduct')}
-                onBackClick={() => setShowProductPage(true)}
+                onBackClick={() => confirmAndNavigate(() => setShowProductPage(true))}
                 isMobile={isMobile}
             />
 
@@ -420,7 +437,7 @@ const ProductForm = ({ product }) => {
             )}
 
             <ActionButtons
-                onCancel={() => setShowProductPage(true)}
+                onCancel={() => confirmAndNavigate(() => setShowProductPage(true))}
                 onClear={() => formik.resetForm()}
                 onSave={handleSaveWithValidation}
                 isLastTab={isLastTab}
