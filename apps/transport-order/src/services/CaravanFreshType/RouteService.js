@@ -284,3 +284,25 @@ export const deleteRouteScheduleTemplate = async (templateId) => {
         throw error;
     }
 }
+
+export const deleteRouteSchedule = async (scheduleId) => {
+    try {
+        const response = await apiClient.delete(`/route-schedules/${scheduleId}`);
+        console.log('deleteRouteSchedule - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting route schedule:', error);
+        throw error;
+    }
+}
+
+export const bulkUpdateRouteSchedules = async (routeSchedules) => {
+    try {
+        const response = await apiClient.post('/route-schedules/bulk', routeSchedules);
+        console.log('bulkUpdateRouteSchedules - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error bulk updating route schedules:', error);
+        throw error;
+    }
+}

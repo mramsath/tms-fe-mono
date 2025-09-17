@@ -13,7 +13,10 @@ import {
 import { Close, Info, LocationOn, Delete } from '@mui/icons-material';
 import TransportOrderItem from './TransportOrderItem';
 import { useTranslation } from 'react-i18next';
-import { processRouteScheduleJob } from '../../../../services/CaravanFreshType/RouteService';
+import { 
+  processRouteScheduleJob, 
+  deleteRouteSchedule 
+} from '../../../../services/CaravanFreshType/RouteService';
 import RouteInfoModal from './RouteInfoModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 
@@ -300,24 +303,42 @@ export default function RouteCard({
 
   const handleConfirmDelete = async () => {
     try {
-      // Call the parent's delete handler
-      await onDeleteRoute?.(route);
+      const scheduleId = getScheduleId();
+      console.log('Deleting route schedule with ID:', scheduleId);
       
-      // Show success snackbar
-      onShowSnackbar?.({
-        open: true,
-        message: t('jobPlanner.routeDeleted') || 'Route deleted successfully',
-        severity: 'success',
-      });
+      if (scheduleId) {
+        // Use the new delete route schedule API
+        await deleteRouteSchedule(scheduleId);
+        
+        // Show success snackbar
+        onShowSnackbar?.({
+          open: true,
+          message: t('jobPlanner.routeScheduleDeleted') || 'Route schedule deleted successfully',
+          severity: 'success',
+        });
+        
+        // Call the parent's delete handler to update the UI
+        await onDeleteRoute?.(route);
+      } else {
+        // Fallback to parent's delete handler for routes without schedule ID
+        await onDeleteRoute?.(route);
+        
+        // Show success snackbar
+        onShowSnackbar?.({
+          open: true,
+          message: t('jobPlanner.routeDeleted') || 'Route deleted successfully',
+          severity: 'success',
+        });
+      }
       
       setShowDeleteConfirmation(false);
     } catch (error) {
-      console.error('Error deleting route:', error);
+      console.error('Error deleting route schedule:', error);
       
       // Show error snackbar
       onShowSnackbar?.({
         open: true,
-        message: t('jobPlanner.deleteRouteFailed') || 'Failed to delete route',
+        message: t('jobPlanner.deleteRouteScheduleFailed') || 'Failed to delete route schedule',
         severity: 'error',
       });
       

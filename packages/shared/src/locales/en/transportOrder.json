@@ -225,6 +225,9 @@
     "discardTemplate": "Discard",
     "saveTemplate": "Save",
     "vehicle": "Vehicle",
-    "dayOfWeek": "Day of Week"	
+    "dayOfWeek": "Day of Week",
+    "routeScheduleSaved":"Route schedules saved successfully!",
+    "deleteRouteScheduleFailed": "Route schedule deleted "
+
   }
 }

@@ -7,7 +7,7 @@ import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
-import { updateTransportOrdersOfRoutes } from '../../../../services/CaravanFreshType/RouteService';
+import { updateTransportOrdersOfRoutes, bulkUpdateRouteSchedules } from '../../../../services/CaravanFreshType/RouteService';
 
 export default function RoutesSection({
   routes,
@@ -41,22 +41,12 @@ export default function RoutesSection({
   // Calendar popover state
   const [anchorEl, setAnchorEl] = useState(null);
   
-  // Template selection state
+
   const [selectedScheduleIds, setSelectedScheduleIds] = useState(new Set());
-  
-  // Template preview state
-  const [templatePreviews, setTemplatePreviews] = useState([]);
-  const [loadingTemplates, setLoadingTemplates] = useState(false);
   
   // Helper function to get schedule ID from route
   const getScheduleId = (route) => {
     return route.id || route.scheduleId || null;
-  };
-
-  // Helper function to get day of week in uppercase format
-  const getDayOfWeek = (date) => {
-    const days = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-    return days[date.getDay()];
   };
 
   // Helper function to check if date is today
@@ -65,42 +55,6 @@ export default function RoutesSection({
     return date.toDateString() === today.toDateString();
   };
 
-  // Function to fetch template previews for current day
-  const fetchTemplatePreviewsForToday = useCallback(async () => {
-    if (!isToday(selectedDate)) {
-      setTemplatePreviews([]);
-      return;
-    }
-
-    try {
-      setLoadingTemplates(true);
-      const { getRouteScheduleTemplatesByDay } = await import('../../../../services/CaravanFreshType/RouteService');
-      
-      const dayOfWeek = getDayOfWeek(selectedDate);
-      console.log('Fetching templates for day:', dayOfWeek);
-      
-      const templates = await getRouteScheduleTemplatesByDay(dayOfWeek);
-      console.log('Template previews response:', templates);
-      
-      // Filter out templates that already have corresponding route schedules for today
-      const existingRouteIds = routes.map(route => 
-        route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id
-      );
-      
-      const availableTemplates = templates.filter(template => 
-        !existingRouteIds.includes(template.route.id)
-      );
-      
-      setTemplatePreviews(availableTemplates);
-      
-    } catch (error) {
-      console.error('Error fetching template previews:', error);
-      setTemplatePreviews([]);
-    } finally {
-      setLoadingTemplates(false);
-    }
-  }, [selectedDate, routes]);
-  
   // Helper function to check if the current date is a past date
   const isPastDate = (date) => {
     const today = new Date();
@@ -170,11 +124,6 @@ export default function RoutesSection({
   useEffect(() => {
     setSelectedScheduleIds(new Set());
   }, [selectedDate]);
-
-  // Fetch template previews when date changes or routes change
-  useEffect(() => {
-    fetchTemplatePreviewsForToday();
-  }, [fetchTemplatePreviewsForToday]);
 
   // Initialize and track initial routes data
   useEffect(() => {
@@ -429,180 +378,114 @@ export default function RoutesSection({
     return routesPayload;
   };
 
-  const handleUpdateAllRoutes = () => {
-    // Check if we're working with today's date (Save Route Schedule)
-    if (isToday(selectedDate)) {
-      // Save current route modifications as route schedule
-      if (hasModifications) {
-        console.log('Saving route schedule for today - hasModifications:', hasModifications);
-        const payload = prepareRoutesPayload();
-        console.log('Saving route schedule for today:', { routes: payload });
-
-        // Submit the form with the prepared payload
-        formik.setFieldValue('routes', payload);
-        formik.submitForm();
-        
-        if (onShowSnackbar) {
-          onShowSnackbar({
-            open: true,
-            message: t('jobPlanner.routeScheduleSaved') || 'Route schedule saved successfully',
-            severity: 'success'
-          });
-        }
-      } else {
-        console.log('No modifications to save for today');
-      }
-      return;
-    }
-    
-    // Check if we're in template creation mode (past date with selected routes)
-    if (isPastDate(selectedDate) && selectedScheduleIds.size > 0) {
-      // Create templates from selected routes
-      console.log('Using templates for past date - selectedScheduleIds:', Array.from(selectedScheduleIds));
-      handleCreateTemplates();
-      return;
-    }
-    
-    // Fallback to original functionality for other cases
-    console.log('Fallback functionality - date:', formatDate(selectedDate));
-    const payload = prepareRoutesPayload();
-    console.log('Prepared payload:', { routes: payload });
-
-    // Submit the form with the prepared payload
-    formik.setFieldValue('routes', payload);
-    formik.submitForm();
-  };
-
-  // Handle template creation from selected routes
-  const handleCreateTemplates = async () => {
-    if (selectedScheduleIds.size === 0) {
-      if (onShowSnackbar) {
-        onShowSnackbar({
-          open: true,
-          message: t('jobPlanner.selectRoutesForTemplate') || 'Please select routes to create templates',
-          severity: 'warning'
-        });
-      }
-      return;
-    }
-
+  const handleUpdateAllRoutes = async () => {
     try {
-      // Import the API functions
-      const { createRouteScheduleTemplates, createRouteSchedule } = await import('../../../../services/CaravanFreshType/RouteService');
-      
-      // Convert Set to Array for API call
-      const selectedIds = Array.from(selectedScheduleIds);
-      console.log('Creating templates for route schedule IDs:', selectedIds);
-      
-      // Call the API to create templates
-      const templates = await createRouteScheduleTemplates(selectedIds);
-      console.log('Template creation response:', templates);
-      
-      // Create new route schedules for today based on templates
-      const today = new Date();
-      const createdRoutes = [];
-      
-      for (const template of templates) {
-        try {
-          // Find the original route from the selected routes to get vehicle ID
-          const originalRoute = routes.find(route => {
-            const scheduleId = route.id || route.scheduleId;
-            return selectedIds.includes(scheduleId);
-          });
+      // Check if we're working with today's date (Save Route Schedule)
+      if (isToday(selectedDate)) {
+        // Save current route modifications as route schedule using bulk API
+        if (hasModifications) {
+          console.log('Saving route schedule for today - hasModifications:', hasModifications);
           
-          // Try to find the route by matching with template route ID if direct schedule match fails
-          const fallbackRoute = !originalRoute ? routes.find(route => {
-            const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
-            return routeId === template.route?.id;
-          }) : null;
+          // Prepare bulk update payload
+          const bulkPayload = routes.map(route => {
+            const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
+            const branchIds = transportOrders.map(order => order.branchId).filter(id => id);
+            
+            return {
+              routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+              routeDate: selectedDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
+              vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+              branchIds: branchIds,
+              active: route.active !== undefined ? route.active : true
+            };
+          }).filter(item => item.routeId && item.vehicleId); // Only include valid entries
           
-          const targetRoute = originalRoute || fallbackRoute;
+          console.log('Bulk save payload:', bulkPayload);
           
-          const vehicleId = template.vehicleId || 
-                           (targetRoute && (
-                             targetRoute.transportJobDTO?.vehicleId || 
-                             targetRoute.vehicleId || 
-                             targetRoute.vehicle?.id
-                           ));
-
-          console.log('Template:', template);
-          console.log('Target route (original or fallback):', targetRoute);
-          console.log('Extracted vehicle ID:', vehicleId);
-
-          if (!vehicleId) {
-            console.error('Vehicle ID not found for template:', template);
-            console.error('Available route structure:', targetRoute);
-            continue; // Skip this template if no vehicle ID
+          // Call bulk update API
+          await bulkUpdateRouteSchedules(bulkPayload);
+          
+          if (onShowSnackbar) {
+            onShowSnackbar({
+              open: true,
+              message: t('jobPlanner.routeScheduleSaved') || 'Route schedules saved successfully',
+              severity: 'success'
+            });
           }
-
-          // Prepare route schedule data for today
-          const scheduleData = {
-            routeId: template.route.id,
-            vehicleId: parseInt(vehicleId),
-            routeDate: today.toISOString().split('T')[0], // Format as YYYY-MM-DD
-            // Include branch IDs if available
-            ...(template.branchIds && { branchIds: template.branchIds })
-          };
           
-          console.log('Creating route schedule with data:', scheduleData);
-          const newRouteSchedule = await createRouteSchedule(scheduleData);
-          console.log('Created route schedule:', newRouteSchedule);
-          createdRoutes.push(newRouteSchedule);
-          
-        } catch (scheduleError) {
-          console.error('Error creating route schedule for template:', template, scheduleError);
-          // Continue with other templates even if one fails
+          // Reset modifications tracking
+          setHasModifications(false);
+          setInitialRoutesData(JSON.parse(JSON.stringify(routes)));
+        } else {
+          console.log('No modifications to save for today');
         }
+        return;
       }
       
-      if (createdRoutes.length > 0) {
+      // For past dates - handle selected routes for template creation
+      if (selectedScheduleIds.size > 0) {
+        console.log('Handling selected route schedules for past date:', Array.from(selectedScheduleIds));
+        
+        // Prepare bulk update payload for selected routes
+        const selectedRoutes = routes.filter(route => {
+          const scheduleId = route.id || route.scheduleId;
+          return selectedScheduleIds.has(scheduleId);
+        });
+        
+        const bulkPayload = selectedRoutes.map(route => {
+          const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
+          const branchIds = transportOrders.map(order => order.branchId).filter(id => id);
+          
+          return {
+            routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+            routeDate: selectedDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
+            vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+            branchIds: branchIds,
+            active: route.active !== undefined ? route.active : true
+          };
+        }).filter(item => item.routeId && item.vehicleId); // Only include valid entries
+        
+        console.log('Bulk save payload for selected routes:', bulkPayload);
+        
+        // Call bulk update API
+        await bulkUpdateRouteSchedules(bulkPayload);
+        
         if (onShowSnackbar) {
           onShowSnackbar({
             open: true,
-            message: t('jobPlanner.templatesCreatedSuccess') || `Successfully created ${createdRoutes.length} route(s) for today`,
+            message: t('jobPlanner.selectedRouteSchedulesSaved') || 'Selected route schedules saved successfully',
             severity: 'success'
           });
         }
         
-        // Clear selection after successful creation
+        // Clear selection
         setSelectedScheduleIds(new Set());
-        
-        // Notify parent component about each created route
-        if (onRouteCreated) {
-          createdRoutes.forEach(route => {
-            onRouteCreated(route);
-          });
-        }
-
-        // If user navigates to today's date, refresh the routes
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const currentViewDate = new Date(selectedDate);
-        currentViewDate.setHours(0, 0, 0, 0);
-        
-        // Auto-navigate to today's date to show the newly created routes
-        if (currentViewDate.getTime() !== today.getTime()) {
-          // Change to today's date and fetch routes
-          onDateChange(today);
-          if (onFetchRoutesByDate) {
-            await onFetchRoutesByDate(today);
-          }
-        }
-      } else {
-        throw new Error('No routes were created successfully');
+        return;
       }
+      
+      // Fallback to original functionality for other cases
+      console.log('Fallback functionality - date:', formatDate(selectedDate));
+      const payload = prepareRoutesPayload();
+      console.log('Prepared payload:', { routes: payload });
+
+      // Submit the form with the prepared payload
+      formik.setFieldValue('routes', payload);
+      formik.submitForm();
       
     } catch (error) {
-      console.error('Error creating templates:', error);
+      console.error('Error saving route schedules:', error);
+      
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
-          message: t('jobPlanner.templatesCreatedError') || 'Failed to create templates. Please try again.',
+          message: t('jobPlanner.saveRouteSchedulesFailed') || 'Failed to save route schedules',
           severity: 'error'
         });
       }
     }
   };
+
+
 
   // Get route name helper - handle new getAllRouteSchedules structure
   const getRouteName = (route) => {
@@ -655,138 +538,6 @@ export default function RoutesSection({
   useEffect(() => {
     setCurrentPage(1);
   }, [routeSearch]);
-
-  // Handler for saving template as route schedule
-  const handleSaveTemplate = useCallback(async (template) => {
-    try {
-      const routeSchedule = {
-        routeId: template.route.id,
-        vehicleId: template.route.vehicleId || template.vehicleId,
-        routeDate: new Date().toISOString().split('T')[0],
-        ...(template.branchIds && { branchIds: template.branchIds })
-      };
-
-      await saveTemplateAsRouteSchedule(template.id, routeSchedule);
-      
-      // Remove from template previews
-      setTemplatePreviews(prev => prev.filter(t => t.id !== template.id));
-      
-      if (onShowSnackbar) {
-        onShowSnackbar({
-          open: true,
-          message: t('jobPlanner.templateSavedSuccess') || 'Template saved successfully',
-          severity: 'success'
-        });
-      }
-
-      // Refresh routes to show the newly created route
-      if (onFetchRoutesByDate) {
-        await onFetchRoutesByDate(selectedDate);
-      }
-    } catch (error) {
-      console.error('Error saving template:', error);
-      if (onShowSnackbar) {
-        onShowSnackbar({
-          open: true,
-          message: t('jobPlanner.templateSaveError') || 'Failed to save template',
-          severity: 'error'
-        });
-      }
-    }
-  }, [selectedDate, onFetchRoutesByDate, onShowSnackbar, t]);
-
-  // Handler for discarding template preview
-  const handleDiscardTemplate = useCallback(async (template) => {
-    try {
-      await deleteRouteScheduleTemplate(template.id);
-      
-      // Remove from template previews
-      setTemplatePreviews(prev => prev.filter(t => t.id !== template.id));
-      
-      if (onShowSnackbar) {
-        onShowSnackbar({
-          open: true,
-          message: t('jobPlanner.templateDiscardedSuccess') || 'Template discarded successfully',
-          severity: 'success'
-        });
-      }
-    } catch (error) {
-      console.error('Error discarding template:', error);
-      if (onShowSnackbar) {
-        onShowSnackbar({
-          open: true,
-          message: t('jobPlanner.templateDiscardError') || 'Failed to discard template',
-          severity: 'error'
-        });
-      }
-    }
-  }, [onShowSnackbar, t]);
-
-  // TemplatePreviewCard component
-  const TemplatePreviewCard = ({ template, onSave, onDiscard }) => (
-    <Paper 
-      elevation={3}
-      sx={{ 
-        p: 2, 
-        height: '100%',
-        border: '2px dashed',
-        borderColor: 'warning.main',
-        backgroundColor: 'warning.50',
-        position: 'relative'
-      }}
-    >
-      {/* Template Preview Badge */}
-      <Box
-        sx={{
-          position: 'absolute',
-          top: 8,
-          right: 8,
-          bgcolor: 'warning.main',
-          color: 'white',
-          px: 1,
-          py: 0.5,
-          borderRadius: 1,
-          fontSize: '0.75rem',
-          fontWeight: 'bold'
-        }}
-      >
-        {t('jobPlanner.templatePreview') || 'Template Preview'}
-      </Box>
-
-      <Typography variant="h6" sx={{ mb: 1, pr: 6 }}>
-        {template.route?.name || template.routeName || `Route ${template.route?.id || template.routeId}`}
-      </Typography>
-
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        {t('jobPlanner.vehicle') || 'Vehicle'}: {template.vehicle?.name || template.vehicleName || 'N/A'}
-      </Typography>
-
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t('jobPlanner.dayOfWeek') || 'Day'}: {template.dayOfWeek || 'N/A'}
-      </Typography>
-
-      <Box sx={{ display: 'flex', gap: 1, mt: 'auto' }}>
-        <Button
-          variant="contained"
-          color="success"
-          size="small"
-          onClick={() => onSave(template)}
-          sx={{ flex: 1 }}
-        >
-          {t('jobPlanner.saveTemplate') || 'Save'}
-        </Button>
-        <Button
-          variant="outlined"
-          color="error"
-          size="small"
-          onClick={() => onDiscard(template)}
-          sx={{ flex: 1 }}
-        >
-          {t('jobPlanner.discardTemplate') || 'Discard'}
-        </Button>
-      </Box>
-    </Paper>
-  );
   
   return (
     <Paper elevation={2} sx={{ 
@@ -960,10 +711,7 @@ export default function RoutesSection({
               ) ? 0.6 : 1
             }}
           >
-            {isToday(selectedDate) 
-              ? (t('jobPlanner.saveRouteSchedule') || 'Save Route Schedule')
-              : (t('jobPlanner.useTemplates') || 'Use Template')
-            }
+            {t('jobPlanner.saveRouteSchedule') || 'Save Route Schedule'}
           </Button>
           
           <SplitButton
@@ -986,18 +734,6 @@ export default function RoutesSection({
 
       <Box sx={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'auto' }}>
         <Grid container spacing={2} sx={{ pr: 1 }}>
-          {/* Template Preview Cards */}
-          {templatePreviews.map((template) => (
-            <Grid item xs={12} sm={6} md={4} lg={4} key={`template-${template.id}`}>
-              <TemplatePreviewCard
-                template={template}
-                onSave={handleSaveTemplate}
-                onDiscard={handleDiscardTemplate}
-              />
-            </Grid>
-          ))}
-
-          {/* Regular Route Cards */}
           {visibleRoutes.map((route) => {
             const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
             const scheduleId = getScheduleId(route);
@@ -1022,9 +758,9 @@ export default function RoutesSection({
         </Grid>
 
         {/* Loading overlay for routes section only */}
-        {(routesLoading || loadingTemplates) && (
+        {routesLoading && (
           <Backdrop
-            open={routesLoading || loadingTemplates}
+            open={routesLoading}
             sx={{
               position: 'absolute',
               top: 0,
