@@ -124,6 +124,19 @@
     "update": "Update"
   },
 
+  "routes": {
+    "routes": "Routes",
+    "route": "Route",
+    "details": "Route Details",
+    "name": "Route Name",
+    "description": "Description",
+    "newRoute": "Route",
+    "editRoute": "Edit Route",
+    "createdAt": "Created At",
+    "delete": "Delete",
+    "update": "Update"
+  },
+
   "actions": {
     "add": "Add",
     "edit": "Edit",
