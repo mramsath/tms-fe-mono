@@ -97,7 +97,7 @@ const RoutePageV2 = () => {
       <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#F7F7F7' }}>
         <Box></Box>
         <Box display="flex" alignItems="center" width={isMobile ? '100%' : 'auto'} gap={isMobile ? 1 : '16px'}>
-          <Calendar
+          {/* <Calendar
             value={dateRange}
             onChange={handleDateRangeChange}
             selectionMode="range"
@@ -105,7 +105,7 @@ const RoutePageV2 = () => {
             showIcon
             style={{ width: isMobile ? '50%' : '250px', borderColor: '#0056b3', color: '#0056b3', backgroundColor: 'transparent' }}
             inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
-          />
+          /> */}
           <GenericSearch onSearch={handleSearch} placeholder="Search Routes" isMobile={isMobile} value={searchQuery} />
           {(searchQuery || dateRange) && (
             <Button variant="outlined" onClick={clearAllFilters} size="small" sx={{ whiteSpace: 'nowrap' }}>Clear Filters</Button>
