@@ -9,39 +9,6 @@ import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
 import { updateTransportOrdersOfRoutes } from '../../../../services/CaravanFreshType/RouteService';
 
-// Add inline styles to override PrimeReact calendar defaults
-const calendarGlobalStyles = `
-  .p-datepicker {
-    font-size: 0.7rem !important;
-  }
-  .p-datepicker table {
-    font-size: 0.7rem !important;
-    margin: 0 !important;
-  }
-  .p-datepicker table th {
-    padding: 0.2rem !important;
-  }
-  .p-datepicker table td {
-    padding: 0 !important;
-  }
-  .p-datepicker table td > span {
-    width: 1.5rem !important;
-    height: 1.5rem !important;
-  }
-  .p-datepicker .p-datepicker-header {
-    padding: 0.2rem !important;
-  }
-  .p-datepicker .p-month-picker .p-monthpicker-month,
-  .p-datepicker .p-yearpicker .p-yearpicker-year {
-    font-size: 0.7rem !important;
-    padding: 0.2rem !important;
-  }
-  @keyframes calendarFadeIn {
-    from { opacity: 0; transform: translateY(-5px) scale(0.75); }
-    to { opacity: 1; transform: translateY(0) scale(0.75); }
-  }
-`;
-
 export default function RoutesSection({
   routes,
   onRemoveTransportOrder,
@@ -73,6 +40,48 @@ export default function RoutesSection({
   
   // Calendar popover state
   const [anchorEl, setAnchorEl] = useState(null);
+  
+  // Template selection state
+  const [selectedScheduleIds, setSelectedScheduleIds] = useState(new Set());
+  
+  // Helper function to get schedule ID from route
+  const getScheduleId = (route) => {
+    return route.id || route.scheduleId || null;
+  };
+  
+  // Helper function to check if the current date is a past date
+  const isPastDate = (date) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const compareDate = new Date(date);
+    compareDate.setHours(0, 0, 0, 0);
+    
+    return compareDate < today;
+  };
+  
+  // Helper function to check if a route is selectable (for past dates)
+  const isRouteSelectable = (route) => {
+    return isPastDate(selectedDate);
+  };
+  
+  // Handle route selection toggle
+  const handleToggleRouteSelection = (scheduleId) => {
+    setSelectedScheduleIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(scheduleId)) {
+        newSet.delete(scheduleId);
+      } else {
+        newSet.add(scheduleId);
+      }
+      return newSet;
+    });
+  };
+  
+  // Clear selection when date changes
+  useEffect(() => {
+    setSelectedScheduleIds(new Set());
+  }, [selectedDate]);
 
 
   // Initialize and track initial routes data
@@ -211,17 +220,6 @@ export default function RoutesSection({
     }
   };
 
-  // Handle date selection from calendar
-  const handleDateSelection = (date) => {
-    // Close the date picker
-    setShowDatePicker(false);
-    
-    // Call the parent component's navigateDate function with the specific date
-    if (date) {
-      navigateDate(null, date);
-    }
-  };
-
   useEffect(() => {
     const updateWidth = () => {
       if (containerRef.current) {
@@ -241,48 +239,24 @@ export default function RoutesSection({
     };
 
     const resizeObserver = new ResizeObserver(updateWidth);
-    if (containerRef.current) {
-      resizeObserver.observe(containerRef.current);
+    const currentContainer = containerRef.current;
+    if (currentContainer) {
+      resizeObserver.observe(currentContainer);
     }
 
     // Initial calculation
     updateWidth();
 
     return () => {
-      if (containerRef.current) {
-        resizeObserver.unobserve(containerRef.current);
+      if (currentContainer) {
+        resizeObserver.unobserve(currentContainer);
       }
     };
   }, []);
 
-  // Handle route execution
-  const handleExecuteClick = () => {
-    // Add the execution logic here
-    onShowSnackbar?.({
-      open: true,
-      message: t('Execute') || 'Routes executed successfully!',
-      severity: 'success',
-    });
-  };
-
   const handleDeleteRoute = (route) => {
     // Call the parent component's delete handler
     onDeleteRoute?.(route);
-  };
-
-  // Handle clearing changes and restoring initial state
-  const handleClearChanges = () => {
-    if (initialRoutesData && onRestoreInitialState) {
-      onRestoreInitialState(initialRoutesData);
-      setHasModifications(false);
-      
-      // Show info snackbar
-      onShowSnackbar?.({
-        open: true,
-        message: t('jobPlanner.changesCleared') || 'Changes cleared. Routes restored to initial state.',
-        severity: 'info',
-      });
-    }
   };
 
   const formik = useFormik({
@@ -371,6 +345,114 @@ export default function RoutesSection({
     formik.setFieldValue('routes', payload);
     formik.submitForm();
   };
+
+  // Handle template creation from selected routes
+  const handleCreateTemplates = async () => {
+    if (selectedScheduleIds.size === 0) {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.selectRoutesForTemplate') || 'Please select routes to create templates',
+          severity: 'warning'
+        });
+      }
+      return;
+    }
+
+    try {
+      // Import the API functions
+      const { createRouteScheduleTemplates, createRouteSchedule } = await import('../../../../services/CaravanFreshType/RouteService');
+      
+      // Convert Set to Array for API call
+      const selectedIds = Array.from(selectedScheduleIds);
+      console.log('Creating templates for route schedule IDs:', selectedIds);
+      
+      // Call the API to create templates
+      const templates = await createRouteScheduleTemplates(selectedIds);
+      console.log('Template creation response:', templates);
+      
+      // Create new route schedules for today based on templates
+      const today = new Date();
+      const createdRoutes = [];
+      
+      for (const template of templates) {
+        try {
+          // Prepare route schedule data for today
+          const scheduleData = {
+            routeId: template.route.id,
+            scheduledDate: today.toISOString().split('T')[0], // Format as YYYY-MM-DD
+            // Include branch IDs if available
+            ...(template.branchIds && { branchIds: template.branchIds })
+          };
+          
+          console.log('Creating route schedule with data:', scheduleData);
+          const newRouteSchedule = await createRouteSchedule(scheduleData);
+          console.log('Created route schedule:', newRouteSchedule);
+          createdRoutes.push(newRouteSchedule);
+          
+        } catch (scheduleError) {
+          console.error('Error creating route schedule for template:', template, scheduleError);
+          // Continue with other templates even if one fails
+        }
+      }
+      
+      if (createdRoutes.length > 0) {
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: t('jobPlanner.templatesCreatedSuccess') || `Successfully created ${createdRoutes.length} route(s) for today`,
+            severity: 'success'
+          });
+        }
+        
+        // Clear selection after successful creation
+        setSelectedScheduleIds(new Set());
+        
+        // Notify parent component about each created route
+        if (onRouteCreated) {
+          createdRoutes.forEach(route => {
+            onRouteCreated(route);
+          });
+        }
+
+        // If user navigates to today's date, refresh the routes
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const currentViewDate = new Date(selectedDate);
+        currentViewDate.setHours(0, 0, 0, 0);
+        
+        // Auto-navigate to today's date to show the newly created routes
+        if (currentViewDate.getTime() !== today.getTime()) {
+          // Change to today's date and fetch routes
+          onDateChange(today);
+          if (onFetchRoutesByDate) {
+            await onFetchRoutesByDate(today);
+          }
+        }
+      } else {
+        throw new Error('No routes were created successfully');
+      }
+      
+    } catch (error) {
+      console.error('Error creating templates:', error);
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.templatesCreatedError') || 'Failed to create templates. Please try again.',
+          severity: 'error'
+        });
+      }
+    }
+  };
+
+  // Determine button behavior and styling
+  const hasSelectedRoutes = selectedScheduleIds.size > 0;
+  const isTemplateMode = isPastDate(selectedDate) && hasSelectedRoutes;
+  const buttonDisabled = !hasModifications && !hasSelectedRoutes;
+  const buttonText = isTemplateMode 
+    ? (t('jobPlanner.createTemplates') || `Create Templates (${selectedScheduleIds.size})`)
+    : (t('jobPlanner.useTemplates') || 'Use Template');
+  const buttonHandler = isTemplateMode ? handleCreateTemplates : handleUpdateAllRoutes;
 
   // Get route name helper - handle new getAllRouteSchedules structure
   const getRouteName = (route) => {
@@ -550,15 +632,19 @@ export default function RoutesSection({
           <Button
             variant="contained"
             color="primary"
-            onClick={handleUpdateAllRoutes}
-            disabled={!hasModifications} // Enable only when there are modifications
+            onClick={buttonHandler}
+            disabled={buttonDisabled}
             sx={{
               minWidth: '140px',
               fontSize: { xs: "9px", md: "12px" },
-              opacity: hasModifications ? 1 : 0.6 // Visual indication of disabled state
+              opacity: buttonDisabled ? 0.6 : 1,
+              backgroundColor: isTemplateMode ? 'secondary.main' : 'primary.main',
+              '&:hover': {
+                backgroundColor: isTemplateMode ? 'secondary.dark' : 'primary.dark',
+              }
             }}
           >
-            {t('jobPlanner.useTemplates') || 'Use Template'}
+            {buttonText}
           </Button>
           
           <SplitButton
@@ -581,17 +667,27 @@ export default function RoutesSection({
 
       <Box sx={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'auto' }}>
         <Grid container spacing={2} sx={{ pr: 1 }}>
-          {visibleRoutes.map((route) => (
-            <Grid item xs={12} sm={6} md={4} lg={4} key={route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id}>
-              <RouteCard
-                route={route}
-                onRemoveTransportOrder={onRemoveTransportOrder}
-                onDeleteRoute={handleDeleteRoute}
-                onShowSnackbar={onShowSnackbar}
-                width={width}
-              />
-            </Grid>
-          ))}
+          {visibleRoutes.map((route) => {
+            const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+            const scheduleId = getScheduleId(route);
+            const isSelectable = isRouteSelectable(route);
+            const isSelected = selectedScheduleIds.has(scheduleId);
+            
+            return (
+              <Grid item xs={12} sm={6} md={4} lg={4} key={routeId}>
+                <RouteCard
+                  route={route}
+                  onRemoveTransportOrder={onRemoveTransportOrder}
+                  onDeleteRoute={handleDeleteRoute}
+                  onShowSnackbar={onShowSnackbar}
+                  width={width}
+                  isSelectable={isSelectable}
+                  isSelected={isSelected}
+                  onToggleSelection={handleToggleRouteSelection}
+                />
+              </Grid>
+            );
+          })}
         </Grid>
 
         {/* Loading overlay for routes section only */}

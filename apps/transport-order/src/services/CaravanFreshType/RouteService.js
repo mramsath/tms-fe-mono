@@ -236,3 +236,14 @@ export const processRouteScheduleJob = async (scheduleId, jobData) => {
         throw error;
     }
 }
+
+export const createRouteScheduleTemplates = async (routeScheduleIds) => {
+    try {
+        const response = await apiClient.post('/route-schedule-templates', routeScheduleIds);
+        console.log('createRouteScheduleTemplates - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating route schedule templates:', error);
+        throw error;
+    }
+}
