@@ -266,18 +266,18 @@ const Dashboard = () => {
             trendValue={`${Math.abs(summary.activeOrders - 20)}%`}
           />
           
-          {/* Available Vehicles Card */}
+          {/* Vehicle Card */}
           <Card 
-            title={t("availableVehicles")} 
+            title={t("vehicle")} 
             content={`${vehicles.availableVehicles}/${vehicles.totalVehicles}`} 
             icon={<DirectionsCarIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
             trend={vehicles.availableVehicles > vehicles.totalVehicles * 0.6 ? 'up' : 'down'}
             trendValue={`${Math.round(vehicles.utilizationRate)}%`}
           />
           
-          {/* Available Drivers Card */}
+          {/* Drivers Card */}
           <Card 
-            title={t("availableDrivers")} 
+            title={t("drivers")} 
             content={`${drivers.availableDrivers}/${drivers.totalDrivers}`} 
             icon={<PersonIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
             trend={drivers.availableDrivers > drivers.totalDrivers * 0.6 ? 'up' : 'down'}
