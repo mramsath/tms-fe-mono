@@ -100,6 +100,14 @@ const RemoteWarehousePage = React.lazy(() =>
   })
 );
 
+const RemoteRoutePage = React.lazy(() =>
+  import('mfe_transport_order/RoutePage').catch(() => {
+    return {
+      default: () => <div>Route Page not found, please try again.</div>,
+    };
+  })
+);
+
 const RemoteTransportOrderPage = React.lazy(() =>
   import('mfe_transport_order/TransportOrderPage').catch(() => {
     return {
@@ -344,6 +352,12 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteWarehousePage token={token} keycloak={keycloak} />
+          </Suspense>
+        );
+      case 'Routes':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteRoutePage token={token} keycloak={keycloak} />
           </Suspense>
         );
       case 'Tenant':

@@ -20,6 +20,7 @@
     "uiComponents": "UI Components",
     "uiTypes": "UI Types",
     "setup": "Setup",
-    "packages": "Packages"
+    "packages": "Packages",
+    "routes": "Routes"
   }
 }
