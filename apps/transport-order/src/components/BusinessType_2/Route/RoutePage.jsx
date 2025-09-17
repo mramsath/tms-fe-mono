@@ -40,7 +40,7 @@ const RoutePageV2 = () => {
 
   const fetchRoutes = async () => {
     try {
-      const params = { page: currentPage - 1, size: pageSize };
+      const params = { page: currentPage - 1, size: pageSize,sort:"id,desc" };
       if (searchQuery.trim()) params.search = searchQuery.trim();
       if (dateRange && dateRange.length === 2) {
         params.startDate = formatDate(dateRange[0]);
