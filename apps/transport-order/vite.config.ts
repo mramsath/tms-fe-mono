@@ -40,7 +40,7 @@ export default defineConfig(() => ({
         './CategoryPage':
           './src/components/BusinessType_1/Category/CategoryPageV2.jsx',
         './RoutePage':
-          './src/components/BusinessType_2/Route/RoutePageV2.jsx',
+          './src/components/BusinessType_2/Route/RoutePage.jsx',
         './WarehousePage':
           './src/components/BusinessType_1/Warehouse/WarehousePage.jsx',
 
