@@ -11,6 +11,7 @@ import TransportJobPage from '../components/BusinessType_2/TransportJob/Transpor
 import TransportOrderAllTabsV2 from '../components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2';
 import PackageType from '../components/BusinessType_2/PackageType/PackageType';
 import TransportJobStatusPage from '../components/BusinessType_2/TransportJobStatus/TransportJobStatusPage';
+import RoutePageV2 from '../components/BusinessType_2/Route/RoutePageV2';
 
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
@@ -85,6 +86,7 @@ const App = () => {
         { label: 'Categories', index: 3 },
         { label: 'Products', index: 4 },
         { label: 'Package Types', index: 5 },
+        { label: 'Routes', index: 6 },
       ],
       content: {
         0: <TransportJobPage />, // Replace with actual component
@@ -93,6 +95,7 @@ const App = () => {
         3: <CategoryPageV2 />,
         4: <ProductPageV2 />,
         5: <PackageType />,
+        6: <RoutePageV2 />,
       },
     },
   };
