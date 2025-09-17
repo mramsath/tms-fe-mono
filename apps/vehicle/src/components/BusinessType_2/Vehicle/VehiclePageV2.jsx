@@ -728,6 +728,7 @@ const VehiclePageV2 = () => {
       const payload = {
         page: currentPage - 1, // Convert to 0-based for API
         size: pageSize,
+        sort: 'id,desc',
       };
 
       // Add search query if present
