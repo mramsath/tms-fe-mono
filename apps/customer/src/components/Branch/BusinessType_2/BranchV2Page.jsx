@@ -201,7 +201,7 @@ const Branches = ({
       }
 
       if (selectedStatus && selectedStatus !== 'All') {
-        params.statusSearch = selectedStatus;
+        params.statusSearch = `status,${String(selectedStatus).toUpperCase()}`;
       }
 
       const response = await getBranchesByCustomerId(customerId, params);
@@ -399,7 +399,7 @@ const Branches = ({
 
       // Add status filter if set
       if (selectedStatus && selectedStatus !== 'All') {
-        exportParams.statusSearch = selectedStatus;
+        exportParams.statusSearch = `status,${String(selectedStatus).toUpperCase()}`;
       }
 
       // Fetch all branches for export using the selected customer
