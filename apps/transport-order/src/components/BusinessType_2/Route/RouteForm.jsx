@@ -1,19 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { useFormik } from 'formik';
 import { formValidationSchema as routeFormValidation } from '../../../validation/routeValidation';
-import { Box, Typography, useMediaQuery, useTheme, FormControlLabel, Switch } from '@mui/material';
+import { Box, Typography, useMediaQuery, useTheme, FormControlLabel, Checkbox } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
   ActionButtons,
   GenericHeader,
   InputField,
   SnackbarComponentMUI,
+  ConfirmationDialog,
 } from '@tms/shared';
 import { createRoute, updateRoute } from '../../../services/CaravanFreshType/RouteService';
 
 const RouteForm = ({ route, onSaved, onCancel }) => {
   const { t } = useTranslation('transportOrder');
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [pendingActiveValue, setPendingActiveValue] = useState(null);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -55,6 +58,32 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
     if (canLeave && typeof navigateFn === 'function') navigateFn();
   };
 
+  const handleActiveChange = (event) => {
+    const newValue = event.target.checked;
+    
+    // If trying to uncheck (set to false), show confirmation
+    if (!newValue) {
+      setPendingActiveValue(newValue);
+      setShowConfirm(true);
+    } else {
+      // If checking (set to true), update directly
+      formik.setFieldValue('active', newValue);
+    }
+  };
+
+  const handleConfirmActiveChange = () => {
+    if (pendingActiveValue !== null) {
+      formik.setFieldValue('active', pendingActiveValue);
+      setPendingActiveValue(null);
+    }
+    setShowConfirm(false);
+  };
+
+  const handleCancelActiveChange = () => {
+    setPendingActiveValue(null);
+    setShowConfirm(false);
+  };
+
   return (
     <Box bgcolor={'#FFFFFF'} display={'flex'} flexDirection="column" gap={2} flex={1} padding={2}>
       <GenericHeader
@@ -83,8 +112,8 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
           />
 
           <FormControlLabel
-            control={<Switch name="active" checked={formik.values.active} onChange={formik.handleChange} />}
-            label={formik.values.active ? (t('routes.active') || 'Active') : (t('routes.inactive') || 'Inactive')}
+            control={<Checkbox name="active" checked={formik.values.active} onChange={handleActiveChange} />}
+            label={t('routes.active') || 'Active'}
           />
         </Box>
       </Box>
@@ -96,6 +125,14 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
         isLastTab={true}
       />
       <SnackbarComponentMUI open={snackbar.open} handleClose={() => setSnackbar({ ...snackbar, open: false })} message={snackbar.message} severity={snackbar.severity} />
+      
+      <ConfirmationDialog
+        visible={showConfirm}
+        onAccept={handleConfirmActiveChange}
+        onReject={handleCancelActiveChange}
+        message="Are you sure you want to make this route inactive?"
+        header="Confirm Status Change"
+      />
     </Box>
   );
 };
