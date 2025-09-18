@@ -441,6 +441,8 @@ const TransportJobStatusPage = () => {
     <Box sx={{ 
       display: 'flex', 
       flexDirection: 'column', 
+      height: '100vh',
+      overflow: 'hidden',
       backgroundColor: '#f7f7f7'
     }}>
       <Box sx={{ p: 3 }}>
@@ -797,13 +799,13 @@ const TransportJobStatusPage = () => {
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
-      <Box sx={{ px: 3, pb: 3 }}>
+      <Box sx={{ px: 3, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
        {loading ? (
-         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '500px', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
            <Typography>Loading transport job status...</Typography>
          </TableContainer>
        ) : viewMode === 'list' ? (
-         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '500px', overflow: 'auto' }}>
+         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto' }}>
            <Table stickyHeader>
              <TableHead>
                <TableRow sx={{ backgroundColor: '#fafafa' }}>
@@ -935,7 +937,7 @@ const TransportJobStatusPage = () => {
            </Table>
          </TableContainer>
        ) : (
-         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: 2, height: '500px', overflow: 'auto' }}>
+         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: 2, height: '100%', overflow: 'auto' }}>
            {filteredJobs.map((job) => (
              <Paper key={job.id} sx={{ p: 2, borderRadius: 2 }}>
                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
