@@ -762,8 +762,8 @@ const TransportJobStatusPage = () => {
                onClick={() => handleStatusClick(statusItem.status)}
                sx={{
                  borderRadius: 2,
-                 px: 2,
-                 py: 1,
+                 px: 1,
+                 py: 0.5,
                  minWidth: 'auto',
                  ...(selectedStatus === statusItem.status && {
                    backgroundColor: '#1976D2',
@@ -783,7 +783,7 @@ const TransportJobStatusPage = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '0.75rem',
+                  fontSize: '0.6rem',
                   fontWeight: 'bold',
                 }}
               >
