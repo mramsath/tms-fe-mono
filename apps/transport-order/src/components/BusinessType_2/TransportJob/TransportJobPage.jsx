@@ -308,6 +308,25 @@ export default function TransportJobPage() {
     }
   };
 
+  // Comprehensive effect to clear routes immediately when selectedDate changes
+  // This prevents any cross-date contamination in the UI
+  useEffect(() => {
+    console.log('=== AGGRESSIVE CACHE CLEARING ===');
+    console.log('Selected date changed to:', selectedDate.toISOString().split('T')[0]);
+    console.log('Clearing routes immediately to prevent cache contamination');
+    
+    // Force immediate route clearing to prevent any stale data
+    setRoutes([]);
+    setRoutesDateLoading(true); // Use date loading instead of main loading
+    
+    // Small delay to ensure state is cleared before fetching new data
+    const timer = setTimeout(() => {
+      handleFetchRoutesByDate(selectedDate);
+    }, 50);
+    
+    return () => clearTimeout(timer);
+  }, [selectedDate, handleFetchRoutesByDate]); // Include all dependencies
+  
   // Keyboard navigation support
   useEffect(() => {
     const handleKeyPress = (event) => {

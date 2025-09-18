@@ -462,21 +462,69 @@ export default function RoutesSection({
     return route.routeDTO?.routeName || route.name || route.routeName || `Route ${routeId}`;
   };
 
-  // Filter routes by route name
+  // Filter routes by route name AND validate they belong to the selected date
   const filteredRoutes = React.useMemo(() => {
+    console.log('=== FILTERING ROUTES WITH DATE VALIDATION ===');
+    console.log('Selected Date:', formatDate(selectedDate));
+    console.log('Selected Date ISO:', selectedDate.toISOString().split('T')[0]);
     console.log('RoutesSection - Input routes:', routes);
     console.log('RoutesSection - Routes length:', Array.isArray(routes) ? routes.length : 'Not an array');
     
-    const term = (routeSearch || '').toLowerCase().trim();
-    if (!term) {
-      console.log('RoutesSection - No search term, returning all routes:', routes);
-      return routes;
+    // First filter by date to prevent cross-date contamination
+    let dateFilteredRoutes = [];
+    if (Array.isArray(routes)) {
+      const selectedDateString = selectedDate.toISOString().split('T')[0];
+      console.log('Filtering routes for date:', selectedDateString);
+      
+      dateFilteredRoutes = routes.filter(route => {
+        // Extract route date from various possible fields
+        let routeDate = null;
+        
+        // Try different route date fields
+        if (route.routeDate) {
+          routeDate = route.routeDate;
+        } else if (route.transportJobDTO?.routeDate) {
+          routeDate = route.transportJobDTO.routeDate;
+        } else if (route.routeDTO?.routeDate) {
+          routeDate = route.routeDTO.routeDate;
+        } else if (route.date) {
+          routeDate = route.date;
+        } else if (route.createdDate) {
+          routeDate = route.createdDate;
+        }
+        
+        // If no date found, include it (might be valid for current date)
+        if (!routeDate) {
+          console.log('Route has no date field, including:', route.id || route.routeId, route);
+          return true;
+        }
+        
+        // Extract date part only (YYYY-MM-DD)
+        const routeDateString = routeDate.split('T')[0];
+        const matches = routeDateString === selectedDateString;
+        
+        console.log(`Route ${route.id || route.routeId}: ${routeDateString} ${matches ? '✓' : '✗'} ${selectedDateString}`);
+        
+        return matches;
+      });
+      
+      console.log('Routes after date filtering:', dateFilteredRoutes.length, 'out of', routes.length);
+    } else {
+      console.log('Routes is not an array:', routes);
+      dateFilteredRoutes = [];
     }
     
-    const filtered = (routes || []).filter(r => getRouteName(r).toLowerCase().includes(term));
-    console.log('RoutesSection - Filtered routes:', filtered);
+    // Then filter by search term
+    const term = (routeSearch || '').toLowerCase().trim();
+    if (!term) {
+      console.log('RoutesSection - No search term, returning date-filtered routes:', dateFilteredRoutes);
+      return dateFilteredRoutes;
+    }
+    
+    const filtered = dateFilteredRoutes.filter(r => getRouteName(r).toLowerCase().includes(term));
+    console.log('RoutesSection - Final filtered routes (date + search):', filtered);
     return filtered;
-  }, [routes, routeSearch]);
+  }, [routes, routeSearch, selectedDate, formatDate]);
 
   // Paginate filtered routes
   const visibleRoutes = React.useMemo(() => {
@@ -507,6 +555,12 @@ export default function RoutesSection({
   useEffect(() => {
     setCurrentPage(1);
   }, [routeSearch]);
+  
+  // Reset pagination when date changes to prevent cache contamination
+  useEffect(() => {
+    console.log('Date changed to:', formatDate(selectedDate), '- resetting pagination');
+    setCurrentPage(1);
+  }, [selectedDate, formatDate]);
   
   return (
     <Paper elevation={2} sx={{ 
