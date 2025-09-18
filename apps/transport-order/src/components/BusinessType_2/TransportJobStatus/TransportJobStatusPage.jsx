@@ -558,50 +558,53 @@ const TransportJobStatusPage = () => {
         <Box>
           <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', gap: 2 }}>
             {/* Date Picker - placed before All Branches per spec */}
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
-              <DatePicker
-                value={globalFilters.date}
-                onChange={(newDate) =>
-                  setGlobalFilters({ ...globalFilters, date: newDate })
-                }
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    size="large"
-                    fullWidth
-                    sx={{
-                      backgroundColor: "white",
-                      minWidth: 200,
-                      "& .MuiOutlinedInput-root": {
-                        borderRadius: 2,
-                        height: "56px",
-                        "& fieldset": {
-                          border: "1px solid #E0E0E0",
+            <Box sx={{ minWidth: 200 }}>
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <DatePicker
+                  value={globalFilters.date}
+                  onChange={(newDate) =>
+                    setGlobalFilters({ ...globalFilters, date: newDate })
+                  }
+                  slotProps={{
+                    textField: {
+                      size: "small",
+                      fullWidth: true,
+                      sx: {
+                        backgroundColor: "white",
+                        "& .MuiOutlinedInput-root": {
+                          borderRadius: 2,
+                          height: "40px",
+                          "& fieldset": {
+                            border: "1px solid #E0E0E0",
+                          },
+                          "&:hover fieldset": {
+                            border: "1px solid #E0E0E0",
+                          },
+                          "&.Mui-focused fieldset": {
+                            border: "1px solid #1976D2",
+                          },
                         },
-                        "&:hover fieldset": {
-                          border: "1px solid #E0E0E0",
+                        "& .MuiInputBase-input": {
+                          padding: "8px 12px",
+                          fontSize: "0.875rem",
                         },
-                        "&.Mui-focused fieldset": {
-                          border: "1px solid #1976D2",
+                        "& .MuiInputAdornment-root": {
+                          height: "40px",
                         },
-                      },
-                      "& .MuiInputBase-input": {
-                        padding: "16px 18px",
-                        fontSize: "1rem",
-                      },
-                    }}
-                  />
-                )}
-              />
-            </LocalizationProvider>
+                      }
+                    }
+                  }}
+                />
+              </LocalizationProvider>
+            </Box>
 
             <FormControl
-              size="large"
+              size="small"
               sx={{
                 minWidth: 200,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
-                  height: "56px",
+                  height: "40px",
                   "& fieldset": {
                     border: "1px solid #E0E0E0",
                   },
@@ -613,8 +616,8 @@ const TransportJobStatusPage = () => {
                   },
                 },
                 "& .MuiInputBase-input": {
-                  padding: "16px 18px",
-                  fontSize: "1rem",
+                  padding: "8px 12px",
+                  fontSize: "0.875rem",
                 },
               }}
             >
@@ -632,12 +635,12 @@ const TransportJobStatusPage = () => {
             </FormControl>
 
             <FormControl 
-              size="large" 
+              size="small" 
               sx={{
                 minWidth: 200,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
-                  height: "56px",
+                  height: "40px",
                   "& fieldset": {
                     border: "1px solid #E0E0E0",
                   },
@@ -649,8 +652,8 @@ const TransportJobStatusPage = () => {
                   },
                 },
                 "& .MuiInputBase-input": {
-                  padding: "16px 18px",
-                  fontSize: "1rem",
+                  padding: "8px 12px",
+                  fontSize: "0.875rem",
                 },
               }}
             >
@@ -670,12 +673,12 @@ const TransportJobStatusPage = () => {
             </FormControl>
 
             <FormControl 
-              size="large" 
+              size="small" 
               sx={{
                 minWidth: 200,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
-                  height: "56px",
+                  height: "40px",
                   "& fieldset": {
                     border: "1px solid #E0E0E0",
                   },
@@ -687,8 +690,8 @@ const TransportJobStatusPage = () => {
                   },
                 },
                 "& .MuiInputBase-input": {
-                  padding: "16px 18px",
-                  fontSize: "1rem",
+                  padding: "8px 12px",
+                  fontSize: "0.875rem",
                 },
               }}
             >
