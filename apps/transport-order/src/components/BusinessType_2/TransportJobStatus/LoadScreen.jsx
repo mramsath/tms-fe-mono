@@ -2,31 +2,61 @@ import React from 'react';
 import { Box, Typography, Paper, Chip, LinearProgress, Button, IconButton } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
 
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount }) => {
   const getStatusChip = () => {
-    if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ backgroundColor: '#E8F5E9', color: '#388E3C' }} />;
-    if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ backgroundColor: '#E3F2FD', color: '#1976D2' }} />;
-    return <Chip label="Not Started" size="small" sx={{ backgroundColor: '#F5F5F5', color: '#666' }} />;
+    const base = { height: 22, borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, px: 1.25 };
+    if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32' }} />;
+    if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2' }} />;
+    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666' }} />;
   };
 
   return (
     <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2, borderColor: '#E6EEF6' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      {/* Header */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        {/* Left: stop name and id */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
           <LocalShippingIcon sx={{ color: '#2979FF' }} />
-          <Box>
-            <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{title}</Typography>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2 }}>{title}</Typography>
             <Typography variant="caption" color="text.secondary">#{id}</Typography>
           </Box>
+        </Box>
+
+        {/* Center: schedule info */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
+          <AccessTimeIcon sx={{ fontSize: 16 }} />
+          <Typography variant="caption">Arrival 10:00 am</Typography>
+          <Typography variant="caption" sx={{ mx: 0.5 }}>|</Typography>
+          <Typography variant="caption">Dispatch - 10:45 am</Typography>
+        </Box>
+
+        {/* Right: status chip */}
+        <Box sx={{ display: 'flex', alignItems: 'center' }}>
           {getStatusChip()}
         </Box>
-        <Typography variant="caption" color="text.secondary">Arrival 10:00 am | Dispatch - 10:45 am</Typography>
       </Box>
 
-      <Box sx={{ mt: 2 }}>
-        <LinearProgress variant="determinate" value={progress} sx={{ height: 8, borderRadius: 4 }} />
-        <Typography variant="caption" color="text.secondary" sx={{ float: 'right' }}>{progress}%</Typography>
+      <Box sx={{ mt: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ flex: 1 }}>
+            <LinearProgress 
+              variant="determinate" 
+              value={progress} 
+              sx={{ 
+                height: 8, 
+                borderRadius: 4,
+                backgroundColor: progress === 0 ? '#E0E0E0' : '#E3F2FD',
+                '& .MuiLinearProgress-bar': {
+                  backgroundColor: progress === 100 ? '#4CAF50' : '#2979FF',
+                },
+              }} 
+            />
+          </Box>
+          <Typography variant="caption" color="text.secondary" sx={{ minWidth: 28, textAlign: 'right' }}>{progress}%</Typography>
+        </Box>
       </Box>
 
       <Box sx={{ mt: 2, p: 1.5, borderRadius: 1, backgroundColor: '#F3F8FF' }}>
