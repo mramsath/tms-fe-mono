@@ -26,7 +26,6 @@ import {
   ToggleButtonGroup,
   Stack,
   Drawer,
-  Divider,
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -42,14 +41,10 @@ import {
   ViewModule as ViewModuleIcon,
   Download as DownloadIcon,
   Search as SearchIcon,
-  FilterList as FilterListIcon,
-  Warning as WarningIcon,
-  Close as CloseIcon,
-  CalendarToday as CalendarTodayIcon,
   InfoOutlined as InfoOutlinedIcon,
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
-import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
+import { SnackbarComponentMUI } from '@tms/shared';
 import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
 
@@ -68,12 +63,11 @@ const TransportJobStatusPage = () => {
   });
   const [viewMode, setViewMode] = useState('list');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showAlert, setShowAlert] = useState(true);
   const [globalFilters, setGlobalFilters] = useState({
     branch: 'All Branches',
     vehicle: 'All Vehicles',
     status: 'All Status',
-    date: new Date('2025-08-22'),
+    date: new Date(),
   });
   const [vehicles, setVehicles] = useState([]); // loaded from API
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
@@ -335,6 +329,20 @@ const TransportJobStatusPage = () => {
     }
   };
 
+  const formatSelectedDate = (date) => {
+    try {
+      const d = date instanceof Date ? date : new Date(date);
+      return d.toLocaleDateString(undefined, {
+        weekday: 'long', 
+        day: 'numeric', 
+        month: 'long', 
+        year: 'numeric'
+      });
+    } catch {
+      return '';
+    }
+  };
+
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
     // Filter logic can be implemented here
@@ -433,6 +441,8 @@ const TransportJobStatusPage = () => {
     <Box sx={{ 
       display: 'flex', 
       flexDirection: 'column', 
+      height: '100vh',
+      overflow: 'hidden',
       backgroundColor: '#f7f7f7'
     }}>
       <Box sx={{ p: 3 }}>
@@ -441,22 +451,26 @@ const TransportJobStatusPage = () => {
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'flex-start', 
-        mb: 3,
+        mb: 1,
         flexWrap: 'wrap',
         gap: 2
       }}>
         {/* Header Left Side */}
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 1 }}>
+          <Typography variant="h5" 
+            sx={{ 
+              fontWeight: 600,
+              color: 'text.primary'
+            }}>
             Transport Jobs Status
           </Typography>
           <Typography variant="subtitle1" color="text.secondary">
-            Monday, August 22nd 2025 • {transportJobs.length} active jobs
+            {formatSelectedDate(globalFilters.date)} • {transportJobs.length} active jobs
           </Typography>
         </Box>
 
-        {/* Search Bar - Right Side */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        {/* Search Bar with View Toggle and Export - Right Side */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <TextField
             size="small"
             placeholder="Search here"
@@ -477,16 +491,36 @@ const TransportJobStatusPage = () => {
               }
             }}
           />
-          {/* <IconButton
+          
+          {/* View Toggle Buttons */}
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={handleViewModeChange}
             size="small"
+          >
+            <ToggleButton value="list" sx={{ px: 2 }}>
+              <ViewListIcon sx={{ mr: 1 }} />
+              List
+            </ToggleButton>
+            <ToggleButton value="grid" sx={{ px: 2 }}>
+              <ViewModuleIcon sx={{ mr: 1 }} />
+              Grid
+            </ToggleButton>
+          </ToggleButtonGroup>
+
+          {/* Export Button */}
+          <Button
+            variant="contained"
+            startIcon={<DownloadIcon />}
+            onClick={handleExport}
             sx={{ 
-              backgroundColor: 'white',
-              border: '1px solid #ddd',
-              '&:hover': { backgroundColor: '#f5f5f5' }
+              backgroundColor: '#1976D2',
+              '&:hover': { backgroundColor: '#1565C0' }
             }}
           >
-            <FilterListIcon />
-          </IconButton> */}
+            Export
+          </Button>
         </Box>
       </Box>
 
@@ -497,13 +531,13 @@ const TransportJobStatusPage = () => {
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center', 
-        mb: 3,
+        mb: 1,
         flexWrap: 'wrap',
         gap: 2
       }}>
         {/* Status Legend - Left side */}
         <Box>
-          <Stack direction="row" spacing={3} sx={{ flexWrap: 'wrap', gap: 2 }}>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
             {statusLegend.map((item) => (
               <Box key={item.label} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Box
@@ -524,52 +558,56 @@ const TransportJobStatusPage = () => {
 
         {/* Global Filters - Right side */}
         <Box>
-          <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', gap: 2 }}>
+          <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}>
             {/* Date Picker - placed before All Branches per spec */}
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
-              <DatePicker
-                value={globalFilters.date}
-                onChange={(newDate) =>
-                  setGlobalFilters({ ...globalFilters, date: newDate })
-                }
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    size="large"
-                    fullWidth
-                    sx={{
-                      backgroundColor: "white",
-                      minWidth: 200,
-                      "& .MuiOutlinedInput-root": {
-                        borderRadius: 2,
-                        height: "56px",
-                        "& fieldset": {
-                          border: "1px solid #E0E0E0",
+            <Box sx={{ minWidth: 160, width: 160 }}>
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <DatePicker
+                  value={globalFilters.date}
+                  onChange={(newDate) =>
+                    setGlobalFilters({ ...globalFilters, date: newDate })
+                  }
+                  slotProps={{
+                    textField: {
+                      size: "small",
+                      fullWidth: true,
+                      sx: {
+                        backgroundColor: "white",
+                        "& .MuiOutlinedInput-root": {
+                          borderRadius: 2,
+                          height: "40px",
+                          "& fieldset": {
+                            border: "1px solid #E0E0E0",
+                          },
+                          "&:hover fieldset": {
+                            border: "1px solid #E0E0E0",
+                          },
+                          "&.Mui-focused fieldset": {
+                            border: "1px solid #1976D2",
+                          },
                         },
-                        "&:hover fieldset": {
-                          border: "1px solid #E0E0E0",
+                        "& .MuiInputBase-input": {
+                          padding: "8px 12px",
+                          fontSize: "0.875rem",
                         },
-                        "&.Mui-focused fieldset": {
-                          border: "1px solid #1976D2",
+                        "& .MuiInputAdornment-root": {
+                          height: "40px",
                         },
-                      },
-                      "& .MuiInputBase-input": {
-                        padding: "16px 18px",
-                        fontSize: "1rem",
-                      },
-                    }}
-                  />
-                )}
-              />
-            </LocalizationProvider>
+                      }
+                    }
+                  }}
+                />
+              </LocalizationProvider>
+            </Box>
 
             <FormControl
-              size="large"
+              size="small"
               sx={{
-                minWidth: 200,
+                minWidth: 160,
+                width: 160,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
-                  height: "56px",
+                  height: "40px",
                   "& fieldset": {
                     border: "1px solid #E0E0E0",
                   },
@@ -581,8 +619,8 @@ const TransportJobStatusPage = () => {
                   },
                 },
                 "& .MuiInputBase-input": {
-                  padding: "16px 18px",
-                  fontSize: "1rem",
+                  padding: "8px 12px",
+                  fontSize: "0.875rem",
                 },
               }}
             >
@@ -600,12 +638,13 @@ const TransportJobStatusPage = () => {
             </FormControl>
 
             <FormControl 
-              size="large" 
+              size="small" 
               sx={{
-                minWidth: 200,
+                minWidth: 160,
+                width: 160,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
-                  height: "56px",
+                  height: "40px",
                   "& fieldset": {
                     border: "1px solid #E0E0E0",
                   },
@@ -617,8 +656,8 @@ const TransportJobStatusPage = () => {
                   },
                 },
                 "& .MuiInputBase-input": {
-                  padding: "16px 18px",
-                  fontSize: "1rem",
+                  padding: "8px 12px",
+                  fontSize: "0.875rem",
                 },
               }}
             >
@@ -638,12 +677,13 @@ const TransportJobStatusPage = () => {
             </FormControl>
 
             <FormControl 
-              size="large" 
+              size="small" 
               sx={{
-                minWidth: 200,
+                minWidth: 160,
+                width: 160,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
-                  height: "56px",
+                  height: "40px",
                   "& fieldset": {
                     border: "1px solid #E0E0E0",
                   },
@@ -655,8 +695,8 @@ const TransportJobStatusPage = () => {
                   },
                 },
                 "& .MuiInputBase-input": {
-                  padding: "16px 18px",
-                  fontSize: "1rem",
+                  padding: "8px 12px",
+                  fontSize: "0.875rem",
                 },
               }}
             >
@@ -710,7 +750,7 @@ const TransportJobStatusPage = () => {
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center', 
-        mb: 3,
+        mb: 1,
         flexWrap: 'wrap',
         gap: 2
       }}>
@@ -724,8 +764,8 @@ const TransportJobStatusPage = () => {
                onClick={() => handleStatusClick(statusItem.status)}
                sx={{
                  borderRadius: 2,
-                 px: 2,
-                 py: 1,
+                 px: 1,
+                 py: 0.5,
                  minWidth: 'auto',
                  ...(selectedStatus === statusItem.status && {
                    backgroundColor: '#1976D2',
@@ -745,7 +785,7 @@ const TransportJobStatusPage = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '0.75rem',
+                  fontSize: '0.6rem',
                   fontWeight: 'bold',
                 }}
               >
@@ -755,49 +795,17 @@ const TransportJobStatusPage = () => {
           ))}
         </Box>
 
-        {/* View Toggle and Export Buttons */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          {/* View Toggle Buttons */}
-          <ToggleButtonGroup
-            value={viewMode}
-            exclusive
-            onChange={handleViewModeChange}
-            size="small"
-          >
-            <ToggleButton value="list" sx={{ px: 2 }}>
-              <ViewListIcon sx={{ mr: 1 }} />
-              List
-            </ToggleButton>
-            <ToggleButton value="grid" sx={{ px: 2 }}>
-              <ViewModuleIcon sx={{ mr: 1 }} />
-              Grid
-            </ToggleButton>
-          </ToggleButtonGroup>
-
-          {/* Export Button */}
-          <Button
-            variant="contained"
-            startIcon={<DownloadIcon />}
-            onClick={handleExport}
-            sx={{ 
-              backgroundColor: '#1976D2',
-              '&:hover': { backgroundColor: '#1565C0' }
-            }}
-          >
-            Export
-          </Button>
-        </Box>
       </Box>
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
-      <Box sx={{ px: 3, pb: 3 }}>
+      <Box sx={{ px: 3, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
        {loading ? (
-         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '500px', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
            <Typography>Loading transport job status...</Typography>
          </TableContainer>
        ) : viewMode === 'list' ? (
-         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '500px', overflow: 'auto' }}>
+         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto' }}>
            <Table stickyHeader>
              <TableHead>
                <TableRow sx={{ backgroundColor: '#fafafa' }}>
@@ -929,7 +937,7 @@ const TransportJobStatusPage = () => {
            </Table>
          </TableContainer>
        ) : (
-         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: 2, height: '500px', overflow: 'auto' }}>
+         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: 2, height: '100%', overflow: 'auto' }}>
            {filteredJobs.map((job) => (
              <Paper key={job.id} sx={{ p: 2, borderRadius: 2 }}>
                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
