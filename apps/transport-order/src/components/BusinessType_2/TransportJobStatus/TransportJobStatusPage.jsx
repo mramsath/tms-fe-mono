@@ -449,7 +449,7 @@ const TransportJobStatusPage = () => {
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'flex-start', 
-        mb: 3,
+        mb: 1,
         flexWrap: 'wrap',
         gap: 2
       }}>
@@ -529,7 +529,7 @@ const TransportJobStatusPage = () => {
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center', 
-        mb: 3,
+        mb: 1,
         flexWrap: 'wrap',
         gap: 2
       }}>
@@ -748,7 +748,7 @@ const TransportJobStatusPage = () => {
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center', 
-        mb: 3,
+        mb: 1,
         flexWrap: 'wrap',
         gap: 2
       }}>
