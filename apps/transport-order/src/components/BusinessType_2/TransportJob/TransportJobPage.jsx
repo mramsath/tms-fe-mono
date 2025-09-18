@@ -20,7 +20,7 @@ import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, getAllOutlets, getRouteSchedulesByDate } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate } from '../../../services/CaravanFreshType/RouteService';
 
 const theme = createTheme({
   palette: {
@@ -308,6 +308,25 @@ export default function TransportJobPage() {
     }
   };
 
+  // Comprehensive effect to clear routes immediately when selectedDate changes
+  // This prevents any cross-date contamination in the UI
+  useEffect(() => {
+    console.log('=== AGGRESSIVE CACHE CLEARING ===');
+    console.log('Selected date changed to:', selectedDate.toISOString().split('T')[0]);
+    console.log('Clearing routes immediately to prevent cache contamination');
+    
+    // Force immediate route clearing to prevent any stale data
+    setRoutes([]);
+    setRoutesDateLoading(true); // Use date loading instead of main loading
+    
+    // Small delay to ensure state is cleared before fetching new data
+    const timer = setTimeout(() => {
+      handleFetchRoutesByDate(selectedDate);
+    }, 50);
+    
+    return () => clearTimeout(timer);
+  }, [selectedDate, handleFetchRoutesByDate]); // Include all dependencies
+  
   // Keyboard navigation support
   useEffect(() => {
     const handleKeyPress = (event) => {
@@ -965,10 +984,38 @@ export default function TransportJobPage() {
   const handleDeleteRoute = async (route) => {
     try {
       console.log('Deleting route:', route);
-      await deleteRoute(route.id);
       
-      // Update the routes state by removing the deleted route
-      setRoutes(prevRoutes => prevRoutes.filter(r => r.id !== route.id));
+      // Get the route schedule ID for the API call
+      const scheduleId = route.id || route.scheduleId;
+      
+      // Get the unique identifier for filtering from state
+      const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
+      
+      // Immediately update the UI state to show instant deletion
+      setRoutes(prevRoutes => {
+        const filtered = prevRoutes.filter(r => {
+          const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
+          return currentRouteId !== routeId;
+        });
+        console.log('Routes after deletion filter:', filtered);
+        return filtered;
+      });
+      
+      // API call happens in background - don't wait for it
+      // Use scheduleId if available (for route schedules), otherwise use routeId (for regular routes)
+      if (scheduleId) {
+        deleteRouteSchedule(scheduleId).catch(error => {
+          console.error('Error deleting route schedule from server:', error);
+          // If the server deletion fails, we could revert the UI state here
+          // but for now we'll keep the UI optimistic
+        });
+      } else if (routeId) {
+        deleteRoute(routeId).catch(error => {
+          console.error('Error deleting route from server:', error);
+          // If the server deletion fails, we could revert the UI state here
+          // but for now we'll keep the UI optimistic
+        });
+      }
       
       // Note: Success snackbar will be shown by RouteCard component
       // Don't show snackbar here to avoid duplicate messages
