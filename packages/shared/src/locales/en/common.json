@@ -5,7 +5,7 @@
     "customers": "Branches",
     "vehicles": "Vehicles",
     "drivers": "Drivers",
-    "transportOrders": "Orders",
+    "transportOrders": "Transport Orders",
     "transportJobPlanning": "Job Planning",
     "transportJobs": "Transport Jobs",
     "transportJobStatus": "Job Status",
@@ -18,6 +18,9 @@
     "businessTypes": "Business Types",
     "businessType": "Business Type",
     "uiComponents": "UI Components",
-    "uiTypes": "UI Types"
+    "uiTypes": "UI Types",
+    "setup": "Setup",
+    "packages": "Packages",
+    "routes": "Routes"
   }
 }

@@ -84,6 +84,20 @@ const RemoteCategoryPage = React.lazy(() =>
   })
 );
 
+const RemoteItemPageV2 = React.lazy(() =>
+  import('mfe_transport_order/ProductPageV2').catch(() => {
+    return { default: () => <div>Item Page not found, please try again.</div> };
+  })
+);
+
+const RemoteCategoryPageV2 = React.lazy(() =>
+  import('mfe_transport_order/CategoryPageV2').catch(() => {
+    return {
+      default: () => <div>Category Page not found, please try again.</div>,
+    };
+  })
+);
+
 const RemotePackagePage = React.lazy(() =>
   import('mfe_transport_order/PackageType').catch(() => {
     return {
@@ -96,6 +110,14 @@ const RemoteWarehousePage = React.lazy(() =>
   import('mfe_transport_order/WarehousePage').catch(() => {
     return {
       default: () => <div>Warehouse Page not found, please try again.</div>,
+    };
+  })
+);
+
+const RemoteRoutePage = React.lazy(() =>
+  import('mfe_transport_order/RoutePage').catch(() => {
+    return {
+      default: () => <div>Route Page not found, please try again.</div>,
     };
   })
 );
@@ -185,33 +207,33 @@ const RemoteUIComponentPage = React.lazy(() =>
 );
 
 const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
-  const [businessType, setBusinessType] = useState(null);
-  const [businessTypeLoading, setBusinessTypeLoading] = useState(false);
-  const [businessTypeError, setBusinessTypeError] = useState(null);
+  // const [businessType, setBusinessType] = useState(null);
+  // const [businessTypeLoading, setBusinessTypeLoading] = useState(false);
+  // const [businessTypeError, setBusinessTypeError] = useState(null);
 
   const route = activeMenuItem.toLowerCase();
 
   // Fetch business type when component mounts or userInfo.tenantId changes
-  useEffect(() => {
-    const fetchBusinessType = async () => {
-      if (!userInfo?.tenantId) return;
+  // useEffect(() => {
+  //   const fetchBusinessType = async () => {
+  //     if (!userInfo?.tenantId) return;
 
-      setBusinessTypeLoading(true);
-      setBusinessTypeError(null);
+  //     setBusinessTypeLoading(true);
+  //     setBusinessTypeError(null);
 
-      try {
-        const data = await getBusinessTypeByTenantId(userInfo.tenantId);
-        setBusinessType(data);
-      } catch (error) {
-        setBusinessTypeError(error.message || 'Failed to fetch business type');
-        console.error('Error fetching business type:', error);
-      } finally {
-        setBusinessTypeLoading(false);
-      }
-    };
+  //     try {
+  //       const data = await getBusinessTypeByTenantId(userInfo.tenantId);
+  //       setBusinessType(data);
+  //     } catch (error) {
+  //       setBusinessTypeError(error.message || 'Failed to fetch business type');
+  //       console.error('Error fetching business type:', error);
+  //     } finally {
+  //       setBusinessTypeLoading(false);
+  //     }
+  //   };
 
-    fetchBusinessType();
-  }, [userInfo?.tenantId]);
+  //   fetchBusinessType();
+  // }, [userInfo?.tenantId]);
 
   if (!hasRouteAccess(route, userInfo)) {
     return <div>Unauthorized Access</div>;
@@ -325,13 +347,21 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Categories':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteCategoryPage token={token} keycloak={keycloak} />
+             {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteCategoryPageV2 token={token} keycloak={keycloak} />
+            ) : (
+              <RemoteCategoryPage token={token} keycloak={keycloak} />
+            )}
           </Suspense>
         );
       case 'Items':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteItemPage token={token} keycloak={keycloak} />
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteItemPageV2 token={token} keycloak={keycloak} />
+            ) : ( 
+              <RemoteItemPage token={token} keycloak={keycloak} />
+            )}
           </Suspense>
         );
       case 'Packages':
@@ -344,6 +374,12 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteWarehousePage token={token} keycloak={keycloak} />
+          </Suspense>
+        );
+      case 'Routes':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteRoutePage token={token} keycloak={keycloak} />
           </Suspense>
         );
       case 'Tenant':

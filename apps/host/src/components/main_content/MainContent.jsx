@@ -6,15 +6,12 @@ const MainContent = ({ children }) => {
     <Box
       sx={{
         flexGrow: 1,
-        display: 'grid',
-        gridTemplateAreas: `
-          "notifications notifications"
-          "card chart"
-          "table table"
-        `,
-        gridTemplateColumns: '1fr 1fr',
-        gridTemplateRows: 'auto',
-        gap: 2,
+        display: 'flex',
+        flexDirection: 'column',
+        width: '100%',
+        maxWidth: '100%',
+        overflow: 'hidden', // Prevent horizontal overflow
+        minHeight: 0, // Allow flex shrinking
       }}
     >
       {children}

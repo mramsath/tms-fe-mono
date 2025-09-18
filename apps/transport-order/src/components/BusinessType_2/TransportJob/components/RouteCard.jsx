@@ -1,5 +1,5 @@
 // src/components/RouteCard.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import {
   Paper,
@@ -8,11 +8,15 @@ import {
   LinearProgress,
   IconButton,
   Button,
+  Checkbox,
 } from '@mui/material';
 import { Close, Info, LocationOn, Delete } from '@mui/icons-material';
 import TransportOrderItem from './TransportOrderItem';
 import { useTranslation } from 'react-i18next';
-import { updateTransportOrdersOfRoute } from '../../../../services/CaravanFreshType/RouteService';
+import { 
+  processRouteScheduleJob, 
+  deleteRouteSchedule 
+} from '../../../../services/CaravanFreshType/RouteService';
 import RouteInfoModal from './RouteInfoModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 
@@ -25,6 +29,10 @@ export default function RouteCard({
   onDeleteRoute,
   onShowSnackbar, // Add this prop
   width = 272,
+  // New props for template selection
+  isSelectable = false, // Whether this route can be selected for template creation
+  isSelected = false, // Whether this route is currently selected
+  onToggleSelection, // Handler for selection toggle
 }) {
   console.log('RouteCard - Rendering with route:', route);
   
@@ -40,14 +48,43 @@ export default function RouteCard({
     console.log('RouteCard - Route active status:', active);
     return active;
   };
+
+  // Helper function to check if route is from a past date
+  const isRouteFromPastDate = () => {
+    try {
+      const routeDate = getRouteDate();
+      if (!routeDate) return false; // If no date is available, assume it's current/future
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Reset time to compare only dates
+      
+      const routeDateObj = new Date(routeDate);
+      routeDateObj.setHours(0, 0, 0, 0);
+      
+      // Check if the date is valid
+      if (isNaN(routeDateObj.getTime())) return false;
+      
+      return routeDateObj < today;
+    } catch (error) {
+      console.warn('Error checking route date:', error);
+      return false; // Default to assuming it's current/future if there's an error
+    }
+  };
+
+  // Helper function to check if route is editable (active and not from past date)
+  const isRouteEditable = () => {
+    return isRouteActive() && !isRouteFromPastDate();
+  };
   
   const { setNodeRef, isOver } = useDroppable({ 
     id: routeId,
-    disabled: !isRouteActive() // Handle different active field locations
+    disabled: !isRouteEditable() // Disable if route is inactive or from past date
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
+  const [lastSavedState, setLastSavedState] = useState(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true); // Start with true to show save button initially
 
   // Helper functions to handle transport orders and new route schedule data structure
   const getVehicleNo = () => {
@@ -57,6 +94,19 @@ export default function RouteCard({
            route.vehicle?.registrationPlate || 
            route.vehicle?.name || 
            'N/A';
+  };
+
+  const getVehicleId = () => {
+    // From getAllRouteSchedules API response: transportJobDTO.vehicleId
+    return route.transportJobDTO?.vehicleId || 
+           route.vehicleId || 
+           route.vehicle?.id || 
+           null;
+  };
+
+  const getScheduleId = () => {
+    // The route schedule ID should be the main ID of the route schedule
+    return route.id || route.scheduleId || null;
   };
 
   const getDriver = () => {
@@ -83,6 +133,15 @@ export default function RouteCard({
            [];
   };
 
+  const getRouteDate = () => {
+    // Extract route date from the route data - be more specific about fallbacks
+    return route.routeDate || 
+           route.transportJobDTO?.routeDate || 
+           route.routeDTO?.routeDate || 
+           route.date || 
+           null; // Return null if no date found instead of current date
+  };
+
   const getCapacity = () => {
     // From getAllRouteSchedules API response: vehicleCapacity or transportJobDTO.vehicleCapacity
     const capacity = route.vehicleCapacity ?? 
@@ -91,6 +150,10 @@ export default function RouteCard({
                     route.vehicle?.capacity;
     return capacity !== undefined && capacity !== null ? capacity : 'N/A';
   };
+
+  // Get schedule ID for template creation (this is what the API needs)
+  const scheduleId = getScheduleId();
+  console.log('RouteCard - Determined scheduleId:', scheduleId);
 
   const transportOrders = getTransportOrders();
   const totalItems = transportOrders.reduce(
@@ -107,23 +170,104 @@ export default function RouteCard({
   const filledPercentage = (totalItems / capacity) * 100;
   const availableSpace = capacity - totalItems;
 
+  // Track changes in transport orders to determine if there are unsaved changes
+  useEffect(() => {
+    const currentState = JSON.stringify({
+      transportOrderIds: transportOrders.map(order => order.id).sort(),
+      routeId: routeId
+    });
+    
+    if (lastSavedState !== null) {
+      // Only check for changes if we have a saved state to compare against
+      setHasUnsavedChanges(currentState !== lastSavedState);
+    }
+    // If lastSavedState is null, keep hasUnsavedChanges as true (initial state)
+  }, [transportOrders, routeId, lastSavedState]);
+
   // Handle save route with console logging and API call
   const handleSaveRoute = async () => {
     console.log('=== SAVE ROUTE ===');
     console.log('Route ID:', routeId);
+    console.log('Route Object:', route);
     console.log('Updated Transport Orders Array:', transportOrders);
     
+    const scheduleId = getScheduleId();
+    const vehicleId = getVehicleId();
+    const routeDate = getRouteDate();
+    
+    console.log('Schedule ID:', scheduleId);
+    console.log('Vehicle ID:', vehicleId);
+    console.log('Route Date:', routeDate);
+    
+    if (!scheduleId) {
+      console.error('Schedule ID is required but not found');
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'Schedule ID not found. Cannot save route.',
+          severity: 'error',
+        });
+      }
+      return;
+    }
+    
+    if (!vehicleId) {
+      console.error('Vehicle ID is required but not found');
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'Vehicle ID not found. Cannot save route.',
+          severity: 'error',
+        });
+      }
+      return;
+    }
+
     setIsSaving(true);
     try {
       // Prepare transportIds from transport orders
       const transportIds = transportOrders.map(transportOrder => transportOrder.id);
       console.log('Transport IDs to save:', transportIds);
       
-      // Call the API to update transport orders
-      const result = await updateTransportOrdersOfRoute(routeId, transportIds);
-      console.log('Route saved successfully:', result);
+      // Prepare request body for the new API
+      const requestBody = {
+        routeId: routeId,
+        routeDate: routeDate,
+        vehicleId: vehicleId,
+        transportIds: transportIds,
+        active: true
+      };
+      
+      console.log('Request Body:', requestBody);
+      
+      // Call the new API to process route schedule job
+      const result = await processRouteScheduleJob(scheduleId, requestBody);
+      console.log('Route schedule job processed successfully:', result);
+      
+      // Update the saved state to reflect current state
+      const currentState = JSON.stringify({
+        transportOrderIds: transportOrders.map(order => order.id).sort(),
+        routeId: routeId
+      });
+      setLastSavedState(currentState);
+      setHasUnsavedChanges(false);
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'Route saved successfully!',
+          severity: 'success',
+        });
+      }
     } catch (error) {
       console.error('Failed to save route:', error);
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'Failed to save route. Please try again.',
+          severity: 'error',
+        });
+      }
     } finally {
       setIsSaving(false);
     }
@@ -136,8 +280,8 @@ export default function RouteCard({
   };
 
   const getBackgroundColor = () => {
-    // If route is inactive, use a disabled background
-    if (!isRouteActive()) return 'rgba(0, 0, 0, 0.12)';
+    // If route is not editable (inactive or past date), use a very light disabled background
+    if (!isRouteEditable()) return 'rgba(0, 0, 0, 0.04)'; // Reduced from 0.12 to 0.04 for more subtle effect
     
     if (isOver) return 'primary.light';
     
@@ -149,7 +293,7 @@ export default function RouteCard({
   };
 
   const handleInfoClick = () => {
-    if (!isRouteActive()) return; // Prevent action if inactive
+    if (!isRouteActive()) return; // Prevent action if inactive (but allow for past dates)
     setIsInfoModalOpen(true);
   };
 
@@ -159,24 +303,42 @@ export default function RouteCard({
 
   const handleConfirmDelete = async () => {
     try {
-      // Call the parent's delete handler
-      await onDeleteRoute?.(route);
+      const scheduleId = getScheduleId();
+      console.log('Deleting route schedule with ID:', scheduleId);
       
-      // Show success snackbar
-      onShowSnackbar?.({
-        open: true,
-        message: t('jobPlanner.routeDeleted') || 'Route deleted successfully',
-        severity: 'success',
-      });
+      if (scheduleId) {
+        // Use the new delete route schedule API
+        await deleteRouteSchedule(scheduleId);
+        
+        // Show success snackbar
+        onShowSnackbar?.({
+          open: true,
+          message: t('jobPlanner.routeScheduleDeleted') || 'Route schedule deleted successfully',
+          severity: 'success',
+        });
+        
+        // Call the parent's delete handler to update the UI
+        await onDeleteRoute?.(route);
+      } else {
+        // Fallback to parent's delete handler for routes without schedule ID
+        await onDeleteRoute?.(route);
+        
+        // Show success snackbar
+        onShowSnackbar?.({
+          open: true,
+          message: t('jobPlanner.routeDeleted') || 'Route deleted successfully',
+          severity: 'success',
+        });
+      }
       
       setShowDeleteConfirmation(false);
     } catch (error) {
-      console.error('Error deleting route:', error);
+      console.error('Error deleting route schedule:', error);
       
       // Show error snackbar
       onShowSnackbar?.({
         open: true,
-        message: t('jobPlanner.deleteRouteFailed') || 'Failed to delete route',
+        message: t('jobPlanner.deleteRouteScheduleFailed') || 'Failed to delete route schedule',
         severity: 'error',
       });
       
@@ -193,27 +355,41 @@ export default function RouteCard({
     {
       label: t('jobPlanner.deleteRoute') || 'Delete Route',
       action: handleDeleteRoute,
-      disabled: !isRouteActive(),
+      disabled: !isRouteEditable(),
       icon: <Delete fontSize="small" color="error" />
     },
     // Add more options here as needed
     // {
     //   label: 'Edit Route',
     //   action: () => console.log('Edit route'),
-    //   disabled: !route.active,
+    //   disabled: !isRouteEditable(),
     //   icon: <Edit fontSize="small" />
     // }
   ];
+
+  // Handler for card selection
+  const handleCardClick = (event) => {
+    // Prevent selection when clicking on interactive elements
+    if (event.target.closest('button') || event.target.closest('[role="button"]')) {
+      return;
+    }
+    
+    // Only allow selection for selectable routes
+    if (isSelectable && onToggleSelection) {
+      onToggleSelection(scheduleId);
+    }
+  };
 
   return (
     <>
       <Paper
         ref={setNodeRef}
         elevation={isOver ? 8 : 3}
+        onClick={handleCardClick}
         sx={{
           border: 2,
-          borderColor: isOver ? 'primary.main' : 'grey.300',
-          bgcolor: getBackgroundColor(),
+          borderColor: isSelected ? 'primary.main' : (isOver ? 'primary.main' : 'grey.300'),
+          bgcolor: isSelected ? 'primary.50' : getBackgroundColor(),
           p: 1,
           width: width,
           height: 290,
@@ -227,17 +403,37 @@ export default function RouteCard({
           WebkitUserSelect: 'none',
           MozUserSelect: 'none',
           msUserSelect: 'none',
-          // Disable the entire card when route is inactive
-          opacity: isRouteActive() ? 1 : 0.5,
-          pointerEvents: isRouteActive() ? 'auto' : 'none',
-          filter: isRouteActive() ? 'none' : 'grayscale(50%)',
+          // Conditional styling based on editability and selectability
+          opacity: isRouteEditable() ? 1 : (isSelectable ? 0.9 : 0.8), // Keep more visible if selectable
+          pointerEvents: (isRouteEditable() || isSelectable) ? 'auto' : 'none', // Allow interaction if selectable
+          filter: (isRouteEditable() || isSelectable) ? 'none' : 'grayscale(20%)',
+          cursor: isSelectable ? 'pointer' : (isRouteEditable() ? 'default' : 'not-allowed'),
+          // Add selection highlight
+          boxShadow: isSelected ? '0 0 0 3px rgba(25, 118, 210, 0.3)' : undefined,
         }}
       >
         {/* Route Name Section - Top */}
-        <Box sx={{ mb: 1 }}>
-          <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
+        <Box sx={{ mb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem', flex: 1 }}>
             Route name : {getRouteName()}
           </Typography>
+          {/* Selection indicator for selectable routes */}
+          {isSelectable && (
+            <Checkbox
+              checked={isSelected}
+              onChange={(e) => {
+                e.stopPropagation();
+                if (onToggleSelection) {
+                  onToggleSelection(scheduleId);
+                }
+              }}
+              size="small"
+              sx={{
+                padding: 0.5,
+                '& .MuiSvgIcon-root': { fontSize: 18 }
+              }}
+            />
+          )}
         </Box>
 
         {/* Branches Section */}
@@ -319,27 +515,30 @@ export default function RouteCard({
                     <Box sx={{ flex: 1 }}>
                       <TransportOrderItem transportOrder={transportOrder} />
                     </Box>
-                    <IconButton
-                      size="small"
-                      color="error"
-                      onClick={() => onRemoveTransportOrder(routeId, transportOrder.id)}
-                      sx={{
-                        position: 'absolute',
-                        right: 33,
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        bgcolor: 'background.paper',
-                        boxShadow: 1,
-                        width: 20,
-                        height: 20,
-                        '&:hover': {
-                          bgcolor: 'error.light',
-                          color: 'error.contrastText',
-                        },
-                      }}
-                    >
-                      <Close sx={{ fontSize: 12 }} />
-                    </IconButton>
+                    {/* Only show remove button for editable routes */}
+                    {isRouteEditable() && (
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() => onRemoveTransportOrder(routeId, transportOrder.id)}
+                        sx={{
+                          position: 'absolute',
+                          right: 33,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          bgcolor: 'background.paper',
+                          boxShadow: 1,
+                          width: 20,
+                          height: 20,
+                          '&:hover': {
+                            bgcolor: 'error.light',
+                            color: 'error.contrastText',
+                          },
+                        }}
+                      >
+                        <Close sx={{ fontSize: 12 }} />
+                      </IconButton>
+                    )}
                   </Box>
                 ))}
               </Box>
@@ -376,7 +575,7 @@ export default function RouteCard({
           <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
             {getDriver()}
           </Typography>
-          {/* Show inactive status */}
+          {/* Show inactive status and past date status */}
           {!isRouteActive() && (
             <>
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
@@ -384,6 +583,16 @@ export default function RouteCard({
               </Typography>
               <Typography variant="caption" color="error" sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}>
                 {t('jobPlanner.inactive')}
+              </Typography>
+            </>
+          )}
+          {isRouteFromPastDate() && (
+            <>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+                
+              </Typography>
+              <Typography variant="caption" color="warning.main" sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}>
+                {/* {t('jobPlanner.pastDate') || 'Past Date'} */}
               </Typography>
             </>
           )}
@@ -454,15 +663,15 @@ export default function RouteCard({
 
             <IconButton
               size="small"
-              onClick={() => isRouteActive() && onShowLocation?.(route)}
-              disabled={!isRouteActive()}
+              onClick={() => isRouteEditable() && onShowLocation?.(route)}
+              disabled={!isRouteEditable()}
               sx={{
                 width: 24,
                 height: 24,
-                bgcolor: isRouteActive() ? '#8B322C' : 'grey.400',
+                bgcolor: isRouteEditable() ? '#8B322C' : 'grey.400',
                 color: 'white',
                 '&:hover': {
-                  bgcolor: isRouteActive() ? '#7a2b24' : 'grey.400',
+                  bgcolor: isRouteEditable() ? '#7a2b24' : 'grey.400',
                 },
               }}
             >
@@ -477,16 +686,16 @@ export default function RouteCard({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                bgcolor: isRouteActive() ? '#313131' : 'grey.400',
+                bgcolor: isRouteEditable() ? '#313131' : 'grey.400',
                 borderRadius: '20px',
                 '&:hover': {
-                  bgcolor: isRouteActive() ? '#252525' : 'grey.400',
+                  bgcolor: isRouteEditable() ? '#252525' : 'grey.400',
                 },
               }}
             >
               <ThreeDotMenu 
                 options={menuOptions} 
-                color={isRouteActive() ? "white" : "#555555"} 
+                color={isRouteEditable() ? "white" : "#555555"} 
               />
             </Box>
           </Box>
@@ -495,23 +704,28 @@ export default function RouteCard({
           <Button
             variant="outlined"
             onClick={handleSaveRoute}
-            disabled={!isRouteActive() || transportOrders.length === 0 || isSaving || filledPercentage > 100}
+            disabled={!isRouteEditable() || transportOrders.length === 0 || isSaving || filledPercentage > 100 || !hasUnsavedChanges}
             sx={{
-              color: isRouteActive() ? '#276CB9' : 'grey.400',
+              color: isRouteEditable() ? '#276CB9' : 'grey.400',
               textTransform: 'none',
               fontWeight: 500,
               fontSize: '0.75rem',
               minWidth: 'auto',
               padding: '2px 6px',
               '&:hover': {
-                bgcolor: isRouteActive() ? 'rgba(39, 108, 185, 0.04)' : 'transparent',
+                bgcolor: isRouteEditable() ? 'rgba(39, 108, 185, 0.04)' : 'transparent',
               },
               '&:disabled': {
                 color: 'grey.400',
               },
             }}
           >
-            {isSaving ? t('jobPlanner.saving') : t('jobPlanner.saveRoute')}
+            {isSaving 
+              ? t('jobPlanner.saving') 
+              : !hasUnsavedChanges && lastSavedState !== null 
+                ? t('jobPlanner.saved') 
+                : t('jobPlanner.saveRoute')
+            }
           </Button>
         </Box>
 

@@ -25,6 +25,8 @@ const TenantPage = () => {
     severity: 'success',
   });
   const [userCounts, setUserCounts] = useState({}); // { [tenantId]: count }
+  const [selectedTenant, setSelectedTenant] = useState(null);
+  const [formMode, setFormMode] = useState('add'); // 'add' or 'edit'
 
   const fetchUserCounts = async (tenantsList) => {
     const counts = {};
@@ -92,18 +94,35 @@ const TenantPage = () => {
         {!showTenantForm && (
           <OpenFormButton
             label="Add Tenant"
-            onClick={() => setShowTenantForm(true)}
+            onClick={() => {
+              setSelectedTenant(null);
+              setFormMode('add');
+              setShowTenantForm(true);
+            }}
           />
         )}
       </Box>
       {showTenantForm && (
         <TenantForm
+          tenant={selectedTenant}
+          mode={formMode}
           onSaveComplete={() => {
             setShowTenantForm(false);
+            setSelectedTenant(null);
+            setFormMode('add');
             fetchTenants();
-            handleShowSnackbar('Tenant saved successfully!', 'success');
+            handleShowSnackbar(
+              formMode === 'edit'
+                ? 'Tenant updated successfully!'
+                : 'Tenant saved successfully!',
+              'success'
+            );
           }}
-          onCancel={() => setShowTenantForm(false)}
+          onCancel={() => {
+            setShowTenantForm(false);
+            setSelectedTenant(null);
+            setFormMode('add');
+          }}
           showSnackbar={handleShowSnackbar}
         />
       )}
@@ -131,6 +150,13 @@ const TenantPage = () => {
                     flexDirection: 'column',
                     height: '100%',
                     width: '450px',
+                    cursor: 'pointer',
+                    position: 'relative',
+                  }}
+                  onClick={() => {
+                    setSelectedTenant(tenant);
+                    setFormMode('edit');
+                    setShowTenantForm(true);
                   }}
                 >
                   <CardContent>

@@ -63,7 +63,7 @@ export const SEARCH_FIELDS = [
 export const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
   DEFAULT_PAGE: 1,
-  SORT_ORDER: 'orderDate,desc'
+  SORT_ORDER: 'id,desc'
 };
 
 // Form field names

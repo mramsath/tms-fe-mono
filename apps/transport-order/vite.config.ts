@@ -9,10 +9,17 @@ export default defineConfig(() => ({
   server: {
     port: 4176,
     host: 'localhost',
+    cors: true,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    },
   },
   preview: {
     port: 4176,
     host: 'localhost',
+    cors: true,
   },
   plugins: [
     react(),
@@ -32,6 +39,12 @@ export default defineConfig(() => ({
           './src/components/BusinessType_1/Product/ProductPageV2.jsx',
         './CategoryPage':
           './src/components/BusinessType_1/Category/CategoryPageV2.jsx',
+          './ProductPageV2':
+          './src/components/BusinessType_2/Product/ProductPageV2.jsx',
+        './CategoryPageV2':
+          './src/components/BusinessType_2/Category/CategoryPageV2.jsx',
+        './RoutePage':
+          './src/components/BusinessType_2/Route/RoutePage.jsx',
         './WarehousePage':
           './src/components/BusinessType_1/Warehouse/WarehousePage.jsx',
 

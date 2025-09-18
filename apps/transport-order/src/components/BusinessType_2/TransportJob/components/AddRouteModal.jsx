@@ -18,9 +18,6 @@ import {
   Autocomplete,
   TextField
 } from '@mui/material';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
@@ -42,17 +39,14 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
       .required(t('jobPlanner.routeNameRequired')),
     vehicleId: Yup.string()
       .required(t('jobPlanner.vehicleRequired')),
-    active: Yup.boolean(),
-    deliveryDate: Yup.date()
-      .required(t('jobPlanner.dateRequired'))
+    active: Yup.boolean()
   });
 
   const formik = useFormik({
     initialValues: {
       routeName: '',
       vehicleId: '',
-      active: true,
-      deliveryDate: new Date()
+      active: true
     },
     validationSchema,
     onSubmit: async (values) => {
@@ -83,8 +77,8 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           }
         }
 
-        // Format date to YYYY-MM-DD format
-        const formattedDate = values.deliveryDate.toISOString().split('T')[0];
+        // Format current date to YYYY-MM-DD format
+        const formattedDate = new Date().toISOString().split('T')[0];
 
         // Create route schedule
         const scheduleData = {
@@ -321,43 +315,6 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 </Typography>
               )}
             </FormControl>
-
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
-              <DatePicker
-                label={t('jobPlanner.selectDate')}
-                value={formik.values.deliveryDate}
-                onChange={(date) => formik.setFieldValue('deliveryDate', date)}
-                disabled={creatingRoute}
-                slotProps={{
-                  textField: {
-                    fullWidth: true,
-                    variant: 'outlined',
-                    error: formik.touched.deliveryDate && Boolean(formik.errors.deliveryDate),
-                    helperText: formik.touched.deliveryDate && formik.errors.deliveryDate,
-                    sx: {
-                      '& .MuiOutlinedInput-root': {
-                        '&:hover fieldset': {
-                          borderColor: '#1976d2',
-                        },
-                        '&.Mui-focused fieldset': {
-                          borderColor: '#1976d2',
-                        },
-                      },
-                    }
-                  }
-                }}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    '&:hover fieldset': {
-                      borderColor: '#1976d2',
-                    },
-                    '&.Mui-focused fieldset': {
-                      borderColor: '#1976d2',
-                    },
-                  },
-                }}
-              />
-            </LocalizationProvider>
 
             <FormControlLabel
               control={

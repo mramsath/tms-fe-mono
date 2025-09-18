@@ -44,7 +44,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const user = {
     name: userInfo.username || 'John Doe',
     email: userInfo.email || 'john.doe@example.com',
-    avatar: 'https://via.placeholder.com/150',
+    avatar: userInfo.avatar || undefined,
   };
 
   // Expose setActiveMenuItem globally

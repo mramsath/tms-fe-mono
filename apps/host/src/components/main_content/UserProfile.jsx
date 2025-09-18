@@ -6,9 +6,15 @@ const UserProfile = ({ user }) => {
     <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
       <Avatar
         alt={user.name || user.email}
-        src={user.avatar || 'https://via.placeholder.com/150'}
+        src={user.avatar || undefined}
         sx={{ mr: 2, color: '#1e3a8a' }}
-      />
+      >
+        {(user.name || user.email || '?')
+          .toString()
+          .trim()
+          .charAt(0)
+          .toUpperCase()}
+      </Avatar>
       <Box>
         <Typography variant="h6">{user.name || 'no name'}</Typography>
         <Typography variant="body2" color="textSecondary">

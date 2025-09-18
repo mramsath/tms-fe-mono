@@ -5,12 +5,15 @@ import LanguageSwitcher from '../components/BusinessType_1/LanguageSwitcher';
 import { LogoutButton, useAuth } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState, useMemo } from 'react';
-import ProductPageV2 from '../components/BusinessType_1/Product/ProductPageV2';
-import CategoryPageV2 from '../components/BusinessType_1/Category/CategoryPageV2';
+import ProductPageV1 from '../components/BusinessType_1/Product/ProductPageV2';
+import CategoryPageV1 from '../components/BusinessType_1/Category/CategoryPageV2';
+import ProductPageV2 from '../components/BusinessType_2/Product/ProductPageV2';
+import CategoryPageV2 from '../components/BusinessType_2/Category/CategoryPageV2';
 import TransportJobPage from '../components/BusinessType_2/TransportJob/TransportJobPage';
 import TransportOrderAllTabsV2 from '../components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2';
 import PackageType from '../components/BusinessType_2/PackageType/PackageType';
 import TransportJobStatusPage from '../components/BusinessType_2/TransportJobStatus/TransportJobStatusPage';
+import RoutePage from '../components/BusinessType_2/Route/RoutePage';
 
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
@@ -25,7 +28,7 @@ const App = () => {
     kcRealm,
     kcClientId,
   });
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab, setActiveTab] = useState(6);
 
   // Define email sets for different user types
   const type1Emails = [
@@ -72,8 +75,8 @@ const App = () => {
         { label: 'Orders', index: 2 },
       ],
       content: {
-        0: <CategoryPageV2 />,
-        1: <ProductPageV2 />,
+        0: <CategoryPageV1 />,
+        1: <ProductPageV1 />,
         2: <TransportOrderAllTabs />,
       },
     },
@@ -82,11 +85,19 @@ const App = () => {
         { label: 'Transport Jobs', index: 0 },
         { label: 'Transport Job Status', index: 1 },
         { label: 'Transport Orders', index: 2 },
+        { label: 'Categories', index: 3 },
+        { label: 'Products', index: 4 },
+        { label: 'Package Types', index: 5 },
+        { label: 'Routes', index: 6 },
       ],
       content: {
         0: <TransportJobPage />, // Replace with actual component
         1: <TransportJobStatusPage />,
         2: <TransportOrderAllTabsV2 />,
+        3: <CategoryPageV2 />,
+        4: <ProductPageV2 />,
+        5: <PackageType />,
+        6: <RoutePage />,
       },
     },
   };

@@ -13,6 +13,14 @@ const apiClient = axios.create({
     "Content-Type": "application/json",
     Accept: "application/json",
   },
+  
+  // Custom parameter serializer to ensure proper URL encoding
+  paramsSerializer: {
+    encode: (param, key) => {
+      // Use encodeURIComponent to ensure proper encoding of special characters like commas
+      return encodeURIComponent(param);
+    }
+  }
 });
 
 // Add a request interceptor to include the auth token in headers

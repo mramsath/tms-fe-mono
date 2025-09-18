@@ -55,24 +55,34 @@ export const getAllOutlets = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
 
-        // // Add search parameter
-        // if (params.search) {
-        //     queryParams.search = params.search;
-        // }
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
 
-        // // Add date range parameters
-        // if (params.startDate) {
-        //     queryParams.startDate = params.startDate;
-        // }
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
 
-        // if (params.endDate) {
-        //     queryParams.endDate = params.endDate;
-        // }
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
 
+        // Add single date parameter (for specific date filtering)
+        if (params.date) {
+            queryParams.date = params.date;
+        }
+
+        console.log('getAllOutlets - Request params:', queryParams);
+        console.log('getAllOutlets - Original params:', params);
+        
         const response = await apiClient.get('/transport-orders/grouped-by-delivery-location', { params: queryParams });
-        // return getPaginatedContent(response);
-
-        console.log('Fetched outlets:', response.data);
+        
+        console.log('getAllOutlets - API Response:', response.data);
+        console.log('getAllOutlets - Request URL:', response.config?.url);
+        console.log('getAllOutlets - Full response object:', response);
+        
         return response.data
     } catch (error) {
         console.error('Error fetching all outlets:', error);
@@ -110,6 +120,16 @@ export const createRoute = async (routeData) => {
         return response.data;
     } catch (error) {
         console.error('Error creating route:', error);
+        throw error;
+    }
+};
+
+export const updateRoute = async (routeId, routeData) => {
+    try {
+        const response = await apiClient.put(`/routes/${routeId}`, routeData);
+        return response.data;
+    } catch (error) {
+        console.error('Error updating route:', error);
         throw error;
     }
 };
@@ -167,6 +187,36 @@ export const getAllRouteSchedules = async (params = {}) => {
     }
 };
 
+export const getRouteSchedulesByDate = async (date) => {
+    try {
+        // Format date as YYYY-MM-DD
+        const formattedDate = date instanceof Date 
+            ? date.toISOString().split('T')[0] 
+            : date;
+
+        const response = await apiClient.get('/route-schedules/by-date', { 
+            params: { date: formattedDate } 
+        });
+        
+        console.log('getRouteSchedulesByDate - Raw API response:', response);
+        console.log('getRouteSchedulesByDate - Response data:', response.data);
+        
+        // Check if response.data is already an array (not paginated)
+        if (Array.isArray(response.data)) {
+            console.log('getRouteSchedulesByDate - Response is array, returning directly:', response.data);
+            return response.data;
+        }
+        
+        // Otherwise use pagination handling or return content if available
+        const result = response.data.content || response.data;
+        console.log('getRouteSchedulesByDate - Final result:', result);
+        return result;
+    } catch (error) {
+        console.error('Error fetching route schedules by date:', error);
+        throw error;
+    }
+};
+
 export const deleteRoute = async (routeId) => {
     try {
         const response = await apiClient.delete(`/routes/${routeId}`);
@@ -183,6 +233,86 @@ export const updateTransportOrdersOfRoutes = async (routes) => {
         return response.data;
     } catch (error) {
         console.error('Error updating branches of routes:', error);
+        throw error;
+    }
+}
+
+export const processRouteScheduleJob = async (scheduleId, jobData) => {
+    try {
+        const response = await apiClient.post(`/route-schedules/${scheduleId}/process-job`, jobData);
+        return response.data;
+    } catch (error) {
+        console.error('Error processing route schedule job:', error);
+        throw error;
+    }
+}
+
+export const createRouteScheduleTemplates = async (routeScheduleIds) => {
+    try {
+        const response = await apiClient.post('/route-schedule-templates', routeScheduleIds);
+        console.log('createRouteScheduleTemplates - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating route schedule templates:', error);
+        throw error;
+    }
+}
+
+export const getRouteScheduleTemplatesByDay = async (dayOfWeek) => {
+    try {
+        const response = await apiClient.get('/route-schedule-templates/by-day', {
+            params: { dayOfWeek: dayOfWeek }
+        });
+        console.log('getRouteScheduleTemplatesByDay - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching route schedule templates by day:', error);
+        throw error;
+    }
+}
+
+export const saveTemplateAsRouteSchedule = async (templateId, scheduleDate) => {
+    try {
+        const response = await apiClient.post(`/route-schedule-templates/${templateId}/create-schedule`, {
+            scheduleDate: scheduleDate
+        });
+        console.log('saveTemplateAsRouteSchedule - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error saving template as route schedule:', error);
+        throw error;
+    }
+}
+
+export const deleteRouteScheduleTemplate = async (templateId) => {
+    try {
+        const response = await apiClient.delete(`/route-schedule-templates/${templateId}`);
+        console.log('deleteRouteScheduleTemplate - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting route schedule template:', error);
+        throw error;
+    }
+}
+
+export const deleteRouteSchedule = async (scheduleId) => {
+    try {
+        const response = await apiClient.delete(`/route-schedules/${scheduleId}`);
+        console.log('deleteRouteSchedule - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting route schedule:', error);
+        throw error;
+    }
+}
+
+export const bulkUpdateRouteSchedules = async (routeSchedules) => {
+    try {
+        const response = await apiClient.post('/route-schedules/bulk', routeSchedules);
+        console.log('bulkUpdateRouteSchedules - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error bulk updating route schedules:', error);
         throw error;
     }
 }

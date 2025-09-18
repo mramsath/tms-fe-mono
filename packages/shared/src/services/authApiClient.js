@@ -2,10 +2,18 @@
 import axios from 'axios';
 
 const authApiClient = axios.create({
-  baseURL: 'https://api.auth.tms.kainglobe.com/auth/api/v1', // Replace with your actual base URL
+  baseURL: 'https://api.auth.dev.tms.kainglobe.com/auth/api/v1', // Replace with your actual base URL
   headers: {
     'Content-Type': 'application/json',
   },
+  
+  // Custom parameter serializer to ensure proper URL encoding
+  paramsSerializer: {
+    encode: (param, key) => {
+      // Use encodeURIComponent to ensure proper encoding of special characters like commas
+      return encodeURIComponent(param);
+    }
+  }
 });
 
 // Add a request interceptor to include the auth token in headers

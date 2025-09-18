@@ -197,6 +197,23 @@ const SingleBranchAddFormV2 = ({
     },
   });
 
+  // Warn on browser/tab close or refresh if there are unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (event) => {
+      if (formik.dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [formik.dirty]);
+
+  const confirmAndNavigate = (navigateFn) => {
+    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    if (canLeave && typeof navigateFn === 'function') navigateFn();
+  };
+
   // const handleFormChange = (e) => {
   //   formik.handleChange(e);
   // };
@@ -313,7 +330,7 @@ const SingleBranchAddFormV2 = ({
             <Button
               startIcon={<ArrowBackIcon />}
               variant="text"
-              onClick={onSaveComplete}
+              onClick={() => confirmAndNavigate(onSaveComplete)}
               sx={{
                 position: 'absolute',
                 left: 0,
@@ -433,7 +450,7 @@ const SingleBranchAddFormV2 = ({
 
         <Box p={3}>
           <ActionButtons
-            onCancel={onSaveComplete}
+            onCancel={() => confirmAndNavigate(onSaveComplete)}
             onClear={handleClear}
             onSave={formik.handleSubmit}
             isLastTab={true}

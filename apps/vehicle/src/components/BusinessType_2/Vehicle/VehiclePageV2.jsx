@@ -138,7 +138,7 @@ const VehiclePageV2 = () => {
   const [modalOpen, setModalOpen] = useState(false);
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
-  const [dateRange, setDateRange] = useState(null);
+  const [dateRange] = useState(null);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
@@ -728,6 +728,7 @@ const VehiclePageV2 = () => {
       const payload = {
         page: currentPage - 1, // Convert to 0-based for API
         size: pageSize,
+        sort: 'id,desc',
       };
 
       // Add search query if present
@@ -828,10 +829,13 @@ const VehiclePageV2 = () => {
   // Debounced search effect - only trigger API call after user stops typing
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
-      if (currentPage !== 1) {
-        setCurrentPage(1);
-      } else {
-        fetchVehicles(true); // Pass true to indicate this is a search
+      if (searchQuery.trim()) {
+        // Only reset to page 1 when there's a search query
+        if (currentPage !== 1) {
+          setCurrentPage(1);
+        } else {
+          fetchVehicles(true); // Pass true to indicate this is a search
+        }
       }
     }, 800); // Increased debounce time to 800ms
 
@@ -845,10 +849,20 @@ const VehiclePageV2 = () => {
     }
   }, [searchQuery]);
 
+  // Handle search clearing - fetch data when search is cleared
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      fetchVehicles();
+    }
+  }, [searchQuery, currentPage, fetchVehicles]);
+
   // Main effect for pagination and status changes (without search)
   useEffect(() => {
-    fetchVehicles();
-  }, [fetchVehicles]);
+    // Only fetch if there's no active search query to avoid conflicts
+    if (!searchQuery.trim()) {
+      fetchVehicles();
+    }
+  }, [currentPage, pageSize, selectedStatus, searchQuery, fetchVehicles]);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -950,85 +964,135 @@ const VehiclePageV2 = () => {
   }
 
   return (
-    <div
-      style={{
-        height: '82vh',
-        padding: 0,
+    <Box
+      sx={{
+        height: '87vh',
         backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
-        // paddingRight: '10px',
       }}
     >
+      {/* Combined Header, Controls, and Status Section */}
       <Box
-        display="flex"
-        justifyContent="space-between"
-        alignItems="center"
-        gap={2}
-        paddingRight= '10px'
+        sx={{
+          backgroundColor: '#fff',
+          padding: '16px',
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}
       >
-        {isStatusDropdown ? (
-          <StatusDropdown
-            value={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
-            onChange={(e) => {
-              const statusObj = statuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
-              handleStatusClick(statusObj?.status || e.target.value);
-            }}
-            options={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-            sx={{ width: 'auto' }}
-          />
-        ) : (
-          <StatusIndicators
-            statuses={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-            selectedStatus={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
-            handleStatusClick={(displayName) => {
-              const statusObj = statuses.find(s => s.displayName === displayName || s.status === displayName);
-              handleStatusClick(statusObj?.status || displayName);
-            }}
-          />
-        )}
+        {/* Left Section: Status Filters */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
+        >
+          <Box sx={{ minWidth: 120 }}>
+            {isStatusDropdown ? (
+              <StatusDropdown
+                value={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                onChange={(e) => {
+                  const statusObj = statuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
+                  handleStatusClick(statusObj?.status || e.target.value);
+                }}
+                options={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+              />
+            ) : (
+              <StatusIndicators
+                statuses={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+                selectedStatus={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                handleStatusClick={(displayName) => {
+                  const statusObj = statuses.find(s => s.displayName === displayName || s.status === displayName);
+                  handleStatusClick(statusObj?.status || displayName);
+                }}
+              />
+            )}
+          </Box>
+        </Box>
 
-        <Box display="flex" gap={2} alignItems="center">
+        {/* Right Section: Action Buttons */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            minWidth: 'fit-content',
+          }}
+        >
+          {/* Center Section: Search */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              flex: 1,
+              minWidth: 300,
+              justifyContent: 'center',
+            }}
+          >
+            <Box sx={{ position: 'relative' }}>
+              <GenericSearch
+                onSearch={handleSearch}
+                placeholder={`Search ${isSynced ? 'Wialon ' : ''}vehicles...`}
+                value={searchQuery}
+              />
+              {searchLoading && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: '60px',
+                    transform: 'translateY(-50%)',
+                    zIndex: 1,
+                  }}
+                >
+                  <CircularProgress size={16} />
+                </Box>
+              )}
+            </Box>
+          </Box>
+
           <Button
             variant="contained"
-            color={isSynced ? 'error' : 'success'}
-            sx={{ whiteSpace: 'nowrap', width: 'fit-content' }}
+            color={'success'}
+            sx={{
+              whiteSpace: 'nowrap',
+              minWidth: '120px',
+              height: '40px',
+              borderRadius: '8px',
+              fontWeight: 600,
+              fontSize: '13px',
+              padding: '0 16px',
+            }}
             endIcon={<SyncIcon />}
             onClick={handleSyncToggle}
           >
-            {isSynced ? 'Unsync wialon' : 'Sync wialon'}
+            {isSynced ? 'Unsync Wialon' : 'Sync Wialon'}
           </Button>
-
-                     <Box flex={1} sx={{ minWidth: '300px', position: 'relative' }}>
-             <GenericSearch
-               onSearch={handleSearch}
-               placeholder={`Search ${isSynced ? 'Wialon ' : ''}vehicles...`}
-               isMobile={isMobile}
-               value={searchQuery}
-             />
-             {searchLoading && (
-               <Box
-                 sx={{
-                   position: 'absolute',
-                   top: '50%',
-                   right: '60px',
-                   transform: 'translateY(-50%)',
-                   zIndex: 1,
-                 }}
-               >
-                 <CircularProgress size={16} />
-               </Box>
-             )}
-           </Box>
 
           {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
             <Button
               variant="outlined"
               onClick={clearAllFilters}
-              size="small"
-              sx={{ whiteSpace: 'nowrap' }}
+              sx={{
+                whiteSpace: 'nowrap',
+                minWidth: '120px',
+                height: '40px',
+                borderRadius: '8px',
+                fontWeight: 600,
+                fontSize: '13px',
+                padding: '0 16px',
+              }}
             >
               Clear Filters
             </Button>
@@ -1046,55 +1110,74 @@ const VehiclePageV2 = () => {
         </Box>
       </Box>
 
-      {loading ? (
-        <Box
-          display="flex"
-          justifyContent="center"
-          alignItems="center"
-          height="100%"
-        >
-          <Typography variant="h6" color="textSecondary">
-            {t('loading')}...
-          </Typography>
-        </Box>
-             ) : vehicles.length === 0 ? (
-         <Box
-           display="flex"
-           justifyContent="center"
-           alignItems="center"
-           height="100%"
-           // padding={2}
-         >
-           <Typography variant="h6" color="textSecondary">
-             {searchLoading && searchQuery.trim()
-               ? 'Searching...'
-               : searchQuery || selectedStatus !== 'All'
-               ? 'No vehicles found matching your criteria'
-               : t('noVehiclesFound')}
-           </Typography>
-         </Box>
-      ) : (
-        <Box
-          display="flex"
-          flexWrap="wrap"
-          gap={2}
-          overflow={'auto'}
-         
-          flex={1}
-        >
-          {vehicles.map((vehicle) => (
-            <VehicleCard
-              key={vehicle.id}
-              vehicle={vehicle}
-              onDelete={openConfirmation}
-              onUpdate={handleUpdate}
-              onView={handleView} // Pass the view handler
-              onAssignDriver={handleAssignDriver} // Pass the assign driver handler
-            />
-          ))}
-        </Box>
-      )}
+      {/* Content Section */}
+      <Box sx={{ flex: 1, overflow: 'auto' }}>
+        {loading ? (
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              height: '400px',
+              backgroundColor: '#fff',
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+            }}
+          >
+            <Typography variant="h6" color="textSecondary">
+              {t('loading')}...
+            </Typography>
+          </Box>
+        ) : vehicles.length === 0 ? (
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '300px',
+              backgroundColor: '#fff',
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+            }}
+          >
+            <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
+              {searchLoading && searchQuery.trim()
+                ? 'Searching...'
+                : searchQuery || selectedStatus !== 'All'
+                ? 'No vehicles found matching your criteria'
+                : t('noVehiclesFound')}
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#999' }}>
+              {searchQuery || selectedStatus !== 'All'
+                ? 'Try adjusting your search or filters'
+                : 'No vehicles available'}
+            </Typography>
+          </Box>
+        ) : (
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            gap={2}
+            overflow={'auto'}
+            padding={2}
+            flex={1}
+          >
+            {vehicles.map((vehicle) => (
+              <VehicleCard
+                key={vehicle.id}
+                vehicle={vehicle}
+                onDelete={openConfirmation}
+                onUpdate={handleUpdate}
+                onView={handleView} // Pass the view handler
+                onAssignDriver={handleAssignDriver} // Pass the assign driver handler
+              />
+            ))}
+          </Box>
+        )}
+      </Box>
 
+      {/* Pagination Component */}
       <PaginationComponent
         totalItems={totalItems}
         pageSize={pageSize}
@@ -1442,7 +1525,7 @@ const VehiclePageV2 = () => {
         vehicle={vehicleToAssignDriver}
         onSuccess={handleDriverAssignmentSuccess}
       />
-    </div>
+    </Box>
   );
 };
 

@@ -22,6 +22,7 @@ const Card = ({ title, content, icon, trend, trendValue }) => {
         '&:hover': {
           transform: 'translateY(-4px)',
           boxShadow: '0 4px 8px rgba(0,0,0,0.15)',
+          cursor: 'pointer',
         },
       }}
     >

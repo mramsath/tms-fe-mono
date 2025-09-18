@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
@@ -25,18 +25,124 @@ import Notifications from './main_content/Notifications';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
+import CircularProgress from '@mui/material/CircularProgress';
 import { logo } from '@tms/shared';
 import { useTheme } from '@mui/material/styles';
+import { 
+  getAllNotifications, 
+  getUnreadNotificationCount,
+  markNotificationAsRead 
+} from '../services/NotificationService';
+import { 
+  getAllMessages, 
+  getUnreadMessageCount,
+  markMessageAsRead 
+} from '../services/MessageService';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const theme = useTheme();
   const [anchorEl, setAnchorEl] = useState(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState(null);
   const [messageAnchorEl, setMessageAnchorEl] = useState(null);
-  const [notificationCount, setNotificationCount] = useState(3);
-  const [messageCount, setMessageCount] = useState(2);
+  
+  // State for notifications
+  const [notifications, setNotifications] = useState([]);
+  const [notificationCount, setNotificationCount] = useState(0);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState(null);
+  
+  // State for messages
+  const [messages, setMessages] = useState([]);
+  const [messageCount, setMessageCount] = useState(0);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [messagesError, setMessagesError] = useState(null);
 
   const { t } = useTranslation();
+
+  // Fetch notifications and messages on component mount
+  useEffect(() => {
+    // Temporarily disabled API calls for debugging
+    // fetchNotifications();
+    // fetchMessages();
+    // fetchNotificationCount();
+    // fetchMessageCount();
+  }, []);
+
+  // Fetch notifications data
+  const fetchNotifications = async () => {
+    setNotificationsLoading(true);
+    setNotificationsError(null);
+    try {
+      const response = await getAllNotifications({ limit: 5 });
+      setNotifications(response.data || []);
+    } catch (error) {
+      setNotificationsError(error.message || 'Failed to fetch notifications');
+      console.error('Error fetching notifications:', error);
+    } finally {
+      setNotificationsLoading(false);
+    }
+  };
+
+  // Fetch messages data
+  const fetchMessages = async () => {
+    setMessagesLoading(true);
+    setMessagesError(null);
+    try {
+      const response = await getAllMessages({ limit: 5 });
+      setMessages(response.data || []);
+    } catch (error) {
+      setMessagesError(error.message || 'Failed to fetch messages');
+      console.error('Error fetching messages:', error);
+    } finally {
+      setMessagesLoading(false);
+    }
+  };
+
+  // Fetch notification count
+  const fetchNotificationCount = async () => {
+    try {
+      const count = await getUnreadNotificationCount();
+      setNotificationCount(count);
+    } catch (error) {
+      console.error('Error fetching notification count:', error);
+      setNotificationCount(0);
+    }
+  };
+
+  // Fetch message count
+  const fetchMessageCount = async () => {
+    try {
+      const count = await getUnreadMessageCount();
+      setMessageCount(count);
+    } catch (error) {
+      console.error('Error fetching message count:', error);
+      setMessageCount(0);
+    }
+  };
+
+  // Handle notification click
+  const handleNotificationClick = async (notificationId) => {
+    try {
+      await markNotificationAsRead(notificationId);
+      // Refresh notifications and count
+      fetchNotifications();
+      fetchNotificationCount();
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+    }
+  };
+
+  // Handle message click
+  const handleMessageClick = async (messageId) => {
+    try {
+      await markMessageAsRead(messageId);
+      // Refresh messages and count
+      fetchMessages();
+      fetchMessageCount();
+    } catch (error) {
+      console.error('Error marking message as read:', error);
+    }
+  };
 
   const handleMenuOpen = (event) => {
     setAnchorEl(event.currentTarget);
@@ -48,6 +154,9 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
 
   const handleNotificationOpen = (event) => {
     setNotificationAnchorEl(event.currentTarget);
+    // Refresh notifications when menu opens
+    // fetchNotifications();
+    // fetchNotificationCount();
   };
 
   const handleNotificationClose = () => {
@@ -56,6 +165,9 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
 
   const handleMessageOpen = (event) => {
     setMessageAnchorEl(event.currentTarget);
+    // Refresh messages when menu opens
+    // fetchMessages();
+    // fetchMessageCount();
   };
 
   const handleMessageClose = () => {
@@ -82,32 +194,6 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
     }
   };
 
-  // Sample notifications data
-  const notifications = [
-    'New transport order #TO-2023-042 created',
-    'Vehicle VH-001 is due for maintenance',
-    'Driver John Doe completed delivery #TO-2023-038',
-    'Route optimization completed for 5 pending orders',
-  ];
-
-  // Sample messages data
-  const messages = [
-    {
-      sender: 'John Doe',
-      message: 'Order #TO-2023-042 has been assigned to you',
-      time: '2 mins ago',
-    },
-    {
-      sender: 'Sarah Smith',
-      message: 'Please update the delivery status for order #TO-2023-041',
-      time: '15 mins ago',
-    },
-    {
-      sender: 'Mike Johnson',
-      message: 'New route optimization available for your next delivery',
-      time: '1 hour ago',
-    },
-  ];
 
   return (
     <AppBar
@@ -253,20 +339,51 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               <Typography variant="h6">{t('notifications')}</Typography>
             </Box>
             <List sx={{ p: 0 }}>
-              {notifications.map((notification, index) => (
-                <ListItem
-                  key={index}
-                  sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}
-                >
-                  <ListItemText
-                    primary={notification}
-                    primaryTypographyProps={{
-                      fontSize: '0.875rem',
-                      color: theme.palette.text.primary,
-                    }}
-                  />
+              {notificationsLoading ? (
+                <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+                  <CircularProgress size={24} />
                 </ListItem>
-              ))}
+              ) : notificationsError ? (
+                <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+                  <Typography variant="body2" color="error">
+                    {notificationsError}
+                  </Typography>
+                </ListItem>
+              ) : notifications.length === 0 ? (
+                <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {t('no_notifications')}
+                  </Typography>
+                </ListItem>
+              ) : (
+                notifications.map((notification, index) => (
+                  <ListItem
+                    key={notification.id || index}
+                    sx={{ 
+                      borderBottom: `1px solid ${theme.palette.divider}`,
+                      cursor: 'pointer',
+                      '&:hover': {
+                        backgroundColor: theme.palette.action.hover,
+                      }
+                    }}
+                    onClick={() => handleNotificationClick(notification.id)}
+                  >
+                    <ListItemText
+                      primary={notification.title || notification.message}
+                      secondary={notification.createdAt ? new Date(notification.createdAt).toLocaleString() : ''}
+                      primaryTypographyProps={{
+                        fontSize: '0.875rem',
+                        color: theme.palette.text.primary,
+                        fontWeight: notification.isRead ? 'normal' : 'bold',
+                      }}
+                      secondaryTypographyProps={{
+                        fontSize: '0.75rem',
+                        color: theme.palette.text.secondary,
+                      }}
+                    />
+                  </ListItem>
+                ))
+              )}
             </List>
           </Menu>
 
@@ -291,37 +408,65 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               <Typography variant="h6">{t('messages')}</Typography>
             </Box>
             <List sx={{ p: 0 }}>
-              {messages.map((message, index) => (
-                <ListItem
-                  key={index}
-                  sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}
-                >
-                  <ListItemText
-                    primary={message.sender}
-                    secondary={
-                      <Box>
-                        <Typography
-                          variant="body2"
-                          color={theme.palette.text.secondary}
-                        >
-                          {message.message}
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          color={theme.palette.text.secondary}
-                        >
-                          {message.time}
-                        </Typography>
-                      </Box>
-                    }
-                    primaryTypographyProps={{
-                      fontSize: '0.875rem',
-                      fontWeight: 600,
-                      color: theme.palette.text.primary,
-                    }}
-                  />
+              {messagesLoading ? (
+                <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+                  <CircularProgress size={24} />
                 </ListItem>
-              ))}
+              ) : messagesError ? (
+                <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+                  <Typography variant="body2" color="error">
+                    {messagesError}
+                  </Typography>
+                </ListItem>
+              ) : messages.length === 0 ? (
+                <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {t('no_messages')}
+                  </Typography>
+                </ListItem>
+              ) : (
+                messages.map((message, index) => (
+                  <ListItem
+                    key={message.id || index}
+                    sx={{ 
+                      borderBottom: `1px solid ${theme.palette.divider}`,
+                      cursor: 'pointer',
+                      '&:hover': {
+                        backgroundColor: theme.palette.action.hover,
+                      }
+                    }}
+                    onClick={() => handleMessageClick(message.id)}
+                  >
+                    <ListItemText
+                      primary={message.sender || message.from}
+                      secondary={
+                        <Box>
+                          <Typography
+                            variant="body2"
+                            color={theme.palette.text.secondary}
+                            sx={{
+                              fontWeight: message.isRead ? 'normal' : 'bold',
+                            }}
+                          >
+                            {message.content || message.message}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            color={theme.palette.text.secondary}
+                          >
+                            {message.createdAt ? new Date(message.createdAt).toLocaleString() : message.time}
+                          </Typography>
+                        </Box>
+                      }
+                      primaryTypographyProps={{
+                        fontSize: '0.875rem',
+                        fontWeight: 600,
+                        color: theme.palette.text.primary,
+                      }}
+                    />
+                  </ListItem>
+                ))
+              )}
             </List>
           </Menu>
         </Box>

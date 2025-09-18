@@ -18,6 +18,7 @@ import {
   SplitButton,
   ModalView,
   ExcelUpload,
+  InputTextField,
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddFormV2';
@@ -53,7 +54,6 @@ const dummyStatuses = [
   { status: 'All', count: 10 },
   { status: 'Active', count: 5 },
   { status: 'Inactive', count: 3 },
-  { status: 'Pending', count: 2 },
 ];
 
 const Branches = ({
@@ -190,18 +190,18 @@ const Branches = ({
     setLoading(true);
     try {
       const params = {
-        page: currentPage - 1, // Convert to 0-based for API
+        page: currentPage - 1,
         size: pageSize,
+        sort: 'id,desc',
       };
 
-      // Add search query if present
+      // New API parameter names
       if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
+        params.globalSearch = searchQuery.trim();
       }
 
-      // Add status filter if not 'All'
       if (selectedStatus && selectedStatus !== 'All') {
-        params.status = selectedStatus;
+        params.statusSearch = selectedStatus;
       }
 
       const response = await getBranchesByCustomerId(customerId, params);
@@ -244,7 +244,7 @@ const Branches = ({
   //     }
   // }, [customers, selectedCustomerId]);
 
-  // Update branches when selectedCustomerId or pagination/filter parameters change
+  // Update branches when selectedCustomerId or pagination/filter parameters change (excluding search for debounce)
   useEffect(() => {
     if (selectedCustomerId) {
       fetchBranches(selectedCustomerId);
@@ -253,7 +253,22 @@ const Branches = ({
       setFilteredBranches([]);
       setTotalItems(0);
     }
-  }, [selectedCustomerId, currentPage, pageSize, searchQuery, selectedStatus]);
+  }, [selectedCustomerId, currentPage, pageSize, selectedStatus]);
+
+  // Debounced search similar to Driver page
+  useEffect(() => {
+    if (!selectedCustomerId) return;
+
+    const delayed = setTimeout(() => {
+      if (currentPage !== 1) {
+        setCurrentPage(1);
+      } else {
+        fetchBranches(selectedCustomerId);
+      }
+    }, 500);
+
+    return () => clearTimeout(delayed);
+  }, [searchQuery, selectedCustomerId]);
 
   // Branch operations
   const openConfirmation = (branchId) => {
@@ -366,8 +381,11 @@ const Branches = ({
         page: 0,
         size: 1000,
         // sort: PAGINATION_DEFAULTS.SORT_ORDER,
-        search: searchQuery?.trim() || undefined,
       };
+
+      if (searchQuery?.trim()) {
+        exportParams.globalSearch = searchQuery.trim();
+      }
 
       // Add date range if set
       if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
@@ -381,7 +399,7 @@ const Branches = ({
 
       // Add status filter if set
       if (selectedStatus && selectedStatus !== 'All') {
-        exportParams.status = selectedStatus;
+        exportParams.statusSearch = selectedStatus;
       }
 
       // Fetch all branches for export using the selected customer
@@ -999,24 +1017,6 @@ const Branches = ({
     setShowEntitiesPage(true);
   };
 
-  if (loading) {
-    return (
-      <Box
-        sx={{
-          height: '82vh',
-          backgroundColor: '#F7F7F7',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Typography variant="h6" color="textSecondary">
-          Loading Branches...
-        </Typography>
-      </Box>
-    );
-  }
-
   return (
     <Box
       sx={{
@@ -1050,7 +1050,7 @@ const Branches = ({
             minWidth: 'fit-content',
           }}
         >
-          <Button
+          {/* <Button
             startIcon={<ArrowBack />}
             variant="text"
             onClick={handleBackToEntities}
@@ -1074,42 +1074,8 @@ const Branches = ({
             }}
           >
             Back
-          </Button>
+          </Button> */}
 
-          <Box
-            sx={{
-              minWidth: 200,
-              width: 200,
-            }}
-          >
-            <AutocompleteField
-              options={customers}
-              value={selectedCustomerId}
-              onChange={handleCustomerChange}
-              placeholder={t('customer')}
-              getOptionLabel={(option) =>
-                option.name || option.customerName || ''
-              }
-              valueKey="id"
-              labelKey="customerName"
-              disabled={
-                loading || customers.length === 0 || customers.length === 1
-              }
-            />
-          </Box>
-        </Box>
-
-        {/* Center Section: Status and Search */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            flex: 1,
-            minWidth: 300,
-            justifyContent: 'center',
-          }}
-        >
           <Box sx={{ minWidth: 120 }}>
             {isStatusDropdown ? (
               <StatusDropdown
@@ -1125,20 +1091,9 @@ const Branches = ({
               />
             )}
           </Box>
-
-          <Box
-            sx={{
-              minWidth: 120,
-              maxWidth: 250,
-            }}
-          >
-            <GenericSearch
-              onSearch={handleSearchResults}
-              placeholder="Search branches..."
-              value={searchQuery}
-            />
-          </Box>
         </Box>
+
+       
 
         {/* Right Section: Action Buttons */}
         <Box
@@ -1149,6 +1104,33 @@ const Branches = ({
             minWidth: 'fit-content',
           }}
         >
+           {/* Center Section: Status and Search */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            flex: 1,
+            minWidth: 300,
+            justifyContent: 'center',
+          }}
+        >
+         
+
+          <Box
+            // sx={{
+            //   minWidth: 120,
+            //   maxWidth: 250,
+            // }}
+          >
+            <GenericSearch
+              onSearch={handleSearchResults}
+              placeholder="Search branches..."
+              value={searchQuery}
+              isMobile={isMobile}
+            />
+          </Box>
+        </Box>
           <Button
             variant="contained"
             color={'success'}
@@ -1198,7 +1180,24 @@ const Branches = ({
 
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
-        {customers.length === 0 && !loading ? (
+        {loading ? (
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '300px',
+              backgroundColor: '#fff',
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+            }}
+          >
+            <Typography variant="h6" color="textSecondary">
+              Loading Branches...
+            </Typography>
+          </Box>
+        ) : customers.length === 0 ? (
           <Box
             sx={{
               display: 'flex',

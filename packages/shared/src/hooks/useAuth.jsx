@@ -44,7 +44,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
       try {
         // Using check-sso to silently check for an existing session
         const authenticated = await kc.init({
-          onLoad: 'login-required', //'check-sso',
+          onLoad: 'check-sso', // Changed from 'login-required' to allow existing sessions
           checkLoginIframe: true, // Enable iframe check for token refresh
         });
 
@@ -55,7 +55,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
           setToken(kc.token);
 
           localStorage.setItem('authToken', kc.token);
-          localStorage.setItem('tenentId', kc.idTokenParsed.tenant_id);
+          localStorage.setItem('tenantId', kc.idTokenParsed.tenant_id);
           localStorage.setItem('userId', kc.idTokenParsed.sub);
           // Decode token to extract user info
           const decodedToken = jwtDecode(kc.token);
@@ -68,7 +68,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
             // @ts-ignore
             username: decodedToken.preferred_username,
             roles: userRoles,
-            tenet_id: decodedToken.tenant_id,
+            tenantId: decodedToken.tenant_id,
             firstName: decodedToken.given_name || '',
             lastName: decodedToken.family_name || '',
             userId: decodedToken.sub,
@@ -84,7 +84,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                   console.log('Token refreshed:', kc.token);
                   setToken(kc.token);
                   localStorage.setItem('authToken', kc.token);
-                  localStorage.setItem('tenentId', kc.idTokenParsed.tenant_id);
+                  localStorage.setItem('tenantId', kc.idTokenParsed.tenant_id);
                   localStorage.setItem('userId', kc.idTokenParsed.sub);
                   const decoded = jwtDecode(kc.token);
                   const updatedRoles = processUserRoles(decoded);
@@ -98,7 +98,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                     firstName: decoded.given_name || '',
                     lastName: decoded.family_name || '',
                     userId: decoded.sub,
-                    tenet_id: decodedToken.tenant_id,
+                    tenantId: decodedToken.tenant_id,
                   });
                 } else {
                   // console.log("Token is still valid; no refresh needed.");
@@ -114,6 +114,22 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
         }
       } catch (error) {
         console.error('Keycloak initialization error:', error);
+        console.error('Error details:', {
+          message: error.message,
+          type: error.type,
+          error: error.error,
+          error_description: error.error_description,
+          url: error.url
+        });
+        
+        // Check if it's a 400 Bad Request error
+        if (error.error === 'invalid_request' || error.status === 400) {
+          console.error('400 Bad Request detected. Possible causes:');
+          console.error('1. User account might be disabled or locked');
+          console.error('2. User might be missing required attributes (tenant_id)');
+          console.error('3. Client configuration issue for mfe-host');
+          console.error('4. Session corruption - try clearing browser data');
+        }
       }
     };
 
