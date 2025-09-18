@@ -26,6 +26,7 @@ import {
   ToggleButtonGroup,
   Stack,
   Drawer,
+  Tooltip,
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -44,6 +45,8 @@ import {
   InfoOutlined as InfoOutlinedIcon,
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
+import Inventory2Icon from '@mui/icons-material/Inventory2';
+import LoadScreen from './LoadScreen';
 import { SnackbarComponentMUI } from '@tms/shared';
 import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
@@ -73,6 +76,8 @@ const TransportJobStatusPage = () => {
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
+  const [showLoad, setShowLoad] = useState(false);
+  const [loadJob, setLoadJob] = useState(null);
 
   const getStatusCounts = () => {
     const counts = {
@@ -437,6 +442,12 @@ const TransportJobStatusPage = () => {
     );
   }
 
+  if (showLoad) {
+    return (
+      <LoadScreen onBack={() => setShowLoad(false)} job={loadJob} />
+    );
+  }
+
   return (
     <Box sx={{ 
       display: 'flex', 
@@ -471,6 +482,7 @@ const TransportJobStatusPage = () => {
 
         {/* Search Bar with View Toggle and Export - Right Side */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        
           <TextField
             size="small"
             placeholder="Search here"
@@ -919,6 +931,11 @@ const TransportJobStatusPage = () => {
                    
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                       <Tooltip title="Load">
+                         <IconButton size="small" onClick={() => { setLoadJob(job); setShowLoad(true); }} title="Load">
+                           <Inventory2Icon />
+                         </IconButton>
+                       </Tooltip>
                        <IconButton size="small" onClick={() => openDetails(job)} title="Info">
                          <InfoOutlinedIcon />
                        </IconButton>
