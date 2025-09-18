@@ -239,6 +239,7 @@
     "templateSaveError": "Failed to save template. Please try again.",
     "templateDiscardedSuccess": "Template discarded successfully!",
     "templateDiscardError": "Failed to discard template. Please try again.",
+    "templatesAndTodayRoutesCreated" :"Route Schedule Template Created",
     "templatePreview": "Template Preview",
     "saveAsRoute": "Save as Route",
     "discardTemplate": "Discard",
@@ -246,7 +247,10 @@
     "vehicle": "Vehicle",
     "dayOfWeek": "Day of Week",
     "routeScheduleSaved":"Route schedules saved successfully!",
-    "deleteRouteScheduleFailed": "Route schedule deleted "
+    "deleteRouteScheduleFailed": "Route schedule deleted ",
+    "routeScheduleDeleted": "Route schedule deleted",
+    "planSavedSuccessfully": "plan Saved Successfully"
+
 
   }
 }

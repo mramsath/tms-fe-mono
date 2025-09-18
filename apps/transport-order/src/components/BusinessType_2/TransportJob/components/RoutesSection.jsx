@@ -6,8 +6,7 @@ import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
-import { useFormik } from 'formik';
-import { updateTransportOrdersOfRoutes, bulkUpdateRouteSchedules } from '../../../../services/CaravanFreshType/RouteService';
+import { createRouteSchedule, createRouteScheduleTemplates, bulkUpdateRouteSchedules } from '../../../../services/CaravanFreshType/RouteService';
 
 export default function RoutesSection({
   routes,
@@ -300,139 +299,109 @@ export default function RoutesSection({
     onDeleteRoute?.(route);
   };
 
-  const formik = useFormik({
-    initialValues: {
-      routes: []
-    },
-    onSubmit: async (values) => {
-      try {
-        console.log('Updating all routes with payload:', values);
+  // Handle use template action for past dates
+  const handleUseTemplate = async () => {
+    try {
+      if (selectedScheduleIds.size === 0) {
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: t('jobPlanner.selectRoutesToUseAsTemplate') || 'Please select routes to use as template',
+            severity: 'warning'
+          });
+        }
+        return;
+      }
 
-        await updateTransportOrdersOfRoutes(values.routes);
-
-        // Update initial data to current state after successful update
-        const updatedInitialData = routes.map(route => {
-          const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
-          let transportIds = [];
-          
-          // Handle different data structures
-          if (route.transportJobDTO?.transportOrders) {
-            transportIds = route.transportJobDTO.transportOrders.map(transportOrder => transportOrder.id);
-          } else if (route.transportOrderDTOS) {
-            transportIds = route.transportOrderDTOS.map(transportOrder => transportOrder.id);
-          } else if (route.transportIds) {
-            transportIds = route.transportIds;
-          }
-          
-          return {
-            routeId,
-            transportIds
-          };
-        });
-        setInitialRoutesData(JSON.parse(JSON.stringify(updatedInitialData)));
-        setHasModifications(false);
-
-        // Show success snackbar
-        onShowSnackbar?.({
-          open: true,
-          message: t('jobPlanner.updateAllRoutesSuccess') || 'All routes updated successfully!',
-          severity: 'success',
-        });
-
-      } catch (error) {
-        console.error('Error updating routes:', error);
+      const selectedScheduleIdsArray = Array.from(selectedScheduleIds);
+      console.log('Creating templates and today schedules from selected schedule IDs:', selectedScheduleIdsArray);
+      
+      // Step 1: Create route schedule templates from selected schedules
+      // POST /route-schedule-templates
+      await createRouteScheduleTemplates(selectedScheduleIdsArray);
+      console.log('Route schedule templates created successfully');
+      
+      // Step 2: Get the selected routes data to create today's schedules
+      const selectedRoutes = routes.filter(route => {
+        const scheduleId = route.id || route.scheduleId;
+        return selectedScheduleIds.has(scheduleId);
+      });
+      
+      // Step 3: Create individual route schedules for today's date
+      const today = new Date();
+      const todayFormatted = today.toISOString().split('T')[0];
+      
+      const createdRoutes = [];
+      
+      // Step 4: Create each route schedule individually using POST /route-schedules
+      for (const route of selectedRoutes) {
+        const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
+        const branchIds = transportOrders.map(order => order.branchId).filter(id => id);
         
-        // Show error snackbar
-        onShowSnackbar?.({
+        const scheduleData = {
+          routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+          routeDate: todayFormatted, // Create for today's date
+          vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+          branchIds: branchIds,
+          active: route.active !== undefined ? route.active : true
+        };
+        
+        // Only create if we have valid data
+        if (scheduleData.routeId && scheduleData.vehicleId) {
+          console.log('Creating individual route schedule:', scheduleData);
+          const newRouteSchedule = await createRouteSchedule(scheduleData);
+          createdRoutes.push(newRouteSchedule);
+          console.log('Created route schedule:', newRouteSchedule);
+        }
+      }
+      
+      // Step 5: If we're currently viewing today's date, update the routes state
+      if (isToday(selectedDate) && createdRoutes.length > 0) {
+        // Trigger a refresh of today's routes by calling the fetch function
+        if (onFetchRoutesByDate) {
+          await onFetchRoutesByDate(today);
+        }
+      }
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
           open: true,
-          message: t('jobPlanner.updateAllRoutesError') || 'Failed to update routes. Please try again.',
-          severity: 'error',
+          message: t('jobPlanner.templatesAndTodayRoutesCreated') || `Templates created and ${createdRoutes.length} route schedules created for today`,
+          severity: 'success'
         });
       }
-    },
-  });
-
-  // Prepare the payload based on current routes
-  const prepareRoutesPayload = () => {
-    console.log('Preparing routes payload from:', routes);
-    const routesPayload = routes.map(route => {
-      const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
-      let transportIds = [];
       
-      // Handle different data structures
-      if (route.transportJobDTO?.transportOrders) {
-        transportIds = route.transportJobDTO.transportOrders.map(transportOrder => transportOrder.id);
-      } else if (route.transportOrderDTOS) {
-        transportIds = route.transportOrderDTOS.map(transportOrder => transportOrder.id);
-      } else if (route.transportIds) {
-        transportIds = route.transportIds;
+      // Clear selection
+      setSelectedScheduleIds(new Set());
+      
+    } catch (error) {
+      console.error('Error creating templates and today routes:', error);
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.createTemplatesAndTodayRoutesFailed') || 'Failed to create templates and today routes',
+          severity: 'error'
+        });
       }
-      
-      return {
-        routeId,
-        transportIds
-      };
-    });
-
-    formik.setFieldValue('routes', routesPayload);
-    return routesPayload;
+    }
   };
 
   const handleUpdateAllRoutes = async () => {
     try {
-      // Check if we're working with today's date (Save Route Schedule)
-      if (isToday(selectedDate)) {
-        // Save current route modifications as route schedule using bulk API
-        if (hasModifications) {
-          console.log('Saving route schedule for today - hasModifications:', hasModifications);
-          
-          // Prepare bulk update payload
-          const bulkPayload = routes.map(route => {
-            const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
-            const branchIds = transportOrders.map(order => order.branchId).filter(id => id);
-            
-            return {
-              routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
-              routeDate: selectedDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
-              vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
-              branchIds: branchIds,
-              active: route.active !== undefined ? route.active : true
-            };
-          }).filter(item => item.routeId && item.vehicleId); // Only include valid entries
-          
-          console.log('Bulk save payload:', bulkPayload);
-          
-          // Call bulk update API
-          await bulkUpdateRouteSchedules(bulkPayload);
-          
-          if (onShowSnackbar) {
-            onShowSnackbar({
-              open: true,
-              message: t('jobPlanner.routeScheduleSaved') || 'Route schedules saved successfully',
-              severity: 'success'
-            });
-          }
-          
-          // Reset modifications tracking
-          setHasModifications(false);
-          setInitialRoutesData(JSON.parse(JSON.stringify(routes)));
-        } else {
-          console.log('No modifications to save for today');
-        }
+      // This function now only handles today's date (Save Plan functionality)
+      // Past dates are handled by handleUseTemplate function
+      if (!isToday(selectedDate)) {
+        console.log('handleUpdateAllRoutes called for non-today date - this should not happen');
         return;
       }
-      
-      // For past dates - handle selected routes for template creation
-      if (selectedScheduleIds.size > 0) {
-        console.log('Handling selected route schedules for past date:', Array.from(selectedScheduleIds));
+
+      // Save current route modifications as route schedule using bulk API
+      if (hasModifications) {
+        console.log('Saving route schedule for today - hasModifications:', hasModifications);
         
-        // Prepare bulk update payload for selected routes
-        const selectedRoutes = routes.filter(route => {
-          const scheduleId = route.id || route.scheduleId;
-          return selectedScheduleIds.has(scheduleId);
-        });
-        
-        const bulkPayload = selectedRoutes.map(route => {
+        // Prepare bulk update payload
+        const bulkPayload = routes.map(route => {
           const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
           const branchIds = transportOrders.map(order => order.branchId).filter(id => id);
           
@@ -445,7 +414,7 @@ export default function RoutesSection({
           };
         }).filter(item => item.routeId && item.vehicleId); // Only include valid entries
         
-        console.log('Bulk save payload for selected routes:', bulkPayload);
+        console.log('Bulk save payload:', bulkPayload);
         
         // Call bulk update API
         await bulkUpdateRouteSchedules(bulkPayload);
@@ -453,32 +422,32 @@ export default function RoutesSection({
         if (onShowSnackbar) {
           onShowSnackbar({
             open: true,
-            message: t('jobPlanner.selectedRouteSchedulesSaved') || 'Selected route schedules saved successfully',
+            message: t('jobPlanner.planSavedSuccessfully') || 'Plan saved successfully',
             severity: 'success'
           });
         }
         
-        // Clear selection
-        setSelectedScheduleIds(new Set());
-        return;
+        // Reset modifications tracking
+        setHasModifications(false);
+        setInitialRoutesData(JSON.parse(JSON.stringify(routes)));
+      } else {
+        console.log('No modifications to save for today');
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: t('jobPlanner.noChangesToSave') || 'No changes to save',
+            severity: 'info'
+          });
+        }
       }
       
-      // Fallback to original functionality for other cases
-      console.log('Fallback functionality - date:', formatDate(selectedDate));
-      const payload = prepareRoutesPayload();
-      console.log('Prepared payload:', { routes: payload });
-
-      // Submit the form with the prepared payload
-      formik.setFieldValue('routes', payload);
-      formik.submitForm();
-      
     } catch (error) {
-      console.error('Error saving route schedules:', error);
+      console.error('Error saving plan:', error);
       
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
-          message: t('jobPlanner.saveRouteSchedulesFailed') || 'Failed to save route schedules',
+          message: t('jobPlanner.savePlanFailed') || 'Failed to save plan',
           severity: 'error'
         });
       }
@@ -493,21 +462,69 @@ export default function RoutesSection({
     return route.routeDTO?.routeName || route.name || route.routeName || `Route ${routeId}`;
   };
 
-  // Filter routes by route name
+  // Filter routes by route name AND validate they belong to the selected date
   const filteredRoutes = React.useMemo(() => {
+    console.log('=== FILTERING ROUTES WITH DATE VALIDATION ===');
+    console.log('Selected Date:', formatDate(selectedDate));
+    console.log('Selected Date ISO:', selectedDate.toISOString().split('T')[0]);
     console.log('RoutesSection - Input routes:', routes);
     console.log('RoutesSection - Routes length:', Array.isArray(routes) ? routes.length : 'Not an array');
     
-    const term = (routeSearch || '').toLowerCase().trim();
-    if (!term) {
-      console.log('RoutesSection - No search term, returning all routes:', routes);
-      return routes;
+    // First filter by date to prevent cross-date contamination
+    let dateFilteredRoutes = [];
+    if (Array.isArray(routes)) {
+      const selectedDateString = selectedDate.toISOString().split('T')[0];
+      console.log('Filtering routes for date:', selectedDateString);
+      
+      dateFilteredRoutes = routes.filter(route => {
+        // Extract route date from various possible fields
+        let routeDate = null;
+        
+        // Try different route date fields
+        if (route.routeDate) {
+          routeDate = route.routeDate;
+        } else if (route.transportJobDTO?.routeDate) {
+          routeDate = route.transportJobDTO.routeDate;
+        } else if (route.routeDTO?.routeDate) {
+          routeDate = route.routeDTO.routeDate;
+        } else if (route.date) {
+          routeDate = route.date;
+        } else if (route.createdDate) {
+          routeDate = route.createdDate;
+        }
+        
+        // If no date found, include it (might be valid for current date)
+        if (!routeDate) {
+          console.log('Route has no date field, including:', route.id || route.routeId, route);
+          return true;
+        }
+        
+        // Extract date part only (YYYY-MM-DD)
+        const routeDateString = routeDate.split('T')[0];
+        const matches = routeDateString === selectedDateString;
+        
+        console.log(`Route ${route.id || route.routeId}: ${routeDateString} ${matches ? '✓' : '✗'} ${selectedDateString}`);
+        
+        return matches;
+      });
+      
+      console.log('Routes after date filtering:', dateFilteredRoutes.length, 'out of', routes.length);
+    } else {
+      console.log('Routes is not an array:', routes);
+      dateFilteredRoutes = [];
     }
     
-    const filtered = (routes || []).filter(r => getRouteName(r).toLowerCase().includes(term));
-    console.log('RoutesSection - Filtered routes:', filtered);
+    // Then filter by search term
+    const term = (routeSearch || '').toLowerCase().trim();
+    if (!term) {
+      console.log('RoutesSection - No search term, returning date-filtered routes:', dateFilteredRoutes);
+      return dateFilteredRoutes;
+    }
+    
+    const filtered = dateFilteredRoutes.filter(r => getRouteName(r).toLowerCase().includes(term));
+    console.log('RoutesSection - Final filtered routes (date + search):', filtered);
     return filtered;
-  }, [routes, routeSearch]);
+  }, [routes, routeSearch, selectedDate, formatDate]);
 
   // Paginate filtered routes
   const visibleRoutes = React.useMemo(() => {
@@ -538,6 +555,12 @@ export default function RoutesSection({
   useEffect(() => {
     setCurrentPage(1);
   }, [routeSearch]);
+  
+  // Reset pagination when date changes to prevent cache contamination
+  useEffect(() => {
+    console.log('Date changed to:', formatDate(selectedDate), '- resetting pagination');
+    setCurrentPage(1);
+  }, [selectedDate, formatDate]);
   
   return (
     <Paper elevation={2} sx={{ 
@@ -692,27 +715,40 @@ export default function RoutesSection({
             </Button>
           )} */}
           
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleUpdateAllRoutes}
-            disabled={
-              isToday(selectedDate) 
-                ? !hasModifications  // For today: only enable if there are modifications to save
-                : selectedScheduleIds.size === 0  // For past dates: only enable if routes are selected
-            }
-            sx={{
-              minWidth: '140px',
-              fontSize: { xs: "9px", md: "12px" },
-              opacity: (
-                isToday(selectedDate) 
-                  ? !hasModifications 
-                  : selectedScheduleIds.size === 0
-              ) ? 0.6 : 1
-            }}
-          >
-            {t('jobPlanner.saveRouteSchedule') || 'Save Route Schedule'}
-          </Button>
+          {/* Conditional buttons based on selected date */}
+          {isToday(selectedDate) ? (
+            // For today's date: Show Save Plan button
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={handleUpdateAllRoutes}
+              disabled={!hasModifications} // Only enable if there are modifications to save
+              sx={{
+                minWidth: '140px',
+                height: '40px', // Match GenericSearch height
+                fontSize: { xs: "9px", md: "12px" },
+                opacity: !hasModifications ? 0.6 : 1
+              }}
+            >
+              {t('jobPlanner.saveRouteSchedule') || 'Save Plan'}
+            </Button>
+          ) : (
+            // For past dates: Show Use Template button
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={handleUseTemplate}
+              disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
+              sx={{
+                minWidth: '140px',
+                height: '40px', // Match GenericSearch height
+                fontSize: { xs: "9px", md: "12px" },
+                opacity: selectedScheduleIds.size === 0 ? 0.6 : 1
+              }}
+            >
+              {t('jobPlanner.useTemplates') || 'Use Template'}
+            </Button>
+          )}
           
           <SplitButton
             label={t('jobPlanner.createRoute') || 'Create Route'}
@@ -725,7 +761,8 @@ export default function RoutesSection({
             sx={{ 
               minWidth: '150px',
               '& .MuiButton-root': {
-                textTransform: 'none'
+                textTransform: 'none',
+                height: '40px !important' // Override SplitButton default height of 38px
               }
             }}
           />
