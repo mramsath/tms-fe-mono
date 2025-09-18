@@ -190,19 +190,18 @@ const Branches = ({
     setLoading(true);
     try {
       const params = {
-        page: currentPage - 1, // Convert to 0-based for API
+        page: currentPage - 1,
         size: pageSize,
         sort: 'id,desc',
       };
 
-      // Add search query if present
+      // New API parameter names
       if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
+        params.globalSearch = searchQuery.trim();
       }
 
-      // Add status filter if not 'All'
       if (selectedStatus && selectedStatus !== 'All') {
-        params.status = selectedStatus;
+        params.statusSearch = selectedStatus;
       }
 
       const response = await getBranchesByCustomerId(customerId, params);
@@ -367,8 +366,11 @@ const Branches = ({
         page: 0,
         size: 1000,
         // sort: PAGINATION_DEFAULTS.SORT_ORDER,
-        search: searchQuery?.trim() || undefined,
       };
+
+      if (searchQuery?.trim()) {
+        exportParams.globalSearch = searchQuery.trim();
+      }
 
       // Add date range if set
       if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
@@ -382,7 +384,7 @@ const Branches = ({
 
       // Add status filter if set
       if (selectedStatus && selectedStatus !== 'All') {
-        exportParams.status = selectedStatus;
+        exportParams.statusSearch = selectedStatus;
       }
 
       // Fetch all branches for export using the selected customer

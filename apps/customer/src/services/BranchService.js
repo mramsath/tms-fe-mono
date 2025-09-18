@@ -7,13 +7,20 @@ export const getBranchesByCustomerId = async (customerId, params = {}) => {
         const queryParams = createPaginationParams(params);
 
         // Add search parameter
-        if (params.search) {
-            queryParams.search = params.search;
+        // Prefer explicit new API fields if provided
+        if (params.globalSearch) {
+            queryParams.globalSearch = params.globalSearch;
+        } else if (params.search) {
+            // Backward compatibility: map legacy 'search' to 'globalSearch'
+            queryParams.globalSearch = params.search;
         }
 
         // Add status filter
-        if (params.status && params.status !== 'All') {
-            queryParams.status = params.status;
+        if (params.statusSearch && params.statusSearch !== 'All') {
+            queryParams.statusSearch = params.statusSearch;
+        } else if (params.status && params.status !== 'All') {
+            // Backward compatibility: map legacy 'status' to 'statusSearch'
+            queryParams.statusSearch = params.status;
         }
 
         const response = await apiClient.get(`/branch-location/by-customer/${customerId}`, { params: queryParams });
