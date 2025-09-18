@@ -30,6 +30,17 @@ export const getAllUITypes = async (params = {}) => {
   }
 };
 
+// Get UI Types for a specific UI Component
+export const getUITypesByComponentId = async (componentId) => {
+  try {
+    const response = await authApiClient.get(`/ui-type/by-component/${componentId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching UI Types by component id:', error);
+    throw error;
+  }
+};
+
 // Create a new UI Type
 export const createUIType = async (uiTypeData) => {
   try {

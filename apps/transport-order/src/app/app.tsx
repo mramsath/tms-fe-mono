@@ -2,7 +2,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // import LandingPage from 'mfe_host/LandingPage';
 import TransportOrderAllTabs from '../components/BusinessType_1/TransportOrderAllTabsV2';
 import LanguageSwitcher from '../components/BusinessType_1/LanguageSwitcher';
-import { LogoutButton, useAuth } from '@tms/shared';
+import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState, useMemo } from 'react';
 import ProductPageV1 from '../components/BusinessType_1/Product/ProductPageV2';
@@ -180,8 +180,7 @@ const App = () => {
                 </Box>
               </Box>
             ) : (
-              // <LandingPage keycloak={keycloak} />
-              <div>Redirecting to login...</div>
+              <LandingPage keycloak={keycloak} />
             )
           }
         />

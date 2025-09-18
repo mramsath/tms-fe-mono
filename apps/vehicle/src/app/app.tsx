@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // import LandingPage from 'mfe_host/LandingPage';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import VehiclePageV2 from '../components/BusinessType_2/Vehicle/VehiclePageV2';
-import { LogoutButton, useAuth } from '@tms/shared';
+import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
 
 //kc configs
 const kcUrl = import.meta.env.VITE_KC_URL;
@@ -30,8 +30,7 @@ const App = () => {
                 <VehiclePageV2 />
               </div>
             ) : (
-              // <LandingPage keycloak={keycloak} />
-              <div>Redirecting to login...</div>
+              <LandingPage keycloak={keycloak} />
             )
           }
         />
