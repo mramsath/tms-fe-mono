@@ -671,6 +671,7 @@ export default function RoutesSection({
               disabled={!hasModifications} // Only enable if there are modifications to save
               sx={{
                 minWidth: '140px',
+                height: '40px', // Match GenericSearch height
                 fontSize: { xs: "9px", md: "12px" },
                 opacity: !hasModifications ? 0.6 : 1
               }}
@@ -686,6 +687,7 @@ export default function RoutesSection({
               disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
               sx={{
                 minWidth: '140px',
+                height: '40px', // Match GenericSearch height
                 fontSize: { xs: "9px", md: "12px" },
                 opacity: selectedScheduleIds.size === 0 ? 0.6 : 1
               }}
@@ -705,7 +707,8 @@ export default function RoutesSection({
             sx={{ 
               minWidth: '150px',
               '& .MuiButton-root': {
-                textTransform: 'none'
+                textTransform: 'none',
+                height: '40px !important' // Override SplitButton default height of 38px
               }
             }}
           />
