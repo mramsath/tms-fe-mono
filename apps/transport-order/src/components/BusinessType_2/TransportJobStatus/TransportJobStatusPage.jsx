@@ -467,8 +467,8 @@ const TransportJobStatusPage = () => {
           </Typography>
         </Box>
 
-        {/* Search Bar - Right Side */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        {/* Search Bar with View Toggle and Export - Right Side */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <TextField
             size="small"
             placeholder="Search here"
@@ -489,16 +489,36 @@ const TransportJobStatusPage = () => {
               }
             }}
           />
-          {/* <IconButton
+          
+          {/* View Toggle Buttons */}
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={handleViewModeChange}
             size="small"
+          >
+            <ToggleButton value="list" sx={{ px: 2 }}>
+              <ViewListIcon sx={{ mr: 1 }} />
+              List
+            </ToggleButton>
+            <ToggleButton value="grid" sx={{ px: 2 }}>
+              <ViewModuleIcon sx={{ mr: 1 }} />
+              Grid
+            </ToggleButton>
+          </ToggleButtonGroup>
+
+          {/* Export Button */}
+          <Button
+            variant="contained"
+            startIcon={<DownloadIcon />}
+            onClick={handleExport}
             sx={{ 
-              backgroundColor: 'white',
-              border: '1px solid #ddd',
-              '&:hover': { backgroundColor: '#f5f5f5' }
+              backgroundColor: '#1976D2',
+              '&:hover': { backgroundColor: '#1565C0' }
             }}
           >
-            <FilterListIcon />
-          </IconButton> */}
+            Export
+          </Button>
         </Box>
       </Box>
 
@@ -767,38 +787,6 @@ const TransportJobStatusPage = () => {
           ))}
         </Box>
 
-        {/* View Toggle and Export Buttons */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          {/* View Toggle Buttons */}
-          <ToggleButtonGroup
-            value={viewMode}
-            exclusive
-            onChange={handleViewModeChange}
-            size="small"
-          >
-            <ToggleButton value="list" sx={{ px: 2 }}>
-              <ViewListIcon sx={{ mr: 1 }} />
-              List
-            </ToggleButton>
-            <ToggleButton value="grid" sx={{ px: 2 }}>
-              <ViewModuleIcon sx={{ mr: 1 }} />
-              Grid
-            </ToggleButton>
-          </ToggleButtonGroup>
-
-          {/* Export Button */}
-          <Button
-            variant="contained"
-            startIcon={<DownloadIcon />}
-            onClick={handleExport}
-            sx={{ 
-              backgroundColor: '#1976D2',
-              '&:hover': { backgroundColor: '#1565C0' }
-            }}
-          >
-            Export
-          </Button>
-        </Box>
       </Box>
       </Box>
 
