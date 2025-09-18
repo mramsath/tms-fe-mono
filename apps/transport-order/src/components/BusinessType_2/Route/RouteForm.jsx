@@ -111,10 +111,15 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
             inputProps={{ maxLength: 100 }}
           />
 
-          <FormControlLabel
-            control={<Checkbox name="active" checked={formik.values.active} onChange={handleActiveChange} />}
-            label={t('routes.active') || 'Active'}
-          />
+          <Box>
+            <Typography  variant="subtitle2" >
+              Status
+            </Typography>
+            <FormControlLabel
+              control={<Checkbox name="active" checked={formik.values.active} onChange={handleActiveChange} />}
+              label={t('routes.active') || 'Active'}
+            />
+          </Box>
         </Box>
       </Box>
 
