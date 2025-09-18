@@ -26,7 +26,6 @@ import {
   ToggleButtonGroup,
   Stack,
   Drawer,
-  Divider,
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -42,14 +41,10 @@ import {
   ViewModule as ViewModuleIcon,
   Download as DownloadIcon,
   Search as SearchIcon,
-  FilterList as FilterListIcon,
-  Warning as WarningIcon,
-  Close as CloseIcon,
-  CalendarToday as CalendarTodayIcon,
   InfoOutlined as InfoOutlinedIcon,
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
-import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
+import { SnackbarComponentMUI } from '@tms/shared';
 import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
 
@@ -68,12 +63,11 @@ const TransportJobStatusPage = () => {
   });
   const [viewMode, setViewMode] = useState('list');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showAlert, setShowAlert] = useState(true);
   const [globalFilters, setGlobalFilters] = useState({
     branch: 'All Branches',
     vehicle: 'All Vehicles',
     status: 'All Status',
-    date: new Date('2025-08-22'),
+    date: new Date(),
   });
   const [vehicles, setVehicles] = useState([]); // loaded from API
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
@@ -335,6 +329,20 @@ const TransportJobStatusPage = () => {
     }
   };
 
+  const formatSelectedDate = (date) => {
+    try {
+      const d = date instanceof Date ? date : new Date(date);
+      return d.toLocaleDateString(undefined, {
+        weekday: 'long', 
+        day: 'numeric', 
+        month: 'long', 
+        year: 'numeric'
+      });
+    } catch {
+      return '';
+    }
+  };
+
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
     // Filter logic can be implemented here
@@ -447,11 +455,15 @@ const TransportJobStatusPage = () => {
       }}>
         {/* Header Left Side */}
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 1 }}>
+          <Typography variant="h5" 
+            sx={{ 
+              fontWeight: 600,
+              color: 'text.primary'
+            }}>
             Transport Jobs Status
           </Typography>
           <Typography variant="subtitle1" color="text.secondary">
-            Monday, August 22nd 2025 • {transportJobs.length} active jobs
+            {formatSelectedDate(globalFilters.date)} • {transportJobs.length} active jobs
           </Typography>
         </Box>
 
