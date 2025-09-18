@@ -40,11 +40,19 @@ const UIComponentForm = ({
     initialValues: {
       uiComponentName: uiComponent?.name || '',
       uiComponentDescription: uiComponent?.description || '',
-      allowedUiTypeIds:
-        uiComponent?.uiTypeIds ||
-        (Array.isArray(uiComponent?.allowedUiTypes)
-          ? uiComponent.allowedUiTypes.map((t) => t.id)
-          : []),
+      // Normalize to strings for reliable checkbox includes() comparison
+      allowedUiTypeIds: (() => {
+        if (Array.isArray(uiComponent?.allowedUiTypeIds)) {
+          return uiComponent.allowedUiTypeIds.map((id) => String(id));
+        }
+        if (Array.isArray(uiComponent?.uiTypeIds)) {
+          return uiComponent.uiTypeIds.map((id) => String(id));
+        }
+        if (Array.isArray(uiComponent?.allowedUiTypes)) {
+          return uiComponent.allowedUiTypes.map((t) => String(t.id));
+        }
+        return [];
+      })(),
     },
     enableReinitialize: true,
     validationSchema: Yup.object({
@@ -56,11 +64,15 @@ const UIComponentForm = ({
     }),
     onSubmit: async (values) => {
       try {
+        // Coerce back to numbers if numeric-like for backend compatibility
+        const allowedIdsOut = (values.allowedUiTypeIds || []).map((id) =>
+          /^\d+$/.test(String(id)) ? Number(id) : id
+        );
         if (mode === 'edit' && uiComponent?.id) {
           await updateUIComponent(uiComponent.id, {
             name: values.uiComponentName,
             description: values.uiComponentDescription,
-            allowedUiTypeIds: values.allowedUiTypeIds || [],
+            allowedUiTypeIds: allowedIdsOut,
           });
           showSnackbar &&
             showSnackbar('UI Component updated successfully!', 'success');
@@ -68,7 +80,7 @@ const UIComponentForm = ({
           await createUIComponent({
             name: values.uiComponentName,
             description: values.uiComponentDescription,
-            allowedUiTypeIds: values.allowedUiTypeIds || [],
+            allowedUiTypeIds: allowedIdsOut,
           });
           showSnackbar &&
             showSnackbar('UI Component created successfully!', 'success');
@@ -155,13 +167,13 @@ const UIComponentForm = ({
                   <label key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <input
                       type="checkbox"
-                      checked={formik.values.allowedUiTypeIds.includes(t.id)}
+                      checked={formik.values.allowedUiTypeIds.includes(String(t.id))}
                       onChange={(e) => {
                         const checked = e.target.checked;
                         const current = formik.values.allowedUiTypeIds || [];
                         const next = checked
-                          ? [...current, t.id]
-                          : current.filter((id) => id !== t.id);
+                          ? [...current, String(t.id)]
+                          : current.filter((id) => id !== String(t.id));
                         formik.setFieldValue('allowedUiTypeIds', next);
                       }}
                     />
