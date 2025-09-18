@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // // import LandingPage from 'mfe_host/LandingPage';
 
 // import LanguageSwitcher from '../components/Customer/LanguageSwitcher';
-import { LogoutButton, useAuth } from '@tms/shared';
+import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 // import Entities from '../components/Entity/Entities';
 import { Box, Tabs, Tab } from '@mui/material';
@@ -23,9 +23,13 @@ const App = () => {
   const { isLoggedin, keycloak, userInfo } = useAuth({ kcUrl, kcRealm, kcClientId });
   const [activeTab, setActiveTab] = useState(0);
 
+  const handleCustomerChange = () => {
+    console.debug('BranchV2Page onCustomerChange noop');
+  };
+
   const allTabs = useMemo(
     () => [
-      { label: 'Customers', content: <BranchV2Page selectedCustomerId={undefined} onCustomerChange={() => {}} /> },
+      { label: 'Customers', content: <BranchV2Page selectedCustomerId={undefined} onCustomerChange={handleCustomerChange} /> },
       { label: 'Tenants', content: <TenantPage /> },
       { label: 'Users', content: <UserPage /> },
       { label: 'UI Types', content: <UITypePage /> },
@@ -129,8 +133,7 @@ const App = () => {
                 <Box sx={{ pt: 1 }}>{visibleTabs[activeTab]?.content}</Box>
               </Box>
             ) : (
-              // <LandingPage keycloak={keycloak} />
-              <div>Redirecting to login...</div>
+              <LandingPage keycloak={keycloak} />
             )
           }
         />

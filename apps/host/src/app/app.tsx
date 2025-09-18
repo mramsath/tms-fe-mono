@@ -2,8 +2,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import SignupPage from '../components/SignupPage';
 import MainFrame from '../components/MainFrame';
-import LandingPage from '../components/LandingPage';
-import { useAuth } from '@tms/shared';
+import { useAuth, LandingPage } from '@tms/shared';
 import { ThemeProviderWrapper } from '@tms/shared';
 
 //kc configs

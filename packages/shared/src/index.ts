@@ -35,6 +35,7 @@ export { default as apiClient } from './services/apiClient.js';
 export { default as authApiClient } from './services/authApiClient.js';
 export * from './utils/paginationUtils.js';
 export { default as LogoutButton } from './components/Generic/LogoutButton.jsx';
+export { default as LandingPage } from './components/Generic/LandingPage.jsx';
 
 export { default as ThreeDotMenu } from './components/Generic/ThreeDotMenu.jsx';
 export { default as GenericHeader } from './components/Generic/GenericHeader.jsx';
