@@ -535,7 +535,7 @@ const TransportJobStatusPage = () => {
       }}>
         {/* Status Legend - Left side */}
         <Box>
-          <Stack direction="row" spacing={3} sx={{ flexWrap: 'wrap', gap: 2 }}>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
             {statusLegend.map((item) => (
               <Box key={item.label} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Box
@@ -558,7 +558,7 @@ const TransportJobStatusPage = () => {
         <Box>
           <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}>
             {/* Date Picker - placed before All Branches per spec */}
-            <Box sx={{ minWidth: 180, width: 180 }}>
+            <Box sx={{ minWidth: 160, width: 160 }}>
               <LocalizationProvider dateAdapter={AdapterDateFns}>
                 <DatePicker
                   value={globalFilters.date}
@@ -601,8 +601,8 @@ const TransportJobStatusPage = () => {
             <FormControl
               size="small"
               sx={{
-                minWidth: 180,
-                width: 180,
+                minWidth: 160,
+                width: 160,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
                   height: "40px",
@@ -638,8 +638,8 @@ const TransportJobStatusPage = () => {
             <FormControl 
               size="small" 
               sx={{
-                minWidth: 180,
-                width: 180,
+                minWidth: 160,
+                width: 160,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
                   height: "40px",
@@ -677,8 +677,8 @@ const TransportJobStatusPage = () => {
             <FormControl 
               size="small" 
               sx={{
-                minWidth: 180,
-                width: 180,
+                minWidth: 160,
+                width: 160,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
                   height: "40px",
