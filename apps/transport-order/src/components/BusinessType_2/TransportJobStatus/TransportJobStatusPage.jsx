@@ -556,9 +556,9 @@ const TransportJobStatusPage = () => {
 
         {/* Global Filters - Right side */}
         <Box>
-          <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', gap: 2 }}>
+          <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}>
             {/* Date Picker - placed before All Branches per spec */}
-            <Box sx={{ minWidth: 200 }}>
+            <Box sx={{ minWidth: 180, width: 180 }}>
               <LocalizationProvider dateAdapter={AdapterDateFns}>
                 <DatePicker
                   value={globalFilters.date}
@@ -601,7 +601,8 @@ const TransportJobStatusPage = () => {
             <FormControl
               size="small"
               sx={{
-                minWidth: 200,
+                minWidth: 180,
+                width: 180,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
                   height: "40px",
@@ -637,7 +638,8 @@ const TransportJobStatusPage = () => {
             <FormControl 
               size="small" 
               sx={{
-                minWidth: 200,
+                minWidth: 180,
+                width: 180,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
                   height: "40px",
@@ -675,7 +677,8 @@ const TransportJobStatusPage = () => {
             <FormControl 
               size="small" 
               sx={{
-                minWidth: 200,
+                minWidth: 180,
+                width: 180,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
                   height: "40px",
