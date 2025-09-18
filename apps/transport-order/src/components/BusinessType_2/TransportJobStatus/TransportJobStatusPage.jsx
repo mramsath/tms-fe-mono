@@ -441,7 +441,7 @@ const TransportJobStatusPage = () => {
     <Box sx={{ 
       display: 'flex', 
       flexDirection: 'column', 
-      height: '100vh',
+      height: '90vh',
       overflow: 'hidden',
       backgroundColor: '#f7f7f7'
     }}>
