@@ -25,16 +25,14 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount }) => {
           </Box>
         </Box>
 
-        {/* Center: schedule info */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
-          <AccessTimeIcon sx={{ fontSize: 16 }} />
-          <Typography variant="caption">Arrival 10:00 am</Typography>
-          <Typography variant="caption" sx={{ mx: 0.5 }}>|</Typography>
-          <Typography variant="caption">Dispatch - 10:45 am</Typography>
-        </Box>
-
-        {/* Right: status chip */}
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        {/* Right: schedule info and status chip grouped together */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
+            <AccessTimeIcon sx={{ fontSize: 16 }} />
+            <Typography variant="caption">Arrival 10:00 am</Typography>
+            <Typography variant="caption" sx={{ mx: 0.5 }}>|</Typography>
+            <Typography variant="caption">Dispatch - 10:45 am</Typography>
+          </Box>
           {getStatusChip()}
         </Box>
       </Box>
