@@ -1024,6 +1024,7 @@ const Branches = ({
         backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
+        padding: '16px',
         gap: '16px',
       }}
     >
@@ -1179,35 +1180,26 @@ const Branches = ({
       </Box>
 
       {/* Content Section */}
-      <Box sx={{ flex: 1, overflow: 'auto' }}>
-        {loading ? (
+      <Box 
+        sx={{ 
+          flex: 1, 
+          overflow: 'auto',
+          backgroundColor: '#fff',
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          padding: '16px',
+          minHeight: 0, // Important for flex child to shrink
+        }}
+      >
+        {customers.length === 0 && !loading ? (
           <Box
             sx={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              height: '300px',
-              backgroundColor: '#fff',
-              borderRadius: '12px',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-            }}
-          >
-            <Typography variant="h6" color="textSecondary">
-              Loading Branches...
-            </Typography>
-          </Box>
-        ) : customers.length === 0 ? (
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '300px',
-              backgroundColor: '#fff',
-              borderRadius: '12px',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              height: '100%',
+              minHeight: '300px',
             }}
           >
             <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
@@ -1219,12 +1211,27 @@ const Branches = ({
           </Box>
         ) : filteredBranches.length > 0 ? (
           <Box
-            display="flex"
-            flexWrap="wrap"
-            gap={2}
-            overflow={'auto'}
-            padding={2}
-            flex={1}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+              gap: '16px',
+              height: '100%',
+              alignContent: 'start',
+              overflow: 'auto',
+              // Responsive grid adjustments
+              '@media (max-width: 768px)': {
+                gridTemplateColumns: '1fr',
+                gap: '12px',
+              },
+              '@media (min-width: 1200px)': {
+                gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
+                gap: '20px',
+              },
+              '@media (min-width: 1600px)': {
+                gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
+                gap: '24px',
+              },
+            }}
           >
             {filteredBranches.map((branch) => (
               <BranchCard
@@ -1242,10 +1249,8 @@ const Branches = ({
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              height: '300px',
-              backgroundColor: '#fff',
-              borderRadius: '12px',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              height: '100%',
+              minHeight: '300px',
             }}
           >
             <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
