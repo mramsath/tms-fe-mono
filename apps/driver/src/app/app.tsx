@@ -2,7 +2,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import DriverPageV2 from '../components/Driver/DriverPageV2';
-import { LogoutButton, useAuth } from '@tms/shared';
+import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
 
 
 //kc configs
@@ -30,8 +30,7 @@ const { isLoggedin, keycloak } = useAuth({kcUrl, kcRealm, kcClientId});
                 <DriverPageV2 />
               </div>
             ) : (
-              // <LandingPage keycloak={keycloak} />
-              <div>Redirecting to login...</div>
+              <LandingPage keycloak={keycloak} />
             )
           }
         />
