@@ -20,8 +20,9 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
     return (
         <Box
             sx={{
-                width: { xs: '100%', sm: '48%', md: '23%', lg: '19%' },
+                width: '100%',
                 minHeight: '240px',
+                maxWidth: '100%',
                 padding: '16px',
                 border: '1px solid #e0e0e0',
                 borderRadius: '12px',
@@ -32,6 +33,7 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                 position: 'relative',
                 transition: 'all 0.3s ease-in-out',
                 cursor: 'pointer',
+                boxSizing: 'border-box',
                 '&:hover': {
                     boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
                     transform: 'translateY(-2px)',
