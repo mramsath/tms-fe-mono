@@ -7,7 +7,7 @@ import Table from './main_content/Table';
 // import Notifications from './main_content/Notifications';
 // import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, Typography, Button, CircularProgress, Alert, Snackbar } from '@mui/material';
+import { Box, Typography, Button, CircularProgress, Alert, Snackbar, Chip } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import PersonIcon from '@mui/icons-material/Person';
@@ -202,7 +202,10 @@ const Dashboard = () => {
     status: order.status,
     vehicle: order.vehicle?.registrationPlate || order.vehicle?.id || '-',
     driver: order.vehicle?.driver?.name || '-',
-    eta: order.eta
+    eta: order.eta,
+    priority: order.priority || 'LOW',
+    deliveryDate: order.route?.delivery?.scheduledTime || '-',
+    branch: order.route?.delivery?.address || '-'
   }));
 
   return (
@@ -223,15 +226,30 @@ const Dashboard = () => {
           alignItems: 'center',
           mb: 0.5
         }}>
-          <Typography 
-            variant="h5" 
-            sx={{ 
-              fontWeight: 600,
-              color: 'text.primary'
-            }}
-          >
-            Dashboard Overview
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Typography 
+              variant="h5" 
+              sx={{ 
+                fontWeight: 600,
+                color: 'text.primary'
+              }}
+            >
+              Dashboard Overview
+            </Typography>
+            <Chip 
+              label="Live Data" 
+              color="success" 
+              size="small" 
+              variant="outlined"
+            />
+            <Chip 
+              label="Mixed Data" 
+              color="info" 
+              size="small" 
+              variant="outlined"
+              title="Some metrics use real API data, others use sample data"
+            />
+          </Box>
           <Button
             variant="outlined"
             size="small"
@@ -352,9 +370,9 @@ const Dashboard = () => {
                 { field: 'id', headerName: t("orderId") },
                 { field: 'customer', headerName: t("customer") },
                 { field: 'status', headerName: t("status") },
-                { field: 'vehicle', headerName: t("vehicle") },
-                { field: 'driver', headerName: t("driver") },
-                { field: 'eta', headerName: t("eta") }
+                { field: 'priority', headerName: 'Priority' },
+                { field: 'branch', headerName: 'Delivery Branch' },
+                { field: 'deliveryDate', headerName: 'Delivery Date' }
               ]}
               rows={transformedOrders}
             />

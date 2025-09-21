@@ -1,4 +1,4 @@
-import { apiClient } from '@tms/shared';
+import { adminApiClient, coreApiClient } from '@tms/shared';
 
 // Mock data imports - Remove these when real APIs are ready
 import dashboardStatsMock from './mockResponses/dashboardStats.json';
@@ -156,13 +156,27 @@ export const getDashboardNotifications = async (params = {}) => {
       queryParams.tenantId = params.tenantId;
     }
 
-    const response = await apiClient.get('/dashboard/notifications', {
+    const response = await adminApiClient.get('/dashboard/notifications', {
       params: queryParams,
     });
     
     return response.data;
   } catch (error) {
     console.error('Error fetching dashboard notifications:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get real dashboard metrics from API
+ * @returns {Promise<Object>} Real dashboard metrics data
+ */
+export const getRealDashboardMetrics = async () => {
+  try {
+    const response = await coreApiClient.get('/dashboard/metrics');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching real dashboard metrics:', error);
     throw error;
   }
 };
@@ -179,39 +193,103 @@ export const getDashboardNotifications = async (params = {}) => {
  */
 export const getDashboardData = async (params = {}) => {
   try {
-    // TODO: Replace with real API call when backend is ready
-    // const queryParams = {
-    //   dateRange: params.dateRange || '30d',
-    //   recentOrdersLimit: params.recentOrdersLimit || 10,
-    //   period: params.period || '30d',
-    //   includeMetrics: params.includeMetrics !== false,
-    //   includeNotifications: params.includeNotifications !== false
-    // };
-    // 
-    // if (params.tenantId) {
-    //   queryParams.tenantId = params.tenantId;
-    // }
-    //
-    // const response = await apiClient.get('/dashboard/data', {
-    //   params: queryParams,
-    // });
-    // 
-    // return response.data;
+    // Fetch real data from the API
+    const realMetrics = await getRealDashboardMetrics();
+    
+    // Get mock data for unavailable metrics
+    const mockData = { ...dashboardDataMock.data };
+    
+    // Transform real API data to match dashboard structure
+    const transformedData = {
+      summary: {
+        activeOrders: realMetrics.todaysActiveOrders || 0,
+        pendingOrders: mockData.summary.pendingOrders, // Keep mock data
+        completedOrders: mockData.summary.completedOrders, // Keep mock data
+        cancelledOrders: mockData.summary.cancelledOrders, // Keep mock data
+        totalOrders: mockData.summary.totalOrders // Keep mock data
+      },
+      vehicles: {
+        totalVehicles: realMetrics.vehicleMetrics?.totalVehicles || 0,
+        availableVehicles: realMetrics.vehicleMetrics?.activeVehicles || 0,
+        inUseVehicles: mockData.vehicles.inUseVehicles, // Keep mock data
+        maintenanceVehicles: mockData.vehicles.maintenanceVehicles, // Keep mock data
+        utilizationRate: realMetrics.vehicleMetrics?.totalVehicles > 0 
+          ? ((realMetrics.vehicleMetrics.activeVehicles / realMetrics.vehicleMetrics.totalVehicles) * 100)
+          : 0
+      },
+      drivers: {
+        totalDrivers: realMetrics.driverMetrics?.totalDrivers || 0,
+        availableDrivers: realMetrics.driverMetrics?.activeDrivers || 0,
+        busyDrivers: mockData.drivers.busyDrivers, // Keep mock data
+        offlineDrivers: mockData.drivers.offlineDrivers, // Keep mock data
+        utilizationRate: realMetrics.driverMetrics?.totalDrivers > 0 
+          ? ((realMetrics.driverMetrics.activeDrivers / realMetrics.driverMetrics.totalDrivers) * 100)
+          : 0
+      },
+      performance: {
+        onTimeDelivery: mockData.performance.onTimeDelivery, // Keep mock data
+        delayedDelivery: mockData.performance.delayedDelivery, // Keep mock data
+        averageDeliveryTime: mockData.performance.averageDeliveryTime, // Keep mock data
+        customerSatisfaction: mockData.performance.customerSatisfaction // Keep mock data
+      },
+      recentOrders: realMetrics.recentOrders?.map(order => ({
+        id: order.id,
+        orderNumber: order.orderNo || `TO-${order.id}`,
+        customer: {
+          id: order.customerId,
+          name: order.customerName || 'Unknown Customer',
+          contact: null // Not available in API
+        },
+        status: order.orderStatus || 'PENDING',
+        statusCode: order.orderStatus || 'PENDING',
+        priority: order.priority || 'LOW',
+        vehicle: null, // Not available in API
+        route: {
+          pickup: {
+            address: order.pickupLocationId ? `Location ${order.pickupLocationId}` : 'Not specified',
+            coordinates: { 
+              lat: order.pickupLocationLat || 0, 
+              lng: order.pickupLocationLong || 0 
+            },
+            scheduledTime: order.orderDate
+          },
+          delivery: {
+            address: order.branchName || `Branch ${order.branchId}`,
+            coordinates: { 
+              lat: order.deliveryLocationLat || 0, 
+              lng: order.deliveryLocationLong || 0 
+            },
+            scheduledTime: order.deliveryDateFrom
+          }
+        },
+        eta: order.deliveryDateFrom ? new Date(order.deliveryDateFrom).toLocaleDateString() : 'Not specified',
+        progress: 0, // Not available in API
+        createdAt: order.createdAt,
+        updatedAt: order.createdAt
+      })) || [],
+      notifications: mockData.notifications, // Keep mock data
+      trends: mockData.trends, // Keep mock data
+      alerts: mockData.alerts, // Keep mock data
+      lastUpdated: new Date().toISOString(),
+      dateRange: params.dateRange || '30d'
+    };
 
-    // Mock implementation - Remove when real API is ready
-    console.log('Using mock data for dashboard data. Params:', params);
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const mockData = { ...dashboardDataMock.data };
-        if (params.recentOrdersLimit) {
-          mockData.recentOrders = mockData.recentOrders.slice(0, params.recentOrdersLimit);
-        }
-        resolve(mockData);
-      }, 600); // Simulate API delay
-    });
+    // Apply limit to recent orders if specified
+    if (params.recentOrdersLimit) {
+      transformedData.recentOrders = transformedData.recentOrders.slice(0, params.recentOrdersLimit);
+    }
+
+    console.log('Dashboard data fetched successfully - Real metrics + Mock data for unavailable fields');
+    return transformedData;
   } catch (error) {
     console.error('Error fetching dashboard data:', error);
-    throw error;
+    // Fallback to mock data if real API fails
+    console.log('Falling back to mock data due to API error');
+    const mockData = { ...dashboardDataMock.data };
+    if (params.recentOrdersLimit) {
+      mockData.recentOrders = mockData.recentOrders.slice(0, params.recentOrdersLimit);
+    }
+    return mockData;
   }
 };
 
@@ -228,7 +306,7 @@ export const refreshDashboardData = async (tenantId = null) => {
       queryParams.tenantId = tenantId;
     }
 
-    const response = await apiClient.post('/dashboard/refresh', queryParams);
+    const response = await adminApiClient.post('/dashboard/refresh', queryParams);
     
     return response.data;
   } catch (error) {

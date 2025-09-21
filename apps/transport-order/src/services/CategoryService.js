@@ -1,9 +1,8 @@
-import { createPaginationParams, getPaginatedContent } from '@tms/shared';
-import apiClient from './apiClient';
+import { createPaginationParams, getPaginatedContent, coreApiClient } from '@tms/shared';
 
 export const getCategory = async (id) => {
     try {
-        const response = await apiClient.get(`/categories/${id}`);
+        const response = await coreApiClient.get(`/categories/${id}`);
         return response.data;
     } catch (error) {
         console.error('Error fetching category:', error);
@@ -29,7 +28,7 @@ export const getAllCategories = async (params = {}) => {
             queryParams.endDate = params.endDate;
         }
         
-        const response = await apiClient.get('/categories', { params: queryParams });
+        const response = await coreApiClient.get('/categories', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching all categories:', error);
@@ -39,7 +38,7 @@ export const getAllCategories = async (params = {}) => {
 
 export const getCategoryProductMasterData = async () => {
     try {
-        const response = await apiClient.get('/categories/category/productLiteDTOs');
+        const response = await coreApiClient.get('/categories/category/productLiteDTOs');
         return response.data;
     } catch (error) {
         console.error('Error fetching category product master data:', error);
@@ -49,7 +48,7 @@ export const getCategoryProductMasterData = async () => {
 
 export const createCategory = async (categoryData) => {
     try {
-        const response = await apiClient.post('/categories', categoryData);
+        const response = await coreApiClient.post('/categories', categoryData);
         return response.data;
     } catch (error) {
         console.error('Error creating category:', error);
@@ -60,7 +59,7 @@ export const createCategory = async (categoryData) => {
 export const updateCategory = async (id, categoryData) => {
     try {
         console.log('id:', id);
-        const response = await apiClient.put(`/categories/${id}`, categoryData);
+        const response = await coreApiClient.put(`/categories/${id}`, categoryData);
         return response.data;
     } catch (error) {
         console.error('Error updating category:', error);
@@ -71,7 +70,7 @@ export const updateCategory = async (id, categoryData) => {
 export const deleteCategory = async (id) => {
     try {
         console.log('Deleting category with id:', id);
-        const response = await apiClient.delete(`/categories/${id}`);
+        const response = await coreApiClient.delete(`/categories/${id}`);
         return response.data;
     } catch (error) {
         console.error('Error deleting category:', error);
@@ -81,7 +80,7 @@ export const deleteCategory = async (id) => {
 
 export const searchCategories = async (query) => {
     try {
-        const response = await apiClient.get('/categories/search', { params: { q: query } });
+        const response = await coreApiClient.get('/categories/search', { params: { q: query } });
         return response.data;
     } catch (error) {
         console.error('Error searching categories:', error);
@@ -91,7 +90,7 @@ export const searchCategories = async (query) => {
 
 export const createBulkCategories = async (categoriesData) => {
     try {
-        const response = await apiClient.post('/categories/bulk', categoriesData);
+        const response = await coreApiClient.post('/categories/bulk', categoriesData);
         return response.data;
     } catch (error) {
         console.error('Error creating bulk categories:', error);
@@ -101,7 +100,7 @@ export const createBulkCategories = async (categoriesData) => {
 
 export const updateBulkCategories = async (categoriesData) => {
     try {
-        const response = await apiClient.put('/categories/bulk', categoriesData);
+        const response = await coreApiClient.put('/categories/bulk', categoriesData);
         return response.data;
     } catch (error) {
         console.error('Error updating bulk categories:', error);

@@ -1,12 +1,12 @@
 import {
-  apiClient,
+  adminApiClient,
   createPaginationParams,
   getPaginatedContent,
 } from '@tms/shared';
 
 export const getDriver = async (id) => {
   try {
-    const response = await apiClient.get(`/drivers/${id}`);
+    const response = await adminApiClient.get(`/drivers/${id}`);
     return response.data;
   } catch (error) {
     console.error('Error fetching driver:', error);
@@ -28,7 +28,7 @@ export const getAllDrivers = async (params = {}) => {
       queryParams.status = params.status;
     }
 
-    const response = await apiClient.get('/drivers', { params: queryParams });
+    const response = await adminApiClient.get('/drivers', { params: queryParams });
     return getPaginatedContent(response);
   } catch (error) {
     console.error('Error fetching all drivers:', error);
@@ -45,7 +45,7 @@ export const getAllWialonDrivers = async (params = {}) => {
       queryParams.search = params.search;
     }
 
-    const response = await apiClient.get('/drivers/wiolon-drivers', {
+    const response = await adminApiClient.get('/drivers/wiolon-drivers', {
       params: queryParams,
     });
     return getPaginatedContent(response);
@@ -57,7 +57,7 @@ export const getAllWialonDrivers = async (params = {}) => {
 
 export const createDriver = async (driverData) => {
   try {
-    const response = await apiClient.post('/drivers', driverData);
+    const response = await adminApiClient.post('/drivers', driverData);
     return response.data;
   } catch (error) {
     console.error('Error creating driver:', error);
@@ -67,7 +67,7 @@ export const createDriver = async (driverData) => {
 
 export const createBulkDrivers = async (driversData) => {
   try {
-    const response = await apiClient.post('/drivers/bulk-create/drivers', driversData);
+    const response = await adminApiClient.post('/drivers/bulk-create/drivers', driversData);
     return response.data;
   } catch (error) {
     console.error('Error creating bulk drivers:', error);
@@ -77,7 +77,7 @@ export const createBulkDrivers = async (driversData) => {
 
 export const updateBulkDrivers = async (driversData) => {
   try {
-    const response = await apiClient.put('/drivers/bulk', driversData);
+    const response = await adminApiClient.put('/drivers/bulk', driversData);
     return response.data;
   } catch (error) {
     console.error('Error updating bulk drivers:', error);
@@ -87,7 +87,7 @@ export const updateBulkDrivers = async (driversData) => {
 
 export const updateDriver = async (id, driverData) => {
   try {
-    const response = await apiClient.put(`/drivers/${id}`, driverData);
+    const response = await adminApiClient.put(`/drivers/${id}`, driverData);
     return response.data;
   } catch (error) {
     console.error('Error updating driver:', error);
@@ -97,7 +97,7 @@ export const updateDriver = async (id, driverData) => {
 
 export const patchDriver = async (id, driverData) => {
   try {
-    const response = await apiClient.patch(`/drivers/${id}`, driverData);
+    const response = await adminApiClient.patch(`/drivers/${id}`, driverData);
     return response.data;
   } catch (error) {
     console.error('Error patching driver:', error);
@@ -107,7 +107,7 @@ export const patchDriver = async (id, driverData) => {
 
 export const deleteDriver = async (id) => {
   try {
-    const response = await apiClient.delete(`/drivers/${id}`);
+    const response = await adminApiClient.delete(`/drivers/${id}`);
     return response.data;
   } catch (error) {
     console.error('Error deleting driver:', error);
@@ -117,7 +117,7 @@ export const deleteDriver = async (id) => {
 
 export const searchDrivers = async (query) => {
   try {
-    const response = await apiClient.get('/drivers/search', {
+    const response = await adminApiClient.get('/drivers/search', {
       params: { q: query },
     });
     return response.data;
@@ -129,7 +129,7 @@ export const searchDrivers = async (query) => {
 
 export const assignVehicleToDriver = async (driverId, vehicleId) => {
   try {
-    const response = await apiClient.post(
+    const response = await adminApiClient.post(
       `/drivers/${driverId}/assign-vehicle/${vehicleId}`
     );
     return response.data;
@@ -141,7 +141,7 @@ export const assignVehicleToDriver = async (driverId, vehicleId) => {
 
 export const unassignVehicleFromDriver = async (driverId, vehicleId) => {
   try {
-    const response = await apiClient.post(
+    const response = await adminApiClient.post(
       `/drivers/${driverId}/unassign-vehicle/${vehicleId}`
     );
     return response.data;
@@ -153,7 +153,7 @@ export const unassignVehicleFromDriver = async (driverId, vehicleId) => {
 
 export const uploadDriverImage = async (driverId, data) => {
   try {
-    const response = await apiClient.post(
+    const response = await adminApiClient.post(
       `/drivers/${driverId}/upload-image`,
       data,
       {

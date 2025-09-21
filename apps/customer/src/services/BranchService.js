@@ -1,4 +1,4 @@
-import { apiClient, createPaginationParams, getPaginatedContent } from "@tms/shared";
+import { adminApiClient, createPaginationParams, getPaginatedContent } from "@tms/shared";
 
 
 
@@ -23,7 +23,7 @@ export const getBranchesByCustomerId = async (customerId, params = {}) => {
             queryParams.statusSearch = params.status;
         }
 
-        const response = await apiClient.get(`/branch-location/by-customer/${customerId}`, { params: queryParams });
+        const response = await adminApiClient.get(`/branch-location/by-customer/${customerId}`, { params: queryParams });
 
         return getPaginatedContent(response);
     } catch (error) {
@@ -35,7 +35,7 @@ export const getBranchesByCustomerId = async (customerId, params = {}) => {
 
 export const createBranchLocation = async (customerId, branchData) => {
     try {
-        const response = await apiClient.post(`/branch-location/create/${customerId}`, branchData);
+        const response = await adminApiClient.post(`/branch-location/create/${customerId}`, branchData);
         return response.data;
     } catch (error) {
         console.error('Error creating branch location:', error);
@@ -46,7 +46,7 @@ export const createBranchLocation = async (customerId, branchData) => {
 
 export const updateBranchLocation = async (id, branchData) => {
     try {
-        const response = await apiClient.put(`/branch-location/${id}`, branchData);
+        const response = await adminApiClient.put(`/branch-location/${id}`, branchData);
         return response.data;
     } catch (error) {
         console.error('Error updating branch location:', error);
@@ -57,7 +57,7 @@ export const updateBranchLocation = async (id, branchData) => {
 
 export const deleteBranchLocation = async (id) => {
     try {
-        const response = await apiClient.delete(`/branch-location/${id}`);
+        const response = await adminApiClient.delete(`/branch-location/${id}`);
         return response.data;
     } catch (error) {
         console.error('Error deleting branch location:', error);
@@ -68,7 +68,7 @@ export const deleteBranchLocation = async (id) => {
 
 export const syncBranchesWithWialon = async (customerId) => {
     try {
-        const response = await apiClient.get(`/branch-location/create-from-wialon`, {
+        const response = await adminApiClient.get(`/branch-location/create-from-wialon`, {
             params: { customerId }
         });
         
@@ -84,7 +84,7 @@ export const createBulkBranches = async (customerId, branchesData) => {
         console.log('Creating bulk branches for customer:', customerId);
         console.log('Branches data:', branchesData);
         
-        const response = await apiClient.post(`/branch-location/create/bulk/${customerId}`, branchesData);
+        const response = await adminApiClient.post(`/branch-location/create/bulk/${customerId}`, branchesData);
         
         console.log('Bulk branches created successfully:', response.data);
         return response.data;
@@ -100,7 +100,7 @@ export const updateBulkBranches = async (branchesData) => {
         console.log('Updating bulk branches');
         console.log('Branches data:', branchesData);
 
-        const response = await apiClient.put(`/branch-location/bulk`, branchesData);
+        const response = await adminApiClient.put(`/branch-location/bulk`, branchesData);
 
         console.log('Bulk branches updated successfully:', response.data);
         return response.data;
