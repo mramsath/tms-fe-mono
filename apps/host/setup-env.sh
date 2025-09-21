@@ -6,6 +6,18 @@
 echo "Setting up environment variables for Module Federation..."
 
 cat > .env << EOF
+# API Client Environment Variables
+# These URLs point to your API endpoints
+
+# Admin/Backend API
+VITE_BACKEND_API=https://api.admin.tms.kainglobe.com/admin/api
+
+# Authentication API
+VITE_AUTH_API=https://api.auth.dev.tms.kainglobe.com/auth/api/v1
+
+# Core TMS API
+VITE_CORE_API=https://api.core.dev.tms.kainglobe.com/api
+
 # Module Federation Remote URLs
 # These URLs should point to the remoteEntry.js files of your micro-frontends
 
@@ -25,5 +37,13 @@ EOF
 echo "Environment file created successfully!"
 echo "You can now customize the URLs in the .env file as needed."
 echo ""
-echo "To use the provided transport URL, update VITE_MFE_TRANSPORT_URL in .env to:"
-echo "VITE_MFE_TRANSPORT_URL=http://localhost:4176/assets/remoteEntry.js"
+echo "API Client Environment Variables:"
+echo "- VITE_BACKEND_API: Admin/Backend API endpoint"
+echo "- VITE_AUTH_API: Authentication API endpoint"  
+echo "- VITE_CORE_API: Core TMS API endpoint"
+echo ""
+echo "Module Federation URLs:"
+echo "- VITE_MFE_CUSTOMER_URL: Customer micro-frontend"
+echo "- VITE_MFE_VEHICLE_URL: Vehicle micro-frontend"
+echo "- VITE_MFE_DRIVER_URL: Driver micro-frontend"
+echo "- VITE_MFE_TRANSPORT_URL: Transport Order micro-frontend"
