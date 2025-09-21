@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const apiClient = axios.create({
+const adminApiClient = axios.create({
   // baseURL: "https://api.admin.tms.kainglobe.com/admin/api",
 
   baseURL: import.meta.env.VITE_BACKEND_API,
@@ -26,7 +26,7 @@ const apiClient = axios.create({
 });
 
 // Add a request interceptor to include the auth token in headers
-apiClient.interceptors.request.use(
+adminApiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("authToken");
     if (token) {
@@ -44,4 +44,4 @@ apiClient.interceptors.request.use(
   }
 );
 
-export default apiClient;
+export default adminApiClient;
