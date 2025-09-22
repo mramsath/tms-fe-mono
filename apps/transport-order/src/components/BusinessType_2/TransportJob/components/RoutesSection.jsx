@@ -7,6 +7,7 @@ import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
 import { createRouteSchedule, createRouteScheduleTemplates, bulkUpdateRouteSchedules } from '../../../../services/CaravanFreshType/RouteService';
+import { formatDateForAPI } from '../../../../utils/dateUtils';
 
 export default function RoutesSection({
   routes,
@@ -329,7 +330,7 @@ export default function RoutesSection({
       
       // Step 3: Create individual route schedules for today's date
       const today = new Date();
-      const todayFormatted = today.toISOString().split('T')[0];
+      const todayFormatted = formatDateForAPI(today);
       
       const createdRoutes = [];
       
@@ -407,7 +408,7 @@ export default function RoutesSection({
           
           return {
             routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
-            routeDate: selectedDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
+            routeDate: formatDateForAPI(selectedDate), // Format as YYYY-MM-DD using safe formatting
             vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
             branchIds: branchIds,
             active: route.active !== undefined ? route.active : true
@@ -466,14 +467,14 @@ export default function RoutesSection({
   const filteredRoutes = React.useMemo(() => {
     console.log('=== FILTERING ROUTES WITH DATE VALIDATION ===');
     console.log('Selected Date:', formatDate(selectedDate));
-    console.log('Selected Date ISO:', selectedDate.toISOString().split('T')[0]);
+    console.log('Selected Date ISO:', formatDateForAPI(selectedDate));
     console.log('RoutesSection - Input routes:', routes);
     console.log('RoutesSection - Routes length:', Array.isArray(routes) ? routes.length : 'Not an array');
     
     // First filter by date to prevent cross-date contamination
     let dateFilteredRoutes = [];
     if (Array.isArray(routes)) {
-      const selectedDateString = selectedDate.toISOString().split('T')[0];
+      const selectedDateString = formatDateForAPI(selectedDate);
       console.log('Filtering routes for date:', selectedDateString);
       
       dateFilteredRoutes = routes.filter(route => {

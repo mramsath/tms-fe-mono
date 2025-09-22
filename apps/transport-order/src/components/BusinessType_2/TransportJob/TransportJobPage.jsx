@@ -21,6 +21,7 @@ import RoutesSection from './components/RoutesSection';
 import { SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate } from '../../../services/CaravanFreshType/RouteService';
+import { formatDateForAPI } from '../../../utils/dateUtils';
 
 const theme = createTheme({
   palette: {
@@ -105,10 +106,8 @@ export default function TransportJobPage() {
       setOutletsDateLoading(true);
       console.log('Fetching outlets by date:', date);
       
-      // Format date as YYYY-MM-DD
-      const formattedDate = date instanceof Date 
-        ? date.toISOString().split('T')[0] 
-        : date;
+      // Format date as YYYY-MM-DD using timezone-safe formatting
+      const formattedDate = formatDateForAPI(date);
           
       // Try both single date and date range parameters
       const outletsData = await getAllOutlets({ 
@@ -312,7 +311,7 @@ export default function TransportJobPage() {
   // This prevents any cross-date contamination in the UI
   useEffect(() => {
     console.log('=== AGGRESSIVE CACHE CLEARING ===');
-    console.log('Selected date changed to:', selectedDate.toISOString().split('T')[0]);
+    console.log('Selected date changed to:', formatDateForAPI(selectedDate));
     console.log('Clearing routes immediately to prevent cache contamination');
     
     // Force immediate route clearing to prevent any stale data
@@ -842,9 +841,9 @@ export default function TransportJobPage() {
       try {
         setOutletsLoading(true);
         
-        // Format today's date as YYYY-MM-DD
+        // Format today's date as YYYY-MM-DD using timezone-safe formatting
         const today = new Date();
-        const formattedDate = today.toISOString().split('T')[0];
+        const formattedDate = formatDateForAPI(today);
           
         // Try both single date and date range parameters
         const outletsData = await getAllOutlets({ 
