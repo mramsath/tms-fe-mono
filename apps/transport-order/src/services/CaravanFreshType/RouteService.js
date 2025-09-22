@@ -1,5 +1,5 @@
 import { createPaginationParams, getPaginatedContent, coreApiClient, adminApiClient } from "@tms/shared";
-
+import { formatDateForAPI } from '../../utils/dateUtils';
 
 
 export const getAllRoutes = async (params = {}) => {
@@ -188,10 +188,8 @@ export const getAllRouteSchedules = async (params = {}) => {
 
 export const getRouteSchedulesByDate = async (date) => {
     try {
-        // Format date as YYYY-MM-DD
-        const formattedDate = date instanceof Date 
-            ? date.toISOString().split('T')[0] 
-            : date;
+        // Format date as YYYY-MM-DD using timezone-safe formatting
+        const formattedDate = formatDateForAPI(date);
 
         const response = await coreApiClient.get('/route-schedules/by-date', { 
             params: { date: formattedDate } 
