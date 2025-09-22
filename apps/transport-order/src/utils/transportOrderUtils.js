@@ -1,4 +1,5 @@
 import { VALIDATION_MESSAGES, DEFAULT_VALUES } from '../constants/transportOrderConstants';
+import { formatDateForAPI } from './dateUtils';
 
 // Data conversion utilities
 export const getCategoryIdByName = (categoryName, masterData) => {
@@ -240,7 +241,7 @@ export const formatDateTime = (dateTime) => {
 
 export const formatDate = (date) => {
   if (!date) return null;
-  return date.toISOString().split('T')[0];
+  return formatDateForAPI(date);
 };
 
 // Status utilities

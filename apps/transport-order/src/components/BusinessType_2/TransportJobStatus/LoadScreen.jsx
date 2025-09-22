@@ -72,13 +72,27 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount }) => {
   );
 };
 
-const LoadScreen = ({ onBack, job }) => {
+const LoadScreen = () => {
+  const handleBack = () => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tab = (params.get('tab') || '').toLowerCase();
+      if (tab.startsWith('transport job status/load')) {
+        window.location.href = '/?tab=Transport%20Job%20Status';
+        return;
+      }
+    } catch {}
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = '/?tab=Transport%20Job%20Status';
+    }
+  };
+
   return (
-    <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '90vh' }}>
+    <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        {onBack && (
-          <IconButton size="small" onClick={onBack}><ArrowBackIcon /></IconButton>
-        )}
+        <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
         <Typography variant="h6" sx={{ fontWeight: 600 }}>WPL 1234 - Heavy Truck</Typography>
       </Box>
 

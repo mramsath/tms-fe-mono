@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { getAllVehicles, createRoute, getAllRoutes, createRouteSchedule } from '../../../../services/CaravanFreshType/RouteService';
+import { formatDateForAPI } from '../../../../utils/dateUtils';
 
 const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   const { t } = useTranslation('transportOrder');
@@ -77,8 +78,8 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           }
         }
 
-        // Format current date to YYYY-MM-DD format
-        const formattedDate = new Date().toISOString().split('T')[0];
+        // Format current date to YYYY-MM-DD format using timezone-safe formatting
+        const formattedDate = formatDateForAPI(new Date());
 
         // Create route schedule
         const scheduleData = {
