@@ -1,4 +1,4 @@
-import { createPaginationParams, getPaginatedContent, coreApiClient } from "@tms/shared";
+import { createPaginationParams, getPaginatedContent, coreApiClient, adminApiClient } from "@tms/shared";
 
 
 
