@@ -56,6 +56,8 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     };
   }, []);
 
+  const isLoadView = initialMenuItem === 'Transport Job Status/load';
+
   return (
     <Box
       sx={{
@@ -66,18 +68,20 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       }}
     >
       {/* Topbar */}
-      <Topbar
-        user={user}
-        activeTab={activeMenuItem}
-        logoutItem={logoutItem}
-        sx={{
-          width: '100%',
-        }}
-        isMobile={isMobile}
-      />
+      {!isLoadView && (
+        <Topbar
+          user={user}
+          activeTab={activeMenuItem}
+          logoutItem={logoutItem}
+          sx={{
+            width: '100%',
+          }}
+          isMobile={isMobile}
+        />
+      )}
 
       {/* Sidebar as Drawer for Mobile */}
-      {isMobile && (
+      {isMobile && !isLoadView && (
         <Drawer
           anchor="left"
           open={sidebarOpen}
@@ -105,7 +109,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
         }}
       >
         {/* Sidebar for Desktop */}
-        {!isMobile && (
+        {!isMobile && !isLoadView && (
           <Sidebar
             menuItems={menuItems}
             activeMenuItem={activeMenuItem}
@@ -122,9 +126,9 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             flexGrow: 1,
             padding: '0px',
             overflowY: 'auto',
-            marginLeft: isMobile ? 0 : sidebarCollapsed ? '75px' : '179px',
-            marginTop: '70px',
-            height: 'fit-content',
+            marginLeft: isLoadView ? 0 : (isMobile ? 0 : sidebarCollapsed ? '75px' : '179px'),
+            marginTop: isLoadView ? 0 : '70px',
+            height: isLoadView ? '100vh' : 'fit-content',
             marginBottom: '0px',
           }}
         >
