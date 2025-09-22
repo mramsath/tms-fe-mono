@@ -74,6 +74,14 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount }) => {
 
 const LoadScreen = () => {
   const handleBack = () => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tab = (params.get('tab') || '').toLowerCase();
+      if (tab.startsWith('transport job status/load')) {
+        window.location.href = '/?tab=Transport%20Job%20Status';
+        return;
+      }
+    } catch {}
     if (window.history.length > 1) {
       window.history.back();
     } else {
