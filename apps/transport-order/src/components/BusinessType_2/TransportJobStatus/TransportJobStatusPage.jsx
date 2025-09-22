@@ -46,12 +46,13 @@ import {
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
 import Inventory2Icon from '@mui/icons-material/Inventory2';
-import LoadScreen from './LoadScreen';
+import LoadScreenComponent from './LoadScreen';
 import { SnackbarComponentMUI } from '@tms/shared';
 import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
+import LoadScreen from './LoadScreen';
 
-const TransportJobStatusPage = () => {
+const TransportJobStatusPage = ({ loadView }) => {
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -77,7 +78,6 @@ const TransportJobStatusPage = () => {
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
   const [showLoad, setShowLoad] = useState(false);
-  const [loadJob, setLoadJob] = useState(null);
 
   const getStatusCounts = () => {
     const counts = {
@@ -115,128 +115,18 @@ const TransportJobStatusPage = () => {
   ];
 
   useEffect(() => {
-    const mockTransportJobs = [
-      {
-        id: 1,
-        vehicle: 'WPL 1234',
-        vehicleType: 'Heavy Truck',
-        route: 'Chatham Street',
-        destination: 'Slave Island',
-        progress: 60,
-        currentSteps: 3,
-        totalSteps: 5,
-        currentLocation: 'Kolonnawa',
-        driver: {
-          name: 'N.M Ramesh',
-          avatar: null,
-        },
-        status: 'Delayed',
-        routeType: 'Express',
-      },
-      {
-        id: 2,
-        vehicle: 'WPL 5678',
-        vehicleType: 'Heavy Truck',
-        route: 'Galle Road',
-        destination: 'Mount Lavinia',
-        progress: 80,
-        currentSteps: 4,
-        totalSteps: 5,
-        currentLocation: 'Dehiwala',
-        driver: {
-          name: 'K.S Silva',
-          avatar: null,
-        },
-        status: 'On-Route',
-        routeType: 'Standard',
-      },
-      {
-        id: 3,
-        vehicle: 'WPL 9012',
-        vehicleType: 'Heavy Truck',
-        route: 'Kandy Road',
-        destination: 'Kandy',
-        progress: 20,
-        currentSteps: 1,
-        totalSteps: 5,
-        currentLocation: 'Kadawatha',
-        driver: {
-          name: 'P.L Fernando',
-          avatar: null,
-        },
-        status: 'Dispatched',
-        routeType: 'Express',
-      },
-      {
-        id: 4,
-        vehicle: 'WPL 3456',
-        vehicleType: 'Medium Truck',
-        route: 'Negombo Road',
-        destination: 'Negombo',
-        progress: 0,
-        currentSteps: 0,
-        totalSteps: 4,
-        currentLocation: 'Not Started',
-        driver: {
-          name: 'A.B Perera',
-          avatar: null,
-        },
-        status: 'Not Started',
-        routeType: 'Standard',
-      },
-      {
-        id: 5,
-        vehicle: 'WPL 7890',
-        vehicleType: 'Heavy Truck',
-        route: 'Colombo-Galle',
-        destination: 'Galle',
-        progress: 45,
-        currentSteps: 2,
-        totalSteps: 6,
-        currentLocation: 'Panadura',
-        driver: {
-          name: 'M.D Gamage',
-          avatar: null,
-        },
-        status: 'On-Route',
-        routeType: 'Express',
-      },
-      {
-        id: 6,
-        vehicle: 'WPL 2468',
-        vehicleType: 'Medium Truck',
-        route: 'Kurunegala Road',
-        destination: 'Kurunegala',
-        progress: 90,
-        currentSteps: 5,
-        totalSteps: 5,
-        currentLocation: 'Kurunegala',
-        driver: {
-          name: 'S.P Wijesinghe',
-          avatar: null,
-        },
-        status: 'Delayed',
-        routeType: 'Standard',
-      },
-      // Additional data to match the design
-      ...Array.from({ length: 6 }, (_, i) => ({
-        id: 7 + i,
-        vehicle: 'WPL 1234',
-        vehicleType: 'Heavy Truck',
-        route: 'Chatham Street',
-        destination: 'Slave Island',
-        progress: 60,
-        currentSteps: 3,
-        totalSteps: 5,
-        currentLocation: 'Kolonnawa',
-        driver: {
-          name: 'N.M Ramesh',
-          avatar: null,
-        },
-        status: 'Delayed',
-        routeType: 'Express',
-      })),
-    ];
+    // Detect host-style URL to open Load screen: /?tab=Transport%20Job%20Status/load
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get('tab') || '';
+      if (tabParam.toLowerCase().startsWith('transport job status/load')) {
+        setShowLoad(true);
+      } else {
+        setShowLoad(false);
+      }
+    } catch {
+      // ignore parse errors
+    }
 
     const fetchTransportJobs = async () => {
       try {
@@ -442,10 +332,16 @@ const TransportJobStatusPage = () => {
     );
   }
 
+
   if (showLoad) {
     return (
-      <LoadScreen onBack={() => setShowLoad(false)} job={loadJob} />
+      <LoadScreen />
     );
+  }
+
+
+  if (loadView) {
+    return <LoadScreenComponent />;
   }
 
   return (
@@ -931,8 +827,20 @@ const TransportJobStatusPage = () => {
                    
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       <Tooltip title="Load">
-                         <IconButton size="small" onClick={() => { setLoadJob(job); setShowLoad(true); }} title="Load">
+                      <Tooltip title="Load">
+                        <IconButton size="small" onClick={() => {
+                          try {
+                            const params = new URLSearchParams(window.location.search);
+                            const hasTab = params.has('tab');
+                            if (hasTab) {
+                              window.location.href = `/?tab=Transport%20Job%20Status/load`;
+                            } else {
+                              window.location.href = `/load/${job.id}`;
+                            }
+                          } catch {
+                            window.location.href = `/load/${job.id}`;
+                          }
+                        }} title="Load">
                            <Inventory2Icon />
                          </IconButton>
                        </Tooltip>

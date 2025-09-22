@@ -13,6 +13,7 @@ import TransportJobPage from '../components/BusinessType_2/TransportJob/Transpor
 import TransportOrderAllTabsV2 from '../components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2';
 import PackageType from '../components/BusinessType_2/PackageType/PackageType';
 import TransportJobStatusPage from '../components/BusinessType_2/TransportJobStatus/TransportJobStatusPage';
+import LoadScreen from '../components/BusinessType_2/TransportJobStatus/LoadScreen';
 import RoutePage from '../components/BusinessType_2/Route/RoutePage';
 
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
@@ -185,6 +186,7 @@ const App = () => {
           }
         />
 
+        <Route path="/load/:jobId" element={<LoadScreen />} />
         <Route path="*" element={<div>404 Not Found</div>} />
       </Routes>
     </Router>

@@ -3,6 +3,7 @@
 import {
   createPaginationParams,
   // getPaginatedContent,
+  adminApiClient,
   coreApiClient,
 } from '@tms/shared';
 
