@@ -121,7 +121,23 @@ const TransportOrderAllTabs = () => {
   const [formType, setFormType] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
 
-  const [dateRange, setDateRange] = useState(null);
+  const [dateRange, setDateRange] = useState(new Date());
+  // Format a Date to YYYY-MM-DD using local time (avoid UTC off-by-one)
+  const formatLocalYyyyMmDd = (date) => {
+    try {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    } catch {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+  };
+
   const [searchQuery, setSearchQuery] = useState('');
 
   const [snackbar, setSnackbar] = useState({
@@ -1515,6 +1531,15 @@ const TransportOrderAllTabs = () => {
       };
 
       const payload = buildSearchPayload(searchTerm, enabledFields, dateRange, selectedStatus, SEARCH_FIELDS);
+      // Ensure deliveryDateFrom is sent; default to today if not selected
+      try {
+        const selectedDate = Array.isArray(dateRange) ? dateRange?.[0] : dateRange;
+        const today = new Date();
+        const effectiveDate = selectedDate instanceof Date ? selectedDate : today;
+        payload.deliveryDateFrom = formatLocalYyyyMmDd(effectiveDate);
+      } catch {
+        payload.deliveryDateFrom = formatLocalYyyyMmDd(new Date());
+      }
       const response = await searchTransportOrder(params, payload);
       console.log('response', response);
 
@@ -1793,7 +1818,7 @@ const TransportOrderAllTabs = () => {
 
   const clearAllFilters = () => {
     setSearchQuery('');
-    setDateRange(null);
+    setDateRange(new Date());
     setSelectedStatus('All');
     if (selectedTab === 0) {
       setCurrentPage(1);
@@ -2004,16 +2029,19 @@ const TransportOrderAllTabs = () => {
               )}
             </Box>
 
-            {(searchQuery || dateRange || selectedStatus !== 'All') && (
-              <Button
-                variant="outlined"
-                onClick={clearAllFilters}
-                size="small"
-                sx={{ whiteSpace: 'nowrap', width: { xs: '30%', md: 'auto' } }}
-              >
-                Clear Filters
-              </Button>
-            )}
+            {/**
+             * Clear Filters button commented out per request
+             * {(searchQuery || dateRange || selectedStatus !== 'All') && (
+             *   <Button
+             *     variant="outlined"
+             *     onClick={clearAllFilters}
+             *     size="small"
+             *     sx={{ whiteSpace: 'nowrap', width: { xs: '30%', md: 'auto' } }}
+             *   >
+             *     Clear Filters
+             *   </Button>
+             * )}
+             */}
 
             {/* New Job/New Order Buttons */}
             <Box
