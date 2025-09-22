@@ -827,8 +827,20 @@ const TransportJobStatusPage = ({ loadView }) => {
                    
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       <Tooltip title="Load">
-                        <IconButton size="small" onClick={() => { window.location.href = `/?tab=Transport%20Job%20Status/load`; }} title="Load">
+                      <Tooltip title="Load">
+                        <IconButton size="small" onClick={() => {
+                          try {
+                            const params = new URLSearchParams(window.location.search);
+                            const hasTab = params.has('tab');
+                            if (hasTab) {
+                              window.location.href = `/?tab=Transport%20Job%20Status/load`;
+                            } else {
+                              window.location.href = `/load/${job.id}`;
+                            }
+                          } catch {
+                            window.location.href = `/load/${job.id}`;
+                          }
+                        }} title="Load">
                            <Inventory2Icon />
                          </IconButton>
                        </Tooltip>
