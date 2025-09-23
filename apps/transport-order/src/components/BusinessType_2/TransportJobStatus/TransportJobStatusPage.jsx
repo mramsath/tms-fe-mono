@@ -78,7 +78,7 @@ const TransportJobStatusPage = ({ loadView }) => {
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
   const [showLoad, setShowLoad] = useState(false);
-  const [selectedJobStatus, setSelectedJobStatus] = useState('ALL'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
+  const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
 
   const getStatusCounts = () => {
     const counts = {
