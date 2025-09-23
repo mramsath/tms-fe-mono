@@ -78,6 +78,7 @@ const TransportJobStatusPage = ({ loadView }) => {
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
   const [showLoad, setShowLoad] = useState(false);
+  const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
 
   const getStatusCounts = () => {
     const counts = {
@@ -131,15 +132,22 @@ const TransportJobStatusPage = ({ loadView }) => {
     const fetchTransportJobs = async () => {
       try {
         setLoading(true);
-        const params = { page: 0, size: 20 };
-        const filterPayload = {};
+        const body = {
+          filterFields: [],
+          page: 0,
+          size: 20,
+          sort: 'id,desc',
+        };
         if (selectedVehicleId && selectedVehicleId !== 'ALL') {
-          filterPayload.vehicleId = selectedVehicleId;
+          body.filterFields.push({ key: 'vehicleId', keyValue: String(selectedVehicleId) });
         }
         if (selectedBranchId && selectedBranchId !== 'ALL') {
-          filterPayload.branchIDs = [selectedBranchId];
+          body.filterFields.push({ key: 'branchId', keyValue: String(selectedBranchId) });
         }
-        const response = await getAllTransportJobsByFilter(filterPayload, params);
+        if (selectedJobStatus && selectedJobStatus !== 'ALL') {
+          body.filterFields.push({ key: 'transportJobStatus', keyValue: selectedJobStatus });
+        }
+        const response = await getAllTransportJobsByFilter(body, {});
         const content = response.data || [];
         // Map API fields to UI model
         const mapped = content.map(job => ({
@@ -202,7 +210,7 @@ const TransportJobStatusPage = ({ loadView }) => {
     fetchVehicles();
     fetchBranches();
     fetchTransportJobs();
-  }, [selectedVehicleId, selectedBranchId]);
+  }, [selectedVehicleId, selectedBranchId, selectedJobStatus]);
 
   const openDetails = (job) => {
     setSelectedJob(job);
@@ -609,17 +617,16 @@ const TransportJobStatusPage = ({ loadView }) => {
               }}
             >
               <Select
-                value={globalFilters.status}
-                onChange={(e) => setGlobalFilters({ ...globalFilters, status: e.target.value })}
+                value={selectedJobStatus}
+                onChange={(e) => setSelectedJobStatus(e.target.value)}
                 displayEmpty
                 sx={{ backgroundColor: 'white' }}
               >
-                <SelectMenuItem value="All Status">All Status</SelectMenuItem>
-                <SelectMenuItem value="On-Route">On-Route</SelectMenuItem>
-                <SelectMenuItem value="Dispatched">Dispatched</SelectMenuItem>
-                <SelectMenuItem value="Delayed">Delayed</SelectMenuItem>
-                <SelectMenuItem value="Not Started">Not Started</SelectMenuItem>
-                <SelectMenuItem value="Critical">Critical</SelectMenuItem>
+                <SelectMenuItem value="ALL">All Status</SelectMenuItem>
+                <SelectMenuItem value="PENDING">Pending</SelectMenuItem>
+                <SelectMenuItem value="IN_PROGRESS">In Progress</SelectMenuItem>
+                <SelectMenuItem value="COMPLETED">Completed</SelectMenuItem>
+                <SelectMenuItem value="CANCELLED">Cancelled</SelectMenuItem>
               </Select>
             </FormControl>
           </Stack>

@@ -1953,10 +1953,28 @@ const TransportOrderAllTabs = () => {
         justifyContent="space-between"
         alignItems="center"
         gap={2}
-        paddingRight= '10px'
+        paddingRight="10px"
       >
-       
-             {isStatusDropdown ? (
+        <StatusIndicators
+          statuses={orderStatuses.map((s) => ({
+            ...s,
+            status: s.displayName || s.status,
+          }))}
+          selectedStatus={
+            selectedStatus === 'All'
+              ? 'All'
+              : orderStatuses.find((s) => s.status === selectedStatus)
+                  ?.displayName || selectedStatus
+          }
+          handleStatusClick={(displayName) => {
+            const statusObj = orderStatuses.find(
+              (s) => s.displayName === displayName || s.status === displayName
+            );
+            handleStatusClick(statusObj?.status || displayName);
+          }}
+        />
+
+        {/* {isStatusDropdown ? (
                <StatusDropdown
                  value={selectedStatus === 'All' ? 'All' : orderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
                  onChange={(e) => {
@@ -1975,102 +1993,83 @@ const TransportOrderAllTabs = () => {
                    handleStatusClick(statusObj?.status || displayName);
                  }}
                />
-             )}
-          
-     
+             )} */}
+
+        <Box
+          display="flex"
+          justifyContent={{ xs: 'space-between', md: 'flex-end' }}
+          alignItems="center"
+          // width="100%"
+          gap={{ xs: 1, md: '16px' }}
+        >
+          <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
+            <Calendar
+              ref={calendarRef}
+              value={dateRange}
+              onChange={handleDateRangeChange}
+              selectionMode="single"
+              placeholder="Select Date"
+              showIcon
+              dateFormat="yy-mm-dd"
+              style={{
+                width: '100%',
+                borderColor: '#0056b3',
+                color: '#0056b3',
+                backgroundColor: 'transparent',
+              }}
+              inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
+            />
+          </Box>
+
+          <Box sx={{ width: { xs: '30%', md: 'auto' }, position: 'relative' }}>
+            <GenericSearch
+              placeholder={`${
+                selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+              }`}
+              onSearch={handleSearch}
+              value={searchQuery}
+              isMobile={isMobile}
+              onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
+            />
+            {searchLoading && (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  right: '60px',
+                  transform: 'translateY(-50%)',
+                  zIndex: 1,
+                }}
+              >
+                <CircularProgress size={16} />
+              </Box>
+            )}
+          </Box>
+
+          {/**
+           * Clear Filters button commented out per request
+           * {(searchQuery || dateRange || selectedStatus !== 'All') && (
+           *   <Button
+           *     variant="outlined"
+           *     onClick={clearAllFilters}
+           *     size="small"
+           *     sx={{ whiteSpace: 'nowrap', width: { xs: '30%', md: 'auto' } }}
+           *   >
+           *     Clear Filters
+           *   </Button>
+           * )}
+           */}
+
+          {/* New Job/New Order Buttons */}
           <Box
             display="flex"
-            justifyContent={{ xs: 'space-between', md: 'flex-end' }}
-            alignItems="center"
-            width="100%"
-            gap={{ xs: 1, md: '16px' }}
+            gap={1}
+            width={isMobile ? '50%' : 'auto'}
+            justifyContent={isMobile ? 'space-between' : 'flex-end'}
           >
-            <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
-              <Calendar
-                ref={calendarRef}
-                value={dateRange}
-                onChange={handleDateRangeChange}
-                selectionMode="single"
-                placeholder="Select Date"
-                showIcon
-                dateFormat="yy-mm-dd"
-                style={{
-                  width: '100%',
-                  borderColor: '#0056b3',
-                  color: '#0056b3',
-                  backgroundColor: 'transparent',
-                }}
-                inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
-              />
-            </Box>
+            {/* Hidden per request: Make Transport Job button (removed) */}
 
-            <Box sx={{ width: { xs: '30%', md: 'auto' }, position: 'relative' }}>
-              <GenericSearch
-                placeholder={`${
-                  selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
-                }`}
-                onSearch={handleSearch}
-                value={searchQuery}
-                isMobile={isMobile}
-                onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
-              />
-              {searchLoading && (
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    top: '50%',
-                    right: '60px',
-                    transform: 'translateY(-50%)',
-                    zIndex: 1,
-                  }}
-                >
-                  <CircularProgress size={16} />
-                </Box>
-              )}
-            </Box>
-
-            {/**
-             * Clear Filters button commented out per request
-             * {(searchQuery || dateRange || selectedStatus !== 'All') && (
-             *   <Button
-             *     variant="outlined"
-             *     onClick={clearAllFilters}
-             *     size="small"
-             *     sx={{ whiteSpace: 'nowrap', width: { xs: '30%', md: 'auto' } }}
-             *   >
-             *     Clear Filters
-             *   </Button>
-             * )}
-             */}
-
-            {/* New Job/New Order Buttons */}
-            <Box
-              display="flex"
-              gap={1}
-              width={isMobile ? '50%' : 'auto'}
-              justifyContent={isMobile ? 'space-between' : 'flex-end'}
-            >
-              <Button
-                variant="contained"
-                sx={{
-                  width: { xs: '50%', md: 'auto' },
-                  height: '38px',
-                  borderRadius: '4px',
-                  gap: '8px',
-                  padding: '12px',
-                  backgroundColor:
-                    selectedOrders.length > 0 ? '#313131' : '#d3d3d3',
-                  color: '#ffffff',
-                  fontSize: { xs: '9px', md: '12px' },
-                }}
-                endIcon={<i className="pi pi-truck" />}
-                onClick={handleNewJobClick}
-                disabled={selectedOrders.length === 0}
-              >
-                {isMobile ? 'New Job' : t('jobs.newTransportJob')}
-              </Button>
-
-              {/* <Button
+            {/* <Button
                 variant="contained"
                 sx={{
                   width: { xs: '50%', md: 'auto' },
@@ -2091,18 +2090,17 @@ const TransportOrderAllTabs = () => {
               >
                 {t('orders.newOrder')}
               </Button> */}
-              <SplitButton
-                label={t('orders.newOrder')}
-                onLabelClick={handleNewOrderClick}
-                showDropdown={true}
-                onExport={handleExportOrders}
-                onImport={() => setModalOpen(true)}
-                exportLabel="Export Orders"
-                importLabel="Import Orders"
-              />
-            </Box>
+            <SplitButton
+              label={t('orders.newOrder')}
+              onLabelClick={handleNewOrderClick}
+              showDropdown={true}
+              onExport={handleExportOrders}
+              onImport={() => setModalOpen(true)}
+              exportLabel="Export Orders"
+              importLabel="Import Orders"
+            />
           </Box>
-     
+        </Box>
       </Box>
 
       {/* Filters, Search, and Action Buttons */}
@@ -2262,20 +2260,20 @@ const TransportOrderAllTabs = () => {
           uploading={uploading}
           tableData={tableData}
         >
-                     <OrderExcelTable
-             previewData={previewData}
-             editRowIdx={editRowIdx}
-             setEditRowData={setEditRowData}
-             editRowData={editRowData}
-             onCancelEdit={handleCancelEdit}
-             onDeleteRow={handleDeleteRow}
-             onEditRow={handleEditRow}
-             onSaveRow={handleSaveRow}
-             onSendToBackend={handleSendToBackend}
-             masterData={masterData}
-             branchData={branchData}
-             packageData={packageData}
-           />
+          <OrderExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+            masterData={masterData}
+            branchData={branchData}
+            packageData={packageData}
+          />
         </OrderExcelModal>
       </ModalView>
     </div>
