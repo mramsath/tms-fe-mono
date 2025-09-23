@@ -213,6 +213,13 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
   const route = activeMenuItem.toLowerCase();
 
+  // Normalize dynamic tabs (e.g., "Transport Job Status/load/:id") to static keys for routing below
+  const lowerActive = activeMenuItem.toLowerCase();
+  let normalizedActive = activeMenuItem;
+  if (lowerActive.startsWith('transport job status/load')) {
+    normalizedActive = 'Transport Job Status/load';
+  }
+
   // Fetch business type when component mounts or userInfo.tenantId changes
   // useEffect(() => {
   //   const fetchBusinessType = async () => {
@@ -254,7 +261,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   );
 
   const renderContent = () => {
-    switch (activeMenuItem) {
+    switch (normalizedActive) {
       case 'Dashboard':
         return <Dashboard />;
       // case 'Customer Branches':
