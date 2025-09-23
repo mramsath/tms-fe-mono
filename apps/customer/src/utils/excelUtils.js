@@ -20,7 +20,8 @@ export const generateBranchExcelTemplate = async () => {
       { header: 'branchZipCode', key: 'branchZipCode', width: 15 },
       { header: 'branchLatitude', key: 'branchLatitude', width: 15 },
       { header: 'branchLongitude', key: 'branchLongitude', width: 15 },
-      { header: 'branchGeofence', key: 'branchGeofence', width: 15 },
+      { header: 'geofenceId', key: 'geofenceId', width: 15 },
+      { header: 'geofenceName', key: 'geofenceName', width: 20 },
       { header: 'branchFirstName', key: 'branchFirstName', width: 20 },
       { header: 'branchLastName', key: 'branchLastName', width: 20 },
       { header: 'branchEmail', key: 'branchEmail', width: 25 },
@@ -64,8 +65,8 @@ export const generateBranchExcelTemplate = async () => {
       };
 
       // Phone number fields - set as text format to preserve formatting
-      uploadSheet.getCell(`N${row}`).numFmt = '@'; // branchPhone
-      uploadSheet.getCell(`O${row}`).numFmt = '@'; // branchAltPhone
+      uploadSheet.getCell(`O${row}`).numFmt = '@'; // branchPhone
+      uploadSheet.getCell(`P${row}`).numFmt = '@'; // branchAltPhone
     }
 
     // No borders

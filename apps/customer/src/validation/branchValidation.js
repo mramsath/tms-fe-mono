@@ -57,7 +57,7 @@ export const baseValidationSchema = Yup.object({
       }
       return value;
     }),
-  branchGeofence: Yup.number()
+  geofenceId: Yup.number()
     .nullable()
     .positive('Geofence ID must be a positive number')
     .integer('Geofence ID must be an integer')
@@ -68,6 +68,7 @@ export const baseValidationSchema = Yup.object({
       }
       return value;
     }),
+  geofenceName: Yup.string().nullable(),
   branchFirstName: Yup.string().nullable(),
   branchLastName: Yup.string().nullable(),
   branchEmail: Yup.string()
@@ -127,7 +128,7 @@ export const bulkUploadValidationSchema = Yup.object({
       }
       return value;
     }),
-  branchGeofence: Yup.number()
+  geofenceId: Yup.number()
     .nullable()
     .positive('Geofence ID must be a positive number')
     .integer('Geofence ID must be an integer')
@@ -138,6 +139,7 @@ export const bulkUploadValidationSchema = Yup.object({
       }
       return value;
     }),
+  geofenceName: Yup.string().nullable(),
   branchFirstName: Yup.string().nullable(),
   branchLastName: Yup.string().nullable(),
   branchEmail: Yup.string()
