@@ -208,6 +208,14 @@ const Branches = ({
       setAllBranches(response.content || []);
       setFilteredBranches(response.content || []);
       setTotalItems(response.totalElements || 0);
+
+      // Update status counts if provided by API, otherwise derive best-effort
+      const derivedStatuses = response.statusCounts || [
+        { status: 'All', count: response.totalElements || 0 },
+        { status: 'Active', count: response.activeCount ?? 0 },
+        { status: 'Inactive', count: response.inactiveCount ?? 0 },
+      ];
+      setStatuses(derivedStatuses);
     } catch (error) {
       console.error('Error fetching branches:', error);
       setAllBranches([]);
