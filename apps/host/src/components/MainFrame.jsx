@@ -56,7 +56,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     };
   }, []);
 
-  const isLoadView = initialMenuItem === 'Transport Job Status/load';
+  const isJobStatusView = initialMenuItem.toLowerCase().startsWith('transport job status');
 
   return (
     <Box
@@ -68,7 +68,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       }}
     >
       {/* Topbar */}
-      {!isLoadView && (
+      {!isJobStatusView && (
         <Topbar
           user={user}
           activeTab={activeMenuItem}
@@ -81,7 +81,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       )}
 
       {/* Sidebar as Drawer for Mobile */}
-      {isMobile && !isLoadView && (
+      {isMobile && !isJobStatusView && (
         <Drawer
           anchor="left"
           open={sidebarOpen}
@@ -109,7 +109,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
         }}
       >
         {/* Sidebar for Desktop */}
-        {!isMobile && !isLoadView && (
+        {!isMobile && !isJobStatusView && (
           <Sidebar
             menuItems={menuItems}
             activeMenuItem={activeMenuItem}
@@ -126,9 +126,9 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             flexGrow: 1,
             padding: '0px',
             overflowY: 'auto',
-            marginLeft: isLoadView ? 0 : (isMobile ? 0 : sidebarCollapsed ? '75px' : '179px'),
-            marginTop: isLoadView ? 0 : '70px',
-            height: isLoadView ? '100vh' : 'fit-content',
+            marginLeft: isJobStatusView ? 0 : (isMobile ? 0 : sidebarCollapsed ? '75px' : '179px'),
+            marginTop: isJobStatusView ? 0 : '70px',
+            height: isJobStatusView ? '100vh' : 'fit-content',
             marginBottom: '0px',
           }}
         >

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Typography, Paper, Chip, LinearProgress, Button, IconButton } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
+import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { getTransportJob } from '../../../services/TransportJobService';
@@ -93,6 +95,17 @@ const LoadScreen = () => {
     return null;
   };
 
+  const buildLoadUrl = (id) => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const hasTab = params.has('tab');
+      if (hasTab) {
+        return `/?tab=Transport%20Job%20Status/load/${id}`;
+      }
+    } catch {}
+    return `/load/${id}`;
+  };
+
   useEffect(() => {
     const jobId = parseJobIdFromUrl();
     if (!jobId) {
@@ -143,6 +156,30 @@ const LoadScreen = () => {
     fetchJob();
   }, []);
 
+  const navigateRelative = (delta) => {
+    try {
+      const idsJson = sessionStorage.getItem('tms_job_ids');
+      const idxStr = sessionStorage.getItem('tms_job_index');
+      const ids = idsJson ? JSON.parse(idsJson) : null;
+      const idx = idxStr ? parseInt(idxStr, 10) : NaN;
+      if (Array.isArray(ids) && !isNaN(idx)) {
+        const nextIdx = idx + delta;
+        if (nextIdx >= 0 && nextIdx < ids.length) {
+          sessionStorage.setItem('tms_job_index', String(nextIdx));
+          const nextId = ids[nextIdx];
+          window.location.href = buildLoadUrl(nextId);
+          return;
+        }
+      }
+    } catch {}
+    // Fallback: numeric +/- if list not available
+    const currentId = parseInt(parseJobIdFromUrl(), 10);
+    if (!isNaN(currentId)) {
+      const target = currentId + delta;
+      if (target > 0) window.location.href = buildLoadUrl(target);
+    }
+  };
+
   const handleBack = () => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -161,12 +198,30 @@ const LoadScreen = () => {
 
   return (
     <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
-          {job?.id ? ` (Job #${job.id})` : ''}
-        </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+            {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
+            {job?.id ? ` (Job #${job.id})` : ''}
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <IconButton
+            size="small"
+            onClick={() => navigateRelative(-1)}
+            title="Previous Job"
+          >
+            <ArrowBackIosNewIcon fontSize="small" />
+          </IconButton>
+          <IconButton
+            size="small"
+            onClick={() => navigateRelative(1)}
+            title="Next Job"
+          >
+            <ArrowForwardIosIcon fontSize="small" />
+          </IconButton>
+        </Box>
       </Box>
 
       {loading ? (
