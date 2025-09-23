@@ -840,7 +840,8 @@ const TransportJobStatusPage = ({ loadView }) => {
                             const params = new URLSearchParams(window.location.search);
                             const hasTab = params.has('tab');
                             if (hasTab) {
-                              window.location.href = `/?tab=Transport%20Job%20Status/load`;
+                              // Include job id in host-style tab routing
+                              window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
                             } else {
                               window.location.href = `/load/${job.id}`;
                             }
