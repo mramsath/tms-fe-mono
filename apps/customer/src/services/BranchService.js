@@ -25,6 +25,38 @@ export const getBranchesByCustomerId = async (customerId, params = {}) => {
 
         const response = await adminApiClient.get(`/branch-location/by-customer/${customerId}`, { params: queryParams });
 
+        // Normalize response to a consistent shape and add status counts support
+        const raw = response?.data ?? {};
+
+        // New backend shape wrapper
+        const wrapper = raw.customerBranchLocationDTOs;
+        if (wrapper) {
+            const activeCount = Number.isFinite(raw.activeCount) ? raw.activeCount : 0;
+            const inactiveCount = Number.isFinite(raw.inactiveCount) ? raw.inactiveCount : 0;
+            const totalElements = Number.isFinite(wrapper.totalElements)
+                ? wrapper.totalElements
+                : activeCount + inactiveCount;
+
+            return {
+                content: wrapper.content || [],
+                totalElements,
+                totalPages: wrapper.totalPages ?? 0,
+                number: wrapper.number ?? 0,
+                size: wrapper.size ?? queryParams.size ?? 10,
+                first: wrapper.first ?? true,
+                last: wrapper.last ?? false,
+                empty: wrapper.empty ?? (totalElements === 0),
+                statusCounts: [
+                    { status: 'All', count: totalElements },
+                    { status: 'Active', count: activeCount },
+                    { status: 'Inactive', count: inactiveCount },
+                ],
+                activeCount,
+                inactiveCount,
+            };
+        }
+
+        // Fallback to existing util if server returns legacy format
         return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching branches by customer ID:', error);
