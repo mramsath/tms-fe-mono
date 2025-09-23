@@ -22,13 +22,14 @@ import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { getAllVehicles, createRoute, getAllRoutes, createRouteSchedule } from '../../../../services/CaravanFreshType/RouteService';
+import { getAllVehicles, createRoute, getAllRoutes, createRouteSchedule, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 
 const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   const { t } = useTranslation('transportOrder');
   const [vehicles, setVehicles] = useState([]);
   const [routes, setRoutes] = useState([]);
+  const [filteredRoutes, setFilteredRoutes] = useState([]);
   const [loadingVehicles, setLoadingVehicles] = useState(false);
   const [loadingRoutes, setLoadingRoutes] = useState(false);
   const [creatingRoute, setCreatingRoute] = useState(false);
@@ -60,7 +61,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           // Use existing route ID from selected route
           routeId = selectedRoute.id;
         } else {
-          // Check if typed name matches existing route
+          // Check if typed name matches existing route (search in all routes, not just filtered)
           const existingRoute = routes.find(route => 
             (route.routeName || route.name) === values.routeName.trim()
           );
@@ -112,7 +113,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   useEffect(() => {
     if (open) {
       fetchVehicles();
-      fetchRoutes();
+      fetchRoutesAndSchedules();
     }
   }, [open]);
 
@@ -129,14 +130,47 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
     }
   };
 
-  const fetchRoutes = async () => {
+  const fetchRoutesAndSchedules = async () => {
     setLoadingRoutes(true);
     try {
+      // Fetch all routes
       const routesData = await getAllRoutes({ size: 100 });
-      setRoutes(routesData.content || []);
+      const allRoutes = routesData.content || [];
+      
+      // Fetch today's route schedules to filter out duplicate routes
+      const today = new Date();
+      const todaySchedules = await getRouteSchedulesByDate(today);
+      
+      // Extract route IDs that already have schedules for today
+      const routeIdsWithSchedules = new Set();
+      if (Array.isArray(todaySchedules)) {
+        todaySchedules.forEach(schedule => {
+          if (schedule.routeId) {
+            routeIdsWithSchedules.add(schedule.routeId);
+          }
+          // Handle different response structures
+          if (schedule.routeDTO && schedule.routeDTO.id) {
+            routeIdsWithSchedules.add(schedule.routeDTO.id);
+          }
+        });
+      }
+      
+      // Filter out routes that already have schedules for today
+      const availableRoutes = allRoutes.filter(route => 
+        !routeIdsWithSchedules.has(route.id)
+      );
+      
+      console.log('All routes:', allRoutes.length);
+      console.log('Today schedules:', todaySchedules);
+      console.log('Route IDs with schedules:', Array.from(routeIdsWithSchedules));
+      console.log('Available routes (filtered):', availableRoutes.length);
+      
+      setRoutes(allRoutes);
+      setFilteredRoutes(availableRoutes);
     } catch (error) {
-      console.error('Failed to fetch routes:', error);
+      console.error('Failed to fetch routes and schedules:', error);
       setRoutes([]);
+      setFilteredRoutes([]);
     } finally {
       setLoadingRoutes(false);
     }
@@ -146,6 +180,8 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
     if (!creatingRoute) {
       formik.resetForm();
       setVehicles([]);
+      setRoutes([]);
+      setFilteredRoutes([]);
       setSelectedRoute(null);
       onClose();
     }
@@ -180,7 +216,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           <Box display="flex" flexDirection="column" gap={3} pt={2}>
             <Autocomplete
               freeSolo
-              options={routes}
+              options={filteredRoutes}
               getOptionLabel={(option) => {
                 // Handle both string (when user types) and object (when selecting from dropdown)
                 if (typeof option === 'string') {
@@ -205,7 +241,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
               onInputChange={(event, newInputValue) => {
                 formik.setFieldValue('routeName', newInputValue);
                 // If user is typing and input doesn't match any existing route, clear selectedRoute
-                const matchingRoute = routes.find(route => 
+                const matchingRoute = filteredRoutes.find(route => 
                   (route.routeName || route.name) === newInputValue
                 );
                 if (!matchingRoute) {
@@ -250,7 +286,11 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                   {option.routeName || option.name || `Route ${option.id}`}
                 </Box>
               )}
-              noOptionsText={t('noRoutesAvailable')}
+              noOptionsText={
+                filteredRoutes.length === 0 && routes.length > 0 
+                  ? t('jobPlanner.allRoutesAlreadyScheduled') || 'All routes already have schedules for today'
+                  : t('noRoutesAvailable') || 'No routes available'
+              }
               sx={{
                 '& .MuiOutlinedInput-root': {
                   '&:hover .MuiOutlinedInput-notchedOutline': {

@@ -414,9 +414,29 @@ export default function RouteCard({
       >
         {/* Route Name Section - Top */}
         <Box sx={{ mb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem', flex: 1 }}>
-            Route name : {getRouteName()}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
+            <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
+              Route name : {getRouteName()}
+            </Typography>
+            {/* Show TEMP badge for temporary routes */}
+            {route.isTemporary && (
+              <Typography 
+                variant="caption" 
+                sx={{ 
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: 'orange',
+                  px: 0.5,
+                  py: 0.2,
+                  borderRadius: 0.5,
+                  lineHeight: 1
+                }}
+              >
+                TEMP
+              </Typography>
+            )}
+          </Box>
           {/* Selection indicator for selectable routes */}
           {isSelectable && (
             <Checkbox
