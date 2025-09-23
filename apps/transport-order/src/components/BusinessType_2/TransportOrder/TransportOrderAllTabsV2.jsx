@@ -2050,25 +2050,7 @@ const TransportOrderAllTabs = () => {
               width={isMobile ? '50%' : 'auto'}
               justifyContent={isMobile ? 'space-between' : 'flex-end'}
             >
-              <Button
-                variant="contained"
-                sx={{
-                  width: { xs: '50%', md: 'auto' },
-                  height: '38px',
-                  borderRadius: '4px',
-                  gap: '8px',
-                  padding: '12px',
-                  backgroundColor:
-                    selectedOrders.length > 0 ? '#313131' : '#d3d3d3',
-                  color: '#ffffff',
-                  fontSize: { xs: '9px', md: '12px' },
-                }}
-                endIcon={<i className="pi pi-truck" />}
-                onClick={handleNewJobClick}
-                disabled={selectedOrders.length === 0}
-              >
-                {isMobile ? 'New Job' : t('jobs.newTransportJob')}
-              </Button>
+              {/* Hidden per request: Make Transport Job button (removed) */}
 
               {/* <Button
                 variant="contained"
