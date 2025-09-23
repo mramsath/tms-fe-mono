@@ -837,10 +837,16 @@ const TransportJobStatusPage = ({ loadView }) => {
                       <Tooltip title="Load">
                         <IconButton size="small" onClick={() => {
                           try {
+                            // Persist the current ordered job ids and selected index for Load screen navigation
+                            const ids = filteredJobs.map(j => j.id);
+                            const index = ids.findIndex(id => id === job.id);
+                            sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
+                            sessionStorage.setItem('tms_job_index', String(index));
+
                             const params = new URLSearchParams(window.location.search);
                             const hasTab = params.has('tab');
                             if (hasTab) {
-                              window.location.href = `/?tab=Transport%20Job%20Status/load`;
+                              window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
                             } else {
                               window.location.href = `/load/${job.id}`;
                             }

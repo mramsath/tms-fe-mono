@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Typography, Paper, Chip, LinearProgress, Button, IconButton } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
+import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import { getTransportJob } from '../../../services/TransportJobService';
 
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount }) => {
   const getStatusChip = () => {
@@ -73,6 +76,110 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount }) => {
 };
 
 const LoadScreen = () => {
+  const [loading, setLoading] = useState(true);
+  const [job, setJob] = useState(null);
+  const [segments, setSegments] = useState([]);
+
+  const parseJobIdFromUrl = () => {
+    try {
+      // Prefer pathname like /load/:id
+      const pathMatch = window.location.pathname.match(/\/load\/(\d+)/);
+      if (pathMatch && pathMatch[1]) return pathMatch[1];
+
+      // Fallback: host-style ?tab=Transport Job Status/load/:id
+      const params = new URLSearchParams(window.location.search);
+      const tab = (params.get('tab') || '').toLowerCase();
+      const tabMatch = tab.match(/transport job status\/load\/(\d+)/);
+      if (tabMatch && tabMatch[1]) return tabMatch[1];
+    } catch {}
+    return null;
+  };
+
+  const buildLoadUrl = (id) => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const hasTab = params.has('tab');
+      if (hasTab) {
+        return `/?tab=Transport%20Job%20Status/load/${id}`;
+      }
+    } catch {}
+    return `/load/${id}`;
+  };
+
+  useEffect(() => {
+    const jobId = parseJobIdFromUrl();
+    if (!jobId) {
+      setLoading(false);
+      return;
+    }
+
+    const fetchJob = async () => {
+      try {
+        setLoading(true);
+        const data = await getTransportJob(jobId);
+        setJob(data || null);
+
+        // Build segments from transportOrders if available
+        const orders = (data && data.transportOrders) || [];
+        const mapped = orders.map((o) => {
+          const status = String(o.orderStatus || 'PENDING');
+          let progress = 0;
+          if (status === 'COMPLETED') progress = 100;
+          else if (status === 'IN_PROGRESS') progress = 60;
+          else progress = 0;
+
+          // Derive items summary
+          const packageList = o.packageDTOS || [];
+          const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
+          const itemsCount = items.length;
+          const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
+
+          return {
+            title: o.branchName || o.customerName || 'Location',
+            id: o.id,
+            status: status === 'PENDING' ? 'Not Started' : (status === 'IN_PROGRESS' ? 'In Progress' : (status === 'COMPLETED' ? 'Dispatched' : status)),
+            progress,
+            itemsTotal,
+            itemsCount,
+          };
+        });
+
+        setSegments(mapped);
+      } catch (e) {
+        setJob(null);
+        setSegments([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchJob();
+  }, []);
+
+  const navigateRelative = (delta) => {
+    try {
+      const idsJson = sessionStorage.getItem('tms_job_ids');
+      const idxStr = sessionStorage.getItem('tms_job_index');
+      const ids = idsJson ? JSON.parse(idsJson) : null;
+      const idx = idxStr ? parseInt(idxStr, 10) : NaN;
+      if (Array.isArray(ids) && !isNaN(idx)) {
+        const nextIdx = idx + delta;
+        if (nextIdx >= 0 && nextIdx < ids.length) {
+          sessionStorage.setItem('tms_job_index', String(nextIdx));
+          const nextId = ids[nextIdx];
+          window.location.href = buildLoadUrl(nextId);
+          return;
+        }
+      }
+    } catch {}
+    // Fallback: numeric +/- if list not available
+    const currentId = parseInt(parseJobIdFromUrl(), 10);
+    if (!isNaN(currentId)) {
+      const target = currentId + delta;
+      if (target > 0) window.location.href = buildLoadUrl(target);
+    }
+  };
+
   const handleBack = () => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -91,22 +198,46 @@ const LoadScreen = () => {
 
   return (
     <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>WPL 1234 - Heavy Truck</Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+            {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
+            {job?.id ? ` (Job #${job.id})` : ''}
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <IconButton
+            size="small"
+            onClick={() => navigateRelative(-1)}
+            title="Previous Job"
+          >
+            <ArrowBackIosNewIcon fontSize="small" />
+          </IconButton>
+          <IconButton
+            size="small"
+            onClick={() => navigateRelative(1)}
+            title="Next Job"
+          >
+            <ArrowForwardIosIcon fontSize="small" />
+          </IconButton>
+        </Box>
       </Box>
 
-      {[{
-        title: 'Bambalapitiya', id: '456', status: 'Dispatched', progress: 100, itemsTotal: 45, itemsCount: 15
-      }, {
-        title: 'Horana', id: '465', status: 'In Progress', progress: 60, itemsTotal: 27, itemsCount: 9
-      }, {
-        title: 'Wellawatte', id: '456', status: 'Not Started', progress: 0, itemsTotal: 18, itemsCount: 6
-      }, {
-        title: 'Slave Island', id: '456', status: 'Not Started', progress: 0, itemsTotal: 33, itemsCount: 9
-      }].map((seg, idx) => (
-        <LoadCard key={idx} {...seg} />
-      ))}
+      {loading ? (
+        <Typography>Loading...</Typography>
+      ) : segments.length > 0 ? (
+        segments.map((seg, idx) => (
+          <LoadCard key={idx} {...seg} />
+        ))
+      ) : (
+        // Fallback demo content when no data
+        [{
+          title: 'Bambalapitiya', id: '456', status: 'Dispatched', progress: 100, itemsTotal: 45, itemsCount: 15
+        }].map((seg, idx) => (
+          <LoadCard key={idx} {...seg} />
+        ))
+      )}
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
         <Button variant="contained">Print</Button>
