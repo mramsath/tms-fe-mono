@@ -892,6 +892,7 @@ const DriverPageV2 = () => {
           backgroundColor: '#fff',
           padding: '16px',
           marginTop: '8px',
+          marginRight: '10px',
           borderRadius: '12px',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           display: 'flex',
@@ -899,6 +900,7 @@ const DriverPageV2 = () => {
           justifyContent: 'space-between',
           gap: '12px',
           flexWrap: 'wrap',
+          
         }}
       >
         {/* Left Section: Status Filters */}

@@ -1037,7 +1037,7 @@ const Branches = ({
         backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
-        // padding: '16px',
+        paddingRight: '10px',
         gap: '16px',
       }}
     >
