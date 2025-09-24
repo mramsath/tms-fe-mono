@@ -2,10 +2,9 @@
 import { useDraggable } from '@dnd-kit/core';
 import { Paper, Typography, Box, Chip } from '@mui/material';
 import { Business, DragIndicator } from '@mui/icons-material';
-import { useTranslation } from 'react-i18next';
+import { getPackageQty } from '../../../../utils/transportOrderUtils';
 
 export default function TransportOrderItem({ transportOrder }) {
-  const { t } = useTranslation('transportOrder');
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `transportOrder-${transportOrder.id}`,
     data: { type: 'transportOrder', transportOrder },
@@ -64,7 +63,7 @@ export default function TransportOrderItem({ transportOrder }) {
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Chip
-          label={transportOrder.packageQty || "N/A"}
+          label={getPackageQty(transportOrder) || "N/A"}
           size="small"
           sx={{
             bgcolor: 'background.paper',

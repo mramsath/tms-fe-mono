@@ -1,0 +1,178 @@
+/**
+ * Utility functions for managing temporary route schedules in local storage
+ */
+
+const TEMP_ROUTES_KEY = 'tms_temp_route_schedules';
+
+// Generate a unique temporary ID for routes
+const generateTempId = () => {
+  return `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+};
+
+/**
+ * Store temporary route schedules for a specific date
+ * @param {Array} routes - Array of route schedule objects
+ * @param {Date} date - Target date for the routes
+ */
+export const storeTempRoutes = (routes, date) => {
+  try {
+    const dateString = date.toISOString().split('T')[0];
+    const existingData = getTempRoutesData();
+    
+    // Add temp IDs and mark as temporary
+    const routesWithTempIds = routes.map(route => ({
+      ...route,
+      tempId: generateTempId(),
+      isTemporary: true,
+      routeDate: dateString
+    }));
+    
+    existingData[dateString] = routesWithTempIds;
+    
+    localStorage.setItem(TEMP_ROUTES_KEY, JSON.stringify(existingData));
+    console.log('Stored temporary routes for date:', dateString, routesWithTempIds);
+    
+    return routesWithTempIds;
+  } catch (error) {
+    console.error('Error storing temporary routes:', error);
+    return [];
+  }
+};
+
+/**
+ * Get temporary route schedules for a specific date
+ * @param {Date} date - Date to get routes for
+ * @returns {Array} Array of temporary route schedules
+ */
+export const getTempRoutes = (date) => {
+  try {
+    const dateString = date.toISOString().split('T')[0];
+    const data = getTempRoutesData();
+    return data[dateString] || [];
+  } catch (error) {
+    console.error('Error getting temporary routes:', error);
+    return [];
+  }
+};
+
+/**
+ * Get all temporary routes data from localStorage
+ * @returns {Object} Object with date strings as keys and route arrays as values
+ */
+const getTempRoutesData = () => {
+  try {
+    const data = localStorage.getItem(TEMP_ROUTES_KEY);
+    return data ? JSON.parse(data) : {};
+  } catch (error) {
+    console.error('Error parsing temporary routes data:', error);
+    return {};
+  }
+};
+
+/**
+ * Clear temporary route schedules for a specific date
+ * @param {Date} date - Date to clear routes for
+ */
+export const clearTempRoutes = (date) => {
+  try {
+    const dateString = date.toISOString().split('T')[0];
+    const existingData = getTempRoutesData();
+    
+    delete existingData[dateString];
+    
+    localStorage.setItem(TEMP_ROUTES_KEY, JSON.stringify(existingData));
+    console.log('Cleared temporary routes for date:', dateString);
+  } catch (error) {
+    console.error('Error clearing temporary routes:', error);
+  }
+};
+
+/**
+ * Clear all temporary route schedules
+ */
+export const clearAllTempRoutes = () => {
+  try {
+    localStorage.removeItem(TEMP_ROUTES_KEY);
+    console.log('Cleared all temporary routes');
+  } catch (error) {
+    console.error('Error clearing all temporary routes:', error);
+  }
+};
+
+/**
+ * Check if there are temporary routes for today
+ * @returns {boolean} True if there are temporary routes for today
+ */
+export const hasTempRoutesForToday = () => {
+  const todayRoutes = getTempRoutes(new Date());
+  return todayRoutes.length > 0;
+};
+
+/**
+ * Get temporary routes for today
+ * @returns {Array} Array of temporary route schedules for today
+ */
+export const getTempRoutesForToday = () => {
+  return getTempRoutes(new Date());
+};
+
+/**
+ * Update a temporary route's transport orders
+ * @param {string} tempId - Temporary route ID
+ * @param {Array} transportIds - New transport order IDs
+ * @param {Date} date - Date of the route
+ */
+export const updateTempRouteTransportIds = (tempId, transportIds, date) => {
+  try {
+    const dateString = date.toISOString().split('T')[0];
+    const existingData = getTempRoutesData();
+    
+    if (existingData[dateString]) {
+      const routeIndex = existingData[dateString].findIndex(route => route.tempId === tempId);
+      if (routeIndex !== -1) {
+        // Update the route based on its structure
+        if (existingData[dateString][routeIndex].transportJobDTO?.transportOrders) {
+          // Update transport orders in transportJobDTO
+          existingData[dateString][routeIndex].transportJobDTO.transportOrders = 
+            existingData[dateString][routeIndex].transportJobDTO.transportOrders.filter(order => 
+              transportIds.includes(order.id)
+            );
+        } else if (existingData[dateString][routeIndex].transportOrderDTOS) {
+          // Update transportOrderDTOS
+          existingData[dateString][routeIndex].transportOrderDTOS = 
+            existingData[dateString][routeIndex].transportOrderDTOS.filter(order => 
+              transportIds.includes(order.id)
+            );
+        } else if (existingData[dateString][routeIndex].transportIds) {
+          // Update transportIds directly
+          existingData[dateString][routeIndex].transportIds = transportIds;
+        }
+        
+        localStorage.setItem(TEMP_ROUTES_KEY, JSON.stringify(existingData));
+        console.log('Updated temporary route transport IDs:', tempId, transportIds);
+      }
+    }
+  } catch (error) {
+    console.error('Error updating temporary route transport IDs:', error);
+  }
+};
+
+/**
+ * Remove a temporary route
+ * @param {string} tempId - Temporary route ID
+ * @param {Date} date - Date of the route
+ */
+export const removeTempRoute = (tempId, date) => {
+  try {
+    const dateString = date.toISOString().split('T')[0];
+    const existingData = getTempRoutesData();
+    
+    if (existingData[dateString]) {
+      existingData[dateString] = existingData[dateString].filter(route => route.tempId !== tempId);
+      localStorage.setItem(TEMP_ROUTES_KEY, JSON.stringify(existingData));
+      console.log('Removed temporary route:', tempId);
+    }
+  } catch (error) {
+    console.error('Error removing temporary route:', error);
+  }
+};
