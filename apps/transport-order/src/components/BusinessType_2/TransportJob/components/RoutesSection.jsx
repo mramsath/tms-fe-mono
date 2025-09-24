@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, CircularProgress, Backdrop, Checkbox, FormControlLabel } from '@mui/material';
+import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, CircularProgress, Backdrop, Checkbox, FormControlLabel, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material';
 import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import { GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
@@ -45,6 +45,13 @@ export default function RoutesSection({
   // Calendar popover state
   const [anchorEl, setAnchorEl] = useState(null);
   
+  // Duplication confirmation dialog state
+  const [confirmDialog, setConfirmDialog] = useState({
+    open: false,
+    duplicateRoutes: [],
+    selectedRoutes: [],
+    onConfirm: null
+  });
 
   const [selectedScheduleIds, setSelectedScheduleIds] = useState(new Set());
   
@@ -275,6 +282,28 @@ export default function RoutesSection({
     }
   };
 
+  // Helper function to check for duplicate routes for today
+  const checkForDuplicateRoutes = (selectedRoutes) => {
+    const today = new Date();
+    const existingTempRoutes = getTempRoutes(today);
+    
+    // Get route names from selected routes for comparison
+    const selectedRouteNames = selectedRoutes.map(route => 
+      route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`
+    );
+    
+    // Check for duplicates in existing temporary routes
+    const duplicateNames = existingTempRoutes
+      .map(tempRoute => tempRoute.routeDTO?.routeName || tempRoute.name || tempRoute.routeName || `Route ${tempRoute.id}`)
+      .filter(existingName => selectedRouteNames.includes(existingName));
+    
+    return {
+      hasDuplicates: duplicateNames.length > 0,
+      duplicateNames: duplicateNames,
+      duplicateCount: duplicateNames.length
+    };
+  };
+
   useEffect(() => {
     const updateWidth = () => {
       if (containerRef.current) {
@@ -393,20 +422,9 @@ export default function RoutesSection({
     }
   };
 
-  // Handle use template action for past dates
-  const handleUseTemplate = async () => {
+  // Function to execute template creation (used both with and without confirmation)
+  const executeTemplateCreation = async (selectedRoutes) => {
     try {
-      if (selectedScheduleIds.size === 0) {
-        if (onShowSnackbar) {
-          onShowSnackbar({
-            open: true,
-            message: t('jobPlanner.selectRoutesToUseAsTemplate') || 'Please select routes to use as template',
-            severity: 'warning'
-          });
-        }
-        return;
-      }
-
       const selectedScheduleIdsArray = Array.from(selectedScheduleIds);
       console.log('Creating templates from selected schedule IDs:', selectedScheduleIdsArray);
       
@@ -414,13 +432,7 @@ export default function RoutesSection({
       await createRouteScheduleTemplates(selectedScheduleIdsArray);
       console.log('Route schedule templates created successfully');
       
-      // Step 2: Get the selected routes data to store as temporary routes for today
-      const selectedRoutes = routes.filter(route => {
-        const scheduleId = route.id || route.scheduleId;
-        return selectedScheduleIds.has(scheduleId);
-      });
-      
-      // Step 3: Store selected routes as temporary routes for today's date
+      // Step 2: Store selected routes as temporary routes for today's date
       const today = new Date();
       const tempRoutesData = selectedRoutes.map(route => ({
         ...route,
@@ -433,7 +445,7 @@ export default function RoutesSection({
       console.log('Storing temporary routes for today:', tempRoutesData);
       const storedTempRoutes = storeTempRoutes(tempRoutesData, today);
       
-      // Step 4: Update local state to show the temporary routes immediately
+      // Step 3: Update local state to show the temporary routes immediately
       setTempRoutes(storedTempRoutes);
       
       if (onShowSnackbar) {
@@ -447,6 +459,14 @@ export default function RoutesSection({
       // Clear selection
       setSelectedScheduleIds(new Set());
       
+      // Step 4: Automatically navigate to today's date after successful template creation
+      console.log('Navigating to today after template creation');
+      const todayDate = new Date();
+      onDateChange(todayDate);
+      if (onFetchRoutesByDate) {
+        onFetchRoutesByDate(todayDate);
+      }
+      
     } catch (error) {
       console.error('Error creating templates and storing temporary routes:', error);
       
@@ -457,6 +477,45 @@ export default function RoutesSection({
           severity: 'error'
         });
       }
+    }
+  };
+
+  // Handle use template action for past dates
+  const handleUseTemplate = async () => {
+    if (selectedScheduleIds.size === 0) {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.selectRoutesToUseAsTemplate') || 'Please select routes to use as template',
+          severity: 'warning'
+        });
+      }
+      return;
+    }
+
+    // Get the selected routes data
+    const selectedRoutes = routes.filter(route => {
+      const scheduleId = route.id || route.scheduleId;
+      return selectedScheduleIds.has(scheduleId);
+    });
+
+    // Check for duplicates
+    const duplicateCheck = checkForDuplicateRoutes(selectedRoutes);
+    
+    if (duplicateCheck.hasDuplicates) {
+      // Show confirmation dialog if duplicates exist
+      setConfirmDialog({
+        open: true,
+        duplicateRoutes: duplicateCheck.duplicateNames,
+        selectedRoutes: selectedRoutes,
+        onConfirm: () => {
+          setConfirmDialog(prev => ({ ...prev, open: false }));
+          executeTemplateCreation(selectedRoutes);
+        }
+      });
+    } else {
+      // No duplicates, proceed directly
+      await executeTemplateCreation(selectedRoutes);
     }
   };
 
@@ -879,7 +938,7 @@ export default function RoutesSection({
                 opacity: (!hasModifications && tempRoutes.length === 0) ? 0.6 : 1
               }}
             >
-              {t('jobPlanner.saveRouteSchedule') || 'Save Plan'}
+              {t('jobPlanner.saveRouteSchedule') || 'Update Plan'}
             </Button>
           ) : (
             // For past dates: Show Use Template button
@@ -985,6 +1044,63 @@ export default function RoutesSection({
         onClose={() => setIsModalOpen(false)}
         onRouteCreated={onRouteCreated}
       />
+
+      {/* Duplication Confirmation Dialog */}
+      <Dialog
+        open={confirmDialog.open}
+        onClose={() => setConfirmDialog(prev => ({ ...prev, open: false }))}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          {t('jobPlanner.duplicateRoutesFound') || 'Duplicate Routes Found'}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {t('jobPlanner.duplicateRoutesMessage') || 
+              `The following routes already exist in today's plan:`
+            }
+          </DialogContentText>
+          <Box sx={{ mt: 2, mb: 2 }}>
+            {confirmDialog.duplicateRoutes.map((routeName, index) => (
+              <Typography 
+                key={index} 
+                variant="body2" 
+                sx={{ 
+                  p: 1, 
+                  bgcolor: 'warning.light', 
+                  color: 'warning.contrastText',
+                  borderRadius: 1, 
+                  mb: 1,
+                  fontWeight: 'medium'
+                }}
+              >
+                • {routeName}
+              </Typography>
+            ))}
+          </Box>
+          <DialogContentText>
+            {t('jobPlanner.duplicateRoutesConfirmation') || 
+              'Do you want to proceed and create duplicate routes anyway?'
+            }
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button 
+            onClick={() => setConfirmDialog(prev => ({ ...prev, open: false }))}
+            color="secondary"
+          >
+            {t('common.cancel') || 'Cancel'}
+          </Button>
+          <Button 
+            onClick={confirmDialog.onConfirm}
+            color="primary" 
+            variant="contained"
+          >
+            {t('common.proceed') || 'Proceed'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Paper>
   );
 }
