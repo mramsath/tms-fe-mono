@@ -50,7 +50,6 @@ import LoadScreenComponent from './LoadScreen';
 import { SnackbarComponentMUI } from '@tms/shared';
 import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
-import LoadScreen from './LoadScreen';
 
 const TransportJobStatusPage = ({ loadView }) => {
   const [transportJobs, setTransportJobs] = useState([]);
@@ -77,7 +76,6 @@ const TransportJobStatusPage = ({ loadView }) => {
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
-  const [showLoad, setShowLoad] = useState(false);
   const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
 
   const getStatusCounts = () => {
@@ -116,18 +114,8 @@ const TransportJobStatusPage = ({ loadView }) => {
   ];
 
   useEffect(() => {
-    // Detect host-style URL to open Load screen: /?tab=Transport%20Job%20Status/load
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get('tab') || '';
-      if (tabParam.toLowerCase().startsWith('transport job status/load')) {
-        setShowLoad(true);
-      } else {
-        setShowLoad(false);
-      }
-    } catch {
-      // ignore parse errors
-    }
+    // No need for URL detection - the host application handles routing
+    // and passes loadView prop when needed
 
     const fetchTransportJobs = async () => {
       try {
@@ -337,13 +325,6 @@ const TransportJobStatusPage = ({ loadView }) => {
       <Box sx={{ p: 3 }}>
         <Alert severity="error">{error}</Alert>
       </Box>
-    );
-  }
-
-
-  if (showLoad) {
-    return (
-      <LoadScreen />
     );
   }
 
@@ -835,7 +816,7 @@ const TransportJobStatusPage = ({ loadView }) => {
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Tooltip title="Load">
-                        <IconButton size="small" onClick={() => {
+                        <IconButton size="small"                         onClick={() => {
                           try {
                             // Persist the current ordered job ids and selected index for Load screen navigation
                             const ids = filteredJobs.map(j => j.id);
@@ -843,15 +824,11 @@ const TransportJobStatusPage = ({ loadView }) => {
                             sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
                             sessionStorage.setItem('tms_job_index', String(index));
 
-                            const params = new URLSearchParams(window.location.search);
-                            const hasTab = params.has('tab');
-                            if (hasTab) {
-                              window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
-                            } else {
-                              window.location.href = `/load/${job.id}`;
-                            }
+                            // Always use tab-based navigation when in host application context
+                            window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
                           } catch {
-                            window.location.href = `/load/${job.id}`;
+                            // Fallback to tab-based navigation
+                            window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
                           }
                         }} title="Load">
                            <Inventory2Icon />
