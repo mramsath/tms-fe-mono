@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { storeTempRoutes, getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute } from '../../../../utils/tempRouteStorage';
+import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 
 export default function RoutesSection({
   routes,
@@ -118,6 +119,42 @@ export default function RoutesSection({
     const selectedCount = selectableIds.filter(id => selectedScheduleIds.has(id)).length;
     return selectedCount > 0 && selectedCount < selectableIds.length;
   }, [getSelectableRouteScheduleIds, selectedScheduleIds]);
+
+  // Helper function to check if any route is overloaded (capacity exceeded)
+  const hasOverloadedRoutes = useCallback(() => {
+    // Check both permanent routes and temporary routes
+    const allRoutesToCheck = [...(Array.isArray(routes) ? routes : []), ...(Array.isArray(tempRoutes) ? tempRoutes : [])];
+    
+    return allRoutesToCheck.some(route => {
+      // Get transport orders from the route
+      let transportOrders = [];
+      if (route.transportJobDTO?.transportOrders) {
+        transportOrders = route.transportJobDTO.transportOrders;
+      } else if (route.transportOrderDTOS) {
+        transportOrders = route.transportOrderDTOS;
+      } else if (route.transportOrders) {
+        transportOrders = route.transportOrders;
+      }
+      
+      // Calculate total package quantity for this route
+      const totalItems = calculateTotalPackageQty(transportOrders);
+      
+      // Get route capacity (same logic as RouteCard component)
+      const capacity = route.vehicleCapacity ?? 
+                     route.transportJobDTO?.vehicleCapacity ?? 
+                     route.capacity ?? 
+                     route.vehicle?.capacity;
+      
+      // Check if route is overloaded (capacity exceeded)
+      // Only check if we have valid capacity data and it's not 'N/A'
+      if (capacity !== undefined && capacity !== null && capacity !== 'N/A' && capacity > 0) {
+        const filledPercentage = (totalItems / capacity) * 100;
+        return filledPercentage > 100;
+      }
+      
+      return false; // If no valid capacity data, assume not overloaded
+    });
+  }, [routes, tempRoutes]);
   
   // Handle select all toggle
   const handleSelectAllToggle = () => {
@@ -984,20 +1021,33 @@ export default function RoutesSection({
           {/* Conditional buttons based on selected date */}
           {isToday(selectedDate) ? (
             // For today's date: Show Save Plan button
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleUpdateAllRoutes}
-              disabled={!hasModifications && tempRoutes.length === 0} // Enable if there are modifications OR temporary routes
-              sx={{
-                minWidth: '140px',
-                height: '40px', // Match GenericSearch height
-                fontSize: { xs: "9px", md: "12px" },
-                opacity: (!hasModifications && tempRoutes.length === 0) ? 0.6 : 1
-              }}
+            <Tooltip
+              title={
+                hasOverloadedRoutes() 
+                  ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded') 
+                  : (!hasModifications && tempRoutes.length === 0) 
+                    ? (t('jobPlanner.noChangesToSave') || 'No changes to save')
+                    : ''
+              }
+              disableHoverListener={!hasOverloadedRoutes() && (hasModifications || tempRoutes.length > 0)}
             >
-              {t('jobPlanner.saveRouteSchedule') || 'Update Plan'}
-            </Button>
+              <span>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  onClick={handleUpdateAllRoutes}
+                  disabled={(!hasModifications && tempRoutes.length === 0) || hasOverloadedRoutes()} // Disable if no changes OR if any route is overloaded
+                  sx={{
+                    minWidth: '140px',
+                    height: '40px', // Match GenericSearch height
+                    fontSize: { xs: "9px", md: "12px" },
+                    opacity: ((!hasModifications && tempRoutes.length === 0) || hasOverloadedRoutes()) ? 0.6 : 1
+                  }}
+                >
+                  {t('jobPlanner.saveRouteSchedule') || 'Update Plan'}
+                </Button>
+              </span>
+            </Tooltip>
           ) : (
             // For past dates: Show Use Template button
             <Button
