@@ -28,6 +28,7 @@ import { formatDateForAPI } from '../../../../utils/dateUtils';
 const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   const { t } = useTranslation('transportOrder');
   const [vehicles, setVehicles] = useState([]);
+  const [filteredVehicles, setFilteredVehicles] = useState([]);
   const [routes, setRoutes] = useState([]);
   const [filteredRoutes, setFilteredRoutes] = useState([]);
   const [loadingVehicles, setLoadingVehicles] = useState(false);
@@ -109,48 +110,54 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
     }
   });
 
-  // Fetch vehicles when modal opens
+  // Fetch vehicles and routes when modal opens
   useEffect(() => {
     if (open) {
-      fetchVehicles();
-      fetchRoutesAndSchedules();
+      fetchVehiclesAndRoutesWithSchedules();
     }
   }, [open]);
 
-  const fetchVehicles = async () => {
+  const fetchVehiclesAndRoutesWithSchedules = async () => {
     setLoadingVehicles(true);
-    try {
-      const vehiclesData = await getAllVehicles({ size: 100 });
-      setVehicles(vehiclesData.content || []);
-    } catch (error) {
-      console.error('Failed to fetch vehicles:', error);
-      setVehicles([]);
-    } finally {
-      setLoadingVehicles(false);
-    }
-  };
-
-  const fetchRoutesAndSchedules = async () => {
     setLoadingRoutes(true);
     try {
-      // Fetch all routes
-      const routesData = await getAllRoutes({ size: 100 });
+      // Fetch all vehicles and routes in parallel
+      const [vehiclesData, routesData, todaySchedules] = await Promise.all([
+        getAllVehicles({ size: 100 }),
+        getAllRoutes({ size: 100 }),
+        getRouteSchedulesByDate(new Date())
+      ]);
+
+      const allVehicles = vehiclesData.content || [];
       const allRoutes = routesData.content || [];
-      
-      // Fetch today's route schedules to filter out duplicate routes
-      const today = new Date();
-      const todaySchedules = await getRouteSchedulesByDate(today);
       
       // Extract route IDs that already have schedules for today
       const routeIdsWithSchedules = new Set();
+      // Extract vehicle IDs that are already assigned to routes for today
+      const vehicleIdsWithSchedules = new Set();
+
       if (Array.isArray(todaySchedules)) {
         todaySchedules.forEach(schedule => {
+          // Filter route IDs
           if (schedule.routeId) {
             routeIdsWithSchedules.add(schedule.routeId);
           }
-          // Handle different response structures
           if (schedule.routeDTO && schedule.routeDTO.id) {
             routeIdsWithSchedules.add(schedule.routeDTO.id);
+          }
+
+          // Filter vehicle IDs - match the same extraction logic used in RouteCard
+          // From getAllRouteSchedules API response: transportJobDTO.vehicleId is the most common
+          const vehicleId = schedule.transportJobDTO?.vehicleId || 
+                           schedule.vehicleId || 
+                           schedule.vehicle?.id ||
+                           schedule.vehicleDTO?.id;
+          
+          if (vehicleId != null) {
+            // Store both string and number versions to handle type mismatches
+            vehicleIdsWithSchedules.add(vehicleId);
+            vehicleIdsWithSchedules.add(String(vehicleId));
+            vehicleIdsWithSchedules.add(Number(vehicleId));
           }
         });
       }
@@ -159,27 +166,67 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
       const availableRoutes = allRoutes.filter(route => 
         !routeIdsWithSchedules.has(route.id)
       );
+
+      // Filter out vehicles that are already assigned to routes for today
+      const availableVehicles = allVehicles.filter(vehicle => 
+        !vehicleIdsWithSchedules.has(vehicle.id)
+      );
       
+      console.log('=== VEHICLE AND ROUTE FILTERING DEBUG ===');
+      console.log('All vehicles:', allVehicles.length);
       console.log('All routes:', allRoutes.length);
-      console.log('Today schedules:', todaySchedules);
-      console.log('Route IDs with schedules:', Array.from(routeIdsWithSchedules));
-      console.log('Available routes (filtered):', availableRoutes.length);
+      console.log('Today schedules count:', Array.isArray(todaySchedules) ? todaySchedules.length : 'Not an array');
+      console.log('Today schedules data:', todaySchedules);
       
+      // Log detailed vehicle ID extraction
+      if (Array.isArray(todaySchedules)) {
+        todaySchedules.forEach((schedule, index) => {
+          const vehicleId = schedule.transportJobDTO?.vehicleId || 
+                           schedule.vehicleId || 
+                           schedule.vehicle?.id ||
+                           schedule.vehicleDTO?.id;
+          console.log(`Schedule ${index}:`, {
+            'transportJobDTO.vehicleId': schedule.transportJobDTO?.vehicleId,
+            'vehicleId': schedule.vehicleId,
+            'vehicle.id': schedule.vehicle?.id,
+            'vehicleDTO.id': schedule.vehicleDTO?.id,
+            'extracted_vehicleId': vehicleId
+          });
+        });
+      }
+      
+      console.log('Vehicle IDs with schedules:', Array.from(vehicleIdsWithSchedules));
+      console.log('Route IDs with schedules:', Array.from(routeIdsWithSchedules));
+      console.log('Available vehicles (filtered):', availableVehicles.length);
+      console.log('Available routes (filtered):', availableRoutes.length);
+      console.log('Filtered out vehicles:', allVehicles.filter(v => vehicleIdsWithSchedules.has(v.id)).map(v => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`));
+      console.log('Available vehicles list:', availableVehicles.map(v => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`));
+      console.log('Filtered out routes:', allRoutes.filter(r => routeIdsWithSchedules.has(r.id)).map(r => `${r.id}: ${r.routeName || r.name || 'Unnamed'}`));
+      console.log('=======================================');
+      
+      setVehicles(allVehicles);
+      setFilteredVehicles(availableVehicles);
       setRoutes(allRoutes);
       setFilteredRoutes(availableRoutes);
     } catch (error) {
-      console.error('Failed to fetch routes and schedules:', error);
+      console.error('Failed to fetch vehicles, routes and schedules:', error);
+      setVehicles([]);
+      setFilteredVehicles([]);
       setRoutes([]);
       setFilteredRoutes([]);
     } finally {
+      setLoadingVehicles(false);
       setLoadingRoutes(false);
     }
   };
+
+
 
   const handleClose = () => {
     if (!creatingRoute) {
       formik.resetForm();
       setVehicles([]);
+      setFilteredVehicles([]);
       setRoutes([]);
       setFilteredRoutes([]);
       setSelectedRoute(null);
@@ -334,14 +381,17 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                       </Typography>
                     </Box>
                   </MenuItem>
-                ) : vehicles.length === 0 ? (
+                ) : filteredVehicles.length === 0 ? (
                   <MenuItem disabled>
                     <Typography variant="body2" color="text.secondary">
-                      {t('jobPlanner.noVehiclesAvailable')}
+                      {vehicles.length > 0 
+                        ? (t('jobPlanner.allVehiclesAlreadyAssigned') || 'All vehicles already assigned for today')
+                        : (t('jobPlanner.noVehiclesAvailable') || 'No vehicles available')
+                      }
                     </Typography>
                   </MenuItem>
                 ) : (
-                  vehicles.map((vehicle) => (
+                  filteredVehicles.map((vehicle) => (
                     <MenuItem key={vehicle.id} value={vehicle.id}>
                       {(vehicle.name && vehicle.name !== "null" ? `vehicle name: ${vehicle.name}` : null) ||
                         (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `vehicle No:${vehicle.registrationPlate}` : null) ||

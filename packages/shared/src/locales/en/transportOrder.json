@@ -252,7 +252,8 @@
     "planSavedSuccessfully": "plan Saved Successfully",
     "duplicateRoutesFound" : "Duplicate Routes Found",
     "duplicateRoutesMessage" : "Duplicate Routes Message",
-    "duplicateRoutesConfirmation" : "Duplicate Routes Confirmation"
+    "duplicateRoutesConfirmation" : "Duplicate Routes Confirmation",
+    "tempRouteDeleted" : "Unsaved Route Deleted"
 
   }
 }
