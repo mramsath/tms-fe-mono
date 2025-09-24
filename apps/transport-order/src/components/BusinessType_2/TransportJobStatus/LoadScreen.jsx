@@ -79,6 +79,8 @@ const LoadScreen = () => {
   const [loading, setLoading] = useState(true);
   const [job, setJob] = useState(null);
   const [segments, setSegments] = useState([]);
+  const [allowedIds, setAllowedIds] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(-1);
 
   const parseJobIdFromUrl = () => {
     try {
@@ -91,7 +93,7 @@ const LoadScreen = () => {
       const tab = (params.get('tab') || '').toLowerCase();
       const tabMatch = tab.match(/transport job status\/load\/(\d+)/);
       if (tabMatch && tabMatch[1]) return tabMatch[1];
-    } catch {}
+    } catch { void 0; }
     return null;
   };
 
@@ -102,7 +104,7 @@ const LoadScreen = () => {
       if (hasTab) {
         return `/?tab=Transport%20Job%20Status/load/${id}`;
       }
-    } catch {}
+    } catch { void 0; }
     return `/load/${id}`;
   };
 
@@ -112,6 +114,25 @@ const LoadScreen = () => {
       setLoading(false);
       return;
     }
+
+    // Enforce: Only allow viewing jobs that are listed from the Job Status screen
+    try {
+      const idsJson = sessionStorage.getItem('tms_job_ids');
+      const ids = idsJson ? JSON.parse(idsJson) : [];
+      const jobIdNum = Number(jobId);
+      const isAllowed = Array.isArray(ids) && ids.some((id) => Number(id) === jobIdNum);
+      if (!isAllowed) {
+        setLoading(false);
+        window.location.href = '/?tab=Transport%20Job%20Status';
+        return;
+      }
+
+      // Track allowed ids and the current index; keep session index in sync
+      setAllowedIds(ids);
+      const idx = ids.findIndex((id) => Number(id) === jobIdNum);
+      setCurrentIndex(idx);
+      sessionStorage.setItem('tms_job_index', String(idx));
+    } catch { void 0; }
 
     const fetchJob = async () => {
       try {
@@ -145,7 +166,7 @@ const LoadScreen = () => {
         });
 
         setSegments(mapped);
-      } catch (e) {
+      } catch {
         setJob(null);
         setSegments([]);
       } finally {
@@ -171,7 +192,7 @@ const LoadScreen = () => {
           return;
         }
       }
-    } catch {}
+    } catch { void 0; }
     // Fallback: numeric +/- if list not available
     const currentId = parseInt(parseJobIdFromUrl(), 10);
     if (!isNaN(currentId)) {
@@ -188,7 +209,7 @@ const LoadScreen = () => {
         window.location.href = '/?tab=Transport%20Job%20Status';
         return;
       }
-    } catch {}
+    } catch { void 0; }
     if (window.history.length > 1) {
       window.history.back();
     } else {
@@ -211,6 +232,7 @@ const LoadScreen = () => {
             size="small"
             onClick={() => navigateRelative(-1)}
             title="Previous Job"
+            disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
           >
             <ArrowBackIosNewIcon fontSize="small" />
           </IconButton>
@@ -218,6 +240,7 @@ const LoadScreen = () => {
             size="small"
             onClick={() => navigateRelative(1)}
             title="Next Job"
+            disabled={!(Array.isArray(allowedIds) && currentIndex >= 0 && currentIndex < allowedIds.length - 1)}
           >
             <ArrowForwardIosIcon fontSize="small" />
           </IconButton>
