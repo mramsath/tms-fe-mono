@@ -66,6 +66,7 @@ const TransportJobStatusPage = ({ loadView }) => {
   });
   const [viewMode, setViewMode] = useState('list');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [globalFilters, setGlobalFilters] = useState({
     branch: 'All Branches',
     vehicle: 'All Vehicles',
@@ -113,6 +114,12 @@ const TransportJobStatusPage = ({ loadView }) => {
     { label: 'Critical', color: '#D32F2F' },
   ];
 
+  // Debounce the search query to avoid excessive API calls
+  useEffect(() => {
+    const handler = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 400);
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
+
   useEffect(() => {
     // No need for URL detection - the host application handles routing
     // and passes loadView prop when needed
@@ -125,6 +132,7 @@ const TransportJobStatusPage = ({ loadView }) => {
           page: 0,
           size: 20,
           sort: 'id,desc',
+          ...(debouncedSearch ? { allSearchValue: debouncedSearch } : {}),
         };
         if (selectedVehicleId && selectedVehicleId !== 'ALL') {
           body.filterFields.push({ key: 'vehicleId', keyValue: String(selectedVehicleId) });
@@ -198,7 +206,7 @@ const TransportJobStatusPage = ({ loadView }) => {
     fetchVehicles();
     fetchBranches();
     fetchTransportJobs();
-  }, [selectedVehicleId, selectedBranchId, selectedJobStatus]);
+  }, [selectedVehicleId, selectedBranchId, selectedJobStatus, debouncedSearch]);
 
   const openDetails = (job) => {
     setSelectedJob(job);
