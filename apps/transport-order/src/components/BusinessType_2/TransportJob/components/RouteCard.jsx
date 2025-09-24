@@ -19,6 +19,7 @@ import {
 } from '../../../../services/CaravanFreshType/RouteService';
 import RouteInfoModal from './RouteInfoModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
+import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 
 export default function RouteCard({
   route,
@@ -156,16 +157,7 @@ export default function RouteCard({
   console.log('RouteCard - Determined scheduleId:', scheduleId);
 
   const transportOrders = getTransportOrders();
-  const totalItems = transportOrders.reduce(
-    (sum, transportOrder) => {
-      // Handle different data structures for package quantity
-      const packageQty = transportOrder.packageQty || 
-                        transportOrder.packageDTOS?.reduce((pkgSum, pkg) => pkgSum + (pkg.packageQty || 0), 0) ||
-                        0;
-      return sum + packageQty;
-    },
-    0
-  );
+  const totalItems = calculateTotalPackageQty(transportOrders);
   const capacity = getCapacity();
   const filledPercentage = (totalItems / capacity) * 100;
   const availableSpace = capacity - totalItems;
@@ -414,9 +406,29 @@ export default function RouteCard({
       >
         {/* Route Name Section - Top */}
         <Box sx={{ mb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem', flex: 1 }}>
-            Route name : {getRouteName()}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
+            <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
+              Route name : {getRouteName()}
+            </Typography>
+            {/* Show TEMP badge for temporary routes */}
+            {route.isTemporary && (
+              <Typography 
+                variant="caption" 
+                sx={{ 
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: 'orange',
+                  px: 0.5,
+                  py: 0.2,
+                  borderRadius: 0.5,
+                  lineHeight: 1
+                }}
+              >
+                TEMP
+              </Typography>
+            )}
+          </Box>
           {/* Selection indicator for selectable routes */}
           {isSelectable && (
             <Checkbox
