@@ -1168,7 +1168,7 @@ const VehiclePageV2 = () => {
             flexWrap="wrap"
             gap={2}
             overflow={'auto'}
-            padding={2}
+            // padding={2}
             flex={1}
           >
             {vehicles.map((vehicle) => (
