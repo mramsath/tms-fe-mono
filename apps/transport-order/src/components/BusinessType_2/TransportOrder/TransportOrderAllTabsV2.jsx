@@ -1939,7 +1939,7 @@ const TransportOrderAllTabs = () => {
   return (
     <div
       style={{
-        height: '82vh',
+        height: '87vh',
         padding: 0,
         backgroundColor: '#F7F7F7',
         display: 'flex',
@@ -1947,118 +1947,113 @@ const TransportOrderAllTabs = () => {
         gap: '16px',
       }}
     >
-      {/* Tabs and StatusIndicators/Dropdown */}
+      {/* Combined Header, Controls, and Status Section */}
       <Box
-        display="flex"
-        justifyContent="space-between"
-        alignItems="center"
-        gap={2}
-        paddingRight="10px"
+        sx={{
+          backgroundColor: '#fff',
+          padding: '16px',
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}
       >
-        <StatusIndicators
-          statuses={orderStatuses.map((s) => ({
-            ...s,
-            status: s.displayName || s.status,
-          }))}
-          selectedStatus={
-            selectedStatus === 'All'
-              ? 'All'
-              : orderStatuses.find((s) => s.status === selectedStatus)
-                  ?.displayName || selectedStatus
-          }
-          handleStatusClick={(displayName) => {
-            const statusObj = orderStatuses.find(
-              (s) => s.displayName === displayName || s.status === displayName
-            );
-            handleStatusClick(statusObj?.status || displayName);
-          }}
-        />
-
-        {/* {isStatusDropdown ? (
-               <StatusDropdown
-                 value={selectedStatus === 'All' ? 'All' : orderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
-                 onChange={(e) => {
-                   const statusObj = orderStatuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
-                   handleStatusClick(statusObj?.status || e.target.value);
-                 }}
-                 options={orderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-                 sx={{ width: 'auto' }}
-               />
-             ) : (
-               <StatusIndicators
-                 statuses={orderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-                 selectedStatus={selectedStatus === 'All' ? 'All' : orderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
-                 handleStatusClick={(displayName) => {
-                   const statusObj = orderStatuses.find(s => s.displayName === displayName || s.status === displayName);
-                   handleStatusClick(statusObj?.status || displayName);
-                 }}
-               />
-             )} */}
-
+        {/* Left Section: Status Filters */}
         <Box
-          display="flex"
-          justifyContent={{ xs: 'space-between', md: 'flex-end' }}
-          alignItems="center"
-          // width="100%"
-          gap={{ xs: 1, md: '16px' }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
         >
-          <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
-            <Calendar
-              ref={calendarRef}
-              value={dateRange}
-              onChange={handleDateRangeChange}
-              selectionMode="single"
-              placeholder="Select Date"
-              showIcon
-              dateFormat="yy-mm-dd"
-              style={{
-                width: '100%',
-                borderColor: '#0056b3',
-                color: '#0056b3',
-                backgroundColor: 'transparent',
-              }}
-              inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
-            />
-          </Box>
+          <StatusIndicators
+            statuses={orderStatuses.map((s) => ({
+              ...s,
+              status: s.displayName || s.status,
+            }))}
+            selectedStatus={
+              selectedStatus === 'All'
+                ? 'All'
+                : orderStatuses.find((s) => s.status === selectedStatus)
+                    ?.displayName || selectedStatus
+            }
+            handleStatusClick={(displayName) => {
+              const statusObj = orderStatuses.find(
+                (s) => s.displayName === displayName || s.status === displayName
+              );
+              handleStatusClick(statusObj?.status || displayName);
+            }}
+          />
+        </Box>
 
-          <Box sx={{ width: { xs: '30%', md: 'auto' }, position: 'relative' }}>
-            <GenericSearch
-              placeholder={`${
-                selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
-              }`}
-              onSearch={handleSearch}
-              value={searchQuery}
-              isMobile={isMobile}
-              onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
-            />
-            {searchLoading && (
-              <Box
-                sx={{
-                  position: 'absolute',
-                  top: '50%',
-                  right: '60px',
-                  transform: 'translateY(-50%)',
-                  zIndex: 1,
+        {/* Right Section: Action Buttons */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            minWidth: 'fit-content',
+          }}
+        >
+          {/* Center Section: Search and Date */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              flex: 1,
+              minWidth: 300,
+              justifyContent: 'center',
+            }}
+          >
+            <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
+              <Calendar
+                ref={calendarRef}
+                value={dateRange}
+                onChange={handleDateRangeChange}
+                selectionMode="single"
+                placeholder="Select Date"
+                showIcon
+                dateFormat="yy-mm-dd"
+                style={{
+                  width: '100%',
+                  borderColor: '#0056b3',
+                  color: '#0056b3',
+                  backgroundColor: 'transparent',
                 }}
-              >
-                <CircularProgress size={16} />
-              </Box>
-            )}
-          </Box>
+                inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
+              />
+            </Box>
 
-          {/**
-           * Clear Filters button commented out per request
-           * {(searchQuery || dateRange || selectedStatus !== 'All') && (
-           *   <Button
-           *     variant="outlined"
-           *     onClick={clearAllFilters}
-           *     size="small"
-           *     sx={{ whiteSpace: 'nowrap', width: { xs: '30%', md: 'auto' } }}
-           *   >
-           *     Clear Filters
-           *   </Button>
-           * )}
-           */}
+            <Box sx={{ width: { xs: '30%', md: 'auto' }, position: 'relative' }}>
+              <GenericSearch
+                placeholder={`${
+                  selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+                }`}
+                onSearch={handleSearch}
+                value={searchQuery}
+                isMobile={isMobile}
+                onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
+              />
+              {searchLoading && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: '60px',
+                    transform: 'translateY(-50%)',
+                    zIndex: 1,
+                  }}
+                >
+                  <CircularProgress size={16} />
+                </Box>
+              )}
+            </Box>
+          </Box>
 
           {/* New Job/New Order Buttons */}
           <Box
@@ -2067,29 +2062,6 @@ const TransportOrderAllTabs = () => {
             width={isMobile ? '50%' : 'auto'}
             justifyContent={isMobile ? 'space-between' : 'flex-end'}
           >
-            {/* Hidden per request: Make Transport Job button (removed) */}
-
-            {/* <Button
-                variant="contained"
-                sx={{
-                  width: { xs: '50%', md: 'auto' },
-                  height: '38px',
-                  borderRadius: '4px',
-                  gap: '6px',
-                  padding: '12px',
-                  backgroundColor:
-                    selectedOrders.length > 0 ? '#d3d3d3' : '#313131',
-                  color: '#ffffff',
-                  fontSize: { xs: '9px', md: '12px' },
-                }}
-                endIcon={
-                  <i style={{ fontSize: '12px' }} className="pi pi-plus" />
-                }
-                onClick={handleNewOrderClick}
-                disabled={selectedOrders.length > 0}
-              >
-                {t('orders.newOrder')}
-              </Button> */}
             <SplitButton
               label={t('orders.newOrder')}
               onLabelClick={handleNewOrderClick}
@@ -2102,6 +2074,7 @@ const TransportOrderAllTabs = () => {
           </Box>
         </Box>
       </Box>
+
 
       {/* Filters, Search, and Action Buttons */}
 
