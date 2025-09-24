@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+﻿import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
   Box,
@@ -11,7 +11,9 @@ import {
   IconButton,
   Tooltip,
   Popover,
-  TextField,
+  Select,
+  MenuItem,
+  FormControl,
 } from '@mui/material';
 import { ChevronLeft, ChevronRight, CalendarToday, AccessTime } from '@mui/icons-material';
 import { Calendar } from 'primereact/calendar';
@@ -86,19 +88,51 @@ export default function TransportJobPage() {
   
   // Left panel date and time filter state (independent)
   const [leftPanelDate, setLeftPanelDate] = useState(new Date());
-  const [leftPanelTime, setLeftPanelTime] = useState(new Date());
-  const [timeInputValue, setTimeInputValue] = useState(formatTime(new Date()));
+  const [leftPanelTime, setLeftPanelTime] = useState(() => {
+    const defaultTime = new Date();
+    defaultTime.setHours(1, 0, 0, 0); // Set to 1:00 AM
+    return defaultTime;
+  });
   
   // Left panel date filter component state
   const [leftPanelAnchorEl, setLeftPanelAnchorEl] = useState(null);
-  const [timeAnchorEl, setTimeAnchorEl] = useState(null);
   const openLeftPanelCalendar = Boolean(leftPanelAnchorEl);
-  const openTimePicker = Boolean(timeAnchorEl);
   
   // Add this function to handle snackbar from child components
   const handleShowSnackbar = useCallback((snackbarData) => {
     setSnackbar(snackbarData);
   }, []);
+
+  // Generate hourly options for dropdown (00:00 to 23:00)
+  const generateHourlyOptions = () => {
+    const options = [];
+    for (let i = 0; i < 24; i++) {
+      const hour = i.toString().padStart(2, '0');
+      options.push({
+        value: `${hour}:00`,
+        label: `${hour}:00`
+      });
+    }
+    return options;
+  };
+
+  const hourlyOptions = generateHourlyOptions();
+
+  // Handle dropdown time selection
+  const handleDropdownTimeSelection = (selectedValue) => {
+    // Parse the selected time (e.g., "14:00") and create a new Date object
+    const [hours] = selectedValue.split(':').map(Number);
+    const newTime = new Date(leftPanelTime);
+    newTime.setHours(hours);
+    newTime.setMinutes(0);
+    newTime.setSeconds(0);
+    newTime.setMilliseconds(0);
+    
+    // Update the time state
+    setLeftPanelTime(newTime);
+  };
+
+
 
   // Function to fetch outlets by specific date (for outlet date filter)
   const handleFetchOutletsByDate = useCallback(async (date) => {
@@ -255,57 +289,9 @@ export default function TransportJobPage() {
     handleFetchOutletsByDate(date);
   };
 
-  // Time picker handler functions
-  const handleTimeClick = (event) => {
-    setTimeAnchorEl(event.currentTarget);
-  };
 
-  const handleTimeClose = () => {
-    setTimeAnchorEl(null);
-  };
 
-  const handleTimeSelect = (time) => {
-    setLeftPanelTime(time);
-    setTimeInputValue(formatTime(time));
-    handleTimeClose();
-  };
 
-  // Time input handler functions
-  const handleTimeInputChange = (event) => {
-    setTimeInputValue(event.target.value);
-  };
-
-  const handleTimeInputBlur = () => {
-    // Parse the input value and update the time state
-    const timePattern = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i;
-    const match = timeInputValue.match(timePattern);
-    
-    if (match) {
-      const [, hours, minutes, period] = match;
-      let hour = parseInt(hours, 10);
-      const minute = parseInt(minutes, 10);
-      
-      if (period.toUpperCase() === 'PM' && hour !== 12) {
-        hour += 12;
-      } else if (period.toUpperCase() === 'AM' && hour === 12) {
-        hour = 0;
-      }
-      
-      const newTime = new Date(leftPanelTime);
-      newTime.setHours(hour, minute, 0, 0);
-      setLeftPanelTime(newTime);
-      setTimeInputValue(formatTime(newTime));
-    } else {
-      // If invalid input, revert to current time
-      setTimeInputValue(formatTime(leftPanelTime));
-    }
-  };
-
-  const handleTimeInputKeyPress = (event) => {
-    if (event.key === 'Enter') {
-      handleTimeInputBlur();
-    }
-  };
 
   // Comprehensive effect to clear routes immediately when selectedDate changes
   // This prevents any cross-date contamination in the UI
@@ -1156,7 +1142,7 @@ export default function TransportJobPage() {
                     flexShrink: 0
                   }} />
 
-                  {/* Time Filter Section */}
+                  {/* Time Selection Section */}
                   <Box sx={{ 
                     display: 'flex',
                     alignItems: 'center',
@@ -1165,52 +1151,67 @@ export default function TransportJobPage() {
                     minWidth: 0
                   }}>
                     <AccessTime sx={{ color: 'primary.main', fontSize: 14, flexShrink: 0 }} />
-                    <TextField
-                      value={timeInputValue}
-                      onChange={handleTimeInputChange}
-                      onBlur={handleTimeInputBlur}
-                      onKeyPress={handleTimeInputKeyPress}
-                      size="small"
-                      variant="outlined"
-                      placeholder="12:00 PM"
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          height: '24px',
-                          fontSize: '0.65rem',
-                          '& fieldset': {
-                            borderColor: 'transparent',
-                          },
-                          '&:hover fieldset': {
-                            borderColor: 'grey.300',
-                          },
-                          '&.Mui-focused fieldset': {
-                            borderColor: 'primary.main',
-                          },
-                        },
-                        '& .MuiOutlinedInput-input': {
-                          padding: '2px 4px',
-                          textAlign: 'center',
-                          color: 'primary.main',
-                          fontWeight: 'medium',
-                          width: '50px',
-                          minWidth: '50px'
-                        }
-                      }}
-                    />
-                    <Tooltip title="Select Time from Picker">
-                      <IconButton 
-                        onClick={handleTimeClick}
-                        size="small"
-                        sx={{ 
-                          color: 'primary.main',
-                          p: 0.25,
-                          minWidth: '16px',
-                          width: '16px',
-                          height: '16px'
-                        }}
-                      >
-                        <AccessTime sx={{ fontSize: 12 }} />
-                      </IconButton>
+                    <Tooltip title="Select Time">
+                      <FormControl size="small" sx={{ minWidth: 0 }}>
+                        <Select
+                          value=""
+                          onChange={(e) => handleDropdownTimeSelection(e.target.value)}
+                          displayEmpty
+                          size="small"
+                          sx={{
+                            '& .MuiSelect-select': {
+                              padding: '2px 4px',
+                              fontSize: '0.65rem',
+                              color: 'primary.main',
+                              fontWeight: 'medium',
+                              width: '50px',
+                              minWidth: '50px',
+                              border: 'none',
+                              textAlign: 'center',
+                              '&:focus': {
+                                backgroundColor: 'transparent',
+                              }
+                            },
+                            '& .MuiOutlinedInput-notchedOutline': {
+                              border: 'none',
+                            },
+                            '& .MuiSelect-icon': {
+                              display: 'none'
+                            },
+                            maxHeight: '24px',
+                            height: '24px'
+                          }}
+                          MenuProps={{
+                            PaperProps: {
+                              sx: {
+                                maxHeight: '200px',
+                                '& .MuiMenuItem-root': {
+                                  fontSize: '0.75rem',
+                                  minHeight: '32px',
+                                  justifyContent: 'center'
+                                }
+                              }
+                            }
+                          }}
+                          renderValue={() => (
+                            formatTime(leftPanelTime)
+                          )}
+                        >
+                          {hourlyOptions.map((option) => (
+                            <MenuItem 
+                              key={option.value} 
+                              value={option.value}
+                              sx={{ 
+                                fontSize: '0.75rem',
+                                minHeight: '32px',
+                                justifyContent: 'center'
+                              }}
+                            >
+                              {option.label}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
                     </Tooltip>
                   </Box>
                   
@@ -1238,30 +1239,7 @@ export default function TransportJobPage() {
                     </Box>
                   </Popover>
 
-                  {/* Time Picker Popover */}
-                  <Popover
-                    open={openTimePicker}
-                    anchorEl={timeAnchorEl}
-                    onClose={handleTimeClose}
-                    anchorOrigin={{
-                      vertical: 'bottom',
-                      horizontal: 'center',
-                    }}
-                    transformOrigin={{
-                      vertical: 'top',
-                      horizontal: 'center',
-                    }}
-                  >
-                    <Box sx={{ p: 2 }}>
-                      <Calendar
-                        value={leftPanelTime}
-                        onChange={(e) => handleTimeSelect(e.value)}
-                        timeOnly
-                        inline
-                        showButtonBar
-                      />
-                    </Box>
-                  </Popover>
+
                 </Box>
               </Box>
 
@@ -1269,6 +1247,8 @@ export default function TransportJobPage() {
                 outlets={outlets}
                 availableTransportOrders={availableTransportOrders}
                 outletsLoading={outletsDateLoading}
+                selectedDate={leftPanelDate}
+                selectedTime={leftPanelTime}
                 sx={{ flex: 1, minHeight: 0 }}
               />
             </Box>

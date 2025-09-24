@@ -3,23 +3,77 @@ import { Paper, Typography, Box, Chip, CircularProgress, Backdrop } from '@mui/m
 import OutletCard from './OutletCard';
 import { useTranslation } from 'react-i18next';
 
-export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading, sx }) {
+export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading, selectedDate, selectedTime, sx }) {
   const { t } = useTranslation('transportOrder');
 
   console.log('OutletsSection outlets:', outlets);
+  console.log('OutletsSection selectedDate:', selectedDate);
+  console.log('OutletsSection selectedTime:', selectedTime);
+  
+  // Helper function to filter transport orders based on date and time
+  const filterTransportOrdersByDateTime = (transportOrders) => {
+    if (!selectedDate || !selectedTime) {
+      return transportOrders;
+    }
+
+    const today = new Date();
+    const selectedDateString = selectedDate.toISOString().split('T')[0]; // YYYY-MM-DD
+    const todayString = today.toISOString().split('T')[0]; // YYYY-MM-DD
+    
+    // Create start time (selected time)
+    const startDateTime = new Date(selectedDate);
+    startDateTime.setHours(selectedTime.getHours());
+    startDateTime.setMinutes(selectedTime.getMinutes());
+    startDateTime.setSeconds(0);
+    startDateTime.setMilliseconds(0);
+    
+    // Create end time (11:00 PM of the same day)
+    const endDateTime = new Date(selectedDate);
+    endDateTime.setHours(23);
+    endDateTime.setMinutes(0);
+    endDateTime.setSeconds(0);
+    endDateTime.setMilliseconds(0);
+
+    return transportOrders.filter(transportOrder => {
+      if (!transportOrder.deliveryDateFrom) {
+        return false;
+      }
+
+      const orderDateTime = new Date(transportOrder.deliveryDateFrom);
+      const orderDateString = orderDateTime.toISOString().split('T')[0]; // YYYY-MM-DD
+
+      // Rule 1: If the selected date is today, show orders from selected time to end of day (11:00 PM)
+      if (selectedDateString === todayString) {
+        return orderDateString === todayString && 
+               orderDateTime >= startDateTime && 
+               orderDateTime <= endDateTime;
+      }
+      
+      // Rule 2: If the selected date is tomorrow or in the future, don't show any orders
+      if (selectedDate > today) {
+        return false;
+      }
+
+      // Rule 3: If the selected date is in the past, show all orders for that date
+      return orderDateString === selectedDateString;
+    });
+  };
+
+  // Filter available transport orders based on date/time rules
+  const filteredAvailableOrders = filterTransportOrdersByDateTime(availableTransportOrders);
   
   // Filter outlets to only show those with available transport orders
   const filteredOutlets = outlets.map(outlet => ({
     ...outlet,
     transportOrderDTOS: outlet.transportOrderDTOS.filter(transportOrder => 
-      availableTransportOrders.some(available => available.id === transportOrder.id)
+      filteredAvailableOrders.some(available => available.id === transportOrder.id)
     )
   })).filter(outlet => outlet.transportOrderDTOS.length > 0);
   
-  // Calculate statistics
-  const totalPackages = availableTransportOrders.reduce((sum, order) => sum + (order.packageQty || 0), 0);
-  const uniqueBranches = new Set(availableTransportOrders.map(order => order.branchId)).size;
-  const uniqueCustomers = new Set(availableTransportOrders.map(order => order.customerId)).size;
+  // Calculate statistics using filtered transport orders
+  const totalPackages = filteredAvailableOrders.reduce((sum, order) => sum + (order.packageQty || 0), 0);
+  const uniqueBranches = new Set(filteredAvailableOrders.map(order => order.branchId)).size;
+  const uniqueCustomers = new Set(filteredAvailableOrders.map(order => order.customerId)).size;
   
   return (
     <Paper elevation={2} sx={{ 
@@ -44,7 +98,7 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
         </Typography>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Chip 
-            label={`${availableTransportOrders.length} Orders`} 
+            label={`${filteredAvailableOrders.length} Orders`} 
             size="small" 
             color="primary" 
             variant="outlined"
@@ -74,13 +128,37 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
         {t('jobPlanner.dragTransportOrdersToAssign')}
       </Typography>
       
+      {/* Date/Time filter info */}
+      {selectedDate && selectedTime && (
+        <Typography variant="caption" color="text.secondary" sx={{ mb: 1, flexShrink: 0, fontStyle: 'italic', display: 'block' }}>
+          {(() => {
+            const today = new Date();
+            const selectedDateString = selectedDate.toISOString().split('T')[0];
+            const todayString = today.toISOString().split('T')[0];
+            const timeString = selectedTime.toLocaleTimeString('en-US', { 
+              hour: '2-digit', 
+              minute: '2-digit', 
+              hour12: true 
+            });
+            
+            if (selectedDateString === todayString) {
+              return `Showing orders for today from ${timeString} to 11:00 PM`;
+            } else if (selectedDate > today) {
+              return `Future dates excluded - no orders shown`;
+            } else {
+              return `Showing all orders for ${selectedDate.toLocaleDateString()}`;
+            }
+          })()}
+        </Typography>
+      )}
+      
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', position: 'relative', pr: 1 }}>
         {filteredOutlets.length > 0 ? (
           filteredOutlets.map((outlet) => (
             <OutletCard
               key={outlet.id || outlet.locationId}
               outlet={outlet}
-              availableTransportOrders={availableTransportOrders}
+              availableTransportOrders={filteredAvailableOrders}
             />
           ))
         ) : (
