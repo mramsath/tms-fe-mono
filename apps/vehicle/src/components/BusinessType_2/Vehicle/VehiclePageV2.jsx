@@ -996,7 +996,15 @@ const VehiclePageV2 = () => {
             minWidth: 'fit-content',
           }}
         >
-          <Box sx={{ minWidth: 120 }}>
+           <StatusIndicators
+                statuses={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+                selectedStatus={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                handleStatusClick={(displayName) => {
+                  const statusObj = statuses.find(s => s.displayName === displayName || s.status === displayName);
+                  handleStatusClick(statusObj?.status || displayName);
+                }}
+              />
+          {/* <Box sx={{ minWidth: 120 }}>
             {isStatusDropdown ? (
               <StatusDropdown
                 value={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
@@ -1016,7 +1024,7 @@ const VehiclePageV2 = () => {
                 }}
               />
             )}
-          </Box>
+          </Box> */}
         </Box>
 
         {/* Right Section: Action Buttons */}
