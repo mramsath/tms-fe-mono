@@ -978,6 +978,8 @@ const VehiclePageV2 = () => {
         sx={{
           backgroundColor: '#fff',
           padding: '16px',
+          marginTop: '8px',
+          marginRight: '10px',
           borderRadius: '12px',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           display: 'flex',
@@ -996,7 +998,15 @@ const VehiclePageV2 = () => {
             minWidth: 'fit-content',
           }}
         >
-          <Box sx={{ minWidth: 120 }}>
+           <StatusIndicators
+                statuses={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+                selectedStatus={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                handleStatusClick={(displayName) => {
+                  const statusObj = statuses.find(s => s.displayName === displayName || s.status === displayName);
+                  handleStatusClick(statusObj?.status || displayName);
+                }}
+              />
+          {/* <Box sx={{ minWidth: 120 }}>
             {isStatusDropdown ? (
               <StatusDropdown
                 value={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
@@ -1016,7 +1026,7 @@ const VehiclePageV2 = () => {
                 }}
               />
             )}
-          </Box>
+          </Box> */}
         </Box>
 
         {/* Right Section: Action Buttons */}
@@ -1160,7 +1170,7 @@ const VehiclePageV2 = () => {
             flexWrap="wrap"
             gap={2}
             overflow={'auto'}
-            padding={2}
+            // padding={2}
             flex={1}
           >
             {vehicles.map((vehicle) => (

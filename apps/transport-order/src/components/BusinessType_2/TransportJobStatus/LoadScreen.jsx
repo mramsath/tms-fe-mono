@@ -7,7 +7,7 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { getTransportJob } from '../../../services/TransportJobService';
 
-const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount }) => {
+const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
   const getStatusChip = () => {
     const base = { height: 22, borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, px: 1.25 };
     if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32' }} />;
@@ -32,9 +32,9 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount }) => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
             <AccessTimeIcon sx={{ fontSize: 16 }} />
-            <Typography variant="caption">Arrival 10:00 am</Typography>
+            <Typography variant="caption">Arrival {arrivalTime || '-'}</Typography>
             <Typography variant="caption" sx={{ mx: 0.5 }}>|</Typography>
-            <Typography variant="caption">Dispatch - 10:45 am</Typography>
+            <Typography variant="caption">Dispatch {dispatchTime || '-'}</Typography>
           </Box>
           {getStatusChip()}
         </Box>
@@ -63,9 +63,12 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount }) => {
       <Box sx={{ mt: 2, p: 1.5, borderRadius: 1, backgroundColor: '#F3F8FF' }}>
         <Typography variant="caption" color="text.secondary">Order Items</Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, mt: 1 }}>
-          {Array.from({ length: 9 }).map((_, i) => (
-            <Typography key={i} variant="caption">Cake - 3 (60 pieces)</Typography>
+          {(items || []).map((it, i) => (
+            <Typography key={i} variant="caption">{it.name}{it.qty != null ? ` - ${it.qty}` : ''}{it.unit ? ` ${it.unit}` : ''}</Typography>
           ))}
+          {(!items || items.length === 0) && (
+            <Typography variant="caption" color="text.secondary">No items</Typography>
+          )}
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
           <Typography variant="caption">{itemsTotal} ({itemsCount} items)</Typography>
@@ -79,6 +82,8 @@ const LoadScreen = () => {
   const [loading, setLoading] = useState(true);
   const [job, setJob] = useState(null);
   const [segments, setSegments] = useState([]);
+  const [allowedIds, setAllowedIds] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(-1);
 
   const parseJobIdFromUrl = () => {
     try {
@@ -91,7 +96,7 @@ const LoadScreen = () => {
       const tab = (params.get('tab') || '').toLowerCase();
       const tabMatch = tab.match(/transport job status\/load\/(\d+)/);
       if (tabMatch && tabMatch[1]) return tabMatch[1];
-    } catch {}
+    } catch { void 0; }
     return null;
   };
 
@@ -102,7 +107,7 @@ const LoadScreen = () => {
       if (hasTab) {
         return `/?tab=Transport%20Job%20Status/load/${id}`;
       }
-    } catch {}
+    } catch { void 0; }
     return `/load/${id}`;
   };
 
@@ -112,6 +117,25 @@ const LoadScreen = () => {
       setLoading(false);
       return;
     }
+
+    // Enforce: Only allow viewing jobs that are listed from the Job Status screen
+    try {
+      const idsJson = sessionStorage.getItem('tms_job_ids');
+      const ids = idsJson ? JSON.parse(idsJson) : [];
+      const jobIdNum = Number(jobId);
+      const isAllowed = Array.isArray(ids) && ids.some((id) => Number(id) === jobIdNum);
+      if (!isAllowed) {
+        setLoading(false);
+        window.location.href = '/?tab=Transport%20Job%20Status';
+        return;
+      }
+
+      // Track allowed ids and the current index; keep session index in sync
+      setAllowedIds(ids);
+      const idx = ids.findIndex((id) => Number(id) === jobIdNum);
+      setCurrentIndex(idx);
+      sessionStorage.setItem('tms_job_index', String(idx));
+    } catch { void 0; }
 
     const fetchJob = async () => {
       try {
@@ -134,6 +158,26 @@ const LoadScreen = () => {
           const itemsCount = items.length;
           const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
 
+          // Flatten items with product names and units
+          const flattenedItems = items.map((it) => {
+            const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
+            const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
+            const unit = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
+            return { name, qty, unit };
+          });
+
+          // Times
+          const formatTime = (value) => {
+            if (!value) return '';
+            try {
+              const d = new Date(value);
+              if (isNaN(d.getTime())) return String(value);
+              return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
+            } catch { return String(value); }
+          };
+          const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
+          const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
+
           return {
             title: o.branchName || o.customerName || 'Location',
             id: o.id,
@@ -141,11 +185,14 @@ const LoadScreen = () => {
             progress,
             itemsTotal,
             itemsCount,
+            arrivalTime,
+            dispatchTime,
+            items: flattenedItems,
           };
         });
 
         setSegments(mapped);
-      } catch (e) {
+      } catch {
         setJob(null);
         setSegments([]);
       } finally {
@@ -171,7 +218,7 @@ const LoadScreen = () => {
           return;
         }
       }
-    } catch {}
+    } catch { void 0; }
     // Fallback: numeric +/- if list not available
     const currentId = parseInt(parseJobIdFromUrl(), 10);
     if (!isNaN(currentId)) {
@@ -188,7 +235,7 @@ const LoadScreen = () => {
         window.location.href = '/?tab=Transport%20Job%20Status';
         return;
       }
-    } catch {}
+    } catch { void 0; }
     if (window.history.length > 1) {
       window.history.back();
     } else {
@@ -211,6 +258,7 @@ const LoadScreen = () => {
             size="small"
             onClick={() => navigateRelative(-1)}
             title="Previous Job"
+            disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
           >
             <ArrowBackIosNewIcon fontSize="small" />
           </IconButton>
@@ -218,6 +266,7 @@ const LoadScreen = () => {
             size="small"
             onClick={() => navigateRelative(1)}
             title="Next Job"
+            disabled={!(Array.isArray(allowedIds) && currentIndex >= 0 && currentIndex < allowedIds.length - 1)}
           >
             <ArrowForwardIosIcon fontSize="small" />
           </IconButton>
@@ -231,12 +280,7 @@ const LoadScreen = () => {
           <LoadCard key={idx} {...seg} />
         ))
       ) : (
-        // Fallback demo content when no data
-        [{
-          title: 'Bambalapitiya', id: '456', status: 'Dispatched', progress: 100, itemsTotal: 45, itemsCount: 15
-        }].map((seg, idx) => (
-          <LoadCard key={idx} {...seg} />
-        ))
+        <Typography color="text.secondary">No load data available for this job.</Typography>
       )}
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
