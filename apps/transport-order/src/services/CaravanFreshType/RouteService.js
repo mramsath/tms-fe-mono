@@ -313,3 +313,27 @@ export const bulkUpdateRouteSchedules = async (routeSchedules) => {
         throw error;
     }
 }
+
+// Process job in bulk for permanent route schedules
+export const processJobInBulk = async (routeSchedules) => {
+    try {
+        const response = await coreApiClient.post('/route-schedules/process-job-in-bulk', routeSchedules);
+        console.log('processJobInBulk - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error processing job in bulk:', error);
+        throw error;
+    }
+}
+
+// Process job in bulk for temporary route schedules
+export const processJobInBulkForTemp = async (routeSchedules) => {
+    try {
+        const response = await coreApiClient.post('/route-schedules/process-job-in-bulk-for-temp', routeSchedules);
+        console.log('processJobInBulkForTemp - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error processing job in bulk for temp:', error);
+        throw error;
+    }
+}
