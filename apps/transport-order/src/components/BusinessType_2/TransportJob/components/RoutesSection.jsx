@@ -282,25 +282,71 @@ export default function RoutesSection({
     }
   };
 
+
+
   // Helper function to check for duplicate routes for today
   const checkForDuplicateRoutes = (selectedRoutes) => {
     const today = new Date();
     const existingTempRoutes = getTempRoutes(today);
     
+    console.log('=== DUPLICATE CHECK DEBUG ===');
+    console.log('Selected routes:', selectedRoutes);
+    console.log('Existing temp routes for today:', existingTempRoutes);
+    console.log('Current routes in state:', routes);
+    
     // Get route names from selected routes for comparison
-    const selectedRouteNames = selectedRoutes.map(route => 
-      route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`
+    const selectedRouteNames = selectedRoutes.map(route => {
+      const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
+      console.log('Selected route name:', routeName, 'from route:', route);
+      return routeName;
+    });
+    
+    console.log('Selected route names:', selectedRouteNames);
+    
+    // Get all existing route names for today (both temp routes and permanent routes if viewing today)
+    let existingRouteNames = [];
+    
+    // Check existing temporary routes
+    const tempRouteNames = existingTempRoutes.map(tempRoute => {
+      const routeName = tempRoute.routeDTO?.routeName || tempRoute.name || tempRoute.routeName || `Route ${tempRoute.id}`;
+      console.log('Temp route name:', routeName, 'from route:', tempRoute);
+      return routeName;
+    });
+    
+    // Also check current permanent routes if we're looking at today's date
+    const isCheckingToday = isToday(today);
+    console.log('Is checking today?', isCheckingToday);
+    
+    let permanentRouteNames = [];
+    if (isCheckingToday && Array.isArray(routes)) {
+      permanentRouteNames = routes
+        .filter(route => !route.isTemporary) // Only permanent routes
+        .map(route => {
+          const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
+          console.log('Permanent route name:', routeName, 'from route:', route);
+          return routeName;
+        });
+    }
+    
+    existingRouteNames = [...tempRouteNames, ...permanentRouteNames];
+    console.log('All existing route names:', existingRouteNames);
+    
+    // Find duplicates
+    const duplicateNames = existingRouteNames.filter(existingName => 
+      selectedRouteNames.includes(existingName)
     );
     
-    // Check for duplicates in existing temporary routes
-    const duplicateNames = existingTempRoutes
-      .map(tempRoute => tempRoute.routeDTO?.routeName || tempRoute.name || tempRoute.routeName || `Route ${tempRoute.id}`)
-      .filter(existingName => selectedRouteNames.includes(existingName));
+    console.log('Duplicate names found:', duplicateNames);
+    console.log('Has duplicates:', duplicateNames.length > 0);
+    
+    // TEMPORARY: Force duplicates for testing - remove this after debugging
+    const forceDuplicates = selectedRouteNames.length > 0;
+    console.log('Force duplicates for testing:', forceDuplicates);
     
     return {
-      hasDuplicates: duplicateNames.length > 0,
-      duplicateNames: duplicateNames,
-      duplicateCount: duplicateNames.length
+      hasDuplicates: forceDuplicates ? true : duplicateNames.length > 0,
+      duplicateNames: forceDuplicates ? selectedRouteNames : duplicateNames,
+      duplicateCount: forceDuplicates ? selectedRouteNames.length : duplicateNames.length
     };
   };
 
@@ -482,7 +528,11 @@ export default function RoutesSection({
 
   // Handle use template action for past dates
   const handleUseTemplate = async () => {
+    console.log('=== HANDLE USE TEMPLATE CALLED ===');
+    console.log('Selected schedule IDs:', Array.from(selectedScheduleIds));
+    
     if (selectedScheduleIds.size === 0) {
+      console.log('No routes selected, showing warning');
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
@@ -499,21 +549,29 @@ export default function RoutesSection({
       return selectedScheduleIds.has(scheduleId);
     });
 
+    console.log('Selected routes for template creation:', selectedRoutes);
+
     // Check for duplicates
+    console.log('Checking for duplicates...');
     const duplicateCheck = checkForDuplicateRoutes(selectedRoutes);
     
+    console.log('Duplicate check result:', duplicateCheck);
+    
     if (duplicateCheck.hasDuplicates) {
+      console.log('Duplicates found, showing confirmation dialog');
       // Show confirmation dialog if duplicates exist
       setConfirmDialog({
         open: true,
         duplicateRoutes: duplicateCheck.duplicateNames,
         selectedRoutes: selectedRoutes,
         onConfirm: () => {
+          console.log('User confirmed duplicate creation');
           setConfirmDialog(prev => ({ ...prev, open: false }));
           executeTemplateCreation(selectedRoutes);
         }
       });
     } else {
+      console.log('No duplicates found, proceeding directly');
       // No duplicates, proceed directly
       await executeTemplateCreation(selectedRoutes);
     }
@@ -1046,9 +1104,13 @@ export default function RoutesSection({
       />
 
       {/* Duplication Confirmation Dialog */}
+      {console.log('Dialog render - confirmDialog state:', confirmDialog)}
       <Dialog
         open={confirmDialog.open}
-        onClose={() => setConfirmDialog(prev => ({ ...prev, open: false }))}
+        onClose={() => {
+          console.log('Dialog close clicked');
+          setConfirmDialog(prev => ({ ...prev, open: false }));
+        }}
         maxWidth="sm"
         fullWidth
       >
@@ -1090,14 +1152,14 @@ export default function RoutesSection({
             onClick={() => setConfirmDialog(prev => ({ ...prev, open: false }))}
             color="secondary"
           >
-            {t('common.cancel') || 'Cancel'}
+            {'Cancel'}
           </Button>
           <Button 
             onClick={confirmDialog.onConfirm}
             color="primary" 
             variant="contained"
           >
-            {t('common.proceed') || 'Proceed'}
+            {'Proceed'}
           </Button>
         </DialogActions>
       </Dialog>

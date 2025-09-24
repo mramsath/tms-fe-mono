@@ -249,8 +249,10 @@
     "routeScheduleSaved":"Route schedules saved successfully!",
     "deleteRouteScheduleFailed": "Route schedule deleted ",
     "routeScheduleDeleted": "Route schedule deleted",
-    "planSavedSuccessfully": "plan Saved Successfully"
-
+    "planSavedSuccessfully": "plan Saved Successfully",
+    "duplicateRoutesFound" : "Duplicate Routes Found",
+    "duplicateRoutesMessage" : "Duplicate Routes Message",
+    "duplicateRoutesConfirmation" : "Duplicate Routes Confirmation"
 
   }
 }
