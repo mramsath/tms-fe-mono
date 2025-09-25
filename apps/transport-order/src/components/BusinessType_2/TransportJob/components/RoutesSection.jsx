@@ -1068,17 +1068,19 @@ export default function RoutesSection({
           
           <SplitButton
             label={t('jobPlanner.createRoute') || 'Create Route'}
-            onLabelClick={() => setIsModalOpen(true)}
+            onLabelClick={() => isToday(selectedDate) && setIsModalOpen(true)}
             showDropdown={true}
             onExport={null}
-            onImport={handleExecuteRoutes}
+            onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
             exportLabel=""
             importLabel={"Execute Routes"}
+            disabled={!isToday(selectedDate)}
             sx={{ 
               minWidth: '150px',
               '& .MuiButton-root': {
                 textTransform: 'none',
-                height: '40px !important' // Override SplitButton default height of 38px
+                height: '40px !important', // Override SplitButton default height of 38px
+                opacity: !isToday(selectedDate) ? 0.6 : 1
               }
             }}
           />
