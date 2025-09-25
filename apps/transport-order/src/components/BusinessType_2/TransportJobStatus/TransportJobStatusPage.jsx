@@ -151,6 +151,7 @@ const TransportJobStatusPage = ({ loadView }) => {
           driver: { name: job.driverName || '-', avatar: null },
           status: job.transportJobStatus || 'PENDING',
           routeType: 'Standard',
+          transportOrders: job.transportOrders || [],
         }));
         setTransportJobs(mapped);
       } catch (error) {
@@ -1037,98 +1038,130 @@ const TransportJobStatusPage = ({ loadView }) => {
               
               {/* Delivery Points Summary - Near user profile */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
-                <Box sx={{ 
-                  px: 2, 
-                  py: 1, 
-                  backgroundColor: '#f8f9fa', 
-                  borderRadius: 2,
-                  border: '1px solid #e9ecef'
-                }}>
-                  <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
-                    Total delivery points: 4
-                  </Typography>
-                </Box>
-                <Box sx={{ 
-                  px: 2, 
-                  py: 1, 
-                  backgroundColor: '#f8f9fa', 
-                  borderRadius: 2,
-                  border: '1px solid #e9ecef'
-                }}>
-                  <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
-                    Pending deliver points: 3
-                  </Typography>
-                </Box>
+                {(() => {
+                  const orders = (selectedJob && Array.isArray(selectedJob.transportOrders)) ? selectedJob.transportOrders : [];
+                  const totalCount = orders.length;
+                  const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
+                  return (
+                    <>
+                      <Box sx={{ 
+                        px: 2, 
+                        py: 1, 
+                        backgroundColor: '#f8f9fa', 
+                        borderRadius: 2,
+                        border: '1px solid #e9ecef'
+                      }}>
+                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
+                          Total delivery points: {totalCount}
+                        </Typography>
+                      </Box>
+                      <Box sx={{ 
+                        px: 2, 
+                        py: 1, 
+                        backgroundColor: '#f8f9fa', 
+                        borderRadius: 2,
+                        border: '1px solid #e9ecef'
+                      }}>
+                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
+                          Pending delivery points: {pendingCount}
+                        </Typography>
+                      </Box>
+                    </>
+                  );
+                })()}
               </Box>
             </Box>
 
-            {/* Route Cards (mocked segments using selectedJob data) */}
-            {[
-              { name: 'Bambalapitiya', id: '456', status: 'Dispatched', progress: 100, arrival: '10:00 am', dispatched: '12.30 pm', from: 'Chatham Street', to: 'Bambalapitiya' },
-              { name: 'Horana', id: '467', status: 'In Progress', progress: 60, arrival: '10:00 am', dispatched: '-', from: 'Bambalapitiya', to: 'Horana' },
-              { name: 'Wellawatte', id: '567', status: 'Not Started', progress: 0, arrival: '10:00 am', dispatched: '-', from: 'Horana', to: 'Wellawatte' },
-              { name: 'Slave Island', id: '678', status: 'Not Started', progress: 0, arrival: '10:00 am', dispatched: '-', from: 'Wellawatte', to: 'Slave Island' }
-            ].map((seg, idx) => (
-              <Paper key={idx} variant="outlined" sx={{ 
-                p: 2, 
-                mb: 2, 
-                borderRadius: 2, 
-                borderColor: idx === 1 ? '#2979FF' : '#E6EEF6', 
-                boxShadow: 'none',
-                backgroundColor: idx === 0 ? '#F8F9FF' : 'white'
-              }}>
-                
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <LocalShippingIcon sx={{ color: '#2979FF' }} />
-                    <Box>
-                      <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{seg.name}</Typography>
-                      <Typography variant="caption" color="text.secondary">#{seg.id}</Typography>
+            {/* Route Cards driven by selectedJob.transportOrders */}
+            {(() => {
+              const orders = (selectedJob && Array.isArray(selectedJob.transportOrders)) ? selectedJob.transportOrders : [];
+              if (!orders.length) {
+                return (
+                  <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2, borderColor: '#E6EEF6', boxShadow: 'none' }}>
+                    <Typography variant="body2" color="text.secondary">No delivery points found.</Typography>
+                  </Paper>
+                );
+              }
+              const toTime = (v) => {
+                try {
+                  if (!v) return '-';
+                  const d = new Date(v);
+                  return isNaN(d.getTime()) ? '-' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                } catch { return '-'; }
+              };
+              const statusStyle = (status) => {
+                const s = (status || '').toUpperCase();
+                if (s === 'COMPLETED') return { label: 'Completed', sx: { backgroundColor: '#E8F5E9', color: '#388E3C' } };
+                if (s === 'IN_PROGRESS') return { label: 'In Progress', sx: { backgroundColor: '#E3F2FD', color: '#1976D2' } };
+                if (s === 'CANCELLED') return { label: 'Cancelled', sx: { backgroundColor: '#FFEBEE', color: '#D32F2F' } };
+                return { label: 'Pending', sx: { backgroundColor: '#F5F5F5', color: '#666' } };
+              };
+              const progressFromStatus = (status) => {
+                const s = (status || '').toUpperCase();
+                if (s === 'COMPLETED') return 100;
+                if (s === 'IN_PROGRESS') return 60;
+                return 0;
+              };
+              return orders.map((ord, idx) => {
+                const st = statusStyle(ord?.orderStatus);
+                const progress = progressFromStatus(ord?.orderStatus);
+                const name = ord?.branchName || ord?.orderName || 'Delivery Point';
+                const fromLabel = selectedJob?.currentLocation || selectedJob?.route || 'Origin';
+                const toLabel = ord?.branchName || ord?.deliveryLocationName || 'Destination';
+                const arrival = toTime(ord?.deliveryDateFrom || ord?.orderDate);
+                const dispatched = toTime(ord?.orderDate);
+                return (
+                  <Paper key={ord?.id || idx} variant="outlined" sx={{ 
+                    p: 2, 
+                    mb: 2, 
+                    borderRadius: 2, 
+                    borderColor: idx === 0 ? '#2979FF' : '#E6EEF6', 
+                    boxShadow: 'none',
+                    backgroundColor: idx === 0 ? '#F8F9FF' : 'white'
+                  }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <LocalShippingIcon sx={{ color: '#2979FF' }} />
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{name}</Typography>
+                          <Typography variant="caption" color="text.secondary">#{ord?.id}</Typography>
+                        </Box>
+                        <Chip label={st.label} size="small" sx={st.sx} />
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary" align="right">Arrival time {arrival}</Typography>
+                        <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>Dispatched time {dispatched}</Typography>
+                      </Box>
                     </Box>
-                    {seg.status === 'Dispatched' && (
-                      <Chip label="Dispatched" size="small" sx={{ backgroundColor: '#E8F5E9', color: '#388E3C' }} />
-                    )}
-                    {seg.status === 'In Progress' && (
-                      <Chip label="In Progress" size="small" sx={{ backgroundColor: '#E3F2FD', color: '#1976D2' }} />
-                    )}
-                    {seg.status === 'Not Started' && (
-                      <Chip label="Not Started" size="small" sx={{ backgroundColor: '#F5F5F5', color: '#666' }} />
-                    )}
-                  </Box>
-                  <Box>
-                    <Typography variant="caption" color="text.secondary" align="right">Arrival time {seg.arrival}</Typography>
-                    <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>Dispatched time {seg.dispatched}</Typography>
-                  </Box>
-                </Box>
-
-                <Box sx={{ mt: 2 }}>
-                  <LinearProgress 
-                    variant="determinate" 
-                    value={seg.progress} 
-                    sx={{ 
-                      height: 8, 
-                      borderRadius: 4,
-                      backgroundColor: seg.progress === 0 ? '#E0E0E0' : '#E3F2FD',
-                      '& .MuiLinearProgress-bar': {
-                        backgroundColor: seg.progress === 100 ? '#4CAF50' : '#2979FF'
-                      }
-                    }} 
-                  />
-                  <Typography variant="caption" color="text.secondary" sx={{ float: 'right' }}>{seg.progress}%</Typography>
-                </Box>
-
-                <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Box sx={{ transform: 'rotate(180deg)', fontSize: '16px' }}>↺</Box>
-                  <Box>
-                    <Typography variant="body2">{seg.from}</Typography>
-                    <Typography variant="caption" color="text.secondary">{seg.to}</Typography>
-                  </Box>
-                  <Box sx={{ ml: 'auto' }}>
-                    <Button size="small" variant="contained" color="primary" sx={{ textTransform: 'none', px: 2 }}>Details</Button>
-                  </Box>
-                </Box>
-              </Paper>
-            ))}
+                    <Box sx={{ mt: 2 }}>
+                      <LinearProgress 
+                        variant="determinate" 
+                        value={progress} 
+                        sx={{ 
+                          height: 8, 
+                          borderRadius: 4,
+                          backgroundColor: progress === 0 ? '#E0E0E0' : '#E3F2FD',
+                          '& .MuiLinearProgress-bar': {
+                            backgroundColor: progress === 100 ? '#4CAF50' : '#2979FF'
+                          }
+                        }} 
+                      />
+                      <Typography variant="caption" color="text.secondary" sx={{ float: 'right' }}>{progress}%</Typography>
+                    </Box>
+                    <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box sx={{ transform: 'rotate(180deg)', fontSize: '16px' }}>↺</Box>
+                      <Box>
+                        <Typography variant="body2">{fromLabel}</Typography>
+                        <Typography variant="caption" color="text.secondary">{toLabel}</Typography>
+                      </Box>
+                      <Box sx={{ ml: 'auto' }}>
+                        <Button size="small" variant="contained" color="primary" sx={{ textTransform: 'none', px: 2 }}>Details</Button>
+                      </Box>
+                    </Box>
+                  </Paper>
+                );
+              });
+            })()}
           </Box>
         )}
       </Drawer>
