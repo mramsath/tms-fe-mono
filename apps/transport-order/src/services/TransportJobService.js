@@ -59,7 +59,7 @@ export const getAllTransportJobsByFilter = async (filterData = {}, params = {}) 
             queryParams.status = params.status;
         }
 
-        const response = await coreApiClient.post('/transport-jobs/filter', filterData, { params: queryParams }); 
+        const response = await coreApiClient.post('/transport-jobs/filter', filterData); 
         return response
     } catch (error) {
         console.error('Error fetching filtered transport jobs:', error);

@@ -251,9 +251,21 @@
     "routeScheduleDeleted": "Route schedule deleted",
     "planSavedSuccessfully": "plan Saved Successfully",
     "duplicateRoutesFound" : "Duplicate Routes Found",
-    "duplicateRoutesMessage" : "Duplicate Routes Message",
-    "duplicateRoutesConfirmation" : "Duplicate Routes Confirmation",
-    "tempRouteDeleted" : "Unsaved Route Deleted"
+    "duplicateRoutesMessage" : "The following routes already exist for today:",
+    "duplicateRoutesConfirmation" : "Do you want to continue and create duplicate routes?",
+    "tempRouteDeleted" : "Temporary route deleted successfully",
+    "transportOrderRemovedFromTempRoute": "Transport order removed from temporary route",
+    "templatesCreatedAndRoutesAddedToToday": "Templates created and routes added to today's plan",
+    "createTemplatesFailed": "Failed to create templates and add routes to today",
+    "selectRoutesToUseAsTemplate": "Please select routes to use as template",
+    "permanentAndTempRoutesSaved": "Permanent and temporary routes saved successfully",
+    "tempRoutesSavedSuccessfully": "Temporary routes saved successfully",
+    "noChangesToSave": "No changes to save",
+    "savePlanFailed": "Failed to save plan",
+    "cannotSaveOverloadedRoutes": "Cannot save plan when routes are overloaded",
+    "allRoutesAlreadyScheduled": "All routes already have schedules for today",
+    "allVehiclesAlreadyAssigned": "All vehicles already assigned for today",
+    "pastDate": "Past Date"
 
   }
 }

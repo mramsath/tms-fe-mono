@@ -39,6 +39,9 @@ export default function RoutesSection({
   // Temporary routes state
   const [tempRoutes, setTempRoutes] = useState([]);
   
+  // Cache today's routes for duplicate detection
+  const [todaysRoutes, setTodaysRoutes] = useState(null);
+  
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(6);
@@ -183,6 +186,16 @@ export default function RoutesSection({
     console.log('Loaded temporary routes for date:', formatDate(selectedDate), loadedTempRoutes);
   }, [selectedDate, formatDate]);
 
+  // Cache today's routes for duplicate detection when viewing today
+  useEffect(() => {
+    if (isToday(selectedDate) && Array.isArray(routes)) {
+      // Cache today's permanent routes for duplicate detection
+      const permanentRoutes = routes.filter(route => !route.isTemporary);
+      setTodaysRoutes(permanentRoutes);
+      console.log('Cached today\'s permanent routes for duplicate detection:', permanentRoutes);
+    }
+  }, [selectedDate, routes, isToday]);
+
   // Initialize and track initial routes data
   useEffect(() => {
     if (routes && routes.length > 0) {
@@ -324,49 +337,102 @@ export default function RoutesSection({
   // Helper function to check for duplicate routes for today
   const checkForDuplicateRoutes = (selectedRoutes) => {
     const today = new Date();
-    const existingTempRoutes = getTempRoutes(today);
     
     console.log('=== DUPLICATE CHECK DEBUG ===');
-    console.log('Selected routes:', selectedRoutes);
-    console.log('Existing temp routes for today:', existingTempRoutes);
-    console.log('Current routes in state:', routes);
+    console.log('Selected routes:', selectedRoutes.length, 'routes');
+    console.log('Today\'s date:', today.toDateString());
+    console.log('Currently selected date:', selectedDate.toDateString());
     
     // Get route names from selected routes for comparison
-    const selectedRouteNames = selectedRoutes.map(route => {
+    const selectedRouteNames = selectedRoutes.map((route, index) => {
       const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
-      console.log('Selected route name:', routeName, 'from route:', route);
+      console.log(`Selected route ${index}:`, { 
+        id: route.id, 
+        routeName: routeName,
+        routeDTO: route.routeDTO,
+        name: route.name,
+        fullRoute: route 
+      });
       return routeName;
     });
     
     console.log('Selected route names:', selectedRouteNames);
     
-    // Get all existing route names for today (both temp routes and permanent routes if viewing today)
+    // Get all existing route names for today (both temp routes and permanent routes)
     let existingRouteNames = [];
     
-    // Check existing temporary routes
-    const tempRouteNames = existingTempRoutes.map(tempRoute => {
+    // 1. Check existing temporary routes stored in localStorage for today
+    const existingTempRoutesFromStorage = getTempRoutes(today);
+    console.log('Existing temp routes from storage:', existingTempRoutesFromStorage);
+    const tempRouteNamesFromStorage = existingTempRoutesFromStorage.map((tempRoute, index) => {
       const routeName = tempRoute.routeDTO?.routeName || tempRoute.name || tempRoute.routeName || `Route ${tempRoute.id}`;
-      console.log('Temp route name:', routeName, 'from route:', tempRoute);
+      console.log(`Storage temp route ${index}:`, { 
+        id: tempRoute.id, 
+        routeName: routeName,
+        routeDTO: tempRoute.routeDTO,
+        name: tempRoute.name 
+      });
       return routeName;
     });
     
-    // Also check current permanent routes if we're looking at today's date
-    const isCheckingToday = isToday(today);
-    console.log('Is checking today?', isCheckingToday);
-    
-    let permanentRouteNames = [];
-    if (isCheckingToday && Array.isArray(routes)) {
-      permanentRouteNames = routes
-        .filter(route => !route.isTemporary) // Only permanent routes
-        .map(route => {
-          const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
-          console.log('Permanent route name:', routeName, 'from route:', route);
-          return routeName;
+    // 2. Check current temporary routes state if we're viewing today
+    let tempRouteNamesFromState = [];
+    if (isToday(selectedDate) && Array.isArray(tempRoutes)) {
+      console.log('Current temp routes from state:', tempRoutes);
+      tempRouteNamesFromState = tempRoutes.map((tempRoute, index) => {
+        const routeName = tempRoute.routeDTO?.routeName || tempRoute.name || tempRoute.routeName || `Route ${tempRoute.id}`;
+        console.log(`State temp route ${index}:`, { 
+          id: tempRoute.id, 
+          routeName: routeName,
+          routeDTO: tempRoute.routeDTO,
+          name: tempRoute.name 
         });
+        return routeName;
+      });
     }
     
-    existingRouteNames = [...tempRouteNames, ...permanentRouteNames];
-    console.log('All existing route names:', existingRouteNames);
+    // 3. Check permanent routes for today
+    let permanentRouteNames = [];
+    
+    // Use cached today's routes or current routes if viewing today
+    let todaysPermanentRoutes = [];
+    if (isToday(selectedDate) && Array.isArray(routes)) {
+      // We're currently viewing today, use current routes
+      todaysPermanentRoutes = routes.filter(route => !route.isTemporary);
+      console.log('Using current routes (viewing today):', todaysPermanentRoutes);
+    } else if (todaysRoutes && Array.isArray(todaysRoutes)) {
+      // We're viewing a different date, use cached today's routes
+      todaysPermanentRoutes = todaysRoutes;
+      console.log('Using cached today\'s routes (viewing different date):', todaysPermanentRoutes);
+    } else {
+      // No cached routes available
+      console.log('No cached today\'s routes available - duplicate detection limited to temporary routes');
+      console.log('Note: View today\'s date first to cache permanent routes for accurate duplicate detection');
+    }
+    
+    // Extract route names from today's permanent routes
+    if (todaysPermanentRoutes.length > 0) {
+      permanentRouteNames = todaysPermanentRoutes.map((route, index) => {
+        const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
+        console.log(`Today's permanent route ${index}:`, { 
+          id: route.id, 
+          routeName: routeName,
+          routeDTO: route.routeDTO,
+          name: route.name 
+        });
+        return routeName;
+      });
+    }
+    
+    // Combine all existing route names for today (remove duplicates)
+    const allTempNames = [...tempRouteNamesFromStorage, ...tempRouteNamesFromState];
+    const uniqueTempNames = [...new Set(allTempNames)];
+    existingRouteNames = [...uniqueTempNames, ...permanentRouteNames];
+    
+    console.log('Temp routes from storage:', tempRouteNamesFromStorage);
+    console.log('Temp routes from state:', tempRouteNamesFromState);
+    console.log('Permanent route names:', permanentRouteNames);
+    console.log('All existing route names for today:', existingRouteNames);
     
     // Find duplicates
     const duplicateNames = existingRouteNames.filter(existingName => 
@@ -376,14 +442,10 @@ export default function RoutesSection({
     console.log('Duplicate names found:', duplicateNames);
     console.log('Has duplicates:', duplicateNames.length > 0);
     
-    // TEMPORARY: Force duplicates for testing - remove this after debugging
-    const forceDuplicates = selectedRouteNames.length > 0;
-    console.log('Force duplicates for testing:', forceDuplicates);
-    
     return {
-      hasDuplicates: forceDuplicates ? true : duplicateNames.length > 0,
-      duplicateNames: forceDuplicates ? selectedRouteNames : duplicateNames,
-      duplicateCount: forceDuplicates ? selectedRouteNames.length : duplicateNames.length
+      hasDuplicates: duplicateNames.length > 0,
+      duplicateNames: duplicateNames,
+      duplicateCount: duplicateNames.length
     };
   };
 
@@ -1068,17 +1130,19 @@ export default function RoutesSection({
           
           <SplitButton
             label={t('jobPlanner.createRoute') || 'Create Route'}
-            onLabelClick={() => setIsModalOpen(true)}
+            onLabelClick={() => isToday(selectedDate) && setIsModalOpen(true)}
             showDropdown={true}
             onExport={null}
-            onImport={handleExecuteRoutes}
+            onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
             exportLabel=""
             importLabel={"Execute Routes"}
+            disabled={!isToday(selectedDate)}
             sx={{ 
               minWidth: '150px',
               '& .MuiButton-root': {
                 textTransform: 'none',
-                height: '40px !important' // Override SplitButton default height of 38px
+                height: '40px !important', // Override SplitButton default height of 38px
+                opacity: !isToday(selectedDate) ? 0.6 : 1
               }
             }}
           />

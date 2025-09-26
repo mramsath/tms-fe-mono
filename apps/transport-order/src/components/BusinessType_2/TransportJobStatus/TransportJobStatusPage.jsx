@@ -134,6 +134,12 @@ const TransportJobStatusPage = ({ loadView }) => {
           sort: 'id,desc',
           ...(debouncedSearch ? { allSearchValue: debouncedSearch } : {}),
         };
+        if (globalFilters?.date) {
+          const range = formatAssignedAtRange(globalFilters.date);
+          if (range) {
+            body.filterFields.push({ key: 'assignedAt', keyValue: range });
+          }
+        }
         if (selectedVehicleId && selectedVehicleId !== 'ALL') {
           body.filterFields.push({ key: 'vehicleId', keyValue: String(selectedVehicleId) });
         }
@@ -207,7 +213,7 @@ const TransportJobStatusPage = ({ loadView }) => {
     fetchVehicles();
     fetchBranches();
     fetchTransportJobs();
-  }, [selectedVehicleId, selectedBranchId, selectedJobStatus, debouncedSearch]);
+  }, [selectedVehicleId, selectedBranchId, selectedJobStatus, debouncedSearch, globalFilters.date]);
 
   const openDetails = (job) => {
     setSelectedJob(job);
@@ -238,6 +244,18 @@ const TransportJobStatusPage = ({ loadView }) => {
         month: 'long', 
         year: 'numeric'
       });
+    } catch {
+      return '';
+    }
+  };
+
+  const formatAssignedAtRange = (date) => {
+    try {
+      const d = date instanceof Date ? date : new Date(date);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd} 00:00:00&${yyyy}-${mm}-${dd} 23:59:59`;
     } catch {
       return '';
     }

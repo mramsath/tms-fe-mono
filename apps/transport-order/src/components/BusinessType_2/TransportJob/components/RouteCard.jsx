@@ -361,8 +361,11 @@ export default function RouteCard({
 
   // Handler for card selection
   const handleCardClick = (event) => {
-    // Prevent selection when clicking on interactive elements
-    if (event.target.closest('button') || event.target.closest('[role="button"]')) {
+    // Prevent selection when clicking on interactive elements (buttons, checkboxes handle themselves)
+    if (event.target.closest('button') || 
+        event.target.closest('[role="button"]') || 
+        event.target.closest('input') ||
+        event.target.closest('.MuiCheckbox-root')) {
       return;
     }
     
@@ -434,6 +437,7 @@ export default function RouteCard({
             <Checkbox
               checked={isSelected}
               onChange={(e) => {
+                // Stop propagation to prevent double toggling
                 e.stopPropagation();
                 if (onToggleSelection) {
                   onToggleSelection(scheduleId);
