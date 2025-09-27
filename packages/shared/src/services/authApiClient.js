@@ -3,6 +3,7 @@ import axios from 'axios';
 
 const authApiClient = axios.create({
   baseURL: import.meta.env.VITE_AUTH_API,
+  // baseURL: 'http://localhost:8086/auth/api/v1',
   headers: {
     'Content-Type': 'application/json',
   },
