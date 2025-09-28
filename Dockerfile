@@ -20,11 +20,25 @@ ARG BUILD_MODE=production
 RUN if [ "$BUILD_MODE" = "uat" ]; then \
       echo "Build for UAT" && \
       rm -f apps/host/.env && \
-      mv apps/host/.env.uat apps/host/.env; \
+      if [ -f "apps/host/.env.uat" ]; then \
+        mv apps/host/.env.uat apps/host/.env; \
+      elif [ -f "apps/host/env.uat.template" ]; then \
+        cp apps/host/env.uat.template apps/host/.env; \
+        echo "Created .env from UAT template"; \
+      else \
+        echo "Warning: No UAT environment file or template found"; \
+      fi; \
     else \
       echo "Build for Production" && \
       rm -f apps/host/.env && \
-      mv apps/host/.env.production apps/host/.env; \
+      if [ -f "apps/host/.env.production" ]; then \
+        mv apps/host/.env.production apps/host/.env; \
+      elif [ -f "apps/host/env.production.template" ]; then \
+        cp apps/host/env.production.template apps/host/.env; \
+        echo "Created .env from Production template"; \
+      else \
+        echo "Warning: No Production environment file or template found"; \
+      fi; \
     fi
 
 RUN nx run-many --target=build --all --verbose
