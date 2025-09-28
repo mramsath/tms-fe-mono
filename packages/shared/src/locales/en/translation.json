@@ -25,5 +25,12 @@
   "notifications": "Notifications",
   "messages": "Messages",
   "no_notifications": "No notifications",
-  "no_messages": "No messages"
+  "no_messages": "No messages",
+  "orderId": "Order ID",
+  "customers": "Customers",
+
+  "priority": "Priority",
+  "branch": "Branch",
+  "deliveryDate": "Delivery Date",
+  "deliveryBranch": "Delivery Branch"
 }
