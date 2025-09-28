@@ -58,6 +58,27 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
         wialonAccessTokenId: tenant.wialonAccessTokenId || '',
         // no businessType
       });
+
+      // Initialize selectedComponents with existing UI selections
+      if (tenant.uiSelections && Array.isArray(tenant.uiSelections)) {
+        const existingSelections = {};
+        tenant.uiSelections.forEach(selection => {
+          if (selection.componentId && selection.uiTypeId) {
+            existingSelections[selection.componentId] = {
+              selected: true,
+              uiTypeId: selection.uiTypeId
+            };
+          }
+        });
+        setSelectedComponents(existingSelections);
+
+        // Load UI types for existing selections
+        tenant.uiSelections.forEach(selection => {
+          if (selection.componentId) {
+            ensureUiTypesLoaded(selection.componentId);
+          }
+        });
+      }
     }
   }, [tenant, mode]);
 
