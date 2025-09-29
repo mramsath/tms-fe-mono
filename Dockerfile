@@ -35,6 +35,15 @@ RUN setup_env() { \
         else \
           echo "Warning: No UAT environment file or template found for $app"; \
         fi; \
+      elif [ "$BUILD_MODE" = "dev" ]; then \
+        if [ -f "apps/$app/.env" ]; then \
+          echo "Using existing dev env for $app"; \
+        elif [ -f "apps/$app/env.template" ]; then \
+          cp "apps/$app/env.template" "$env_file"; \
+          echo "Created $app .env from dev template"; \
+        else \
+          echo "Warning: No dev environment file or template found for $app"; \
+        fi; \
       else \
         if [ -f "apps/$app/.env.production" ]; then \
           mv "apps/$app/.env.production" "$env_file"; \
