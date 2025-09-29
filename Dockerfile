@@ -17,53 +17,49 @@ RUN npm install -g nx@latest
 # Set build mode as an argument
 ARG BUILD_MODE=production
 
-# Function to setup environment files for an app
-RUN setup_env() { \
-      local app=$1; \
-      local env_file="apps/$app/.env"; \
-      local template_file=""; \
-      \
-      rm -f "$env_file"; \
-      \
-      if [ "$BUILD_MODE" = "uat" ]; then \
+# Setup environment files for all applications based on BUILD_MODE
+RUN echo "Setting up environment files for BUILD_MODE: $BUILD_MODE" && \
+    if [ "$BUILD_MODE" = "uat" ]; then \
+      echo "Setting up UAT environment files..." && \
+      for app in host customer vehicle driver transport-order; do \
+        rm -f apps/$app/.env && \
         if [ -f "apps/$app/.env.uat" ]; then \
-          mv "apps/$app/.env.uat" "$env_file"; \
+          mv apps/$app/.env.uat apps/$app/.env && \
           echo "Using existing UAT env for $app"; \
         elif [ -f "apps/$app/env.uat.template" ]; then \
-          cp "apps/$app/env.uat.template" "$env_file"; \
+          cp apps/$app/env.uat.template apps/$app/.env && \
           echo "Created $app .env from UAT template"; \
         else \
           echo "Warning: No UAT environment file or template found for $app"; \
         fi; \
-      elif [ "$BUILD_MODE" = "dev" ]; then \
+      done; \
+    elif [ "$BUILD_MODE" = "dev" ]; then \
+      echo "Setting up DEV environment files..." && \
+      for app in host customer vehicle driver transport-order; do \
         if [ -f "apps/$app/.env" ]; then \
           echo "Using existing dev env for $app"; \
         elif [ -f "apps/$app/env.template" ]; then \
-          cp "apps/$app/env.template" "$env_file"; \
+          cp apps/$app/env.template apps/$app/.env && \
           echo "Created $app .env from dev template"; \
         else \
           echo "Warning: No dev environment file or template found for $app"; \
         fi; \
-      else \
+      done; \
+    else \
+      echo "Setting up PRODUCTION environment files..." && \
+      for app in host customer vehicle driver transport-order; do \
+        rm -f apps/$app/.env && \
         if [ -f "apps/$app/.env.production" ]; then \
-          mv "apps/$app/.env.production" "$env_file"; \
+          mv apps/$app/.env.production apps/$app/.env && \
           echo "Using existing Production env for $app"; \
         elif [ -f "apps/$app/env.production.template" ]; then \
-          cp "apps/$app/env.production.template" "$env_file"; \
+          cp apps/$app/env.production.template apps/$app/.env && \
           echo "Created $app .env from Production template"; \
         else \
           echo "Warning: No Production environment file or template found for $app"; \
         fi; \
-      fi; \
-    }
-
-# Setup environment files for all applications
-RUN echo "Setting up environment files for BUILD_MODE: $BUILD_MODE" && \
-    setup_env host && \
-    setup_env customer && \
-    setup_env vehicle && \
-    setup_env driver && \
-    setup_env transport-order
+      done; \
+    fi
 
 RUN nx run-many --target=build --all --verbose
 
