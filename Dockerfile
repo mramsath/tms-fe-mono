@@ -12,7 +12,7 @@ RUN npm install -g nx@latest
 
 
 # Set build mode as an argument
-ARG BUILD_MODE=dev
+ARG BUILD_MODE=production
 
 # Setup environment files for all applications based on BUILD_MODE
 RUN echo "Setting up environment files for BUILD_MODE: $BUILD_MODE" && \
