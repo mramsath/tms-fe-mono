@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 // import Header from "mfe_customer/Header";
-import { Box, Button, Typography } from '@mui/material';
+import { Box, Button, Typography, CircularProgress } from '@mui/material';
 import { useFormik } from 'formik';
 import DriverPageV2 from './DriverPageV2';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +19,6 @@ import {
   uploadDriverImage,
 } from '../../services/DriverService';
 import {
-  ActionButtons,
   AutocompleteField,
   AutocompleteMultiple,
   CustomTabs,
@@ -37,6 +36,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
   const [showDriverPage, setShowDriverPage] = useState(false);
   const [profileImage, setProfileImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false); // Loading state for form submission
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -77,6 +77,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
     },
     validationSchema: formValidationSchema,
     onSubmit: async (values) => {
+      setIsSubmitting(true);
       try {
         const payload = {
           firstName: values.firstName,
@@ -176,6 +177,8 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
             'Error creating driver. Please try again.',
           severity: 'error',
         });
+      } finally {
+        setIsSubmitting(false);
       }
     },
   });
@@ -690,13 +693,49 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           </Box>
         )}
 
-        <ActionButtons
-          onCancel={() => confirmAndNavigate(() => setShowDriverPage(true))}
-          onClear={() => formik.resetForm()}
-          onSave={formik.handleSubmit}
-          onNext={handleNext}
-          isLastTab={isLastTab}
-        />
+        <Box display="flex" gap={2} p={2} bgcolor={'#F7F7F7'}>
+          <Button 
+            variant="outlined" 
+            color="error" 
+            onClick={() => confirmAndNavigate(() => setShowDriverPage(true))}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Box gap={2} display="flex" justifyContent="flex-end" width={'100%'}>
+            <Button
+              variant="contained"
+              style={{ backgroundColor: 'black', color: 'white' }}
+              onClick={() => formik.resetForm()}
+              disabled={isSubmitting}
+            >
+              Clear
+            </Button>
+            {isLastTab ? (
+              <Button
+                onClick={formik.handleSubmit}
+                variant="contained"
+                color="primary"
+                disabled={isSubmitting}
+                startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
+              >
+                {isSubmitting 
+                  ? (selectedDriver ? t('updatingDriver') || 'Updating...' : t('creatingDriver') || 'Creating...')
+                  : 'Save'
+                }
+              </Button>
+            ) : (
+              <Button 
+                onClick={handleNext} 
+                variant="contained" 
+                color="primary"
+                disabled={isSubmitting}
+              >
+                Next
+              </Button>
+            )}
+          </Box>
+        </Box>
         <SnackbarComponentMUI
           open={snackbar.open}
           handleClose={() => setSnackbar({ ...snackbar, open: false })}
