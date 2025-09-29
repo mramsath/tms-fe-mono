@@ -337,3 +337,15 @@ export const processJobInBulkForTemp = async (routeSchedules) => {
         throw error;
     }
 }
+
+// Execute today's route schedules
+export const executeTodayRouteSchedules = async (scheduleIds) => {
+    try {
+        const response = await coreApiClient.post('/route-schedules/execute-today', scheduleIds);
+        console.log('executeTodayRouteSchedules - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error executing today route schedules:', error);
+        throw error;
+    }
+}
