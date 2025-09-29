@@ -6,7 +6,7 @@ import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
-import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp } from '../../../../services/CaravanFreshType/RouteService';
+import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { storeTempRoutes, getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute } from '../../../../utils/tempRouteStorage';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
@@ -320,15 +320,76 @@ export default function RoutesSection({
   };
   
   // Handle execute routes action
-  const handleExecuteRoutes = () => {
-    console.log('Execute routes clicked');
-    // Implementation for executing routes
-    if (onShowSnackbar) {
-      onShowSnackbar({
-        open: true,
-        message:  'Routes executed successfully',
-        severity: 'success',
-      });
+  const handleExecuteRoutes = async () => {
+    try {
+      console.log('Execute routes clicked');
+      
+      // Collect today's schedule IDs from permanent routes and temp routes
+      const todayScheduleIds = [];
+      
+      // Add schedule IDs from permanent routes (only for today)
+      if (isToday(selectedDate)) {
+        routes.forEach(route => {
+          // Get schedule ID from route - handle different data structures
+          const scheduleId = route.id || route.scheduleId;
+          if (scheduleId) {
+            todayScheduleIds.push(scheduleId);
+          }
+        });
+        
+        // Add schedule IDs from temporary routes
+        tempRoutes.forEach(tempRoute => {
+          // For temp routes, we might need to check if they have a schedule ID
+          // or use the tempId if that's what the backend expects
+          const scheduleId = tempRoute.scheduleId || tempRoute.id;
+          if (scheduleId && scheduleId !== tempRoute.tempId) {
+            todayScheduleIds.push(scheduleId);
+          }
+        });
+      }
+      
+      console.log('Collected today schedule IDs:', todayScheduleIds);
+      
+      if (todayScheduleIds.length === 0) {
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: t('jobPlanner.noRoutesToExecute') || 'No routes available to execute',
+            severity: 'warning',
+          });
+        }
+        return;
+      }
+      
+      // Call the execute-today API
+      const response = await executeTodayRouteSchedules(todayScheduleIds);
+      
+      console.log('Execute routes response:', response);
+      
+      // Show success message
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.routesExecutedSuccessfully') || `Successfully executed ${response.length} routes`,
+          severity: 'success',
+        });
+      }
+      
+      // Optionally refresh the routes data after successful execution
+      if (onFetchRoutesByDate) {
+        await onFetchRoutesByDate(selectedDate);
+      }
+      
+    } catch (error) {
+      console.error('Error executing routes:', error);
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.routeExecutionError') || 'Failed to execute routes. Please try again.',
+          severity: 'error',
+        });
+      }
     }
   };
 
