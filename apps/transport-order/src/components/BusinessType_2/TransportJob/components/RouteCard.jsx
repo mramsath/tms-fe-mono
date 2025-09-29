@@ -9,6 +9,7 @@ import {
   IconButton,
   Button,
   Checkbox,
+  Tooltip,
 } from '@mui/material';
 import { Close, Info, LocationOn, Delete } from '@mui/icons-material';
 import TransportOrderItem from './TransportOrderItem';
@@ -359,13 +360,60 @@ export default function RouteCard({
     // }
   ];
 
+  // Handler for vehicle number click - navigates to Vehicle page with filtering
+  const handleVehicleClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    const vehicleRegistration = getVehicleNo();
+    
+    // Don't navigate if vehicle registration is empty or N/A
+    if (!vehicleRegistration || vehicleRegistration === 'N/A' || vehicleRegistration.trim() === '') {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.noVehicleAssigned') || 'No vehicle assigned to this route',
+          severity: 'info',
+        });
+      }
+      return;
+    }
+    
+    // Check if we're in a host environment with global navigation
+    if (window.setActiveTab && typeof window.setActiveTab === 'function') {
+      // Store the vehicle filter for the Vehicle page
+      sessionStorage.setItem('vehicleFilter', vehicleRegistration);
+      
+      // Navigate to Vehicle page
+      window.setActiveTab('Vehicles');
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.navigatingToVehicle') || `Navigating to vehicle: ${vehicleRegistration}`,
+          severity: 'success',
+        });
+      }
+    } else {
+      console.warn('Navigation not available: window.setActiveTab not found');
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.navigationNotAvailable') || 'Navigation not available',
+          severity: 'error',
+        });
+      }
+    }
+  };
+
   // Handler for card selection
   const handleCardClick = (event) => {
     // Prevent selection when clicking on interactive elements (buttons, checkboxes handle themselves)
     if (event.target.closest('button') || 
         event.target.closest('[role="button"]') || 
         event.target.closest('input') ||
-        event.target.closest('.MuiCheckbox-root')) {
+        event.target.closest('.MuiCheckbox-root') ||
+        event.target.closest('.vehicle-link')) {
       return;
     }
     
@@ -582,9 +630,36 @@ export default function RouteCard({
             flexWrap: 'wrap',
           }}
         >
-          <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
-            {getVehicleNo()}
-          </Typography>
+          {getVehicleNo() && getVehicleNo() !== 'N/A' ? (
+            <Tooltip title={t('jobPlanner.clickToViewVehicle') || 'Click to view vehicle details'} arrow>
+              <Typography 
+                variant="caption" 
+                fontWeight="bold" 
+                color="primary" 
+                className="vehicle-link"
+                onClick={handleVehicleClick}
+                sx={{ 
+                  fontSize: '0.7rem',
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                  '&:hover': {
+                    color: 'primary.dark'
+                  }
+                }}
+              >
+                {getVehicleNo()}
+              </Typography>
+            </Tooltip>
+          ) : (
+            <Typography 
+              variant="caption" 
+              fontWeight="bold" 
+              color="text.secondary" 
+              sx={{ fontSize: '0.7rem' }}
+            >
+              {getVehicleNo()}
+            </Typography>
+          )}
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
             |
           </Typography>
