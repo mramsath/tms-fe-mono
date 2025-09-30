@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const baseURL = import.meta.env.VITE_BACKEND_API;
-console.log('baseURL - adminApiClient', baseURL);
+console.log('baseURL - apiClient', baseURL);
 
 const adminApiClient = axios.create({
   // baseURL: "https://api.admin.tms.kainglobe.com/admin/api",
