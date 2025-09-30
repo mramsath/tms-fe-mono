@@ -39,7 +39,7 @@ VITE_MFE_VEHICLE_URL = "https://vehicles.dev.tms.kainglobe.com/assets/remoteEntr
 VITE_MFE_DRIVER_URL = "https://drivers.dev.tms.kainglobe.com/assets/remoteEntry.js"
 VITE_MFE_TRANSPORT_URL = "https://transport-orders.dev.tms.kainglobe.com/assets/remoteEntry.js"
 
-VITE_HOST_MFE_URL = "https://host.dev.tms.kainglobe.com"
+VITE_HOST_MFE_URL = "https://hosttestbyrag.dev.tms.kainglobe.com"
 
 VITE_KC_URL = "https://kc.tms.kainglobe.com"
 VITE_KC_REALM = "Tms_dev"
