@@ -21,6 +21,7 @@ import {
 import RouteInfoModal from './RouteInfoModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
+import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
 
 export default function RouteCard({
   route,
@@ -35,6 +36,8 @@ export default function RouteCard({
   isSelectable = false, // Whether this route can be selected for template creation
   isSelected = false, // Whether this route is currently selected
   onToggleSelection, // Handler for selection toggle
+  availableTransportOrders = [], // Available orders from outlets for branch order count calculation
+  onAutoAssignOrders, // Callback to handle auto-assignment of orders to route
 }) {
   console.log('RouteCard - Rendering with route:', route);
   
@@ -162,6 +165,11 @@ export default function RouteCard({
   const capacity = getCapacity();
   const filledPercentage = (totalItems / capacity) * 100;
   const availableSpace = capacity - totalItems;
+
+  // Get branch information with order counts
+  const routeBranches = route.branches || route.branchLocations || [];
+  const branchesWithCounts = getBranchesWithOrderCounts(routeBranches, availableTransportOrders);
+  const totalAvailableOrdersForRoute = branchesWithCounts.reduce((sum, branch) => sum + branch.orderCount, 0);
 
   // Track changes in transport orders to determine if there are unsaved changes
   useEffect(() => {
@@ -343,6 +351,25 @@ export default function RouteCard({
     setShowDeleteConfirmation(false);
   };
 
+  // Handle Update Plan - auto-assign matching orders from outlets to this route
+  const handleUpdatePlan = () => {
+    if (!isRouteEditable() || branchesWithCounts.length === 0 || totalAvailableOrdersForRoute === 0) {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.noOrdersToAssign') || 'No available orders to assign to this route',
+          severity: 'info'
+        });
+      }
+      return;
+    }
+
+    // Call a callback to handle auto-assignment in the parent component
+    if (onAutoAssignOrders) {
+      onAutoAssignOrders(routeId, branchesWithCounts);
+    }
+  };
+
   // Define menu options for ThreeDotMenu
   const menuOptions = [
     {
@@ -511,15 +538,40 @@ export default function RouteCard({
           }}
         >
           <Typography variant="caption" fontWeight="bold" gutterBottom sx={{ fontSize: '0.7rem' }}>
-            {t('jobPlanner.branches')} ({transportOrders.length}):
+            {transportOrders.length > 0 ? t('jobPlanner.branches') : 'Associated Branches'} ({transportOrders.length}):
           </Typography>
-          {transportOrders.length === 0 ? (
+          
+          {/* Show branch information for routes without orders */}
+          {transportOrders.length === 0 && branchesWithCounts.length > 0 ? (
+            <Box sx={{ mb: 1 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem', display: 'block' }}>
+                Available orders by branch:
+              </Typography>
+              {branchesWithCounts.map((branch, index) => (
+                <Box key={branch.id || index} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 0.5, py: 0.25 }}>
+                  <Typography variant="caption" sx={{ fontSize: '0.6rem' }}>
+                    {branch.branchName || branch.name || `Branch ${branch.id}`}
+                  </Typography>
+                  <Typography variant="caption" sx={{ fontSize: '0.6rem', fontWeight: 'bold', color: branch.orderCount > 0 ? 'primary.main' : 'text.secondary' }}>
+                    {branch.orderCount} orders
+                  </Typography>
+                </Box>
+              ))}
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontStyle: 'italic', fontSize: '0.65rem', display: 'block', mt: 0.5 }}
+              >
+                {totalAvailableOrdersForRoute > 0 ? 'Drag orders or use "Update Plan" to auto-assign' : 'No available orders for this route\'s branches'}
+              </Typography>
+            </Box>
+          ) : transportOrders.length === 0 ? (
             <Typography
               variant="caption"
               color="text.secondary"
               sx={{ fontStyle: 'italic', fontSize: '0.65rem' }}
             >
-              {t('jobPlanner.dropBranchesHere')}
+              {branchesWithCounts.length > 0 ? 'No orders assigned yet' : t('jobPlanner.dropBranchesHere')}
             </Typography>
           ) : (
             <Box
@@ -790,6 +842,29 @@ export default function RouteCard({
               />
             </Box>
           </Box>
+
+          {/* Update Plan Button - Show for routes with available orders but no assigned orders */}
+          {isRouteEditable() && totalAvailableOrdersForRoute > 0 && transportOrders.length === 0 && (
+            <Button
+              variant="contained"
+              onClick={handleUpdatePlan}
+              sx={{
+                bgcolor: '#4CAF50',
+                color: 'white',
+                textTransform: 'none',
+                fontWeight: 600,
+                fontSize: '0.75rem',
+                minWidth: 'auto',
+                padding: '2px 8px',
+                mr: 0.5,
+                '&:hover': {
+                  bgcolor: '#45a049',
+                },
+              }}
+            >
+              {t('jobPlanner.updatePlan') || 'Update Plan'}
+            </Button>
+          )}
 
           {/* Save Route Button */}
           <Button
