@@ -74,5 +74,8 @@
     "expired": "காலாவதியானது",
     "needService": "சேவை தேவை",
     "serviceNear": "சேவை அருகில்"
-  }
+  },
+
+  "updatingVehicle": "வாகனம் புதுப்பிக்கப்பட்டது",
+  "creatingVehicle": "வாகனம் உருவாக்கப்பட்டது"
 }

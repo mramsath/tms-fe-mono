@@ -71,5 +71,8 @@
     "expired": "කල් ඉකුත් වී ඇත",
     "needService": "සේවාව අවශ්‍යයි",
     "serviceNear": "සේවාව ළඟයි"
-  }
+  },
+
+  "updatingVehicle": "වාහනය යාවත්කාලීන කරන්න...",
+  "creatingVehicle": "වාහනය නිපද්ධිය කරන්න..."
 }

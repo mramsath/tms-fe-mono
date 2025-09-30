@@ -6,6 +6,10 @@ import federation from '@originjs/vite-plugin-federation';
 export default defineConfig(() => ({
   root: __dirname,
   cacheDir: '../../node_modules/.vite/apps/driver',
+  resolve: {
+    conditions: ['development'],
+    dedupe: ['react', 'react-dom', '@emotion/react', '@emotion/styled'],
+  },
   server: {
     port: 4175,
     host: 'localhost',
@@ -25,7 +29,17 @@ export default defineConfig(() => ({
       remotes: {
         // Example: 'otherApp': 'http://localhost:5000/remoteEntry.js'
       },
-      shared: ['react', 'react-dom', "react-i18next", "i18next"], // Shared dependencies
+      shared: [
+        'react',
+        'react-dom',
+        '@emotion/react',
+        '@emotion/styled',
+        '@mui/material',
+        '@mui/system',
+        '@mui/icons-material',
+        'react-i18next',
+        'i18next',
+      ],
     }),
   ],
   // Uncomment this if you are using workers.
