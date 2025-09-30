@@ -62,6 +62,12 @@ export default function RoutesSection({
 
   const [selectedScheduleIds, setSelectedScheduleIds] = useState(new Set());
   
+  // Track pending work status (temporary routes or route modifications that haven't been saved)
+  const [hasPendingWork, setHasPendingWork] = useState(false);
+  
+  // Track when Update Plan has been successfully executed
+  const [isUpdatePlanSaved, setIsUpdatePlanSaved] = useState(true);
+  
   // Helper function to get schedule ID from route
   const getScheduleId = (route) => {
     if (route.isTemporary && route.tempId) {
@@ -161,6 +167,17 @@ export default function RoutesSection({
       return false; // If no valid capacity data, assume not overloaded
     });
   }, [routes, tempRoutes]);
+
+  // Helper function to check if there are any pending work items
+  const hasPendingWorkItems = useCallback(() => {
+    // Check if there are temporary routes (these are unsaved work items)
+    const hasTempRoutes = tempRoutes.length > 0;
+    
+    // Check if there are modifications to existing routes (orders added/removed from routes)
+    const hasRouteModifications = hasModifications;
+    
+    return hasTempRoutes || hasRouteModifications;
+  }, [tempRoutes, hasModifications]);
   
   // Handle select all toggle
   const handleSelectAllToggle = () => {
@@ -177,10 +194,18 @@ export default function RoutesSection({
     }
   };
   
-  // Clear selection when date changes
+  // Clear selection when date changes and reset plan saved status
   useEffect(() => {
     setSelectedScheduleIds(new Set());
-  }, [selectedDate]);
+    
+    // Reset plan saved status when changing dates
+    // For today's date, start with saved = true (no pending work initially)
+    // For other dates, this doesn't matter as Execute is not available
+    if (isToday(selectedDate)) {
+      setIsUpdatePlanSaved(true);
+      setHasPendingWork(false);
+    }
+  }, [selectedDate, isToday]);
 
   // Load temporary routes when component mounts or date changes
   useEffect(() => {
@@ -188,6 +213,22 @@ export default function RoutesSection({
     setTempRoutes(loadedTempRoutes);
     console.log('Loaded temporary routes for date:', formatDate(selectedDate), loadedTempRoutes);
   }, [selectedDate, formatDate]);
+
+  // Update pending work status and plan saved status when relevant data changes
+  useEffect(() => {
+    const pendingWork = hasPendingWorkItems();
+    setHasPendingWork(pendingWork);
+    
+    // If there are new pending work items, mark that update plan hasn't been saved yet
+    if (pendingWork && isUpdatePlanSaved) {
+      setIsUpdatePlanSaved(false);
+    }
+    
+    // If no pending work and plan was previously saved, keep it as saved
+    if (!pendingWork && !isUpdatePlanSaved) {
+      setIsUpdatePlanSaved(true);
+    }
+  }, [hasPendingWorkItems, isUpdatePlanSaved]);
 
   // Cache today's routes for duplicate detection when viewing today
   useEffect(() => {
@@ -326,6 +367,24 @@ export default function RoutesSection({
   const handleExecuteRoutes = async () => {
     try {
       console.log('Execute routes clicked');
+      
+      // Check if it's not today - should not happen due to UI restrictions but safety check
+      if (!isToday(selectedDate)) {
+        console.log('Execute routes called for non-today date - this should not happen');
+        return;
+      }
+      
+      // Check if there are pending work items that need to be saved first
+      if (hasPendingWork || !isUpdatePlanSaved) {
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: t('jobPlanner.saveChangesBeforeExecute') || 'Please save your changes using Update Plan before executing routes',
+            severity: 'warning',
+          });
+        }
+        return;
+      }
       
       // Collect today's schedule IDs from permanent routes and temp routes
       const todayScheduleIds = [];
@@ -980,6 +1039,10 @@ export default function RoutesSection({
           setInitialRoutesData(JSON.parse(JSON.stringify(routes)));
         }
         
+        // Mark that Update Plan has been successfully saved
+        setIsUpdatePlanSaved(true);
+        setHasPendingWork(false);
+        
         // Refresh the routes data to show the updated state
         if (onFetchRoutesByDate) {
           await onFetchRoutesByDate(selectedDate);
@@ -1339,7 +1402,7 @@ export default function RoutesSection({
             onExport={null}
             onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
             exportLabel=""
-            importLabel={"Execute Routes"}
+            importLabel={`Execute Routes${(!isUpdatePlanSaved && isToday(selectedDate)) ? ' (Save Plan First)' : ''}`}
             disabled={!isToday(selectedDate)}
             sx={{ 
               minWidth: '150px',
