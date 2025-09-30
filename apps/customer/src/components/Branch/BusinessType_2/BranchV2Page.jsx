@@ -50,11 +50,6 @@ const PAGINATION_DEFAULTS = {
   SORT_ORDER: 'createdAt,desc'
 };
 
-const dummyStatuses = [
-  { status: 'All', count: 10 },
-  { status: 'Active', count: 5 },
-  { status: 'Inactive', count: 3 },
-];
 
 const Branches = ({
   selectedCustomerId: propSelectedCustomerId,
@@ -115,7 +110,7 @@ const Branches = ({
   const [filteredBranches, setFilteredBranches] = useState([]);
   const [showEntitiesPage, setShowEntitiesPage] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
-  const [statuses, setStatuses] = useState(dummyStatuses);
+  const [statuses, setStatuses] = useState([]);
   const [showBranchForm, setShowBranchForm] = useState(false);
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState(null);
