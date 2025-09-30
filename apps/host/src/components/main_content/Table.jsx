@@ -12,6 +12,24 @@ import {
 } from '@mui/material';
 
 const Table = ({ columns, rows, title }) => {
+  // Function to get row background color based on status
+  const getRowBackgroundColor = (status) => {
+    if (!status) return 'transparent';
+    
+    const normalizedStatus = status.toUpperCase();
+    
+    switch (normalizedStatus) {
+      case 'PENDING':
+        return 'rgba(255, 193, 7, 0.1)'; // Light amber/yellow
+      case 'IN_PROGRESS':
+        return 'rgba(33, 150, 243, 0.1)'; // Light blue
+      case 'COMPLETED':
+        return 'rgba(76, 175, 80, 0.1)'; // Light green
+      default:
+        return 'transparent';
+    }
+  };
+
   // Function to render cell content based on field type
   const renderCellContent = (row, column) => {
     const value = row[column.field];
@@ -20,11 +38,12 @@ const Table = ({ columns, rows, title }) => {
     if (column.field === 'status') {
       let color = 'default';
 
-      if (value === 'Completed') {
+      // Handle both old and new status formats
+      if (value === 'Completed' || value === 'COMPLETED') {
         color = 'success';
-      } else if (value === 'In Progress') {
+      } else if (value === 'In Progress' || value === 'IN_PROGRESS') {
         color = 'primary';
-      } else if (value === 'Pending') {
+      } else if (value === 'Pending' || value === 'PENDING') {
         color = 'warning';
       }
 
@@ -83,9 +102,10 @@ const Table = ({ columns, rows, title }) => {
                 key={row.id || index}
                 sx={{
                   '&:last-child td, &:last-child th': { border: 0 },
+                  backgroundColor: getRowBackgroundColor(row.status),
                   transition: 'background-color 0.2s ease-in-out',
                   '&:hover': { 
-                    backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                    backgroundColor: 'rgba(0, 0, 0, 0.08)',
                     cursor: 'pointer'
                   },
                 }}

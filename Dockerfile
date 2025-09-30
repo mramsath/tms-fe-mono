@@ -58,6 +58,10 @@ RUN echo "Setting up environment files for BUILD_MODE: $BUILD_MODE" && \
       done; \
     fi
 
+
+RUN apk add --no-cache bash
+RUN bash ./setup-production-env.sh
+
 RUN nx run-many --target=build --all --verbose
 
 # Step 4: Production image with NGINX
