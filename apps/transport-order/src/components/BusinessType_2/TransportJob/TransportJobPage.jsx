@@ -153,8 +153,7 @@ export default function TransportJobPage() {
         startDate: formattedDate,
         endDate: formattedDate,
         selectedDate: date,
-        selectedTime: leftPanelTime,
-        status: 'PENDING' // Fetch pending transport orders for job planning
+        selectedTime: leftPanelTime
       });
       console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
       
@@ -844,8 +843,7 @@ export default function TransportJobPage() {
           startDate: formattedDate,
           endDate: formattedDate,
           selectedDate: today,
-          selectedTime: leftPanelTime,
-          status: 'PENDING' // Fetch pending transport orders for job planning
+          selectedTime: leftPanelTime
         });
         console.log('Fetched outlets for initial load:', formattedDate, outletsData);
         

@@ -59,12 +59,9 @@ export const getAllOutlets = async (params = {}) => {
             queryParams.search = params.search;
         }
 
-        // Add status parameter (PENDING, IN_PROGRESS, COMPLETED, CANCELLED)
+        // Add status parameter (PENDING, IN_PROGRESS, COMPLETED, CANCELLED) - optional
         if (params.status) {
             queryParams.status = params.status;
-        } else {
-            // Default to PENDING if no status specified
-            queryParams.status = 'PENDING';
         }
 
         // Determine the date for the API path
