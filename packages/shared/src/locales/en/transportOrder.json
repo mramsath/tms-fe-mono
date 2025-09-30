@@ -217,7 +217,7 @@
     "updateAllRoutes": "Update All Routes",
     "clearChanges": "Reset Changes",
     "changesCleared": "Changes cleared. Routes restored to initial state.",
-    "deleteRoute": "Remove Route",
+    "deleteRoute": "Remove Schedule",
     "confirmDeleteRoute": "Are you sure you want to delete this route?",
     "routeDeleted": "Route deleted successfully",
     "deleteRouteFailed": "Failed to delete route",
@@ -265,7 +265,9 @@
     "cannotSaveOverloadedRoutes": "Cannot save plan when routes are overloaded",
     "allRoutesAlreadyScheduled": "All routes already have schedules for today",
     "allVehiclesAlreadyAssigned": "All vehicles already assigned for today",
-    "pastDate": "Past Date"
+    "pastDate": "Past Date",
+    "saveChangesBeforeExecute":"Save Changes Before Execute"
+
 
   }
 }

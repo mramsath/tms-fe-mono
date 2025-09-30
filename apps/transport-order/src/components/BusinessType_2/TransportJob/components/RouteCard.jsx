@@ -486,7 +486,7 @@ export default function RouteCard({
         <Box sx={{ mb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
             <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
-              Route name : {getRouteName()}
+              Route Schedule name : {getRouteName()}
             </Typography>
             {/* Show TEMP badge for temporary routes */}
             {route.isTemporary && (
