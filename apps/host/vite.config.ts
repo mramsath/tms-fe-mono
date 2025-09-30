@@ -68,6 +68,7 @@ export default defineConfig(() => ({
   cacheDir: '../../node_modules/.vite/apps/host',
   resolve: {
     conditions: ['development'],
+    dedupe: ['react', 'react-dom', '@emotion/react', '@emotion/styled'],
   },
   server: {
     port: 5173,
@@ -82,7 +83,17 @@ export default defineConfig(() => ({
     federation({
       name: 'hostApp',
       remotes: remotes, // Only include configured remotes
-      shared: ['react', 'react-dom', "react-i18next", "i18next"], // Shared dependencies
+      shared: [
+        'react',
+        'react-dom',
+        '@emotion/react',
+        '@emotion/styled',
+        '@mui/material',
+        '@mui/system',
+        '@mui/icons-material',
+        'react-i18next',
+        'i18next',
+      ],
     }),
   ],
   // Uncomment this if you are using workers.

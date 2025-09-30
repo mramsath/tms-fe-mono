@@ -8,6 +8,7 @@ export default defineConfig(() => ({
   cacheDir: '../../node_modules/.vite/apps/vehicle',
   resolve: {
     conditions: ['development'],
+    dedupe: ['react', 'react-dom', '@emotion/react', '@emotion/styled'],
   },
   server: {
     port: 4174,
@@ -31,7 +32,17 @@ export default defineConfig(() => ({
       remotes: {
         // Example: 'hostApp': 'http://localhost:5173/remoteEntry.js'
       },
-      shared: ['react', 'react-dom', 'react-i18next', 'i18next'], // Shared dependencies
+      shared: [
+        'react',
+        'react-dom',
+        '@emotion/react',
+        '@emotion/styled',
+        '@mui/material',
+        '@mui/system',
+        '@mui/icons-material',
+        'react-i18next',
+        'i18next',
+      ],
     }),
   ],
   // Uncomment this if you are using workers.
