@@ -11,9 +11,6 @@ RUN npm ci
 RUN npm install -g nx@latest
 
 
-
-
-
 # Set build mode as an argument
 ARG BUILD_MODE=production
 
@@ -60,6 +57,10 @@ RUN echo "Setting up environment files for BUILD_MODE: $BUILD_MODE" && \
         fi; \
       done; \
     fi
+
+
+RUN apk add --no-cache bash
+RUN bash ./setup-production-env.sh
 
 RUN nx run-many --target=build --all --verbose
 
