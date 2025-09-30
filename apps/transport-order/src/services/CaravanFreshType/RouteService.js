@@ -73,6 +73,29 @@ export const getAllOutlets = async (params = {}) => {
             queryParams.date = params.date;
         }
 
+        // Add time-based filtering parameters to align with UI filtering logic
+        if (params.selectedDate && params.selectedTime) {
+            const today = new Date();
+            const selectedDate = new Date(params.selectedDate);
+            const selectedDateString = formatDateForAPI(selectedDate);
+            const todayString = formatDateForAPI(today);
+
+            // If selected date is today, add time range filtering
+            if (selectedDateString === todayString) {
+                // Format selected time as HH:mm
+                const startTime = `${String(params.selectedTime.getHours()).padStart(2, '0')}:${String(params.selectedTime.getMinutes()).padStart(2, '0')}`;
+                const endTime = '23:00'; // End at 11:00 PM
+                
+                queryParams.deliveryDateFrom = selectedDateString;
+                queryParams.startTime = startTime;
+                queryParams.endTime = endTime;
+            } else if (selectedDate <= today) {
+                // If selected date is in the past, show all orders for that date
+                queryParams.deliveryDateFrom = selectedDateString;
+            }
+            // If selected date is in the future, let the API return empty results naturally
+        }
+
         console.log('getAllOutlets - Request params:', queryParams);
         console.log('getAllOutlets - Original params:', params);
         

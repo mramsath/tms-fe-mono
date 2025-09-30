@@ -130,6 +130,9 @@ export default function TransportJobPage() {
     
     // Update the time state
     setLeftPanelTime(newTime);
+    
+    // Refetch outlets with the new time filter to optimize API calls
+    handleFetchOutletsByDate(leftPanelDate);
   };
 
 
@@ -139,15 +142,18 @@ export default function TransportJobPage() {
     try {
       setOutletsDateLoading(true);
       console.log('Fetching outlets by date:', date);
+      console.log('Current left panel time:', leftPanelTime);
       
       // Format date as YYYY-MM-DD using timezone-safe formatting
       const formattedDate = formatDateForAPI(date);
           
-      // Try both single date and date range parameters
+      // Try both single date and date range parameters, plus include time filtering
       const outletsData = await getAllOutlets({ 
         date: formattedDate,
         startDate: formattedDate,
-        endDate: formattedDate
+        endDate: formattedDate,
+        selectedDate: date,
+        selectedTime: leftPanelTime
       });
       console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
       
@@ -179,7 +185,7 @@ export default function TransportJobPage() {
     } finally {
       setOutletsDateLoading(false);
     }
-  }, [t, handleShowSnackbar]);
+  }, [t, handleShowSnackbar, leftPanelTime]);
 
   // Function to fetch routes by specific date (for route date filter)
   const handleFetchRoutesByDate = useCallback(async (date) => {
@@ -831,11 +837,13 @@ export default function TransportJobPage() {
         const today = new Date();
         const formattedDate = formatDateForAPI(today);
           
-        // Try both single date and date range parameters
+        // Try both single date and date range parameters, plus include initial time
         const outletsData = await getAllOutlets({ 
           date: formattedDate,
           startDate: formattedDate,
-          endDate: formattedDate
+          endDate: formattedDate,
+          selectedDate: today,
+          selectedTime: leftPanelTime
         });
         console.log('Fetched outlets for initial load:', formattedDate, outletsData);
         
@@ -872,7 +880,7 @@ export default function TransportJobPage() {
     };
 
     fetchInitialOutlets();
-  }, [t]); // Only run on mount
+  }, [t, leftPanelTime]); // Only run on mount and when leftPanelTime changes initially
 
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
