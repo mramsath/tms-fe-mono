@@ -368,21 +368,45 @@ export default function TransportJobPage() {
 
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
-    // Try different locations for branch data
+    console.log(`Getting branches for route: ${route.routeName || route.name || route.id}`, route);
+    
+    // Try different locations for branch data (enhanced to handle detailed route data)
     if (route.branches && Array.isArray(route.branches) && route.branches.length > 0) {
+      console.log('Found branches in route.branches:', route.branches);
       return route.branches;
+    } else if (route.routeDetails?.branches && Array.isArray(route.routeDetails.branches) && route.routeDetails.branches.length > 0) {
+      console.log('Found branches in route.routeDetails.branches:', route.routeDetails.branches);
+      return route.routeDetails.branches;
     } else if (route.branchLocations && Array.isArray(route.branchLocations) && route.branchLocations.length > 0) {
+      console.log('Found branches in route.branchLocations:', route.branchLocations);
       return route.branchLocations;
+    } else if (route.routeDetails?.branchLocations && Array.isArray(route.routeDetails.branchLocations) && route.routeDetails.branchLocations.length > 0) {
+      console.log('Found branches in route.routeDetails.branchLocations:', route.routeDetails.branchLocations);
+      return route.routeDetails.branchLocations;
     } else if (route.transportJobDTO?.branches && Array.isArray(route.transportJobDTO.branches) && route.transportJobDTO.branches.length > 0) {
+      console.log('Found branches in route.transportJobDTO.branches:', route.transportJobDTO.branches);
       return route.transportJobDTO.branches;
     } else if (route.transportJobDTO?.branchIDs && Array.isArray(route.transportJobDTO.branchIDs) && route.transportJobDTO.branchIDs.length > 0) {
       // If we have branch IDs but no branch objects, create minimal branch objects
-      return route.transportJobDTO.branchIDs.map((branchId, index) => ({
+      const branches = route.transportJobDTO.branchIDs.map((branchId, index) => ({
         id: branchId,
         branchId: branchId,
         branchName: route.transportJobDTO.branchNames?.[index] || `Branch ${branchId}`
       }));
+      console.log('Created branches from branchIDs:', branches);
+      return branches;
+    } else if (route.branchIds && Array.isArray(route.branchIds) && route.branchIds.length > 0) {
+      // Handle enhanced branchIds from detailed route fetching
+      const branches = route.branchIds.map((branchId, index) => ({
+        id: branchId,
+        branchId: branchId,
+        branchName: `Branch ${branchId}` // Minimal branch object
+      }));
+      console.log('Created branches from route.branchIds:', branches);
+      return branches;
     }
+    
+    console.log('No branches found for route:', route.routeName || route.name || route.id);
     return [];
   };
 
@@ -418,7 +442,7 @@ export default function TransportJobPage() {
     console.log('Auto-populating routes with matching orders from outlets...');
     
     return routes.map(route => {
-      // Only auto-populate if the route is for today and doesn't already have orders
+      // Check if this is today's date
       const isToday = () => {
         const today = formatDateForAPI(new Date());
         const routeDate = route.routeDate || (route.transportJobDTO && formatDateForAPI(new Date(route.transportJobDTO.routeDate))) || today;
@@ -429,21 +453,44 @@ export default function TransportJobPage() {
       const existingOrders = getRouteTransportOrders(route);
       const hasExistingOrders = existingOrders && existingOrders.length > 0;
 
-      // Only auto-populate for today's routes without existing orders, or temporary routes
+      const routeName = route.routeName || route.name || `Route ${route.id}`;
+      console.log(`Checking route "${routeName}" for auto-population...`);
+      console.log(`  - Is temporary: ${route.isTemporary}`);
+      console.log(`  - Is today: ${isToday()}`);
+      console.log(`  - Has existing orders: ${hasExistingOrders} (${existingOrders?.length || 0} orders)`);
+
+      // Skip auto-population for past routes (unless temporary)
       if (!isToday() && !route.isTemporary) {
+        console.log(`  - Skipping past route "${routeName}"`);
         return route; // Leave past routes unchanged
       }
 
+      // Skip auto-population for permanent routes that already have orders
       if (hasExistingOrders && !route.isTemporary) {
+        console.log(`  - Skipping permanent route "${routeName}" with existing orders`);
         return route; // Don't override existing orders for permanent routes
       }
 
       // Auto-populate with matching orders
       const routeBranches = getRouteBranches(route);
+      
+      if (!routeBranches || routeBranches.length === 0) {
+        console.log(`  - No branches found for route "${routeName}", skipping auto-population`);
+        return route;
+      }
+
       const matchingOrders = getOrdersForRouteBranches(allTransportOrders, routeBranches);
       
-      console.log(`Auto-populating route "${route.routeName || route.name}" with ${matchingOrders.length} matching orders`);
-      console.log(`Route branches for "${route.routeName || route.name}":`, routeBranches);
+      console.log(`  - Auto-populating route "${routeName}" with ${matchingOrders.length} matching orders`);
+      console.log(`  - Route branches:`, routeBranches.map(b => ({ id: b.id || b.branchId, name: b.branchName || b.name })));
+      
+      if (matchingOrders.length > 0) {
+        console.log(`  - Matching orders:`, matchingOrders.map(o => ({ 
+          id: o.id, 
+          branchId: o.deliveryLocationId || o.branchId,
+          branchName: o.deliveryLocationName || o.branchName 
+        })));
+      }
       
       return {
         ...route,

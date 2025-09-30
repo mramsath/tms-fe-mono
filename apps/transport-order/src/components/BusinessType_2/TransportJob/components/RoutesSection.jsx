@@ -11,6 +11,7 @@ import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { storeTempRoutes, getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute } from '../../../../utils/tempRouteStorage';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { debugBranchExtraction } from '../../../../utils/debugBranchExtraction';
+import { getOrdersForRouteBranches } from '../../../../utils/routeOrderMatching';
 
 export default function RoutesSection({
   routes,
@@ -728,6 +729,20 @@ export default function RoutesSection({
         console.log('Final extracted branch IDs:', branchIds);
         console.log('Final route branches:', routeBranches);
         
+        // Auto-populate with matching orders from available transport orders
+        const matchingOrders = routeBranches.length > 0 && availableTransportOrders 
+          ? getOrdersForRouteBranches(availableTransportOrders, routeBranches)
+          : [];
+        
+        console.log(`Auto-populating temporary route "${route.routeName || route.name}" with ${matchingOrders.length} matching orders`);
+        if (matchingOrders.length > 0) {
+          console.log(`Matching orders:`, matchingOrders.map(o => ({ 
+            id: o.id, 
+            branchId: o.deliveryLocationId || o.branchId,
+            branchName: o.deliveryLocationName || o.branchName 
+          })));
+        }
+
         return {
           // Basic route info
           tempId: `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -746,14 +761,14 @@ export default function RoutesSection({
           driverId: route.transportJobDTO?.driverId || route.driverId,
           capacity: route.transportJobDTO?.vehicleDTO?.capacity || route.capacity,
           
-          // Initialize empty transport orders - will be populated from today's outlet data
-          transportOrderDTOS: [],
+          // Auto-populated transport orders from today's outlet data
+          transportOrderDTOS: matchingOrders,
           
           // Transport job structure for compatibility
           transportJobDTO: {
             ...route.transportJobDTO,
             routeName: route.routeName || route.name || route.transportJobDTO?.routeName,
-            transportOrders: [], // Empty - will be populated from today's outlets
+            transportOrders: matchingOrders, // Auto-populated from today's outlets
             branches: routeBranches,
             branchIDs: branchIds, // Ensure branchIDs array is populated
             branchNames: routeBranches.map(branch => branch.branchName || branch.name || `Branch ${branch.id || branch.branchId}`)
@@ -767,6 +782,14 @@ export default function RoutesSection({
       // Step 3: Update local state to show the temporary routes immediately
       setTempRoutes(storedTempRoutes);
       
+      // Step 4: Add temporary routes to parent component's routes array for auto-population
+      if (onRouteCreated) {
+        storedTempRoutes.forEach(tempRoute => {
+          console.log('Adding temporary route to main routes for auto-population:', tempRoute);
+          onRouteCreated(tempRoute);
+        });
+      }
+      
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
@@ -778,7 +801,7 @@ export default function RoutesSection({
       // Clear selection
       setSelectedScheduleIds(new Set());
       
-      // Step 4: Automatically navigate to today's date after successful template creation
+      // Step 5: Automatically navigate to today's date after successful template creation
       console.log('Navigating to today after template creation');
       const todayDate = new Date();
       onDateChange(todayDate);
