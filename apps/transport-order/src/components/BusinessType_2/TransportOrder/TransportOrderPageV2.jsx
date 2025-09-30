@@ -136,6 +136,7 @@ const TransportOrderPage = ({
               return item.productCount || 0;
             })()}
             createdDateTime={item.orderDate ? item.orderDate : 'Invalid Date'}
+            deliveryDateFrom={item.deliveryDateFrom}
             status={item.orderStatus}
             isChecked={selectedOrders.some((order) => order.id === item.id)}
             onCheckboxToggle={handleCheckboxToggle}

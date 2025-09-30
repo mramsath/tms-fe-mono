@@ -137,7 +137,7 @@ const TransportJobStatusPage = ({ loadView }) => {
         if (globalFilters?.date) {
           const range = formatAssignedAtRange(globalFilters.date);
           if (range) {
-            body.filterFields.push({ key: 'assignedAt', keyValue: range });
+            body.filterFields.push({ key: 'createdAt', keyValue: range });
           }
         }
         if (selectedVehicleId && selectedVehicleId !== 'ALL') {
