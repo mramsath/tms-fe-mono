@@ -6,6 +6,9 @@ import federation from '@originjs/vite-plugin-federation';
 export default defineConfig(() => ({
   root: __dirname,
   cacheDir: '../../node_modules/.vite/apps/customer',
+  resolve: {
+    conditions: ['development'],
+  },
   server: {
     port: 4173,
     host: 'localhost',

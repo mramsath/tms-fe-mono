@@ -66,6 +66,9 @@ if (mfeTransportOrderUrl) console.log('📋 Transport Order:', mfeTransportOrder
 export default defineConfig(() => ({
   root: __dirname,
   cacheDir: '../../node_modules/.vite/apps/host',
+  resolve: {
+    conditions: ['development'],
+  },
   server: {
     port: 5173,
     host: 'localhost',
