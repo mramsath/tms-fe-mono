@@ -11,9 +11,6 @@ RUN npm ci
 RUN npm install -g nx@latest
 
 
-# Set build mode as an argument
-ARG BUILD_MODE=production
-
 # # Setup environment files for all applications based on BUILD_MODE
 # RUN echo "Setting up environment files for BUILD_MODE: $BUILD_MODE" && \
 #     if [ "$BUILD_MODE" = "uat" ]; then \
@@ -59,8 +56,22 @@ ARG BUILD_MODE=production
 #     fi
 
 
+# Set build mode as an argument
+ARG BUILD_MODE=production
+
+# install bash
 RUN apk add --no-cache bash
-RUN bash ./setup-production-env.sh
+
+# Run setup scripts depending on BUILD_MODE
+RUN if [ "$BUILD_MODE" = "production" ]; then \
+      bash ./setup-production-env.sh; \
+    elif [ "$BUILD_MODE" = "uat" ]; then \
+      bash ./setup-uat-env.sh; \
+    else \
+      echo "⚠️ No setup script for BUILD_MODE=$BUILD_MODE"; \
+    fi
+
+
 
 RUN nx run-many --target=build --all --verbose
 
