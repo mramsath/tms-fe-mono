@@ -122,7 +122,7 @@ export const getTempRoutesForToday = () => {
  * @param {Array} transportIds - New transport order IDs
  * @param {Date} date - Date of the route
  */
-export const updateTempRouteTransportIds = (tempId, transportIds, date) => {
+export const updateTempRouteTransportIds = (tempId, transportIds, date, transportOrders = null) => {
   try {
     const dateString = date.toISOString().split('T')[0];
     const existingData = getTempRoutesData();
@@ -130,27 +130,39 @@ export const updateTempRouteTransportIds = (tempId, transportIds, date) => {
     if (existingData[dateString]) {
       const routeIndex = existingData[dateString].findIndex(route => route.tempId === tempId);
       if (routeIndex !== -1) {
-        // Update the route based on its structure
-        if (existingData[dateString][routeIndex].transportJobDTO?.transportOrders) {
-          // Update transport orders in transportJobDTO
-          existingData[dateString][routeIndex].transportJobDTO.transportOrders = 
-            existingData[dateString][routeIndex].transportJobDTO.transportOrders.filter(order => 
-              transportIds.includes(order.id)
-            );
-        } else if (existingData[dateString][routeIndex].transportOrderDTOS) {
-          // Update transportOrderDTOS
-          existingData[dateString][routeIndex].transportOrderDTOS = 
-            existingData[dateString][routeIndex].transportOrderDTOS.filter(order => 
-              transportIds.includes(order.id)
-            );
-        } else if (existingData[dateString][routeIndex].transportIds) {
-          // Update transportIds directly
-          existingData[dateString][routeIndex].transportIds = transportIds;
+        console.log(`Updating temp route ${tempId} with transport IDs:`, transportIds);
+        console.log(`Transport orders provided:`, transportOrders?.length || 'none');
+        
+        // Update transportIds array directly
+        existingData[dateString][routeIndex].transportIds = transportIds;
+        
+        // Update transport orders in both possible locations
+        if (transportOrders && Array.isArray(transportOrders)) {
+          // If transport order objects are provided, use them
+          existingData[dateString][routeIndex].transportOrderDTOS = transportOrders;
+          
+          if (existingData[dateString][routeIndex].transportJobDTO) {
+            existingData[dateString][routeIndex].transportJobDTO.transportOrders = transportOrders;
+            existingData[dateString][routeIndex].transportJobDTO.transportIds = transportIds;
+          }
+        } else {
+          // If only IDs are provided, just update the ID arrays
+          if (existingData[dateString][routeIndex].transportJobDTO) {
+            existingData[dateString][routeIndex].transportJobDTO.transportIds = transportIds;
+          }
         }
         
         localStorage.setItem(TEMP_ROUTES_KEY, JSON.stringify(existingData));
-        console.log('Updated temporary route transport IDs:', tempId, transportIds);
+        console.log('Successfully updated temporary route transport data:', {
+          tempId,
+          transportIds,
+          hasTransportOrders: !!transportOrders
+        });
+      } else {
+        console.error('Temporary route not found for update:', tempId);
       }
+    } else {
+      console.error('No temporary routes found for date:', dateString);
     }
   } catch (error) {
     console.error('Error updating temporary route transport IDs:', error);
