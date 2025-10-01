@@ -143,9 +143,18 @@ const LoadScreen = () => {
         const data = await getTransportJob(jobId);
         setJob(data || null);
 
-        // Build segments from transportOrders if available
+        // Build segments from transportOrders if available (dedupe by branch/delivery name)
         const orders = (data && data.transportOrders) || [];
-        const mapped = orders.map((o) => {
+        const uniqueOrders = [];
+        const seenKeys = new Set();
+        orders.forEach((o) => {
+          const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            uniqueOrders.push(o);
+          }
+        });
+        const mapped = uniqueOrders.map((o) => {
           const status = String(o.orderStatus || 'PENDING');
           let progress = 0;
           if (status === 'COMPLETED') progress = 100;
