@@ -12,8 +12,6 @@ import {
   Chip,
   LinearProgress,
   IconButton,
-  Menu,
-  MenuItem,
   Avatar,
   Alert,
   Button,
@@ -32,20 +30,14 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import {
-  MoreVert as MoreVertIcon,
   LocalShipping as LocalShippingIcon,
   LocationOn as LocationOnIcon,
-  Edit as EditIcon,
-  Visibility as VisibilityIcon,
-  Delete as DeleteIcon,
   ViewList as ViewListIcon,
   ViewModule as ViewModuleIcon,
   Download as DownloadIcon,
   Search as SearchIcon,
-  InfoOutlined as InfoOutlinedIcon,
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
-import Inventory2Icon from '@mui/icons-material/Inventory2';
 import LoadScreenComponent from './LoadScreen';
 import { SnackbarComponentMUI } from '@tms/shared';
 import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
@@ -56,7 +48,6 @@ const TransportJobStatusPage = ({ loadView }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState('All');
-  const [anchorEl, setAnchorEl] = useState(null);
   const [selectedJob, setSelectedJob] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [snackbar, setSnackbar] = useState({
@@ -266,25 +257,13 @@ const TransportJobStatusPage = ({ loadView }) => {
     // Filter logic can be implemented here
   };
 
-  const handleMenuClick = (event, job) => {
-    setAnchorEl(event.currentTarget);
-    setSelectedJob(job);
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-    setSelectedJob(null);
-  };
 
   const handleAction = (action) => {
-    if (selectedJob) {
-      setSnackbar({
-        open: true,
-        message: `${action} action performed on job ${selectedJob.id}`,
-        severity: 'success',
-      });
-    }
-    handleMenuClose();
+    setSnackbar({
+      open: true,
+      message: `${action} action performed`,
+      severity: 'success',
+    });
   };
 
   const handleViewModeChange = (event, newMode) => {
@@ -842,35 +821,56 @@ const TransportJobStatusPage = ({ loadView }) => {
                    
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Tooltip title="Load">
-                        <IconButton size="small"                         onClick={() => {
-                          try {
-                            // Persist the current ordered job ids and selected index for Load screen navigation
-                            const ids = filteredJobs.map(j => j.id);
-                            const index = ids.findIndex(id => id === job.id);
-                            sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
-                            sessionStorage.setItem('tms_job_index', String(index));
-
-                            // Always use tab-based navigation when in host application context
-                            window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
-                          } catch {
-                            // Fallback to tab-based navigation
-                            window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
-                          }
-                        }} title="Load">
-                           <Inventory2Icon />
+                       {/* Edit Icon */}
+                       <Tooltip title="Edit">
+                         <IconButton size="small" onClick={() => handleAction('Edit')}>
+                           <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+                             <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
+                           </svg>
                          </IconButton>
                        </Tooltip>
-                       <IconButton size="small" onClick={() => openDetails(job)} title="Info">
-                         <InfoOutlinedIcon />
-                       </IconButton>
-                       <IconButton
+                       
+                       {/* Info Icon */}
+                       <Tooltip title="Info">
+                         <IconButton size="small" onClick={() => openDetails(job)}>
+                           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                             <rect width="16" height="16" rx="8" fill="#4A4A4A" fillOpacity="0.7"/>
+                             <path d="M8 3.125C7.03582 3.125 6.09329 3.41091 5.2916 3.94659C4.48991 4.48226 3.86507 5.24363 3.49609 6.13442C3.12711 7.02521 3.03057 8.00541 3.21867 8.95107C3.40678 9.89672 3.87108 10.7654 4.55286 11.4471C5.23464 12.1289 6.10328 12.5932 7.04894 12.7813C7.99459 12.9694 8.97479 12.8729 9.86558 12.5039C10.7564 12.1349 11.5177 11.5101 12.0534 10.7084C12.5891 9.90671 12.875 8.96418 12.875 8C12.8736 6.70749 12.3596 5.46831 11.4456 4.55436C10.5317 3.64042 9.29251 3.12636 8 3.125ZM8 12.125C7.18415 12.125 6.38663 11.8831 5.70827 11.4298C5.02992 10.9766 4.50121 10.3323 4.189 9.57857C3.87679 8.82482 3.7951 7.99542 3.95426 7.19525C4.11343 6.39508 4.5063 5.66008 5.08319 5.08318C5.66008 4.50629 6.39508 4.11342 7.19525 3.95426C7.99543 3.7951 8.82483 3.87679 9.57857 4.189C10.3323 4.50121 10.9766 5.02992 11.4298 5.70827C11.8831 6.38663 12.125 7.18415 12.125 8C12.1238 9.09364 11.6888 10.1421 10.9154 10.9154C10.1421 11.6888 9.09364 12.1238 8 12.125ZM8.75 10.25C8.75 10.3495 8.71049 10.4448 8.64017 10.5152C8.56984 10.5855 8.47446 10.625 8.375 10.625C8.17609 10.625 7.98532 10.546 7.84467 10.4053C7.70402 10.2647 7.625 10.0739 7.625 9.875V8C7.52555 8 7.43016 7.96049 7.35984 7.89016C7.28951 7.81984 7.25 7.72446 7.25 7.625C7.25 7.52554 7.28951 7.43016 7.35984 7.35984C7.43016 7.28951 7.52555 7.25 7.625 7.25C7.82391 7.25 8.01468 7.32902 8.15533 7.46967C8.29598 7.61032 8.375 7.80109 8.375 8V9.875C8.47446 9.875 8.56984 9.91451 8.64017 9.98483C8.71049 10.0552 8.75 10.1505 8.75 10.25ZM7.25 5.9375C7.25 5.82625 7.28299 5.71749 7.3448 5.62499C7.40661 5.53249 7.49446 5.46039 7.59724 5.41782C7.70003 5.37524 7.81313 5.3641 7.92224 5.38581C8.03135 5.40751 8.13158 5.46109 8.21025 5.53975C8.28892 5.61842 8.34249 5.71865 8.36419 5.82776C8.3859 5.93688 8.37476 6.04998 8.33218 6.15276C8.28961 6.25554 8.21751 6.34339 8.12501 6.4052C8.03251 6.46701 7.92375 6.5 7.8125 6.5C7.66332 6.5 7.52024 6.44074 7.41475 6.33525C7.30927 6.22976 7.25 6.08668 7.25 5.9375Z" fill="white"/>
+                           </svg>
+                         </IconButton>
+                       </Tooltip>
+                       
+                       {/* Load Icon */}
+                       <Tooltip title="Load">
+                         <IconButton size="small" onClick={() => {
+                           try {
+                             // Persist the current ordered job ids and selected index for Load screen navigation
+                             const ids = filteredJobs.map(j => j.id);
+                             const index = ids.findIndex(id => id === job.id);
+                             sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
+                             sessionStorage.setItem('tms_job_index', String(index));
+
+                             // Always use tab-based navigation when in host application context
+                             window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                           } catch {
+                             // Fallback to tab-based navigation
+                             window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                           }
+                         }}>
+                           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                             <path d="M13 2.5H3C2.60218 2.5 2.22064 2.65804 1.93934 2.93934C1.65804 3.22064 1.5 3.60218 1.5 4V11C1.5 11.3978 1.65804 11.7794 1.93934 12.0607C2.22064 12.342 2.60218 12.5 3 12.5H13C13.3978 12.5 13.7794 12.342 14.0607 12.0607C14.342 11.7794 14.5 11.3978 14.5 11V4C14.5 3.60218 14.342 3.22064 14.0607 2.93934C13.7794 2.65804 13.3978 2.5 13 2.5ZM13.5 11C13.5 11.1326 13.4473 11.2598 13.3536 11.3536C13.2598 11.4473 13.1326 11.5 13 11.5H3C2.86739 11.5 2.74021 11.4473 2.64645 11.3536C2.55268 11.2598 2.5 11.1326 2.5 11V4C2.5 3.86739 2.55268 3.74021 2.64645 3.64645C2.74021 3.55268 2.86739 3.5 3 3.5H13C13.1326 3.5 13.2598 3.55268 13.3536 3.64645C13.4473 3.74021 13.5 3.86739 13.5 4V11ZM10.5 14C10.5 14.1326 10.4473 14.2598 10.3536 14.3536C10.2598 14.4473 10.1326 14.5 10 14.5H6C5.86739 14.5 5.74021 14.4473 5.64645 14.3536C5.55268 14.2598 5.5 14.1326 5.5 14C5.5 13.8674 5.55268 13.7402 5.64645 13.6464C5.74021 13.5527 5.86739 13.5 6 13.5H10C10.1326 13.5 10.2598 13.5527 10.3536 13.6464C10.4473 13.7402 10.5 13.8674 10.5 14ZM10.2775 7.08375L7.2775 5.08375C7.20218 5.0335 7.11463 5.00464 7.0242 5.00026C6.93376 4.99588 6.84383 5.01614 6.76401 5.05887C6.68418 5.10161 6.61746 5.16521 6.57097 5.24291C6.52447 5.3206 6.49994 5.40946 6.5 5.5V9.5C6.49994 9.59054 6.52447 9.6794 6.57097 9.75709C6.61746 9.83478 6.68418 9.89839 6.76401 9.94113C6.84383 9.98386 6.93376 10.0041 7.0242 9.99974C7.11463 9.99536 7.20218 9.9665 7.2775 9.91625L10.2775 7.91625C10.3461 7.87061 10.4023 7.80873 10.4412 7.73611C10.4801 7.66349 10.5005 7.58238 10.5005 7.5C10.5005 7.41762 10.4801 7.33651 10.4412 7.26389C10.4023 7.19127 10.3461 7.12939 10.2775 7.08375ZM7.5 8.56563V6.4375L9.09875 7.5L7.5 8.56563Z" fill="#4A4A4A"/>
+                           </svg>
+                         </IconButton>
+                       </Tooltip>
+                       
+                       {/* Three-dot menu - commented out */}
+                       {/* <IconButton
                          size="small"
                          onClick={(event) => handleMenuClick(event, job)}
                          title="Actions"
                        >
                          <MoreVertIcon />
-                       </IconButton>
+                       </IconButton> */}
                      </Box>
                    </TableCell>
                  </TableRow>
@@ -894,12 +894,13 @@ const TransportJobStatusPage = ({ loadView }) => {
                      </Typography>
                    </Box>
                  </Box>
-                 <IconButton
+                 {/* Three-dot menu - commented out */}
+                 {/* <IconButton
                    size="small"
                    onClick={(event) => handleMenuClick(event, job)}
                  >
                    <MoreVertIcon />
-                 </IconButton>
+                 </IconButton> */}
                </Box>
                
                <Box sx={{ mb: 2 }}>
@@ -964,7 +965,7 @@ const TransportJobStatusPage = ({ loadView }) => {
                  </Box>
                </Box>
                
-               <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>
+               <Box sx={{ mt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                  <Chip
                    label={job.status}
                    size="small"
@@ -973,6 +974,51 @@ const TransportJobStatusPage = ({ loadView }) => {
                      fontWeight: 'medium',
                    }}
                  />
+                 
+                 {/* Action Buttons */}
+                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                   {/* Edit Icon */}
+                   <Tooltip title="Edit">
+                     <IconButton size="small" onClick={() => handleAction('Edit')}>
+                       <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+                         <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
+                       </svg>
+                     </IconButton>
+                   </Tooltip>
+                   
+                   {/* Info Icon */}
+                   <Tooltip title="Info">
+                     <IconButton size="small" onClick={() => openDetails(job)}>
+                       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                         <rect width="16" height="16" rx="8" fill="#4A4A4A" fillOpacity="0.7"/>
+                         <path d="M8 3.125C7.03582 3.125 6.09329 3.41091 5.2916 3.94659C4.48991 4.48226 3.86507 5.24363 3.49609 6.13442C3.12711 7.02521 3.03057 8.00541 3.21867 8.95107C3.40678 9.89672 3.87108 10.7654 4.55286 11.4471C5.23464 12.1289 6.10328 12.5932 7.04894 12.7813C7.99459 12.9694 8.97479 12.8729 9.86558 12.5039C10.7564 12.1349 11.5177 11.5101 12.0534 10.7084C12.5891 9.90671 12.875 8.96418 12.875 8C12.8736 6.70749 12.3596 5.46831 11.4456 4.55436C10.5317 3.64042 9.29251 3.12636 8 3.125ZM8 12.125C7.18415 12.125 6.38663 11.8831 5.70827 11.4298C5.02992 10.9766 4.50121 10.3323 4.189 9.57857C3.87679 8.82482 3.7951 7.99542 3.95426 7.19525C4.11343 6.39508 4.5063 5.66008 5.08319 5.08318C5.66008 4.50629 6.39508 4.11342 7.19525 3.95426C7.99543 3.7951 8.82483 3.87679 9.57857 4.189C10.3323 4.50121 10.9766 5.02992 11.4298 5.70827C11.8831 6.38663 12.125 7.18415 12.125 8C12.1238 9.09364 11.6888 10.1421 10.9154 10.9154C10.1421 11.6888 9.09364 12.1238 8 12.125ZM8.75 10.25C8.75 10.3495 8.71049 10.4448 8.64017 10.5152C8.56984 10.5855 8.47446 10.625 8.375 10.625C8.17609 10.625 7.98532 10.546 7.84467 10.4053C7.70402 10.2647 7.625 10.0739 7.625 9.875V8C7.52555 8 7.43016 7.96049 7.35984 7.89016C7.28951 7.81984 7.25 7.72446 7.25 7.625C7.25 7.52554 7.28951 7.43016 7.35984 7.35984C7.43016 7.28951 7.52555 7.25 7.625 7.25C7.82391 7.25 8.01468 7.32902 8.15533 7.46967C8.29598 7.61032 8.375 7.80109 8.375 8V9.875C8.47446 9.875 8.56984 9.91451 8.64017 9.98483C8.71049 10.0552 8.75 10.1505 8.75 10.25ZM7.25 5.9375C7.25 5.82625 7.28299 5.71749 7.3448 5.62499C7.40661 5.53249 7.49446 5.46039 7.59724 5.41782C7.70003 5.37524 7.81313 5.3641 7.92224 5.38581C8.03135 5.40751 8.13158 5.46109 8.21025 5.53975C8.28892 5.61842 8.34249 5.71865 8.36419 5.82776C8.3859 5.93688 8.37476 6.04998 8.33218 6.15276C8.28961 6.25554 8.21751 6.34339 8.12501 6.4052C8.03251 6.46701 7.92375 6.5 7.8125 6.5C7.66332 6.5 7.52024 6.44074 7.41475 6.33525C7.30927 6.22976 7.25 6.08668 7.25 5.9375Z" fill="white"/>
+                       </svg>
+                     </IconButton>
+                   </Tooltip>
+                   
+                   {/* Load Icon */}
+                   <Tooltip title="Load">
+                     <IconButton size="small" onClick={() => {
+                       try {
+                         // Persist the current ordered job ids and selected index for Load screen navigation
+                         const ids = filteredJobs.map(j => j.id);
+                         const index = ids.findIndex(id => id === job.id);
+                         sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
+                         sessionStorage.setItem('tms_job_index', String(index));
+
+                         // Always use tab-based navigation when in host application context
+                         window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                       } catch {
+                         // Fallback to tab-based navigation
+                         window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                       }
+                     }}>
+                       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                         <path d="M13 2.5H3C2.60218 2.5 2.22064 2.65804 1.93934 2.93934C1.65804 3.22064 1.5 3.60218 1.5 4V11C1.5 11.3978 1.65804 11.7794 1.93934 12.0607C2.22064 12.342 2.60218 12.5 3 12.5H13C13.3978 12.5 13.7794 12.342 14.0607 12.0607C14.342 11.7794 14.5 11.3978 14.5 11V4C14.5 3.60218 14.342 3.22064 14.0607 2.93934C13.7794 2.65804 13.3978 2.5 13 2.5ZM13.5 11C13.5 11.1326 13.4473 11.2598 13.3536 11.3536C13.2598 11.4473 13.1326 11.5 13 11.5H3C2.86739 11.5 2.74021 11.4473 2.64645 11.3536C2.55268 11.2598 2.5 11.1326 2.5 11V4C2.5 3.86739 2.55268 3.74021 2.64645 3.64645C2.74021 3.55268 2.86739 3.5 3 3.5H13C13.1326 3.5 13.2598 3.55268 13.3536 3.64645C13.4473 3.74021 13.5 3.86739 13.5 4V11ZM10.5 14C10.5 14.1326 10.4473 14.2598 10.3536 14.3536C10.2598 14.4473 10.1326 14.5 10 14.5H6C5.86739 14.5 5.74021 14.4473 5.64645 14.3536C5.55268 14.2598 5.5 14.1326 5.5 14C5.5 13.8674 5.55268 13.7402 5.64645 13.6464C5.74021 13.5527 5.86739 13.5 6 13.5H10C10.1326 13.5 10.2598 13.5527 10.3536 13.6464C10.4473 13.7402 10.5 13.8674 10.5 14ZM10.2775 7.08375L7.2775 5.08375C7.20218 5.0335 7.11463 5.00464 7.0242 5.00026C6.93376 4.99588 6.84383 5.01614 6.76401 5.05887C6.68418 5.10161 6.61746 5.16521 6.57097 5.24291C6.52447 5.3206 6.49994 5.40946 6.5 5.5V9.5C6.49994 9.59054 6.52447 9.6794 6.57097 9.75709C6.61746 9.83478 6.68418 9.89839 6.76401 9.94113C6.84383 9.98386 6.93376 10.0041 7.0242 9.99974C7.11463 9.99536 7.20218 9.9665 7.2775 9.91625L10.2775 7.91625C10.3461 7.87061 10.4023 7.80873 10.4412 7.73611C10.4801 7.66349 10.5005 7.58238 10.5005 7.5C10.5005 7.41762 10.4801 7.33651 10.4412 7.26389C10.4023 7.19127 10.3461 7.12939 10.2775 7.08375ZM7.5 8.56563V6.4375L9.09875 7.5L7.5 8.56563Z" fill="#4A4A4A"/>
+                       </svg>
+                     </IconButton>
+                   </Tooltip>
+                 </Box>
                </Box>
              </Paper>
            ))}
@@ -980,8 +1026,8 @@ const TransportJobStatusPage = ({ loadView }) => {
        )}
       </Box>
 
-      {/* Actions Menu */}
-      <Menu
+      {/* Actions Menu - commented out */}
+      {/* <Menu
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
         onClose={handleMenuClose}
@@ -998,7 +1044,7 @@ const TransportJobStatusPage = ({ loadView }) => {
           <DeleteIcon sx={{ mr: 1, fontSize: 16 }} />
           Delete
         </MenuItem>
-      </Menu>
+      </Menu> */}
 
       {/* Right-side Details Drawer */}
       <Drawer anchor="right" open={detailsOpen} onClose={closeDetails} PaperProps={{ sx: { width: 520 } }}>
