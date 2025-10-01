@@ -1574,7 +1574,7 @@ export default function RoutesSection({
             onExport={null}
             onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
             exportLabel=""
-            importLabel={`Execute Routes${(!isUpdatePlanSaved && isToday(selectedDate)) ? ' (Save Plan First)' : ''}`}
+            importLabel={`Execute Routes${(!isUpdatePlanSaved && isToday(selectedDate)) ? '' : ''}`}
             disabled={!isToday(selectedDate)}
             sx={{ 
               minWidth: '150px',
