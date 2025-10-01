@@ -806,28 +806,51 @@ const TransportJobStatusPage = ({ loadView }) => {
                      </Box>
                    </TableCell>
                    
-                   <TableCell>
-                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                       {(() => {
-                         const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
-                         const totalCount = orders.length;
-                         const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
-                         return (
-                           <>
-                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                               <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
-                               <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                                 {totalCount} delivery points
-                               </Typography>
-                             </Box>
-                             <Typography variant="caption" color="text.secondary">
-                               {pendingCount} pending
-                             </Typography>
-                           </>
-                         );
-                       })()}
-                     </Box>
-                   </TableCell>
+                  <TableCell>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      {(() => {
+                        const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
+                        const branchNamesRaw = orders
+                          .map(o => o?.branchName || o?.deliveryLocationName)
+                          .filter(Boolean);
+                        const branchNames = branchNamesRaw.filter((name, idx, arr) => arr.indexOf(name) === idx);
+
+                        const visible = branchNames.slice(0, 3);
+                        const hidden = branchNames.slice(3);
+
+                        return (
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                              {visible.map((name, i) => (
+                                <Chip
+                                  key={`${name}-${i}`}
+                                  label={name}
+                                  size="small"
+                                  variant="outlined"
+                                  sx={{ fontSize: '0.65rem', height: 20, maxWidth: 160 }}
+                                />
+                              ))}
+                              {hidden.length > 0 && (
+                                <Tooltip
+                                  title={
+                                    <Box sx={{ p: 0.5 }}>
+                                      {hidden.map((n, idx) => (
+                                        <Typography key={`${n}-${idx}`} variant="caption" sx={{ display: 'block' }}>{n}</Typography>
+                                      ))}
+                                    </Box>
+                                  }
+                                >
+                                  <Chip
+                                    label={`+${hidden.length} more`}
+                                    size="small"
+                                    sx={{ fontSize: '0.65rem', height: 20, backgroundColor: '#f5f5f5' }}
+                                  />
+                                </Tooltip>
+                              )}
+                          </Box>
+                        );
+                      })()}
+                    </Box>
+                  </TableCell>
                    
                    <TableCell>
                      <Box sx={{ width: '100%', maxWidth: 120 }}>
