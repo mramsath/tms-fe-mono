@@ -527,8 +527,8 @@ export default function TransportJobPage() {
       // If this is a temporary route, update localStorage with the new assignments
       if (route.isTemporary && matchingOrders.length > 0) {
         const orderIds = matchingOrders.map(order => order.id);
-        console.log(`Updating localStorage for temporary route "${routeName}" with ${orderIds.length} order IDs`);
-        updateTempRouteTransportIds(route.tempId || route.id, orderIds, selectedDate);
+        console.log(`Updating localStorage for temporary route "${routeName}" with ${orderIds.length} order IDs and transport orders`);
+        updateTempRouteTransportIds(route.tempId || route.id, orderIds, selectedDate, matchingOrders);
       }
 
       return updatedRoute;
