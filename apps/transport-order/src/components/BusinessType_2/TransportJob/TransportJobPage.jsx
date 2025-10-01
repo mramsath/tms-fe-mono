@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate } from '../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
 import { populateRouteWithMatchingOrders, getOrdersForRouteBranches } from '../../../utils/routeOrderMatching';
+import { getTempRoutes, updateTempRouteTransportIds } from '../../../utils/tempRouteStorage';
 
 const theme = createTheme({
   palette: {
@@ -435,13 +436,34 @@ export default function TransportJobPage() {
 
   // Auto-populate routes with matching orders from outlets when outlets change
   const routesWithAutoOrders = useMemo(() => {
-    if (!routes || !Array.isArray(routes) || !allTransportOrders || allTransportOrders.length === 0) {
-      return routes || [];
+    // Load temporary routes and combine with permanent routes
+    const tempRoutes = getTempRoutes(selectedDate);
+    const allRoutes = [...(routes || []), ...tempRoutes];
+    
+    console.log('=== AUTO-POPULATION DEBUG ===');
+    console.log('Permanent routes:', routes?.length || 0);
+    console.log('Temporary routes loaded:', tempRoutes.length);
+    console.log('Total routes (permanent + temporary):', allRoutes.length);
+    console.log('Available transport orders:', allTransportOrders.length);
+    
+    // Log temporary routes details
+    if (tempRoutes.length > 0) {
+      console.log('Temporary routes details:');
+      tempRoutes.forEach(tempRoute => {
+        const branches = tempRoute.branches || [];
+        const branchIds = branches.map(b => b.id || b.branchId);
+        console.log(`  - ${tempRoute.routeName}: branches = ${branchIds.join(', ')}, orders = ${tempRoute.transportOrderDTOS?.length || 0}`);
+      });
+    }
+    
+    if (!allRoutes || allRoutes.length === 0 || !allTransportOrders || allTransportOrders.length === 0) {
+      console.log('Skipping auto-population: no routes or orders');
+      return allRoutes;
     }
 
-    console.log('Auto-populating routes with matching orders from outlets...');
+    console.log('Starting auto-population process...');
     
-    return routes.map(route => {
+    return allRoutes.map(route => {
       // Check if this is today's date
       const isToday = () => {
         const today = formatDateForAPI(new Date());
@@ -465,10 +487,10 @@ export default function TransportJobPage() {
         return route; // Leave past routes unchanged
       }
 
-      // Skip auto-population for permanent routes that already have orders
-      if (hasExistingOrders && !route.isTemporary) {
-        console.log(`  - Skipping permanent route "${routeName}" with existing orders`);
-        return route; // Don't override existing orders for permanent routes
+      // Skip auto-population for routes that already have orders
+      if (hasExistingOrders) {
+        console.log(`  - Skipping route "${routeName}" with existing orders (temporary: ${route.isTemporary})`);
+        return route; // Don't override existing orders for any route that has them
       }
 
       // Auto-populate with matching orders
@@ -492,7 +514,7 @@ export default function TransportJobPage() {
         })));
       }
       
-      return {
+      const updatedRoute = {
         ...route,
         transportOrderDTOS: matchingOrders,
         // Also update nested structure if present
@@ -501,20 +523,43 @@ export default function TransportJobPage() {
           transportOrders: matchingOrders
         } : route.transportJobDTO
       };
+
+      // If this is a temporary route, update localStorage with the new assignments
+      if (route.isTemporary && matchingOrders.length > 0) {
+        const orderIds = matchingOrders.map(order => order.id);
+        console.log(`Updating localStorage for temporary route "${routeName}" with ${orderIds.length} order IDs`);
+        updateTempRouteTransportIds(route.tempId || route.id, orderIds, selectedDate);
+      }
+
+      return updatedRoute;
     });
-  }, [routes, allTransportOrders]);
+  }, [routes, allTransportOrders, selectedDate]);
 
   // Calculate available transport orders (not assigned to any route) without date filtering
   const availableTransportOrders = useMemo(() => {
-    // No date filtering - show all transport orders from outlets
-    // Only filter out orders already assigned to routes (including auto-populated ones)
-    const assignedTransportOrderIds = routesWithAutoOrders.flatMap(route => 
-      getRouteTransportOrders(route).map(transportOrder => transportOrder.id)
-    );
+    console.log('=== AVAILABLE ORDERS CALCULATION ===');
+    console.log('Total routes with auto-orders:', routesWithAutoOrders?.length || 0);
     
-    return allTransportOrders.filter(transportOrder => 
+    // Get all assigned transport order IDs from all routes (including temporary)
+    const assignedTransportOrderIds = routesWithAutoOrders.flatMap(route => {
+      const orders = getRouteTransportOrders(route);
+      const routeName = route.routeName || route.name || `Route ${route.id || route.tempId}`;
+      if (orders.length > 0) {
+        console.log(`  - Route "${routeName}" has ${orders.length} assigned orders`);
+      }
+      return orders.map(transportOrder => transportOrder.id);
+    });
+    
+    console.log('Total assigned order IDs:', assignedTransportOrderIds.length);
+    console.log('Assigned order IDs:', assignedTransportOrderIds);
+    
+    const availableOrders = allTransportOrders.filter(transportOrder => 
       !assignedTransportOrderIds.includes(transportOrder.id)
     );
+    
+    console.log(`Available orders: ${availableOrders.length} out of ${allTransportOrders.length} total`);
+    
+    return availableOrders;
   }, [routesWithAutoOrders, allTransportOrders]);
 
   // Use routes with auto-populated orders
