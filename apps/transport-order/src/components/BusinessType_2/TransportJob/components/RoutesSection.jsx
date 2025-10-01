@@ -214,6 +214,23 @@ export default function RoutesSection({
     console.log('Loaded temporary routes for date:', formatDate(selectedDate), loadedTempRoutes);
   }, [selectedDate, formatDate]);
 
+  // Refresh temporary routes periodically to get latest transport order assignments
+  // This ensures that when Update Plan is clicked, we have the most recent data
+  useEffect(() => {
+    if (isToday(selectedDate)) {
+      const refreshTempRoutes = () => {
+        const currentTempRoutes = getTempRoutes(selectedDate);
+        console.log('Refreshing temporary routes with latest transport orders:', currentTempRoutes);
+        setTempRoutes(currentTempRoutes);
+      };
+
+      // Set up interval to refresh temporary routes every few seconds
+      const interval = setInterval(refreshTempRoutes, 3000);
+      
+      return () => clearInterval(interval);
+    }
+  }, [selectedDate, isToday]);
+
   // Update pending work status and plan saved status when relevant data changes
   useEffect(() => {
     const pendingWork = hasPendingWorkItems();
@@ -959,8 +976,24 @@ export default function RoutesSection({
         
         // Prepare bulk payload for permanent routes
         const permanentPayload = routes.map(route => {
-          const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
+          const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || route.transportOrderDTOS || [];
           const transportIds = transportOrders.map(order => order.id).filter(id => id);
+          
+          // Include branch information for permanent routes as well
+          const branches = route.branches || [];
+          const branchIds = route.branchIds || branches.map(b => b.id || b.branchId) || [];
+          
+          console.log(`=== PERMANENT ROUTE PAYLOAD DEBUG ===`);
+          console.log(`Route: ${route.routeName || route.name}`);
+          console.log(`Route structure:`, {
+            scheduleId: route.id || route.scheduleId,
+            routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+            vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+            branches: branches.length,
+            branchIds: branchIds.length,
+            transportOrders: transportOrders.length,
+            transportIds: transportIds.length
+          });
           
           return {
             scheduleId: route.id || route.scheduleId,
@@ -968,6 +1001,9 @@ export default function RoutesSection({
             routeDate: formatDateForAPI(selectedDate),
             vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
             transportIds: transportIds,
+            branchIds: branchIds, // Include branch IDs for consistency
+            branchIDs: branchIds, // Also include with capital IDs (backend might expect this)
+            branches: branches, // Include branch objects for reference
             active: route.active !== undefined ? route.active : true
           };
         }).filter(item => item.scheduleId && item.routeId && item.vehicleId); // Only include valid entries
@@ -983,28 +1019,164 @@ export default function RoutesSection({
       }
 
       // Step 2: Process temporary route schedules if they exist
-      if (tempRoutes.length > 0) {
+      // Get fresh temporary routes from localStorage to ensure we have latest transport order assignments
+      const latestTempRoutes = getTempRoutes(selectedDate);
+      console.log('Latest temporary routes from localStorage:', latestTempRoutes);
+      
+      if (latestTempRoutes.length > 0) {
         console.log('Processing temporary route schedules...');
         
         // Prepare bulk payload for temporary routes
-        const tempPayload = tempRoutes.map(route => {
-          const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
-          const transportIds = transportOrders.map(order => order.id).filter(id => id);
+        const tempPayload = latestTempRoutes.map(route => {
+          // Get transport orders from different possible locations
+          const transportOrders = route.transportJobDTO?.transportOrders || 
+                                  route.transportOrders || 
+                                  route.transportOrderDTOS || 
+                                  [];
           
-          return {
+          // More comprehensive transport ID extraction
+          let transportIds = [];
+          if (transportOrders.length > 0) {
+            transportIds = transportOrders.map(order => order.id).filter(id => id);
+          } else if (route.transportIds && Array.isArray(route.transportIds)) {
+            // Fallback to transportIds array if present
+            transportIds = route.transportIds.filter(id => id);
+          }
+          
+          console.log(`=== TRANSPORT ORDER EXTRACTION FOR ${route.routeName || route.tempId} ===`);
+          console.log('Route object:', route);
+          console.log('Found transportOrders:', transportOrders);
+          console.log('Extracted transportIds:', transportIds);
+          console.log('Route.transportIds (fallback):', route.transportIds);
+          
+          // Extract branch information from the temporary route
+          let branches = route.branches || [];
+          let branchIds = route.branchIds || branches.map(b => b.id || b.branchId) || [];
+          
+          // If branches array is empty but branchIds exist, try to reconstruct branches from IDs
+          if (branches.length === 0 && branchIds.length > 0) {
+            branches = branchIds.map(branchId => ({
+              id: branchId,
+              branchId: branchId,
+              branchName: `Branch ${branchId}` // Minimal branch object
+            }));
+            console.log(`Reconstructed branches from branchIds for route ${route.routeName}:`, branches);
+          }
+          
+          // Ensure branchIds is populated from branches if needed
+          if (branchIds.length === 0 && branches.length > 0) {
+            branchIds = branches.map(b => b.id || b.branchId).filter(Boolean);
+            console.log(`Extracted branchIds from branches for route ${route.routeName}:`, branchIds);
+          }
+          
+          console.log(`=== TEMP ROUTE PAYLOAD DEBUG ===`);
+          console.log(`Route: ${route.routeName || route.name || route.tempId}`);
+          console.log(`Route structure:`, {
+            routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+            tempId: route.tempId,
+            vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+            branches: branches,
+            branchIds: branchIds,
+            transportOrders: transportOrders.length,
+            transportIds: transportIds.length
+          });
+          console.log(`Full route object:`, route);
+          
+          const payload = {
             routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
             routeDate: formatDateForAPI(selectedDate),
             vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
             transportIds: transportIds,
+            branchIds: branchIds, // Include branch IDs in the payload
+            branchIDs: branchIds, // Also include with capital IDs (backend might expect this)
+            branches: branches, // Include full branch objects for reference
             active: route.active !== undefined ? route.active : true
           };
-        }).filter(item => item.routeId && item.vehicleId); // Only include valid entries
+          
+          console.log(`=== GENERATED PAYLOAD FOR ${route.routeName || route.tempId} ===`);
+          console.log('Payload:', payload);
+          console.log('Payload has transportIds:', payload.transportIds.length > 0);
+          console.log('Payload has branchIds:', payload.branchIds.length > 0);
+          
+          if (payload.transportIds.length === 0) {
+            console.warn(`⚠️  WARNING: No transport IDs found for route ${route.routeName || route.tempId}!`);
+            console.warn('This route will be created without any transport orders assigned.');
+          }
+          
+          if (payload.branchIds.length === 0) {
+            console.warn(`⚠️  WARNING: No branch IDs found for route ${route.routeName || route.tempId}!`);
+            console.warn('This route will be created without any branch assignments.');
+          }
+          
+          return payload;
+        }).filter(item => {
+          const hasRequiredFields = item.routeId && item.vehicleId;
+          const hasData = item.transportIds.length > 0 || item.branchIds.length > 0;
+          
+          if (!hasRequiredFields) {
+            console.log('❌ Filtering out item with missing required fields:', item);
+            return false;
+          }
+          
+          if (!hasData) {
+            console.warn('⚠️  Item has no transport orders or branches but proceeding anyway:', item);
+            // Still proceed - the backend might handle this case
+          }
+          
+          console.log('✅ Including valid item in payload:', {
+            routeId: item.routeId,
+            vehicleId: item.vehicleId,
+            transportIds: item.transportIds.length,
+            branchIds: item.branchIds.length
+          });
+          
+          return hasRequiredFields;
+        });
         
         console.log('Temporary routes bulk payload:', tempPayload);
         
         if (tempPayload.length > 0) {
           // Call temporary route processing API
-          await processJobInBulkForTemp(tempPayload);
+          console.log('🚀 Calling processJobInBulkForTemp with enhanced payload:', tempPayload);
+          
+          // Log a summary of what we're sending
+          tempPayload.forEach((payload, index) => {
+            console.log(`📋 Payload ${index + 1} summary:`, {
+              routeId: payload.routeId,
+              vehicleId: payload.vehicleId,
+              transportIds: payload.transportIds?.length || 0,
+              branchIds: payload.branchIds?.length || 0,
+              branchIDs: payload.branchIDs?.length || 0,
+              branches: payload.branches?.length || 0
+            });
+          });
+          
+          const response = await processJobInBulkForTemp(tempPayload);
+          
+          console.log('✅ processJobInBulkForTemp response:', response);
+          
+          // Log what we got back
+          if (Array.isArray(response)) {
+            response.forEach((createdRoute, index) => {
+              console.log(`📊 Created route ${index + 1} analysis:`, {
+                id: createdRoute.id,
+                routeId: createdRoute.routeId,
+                branchIds: createdRoute.branchIds?.length || 0,
+                transportJobDTO_branchIDs: createdRoute.transportJobDTO?.branchIDs?.length || 0,
+                transportJobDTO_transportIds: createdRoute.transportJobDTO?.transportIds?.length || 0,
+                transportJobDTO_transportOrders: createdRoute.transportJobDTO?.transportOrders?.length || 0
+              });
+              
+              if (!createdRoute.transportJobDTO?.branchIDs?.length && !createdRoute.branchIds?.length) {
+                console.warn('⚠️  WARNING: Created route has no branch assignments!');
+              }
+              
+              if (!createdRoute.transportJobDTO?.transportIds?.length && !createdRoute.transportJobDTO?.transportOrders?.length) {
+                console.warn('⚠️  WARNING: Created route has no transport order assignments!');
+              }
+            });
+          }
+          
           tempRoutesProcessed = true;
           console.log('Temporary routes processed successfully');
           
