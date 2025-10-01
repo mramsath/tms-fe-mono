@@ -149,6 +149,7 @@ const TransportJobStatusPage = ({ loadView }) => {
           vehicleType: job.vehicleType || 'Truck',
           route: job.routeName || '-',
           destination: job.endLocation || '-',
+          deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
           progress: 0,
           currentSteps: 0,
           totalSteps: 0,
@@ -280,17 +281,46 @@ const TransportJobStatusPage = ({ loadView }) => {
     });
   };
 
+  const formatStatus = (status) => {
+    switch (status?.toUpperCase()) {
+      case 'PENDING':
+        return 'Pending';
+      case 'IN_PROGRESS':
+        return 'In Progress';
+      case 'COMPLETED':
+        return 'Completed';
+      case 'CANCELLED':
+        return 'Cancelled';
+      case 'DISPATCHED':
+        return 'Dispatched';
+      case 'ON_ROUTE':
+        return 'On Route';
+      case 'DELAYED':
+        return 'Delayed';
+      case 'CRITICAL':
+        return 'Critical';
+      default:
+        return status || 'Unknown';
+    }
+  };
+
   const getStatusColor = (status) => {
-    switch (status) {
-      case 'On-Route':
-        return { backgroundColor: '#E3F2FD', color: '#1976D2' };
-      case 'Dispatched':
-        return { backgroundColor: '#E8F5E9', color: '#388E3C' };
-      case 'Delayed':
-        return { backgroundColor: '#FFF3E0', color: '#F57C00' };
-      case 'Not Started':
+    switch (status?.toUpperCase()) {
+      case 'PENDING':
         return { backgroundColor: '#F3E5F5', color: '#7B1FA2' };
-      case 'Critical':
+      case 'IN_PROGRESS':
+        return { backgroundColor: '#E3F2FD', color: '#1976D2' };
+      case 'COMPLETED':
+        return { backgroundColor: '#E8F5E9', color: '#388E3C' };
+      case 'CANCELLED':
+        return { backgroundColor: '#FFEBEE', color: '#D32F2F' };
+      case 'DISPATCHED':
+        return { backgroundColor: '#E8F5E9', color: '#388E3C' };
+      case 'ON_ROUTE':
+        return { backgroundColor: '#E3F2FD', color: '#1976D2' };
+      case 'DELAYED':
+        return { backgroundColor: '#FFF3E0', color: '#F57C00' };
+      case 'CRITICAL':
         return { backgroundColor: '#FFEBEE', color: '#D32F2F' };
       default:
         return { backgroundColor: '#F5F5F5', color: '#666666' };
@@ -314,7 +344,12 @@ const TransportJobStatusPage = ({ loadView }) => {
         job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
         job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase())
+        job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (job.transportOrders && job.transportOrders.some(order => 
+          (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
+          (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
+        ))
       )
     : transportJobs.filter(job => 
         job.status === selectedStatus &&
@@ -322,7 +357,12 @@ const TransportJobStatusPage = ({ loadView }) => {
          job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
          job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
          job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase())
+         job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
+         job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
+         (job.transportOrders && job.transportOrders.some(order => 
+           (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
+           (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
+         ))
         )
       );
 
@@ -713,6 +753,7 @@ const TransportJobStatusPage = ({ loadView }) => {
                <TableRow sx={{ backgroundColor: '#fafafa' }}>
                  <TableCell sx={{ fontWeight: 'bold' }}>Vehicle</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Route</TableCell>
+                 <TableCell sx={{ fontWeight: 'bold' }}>Delivery Point</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Progress</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Current Location</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Driver</TableCell>
@@ -766,6 +807,29 @@ const TransportJobStatusPage = ({ loadView }) => {
                    </TableCell>
                    
                    <TableCell>
+                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                       {(() => {
+                         const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
+                         const totalCount = orders.length;
+                         const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
+                         return (
+                           <>
+                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                               <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
+                               <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+                                 {totalCount} delivery points
+                               </Typography>
+                             </Box>
+                             <Typography variant="caption" color="text.secondary">
+                               {pendingCount} pending
+                             </Typography>
+                           </>
+                         );
+                       })()}
+                     </Box>
+                   </TableCell>
+                   
+                   <TableCell>
                      <Box sx={{ width: '100%', maxWidth: 120 }}>
                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                          <Typography variant="caption">{job.progress}%</Typography>
@@ -810,7 +874,7 @@ const TransportJobStatusPage = ({ loadView }) => {
                    
                    <TableCell>
                      <Chip
-                       label={job.status}
+                       label={formatStatus(job.status)}
                        size="small"
                        sx={{
                          ...getStatusColor(job.status),
@@ -927,6 +991,45 @@ const TransportJobStatusPage = ({ loadView }) => {
                </Box>
                
                <Box sx={{ mb: 2 }}>
+                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                   {(() => {
+                     const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
+                     const totalCount = orders.length;
+                     const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
+                     return (
+                       <>
+                         <Box sx={{ 
+                           px: 2, 
+                           py: 1, 
+                           backgroundColor: '#f8f9fa', 
+                           borderRadius: 2,
+                           border: '1px solid #e9ecef'
+                         }}>
+                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                             <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
+                             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
+                               Total delivery points: {totalCount}
+                             </Typography>
+                           </Box>
+                         </Box>
+                         <Box sx={{ 
+                           px: 2, 
+                           py: 1, 
+                           backgroundColor: '#f8f9fa', 
+                           borderRadius: 2,
+                           border: '1px solid #e9ecef'
+                         }}>
+                           <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
+                             Pending delivery points: {pendingCount}
+                           </Typography>
+                         </Box>
+                       </>
+                     );
+                   })()}
+                 </Box>
+               </Box>
+               
+               <Box sx={{ mb: 2 }}>
                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                    <Typography variant="caption">{job.progress}%</Typography>
                  </Box>
@@ -967,7 +1070,7 @@ const TransportJobStatusPage = ({ loadView }) => {
                
                <Box sx={{ mt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                  <Chip
-                   label={job.status}
+                   label={formatStatus(job.status)}
                    size="small"
                    sx={{
                      ...getStatusColor(job.status),
