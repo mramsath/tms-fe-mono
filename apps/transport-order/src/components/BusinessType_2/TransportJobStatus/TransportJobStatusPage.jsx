@@ -806,28 +806,51 @@ const TransportJobStatusPage = ({ loadView }) => {
                      </Box>
                    </TableCell>
                    
-                   <TableCell>
-                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                       {(() => {
-                         const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
-                         const totalCount = orders.length;
-                         const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
-                         return (
-                           <>
-                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                               <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
-                               <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                                 {totalCount} delivery points
-                               </Typography>
-                             </Box>
-                             <Typography variant="caption" color="text.secondary">
-                               {pendingCount} pending
-                             </Typography>
-                           </>
-                         );
-                       })()}
-                     </Box>
-                   </TableCell>
+                  <TableCell>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      {(() => {
+                        const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
+                        const branchNamesRaw = orders
+                          .map(o => o?.branchName || o?.deliveryLocationName)
+                          .filter(Boolean);
+                        const branchNames = branchNamesRaw.filter((name, idx, arr) => arr.indexOf(name) === idx);
+
+                        const visible = branchNames.slice(0, 3);
+                        const hidden = branchNames.slice(3);
+
+                        return (
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                              {visible.map((name, i) => (
+                                <Chip
+                                  key={`${name}-${i}`}
+                                  label={name}
+                                  size="small"
+                                  variant="outlined"
+                                  sx={{ fontSize: '0.65rem', height: 20, maxWidth: 160 }}
+                                />
+                              ))}
+                              {hidden.length > 0 && (
+                                <Tooltip
+                                  title={
+                                    <Box sx={{ p: 0.5 }}>
+                                      {hidden.map((n, idx) => (
+                                        <Typography key={`${n}-${idx}`} variant="caption" sx={{ display: 'block' }}>{n}</Typography>
+                                      ))}
+                                    </Box>
+                                  }
+                                >
+                                  <Chip
+                                    label={`+${hidden.length} more`}
+                                    size="small"
+                                    sx={{ fontSize: '0.65rem', height: 20, backgroundColor: '#f5f5f5' }}
+                                  />
+                                </Tooltip>
+                              )}
+                          </Box>
+                        );
+                      })()}
+                    </Box>
+                  </TableCell>
                    
                    <TableCell>
                      <Box sx={{ width: '100%', maxWidth: 120 }}>
@@ -1211,45 +1234,59 @@ const TransportJobStatusPage = ({ loadView }) => {
                 </Typography>
               </Box>
               
-              {/* Delivery Points Summary - Near user profile */}
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
-                {(() => {
-                  const orders = (selectedJob && Array.isArray(selectedJob.transportOrders)) ? selectedJob.transportOrders : [];
-                  const totalCount = orders.length;
-                  const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
-                  return (
-                    <>
-                      <Box sx={{ 
-                        px: 2, 
-                        py: 1, 
-                        backgroundColor: '#f8f9fa', 
-                        borderRadius: 2,
-                        border: '1px solid #e9ecef'
-                      }}>
-                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
-                          Total delivery points: {totalCount}
-                        </Typography>
-                      </Box>
-                      <Box sx={{ 
-                        px: 2, 
-                        py: 1, 
-                        backgroundColor: '#f8f9fa', 
-                        borderRadius: 2,
-                        border: '1px solid #e9ecef'
-                      }}>
-                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
-                          Pending delivery points: {pendingCount}
-                        </Typography>
-                      </Box>
-                    </>
-                  );
-                })()}
-              </Box>
+            {/* Delivery Points Summary - Near user profile (unique names) */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
+              {(() => {
+                const orders = (selectedJob && Array.isArray(selectedJob.transportOrders)) ? selectedJob.transportOrders : [];
+                const seen = new Set();
+                const uniqueOrders = [];
+                orders.forEach(o => {
+                  const key = String(o?.branchName || o?.deliveryLocationName || '').toLowerCase();
+                  if (!key) return;
+                  if (!seen.has(key)) { seen.add(key); uniqueOrders.push(o); }
+                });
+                const totalCount = uniqueOrders.length;
+                const pendingCount = uniqueOrders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
+                return (
+                  <>
+                    <Box sx={{ 
+                      px: 2, 
+                      py: 1, 
+                      backgroundColor: '#f8f9fa', 
+                      borderRadius: 2,
+                      border: '1px solid #e9ecef'
+                    }}>
+                      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
+                        Total delivery points: {totalCount}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ 
+                      px: 2, 
+                      py: 1, 
+                      backgroundColor: '#f8f9fa', 
+                      borderRadius: 2,
+                      border: '1px solid #e9ecef'
+                    }}>
+                      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
+                        Pending delivery points: {pendingCount}
+                      </Typography>
+                    </Box>
+                  </>
+                );
+              })()}
+            </Box>
             </Box>
 
-            {/* Route Cards driven by selectedJob.transportOrders */}
+            {/* Route Cards driven by unique delivery points from selectedJob.transportOrders */}
             {(() => {
-              const orders = (selectedJob && Array.isArray(selectedJob.transportOrders)) ? selectedJob.transportOrders : [];
+              const ordersRaw = (selectedJob && Array.isArray(selectedJob.transportOrders)) ? selectedJob.transportOrders : [];
+              const seen = new Set();
+              const orders = [];
+              ordersRaw.forEach(o => {
+                const key = String(o?.branchName || o?.deliveryLocationName || '').toLowerCase();
+                if (!key) return;
+                if (!seen.has(key)) { seen.add(key); orders.push(o); }
+              });
               if (!orders.length) {
                 return (
                   <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2, borderColor: '#E6EEF6', boxShadow: 'none' }}>
@@ -1280,7 +1317,7 @@ const TransportJobStatusPage = ({ loadView }) => {
               return orders.map((ord, idx) => {
                 const st = statusStyle(ord?.orderStatus);
                 const progress = progressFromStatus(ord?.orderStatus);
-                const name = ord?.branchName || ord?.orderName || 'Delivery Point';
+                const name = ord?.branchName || ord?.deliveryLocationName || ord?.orderName || 'Delivery Point';
                 const fromLabel = selectedJob?.currentLocation || selectedJob?.route || 'Origin';
                 const toLabel = ord?.branchName || ord?.deliveryLocationName || 'Destination';
                 const arrival = toTime(ord?.deliveryDateFrom || ord?.orderDate);
