@@ -259,7 +259,7 @@ const LoadScreen = () => {
           <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
             {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
-            {job?.id ? ` (Job #${job.id})` : ''}
+            {currentIndex >= 0 ? ` (Seq #${currentIndex + 1})` : ''}
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

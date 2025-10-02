@@ -751,6 +751,7 @@ const TransportJobStatusPage = ({ loadView }) => {
            <Table stickyHeader>
              <TableHead>
                <TableRow sx={{ backgroundColor: '#fafafa' }}>
+                 <TableCell sx={{ fontWeight: 'bold' }}>Seq No</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Vehicle</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Route</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Delivery Point</TableCell>
@@ -762,8 +763,13 @@ const TransportJobStatusPage = ({ loadView }) => {
                </TableRow>
              </TableHead>
              <TableBody>
-               {filteredJobs.map((job) => (
+               {filteredJobs.map((job, index) => (
                  <TableRow key={job.id} hover>
+                   <TableCell>
+                     <Typography variant="body2" sx={{ fontWeight: 'medium', color: '#666' }}>
+                       {index + 1}
+                     </Typography>
+                   </TableCell>
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                        <LocalShippingIcon sx={{ color: '#053E7F' }} />
