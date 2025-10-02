@@ -84,7 +84,35 @@ export default function RoutesSection({
   });
   
   // Track executed routes (routes that have been executed and are now read-only)
-  const [executedRoutes, setExecutedRoutes] = useState(new Set());
+  const [executedRoutes, setExecutedRoutes] = useState(() => {
+    // Initialize from localStorage
+    const today = formatDateForAPI(new Date());
+    const storedExecutedRoutes = localStorage.getItem(`executedRoutes_${today}`);
+    console.log('🔄 Loading executed routes from localStorage:');
+    console.log('  - Date:', today);
+    console.log('  - Raw stored data:', storedExecutedRoutes);
+    const executedSet = storedExecutedRoutes ? new Set(JSON.parse(storedExecutedRoutes)) : new Set();
+    console.log('  - Parsed executed routes:', Array.from(executedSet));
+    return executedSet;
+  });
+
+  // Cleanup old executed routes from localStorage
+  useEffect(() => {
+    // Clean up localStorage entries older than 7 days
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('executedRoutes_')) {
+        const dateStr = key.replace('executedRoutes_', '');
+        const entryDate = new Date(dateStr);
+        const daysDiff = Math.floor((new Date().getTime() - entryDate.getTime()) / (1000 * 3600 * 24));
+        if (daysDiff > 7) {
+          keysToRemove.push(key);
+        }
+      }
+    }
+    keysToRemove.forEach(key => localStorage.removeItem(key));
+  }, []);
   
   // Helper function to get schedule ID from route
   const getScheduleId = (route) => {
@@ -266,8 +294,20 @@ export default function RoutesSection({
     setSelectedScheduleIds(new Set());
     setSelectedTempRouteIds(new Set()); // Clear temporary route selection too
     
-    // Clear executed routes when date changes (execution status is only for today)
-    setExecutedRoutes(new Set());
+    // Load executed routes for the selected date from localStorage
+    const dateStr = formatDateForAPI(selectedDate);
+    const storedExecutedRoutes = localStorage.getItem(`executedRoutes_${dateStr}`);
+    console.log('📅 Date changed - Loading executed routes:');
+    console.log('  - New date:', dateStr);
+    console.log('  - Stored data:', storedExecutedRoutes);
+    if (storedExecutedRoutes) {
+      const executedSet = new Set(JSON.parse(storedExecutedRoutes));
+      console.log('  - Loaded executed routes:', Array.from(executedSet));
+      setExecutedRoutes(executedSet);
+    } else {
+      console.log('  - No executed routes found for this date');
+      setExecutedRoutes(new Set());
+    }
     
     // Reset plan saved status when changing dates
     // For today's date, start with saved = true (no pending work initially)
@@ -542,16 +582,58 @@ export default function RoutesSection({
       const executedScheduleIds = new Set(todayScheduleIds);
       setExecutedRoutes(executedScheduleIds);
       
+      // Persist executed routes to localStorage
+      const today = formatDateForAPI(new Date());
+      const routesToStore = Array.from(executedScheduleIds);
+      console.log('💾 Storing executed routes to localStorage:');
+      console.log('  - Date:', today);
+      console.log('  - Routes to store:', routesToStore);
+      localStorage.setItem(`executedRoutes_${today}`, JSON.stringify(routesToStore));
+      console.log('  - Storage complete');
+      
       // Optionally refresh the routes data after successful execution
       if (onFetchRoutesByDate) {
         await onFetchRoutesByDate(selectedDate);
       }
 
       // Navigate to job status page after successful execution
-      if (onNavigateToJobStatus) {
+      if (typeof onNavigateToJobStatus === 'function') {
+        console.log('Navigating to job status page...');
+        
+        // Show navigation message
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: 'Navigating to Job Status page...',
+            severity: 'info',
+          });
+        }
+        
         setTimeout(() => {
-          onNavigateToJobStatus();
-        }, 1000); // Small delay to show success message
+          try {
+            console.log('🎯 About to call navigation function...');
+            onNavigateToJobStatus();
+            console.log('✅ Navigation function called successfully');
+          } catch (error) {
+            console.error('❌ Navigation failed with error:', error);
+            if (onShowSnackbar) {
+              onShowSnackbar({
+                open: true,
+                message: 'Navigation failed. Please manually switch to Job Status tab.',
+                severity: 'warning',
+              });
+            }
+          }
+        }, 500); // Reduced delay for faster navigation
+      } else {
+        console.warn('Navigation function not available or not a function:', typeof onNavigateToJobStatus);
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: 'Navigation not available. Please manually switch to Job Status tab.',
+            severity: 'warning',
+          });
+        }
       }
       
     } catch (error) {

@@ -29,22 +29,22 @@ const App = () => {
     kcRealm,
     kcClientId,
   });
-  const [activeTab, setActiveTab] = useState(1);
-
-  // Define email sets for different user types
-  const type1Emails = [
-    'tmsadmin@gmail.com',
-    // Add more type1 email addresses here
-  ];
-
-  const type2Emails = [
-    'caravanadmin@gmail.com',
-    // Add more type2 email addresses here
-  ];
+  const [activeTab, setActiveTab] = useState(0);
 
   // Determine user type based on email
   const userType = useMemo(() => {
     if (!userInfo?.email) return 'type0';
+
+    // Define email sets for different user types
+    const type1Emails = [
+      'tmsadmin@gmail.com',
+      // Add more type1 email addresses here
+    ];
+
+    const type2Emails = [
+      'caravanadmin@gmail.com',
+      // Add more type2 email addresses here
+    ];
 
     const email = userInfo.email.toLowerCase();
 
@@ -92,7 +92,18 @@ const App = () => {
         { label: 'Routes', index: 6 },
       ],
       content: {
-        0: <TransportJobPage onNavigateToJobStatus={() => setActiveTab(1)} />,
+        0: <TransportJobPage onNavigateToJobStatus={() => {
+          console.log('🚀 Navigation function called in App.tsx');
+          console.log('Current activeTab before change:', activeTab);
+          
+          // Force navigation to Transport Job Status tab (index 1)
+          setActiveTab(prevTab => {
+            console.log('Previous tab:', prevTab, 'Setting to tab: 1');
+            return 1;
+          });
+          
+          console.log('setActiveTab(1) called - navigating to Transport Job Status');
+        }} />,
         1: <TransportJobStatusPage loadView={null} />,
         2: <TransportOrderAllTabsV2 />,
         3: <CategoryPageV2 />,
