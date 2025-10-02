@@ -10,7 +10,7 @@ const generateTempId = () => {
 };
 
 /**
- * Store temporary route schedules for a specific date
+ * Store temporary route schedules for a specific date (replaces all existing routes for that date)
  * @param {Array} routes - Array of route schedule objects
  * @param {Date} date - Target date for the routes
  */
@@ -35,6 +35,65 @@ export const storeTempRoutes = (routes, date) => {
     return routesWithTempIds;
   } catch (error) {
     console.error('Error storing temporary routes:', error);
+    return [];
+  }
+};
+
+/**
+ * Append temporary route schedules to existing ones for a specific date
+ * @param {Array} routes - Array of route schedule objects to add
+ * @param {Date} date - Target date for the routes
+ * @param {Array} duplicateRouteNames - Array of route names that should be replaced if they exist
+ * @returns {Array} All temporary routes for the date after appending
+ */
+export const appendTempRoutes = (routes, date, duplicateRouteNames = []) => {
+  try {
+    const dateString = date.toISOString().split('T')[0];
+    const existingData = getTempRoutesData();
+    const existingRoutes = existingData[dateString] || [];
+    
+    console.log('Appending temporary routes for date:', dateString);
+    console.log('New routes to add:', routes.length);
+    console.log('Existing routes before append:', existingRoutes.length);
+    console.log('Duplicates to replace:', duplicateRouteNames);
+    
+    // Add temp IDs and mark as temporary for new routes
+    const newRoutesWithTempIds = routes.map(route => ({
+      ...route,
+      tempId: generateTempId(),
+      isTemporary: true,
+      routeDate: dateString
+    }));
+    
+    // If duplicates specified, remove existing routes with those names
+    let filteredExistingRoutes = existingRoutes;
+    if (duplicateRouteNames.length > 0) {
+      filteredExistingRoutes = existingRoutes.filter(existingRoute => {
+        const routeName = existingRoute.routeName || existingRoute.name;
+        const shouldRemove = duplicateRouteNames.includes(routeName);
+        if (shouldRemove) {
+          console.log(`Removing existing duplicate route: ${routeName}`);
+        }
+        return !shouldRemove;
+      });
+      console.log(`Removed ${existingRoutes.length - filteredExistingRoutes.length} duplicate routes`);
+    }
+    
+    // Combine filtered existing routes with new routes
+    const allRoutes = [...filteredExistingRoutes, ...newRoutesWithTempIds];
+    
+    // Store the combined routes
+    existingData[dateString] = allRoutes;
+    localStorage.setItem(TEMP_ROUTES_KEY, JSON.stringify(existingData));
+    
+    console.log('Successfully appended temporary routes:');
+    console.log(`- Previous count: ${existingRoutes.length}`);
+    console.log(`- New routes added: ${newRoutesWithTempIds.length}`);
+    console.log(`- Final count: ${allRoutes.length}`);
+    
+    return allRoutes;
+  } catch (error) {
+    console.error('Error appending temporary routes:', error);
     return [];
   }
 };
@@ -186,5 +245,59 @@ export const removeTempRoute = (tempId, date) => {
     }
   } catch (error) {
     console.error('Error removing temporary route:', error);
+  }
+};
+
+/**
+ * Replace specific temporary routes by route names with new routes
+ * @param {Array} newRoutes - Array of new route schedule objects
+ * @param {Array} routeNamesToReplace - Array of route names to replace
+ * @param {Date} date - Target date for the routes
+ * @returns {Array} All temporary routes for the date after replacement
+ */
+export const replaceTempRoutesByName = (newRoutes, routeNamesToReplace, date) => {
+  try {
+    const dateString = date.toISOString().split('T')[0];
+    const existingData = getTempRoutesData();
+    const existingRoutes = existingData[dateString] || [];
+    
+    console.log('Replacing specific temporary routes by name for date:', dateString);
+    console.log('Route names to replace:', routeNamesToReplace);
+    console.log('New routes:', newRoutes.length);
+    
+    // Filter out routes with names to be replaced
+    const filteredExistingRoutes = existingRoutes.filter(existingRoute => {
+      const routeName = existingRoute.routeName || existingRoute.name;
+      const shouldRemove = routeNamesToReplace.includes(routeName);
+      if (shouldRemove) {
+        console.log(`Replacing existing route: ${routeName}`);
+      }
+      return !shouldRemove;
+    });
+    
+    // Add temp IDs and mark as temporary for new routes
+    const newRoutesWithTempIds = newRoutes.map(route => ({
+      ...route,
+      tempId: generateTempId(),
+      isTemporary: true,
+      routeDate: dateString
+    }));
+    
+    // Combine filtered existing routes with new routes
+    const allRoutes = [...filteredExistingRoutes, ...newRoutesWithTempIds];
+    
+    // Store the updated routes
+    existingData[dateString] = allRoutes;
+    localStorage.setItem(TEMP_ROUTES_KEY, JSON.stringify(existingData));
+    
+    console.log('Successfully replaced temporary routes:');
+    console.log(`- Routes replaced: ${routeNamesToReplace.length}`);
+    console.log(`- New routes added: ${newRoutesWithTempIds.length}`);
+    console.log(`- Final count: ${allRoutes.length}`);
+    
+    return allRoutes;
+  } catch (error) {
+    console.error('Error replacing temporary routes by name:', error);
+    return [];
   }
 };
