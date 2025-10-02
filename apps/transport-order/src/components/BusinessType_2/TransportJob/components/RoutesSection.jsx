@@ -1815,7 +1815,7 @@ export default function RoutesSection({
                       ml: 1 // Add margin left for spacing
                     }}
                   >
-                    {`Clear Temp (${selectedTempRouteIds.size})`}
+                    {`Clear Temporary Routes (${selectedTempRouteIds.size})`}
                   </Button>
                 </Tooltip>
               )}

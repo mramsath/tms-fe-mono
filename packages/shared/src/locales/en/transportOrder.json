@@ -217,7 +217,7 @@
     "updateAllRoutes": "Update All Routes",
     "clearChanges": "Reset Changes",
     "changesCleared": "Changes cleared. Routes restored to initial state.",
-    "deleteRoute": "Remove Schedule",
+    "deleteRoute": "Remove Route",
     "confirmDeleteRoute": "Are you sure you want to delete this route?",
     "routeDeleted": "Route deleted successfully",
     "deleteRouteFailed": "Failed to delete route",
@@ -266,7 +266,12 @@
     "allRoutesAlreadyScheduled": "All routes already have schedules for today",
     "allVehiclesAlreadyAssigned": "All vehicles already assigned for today",
     "pastDate": "Past Date",
-    "saveChangesBeforeExecute":"Save Changes Before Execute"
+    "saveChangesBeforeExecute":"Save Changes Before Execute",
+    "selectAllTempRoutes" : "Select All",
+    "clearTempRoutesTitle": "Clear Temporary Routes",
+    "clearTempRoutesMessage": "Do You Want Clear Temporary Routes?",
+    "clearTempRoutesWarning":"The Temporary Routes will Clear Permenently",
+    "clearTempRoutesConfirm": "CONFIRM"
 
 
   }
