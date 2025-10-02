@@ -110,6 +110,30 @@ const TransportOrderCard = ({
   const resolvedPriority = (order?.priority || 'LOW').toUpperCase();
   const priorityDisplay = PRIORITY_COLORS[resolvedPriority] || { backgroundColor: '#E3F2FD', color: '#1976D2' };
 
+  const formatStatusLabel = (value) => {
+    const v = (value || '').toString().toUpperCase();
+    switch (v) {
+      case 'PENDING':
+        return 'Pending';
+      case 'IN_PROGRESS':
+        return 'In Progress';
+      case 'COMPLETED':
+        return 'Completed';
+      case 'CANCELLED':
+        return 'Cancelled';
+      case 'DISPATCHED':
+        return 'Dispatched';
+      case 'ON_ROUTE':
+        return 'On Route';
+      case 'DELAYED':
+        return 'Delayed';
+      case 'CRITICAL':
+        return 'Critical';
+      default:
+        return value || 'Unknown';
+    }
+  };
+
   return (
     <Box
       sx={{
@@ -359,7 +383,7 @@ const TransportOrderCard = ({
               height: 'fit-content',
             }}
           >
-            {resolvedStatus}
+            {formatStatusLabel(resolvedStatus)}
           </Typography>
         </Box>
       </Box>
