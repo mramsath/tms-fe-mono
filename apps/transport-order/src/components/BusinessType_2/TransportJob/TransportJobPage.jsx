@@ -1397,7 +1397,7 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
                     minWidth: 0
                   }}>
                     <AccessTime sx={{ color: 'primary.main', fontSize: 14, flexShrink: 0 }} />
-                    <Tooltip title="Select Time">
+                    {/* <Tooltip title="Select Time"> */}
                       <FormControl size="small" sx={{ minWidth: 0 }}>
                         <Select
                           value=""
@@ -1458,7 +1458,7 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
                           ))}
                         </Select>
                       </FormControl>
-                    </Tooltip>
+                    {/* </Tooltip> */}
                   </Box>
                   
                   {/* Date Calendar Popover */}
