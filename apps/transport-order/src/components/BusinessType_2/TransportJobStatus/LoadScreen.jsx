@@ -8,11 +8,11 @@ import { getTransportJob } from '../../../services/TransportJobService';
 
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
   const getStatusChip = () => {
-    const base = { height: 40, borderRadius: 1, fontSize: '24px', fontWeight: 500, px: 1.25 };
-    if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32' ,fontSize:"20px"}} />;
-    if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2' ,fontSize:"20px"  }} />;
-    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666' ,fontSize:"20px" }} />;
-  };
+  const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
+  if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32' ,fontSize:"14px"}} />;
+  if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2' ,fontSize:"14px"  }} />;
+  return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666' ,fontSize:"14px" }} />;
+};
 
   return (
     <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2, borderColor: '#E6EEF6' }}>
@@ -22,8 +22,8 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
           <LocalShippingIcon sx={{ color: '#2979FF' }} />
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2,fontSize:"24px" }}>{title}</Typography>
-            <Typography variant="caption" color="text.secondary" fontSize={"16px"}>#{id}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2,fontSize:"18px" }}>{title}</Typography>
+            <Typography variant="caption" color="text.secondary" fontSize={"12px"}>#{id}</Typography>
           </Box>
         </Box>
 
@@ -68,22 +68,22 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           </Typography>
         </Box>
       </Box>
-      <Typography variant="caption" color="#313131" fontSize={"20px"}>Order Items</Typography>
+      <Typography variant="caption" color="#313131" fontSize={"14px"}>Order Items</Typography>
       <Box sx={{  p: 1.5, borderRadius: 1, backgroundColor: '#DDEDFF',border: "1px solid #276CB9" }}>
        
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, mt: 1 }}>
           {(items || []).map((it, i) => (
-            <Typography key={i} variant="caption" fontSize={"20px"} color='#0E4E97' fontWeight={600}>{it.name}{it.qty != null ? ` - ${it.qty}` : ''}{it.unit ? ` ${it.unit}` : ''}</Typography>
+            <Typography key={i} variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>{it.name}{it.qty != null ? ` - ${it.qty}` : ''}{it.unit ? ` ${it.unit}` : ''}</Typography>
           ))}
           {(!items || items.length === 0) && (
-            <Typography variant="caption" fontSize={"20px"} color='#0E4E97' fontWeight={600}>No items</Typography>
+            <Typography variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>No items</Typography>
           )}
         </Box>
         <hr style={{ border: '1px solid #8BC1FD80' }} />
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-        <Typography variant="caption" fontSize={"28px"} fontWeight={600} color='#0E4E97'>Total</Typography>
+        <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>Total</Typography>
 
-          <Typography variant="caption" fontSize={"28px"} fontWeight={600} color='#0E4E97'>{itemsTotal} ({itemsCount} items)</Typography>
+          <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>{itemsTotal} ({itemsCount} items)</Typography>
         </Box>
       </Box>
     </Paper>
@@ -265,10 +265,10 @@ const LoadScreen = () => {
   };
 
   const getStatusChip = (status= 'Dispatched') => {
-    const base = { height: 40, borderRadius: 1, fontSize: '24px', fontWeight: 500, px: 1.25 };
-    if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32',fontSize:"20px" }} />;
-    if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2',fontSize:"20px" }} />;
-    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666',fontSize:"20px" }} />;
+    const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
+    if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32',fontSize:"14px" }} />;
+    if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2',fontSize:"14px" }} />;
+    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666',fontSize:"14px" }} />;
   };
   // const totalProgress = segments.reduce((sum, seg) => sum + seg.progress, 0) / segments.length;
 const totalProgress = 100;
@@ -277,7 +277,7 @@ const totalProgress = 100;
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
-          <Typography variant="h6" sx={{ fontWeight: 600 ,fontSize:"24px"}}>
+          <Typography variant="h6" sx={{ fontWeight: 600 ,fontSize:"18px"}}>
             {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
             {currentIndex >= 0 ? ` (Seq #${currentIndex + 1})` : ''}
           </Typography>
