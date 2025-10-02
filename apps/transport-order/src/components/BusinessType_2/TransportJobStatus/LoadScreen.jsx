@@ -7,6 +7,11 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import { getTransportJob } from '../../../services/TransportJobService';
 
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
+  const getStatusIconBg = () => {
+    if (status === 'Dispatched') return '#388E3C';
+    if (status === 'In Progress') return '#1976D2';
+    return '#9E9E9E';
+  };
   const getStatusChip = () => {
   const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
   if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32' ,fontSize:"14px"}} />;
@@ -20,7 +25,17 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         {/* Left: stop name and id */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-          <LocalShippingIcon sx={{ color: '#2979FF' }} />
+          <Box sx={{
+            backgroundColor: getStatusIconBg(),
+            width: 36,
+            height: 36,
+            borderRadius: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}>
+            <LocalShippingIcon sx={{ color: '#FFFFFF' }} />
+          </Box>
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2,fontSize:"18px" }}>{title}</Typography>
             <Typography variant="caption" color="text.secondary" fontSize={"12px"}>#{id}</Typography>
