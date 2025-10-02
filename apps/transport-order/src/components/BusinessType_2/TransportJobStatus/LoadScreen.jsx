@@ -9,10 +9,10 @@ import { getTransportJob } from '../../../services/TransportJobService';
 
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
   const getStatusChip = () => {
-    const base = { height: 22, borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, px: 1.25 };
-    if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32' }} />;
-    if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2' }} />;
-    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666' }} />;
+    const base = { height: 40, borderRadius: 1, fontSize: '24px', fontWeight: 500, px: 1.25 };
+    if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32' ,fontSize:"20px"}} />;
+    if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2' ,fontSize:"20px"  }} />;
+    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666' ,fontSize:"20px" }} />;
   };
 
   return (
@@ -23,19 +23,19 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
           <LocalShippingIcon sx={{ color: '#2979FF' }} />
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2 }}>{title}</Typography>
-            <Typography variant="caption" color="text.secondary">#{id}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2,fontSize:"24px" }}>{title}</Typography>
+            <Typography variant="caption" color="text.secondary" fontSize={"16px"}>#{id}</Typography>
           </Box>
         </Box>
 
         {/* Right: schedule info and status chip grouped together */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
+          {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
             <AccessTimeIcon sx={{ fontSize: 16 }} />
             <Typography variant="caption">Arrival {arrivalTime || '-'}</Typography>
             <Typography variant="caption" sx={{ mx: 0.5 }}>|</Typography>
             <Typography variant="caption">Dispatch {dispatchTime || '-'}</Typography>
-          </Box>
+          </Box> */}
           {getStatusChip()}
         </Box>
       </Box>
@@ -59,19 +59,22 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           <Typography variant="caption" color="text.secondary" sx={{ minWidth: 28, textAlign: 'right' }}>{progress}%</Typography>
         </Box>
       </Box>
-
-      <Box sx={{ mt: 2, p: 1.5, borderRadius: 1, backgroundColor: '#F3F8FF' }}>
-        <Typography variant="caption" color="text.secondary">Order Items</Typography>
+      <Typography variant="caption" color="#313131" fontSize={"20px"}>Order Items</Typography>
+      <Box sx={{  p: 1.5, borderRadius: 1, backgroundColor: '#DDEDFF',border: "1px solid #276CB9" }}>
+       
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, mt: 1 }}>
           {(items || []).map((it, i) => (
-            <Typography key={i} variant="caption">{it.name}{it.qty != null ? ` - ${it.qty}` : ''}{it.unit ? ` ${it.unit}` : ''}</Typography>
+            <Typography key={i} variant="caption" fontSize={"20px"} color='#0E4E97' fontWeight={600}>{it.name}{it.qty != null ? ` - ${it.qty}` : ''}{it.unit ? ` ${it.unit}` : ''}</Typography>
           ))}
           {(!items || items.length === 0) && (
-            <Typography variant="caption" color="text.secondary">No items</Typography>
+            <Typography variant="caption" fontSize={"20px"} color='#0E4E97' fontWeight={600}>No items</Typography>
           )}
         </Box>
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-          <Typography variant="caption">{itemsTotal} ({itemsCount} items)</Typography>
+        <hr style={{ border: '1px solid #8BC1FD80' }} />
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+        <Typography variant="caption" fontSize={"28px"} fontWeight={600} color='#0E4E97'>Total</Typography>
+
+          <Typography variant="caption" fontSize={"28px"} fontWeight={600} color='#0E4E97'>{itemsTotal} ({itemsCount} items)</Typography>
         </Box>
       </Box>
     </Paper>
@@ -252,15 +255,28 @@ const LoadScreen = () => {
     }
   };
 
+  const getStatusChip = (status= 'Dispatched') => {
+    const base = { height: 40, borderRadius: 1, fontSize: '24px', fontWeight: 500, px: 1.25 };
+    if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32',fontSize:"20px" }} />;
+    if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2',fontSize:"20px" }} />;
+    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666',fontSize:"20px" }} />;
+  };
+  // const totalProgress = segments.reduce((sum, seg) => sum + seg.progress, 0) / segments.length;
+const totalProgress = 100;
   return (
     <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600 ,fontSize:"24px"}}>
             {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
             {currentIndex >= 0 ? ` (Seq #${currentIndex + 1})` : ''}
           </Typography>
+        </Box>
+        <Box display={"flex"} alignItems={"center"} gap={1.5}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        
+          {getStatusChip()}
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <IconButton
@@ -280,7 +296,24 @@ const LoadScreen = () => {
             <ArrowForwardIosIcon fontSize="small" />
           </IconButton>
         </Box>
+        </Box>
+        
       </Box>
+      <Box sx={{ flex: 1 }}>
+            <LinearProgress 
+              variant="determinate" 
+              value={totalProgress} 
+              sx={{ 
+                height: 8, 
+                borderRadius: 4,
+                backgroundColor: totalProgress === 0 ? '#E0E0E0' : '#E3F2FD',
+                '& .MuiLinearProgress-bar': {
+                  backgroundColor: totalProgress === 100 ? '#4CAF50' : '#2979FF',
+                },
+              }} 
+            />
+          </Box>
+      <hr style={{ border: '1px solid #8BC1FD80' }} />
 
       {loading ? (
         <Typography>Loading...</Typography>
