@@ -388,6 +388,15 @@ export default function RouteCard({
     // }
   ];
 
+  // Helper function to truncate driver name to max 10 characters
+  const getTruncatedDriverName = () => {
+    const driverName = getDriver();
+    if (!driverName || driverName === 'Unassigned' || driverName === 'N/A') {
+      return driverName;
+    }
+    return driverName.length > 10 ? `${driverName.substring(0, 10)}...` : driverName;
+  };
+
   // Handler for vehicle number click - navigates to Vehicle page with filtering
   const handleVehicleClick = (event) => {
     event.preventDefault();
@@ -434,6 +443,52 @@ export default function RouteCard({
     }
   };
 
+  // Handler for driver name click - navigates to Driver page with filtering
+  const handleDriverClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    const driverName = getDriver();
+    
+    // Don't navigate if driver is unassigned or N/A
+    if (!driverName || driverName === 'Unassigned' || driverName === 'N/A' || driverName.trim() === '') {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.noDriverAssigned') || 'No driver assigned to this route',
+          severity: 'info',
+        });
+      }
+      return;
+    }
+    
+    // Check if we're in a host environment with global navigation
+    if (window.setActiveTab && typeof window.setActiveTab === 'function') {
+      // Store the driver filter for the Driver page
+      sessionStorage.setItem('driverFilter', driverName);
+      
+      // Navigate to Driver page
+      window.setActiveTab('Drivers');
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.navigatingToDriver') || `Navigating to driver: ${driverName}`,
+          severity: 'success',
+        });
+      }
+    } else {
+      console.warn('Navigation not available: window.setActiveTab not found');
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.navigationNotAvailable') || 'Navigation not available',
+          severity: 'error',
+        });
+      }
+    }
+  };
+
   // Handler for card selection
   const handleCardClick = (event) => {
     // Prevent selection when clicking on interactive elements (buttons, checkboxes handle themselves)
@@ -441,7 +496,8 @@ export default function RouteCard({
         event.target.closest('[role="button"]') || 
         event.target.closest('input') ||
         event.target.closest('.MuiCheckbox-root') ||
-        event.target.closest('.vehicle-link')) {
+        event.target.closest('.vehicle-link') ||
+        event.target.closest('.driver-link')) {
       return;
     }
     
@@ -734,9 +790,25 @@ export default function RouteCard({
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
             |
           </Typography>
-          <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
-            {getDriver()}
-          </Typography>
+          <Tooltip title={getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? (t('jobPlanner.clickToViewDriver') || 'Click to view driver details') + (getDriver().length > 10 ? ` (${getDriver()})` : '') : ''} arrow>
+            <Typography 
+              variant="caption" 
+              fontWeight="bold" 
+              color={getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? "primary" : "text.primary"}
+              className={getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? "driver-link" : ""}
+              onClick={getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? handleDriverClick : undefined}
+              sx={{ 
+                fontSize: '0.7rem',
+                cursor: getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? 'pointer' : 'default',
+                textDecoration: getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? 'underline' : 'none',
+                '&:hover': getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? {
+                  color: 'primary.dark'
+                } : {}
+              }}
+            >
+              {getTruncatedDriverName()}
+            </Typography>
+          </Tooltip>
           {/* Show inactive status and past date status */}
           {!isRouteActive() && (
             <>
