@@ -1,16 +1,40 @@
 #!/bin/bash
 
-# Kill any existing Vite processes
+# Kill any existing processes
 pkill -f vite
+pkill -f nx
 
-# Start microfrontends with specific ports and host flag
-cd "mfe customer" && npm run dev -- --port 4173 --host --force &
-cd "mfe vehicle" && npm run dev -- --port 4174 --host --force &
-cd "mfe driver" && npm run dev -- --port 4175 --host --force &
-cd "mfe transport order" && npm run dev -- --port 4176 --host --force &
+echo "🚀 Starting all microfrontends in development mode with hot reload..."
 
-# Start host application with host flag
-cd host && npm run dev -- --port 5173 --host --force &
+# Reset Nx daemon to fix any issues
+echo "🔄 Resetting Nx daemon..."
+nx reset --force
+
+# Start all microfrontends using nx serve commands in parallel
+echo "📱 Starting customer microfrontend..."
+NX_DAEMON=false nx serve customer &
+
+echo "🚗 Starting vehicle microfrontend..."
+NX_DAEMON=false nx serve vehicle &
+
+echo "👨‍💼 Starting driver microfrontend..."
+NX_DAEMON=false nx serve driver &
+
+echo "📦 Starting transport-order microfrontend..."
+NX_DAEMON=false nx serve transport-order &
+
+echo "🏠 Starting host application..."
+NX_DAEMON=false nx serve host &
 
 # Wait for all background processes to complete
+echo "⏳ All microfrontends are starting up..."
+echo "🌐 Access your applications at:"
+echo "   - Host: http://localhost:4200"
+echo "   - Customer: http://localhost:4201"
+echo "   - Vehicle: http://localhost:4202"
+echo "   - Driver: http://localhost:4203"
+echo "   - Transport Order: http://localhost:4204"
+echo ""
+echo "Press Ctrl+C to stop all services"
+
 wait 

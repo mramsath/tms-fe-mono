@@ -20,6 +20,11 @@
   "recentOrders": "මෑත ඇණවුම්",
   "createOrder": "ඇණවුමක් සාදන්න",
   "status": "තත්වය",
+  "orderId": "ඇණවුම් අංකය",	
+  "customers": "පාරිභෝගිකයන්",
+  "priority": "ප්‍රතිලේඛනය",
+  "branch": "ශාඛාව",
+  "deliveryDate": "භාරදීමේ දිනය",
   "eta": "පැමිණීමේ අපේක්ෂිත වේලාව",
   "notifications": "දැනුම්දීම්",
   "messages": "පණිවිඩ",
@@ -27,5 +32,7 @@
   "no_messages": "පණිවිඩ නැත",
   "settings": "සැකසුම්",
   "profile": "පැතිකඩ",
-  "logout": "පිටවීම"
+  "logout": "පිටවීම",
+  "deliveryBranch": "භාරදීමේ ශාඛාව",
+  "deliveryDate": "භාරදීමේ දිනය"
 }

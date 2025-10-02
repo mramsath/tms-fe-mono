@@ -5,13 +5,14 @@ import {
   RadioGroup,
   FormControlLabel,
   FormControl,
+  CircularProgress,
+  Button,
 } from '@mui/material';
 import { useFormik } from 'formik';
 import VehiclePageV2 from './VehiclePageV2';
 import { useTranslation } from 'react-i18next';
 import { createVehicle, updateVehicle } from '../../../services/VehicleService';
 import {
-  ActionButtons,
   AutocompleteField,
   CustomTabs,
   DateInputField,
@@ -39,6 +40,7 @@ const VehicleForm = ({ vehicle }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showVehiclePage, setShowVehiclePage] = useState(false);
   const [vehicleType, setVehicleType] = useState('vehicle'); // Add state for radio buttons
+  const [isSubmitting, setIsSubmitting] = useState(false); // Loading state for form submission
   // Category selection is driven via formik.values.vehicleCategory
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -79,6 +81,7 @@ const VehicleForm = ({ vehicle }) => {
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
+      setIsSubmitting(true);
       try {
         if (vehicle) {
           // Update existing vehicle
@@ -114,6 +117,8 @@ const VehicleForm = ({ vehicle }) => {
           message: 'Error saving vehicle. Please try again.',
           severity: 'error',
         });
+      } finally {
+        setIsSubmitting(false);
       }
     },
   });
@@ -271,6 +276,7 @@ const VehicleForm = ({ vehicle }) => {
             value={vehicleType}
             onChange={handleVehicleTypeChange}
             name="vehicleType"
+            disabled={isSubmitting}
           >
             <FormControlLabel
               value="vehicle"
@@ -285,7 +291,7 @@ const VehicleForm = ({ vehicle }) => {
           </RadioGroup>
         </FormControl>
 
-        <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
+        <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} disabled={isSubmitting} />
 
         {tabIndex === 0 && (
           <Box
@@ -307,6 +313,7 @@ const VehicleForm = ({ vehicle }) => {
               error={formik.touched.name && Boolean(formik.errors.name)}
               required={true}
               helperText={formik.touched.name && formik.errors.name}
+              disabled={isSubmitting}
             />
             <AutocompleteField
               label={t('unitType')}
@@ -319,6 +326,7 @@ const VehicleForm = ({ vehicle }) => {
               onBlur={formik.handleBlur}
               error={formik.touched.unitType && Boolean(formik.errors.unitType)}
               helperText={formik.touched.unitType && formik.errors.unitType}
+              disabled={isSubmitting}
               // required={true}
             />
             <AutocompleteField
@@ -334,6 +342,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.deviceType && Boolean(formik.errors.deviceType)
               }
               helperText={formik.touched.deviceType && formik.errors.deviceType}
+              disabled={isSubmitting}
               // required={true}
             />
             <InputField
@@ -345,6 +354,7 @@ const VehicleForm = ({ vehicle }) => {
               error={formik.touched.uniqueId && Boolean(formik.errors.uniqueId)}
               // required={true}
               helperText={formik.touched.uniqueId && formik.errors.uniqueId}
+              disabled={isSubmitting}
             />
             {/* <InputField
               label={t('phoneNumber')}
@@ -374,6 +384,7 @@ const VehicleForm = ({ vehicle }) => {
               helperText={
                 formik.touched.phoneNumber && formik.errors.phoneNumber
               }
+              disabled={isSubmitting}
             />
             <InputField
               label={t('registrationPlate')}
@@ -391,6 +402,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.errors.registrationPlate
               }
               placeholder={'SP - 1000'}
+              disabled={isSubmitting}
             />
             <AutocompleteField
               label={t('duty')}
@@ -401,6 +413,7 @@ const VehicleForm = ({ vehicle }) => {
               onBlur={formik.handleBlur}
               error={formik.touched.duty && Boolean(formik.errors.duty)}
               helperText={formik.touched.duty && formik.errors.duty}
+              disabled={isSubmitting}
               // required={true}
             />
             <InputField
@@ -417,6 +430,7 @@ const VehicleForm = ({ vehicle }) => {
               helperText={
                 formik.touched.chassisNumber && formik.errors.chassisNumber
               }
+              disabled={isSubmitting}
             />
             <DateInputField
               label={t('serviceDate')}
@@ -429,6 +443,7 @@ const VehicleForm = ({ vehicle }) => {
               helperText={
                 formik.touched.serviceDate && formik.errors.serviceDate
               }
+              disabled={isSubmitting}
               // minDate={new Date()}
             />
             <InputField
@@ -443,6 +458,7 @@ const VehicleForm = ({ vehicle }) => {
               helperText={formik.touched.capacity && formik.errors.capacity}
               allowOnlyNumbers={true}
               placeholder={'100'}
+              disabled={isSubmitting}
             />
           </Box>
         )}
@@ -465,6 +481,7 @@ const VehicleForm = ({ vehicle }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.vnCode && Boolean(formik.errors.vnCode)}
+              disabled={isSubmitting}
             />
             <AutocompleteField
               label={t('vehicleType')}
@@ -478,6 +495,7 @@ const VehicleForm = ({ vehicle }) => {
               error={
                 formik.touched.vehicleType && Boolean(formik.errors.vehicleType)
               }
+              disabled={isSubmitting}
               // helperText={formik.touched.vehicleType && formik.errors.vehicleType}
             />
             <AutocompleteField
@@ -488,6 +506,7 @@ const VehicleForm = ({ vehicle }) => {
               onChange={(event, value) => formik.setFieldValue('brand', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.brand && Boolean(formik.errors.brand)}
+              disabled={isSubmitting}
               // helperText={formik.touched.brand && formik.errors.brand}
             />
             <AutocompleteField
@@ -498,6 +517,7 @@ const VehicleForm = ({ vehicle }) => {
               onChange={(event, value) => formik.setFieldValue('model', value)}
               onBlur={formik.handleBlur}
               error={formik.touched.model && Boolean(formik.errors.model)}
+              disabled={isSubmitting}
               // helperText={formik.touched.model && formik.errors.model}
             />
             <DateInputField
@@ -519,6 +539,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.yearOfManufactor &&
                 Boolean(formik.errors.yearOfManufactor)
               }
+              disabled={isSubmitting}
               view={'year'}
               dateFormat="yy"
               maxDate={new Date()}
@@ -530,6 +551,7 @@ const VehicleForm = ({ vehicle }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.color && Boolean(formik.errors.color)}
+              disabled={isSubmitting}
             />
             <InputField
               label={t('engineModel')}
@@ -540,6 +562,7 @@ const VehicleForm = ({ vehicle }) => {
               error={
                 formik.touched.engineModel && Boolean(formik.errors.engineModel)
               }
+              disabled={isSubmitting}
             />
             <InputField
               label={t('enginePower')}
@@ -550,6 +573,7 @@ const VehicleForm = ({ vehicle }) => {
               error={
                 formik.touched.enginePower && Boolean(formik.errors.enginePower)
               }
+              disabled={isSubmitting}
             />
             <InputField
               label={t('engineDisplacement')}
@@ -561,6 +585,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.touched.engineDisplacement &&
                 Boolean(formik.errors.engineDisplacement)
               }
+              disabled={isSubmitting}
             />
             <AutocompleteField
               label={t('fuelType')}
@@ -572,6 +597,7 @@ const VehicleForm = ({ vehicle }) => {
               }
               onBlur={formik.handleBlur}
               error={formik.touched.fuelType && Boolean(formik.errors.fuelType)}
+              disabled={isSubmitting}
               // helperText={formik.touched.fuelType && formik.errors.fuelType}
             />
             <AutocompleteField
@@ -586,6 +612,7 @@ const VehicleForm = ({ vehicle }) => {
               error={
                 formik.touched.cargoType && Boolean(formik.errors.cargoType)
               }
+              disabled={isSubmitting}
               // helperText={formik.touched.cargoType && formik.errors.cargoType}
             />
             <InputField
@@ -603,6 +630,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.errors.averageCO2Emission
               }
               placeholder={'100'}
+              disabled={isSubmitting}
             />
           </Box>
         )}
@@ -633,6 +661,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.errors.mileageCounterValue
               }
               placeholder={'100'}
+              disabled={isSubmitting}
             />
             <InputField
               label={t('engineHoursCounterValue')}
@@ -649,6 +678,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.errors.engineHoursCounterValue
               }
               placeholder={'100'}
+              disabled={isSubmitting}
             />
             <InputField
               label={t('gprsTrafficCounter')}
@@ -665,6 +695,7 @@ const VehicleForm = ({ vehicle }) => {
                 formik.errors.gprsTrafficCounter
               }
               placeholder={'100'}
+              disabled={isSubmitting}
             />
           </Box>
         )}
@@ -683,6 +714,7 @@ const VehicleForm = ({ vehicle }) => {
               error={
                 formik.touched.vehicleType && Boolean(formik.errors.vehicleType)
               }
+              disabled={isSubmitting}
               // helperText={formik.touched.vehicleType && formik.errors.vehicleType}
             />
 
@@ -692,6 +724,7 @@ const VehicleForm = ({ vehicle }) => {
                 value={formik.values.vehicleCategory}
                 onChange={handleVehicleCatChange}
                 name="vehicleCategory"
+                disabled={isSubmitting}
               >
                 <FormControlLabel
                   value="pickup"
@@ -723,13 +756,49 @@ const VehicleForm = ({ vehicle }) => {
           </Box>
         )}
 
-        <ActionButtons
-          onCancel={() => confirmAndNavigate(() => setShowVehiclePage(true))}
-          onClear={() => formik.resetForm()}
-          onSave={formik.handleSubmit}
-          onNext={handleNext}
-          isLastTab={isLastTab}
-        />
+        <Box display="flex" gap={2} p={2} bgcolor={'#F7F7F7'}>
+          <Button 
+            variant="outlined" 
+            color="error" 
+            onClick={() => confirmAndNavigate(() => setShowVehiclePage(true))}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Box gap={2} display="flex" justifyContent="flex-end" width={'100%'}>
+            <Button
+              variant="contained"
+              style={{ backgroundColor: 'black', color: 'white' }}
+              onClick={() => formik.resetForm()}
+              disabled={isSubmitting}
+            >
+              Clear
+            </Button>
+            {isLastTab ? (
+              <Button
+                onClick={formik.handleSubmit}
+                variant="contained"
+                color="primary"
+                disabled={isSubmitting}
+                startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
+              >
+                {isSubmitting 
+                  ? (vehicle ? t('updatingVehicle') || 'Updating...' : t('creatingVehicle') || 'Creating...')
+                  : 'Save'
+                }
+              </Button>
+            ) : (
+              <Button 
+                onClick={handleNext} 
+                variant="contained" 
+                color="primary"
+                disabled={isSubmitting}
+              >
+                Next
+              </Button>
+            )}
+          </Box>
+        </Box>
         <SnackbarComponentMUI
           open={snackbar.open}
           handleClose={() => setSnackbar({ ...snackbar, open: false })}

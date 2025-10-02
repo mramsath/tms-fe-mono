@@ -45,6 +45,7 @@ jobs:
         run: |
           docker buildx build --platform linux/amd64 \
             -t ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }} \
+            --build-arg BUILD_MODE=production \
             --push .
 
       - name: Deploy on EC2

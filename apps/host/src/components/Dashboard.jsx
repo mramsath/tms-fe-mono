@@ -368,11 +368,11 @@ const Dashboard = () => {
             <Table 
               columns={[
                 { field: 'id', headerName: t("orderId") },
-                { field: 'customer', headerName: t("customer") },
+                { field: 'customer', headerName: t("customers") },
                 { field: 'status', headerName: t("status") },
-                { field: 'priority', headerName: 'Priority' },
-                { field: 'branch', headerName: 'Delivery Branch' },
-                { field: 'deliveryDate', headerName: 'Delivery Date' }
+                { field: 'priority', headerName: t('priority') },
+                { field: 'branch', headerName: t('deliveryBranch') },
+                { field: 'deliveryDate', headerName: t('deliveryDate') }
               ]}
               rows={transformedOrders}
             />

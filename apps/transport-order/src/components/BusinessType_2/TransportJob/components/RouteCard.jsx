@@ -9,6 +9,7 @@ import {
   IconButton,
   Button,
   Checkbox,
+  Tooltip,
 } from '@mui/material';
 import { Close, Info, LocationOn, Delete } from '@mui/icons-material';
 import TransportOrderItem from './TransportOrderItem';
@@ -20,6 +21,7 @@ import {
 import RouteInfoModal from './RouteInfoModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
+import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
 
 export default function RouteCard({
   route,
@@ -34,6 +36,8 @@ export default function RouteCard({
   isSelectable = false, // Whether this route can be selected for template creation
   isSelected = false, // Whether this route is currently selected
   onToggleSelection, // Handler for selection toggle
+  availableTransportOrders = [], // Available orders from outlets for branch order count calculation
+  onAutoAssignOrders, // Callback to handle auto-assignment of orders to route
 }) {
   console.log('RouteCard - Rendering with route:', route);
   
@@ -161,6 +165,11 @@ export default function RouteCard({
   const capacity = getCapacity();
   const filledPercentage = (totalItems / capacity) * 100;
   const availableSpace = capacity - totalItems;
+
+  // Get branch information with order counts
+  const routeBranches = route.branches || route.branchLocations || [];
+  const branchesWithCounts = getBranchesWithOrderCounts(routeBranches, availableTransportOrders);
+  const totalAvailableOrdersForRoute = branchesWithCounts.reduce((sum, branch) => sum + branch.orderCount, 0);
 
   // Track changes in transport orders to determine if there are unsaved changes
   useEffect(() => {
@@ -342,6 +351,25 @@ export default function RouteCard({
     setShowDeleteConfirmation(false);
   };
 
+  // Handle Update Plan - auto-assign matching orders from outlets to this route
+  const handleUpdatePlan = () => {
+    if (!isRouteEditable() || branchesWithCounts.length === 0 || totalAvailableOrdersForRoute === 0) {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.noOrdersToAssign') || 'No available orders to assign to this route',
+          severity: 'info'
+        });
+      }
+      return;
+    }
+
+    // Call a callback to handle auto-assignment in the parent component
+    if (onAutoAssignOrders) {
+      onAutoAssignOrders(routeId, branchesWithCounts);
+    }
+  };
+
   // Define menu options for ThreeDotMenu
   const menuOptions = [
     {
@@ -359,13 +387,60 @@ export default function RouteCard({
     // }
   ];
 
+  // Handler for vehicle number click - navigates to Vehicle page with filtering
+  const handleVehicleClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    const vehicleRegistration = getVehicleNo();
+    
+    // Don't navigate if vehicle registration is empty or N/A
+    if (!vehicleRegistration || vehicleRegistration === 'N/A' || vehicleRegistration.trim() === '') {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.noVehicleAssigned') || 'No vehicle assigned to this route',
+          severity: 'info',
+        });
+      }
+      return;
+    }
+    
+    // Check if we're in a host environment with global navigation
+    if (window.setActiveTab && typeof window.setActiveTab === 'function') {
+      // Store the vehicle filter for the Vehicle page
+      sessionStorage.setItem('vehicleFilter', vehicleRegistration);
+      
+      // Navigate to Vehicle page
+      window.setActiveTab('Vehicles');
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.navigatingToVehicle') || `Navigating to vehicle: ${vehicleRegistration}`,
+          severity: 'success',
+        });
+      }
+    } else {
+      console.warn('Navigation not available: window.setActiveTab not found');
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.navigationNotAvailable') || 'Navigation not available',
+          severity: 'error',
+        });
+      }
+    }
+  };
+
   // Handler for card selection
   const handleCardClick = (event) => {
     // Prevent selection when clicking on interactive elements (buttons, checkboxes handle themselves)
     if (event.target.closest('button') || 
         event.target.closest('[role="button"]') || 
         event.target.closest('input') ||
-        event.target.closest('.MuiCheckbox-root')) {
+        event.target.closest('.MuiCheckbox-root') ||
+        event.target.closest('.vehicle-link')) {
       return;
     }
     
@@ -411,7 +486,7 @@ export default function RouteCard({
         <Box sx={{ mb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
             <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
-              Route name : {getRouteName()}
+              Route Schedule name : {getRouteName()}
             </Typography>
             {/* Show TEMP badge for temporary routes */}
             {route.isTemporary && (
@@ -463,15 +538,40 @@ export default function RouteCard({
           }}
         >
           <Typography variant="caption" fontWeight="bold" gutterBottom sx={{ fontSize: '0.7rem' }}>
-            {t('jobPlanner.branches')} ({transportOrders.length}):
+            {transportOrders.length > 0 ? t('jobPlanner.branches') : 'Associated Branches'} ({transportOrders.length}):
           </Typography>
-          {transportOrders.length === 0 ? (
+          
+          {/* Show branch information for routes without orders */}
+          {transportOrders.length === 0 && branchesWithCounts.length > 0 ? (
+            <Box sx={{ mb: 1 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem', display: 'block' }}>
+                Available orders by branch:
+              </Typography>
+              {branchesWithCounts.map((branch, index) => (
+                <Box key={branch.id || index} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 0.5, py: 0.25 }}>
+                  <Typography variant="caption" sx={{ fontSize: '0.6rem' }}>
+                    {branch.branchName || branch.name || `Branch ${branch.id}`}
+                  </Typography>
+                  <Typography variant="caption" sx={{ fontSize: '0.6rem', fontWeight: 'bold', color: branch.orderCount > 0 ? 'primary.main' : 'text.secondary' }}>
+                    {branch.orderCount} orders
+                  </Typography>
+                </Box>
+              ))}
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontStyle: 'italic', fontSize: '0.65rem', display: 'block', mt: 0.5 }}
+              >
+                {totalAvailableOrdersForRoute > 0 ? 'Drag orders or use "Update Plan" to auto-assign' : 'No available orders for this route\'s branches'}
+              </Typography>
+            </Box>
+          ) : transportOrders.length === 0 ? (
             <Typography
               variant="caption"
               color="text.secondary"
               sx={{ fontStyle: 'italic', fontSize: '0.65rem' }}
             >
-              {t('jobPlanner.dropBranchesHere')}
+              {branchesWithCounts.length > 0 ? 'No orders assigned yet' : t('jobPlanner.dropBranchesHere')}
             </Typography>
           ) : (
             <Box
@@ -582,9 +682,36 @@ export default function RouteCard({
             flexWrap: 'wrap',
           }}
         >
-          <Typography variant="caption" fontWeight="bold" color="text.primary" sx={{ fontSize: '0.7rem' }}>
-            {getVehicleNo()}
-          </Typography>
+          {getVehicleNo() && getVehicleNo() !== 'N/A' ? (
+            <Tooltip title={t('jobPlanner.clickToViewVehicle') || 'Click to view vehicle details'} arrow>
+              <Typography 
+                variant="caption" 
+                fontWeight="bold" 
+                color="primary" 
+                className="vehicle-link"
+                onClick={handleVehicleClick}
+                sx={{ 
+                  fontSize: '0.7rem',
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                  '&:hover': {
+                    color: 'primary.dark'
+                  }
+                }}
+              >
+                {getVehicleNo()}
+              </Typography>
+            </Tooltip>
+          ) : (
+            <Typography 
+              variant="caption" 
+              fontWeight="bold" 
+              color="text.secondary" 
+              sx={{ fontSize: '0.7rem' }}
+            >
+              {getVehicleNo()}
+            </Typography>
+          )}
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
             |
           </Typography>
@@ -715,6 +842,29 @@ export default function RouteCard({
               />
             </Box>
           </Box>
+
+          {/* Update Plan Button - Show for routes with available orders but no assigned orders */}
+          {isRouteEditable() && totalAvailableOrdersForRoute > 0 && transportOrders.length === 0 && (
+            <Button
+              variant="contained"
+              onClick={handleUpdatePlan}
+              sx={{
+                bgcolor: '#4CAF50',
+                color: 'white',
+                textTransform: 'none',
+                fontWeight: 600,
+                fontSize: '0.75rem',
+                minWidth: 'auto',
+                padding: '2px 8px',
+                mr: 0.5,
+                '&:hover': {
+                  bgcolor: '#45a049',
+                },
+              }}
+            >
+              {t('jobPlanner.updatePlan') || 'Update Plan'}
+            </Button>
+          )}
 
           {/* Save Route Button */}
           <Button

@@ -23,16 +23,16 @@ export default function OutletCard({ outlet, availableTransportOrders }) {
 
   return (
     <Paper 
-      elevation={1} 
-      sx={{ 
-        mb: 2, 
-        width:'200px',
-        border: '1px solid',
-        borderColor: 'grey.300',
-        bgcolor: 'background.paper',
-        borderRadius: 2,
-      }}
-    >
+        elevation={1} 
+        sx={{ 
+          mb: 2, 
+          width:'200px',
+          border: '1px solid',
+          borderColor: 'grey.300',
+          bgcolor: 'background.paper',
+          borderRadius: 2,
+        }}
+      >
       <Box
         onClick={() => setIsExpanded(!isExpanded)}
         sx={{

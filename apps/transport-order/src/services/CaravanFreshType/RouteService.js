@@ -59,24 +59,48 @@ export const getAllOutlets = async (params = {}) => {
             queryParams.search = params.search;
         }
 
-        // Add date range parameters
-        if (params.startDate) {
-            queryParams.startDate = params.startDate;
+        // Add status parameter (PENDING, IN_PROGRESS, COMPLETED, CANCELLED) - optional
+        if (params.status) {
+            queryParams.status = params.status;
         }
 
-        if (params.endDate) {
-            queryParams.endDate = params.endDate;
+        // Determine the date for the API path
+        let apiDate;
+        if (params.selectedDate) {
+            apiDate = formatDateForAPI(new Date(params.selectedDate));
+        } else if (params.date) {
+            // If date is provided as a string, use it directly or format it
+            const dateObj = typeof params.date === 'string' ? new Date(params.date) : params.date;
+            apiDate = formatDateForAPI(dateObj);
+        } else {
+            // Default to today's date
+            apiDate = formatDateForAPI(new Date());
         }
 
-        // Add single date parameter (for specific date filtering)
-        if (params.date) {
-            queryParams.date = params.date;
+        // Add time-based filtering parameters to align with UI filtering logic
+        if (params.selectedDate && params.selectedTime) {
+            const today = new Date();
+            const selectedDate = new Date(params.selectedDate);
+            const selectedDateString = formatDateForAPI(selectedDate);
+            const todayString = formatDateForAPI(today);
+
+            // If selected date is today, add time range filtering
+            if (selectedDateString === todayString) {
+                // Format selected time as HH:mm
+                const startTime = `${String(params.selectedTime.getHours()).padStart(2, '0')}:${String(params.selectedTime.getMinutes()).padStart(2, '0')}`;
+                const endTime = '23:00'; // End at 11:00 PM
+                
+                queryParams.startTime = startTime;
+                queryParams.endTime = endTime;
+            }
+            // Note: For past or future dates, we rely on the date in the URL path
         }
 
         console.log('getAllOutlets - Request params:', queryParams);
         console.log('getAllOutlets - Original params:', params);
+        console.log('getAllOutlets - API Date:', apiDate);
         
-        const response = await coreApiClient.get('/transport-orders/grouped-by-delivery-location', { params: queryParams });
+        const response = await coreApiClient.get(`/transport-orders/grouped-by-delivery-location/${apiDate}`, { params: queryParams });
         
         console.log('getAllOutlets - API Response:', response.data);
         console.log('getAllOutlets - Request URL:', response.config?.url);
@@ -334,6 +358,18 @@ export const processJobInBulkForTemp = async (routeSchedules) => {
         return response.data;
     } catch (error) {
         console.error('Error processing job in bulk for temp:', error);
+        throw error;
+    }
+}
+
+// Execute today's route schedules
+export const executeTodayRouteSchedules = async (scheduleIds) => {
+    try {
+        const response = await coreApiClient.post('/route-schedules/execute-today', scheduleIds);
+        console.log('executeTodayRouteSchedules - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error executing today route schedules:', error);
         throw error;
     }
 }

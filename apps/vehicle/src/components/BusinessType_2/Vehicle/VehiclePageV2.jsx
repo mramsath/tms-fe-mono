@@ -821,6 +821,16 @@ const VehiclePageV2 = () => {
 
 
 
+  // Check for vehicle filter from navigation on component mount
+  useEffect(() => {
+    const vehicleFilter = sessionStorage.getItem('vehicleFilter');
+    if (vehicleFilter) {
+      setSearchQuery(vehicleFilter);
+      // Clear the filter from session storage after using it
+      sessionStorage.removeItem('vehicleFilter');
+    }
+  }, []);
+
   // Update statuses when vehicle count data changes
   useEffect(() => {
     setStatuses(getStatusesWithCounts(orderStatuses, vehicleCountByDuty));

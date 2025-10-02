@@ -24,6 +24,8 @@ import { SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate } from '../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
+import { populateRouteWithMatchingOrders, getOrdersForRouteBranches } from '../../../utils/routeOrderMatching';
+import { getTempRoutes, updateTempRouteTransportIds } from '../../../utils/tempRouteStorage';
 
 const theme = createTheme({
   palette: {
@@ -130,6 +132,9 @@ export default function TransportJobPage() {
     
     // Update the time state
     setLeftPanelTime(newTime);
+    
+    // Refetch outlets with the new time filter to optimize API calls
+    handleFetchOutletsByDate(leftPanelDate);
   };
 
 
@@ -139,15 +144,18 @@ export default function TransportJobPage() {
     try {
       setOutletsDateLoading(true);
       console.log('Fetching outlets by date:', date);
+      console.log('Current left panel time:', leftPanelTime);
       
       // Format date as YYYY-MM-DD using timezone-safe formatting
       const formattedDate = formatDateForAPI(date);
           
-      // Try both single date and date range parameters
+      // Try both single date and date range parameters, plus include time filtering
       const outletsData = await getAllOutlets({ 
         date: formattedDate,
         startDate: formattedDate,
-        endDate: formattedDate
+        endDate: formattedDate,
+        selectedDate: date,
+        selectedTime: leftPanelTime
       });
       console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
       
@@ -179,7 +187,7 @@ export default function TransportJobPage() {
     } finally {
       setOutletsDateLoading(false);
     }
-  }, [t, handleShowSnackbar]);
+  }, [t, handleShowSnackbar, leftPanelTime]);
 
   // Function to fetch routes by specific date (for route date filter)
   const handleFetchRoutesByDate = useCallback(async (date) => {
@@ -361,7 +369,46 @@ export default function TransportJobPage() {
 
   // Helper function to get branches from route (handles both data structures)
   const getRouteBranches = (route) => {
-    return route.branches || route.branchLocations || [];
+    console.log(`Getting branches for route: ${route.routeName || route.name || route.id}`, route);
+    
+    // Try different locations for branch data (enhanced to handle detailed route data)
+    if (route.branches && Array.isArray(route.branches) && route.branches.length > 0) {
+      console.log('Found branches in route.branches:', route.branches);
+      return route.branches;
+    } else if (route.routeDetails?.branches && Array.isArray(route.routeDetails.branches) && route.routeDetails.branches.length > 0) {
+      console.log('Found branches in route.routeDetails.branches:', route.routeDetails.branches);
+      return route.routeDetails.branches;
+    } else if (route.branchLocations && Array.isArray(route.branchLocations) && route.branchLocations.length > 0) {
+      console.log('Found branches in route.branchLocations:', route.branchLocations);
+      return route.branchLocations;
+    } else if (route.routeDetails?.branchLocations && Array.isArray(route.routeDetails.branchLocations) && route.routeDetails.branchLocations.length > 0) {
+      console.log('Found branches in route.routeDetails.branchLocations:', route.routeDetails.branchLocations);
+      return route.routeDetails.branchLocations;
+    } else if (route.transportJobDTO?.branches && Array.isArray(route.transportJobDTO.branches) && route.transportJobDTO.branches.length > 0) {
+      console.log('Found branches in route.transportJobDTO.branches:', route.transportJobDTO.branches);
+      return route.transportJobDTO.branches;
+    } else if (route.transportJobDTO?.branchIDs && Array.isArray(route.transportJobDTO.branchIDs) && route.transportJobDTO.branchIDs.length > 0) {
+      // If we have branch IDs but no branch objects, create minimal branch objects
+      const branches = route.transportJobDTO.branchIDs.map((branchId, index) => ({
+        id: branchId,
+        branchId: branchId,
+        branchName: route.transportJobDTO.branchNames?.[index] || `Branch ${branchId}`
+      }));
+      console.log('Created branches from branchIDs:', branches);
+      return branches;
+    } else if (route.branchIds && Array.isArray(route.branchIds) && route.branchIds.length > 0) {
+      // Handle enhanced branchIds from detailed route fetching
+      const branches = route.branchIds.map((branchId, index) => ({
+        id: branchId,
+        branchId: branchId,
+        branchName: `Branch ${branchId}` // Minimal branch object
+      }));
+      console.log('Created branches from route.branchIds:', branches);
+      return branches;
+    }
+    
+    console.log('No branches found for route:', route.routeName || route.name || route.id);
+    return [];
   };
 
   // Helper function to get transport orders from route (handles both data structures including getAllRouteSchedules)
@@ -387,26 +434,141 @@ export default function TransportJobPage() {
     return outlets.flatMap(outlet => outlet.transportOrderDTOS || []);
   }, [outlets]);
 
+  // Auto-populate routes with matching orders from outlets when outlets change
+  const routesWithAutoOrders = useMemo(() => {
+    // Load temporary routes and combine with permanent routes
+    const tempRoutes = getTempRoutes(selectedDate);
+    const allRoutes = [...(routes || []), ...tempRoutes];
+    
+    console.log('=== AUTO-POPULATION DEBUG ===');
+    console.log('Permanent routes:', routes?.length || 0);
+    console.log('Temporary routes loaded:', tempRoutes.length);
+    console.log('Total routes (permanent + temporary):', allRoutes.length);
+    console.log('Available transport orders:', allTransportOrders.length);
+    
+    // Log temporary routes details
+    if (tempRoutes.length > 0) {
+      console.log('Temporary routes details:');
+      tempRoutes.forEach(tempRoute => {
+        const branches = tempRoute.branches || [];
+        const branchIds = branches.map(b => b.id || b.branchId);
+        console.log(`  - ${tempRoute.routeName}: branches = ${branchIds.join(', ')}, orders = ${tempRoute.transportOrderDTOS?.length || 0}`);
+      });
+    }
+    
+    if (!allRoutes || allRoutes.length === 0 || !allTransportOrders || allTransportOrders.length === 0) {
+      console.log('Skipping auto-population: no routes or orders');
+      return allRoutes;
+    }
+
+    console.log('Starting auto-population process...');
+    
+    return allRoutes.map(route => {
+      // Check if this is today's date
+      const isToday = () => {
+        const today = formatDateForAPI(new Date());
+        const routeDate = route.routeDate || (route.transportJobDTO && formatDateForAPI(new Date(route.transportJobDTO.routeDate))) || today;
+        return routeDate === today;
+      };
+
+      // Check if route has existing orders
+      const existingOrders = getRouteTransportOrders(route);
+      const hasExistingOrders = existingOrders && existingOrders.length > 0;
+
+      const routeName = route.routeName || route.name || `Route ${route.id}`;
+      console.log(`Checking route "${routeName}" for auto-population...`);
+      console.log(`  - Is temporary: ${route.isTemporary}`);
+      console.log(`  - Is today: ${isToday()}`);
+      console.log(`  - Has existing orders: ${hasExistingOrders} (${existingOrders?.length || 0} orders)`);
+
+      // Skip auto-population for past routes (unless temporary)
+      if (!isToday() && !route.isTemporary) {
+        console.log(`  - Skipping past route "${routeName}"`);
+        return route; // Leave past routes unchanged
+      }
+
+      // Skip auto-population for routes that already have orders
+      if (hasExistingOrders) {
+        console.log(`  - Skipping route "${routeName}" with existing orders (temporary: ${route.isTemporary})`);
+        return route; // Don't override existing orders for any route that has them
+      }
+
+      // Auto-populate with matching orders
+      const routeBranches = getRouteBranches(route);
+      
+      if (!routeBranches || routeBranches.length === 0) {
+        console.log(`  - No branches found for route "${routeName}", skipping auto-population`);
+        return route;
+      }
+
+      const matchingOrders = getOrdersForRouteBranches(allTransportOrders, routeBranches);
+      
+      console.log(`  - Auto-populating route "${routeName}" with ${matchingOrders.length} matching orders`);
+      console.log(`  - Route branches:`, routeBranches.map(b => ({ id: b.id || b.branchId, name: b.branchName || b.name })));
+      
+      if (matchingOrders.length > 0) {
+        console.log(`  - Matching orders:`, matchingOrders.map(o => ({ 
+          id: o.id, 
+          branchId: o.deliveryLocationId || o.branchId,
+          branchName: o.deliveryLocationName || o.branchName 
+        })));
+      }
+      
+      const updatedRoute = {
+        ...route,
+        transportOrderDTOS: matchingOrders,
+        // Also update nested structure if present
+        transportJobDTO: route.transportJobDTO ? {
+          ...route.transportJobDTO,
+          transportOrders: matchingOrders
+        } : route.transportJobDTO
+      };
+
+      // If this is a temporary route, update localStorage with the new assignments
+      if (route.isTemporary && matchingOrders.length > 0) {
+        const orderIds = matchingOrders.map(order => order.id);
+        console.log(`Updating localStorage for temporary route "${routeName}" with ${orderIds.length} order IDs and transport orders`);
+        updateTempRouteTransportIds(route.tempId || route.id, orderIds, selectedDate, matchingOrders);
+      }
+
+      return updatedRoute;
+    });
+  }, [routes, allTransportOrders, selectedDate]);
+
   // Calculate available transport orders (not assigned to any route) without date filtering
   const availableTransportOrders = useMemo(() => {
-    // No date filtering - show all transport orders from outlets
-    // Only filter out orders already assigned to routes
-    const assignedTransportOrderIds = routes.flatMap(route => 
-      getRouteTransportOrders(route).map(transportOrder => transportOrder.id)
-    );
+    console.log('=== AVAILABLE ORDERS CALCULATION ===');
+    console.log('Total routes with auto-orders:', routesWithAutoOrders?.length || 0);
     
-    return allTransportOrders.filter(transportOrder => 
+    // Get all assigned transport order IDs from all routes (including temporary)
+    const assignedTransportOrderIds = routesWithAutoOrders.flatMap(route => {
+      const orders = getRouteTransportOrders(route);
+      const routeName = route.routeName || route.name || `Route ${route.id || route.tempId}`;
+      if (orders.length > 0) {
+        console.log(`  - Route "${routeName}" has ${orders.length} assigned orders`);
+      }
+      return orders.map(transportOrder => transportOrder.id);
+    });
+    
+    console.log('Total assigned order IDs:', assignedTransportOrderIds.length);
+    console.log('Assigned order IDs:', assignedTransportOrderIds);
+    
+    const availableOrders = allTransportOrders.filter(transportOrder => 
       !assignedTransportOrderIds.includes(transportOrder.id)
     );
-  }, [routes, allTransportOrders]);
+    
+    console.log(`Available orders: ${availableOrders.length} out of ${allTransportOrders.length} total`);
+    
+    return availableOrders;
+  }, [routesWithAutoOrders, allTransportOrders]);
 
-  // Use all routes without date filtering
+  // Use routes with auto-populated orders
   const filteredRoutes = useMemo(() => {
-    console.log('TransportJobPage - filteredRoutes calculation, routes state:', routes);
-    console.log('TransportJobPage - routes length:', Array.isArray(routes) ? routes.length : 'Not an array');
-    console.log('TransportJobPage - routes data:', routes);
-    return routes || []; // Ensure we always return an array
-  }, [routes]);
+    console.log('TransportJobPage - filteredRoutes calculation, routes state:', routesWithAutoOrders);
+    console.log('TransportJobPage - routes length:', Array.isArray(routesWithAutoOrders) ? routesWithAutoOrders.length : 'Not an array');
+    console.log('TransportJobPage - routes data:', routesWithAutoOrders);
+    return routesWithAutoOrders || []; // Ensure we always return an array
+  }, [routesWithAutoOrders]);
 
   const onDragStart = ({ active }) => {
     setActiveId(active.id);
@@ -426,13 +588,13 @@ export default function TransportJobPage() {
       console.log('Dragging transport order:', transportOrder);
       const routeId = over.id;
   
-      // Find source route (if moving from another route)
-      const sourceRoute = routes.find(route => 
+      // Find source route (if moving from another route) - use auto-populated routes
+      const sourceRoute = routesWithAutoOrders.find(route => 
         getRouteTransportOrders(route).some(to => to.id === transportOrder.id)
       );
   
-      // Find target route - handle both route.id and route.routeId
-      const targetRoute = routes.find(route => {
+      // Find target route - handle both route.id and route.routeId - use auto-populated routes
+      const targetRoute = routesWithAutoOrders.find(route => {
         const currentRouteId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
         return currentRouteId === routeId;
       });
@@ -766,7 +928,89 @@ export default function TransportJobPage() {
     });
   };
 
+  // Handle auto-assignment of orders to routes based on branch IDs
+  const handleAutoAssignOrders = useCallback((routeId, branchesWithCounts) => {
+    console.log('Auto-assigning orders to route:', routeId, branchesWithCounts);
+    
+    // Find the target route
+    const targetRoute = routesWithAutoOrders.find(route => {
+      const currentRouteId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id || route.tempId;
+      return currentRouteId === routeId;
+    });
 
+    if (!targetRoute) {
+      console.error('Target route not found for auto-assignment:', routeId);
+      return;
+    }
+
+    // Get all orders that match the route's branches
+    const ordersToAssign = [];
+    branchesWithCounts.forEach(branch => {
+      if (branch.orderCount > 0) {
+        const branchOrders = availableTransportOrders.filter(order => 
+          (order.branchId || order.deliveryLocationId) === branch.id
+        );
+        ordersToAssign.push(...branchOrders);
+      }
+    });
+
+    if (ordersToAssign.length === 0) {
+      if (handleShowSnackbar) {
+        handleShowSnackbar({
+          open: true,
+          message: t('jobPlanner.noOrdersToAssign') || 'No available orders to assign to this route',
+          severity: 'info'
+        });
+      }
+      return;
+    }
+
+    // Update routes state to assign the orders
+    setRoutes((prev) =>
+      prev.map((r) => {
+        const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id || r.tempId;
+        
+        if (currentRouteId === routeId) {
+          const currentTransportOrders = getRouteTransportOrders(r);
+          const updatedTransportOrders = [...currentTransportOrders, ...ordersToAssign];
+          const updatedTransportIds = updatedTransportOrders.map(to => to.id);
+          
+          console.log(`Assigning ${ordersToAssign.length} orders to route ${routeId}`);
+          
+          // Handle both data structures
+          if (r.transportJobDTO) {
+            // For getAllRouteSchedules structure
+            return {
+              ...r,
+              transportJobDTO: {
+                ...r.transportJobDTO,
+                transportOrders: updatedTransportOrders,
+              },
+              transportIds: updatedTransportIds,
+              transportOrderDTOS: updatedTransportOrders, // Also update this for consistency
+            };
+          } else {
+            // For regular route structure and temporary routes
+            return {
+              ...r,
+              transportOrderDTOS: updatedTransportOrders,
+              transportIds: updatedTransportIds
+            };
+          }
+        }
+        
+        return r;
+      })
+    );
+
+    if (handleShowSnackbar) {
+      handleShowSnackbar({
+        open: true,
+        message: t('jobPlanner.planUpdated') || `Updated plan: ${ordersToAssign.length} orders assigned to route`,
+        severity: 'success'
+      });
+    }
+  }, [routesWithAutoOrders, availableTransportOrders, handleShowSnackbar, t]);
 
   // Find the active dragging item for overlay
   const activeTransportOrder = activeId
@@ -831,11 +1075,13 @@ export default function TransportJobPage() {
         const today = new Date();
         const formattedDate = formatDateForAPI(today);
           
-        // Try both single date and date range parameters
+        // Try both single date and date range parameters, plus include initial time
         const outletsData = await getAllOutlets({ 
           date: formattedDate,
           startDate: formattedDate,
-          endDate: formattedDate
+          endDate: formattedDate,
+          selectedDate: today,
+          selectedTime: leftPanelTime
         });
         console.log('Fetched outlets for initial load:', formattedDate, outletsData);
         
@@ -872,7 +1118,7 @@ export default function TransportJobPage() {
     };
 
     fetchInitialOutlets();
-  }, [t]); // Only run on mount
+  }, [t, leftPanelTime]); // Only run on mount and when leftPanelTime changes initially
 
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
@@ -1267,6 +1513,7 @@ export default function TransportJobPage() {
               onDateChange={setSelectedDate}
               routesLoading={routesDateLoading}
               onFetchRoutesByDate={handleFetchRoutesByDate}
+              onAutoAssignOrders={handleAutoAssignOrders}
             />
           </Box>
         </Box>

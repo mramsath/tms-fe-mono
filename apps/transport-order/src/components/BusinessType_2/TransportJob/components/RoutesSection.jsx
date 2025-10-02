@@ -6,10 +6,12 @@ import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
-import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp } from '../../../../services/CaravanFreshType/RouteService';
+import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
-import { storeTempRoutes, getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute } from '../../../../utils/tempRouteStorage';
+import { getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute, appendTempRoutes, replaceTempRoutesByName } from '../../../../utils/tempRouteStorage';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
+import { debugBranchExtraction } from '../../../../utils/debugBranchExtraction';
+import { getOrdersForRouteBranches } from '../../../../utils/routeOrderMatching';
 
 export default function RoutesSection({
   routes,
@@ -25,6 +27,7 @@ export default function RoutesSection({
   onDateChange,
   routesLoading, // Add loading state for routes date filtering
   onFetchRoutesByDate, // Add callback to fetch routes by date
+  onAutoAssignOrders, // Add callback to handle auto-assignment of orders to routes
 }) {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -57,7 +60,22 @@ export default function RoutesSection({
     onConfirm: null
   });
 
+  // Clear temporary routes confirmation dialog state
+  const [clearTempRoutesDialog, setClearTempRoutesDialog] = useState({
+    open: false,
+    routeCount: 0
+  });
+
   const [selectedScheduleIds, setSelectedScheduleIds] = useState(new Set());
+  
+  // Selection state for temporary routes
+  const [selectedTempRouteIds, setSelectedTempRouteIds] = useState(new Set());
+  
+  // Track pending work status (temporary routes or route modifications that haven't been saved)
+  const [hasPendingWork, setHasPendingWork] = useState(false);
+  
+  // Track when Update Plan has been successfully executed
+  const [isUpdatePlanSaved, setIsUpdatePlanSaved] = useState(true);
   
   // Helper function to get schedule ID from route
   const getScheduleId = (route) => {
@@ -102,6 +120,19 @@ export default function RoutesSection({
     });
   };
   
+  // Handle temporary route selection toggle
+  const handleToggleTempRouteSelection = (tempId) => {
+    setSelectedTempRouteIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(tempId)) {
+        newSet.delete(tempId);
+      } else {
+        newSet.add(tempId);
+      }
+      return newSet;
+    });
+  };
+  
   // Get selectable route schedule IDs for current date
   const getSelectableRouteScheduleIds = useCallback(() => {
     return routes
@@ -122,6 +153,27 @@ export default function RoutesSection({
     const selectedCount = selectableIds.filter(id => selectedScheduleIds.has(id)).length;
     return selectedCount > 0 && selectedCount < selectableIds.length;
   }, [getSelectableRouteScheduleIds, selectedScheduleIds]);
+
+  // Helper functions for temporary route selection
+  const getSelectableTempRouteIds = useCallback(() => {
+    return tempRoutes
+      .filter(tempRoute => tempRoute.tempId) // Only temporary routes with tempId
+      .map(tempRoute => tempRoute.tempId)
+      .filter(tempId => tempId !== null);
+  }, [tempRoutes]);
+  
+  // Check if all temporary routes are selected
+  const isAllTempSelected = useCallback(() => {
+    const selectableIds = getSelectableTempRouteIds();
+    return selectableIds.length > 0 && selectableIds.every(id => selectedTempRouteIds.has(id));
+  }, [getSelectableTempRouteIds, selectedTempRouteIds]);
+  
+  // Check if some but not all temporary routes are selected
+  const isTempIndeterminate = useCallback(() => {
+    const selectableIds = getSelectableTempRouteIds();
+    const selectedCount = selectableIds.filter(id => selectedTempRouteIds.has(id)).length;
+    return selectedCount > 0 && selectedCount < selectableIds.length;
+  }, [getSelectableTempRouteIds, selectedTempRouteIds]);
 
   // Helper function to check if any route is overloaded (capacity exceeded)
   const hasOverloadedRoutes = useCallback(() => {
@@ -158,6 +210,17 @@ export default function RoutesSection({
       return false; // If no valid capacity data, assume not overloaded
     });
   }, [routes, tempRoutes]);
+
+  // Helper function to check if there are any pending work items
+  const hasPendingWorkItems = useCallback(() => {
+    // Check if there are temporary routes (these are unsaved work items)
+    const hasTempRoutes = tempRoutes.length > 0;
+    
+    // Check if there are modifications to existing routes (orders added/removed from routes)
+    const hasRouteModifications = hasModifications;
+    
+    return hasTempRoutes || hasRouteModifications;
+  }, [tempRoutes, hasModifications]);
   
   // Handle select all toggle
   const handleSelectAllToggle = () => {
@@ -174,10 +237,34 @@ export default function RoutesSection({
     }
   };
   
-  // Clear selection when date changes
+  // Handle select all toggle for temporary routes
+  const handleTempSelectAllToggle = () => {
+    const selectableIds = getSelectableTempRouteIds();
+    
+    if (isAllTempSelected()) {
+      // Deselect all temporary routes
+      console.log('Deselecting all temporary routes for date:', formatDate(selectedDate));
+      setSelectedTempRouteIds(new Set());
+    } else {
+      // Select all temporary routes
+      console.log('Selecting all temporary routes for date:', formatDate(selectedDate), 'Temp Route IDs:', selectableIds);
+      setSelectedTempRouteIds(new Set(selectableIds));
+    }
+  };
+  
+  // Clear selection when date changes and reset plan saved status
   useEffect(() => {
     setSelectedScheduleIds(new Set());
-  }, [selectedDate]);
+    setSelectedTempRouteIds(new Set()); // Clear temporary route selection too
+    
+    // Reset plan saved status when changing dates
+    // For today's date, start with saved = true (no pending work initially)
+    // For other dates, this doesn't matter as Execute is not available
+    if (isToday(selectedDate)) {
+      setIsUpdatePlanSaved(true);
+      setHasPendingWork(false);
+    }
+  }, [selectedDate, isToday]);
 
   // Load temporary routes when component mounts or date changes
   useEffect(() => {
@@ -185,6 +272,39 @@ export default function RoutesSection({
     setTempRoutes(loadedTempRoutes);
     console.log('Loaded temporary routes for date:', formatDate(selectedDate), loadedTempRoutes);
   }, [selectedDate, formatDate]);
+
+  // Refresh temporary routes periodically to get latest transport order assignments
+  // This ensures that when Update Plan is clicked, we have the most recent data
+  useEffect(() => {
+    if (isToday(selectedDate)) {
+      const refreshTempRoutes = () => {
+        const currentTempRoutes = getTempRoutes(selectedDate);
+        console.log('Refreshing temporary routes with latest transport orders:', currentTempRoutes);
+        setTempRoutes(currentTempRoutes);
+      };
+
+      // Set up interval to refresh temporary routes every few seconds
+      const interval = setInterval(refreshTempRoutes, 3000);
+      
+      return () => clearInterval(interval);
+    }
+  }, [selectedDate, isToday]);
+
+  // Update pending work status and plan saved status when relevant data changes
+  useEffect(() => {
+    const pendingWork = hasPendingWorkItems();
+    setHasPendingWork(pendingWork);
+    
+    // If there are new pending work items, mark that update plan hasn't been saved yet
+    if (pendingWork && isUpdatePlanSaved) {
+      setIsUpdatePlanSaved(false);
+    }
+    
+    // If no pending work and plan was previously saved, keep it as saved
+    if (!pendingWork && !isUpdatePlanSaved) {
+      setIsUpdatePlanSaved(true);
+    }
+  }, [hasPendingWorkItems, isUpdatePlanSaved]);
 
   // Cache today's routes for duplicate detection when viewing today
   useEffect(() => {
@@ -320,15 +440,94 @@ export default function RoutesSection({
   };
   
   // Handle execute routes action
-  const handleExecuteRoutes = () => {
-    console.log('Execute routes clicked');
-    // Implementation for executing routes
-    if (onShowSnackbar) {
-      onShowSnackbar({
-        open: true,
-        message:  'Routes executed successfully',
-        severity: 'success',
-      });
+  const handleExecuteRoutes = async () => {
+    try {
+      console.log('Execute routes clicked');
+      
+      // Check if it's not today - should not happen due to UI restrictions but safety check
+      if (!isToday(selectedDate)) {
+        console.log('Execute routes called for non-today date - this should not happen');
+        return;
+      }
+      
+      // Check if there are pending work items that need to be saved first
+      if (hasPendingWork || !isUpdatePlanSaved) {
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: t('jobPlanner.saveChangesBeforeExecute') || 'Please save your changes using Update Plan before executing routes',
+            severity: 'warning',
+          });
+        }
+        return;
+      }
+      
+      // Collect today's schedule IDs from permanent routes and temp routes
+      const todayScheduleIds = [];
+      
+      // Add schedule IDs from permanent routes (only for today)
+      if (isToday(selectedDate)) {
+        routes.forEach(route => {
+          // Get schedule ID from route - handle different data structures
+          const scheduleId = route.id || route.scheduleId;
+          if (scheduleId) {
+            todayScheduleIds.push(scheduleId);
+          }
+        });
+        
+        // Add schedule IDs from temporary routes
+        tempRoutes.forEach(tempRoute => {
+          // For temp routes, we might need to check if they have a schedule ID
+          // or use the tempId if that's what the backend expects
+          const scheduleId = tempRoute.scheduleId || tempRoute.id;
+          if (scheduleId && scheduleId !== tempRoute.tempId) {
+            todayScheduleIds.push(scheduleId);
+          }
+        });
+      }
+      
+      console.log('Collected today schedule IDs:', todayScheduleIds);
+      
+      if (todayScheduleIds.length === 0) {
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: t('jobPlanner.noRoutesToExecute') || 'No routes available to execute',
+            severity: 'warning',
+          });
+        }
+        return;
+      }
+      
+      // Call the execute-today API
+      const response = await executeTodayRouteSchedules(todayScheduleIds);
+      
+      console.log('Execute routes response:', response);
+      
+      // Show success message
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.routesExecutedSuccessfully') || `Successfully executed ${response.length} routes`,
+          severity: 'success',
+        });
+      }
+      
+      // Optionally refresh the routes data after successful execution
+      if (onFetchRoutesByDate) {
+        await onFetchRoutesByDate(selectedDate);
+      }
+      
+    } catch (error) {
+      console.error('Error executing routes:', error);
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.routeExecutionError') || 'Failed to execute routes. Please try again.',
+          severity: 'error',
+        });
+      }
     }
   };
 
@@ -568,7 +767,7 @@ export default function RoutesSection({
   };
 
   // Function to execute template creation (used both with and without confirmation)
-  const executeTemplateCreation = async (selectedRoutes) => {
+  const executeTemplateCreation = async (selectedRoutes, duplicateNamesToReplace = []) => {
     try {
       const selectedScheduleIdsArray = Array.from(selectedScheduleIds);
       console.log('Creating templates from selected schedule IDs:', selectedScheduleIdsArray);
@@ -577,26 +776,185 @@ export default function RoutesSection({
       await createRouteScheduleTemplates(selectedScheduleIdsArray);
       console.log('Route schedule templates created successfully');
       
-      // Step 2: Store selected routes as temporary routes for today's date
+      // Enhance selected routes with detailed route information that includes branches
+      console.log('Fetching detailed route information for branch data...');
+      const routesWithDetails = await Promise.all(
+        selectedRoutes.map(async (routeSchedule) => {
+          try {
+            // Try to get the route ID from the route schedule
+            const routeId = routeSchedule.routeId || routeSchedule.route?.id || routeSchedule.id;
+            
+            if (routeId) {
+              console.log(`Fetching detailed route info for route ID: ${routeId}`);
+              // Import getRoute service dynamically
+              const { getRoute } = await import('../../../../services/CaravanFreshType/RouteService');
+              const detailedRoute = await getRoute(routeId);
+              console.log(`Detailed route data for ${routeId}:`, detailedRoute);
+              
+              // Merge route schedule with detailed route information
+              return {
+                ...routeSchedule,
+                routeDetails: detailedRoute,
+                // Ensure we have branch data from detailed route
+                branches: detailedRoute?.branches || detailedRoute?.branchLocations || routeSchedule.branches || [],
+                branchIds: detailedRoute?.branchIds || detailedRoute?.branchIDs || 
+                          (detailedRoute?.branches && detailedRoute.branches.map(b => b.id || b.branchId)) || 
+                          routeSchedule.branchIds || [],
+              };
+            } else {
+              console.warn('No route ID found for route schedule:', routeSchedule);
+              return routeSchedule;
+            }
+          } catch (error) {
+            console.error('Error fetching detailed route info for route schedule:', routeSchedule, error);
+            return routeSchedule; // Return original if fetch fails
+          }
+        })
+      );
+      
+      console.log('Routes enhanced with detailed information:', routesWithDetails);
+      
+      // Step 2: Store enhanced routes as temporary routes for today's date
+      // Only copy route name and branch IDs, not past transport orders
       const today = new Date();
-      const tempRoutesData = selectedRoutes.map(route => ({
-        ...route,
-        // Generate a new temporary route entry for today
-        routeDate: formatDateForAPI(today),
-        isTemporary: true,
-        originalScheduleId: route.id || route.scheduleId, // Keep reference to original
-      }));
+      const tempRoutesData = routesWithDetails.map(route => {
+        console.log('Processing route for template creation:', route);
+        
+        // Debug branch extraction
+        debugBranchExtraction(route);
+        
+        // Get route branches - now should be available from detailed route data
+        let routeBranches = [];
+        let branchIds = [];
+        
+        // First try to use branches that were enhanced from detailed route
+        if (route.branches && Array.isArray(route.branches) && route.branches.length > 0) {
+          routeBranches = route.branches;
+          console.log('Found branches in enhanced route.branches:', routeBranches);
+        } 
+        // Fallback to routeDetails if available
+        else if (route.routeDetails?.branches && Array.isArray(route.routeDetails.branches) && route.routeDetails.branches.length > 0) {
+          routeBranches = route.routeDetails.branches;
+          console.log('Found branches in route.routeDetails.branches:', routeBranches);
+        }
+        // Fallback to branchLocations
+        else if (route.routeDetails?.branchLocations && Array.isArray(route.routeDetails.branchLocations) && route.routeDetails.branchLocations.length > 0) {
+          routeBranches = route.routeDetails.branchLocations;
+          console.log('Found branches in route.routeDetails.branchLocations:', routeBranches);
+        }
+        
+        // Try enhanced branchIds if branches array is not available
+        if (route.branchIds && Array.isArray(route.branchIds) && route.branchIds.length > 0) {
+          branchIds = route.branchIds;
+          console.log('Using enhanced branchIds:', branchIds);
+        }
+        // Fallback to extracting from branches
+        else if (routeBranches.length > 0) {
+          branchIds = routeBranches.map(branch => {
+            return branch.id || branch.branchId || branch.deliveryLocationId;
+          }).filter(Boolean);
+          console.log('Extracted branch IDs from branches:', branchIds);
+        }
+        // Last resort: check routeDetails for branchIds
+        else if (route.routeDetails?.branchIds && Array.isArray(route.routeDetails.branchIds)) {
+          branchIds = route.routeDetails.branchIds.filter(Boolean);
+          console.log('Using routeDetails branchIds:', branchIds);
+        }
+        
+        console.log('Final extracted branch IDs:', branchIds);
+        console.log('Final route branches:', routeBranches);
+        
+        // Auto-populate with matching orders from available transport orders
+        const matchingOrders = routeBranches.length > 0 && availableTransportOrders 
+          ? getOrdersForRouteBranches(availableTransportOrders, routeBranches)
+          : [];
+        
+        console.log(`Auto-populating temporary route "${route.routeName || route.name}" with ${matchingOrders.length} matching orders`);
+        if (matchingOrders.length > 0) {
+          console.log(`Matching orders:`, matchingOrders.map(o => ({ 
+            id: o.id, 
+            branchId: o.deliveryLocationId || o.branchId,
+            branchName: o.deliveryLocationName || o.branchName 
+          })));
+        }
+
+        return {
+          // Basic route info
+          tempId: `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          isTemporary: true,
+          routeDate: formatDateForAPI(today),
+          originalScheduleId: route.id || route.scheduleId,
+          
+          // Only copy route name and branch information - no past transport orders
+          routeName: route.routeName || route.name || route.transportJobDTO?.routeName,
+          branches: routeBranches, // Keep branch structure for compatibility
+          branchIds: branchIds, // Explicit branch IDs for order matching
+          
+          // Vehicle info if present (but no past orders)
+          vehicleId: route.transportJobDTO?.vehicleId || route.vehicleId,
+          vehicleNo: route.transportJobDTO?.vehicleDTO?.vehicleNo || route.vehicleNo,
+          driverId: route.transportJobDTO?.driverId || route.driverId,
+          capacity: route.transportJobDTO?.vehicleDTO?.capacity || route.capacity,
+          
+          // Auto-populated transport orders from today's outlet data
+          transportOrderDTOS: matchingOrders,
+          
+          // Transport job structure for compatibility
+          transportJobDTO: {
+            ...route.transportJobDTO,
+            routeName: route.routeName || route.name || route.transportJobDTO?.routeName,
+            transportOrders: matchingOrders, // Auto-populated from today's outlets
+            branches: routeBranches,
+            branchIDs: branchIds, // Ensure branchIDs array is populated
+            branchNames: routeBranches.map(branch => branch.branchName || branch.name || `Branch ${branch.id || branch.branchId}`)
+          }
+        };
+      });
       
-      console.log('Storing temporary routes for today:', tempRoutesData);
-      const storedTempRoutes = storeTempRoutes(tempRoutesData, today);
+      console.log('Storing temporary routes for today (only name and branch IDs):', tempRoutesData);
+      console.log('Duplicate names to replace:', duplicateNamesToReplace);
       
-      // Step 3: Update local state to show the temporary routes immediately
-      setTempRoutes(storedTempRoutes);
+      // Use appropriate storage logic based on whether duplicates should be replaced
+      let storedTempRoutes;
+      if (duplicateNamesToReplace.length > 0) {
+        // Replace only the specific duplicate routes
+        storedTempRoutes = replaceTempRoutesByName(tempRoutesData, duplicateNamesToReplace, today);
+        console.log('Replaced specific duplicate temporary routes:', duplicateNamesToReplace);
+      } else {
+        // Append to existing temporary routes (no duplicates found)
+        storedTempRoutes = appendTempRoutes(tempRoutesData, today);
+        console.log('Appended new temporary routes without duplicates');
+      }
+      
+      // Step 3: Update local state to show all temporary routes for today
+      const allTempRoutesToday = getTempRoutes(today);
+      setTempRoutes(allTempRoutesToday);
+      
+      // Step 4: Add newly created temporary routes to parent component's routes array for auto-population
+      if (onRouteCreated) {
+        // Only notify parent about the newly created routes, not all temp routes
+        const newlyCreatedRoutes = tempRoutesData.map(routeData => {
+          // Find the corresponding stored route with tempId
+          return storedTempRoutes.find(stored => 
+            stored.routeName === routeData.routeName || 
+            stored.originalScheduleId === routeData.originalScheduleId
+          );
+        }).filter(Boolean);
+        
+        newlyCreatedRoutes.forEach(tempRoute => {
+          console.log('Adding newly created temporary route to main routes for auto-population:', tempRoute);
+          onRouteCreated(tempRoute);
+        });
+      }
       
       if (onShowSnackbar) {
+        const actionMessage = duplicateNamesToReplace.length > 0 
+          ? `Templates created and ${tempRoutesData.length} routes added to today's plan (${duplicateNamesToReplace.length} duplicates replaced)`
+          : `Templates created and ${tempRoutesData.length} routes added to today's plan`;
+          
         onShowSnackbar({
           open: true,
-          message: t('jobPlanner.templatesCreatedAndRoutesAddedToToday') || `Templates created and ${storedTempRoutes.length} routes added to today's plan`,
+          message: t('jobPlanner.templatesCreatedAndRoutesAddedToToday') || actionMessage,
           severity: 'success'
         });
       }
@@ -604,7 +962,7 @@ export default function RoutesSection({
       // Clear selection
       setSelectedScheduleIds(new Set());
       
-      // Step 4: Automatically navigate to today's date after successful template creation
+      // Step 5: Automatically navigate to today's date after successful template creation
       console.log('Navigating to today after template creation');
       const todayDate = new Date();
       onDateChange(todayDate);
@@ -649,6 +1007,13 @@ export default function RoutesSection({
     });
 
     console.log('Selected routes for template creation:', selectedRoutes);
+    console.log('Number of routes selected:', selectedRoutes.length);
+    
+    // Log route IDs to verify we can fetch detailed route info
+    selectedRoutes.forEach((route, index) => {
+      const routeId = route.routeId || route.route?.id || route.id;
+      console.log(`Route ${index + 1}: schedule ID ${route.id || route.scheduleId}, route ID ${routeId || 'NOT FOUND'}`);
+    });
 
     // Check for duplicates
     console.log('Checking for duplicates...');
@@ -664,16 +1029,134 @@ export default function RoutesSection({
         duplicateRoutes: duplicateCheck.duplicateNames,
         selectedRoutes: selectedRoutes,
         onConfirm: () => {
-          console.log('User confirmed duplicate creation');
+          console.log('User confirmed duplicate creation - will replace existing duplicates');
           setConfirmDialog(prev => ({ ...prev, open: false }));
-          executeTemplateCreation(selectedRoutes);
+          // Execute with duplicate replacement logic
+          executeTemplateCreation(selectedRoutes, duplicateCheck.duplicateNames);
         }
       });
     } else {
       console.log('No duplicates found, proceeding directly');
       // No duplicates, proceed directly
-      await executeTemplateCreation(selectedRoutes);
+      await executeTemplateCreation(selectedRoutes, []);
     }
+  };
+
+  // Handle clearing temporary routes for today
+  const handleClearTemporaryRoutes = () => {
+    if (!isToday(selectedDate)) {
+      console.log('Cannot clear temporary routes for non-today date');
+      return;
+    }
+
+    const selectedCount = selectedTempRouteIds.size;
+    if (selectedCount === 0) {
+      console.log('No temporary routes selected to clear');
+      return;
+    }
+
+    // Show confirmation dialog
+    setClearTempRoutesDialog({
+      open: true,
+      routeCount: selectedCount
+    });
+  };
+
+  // Confirm clearing temporary routes
+  const handleConfirmClearTemporaryRoutes = async () => {
+    try {
+      console.log('=== CLEARING SELECTED TEMPORARY ROUTES ===');
+      console.log('Date:', formatDate(selectedDate));
+      console.log('Selected temp route IDs:', Array.from(selectedTempRouteIds));
+      
+      // Double-check that we're only clearing today's routes
+      if (!isToday(selectedDate)) {
+        throw new Error('Cannot clear temporary routes for non-today date');
+      }
+      
+      const selectedTempIds = Array.from(selectedTempRouteIds);
+      if (selectedTempIds.length === 0) {
+        console.log('No temporary routes selected to clear');
+        return;
+      }
+      
+      // Get current temp routes before clearing for logging
+      const currentTempRoutes = getTempRoutes(selectedDate);
+      const tempRoutesToClear = currentTempRoutes.filter(route => 
+        selectedTempIds.includes(route.tempId)
+      );
+      
+      console.log('Temporary routes to clear:', tempRoutesToClear.map(r => ({
+        tempId: r.tempId,
+        routeName: r.routeName,
+        transportOrdersCount: r.transportOrderDTOS?.length || 0
+      })));
+      
+      // Remove only the selected temporary routes
+      selectedTempIds.forEach(tempId => {
+        removeTempRoute(tempId, selectedDate);
+      });
+      
+      // Update local state - remove only selected routes
+      const remainingTempRoutes = tempRoutes.filter(route => 
+        !selectedTempIds.includes(route.tempId)
+      );
+      setTempRoutes(remainingTempRoutes);
+      
+      // Clear the selection of removed routes
+      setSelectedTempRouteIds(new Set());
+      
+      // Also remove from permanent route selection if they were selected there
+      setSelectedScheduleIds(prev => {
+        const newSet = new Set(prev);
+        selectedTempIds.forEach(tempId => newSet.delete(tempId));
+        return newSet;
+      });
+      
+      // Reset pending work status since temp routes are cleared
+      setHasPendingWork(false);
+      setIsUpdatePlanSaved(true);
+      
+      // Close dialog
+      setClearTempRoutesDialog({ open: false, routeCount: 0 });
+      
+      console.log('✅ Temporary routes cleared from localStorage and local state');
+      
+      // Refresh routes data in parent component to update auto-population and display
+      if (onFetchRoutesByDate) {
+        console.log('Refreshing parent component routes...');
+        await onFetchRoutesByDate(selectedDate);
+      }
+
+      // Show success message
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.tempRoutesCleared') || `${tempRoutesToClear.length} temporary route${tempRoutesToClear.length === 1 ? '' : 's'} cleared successfully`,
+          severity: 'success'
+        });
+      }
+      
+      console.log('✅ Temporary routes clearing completed successfully');
+    } catch (error) {
+      console.error('❌ Error clearing temporary routes:', error);
+      
+      // Close dialog even on error
+      setClearTempRoutesDialog({ open: false, routeCount: 0 });
+      
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.clearTempRoutesFailed') || 'Failed to clear temporary routes',
+          severity: 'error'
+        });
+      }
+    }
+  };
+
+  // Handle closing clear confirmation dialog
+  const handleCloseClearTemporaryRoutesDialog = () => {
+    setClearTempRoutesDialog({ open: false, routeCount: 0 });
   };
 
   const handleUpdateAllRoutes = async () => {
@@ -696,8 +1179,24 @@ export default function RoutesSection({
         
         // Prepare bulk payload for permanent routes
         const permanentPayload = routes.map(route => {
-          const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
+          const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || route.transportOrderDTOS || [];
           const transportIds = transportOrders.map(order => order.id).filter(id => id);
+          
+          // Include branch information for permanent routes as well
+          const branches = route.branches || [];
+          const branchIds = route.branchIds || branches.map(b => b.id || b.branchId) || [];
+          
+          console.log(`=== PERMANENT ROUTE PAYLOAD DEBUG ===`);
+          console.log(`Route: ${route.routeName || route.name}`);
+          console.log(`Route structure:`, {
+            scheduleId: route.id || route.scheduleId,
+            routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+            vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+            branches: branches.length,
+            branchIds: branchIds.length,
+            transportOrders: transportOrders.length,
+            transportIds: transportIds.length
+          });
           
           return {
             scheduleId: route.id || route.scheduleId,
@@ -705,6 +1204,9 @@ export default function RoutesSection({
             routeDate: formatDateForAPI(selectedDate),
             vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
             transportIds: transportIds,
+            branchIds: branchIds, // Include branch IDs for consistency
+            branchIDs: branchIds, // Also include with capital IDs (backend might expect this)
+            branches: branches, // Include branch objects for reference
             active: route.active !== undefined ? route.active : true
           };
         }).filter(item => item.scheduleId && item.routeId && item.vehicleId); // Only include valid entries
@@ -720,28 +1222,165 @@ export default function RoutesSection({
       }
 
       // Step 2: Process temporary route schedules if they exist
-      if (tempRoutes.length > 0) {
+      // Always get fresh temporary routes from localStorage to ensure we have latest transport order assignments
+      // This is critical for Update Plan functionality regardless of display deduplication
+      const latestTempRoutes = getTempRoutes(selectedDate);
+      console.log('Latest temporary routes from localStorage for Update Plan:', latestTempRoutes);
+      
+      if (latestTempRoutes.length > 0) {
         console.log('Processing temporary route schedules...');
         
         // Prepare bulk payload for temporary routes
-        const tempPayload = tempRoutes.map(route => {
-          const transportOrders = route.transportJobDTO?.transportOrders || route.transportOrders || [];
-          const transportIds = transportOrders.map(order => order.id).filter(id => id);
+        const tempPayload = latestTempRoutes.map(route => {
+          // Get transport orders from different possible locations
+          const transportOrders = route.transportJobDTO?.transportOrders || 
+                                  route.transportOrders || 
+                                  route.transportOrderDTOS || 
+                                  [];
           
-          return {
+          // More comprehensive transport ID extraction
+          let transportIds = [];
+          if (transportOrders.length > 0) {
+            transportIds = transportOrders.map(order => order.id).filter(id => id);
+          } else if (route.transportIds && Array.isArray(route.transportIds)) {
+            // Fallback to transportIds array if present
+            transportIds = route.transportIds.filter(id => id);
+          }
+          
+          console.log(`=== TRANSPORT ORDER EXTRACTION FOR ${route.routeName || route.tempId} ===`);
+          console.log('Route object:', route);
+          console.log('Found transportOrders:', transportOrders);
+          console.log('Extracted transportIds:', transportIds);
+          console.log('Route.transportIds (fallback):', route.transportIds);
+          
+          // Extract branch information from the temporary route
+          let branches = route.branches || [];
+          let branchIds = route.branchIds || branches.map(b => b.id || b.branchId) || [];
+          
+          // If branches array is empty but branchIds exist, try to reconstruct branches from IDs
+          if (branches.length === 0 && branchIds.length > 0) {
+            branches = branchIds.map(branchId => ({
+              id: branchId,
+              branchId: branchId,
+              branchName: `Branch ${branchId}` // Minimal branch object
+            }));
+            console.log(`Reconstructed branches from branchIds for route ${route.routeName}:`, branches);
+          }
+          
+          // Ensure branchIds is populated from branches if needed
+          if (branchIds.length === 0 && branches.length > 0) {
+            branchIds = branches.map(b => b.id || b.branchId).filter(Boolean);
+            console.log(`Extracted branchIds from branches for route ${route.routeName}:`, branchIds);
+          }
+          
+          console.log(`=== TEMP ROUTE PAYLOAD DEBUG ===`);
+          console.log(`Route: ${route.routeName || route.name || route.tempId}`);
+          console.log(`Route structure:`, {
+            routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+            tempId: route.tempId,
+            vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+            branches: branches,
+            branchIds: branchIds,
+            transportOrders: transportOrders.length,
+            transportIds: transportIds.length
+          });
+          console.log(`Full route object:`, route);
+          
+          const payload = {
             routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
             routeDate: formatDateForAPI(selectedDate),
             vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
             transportIds: transportIds,
+            branchIds: branchIds, // Include branch IDs in the payload
+            branchIDs: branchIds, // Also include with capital IDs (backend might expect this)
+            branches: branches, // Include full branch objects for reference
             active: route.active !== undefined ? route.active : true
           };
-        }).filter(item => item.routeId && item.vehicleId); // Only include valid entries
+          
+          console.log(`=== GENERATED PAYLOAD FOR ${route.routeName || route.tempId} ===`);
+          console.log('Payload:', payload);
+          console.log('Payload has transportIds:', payload.transportIds.length > 0);
+          console.log('Payload has branchIds:', payload.branchIds.length > 0);
+          
+          if (payload.transportIds.length === 0) {
+            console.warn(`⚠️  WARNING: No transport IDs found for route ${route.routeName || route.tempId}!`);
+            console.warn('This route will be created without any transport orders assigned.');
+          }
+          
+          if (payload.branchIds.length === 0) {
+            console.warn(`⚠️  WARNING: No branch IDs found for route ${route.routeName || route.tempId}!`);
+            console.warn('This route will be created without any branch assignments.');
+          }
+          
+          return payload;
+        }).filter(item => {
+          const hasRequiredFields = item.routeId && item.vehicleId;
+          const hasData = item.transportIds.length > 0 || item.branchIds.length > 0;
+          
+          if (!hasRequiredFields) {
+            console.log('❌ Filtering out item with missing required fields:', item);
+            return false;
+          }
+          
+          if (!hasData) {
+            console.warn('⚠️  Item has no transport orders or branches but proceeding anyway:', item);
+            // Still proceed - the backend might handle this case
+          }
+          
+          console.log('✅ Including valid item in payload:', {
+            routeId: item.routeId,
+            vehicleId: item.vehicleId,
+            transportIds: item.transportIds.length,
+            branchIds: item.branchIds.length
+          });
+          
+          return hasRequiredFields;
+        });
         
         console.log('Temporary routes bulk payload:', tempPayload);
         
         if (tempPayload.length > 0) {
           // Call temporary route processing API
-          await processJobInBulkForTemp(tempPayload);
+          console.log('🚀 Calling processJobInBulkForTemp with enhanced payload:', tempPayload);
+          
+          // Log a summary of what we're sending
+          tempPayload.forEach((payload, index) => {
+            console.log(`📋 Payload ${index + 1} summary:`, {
+              routeId: payload.routeId,
+              vehicleId: payload.vehicleId,
+              transportIds: payload.transportIds?.length || 0,
+              branchIds: payload.branchIds?.length || 0,
+              branchIDs: payload.branchIDs?.length || 0,
+              branches: payload.branches?.length || 0
+            });
+          });
+          
+          const response = await processJobInBulkForTemp(tempPayload);
+          
+          console.log('✅ processJobInBulkForTemp response:', response);
+          
+          // Log what we got back
+          if (Array.isArray(response)) {
+            response.forEach((createdRoute, index) => {
+              console.log(`📊 Created route ${index + 1} analysis:`, {
+                id: createdRoute.id,
+                routeId: createdRoute.routeId,
+                branchIds: createdRoute.branchIds?.length || 0,
+                transportJobDTO_branchIDs: createdRoute.transportJobDTO?.branchIDs?.length || 0,
+                transportJobDTO_transportIds: createdRoute.transportJobDTO?.transportIds?.length || 0,
+                transportJobDTO_transportOrders: createdRoute.transportJobDTO?.transportOrders?.length || 0
+              });
+              
+              if (!createdRoute.transportJobDTO?.branchIDs?.length && !createdRoute.branchIds?.length) {
+                console.warn('⚠️  WARNING: Created route has no branch assignments!');
+              }
+              
+              if (!createdRoute.transportJobDTO?.transportIds?.length && !createdRoute.transportJobDTO?.transportOrders?.length) {
+                console.warn('⚠️  WARNING: Created route has no transport order assignments!');
+              }
+            });
+          }
+          
           tempRoutesProcessed = true;
           console.log('Temporary routes processed successfully');
           
@@ -775,6 +1414,10 @@ export default function RoutesSection({
           setHasModifications(false);
           setInitialRoutesData(JSON.parse(JSON.stringify(routes)));
         }
+        
+        // Mark that Update Plan has been successfully saved
+        setIsUpdatePlanSaved(true);
+        setHasPendingWork(false);
         
         // Refresh the routes data to show the updated state
         if (onFetchRoutesByDate) {
@@ -871,10 +1514,25 @@ export default function RoutesSection({
     // Add permanent routes to allRoutes
     allRoutes = [...dateFilteredRoutes];
     
-    // Add temporary routes if we're viewing today's date
-    if (isToday(selectedDate) && Array.isArray(tempRoutes)) {
-      console.log('Adding temporary routes for today:', tempRoutes.length);
+    // Check if temporary routes are already included in the routes prop from parent
+    // to prevent duplication in display
+    const tempRoutesInProps = routes.filter(route => route.isTemporary);
+    const tempRoutesAlreadyIncluded = tempRoutesInProps.length > 0;
+    
+    console.log('=== DEDUPLICATION CHECK ===');
+    console.log('Routes from props containing temporary routes:', tempRoutesInProps.length);
+    console.log('Temporary routes from localStorage:', tempRoutes.length);
+    console.log('Temporary routes already included in props?', tempRoutesAlreadyIncluded);
+    
+    if (isToday(selectedDate) && Array.isArray(tempRoutes) && !tempRoutesAlreadyIncluded) {
+      console.log('✅ Adding temporary routes for today (not already included):', tempRoutes.length);
       allRoutes = [...allRoutes, ...tempRoutes];
+    } else if (tempRoutesAlreadyIncluded) {
+      console.log('⚠️  Temporary routes already included in routes prop, preventing duplication');
+      console.log('Temp routes in props:', tempRoutesInProps.map(r => ({ 
+        tempId: r.tempId, 
+        routeName: r.routeName 
+      })));
     }
     
     console.log('All routes (permanent + temporary):', allRoutes.length);
@@ -966,6 +1624,35 @@ export default function RoutesSection({
               label={
                 <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {t('jobPlanner.selectAllRoutes') || 'Select All Routes'}
+                </Typography>
+              }
+              sx={{ mr: 2 }}
+            />
+          )}
+          
+          {/* Select All Temporary Routes Checkbox - Only show for today's date when temp routes exist */}
+          {isToday(selectedDate) && getSelectableTempRouteIds().length > 0 && (
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={isAllTempSelected()}
+                  indeterminate={isTempIndeterminate()}
+                  onChange={handleTempSelectAllToggle}
+                  size="small"
+                  sx={{
+                    color: 'warning.main',
+                    '&.Mui-checked': {
+                      color: 'warning.main',
+                    },
+                    '&.MuiCheckbox-indeterminate': {
+                      color: 'warning.main',
+                    }
+                  }}
+                />
+              }
+              label={
+                <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                  {t('jobPlanner.selectAllTempRoutes') || 'Select All Temp'}
                 </Typography>
               }
               sx={{ mr: 2 }}
@@ -1082,34 +1769,57 @@ export default function RoutesSection({
           
           {/* Conditional buttons based on selected date */}
           {isToday(selectedDate) ? (
-            // For today's date: Show Save Plan button
-            <Tooltip
-              title={
-                hasOverloadedRoutes() 
-                  ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded') 
-                  : (!hasModifications && tempRoutes.length === 0) 
-                    ? (t('jobPlanner.noChangesToSave') || 'No changes to save')
-                    : ''
-              }
-              disableHoverListener={!hasOverloadedRoutes() && (hasModifications || tempRoutes.length > 0)}
-            >
-              <span>
-                <Button
-                  variant="contained"
-                  color="primary"
-                  onClick={handleUpdateAllRoutes}
-                  disabled={(!hasModifications && tempRoutes.length === 0) || hasOverloadedRoutes()} // Disable if no changes OR if any route is overloaded
-                  sx={{
-                    minWidth: '140px',
-                    height: '40px', // Match GenericSearch height
-                    fontSize: { xs: "9px", md: "12px" },
-                    opacity: ((!hasModifications && tempRoutes.length === 0) || hasOverloadedRoutes()) ? 0.6 : 1
-                  }}
+            // For today's date: Show Save Plan button and Clear Temp Routes button
+            <>
+              <Tooltip
+                title={
+                  hasOverloadedRoutes() 
+                    ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded') 
+                    : (!hasModifications && tempRoutes.length === 0) 
+                      ? (t('jobPlanner.noChangesToSave') || 'No changes to save')
+                      : ''
+                }
+                disableHoverListener={!hasOverloadedRoutes() && (hasModifications || tempRoutes.length > 0)}
+              >
+                <span>
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    onClick={handleUpdateAllRoutes}
+                    disabled={(!hasModifications && tempRoutes.length === 0) || hasOverloadedRoutes()} // Disable if no changes OR if any route is overloaded
+                    sx={{
+                      minWidth: '140px',
+                      height: '40px', // Match GenericSearch height
+                      fontSize: { xs: "9px", md: "12px" },
+                      opacity: ((!hasModifications && tempRoutes.length === 0) || hasOverloadedRoutes()) ? 0.6 : 1
+                    }}
+                  >
+                    {t('jobPlanner.saveRouteSchedule') || 'Update Plan'}
+                  </Button>
+                </span>
+              </Tooltip>
+              
+              {/* Clear Temporary Routes button - only show when temporary routes are selected */}
+              {selectedTempRouteIds.size > 0 && (
+                <Tooltip
+                  title={`Clear ${selectedTempRouteIds.size} selected temporary route${selectedTempRouteIds.size > 1 ? 's' : ''}`}
                 >
-                  {t('jobPlanner.saveRouteSchedule') || 'Update Plan'}
-                </Button>
-              </span>
-            </Tooltip>
+                  <Button
+                    variant="outlined"
+                    color="warning"
+                    onClick={handleClearTemporaryRoutes}
+                    sx={{
+                      minWidth: '120px',
+                      height: '40px', // Match GenericSearch height
+                      fontSize: { xs: "9px", md: "12px" },
+                      ml: 1 // Add margin left for spacing
+                    }}
+                  >
+                    {`Clear Temp (${selectedTempRouteIds.size})`}
+                  </Button>
+                </Tooltip>
+              )}
+            </>
           ) : (
             // For past dates: Show Use Template button
             <Button
@@ -1135,7 +1845,7 @@ export default function RoutesSection({
             onExport={null}
             onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
             exportLabel=""
-            importLabel={"Execute Routes"}
+            importLabel={`Execute Routes${(!isUpdatePlanSaved && isToday(selectedDate)) ? '' : ''}`}
             disabled={!isToday(selectedDate)}
             sx={{ 
               minWidth: '150px',
@@ -1154,8 +1864,21 @@ export default function RoutesSection({
           {visibleRoutes.map((route) => {
             const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
             const scheduleId = getScheduleId(route);
-            const isSelectable = isRouteSelectable(route);
-            const isSelected = selectedScheduleIds.has(scheduleId);
+            
+            // Handle selection differently for temporary vs permanent routes
+            let isSelectable, isSelected, onToggleSelection;
+            
+            if (route.isTemporary) {
+              // For temporary routes: always selectable when on today's date
+              isSelectable = isToday(selectedDate);
+              isSelected = selectedTempRouteIds.has(route.tempId);
+              onToggleSelection = () => handleToggleTempRouteSelection(route.tempId);
+            } else {
+              // For permanent routes: use existing logic (selectable on past dates)
+              isSelectable = isRouteSelectable(route);
+              isSelected = selectedScheduleIds.has(scheduleId);
+              onToggleSelection = () => handleToggleRouteSelection(scheduleId);
+            }
             
             return (
               <Grid item xs={12} sm={6} md={4} lg={4} key={routeId}>
@@ -1167,7 +1890,9 @@ export default function RoutesSection({
                   width={width}
                   isSelectable={isSelectable}
                   isSelected={isSelected}
-                  onToggleSelection={handleToggleRouteSelection}
+                  onToggleSelection={onToggleSelection}
+                  availableTransportOrders={availableTransportOrders}
+                  onAutoAssignOrders={onAutoAssignOrders}
                 />
               </Grid>
             );
@@ -1274,6 +1999,55 @@ export default function RoutesSection({
             variant="contained"
           >
             {'Proceed'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Clear Temporary Routes Confirmation Dialog */}
+      <Dialog
+        open={clearTempRoutesDialog.open}
+        onClose={handleCloseClearTemporaryRoutesDialog}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          {t('jobPlanner.clearTempRoutesTitle') || 'Clear Temporary Routes'}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {t('jobPlanner.clearTempRoutesMessage') || 
+              `Are you sure you want to clear the ${clearTempRoutesDialog.routeCount} selected temporary route${clearTempRoutesDialog.routeCount === 1 ? '' : 's'}?`
+            }
+          </DialogContentText>
+          <Box sx={{ mt: 2, mb: 2 }}>
+            <Typography 
+              variant="body2" 
+              sx={{ 
+                p: 2, 
+                bgcolor: 'warning.light', 
+                color: 'warning.contrastText',
+                borderRadius: 1, 
+                fontWeight: 'medium'
+              }}
+            >
+              <span role="img" aria-label="warning">⚠️</span> {t('jobPlanner.clearTempRoutesWarning') || 
+                'This action cannot be undone. Only the selected temporary routes will be removed - other temporary routes and routes from other dates will not be affected.'}
+            </Typography>
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button 
+            onClick={handleCloseClearTemporaryRoutesDialog}
+            color="secondary"
+          >
+            {t('common.cancel') || 'Cancel'}
+          </Button>
+          <Button 
+            onClick={handleConfirmClearTemporaryRoutes}
+            color="warning" 
+            variant="contained"
+          >
+            {t('jobPlanner.clearTempRoutesConfirm') || 'Clear Temporary Routes'}
           </Button>
         </DialogActions>
       </Dialog>
