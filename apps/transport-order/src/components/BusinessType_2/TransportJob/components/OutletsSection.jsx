@@ -70,8 +70,30 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
     )
   })).filter(outlet => outlet.transportOrderDTOS.length > 0);
   
+  // Calculate package types with counts
+  const getPackageTypeCounts = (orders) => {
+    const packageTypeCounts = {};
+    
+    orders.forEach(order => {
+      if (order.packageDTOS && Array.isArray(order.packageDTOS)) {
+        order.packageDTOS.forEach(pkg => {
+          const packageType = pkg.type || pkg.description || 'Unknown Package';
+          const quantity = pkg.packageQty?.parsedValue || pkg.packageQty || 0;
+          
+          if (packageTypeCounts[packageType]) {
+            packageTypeCounts[packageType] += quantity;
+          } else {
+            packageTypeCounts[packageType] = quantity;
+          }
+        });
+      }
+    });
+    
+    return packageTypeCounts;
+  };
+  
   // Calculate statistics using filtered transport orders
-  const totalPackages = filteredAvailableOrders.reduce((sum, order) => sum + (order.packageQty || 0), 0);
+  const packageTypeCounts = getPackageTypeCounts(filteredAvailableOrders);
   const uniqueBranches = new Set(filteredAvailableOrders.map(order => order.branchId)).size;
   const uniqueCustomers = new Set(filteredAvailableOrders.map(order => order.customerId)).size;
   
@@ -103,12 +125,25 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
             color="primary" 
             variant="outlined"
           />
-          <Chip 
-            label={`${totalPackages} Packages`} 
-            size="small" 
-            color="secondary" 
-            variant="outlined"
-          />
+          {/* Package Types with Counts */}
+          {Object.entries(packageTypeCounts).length > 0 ? (
+            Object.entries(packageTypeCounts).map(([packageType, count], index) => (
+              <Chip 
+                key={index}
+                label={`${count} ${packageType}`} 
+                size="small" 
+                color="secondary" 
+                variant="outlined"
+              />
+            ))
+          ) : (
+            <Chip 
+              label="0 Packages" 
+              size="small" 
+              color="secondary" 
+              variant="outlined"
+            />
+          )}
           <Chip 
             label={`${uniqueBranches} Branches`} 
             size="small" 
