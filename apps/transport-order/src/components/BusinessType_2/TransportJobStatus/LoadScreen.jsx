@@ -38,8 +38,8 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           {getStatusChip()}
         </Box>
       </Box>
-
-      <Box sx={{ mt: 1.5 }}>
+      <hr style={{ border: '1px solid #8BC1FD80' ,margin:"20px 0"}} />
+      <Box sx={{ mb: 2, mt:4 }}>
         <Box sx={{ position: 'relative' }}>
           <LinearProgress 
             variant="determinate" 
@@ -308,7 +308,7 @@ const totalProgress = 100;
         </Box>
         
       </Box>
-       <Box sx={{ position: 'relative', flex: 1 }}>
+       <Box sx={{ position: 'relative', flex: 1 ,mb:2, mt:4 }}>
              <LinearProgress 
                variant="determinate" 
                value={totalProgress} 
@@ -335,7 +335,7 @@ const totalProgress = 100;
                {totalProgress}%
              </Typography>
            </Box>
-      <hr style={{ border: '1px solid #8BC1FD80' }} />
+      <hr style={{ border: '1px solid #8BC1FD80' ,margin:"20px 0"}} />
 
       {loading ? (
         <Typography>Loading...</Typography>
