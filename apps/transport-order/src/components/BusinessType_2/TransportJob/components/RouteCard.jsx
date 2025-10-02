@@ -38,6 +38,7 @@ export default function RouteCard({
   onToggleSelection, // Handler for selection toggle
   availableTransportOrders = [], // Available orders from outlets for branch order count calculation
   onAutoAssignOrders, // Callback to handle auto-assignment of orders to route
+  isExecuted = false, // Whether this route has been executed (read-only)
 }) {
   console.log('RouteCard - Rendering with route:', route);
   
@@ -76,9 +77,9 @@ export default function RouteCard({
     }
   };
 
-  // Helper function to check if route is editable (active and not from past date)
+  // Helper function to check if route is editable (active and not from past date and not executed)
   const isRouteEditable = () => {
-    return isRouteActive() && !isRouteFromPastDate();
+    return isRouteActive() && !isRouteFromPastDate() && !isExecuted;
   };
   
   const { setNodeRef, isOver } = useDroppable({ 
@@ -488,6 +489,24 @@ export default function RouteCard({
             <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
               Route name : {getRouteName()}
             </Typography>
+            {/* Show EXECUTED badge for executed routes */}
+            {isExecuted && (
+              <Typography 
+                variant="caption" 
+                sx={{ 
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: 'error.main',
+                  px: 0.5,
+                  py: 0.25,
+                  borderRadius: 0.5,
+                  marginLeft: 0.5,
+                }}
+              >
+                EXECUTED
+              </Typography>
+            )}
             {/* Show TEMP badge for temporary routes */}
             {route.isTemporary && (
               <Typography 

@@ -92,8 +92,8 @@ const App = () => {
         { label: 'Routes', index: 6 },
       ],
       content: {
-        0: <TransportJobPage />, // Replace with actual component
-        1: <TransportJobStatusPage />,
+        0: <TransportJobPage onNavigateToJobStatus={() => setActiveTab(1)} />,
+        1: <TransportJobStatusPage loadView={null} />,
         2: <TransportOrderAllTabsV2 />,
         3: <CategoryPageV2 />,
         4: <ProductPageV2 />,

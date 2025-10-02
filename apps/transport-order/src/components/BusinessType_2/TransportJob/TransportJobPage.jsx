@@ -55,7 +55,7 @@ const theme = createTheme({
   },
 });
 
-export default function TransportJobPage() {
+export default function TransportJobPage({ onNavigateToJobStatus }) {
   const { t } = useTranslation('transportOrder');
   
   // Helper functions
@@ -1514,6 +1514,7 @@ export default function TransportJobPage() {
               routesLoading={routesDateLoading}
               onFetchRoutesByDate={handleFetchRoutesByDate}
               onAutoAssignOrders={handleAutoAssignOrders}
+              onNavigateToJobStatus={onNavigateToJobStatus}
             />
           </Box>
         </Box>

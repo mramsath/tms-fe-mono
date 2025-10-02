@@ -28,6 +28,7 @@ export default function RoutesSection({
   routesLoading, // Add loading state for routes date filtering
   onFetchRoutesByDate, // Add callback to fetch routes by date
   onAutoAssignOrders, // Add callback to handle auto-assignment of orders to routes
+  onNavigateToJobStatus, // Add callback to navigate to job status page
 }) {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -76,6 +77,14 @@ export default function RoutesSection({
   
   // Track when Update Plan has been successfully executed
   const [isUpdatePlanSaved, setIsUpdatePlanSaved] = useState(true);
+  
+  // Execute confirmation dialog state
+  const [executeConfirmDialog, setExecuteConfirmDialog] = useState({
+    open: false,
+  });
+  
+  // Track executed routes (routes that have been executed and are now read-only)
+  const [executedRoutes, setExecutedRoutes] = useState(new Set());
   
   // Helper function to get schedule ID from route
   const getScheduleId = (route) => {
@@ -256,6 +265,9 @@ export default function RoutesSection({
   useEffect(() => {
     setSelectedScheduleIds(new Set());
     setSelectedTempRouteIds(new Set()); // Clear temporary route selection too
+    
+    // Clear executed routes when date changes (execution status is only for today)
+    setExecutedRoutes(new Set());
     
     // Reset plan saved status when changing dates
     // For today's date, start with saved = true (no pending work initially)
@@ -439,28 +451,37 @@ export default function RoutesSection({
     handleCalendarClose();
   };
   
-  // Handle execute routes action
-  const handleExecuteRoutes = async () => {
+  // Handle execute routes action - show confirmation dialog first
+  const handleExecuteRoutes = () => {
+    console.log('Execute routes clicked');
+    
+    // Check if it's not today - should not happen due to UI restrictions but safety check
+    if (!isToday(selectedDate)) {
+      console.log('Execute routes called for non-today date - this should not happen');
+      return;
+    }
+    
+    // Check if there are pending work items that need to be saved first
+    if (hasPendingWork || !isUpdatePlanSaved) {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.saveChangesBeforeExecute') || 'Please save your changes using Update Plan before executing routes',
+          severity: 'warning',
+        });
+      }
+      return;
+    }
+
+    // Show confirmation dialog
+    setExecuteConfirmDialog({ open: true });
+  };
+
+  // Handle confirmed execution
+  const handleConfirmedExecuteRoutes = async () => {
     try {
-      console.log('Execute routes clicked');
-      
-      // Check if it's not today - should not happen due to UI restrictions but safety check
-      if (!isToday(selectedDate)) {
-        console.log('Execute routes called for non-today date - this should not happen');
-        return;
-      }
-      
-      // Check if there are pending work items that need to be saved first
-      if (hasPendingWork || !isUpdatePlanSaved) {
-        if (onShowSnackbar) {
-          onShowSnackbar({
-            open: true,
-            message: t('jobPlanner.saveChangesBeforeExecute') || 'Please save your changes using Update Plan before executing routes',
-            severity: 'warning',
-          });
-        }
-        return;
-      }
+      // Close the confirmation dialog
+      setExecuteConfirmDialog({ open: false });
       
       // Collect today's schedule IDs from permanent routes and temp routes
       const todayScheduleIds = [];
@@ -482,6 +503,10 @@ export default function RoutesSection({
           const scheduleId = tempRoute.scheduleId || tempRoute.id;
           if (scheduleId && scheduleId !== tempRoute.tempId) {
             todayScheduleIds.push(scheduleId);
+          }
+          // Also include tempId for executed status tracking
+          if (tempRoute.tempId) {
+            todayScheduleIds.push(tempRoute.tempId);
           }
         });
       }
@@ -513,9 +538,20 @@ export default function RoutesSection({
         });
       }
       
+      // Mark all today's routes as executed (read-only)
+      const executedScheduleIds = new Set(todayScheduleIds);
+      setExecutedRoutes(executedScheduleIds);
+      
       // Optionally refresh the routes data after successful execution
       if (onFetchRoutesByDate) {
         await onFetchRoutesByDate(selectedDate);
+      }
+
+      // Navigate to job status page after successful execution
+      if (onNavigateToJobStatus) {
+        setTimeout(() => {
+          onNavigateToJobStatus();
+        }, 1000); // Small delay to show success message
       }
       
     } catch (error) {
@@ -529,6 +565,11 @@ export default function RoutesSection({
         });
       }
     }
+  };
+
+  // Handle cancel execution confirmation
+  const handleCancelExecuteConfirmation = () => {
+    setExecuteConfirmDialog({ open: false });
   };
 
 
@@ -1893,6 +1934,7 @@ export default function RoutesSection({
                   onToggleSelection={onToggleSelection}
                   availableTransportOrders={availableTransportOrders}
                   onAutoAssignOrders={onAutoAssignOrders}
+                  isExecuted={executedRoutes.has(route.id || route.scheduleId || route.tempId)}
                 />
               </Grid>
             );
@@ -2048,6 +2090,38 @@ export default function RoutesSection({
             variant="contained"
           >
             {t('jobPlanner.clearTempRoutesConfirm') || 'Clear Temporary Routes'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Execute Confirmation Dialog */}
+      <Dialog
+        open={executeConfirmDialog.open}
+        onClose={handleCancelExecuteConfirmation}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          {t('jobPlanner.executeConfirmTitle') || 'Execute Routes Confirmation'}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {t('jobPlanner.executeConfirmMessage') || 'After executing routes, you will not be able to edit the plan. Are you sure you want to proceed?'}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button 
+            onClick={handleCancelExecuteConfirmation}
+            color="inherit"
+          >
+            {t('jobPlanner.executeConfirmNo') || 'Cancel'}
+          </Button>
+          <Button 
+            onClick={handleConfirmedExecuteRoutes}
+            color="primary" 
+            variant="contained"
+          >
+            {t('jobPlanner.executeConfirmYes') || 'Yes, Execute'}
           </Button>
         </DialogActions>
       </Dialog>
