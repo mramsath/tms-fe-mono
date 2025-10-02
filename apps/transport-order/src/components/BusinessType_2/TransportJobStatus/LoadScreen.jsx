@@ -86,6 +86,11 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>{itemsTotal} ({itemsCount} items)</Typography>
         </Box>
       </Box>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
+        <Button size="small" variant="contained" onClick={() => { /* TODO: wire confirm action */ }}>
+          Confirm
+        </Button>
+      </Box>
     </Paper>
   );
 };
@@ -348,9 +353,9 @@ const totalProgress = 100;
         <Typography color="text.secondary">No load data available for this job.</Typography>
       )}
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+      {/* <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
         <Button variant="contained">Print</Button>
-      </Box>
+      </Box> */}
     </Box>
   );
 };
