@@ -1019,9 +1019,10 @@ export default function RoutesSection({
       }
 
       // Step 2: Process temporary route schedules if they exist
-      // Get fresh temporary routes from localStorage to ensure we have latest transport order assignments
+      // Always get fresh temporary routes from localStorage to ensure we have latest transport order assignments
+      // This is critical for Update Plan functionality regardless of display deduplication
       const latestTempRoutes = getTempRoutes(selectedDate);
-      console.log('Latest temporary routes from localStorage:', latestTempRoutes);
+      console.log('Latest temporary routes from localStorage for Update Plan:', latestTempRoutes);
       
       if (latestTempRoutes.length > 0) {
         console.log('Processing temporary route schedules...');
@@ -1310,10 +1311,25 @@ export default function RoutesSection({
     // Add permanent routes to allRoutes
     allRoutes = [...dateFilteredRoutes];
     
-    // Add temporary routes if we're viewing today's date
-    if (isToday(selectedDate) && Array.isArray(tempRoutes)) {
-      console.log('Adding temporary routes for today:', tempRoutes.length);
+    // Check if temporary routes are already included in the routes prop from parent
+    // to prevent duplication in display
+    const tempRoutesInProps = routes.filter(route => route.isTemporary);
+    const tempRoutesAlreadyIncluded = tempRoutesInProps.length > 0;
+    
+    console.log('=== DEDUPLICATION CHECK ===');
+    console.log('Routes from props containing temporary routes:', tempRoutesInProps.length);
+    console.log('Temporary routes from localStorage:', tempRoutes.length);
+    console.log('Temporary routes already included in props?', tempRoutesAlreadyIncluded);
+    
+    if (isToday(selectedDate) && Array.isArray(tempRoutes) && !tempRoutesAlreadyIncluded) {
+      console.log('✅ Adding temporary routes for today (not already included):', tempRoutes.length);
       allRoutes = [...allRoutes, ...tempRoutes];
+    } else if (tempRoutesAlreadyIncluded) {
+      console.log('⚠️  Temporary routes already included in routes prop, preventing duplication');
+      console.log('Temp routes in props:', tempRoutesInProps.map(r => ({ 
+        tempId: r.tempId, 
+        routeName: r.routeName 
+      })));
     }
     
     console.log('All routes (permanent + temporary):', allRoutes.length);
