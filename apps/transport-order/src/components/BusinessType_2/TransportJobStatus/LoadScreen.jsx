@@ -183,7 +183,8 @@ const LoadScreen = () => {
           const flattenedItems = items.map((it) => {
             const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
             const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
-            const unit = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
+            const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
+            const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
             return { name, qty, unit };
           });
 
