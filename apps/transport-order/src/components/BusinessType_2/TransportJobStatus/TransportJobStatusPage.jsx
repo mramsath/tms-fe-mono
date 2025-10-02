@@ -807,49 +807,59 @@ const TransportJobStatusPage = ({ loadView }) => {
                    </TableCell>
                    
                   <TableCell>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                      {(() => {
-                        const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
-                        const branchNamesRaw = orders
-                          .map(o => o?.branchName || o?.deliveryLocationName)
-                          .filter(Boolean);
-                        const branchNames = branchNamesRaw.filter((name, idx, arr) => arr.indexOf(name) === idx);
+                    {(() => {
+                      const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
+                      const branchNamesRaw = orders
+                        .map(o => o?.branchName || o?.deliveryLocationName)
+                        .filter(Boolean);
+                      const branchNames = branchNamesRaw.filter((name, idx, arr) => arr.indexOf(name) === idx);
+                      const totalCount = branchNames.length;
 
-                        const visible = branchNames.slice(0, 3);
-                        const hidden = branchNames.slice(3);
-
-                        return (
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                              {visible.map((name, i) => (
-                                <Chip
-                                  key={`${name}-${i}`}
-                                  label={name}
-                                  size="small"
-                                  variant="outlined"
-                                  sx={{ fontSize: '0.65rem', height: 20, maxWidth: 160 }}
-                                />
-                              ))}
-                              {hidden.length > 0 && (
-                                <Tooltip
-                                  title={
-                                    <Box sx={{ p: 0.5 }}>
-                                      {hidden.map((n, idx) => (
-                                        <Typography key={`${n}-${idx}`} variant="caption" sx={{ display: 'block' }}>{n}</Typography>
-                                      ))}
-                                    </Box>
-                                  }
-                                >
-                                  <Chip
-                                    label={`+${hidden.length} more`}
-                                    size="small"
-                                    sx={{ fontSize: '0.65rem', height: 20, backgroundColor: '#f5f5f5' }}
+                      return (
+                        <Tooltip
+                          title={
+                            <Box sx={{ p: 1 }}>
+                              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
+                                Delivery Points ({totalCount})
+                              </Typography>
+                              {branchNames.map((name, idx) => (
+                                <Box key={`${name}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                                  <Box
+                                    sx={{
+                                      width: 6,
+                                      height: 6,
+                                      borderRadius: '50%',
+                                      backgroundColor: '#1976D2',
+                                    }}
                                   />
-                                </Tooltip>
-                              )}
+                                  <Typography variant="body2">{name}</Typography>
+                                </Box>
+                              ))}
+                            </Box>
+                          }
+                          placement="top"
+                          arrow
+                        >
+                          <Box sx={{ 
+                            display: 'flex', 
+                            alignItems: 'center', 
+                            gap: 1,
+                            cursor: 'pointer',
+                            '&:hover': {
+                              backgroundColor: '#f5f5f5',
+                              borderRadius: 1,
+                              px: 1,
+                              py: 0.5
+                            }
+                          }}>
+                            <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
+                            <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+                              {totalCount} delivery points
+                            </Typography>
                           </Box>
-                        );
-                      })()}
-                    </Box>
+                        </Tooltip>
+                      );
+                    })()}
                   </TableCell>
                    
                    <TableCell>
@@ -1014,42 +1024,64 @@ const TransportJobStatusPage = ({ loadView }) => {
                </Box>
                
                <Box sx={{ mb: 2 }}>
-                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                   {(() => {
-                     const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
-                     const totalCount = orders.length;
-                     const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
-                     return (
-                       <>
-                         <Box sx={{ 
-                           px: 2, 
-                           py: 1, 
-                           backgroundColor: '#f8f9fa', 
-                           borderRadius: 2,
-                           border: '1px solid #e9ecef'
-                         }}>
-                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                             <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
-                             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
-                               Total delivery points: {totalCount}
-                             </Typography>
-                           </Box>
+                 {(() => {
+                   const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
+                   const branchNamesRaw = orders
+                     .map(o => o?.branchName || o?.deliveryLocationName)
+                     .filter(Boolean);
+                   const branchNames = branchNamesRaw.filter((name, idx, arr) => arr.indexOf(name) === idx);
+                   const totalCount = branchNames.length;
+                   const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
+
+                   return (
+                     <Tooltip
+                       title={
+                         <Box sx={{ p: 1 }}>
+                           <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
+                             Delivery Points ({totalCount})
+                           </Typography>
+                           {branchNames.map((name, idx) => (
+                             <Box key={`${name}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                               <Box
+                                 sx={{
+                                   width: 6,
+                                   height: 6,
+                                   borderRadius: '50%',
+                                   backgroundColor: '#1976D2',
+                                 }}
+                               />
+                               <Typography variant="body2">{name}</Typography>
+                             </Box>
+                           ))}
                          </Box>
-                         <Box sx={{ 
-                           px: 2, 
-                           py: 1, 
-                           backgroundColor: '#f8f9fa', 
-                           borderRadius: 2,
-                           border: '1px solid #e9ecef'
-                         }}>
+                       }
+                       placement="top"
+                       arrow
+                     >
+                       <Box sx={{ 
+                         px: 2, 
+                         py: 1, 
+                         backgroundColor: '#f8f9fa', 
+                         borderRadius: 2,
+                         border: '1px solid #e9ecef',
+                         cursor: 'pointer',
+                         '&:hover': {
+                           backgroundColor: '#e9ecef'
+                         }
+                       }}>
+                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                           <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
                            <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
-                             Pending delivery points: {pendingCount}
+                             {totalCount} delivery points
                            </Typography>
                          </Box>
-                       </>
-                     );
-                   })()}
-                 </Box>
+                         <Typography variant="caption" color="text.secondary" sx={{ ml: 3 }}>
+                           {pendingCount} pending
+                         </Typography>
+                       </Box>
+                     </Tooltip>
+                   );
+                 })()}
                </Box>
                
                <Box sx={{ mb: 2 }}>
