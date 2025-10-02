@@ -4,7 +4,6 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { getTransportJob } from '../../../services/TransportJobService';
 
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
@@ -41,22 +40,32 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
       </Box>
 
       <Box sx={{ mt: 1.5 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Box sx={{ flex: 1 }}>
-            <LinearProgress 
-              variant="determinate" 
-              value={progress} 
-              sx={{ 
-                height: 8, 
-                borderRadius: 4,
-                backgroundColor: progress === 0 ? '#E0E0E0' : '#E3F2FD',
-                '& .MuiLinearProgress-bar': {
-                  backgroundColor: progress === 100 ? '#4CAF50' : '#2979FF',
-                },
-              }} 
-            />
-          </Box>
-          <Typography variant="caption" color="text.secondary" sx={{ minWidth: 28, textAlign: 'right' }}>{progress}%</Typography>
+        <Box sx={{ position: 'relative' }}>
+          <LinearProgress 
+            variant="determinate" 
+            value={progress} 
+            sx={{ 
+              height: 8, 
+              borderRadius: 4,
+              backgroundColor: progress === 0 ? '#E0E0E0' : '#E3F2FD',
+              '& .MuiLinearProgress-bar': {
+                backgroundColor: progress === 100 ? '#4CAF50' : '#2979FF',
+              },
+            }} 
+          />
+          <Typography 
+            variant="caption" 
+            color="text.secondary" 
+            sx={{ 
+              position: 'absolute',
+              top: -20,
+              right: 0,
+              fontSize: '12px',
+              fontWeight: 500
+            }}
+          >
+            {progress}%
+          </Typography>
         </Box>
       </Box>
       <Typography variant="caption" color="#313131" fontSize={"20px"}>Order Items</Typography>
@@ -299,20 +308,33 @@ const totalProgress = 100;
         </Box>
         
       </Box>
-      <Box sx={{ flex: 1 }}>
-            <LinearProgress 
-              variant="determinate" 
-              value={totalProgress} 
-              sx={{ 
-                height: 8, 
-                borderRadius: 4,
-                backgroundColor: totalProgress === 0 ? '#E0E0E0' : '#E3F2FD',
-                '& .MuiLinearProgress-bar': {
-                  backgroundColor: totalProgress === 100 ? '#4CAF50' : '#2979FF',
-                },
-              }} 
-            />
-          </Box>
+       <Box sx={{ position: 'relative', flex: 1 }}>
+             <LinearProgress 
+               variant="determinate" 
+               value={totalProgress} 
+               sx={{ 
+                 height: 8, 
+                 borderRadius: 4,
+                 backgroundColor: totalProgress === 0 ? '#E0E0E0' : '#E3F2FD',
+                 '& .MuiLinearProgress-bar': {
+                   backgroundColor: totalProgress === 100 ? '#4CAF50' : '#2979FF',
+                 },
+               }} 
+             />
+             <Typography 
+               variant="caption" 
+               color="text.secondary" 
+               sx={{ 
+                 position: 'absolute',
+                 top: -20,
+                 right: 0,
+                 fontSize: '12px',
+                 fontWeight: 500
+               }}
+             >
+               {totalProgress}%
+             </Typography>
+           </Box>
       <hr style={{ border: '1px solid #8BC1FD80' }} />
 
       {loading ? (
