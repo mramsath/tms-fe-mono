@@ -33,6 +33,16 @@ export const updateTenant = async (id, tenantData) => {
     throw error;
   }
 };
+export const getTenantById = async (tenantId) => {
+  try {
+    const response = await authApiClient.get(`/tenant/${tenantId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching tenant by ID:', error);
+    throw error;
+  }
+};
+
 export const getAllTenants = async (params = {}) => {
   try {
     const queryParams = createPaginationParams(params);

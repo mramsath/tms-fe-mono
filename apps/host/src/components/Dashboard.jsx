@@ -196,10 +196,34 @@ const Dashboard = () => {
   const displayedOrders = showAllOrders ? recentOrders : recentOrders.slice(0, 5);
 
   // Transform recent orders data for table display
+  const formatStatusLabel = (value) => {
+    const v = (value || '').toString().toUpperCase();
+    switch (v) {
+      case 'PENDING':
+        return 'Pending';
+      case 'IN_PROGRESS':
+        return 'In Progress';
+      case 'COMPLETED':
+        return 'Completed';
+      case 'CANCELLED':
+        return 'Cancelled';
+      case 'DISPATCHED':
+        return 'Dispatched';
+      case 'ON_ROUTE':
+        return 'On Route';
+      case 'DELAYED':
+        return 'Delayed';
+      case 'CRITICAL':
+        return 'Critical';
+      default:
+        return value || 'Unknown';
+    }
+  };
+
   const transformedOrders = displayedOrders.map(order => ({
     id: order.orderNumber || order.id,
     customer: order.customer?.name || 'Unknown',
-    status: order.status,
+    status: formatStatusLabel(order.status),
     vehicle: order.vehicle?.registrationPlate || order.vehicle?.id || '-',
     driver: order.vehicle?.driver?.name || '-',
     eta: order.eta,
