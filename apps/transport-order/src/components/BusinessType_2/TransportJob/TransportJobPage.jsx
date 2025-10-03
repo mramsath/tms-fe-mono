@@ -55,8 +55,10 @@ const theme = createTheme({
   },
 });
 
-export default function TransportJobPage() {
+export default function TransportJobPage({ onNavigateToJobStatus }) {
   const { t } = useTranslation('transportOrder');
+  
+
   
   // Helper functions
   const formatTime = (time) => {
@@ -1397,7 +1399,7 @@ export default function TransportJobPage() {
                     minWidth: 0
                   }}>
                     <AccessTime sx={{ color: 'primary.main', fontSize: 14, flexShrink: 0 }} />
-                    <Tooltip title="Select Time">
+                    {/* <Tooltip title="Select Time"> */}
                       <FormControl size="small" sx={{ minWidth: 0 }}>
                         <Select
                           value=""
@@ -1458,7 +1460,7 @@ export default function TransportJobPage() {
                           ))}
                         </Select>
                       </FormControl>
-                    </Tooltip>
+                    {/* </Tooltip> */}
                   </Box>
                   
                   {/* Date Calendar Popover */}
@@ -1514,6 +1516,7 @@ export default function TransportJobPage() {
               routesLoading={routesDateLoading}
               onFetchRoutesByDate={handleFetchRoutesByDate}
               onAutoAssignOrders={handleAutoAssignOrders}
+              onNavigateToJobStatus={onNavigateToJobStatus}
             />
           </Box>
         </Box>

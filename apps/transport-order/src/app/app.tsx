@@ -29,22 +29,28 @@ const App = () => {
     kcRealm,
     kcClientId,
   });
-  const [activeTab, setActiveTab] = useState(1);
+  const [activeTab, setActiveTab] = useState(0);
 
-  // Define email sets for different user types
-  const type1Emails = [
-    'tmsadmin@gmail.com',
-    // Add more type1 email addresses here
-  ];
-
-  const type2Emails = [
-    'caravanadmin@gmail.com',
-    // Add more type2 email addresses here
-  ];
+  // Simple and reliable navigation function
+  const handleNavigateToJobStatus = () => {
+    console.log('🚀 NAVIGATION: Switching to Job Status tab');
+    setActiveTab(1);
+  };
 
   // Determine user type based on email
   const userType = useMemo(() => {
     if (!userInfo?.email) return 'type0';
+
+    // Define email sets for different user types
+    const type1Emails = [
+      'tmsadmin@gmail.com',
+      // Add more type1 email addresses here
+    ];
+
+    const type2Emails = [
+      'caravanadmin@gmail.com',
+      // Add more type2 email addresses here
+    ];
 
     const email = userInfo.email.toLowerCase();
 
@@ -92,8 +98,8 @@ const App = () => {
         { label: 'Routes', index: 6 },
       ],
       content: {
-        0: <TransportJobPage />, // Replace with actual component
-        1: <TransportJobStatusPage />,
+        0: null, // Will be overridden dynamically
+        1: <TransportJobStatusPage loadView={null} />,
         2: <TransportOrderAllTabsV2 />,
         3: <CategoryPageV2 />,
         4: <ProductPageV2 />,
@@ -103,7 +109,14 @@ const App = () => {
     },
   };
 
-  const currentConfig = tabConfigs[userType];
+  // Create content dynamically to ensure fresh function references
+  const currentConfig = {
+    ...tabConfigs[userType],
+    content: {
+      ...tabConfigs[userType].content,
+      0: <TransportJobPage onNavigateToJobStatus={handleNavigateToJobStatus} />,
+    }
+  };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);

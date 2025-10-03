@@ -254,6 +254,16 @@ const DriverPageV2 = () => {
     fetchWialonDrivers();
   };
 
+  // Check for driver filter from navigation on component mount
+  useEffect(() => {
+    const driverFilter = sessionStorage.getItem('driverFilter');
+    if (driverFilter) {
+      setSearchQuery(driverFilter);
+      // Clear the filter from session storage after using it
+      sessionStorage.removeItem('driverFilter');
+    }
+  }, []);
+
   useEffect(() => {
     fetchDrivers();
   }, [currentPage, pageSize]);
