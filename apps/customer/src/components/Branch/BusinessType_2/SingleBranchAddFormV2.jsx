@@ -1,11 +1,10 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Box, Typography, Button } from '@mui/material';
+import { Box, Typography, Button, CircularProgress } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useFormik } from 'formik';
 import { useTranslation } from 'react-i18next';
 import {
   InputField,
-  ActionButtons,
   SnackbarComponentMUI,
   cleanPayload,
   removeEmptyValues,
@@ -449,14 +448,38 @@ const SingleBranchAddFormV2 = ({
         </Box>
 
         <Box p={3}>
-          <ActionButtons
-            onCancel={() => confirmAndNavigate(onSaveComplete)}
-            onClear={handleClear}
-            onSave={formik.handleSubmit}
-            isLastTab={true}
-            loading={formik.isSubmitting}
-            saveButtonText={branch ? 'Update Branch' : 'Save Branch'}
-          />
+          <Box display="flex" gap={2} p={2} bgcolor={'#F7F7F7'}>
+            <Button 
+              variant="outlined" 
+              color="error" 
+              onClick={() => confirmAndNavigate(onSaveComplete)}
+              disabled={formik.isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Box gap={2} display="flex" justifyContent="flex-end" width={'100%'}>
+              <Button
+                variant="contained"
+                style={{ backgroundColor: 'black', color: 'white' }}
+                onClick={handleClear}
+                disabled={formik.isSubmitting}
+              >
+                Clear
+              </Button>
+              <Button
+                onClick={formik.handleSubmit}
+                variant="contained"
+                color="primary"
+                disabled={formik.isSubmitting}
+                startIcon={formik.isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
+              >
+                {formik.isSubmitting 
+                  ? (branch ? t('updatingBranch') || 'Updating...' : t('creatingBranch') || 'Creating...')
+                  : (branch ? 'Update Branch' : 'Save Branch')
+                }
+              </Button>
+            </Box>
+          </Box>
         </Box>
       </form>
 

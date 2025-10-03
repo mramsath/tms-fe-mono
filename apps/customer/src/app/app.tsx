@@ -3,13 +3,12 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // // import LandingPage from 'mfe_host/LandingPage';
 
 // import LanguageSwitcher from '../components/Customer/LanguageSwitcher';
-import { LogoutButton, useAuth } from '@tms/shared';
+import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
 import LanguageSwitcher from '../components/LanguageSwitcher';
-import Entities from '../components/Entity/Entities';
+// import Entities from '../components/Entity/Entities';
 import { Box, Tabs, Tab } from '@mui/material';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import UserPage from '../components/User/UserPage';
-import BusinessTypePage from '../components/BusinessType/BusinessTypePage';
 import UITypePage from '../components/UIType/UITypePage';
 import UIComponentPage from '../components/UIComponent/UIComponentPage';
 import TenantPage from '../components/Tenant/TenantPage';
@@ -21,8 +20,42 @@ const kcRealm = import.meta.env.VITE_KC_REALM;
 const kcClientId = import.meta.env.VITE_KC_CLIENTID;
 
 const App = () => {
-  const { isLoggedin, keycloak } = useAuth({ kcUrl, kcRealm, kcClientId });
+  const { isLoggedin, keycloak, userInfo } = useAuth({ kcUrl, kcRealm, kcClientId });
   const [activeTab, setActiveTab] = useState(0);
+
+  const handleCustomerChange = () => {
+    console.debug('BranchV2Page onCustomerChange noop');
+  };
+
+  const allTabs = useMemo(
+    () => [
+      { label: 'Customers', content: <BranchV2Page selectedCustomerId={undefined} onCustomerChange={handleCustomerChange} /> },
+      { label: 'Tenants', content: <TenantPage /> },
+      { label: 'Users', content: <UserPage /> },
+      { label: 'UI Types', content: <UITypePage /> },
+      { label: 'UI Components', content: <UIComponentPage /> },
+    ],
+    []
+  );
+
+  const isSuperAdmin = useMemo(
+    () => (userInfo?.roles || []).map((r: string) => r.toLowerCase()).includes('superadmin'),
+    [userInfo?.roles]
+  );
+
+  const visibleTabs = useMemo(
+    () =>
+      isSuperAdmin
+        ? allTabs.filter((t) => !['Customers'].includes(t.label))
+        : allTabs,
+    [allTabs, isSuperAdmin]
+  );
+
+  useEffect(() => {
+    if (activeTab >= visibleTabs.length) {
+      setActiveTab(0);
+    }
+  }, [visibleTabs.length, activeTab]);
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
@@ -77,12 +110,9 @@ const App = () => {
                         },
                       }}
                     >
-                      <Tab label="Customers" />
-                      <Tab label="Tenants" />
-                      <Tab label="Users" />
-                      <Tab label="Business Types" />
-                      <Tab label="UI Types" />
-                      <Tab label="UI Components" />
+                      {visibleTabs.map((t) => (
+                        <Tab key={t.label} label={t.label} />
+                      ))}
                     </Tabs>
                   </Box>
                   {/* Center - Navigation Tabs */}
@@ -100,18 +130,10 @@ const App = () => {
                 </Box>
 
                 {/* Content Section */}
-                <Box sx={{ pt: 1 }}>
-                  {activeTab === 0 && <BranchV2Page />}
-                  {activeTab === 1 && <TenantPage />}
-                  {activeTab === 2 && <UserPage />}
-                  {activeTab === 3 && <BusinessTypePage />}
-                  {activeTab === 4 && <UITypePage />}
-                  {activeTab === 5 && <UIComponentPage />}
-                </Box>
+                <Box sx={{ pt: 1 }}>{visibleTabs[activeTab]?.content}</Box>
               </Box>
             ) : (
-              // <LandingPage keycloak={keycloak} />
-              <div>Redirecting to login...</div>
+              <LandingPage keycloak={keycloak} />
             )
           }
         />

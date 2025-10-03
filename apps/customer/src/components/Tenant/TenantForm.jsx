@@ -9,27 +9,44 @@ import {
   AutocompleteField,
   CustomTabs,
 } from '@tms/shared';
-import { createTenant, updateTenant, getAllBusinessTypes } from '@tms/shared';
+import { createTenant, updateTenant } from '@tms/shared';
+import { getAllUIComponents } from '../../services/UIComponentService';
+import { getUITypesByComponentId } from '../../services/UITypeService';
 
 const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackbar }) => {
-  const [businessTypes, setBusinessTypes] = useState([]);
-  const [loadingBusinessTypes, setLoadingBusinessTypes] = useState(false);
+  const [loadingUiData, setLoadingUiData] = useState(false);
+  const [uiComponents, setUiComponents] = useState([]);
+  const [uiTypesByComponent, setUiTypesByComponent] = useState({});
+  const [selectedComponents, setSelectedComponents] = useState({}); // { [componentId]: { selected: boolean, uiTypeId: string } }
   const [tabIndex, setTabIndex] = useState(0);
 
   useEffect(() => {
-    const fetchBusinessTypes = async () => {
-      setLoadingBusinessTypes(true);
+    const fetchData = async () => {
+      setLoadingUiData(true);
       try {
-        const data = await getAllBusinessTypes();
-        setBusinessTypes(Array.isArray(data) ? data : []);
+        const componentsData = await getAllUIComponents({ page: 0, size: 1000 });
+        const components = Array.isArray(componentsData)
+          ? componentsData
+          : componentsData?.content || [];
+        setUiComponents(components);
       } catch {
-        setBusinessTypes([]);
+        setUiComponents([]);
       } finally {
-        setLoadingBusinessTypes(false);
+        setLoadingUiData(false);
       }
     };
-    fetchBusinessTypes();
+    fetchData();
   }, []);
+
+  const ensureUiTypesLoaded = async (componentId) => {
+    if (uiTypesByComponent[componentId]) return;
+    try {
+      const types = await getUITypesByComponentId(componentId);
+      setUiTypesByComponent((prev) => ({ ...prev, [componentId]: types || [] }));
+    } catch (e) {
+      setUiTypesByComponent((prev) => ({ ...prev, [componentId]: [] }));
+    }
+  };
 
   // Reset form when tenant changes (for edit mode)
   useEffect(() => {
@@ -39,8 +56,29 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
         tenantDescription: tenant.tenantDescription || '',
         resourceId: tenant.resourceId || '',
         wialonAccessTokenId: tenant.wialonAccessTokenId || '',
-        businessTypeId: tenant.businessTypeId || '',
+        // no businessType
       });
+
+      // Initialize selectedComponents with existing UI selections
+      if (tenant.uiSelections && Array.isArray(tenant.uiSelections)) {
+        const existingSelections = {};
+        tenant.uiSelections.forEach(selection => {
+          if (selection.componentId && selection.uiTypeId) {
+            existingSelections[selection.componentId] = {
+              selected: true,
+              uiTypeId: selection.uiTypeId
+            };
+          }
+        });
+        setSelectedComponents(existingSelections);
+
+        // Load UI types for existing selections
+        tenant.uiSelections.forEach(selection => {
+          if (selection.componentId) {
+            ensureUiTypesLoaded(selection.componentId);
+          }
+        });
+      }
     }
   }, [tenant, mode]);
 
@@ -95,7 +133,7 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
       tenantDescription: tenant?.tenantDescription || '',
       resourceId: tenant?.resourceId || '',
       wialonAccessTokenId: tenant?.wialonAccessTokenId || '',
-      businessTypeId: tenant?.businessTypeId || '',
+      // no businessType
     },
     validationSchema: Yup.object({
       tenantName: Yup.string().required('Tenant name is required'),
@@ -104,16 +142,20 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
       ),
       resourceId: Yup.string(),
       wialonAccessTokenId: Yup.string(),
-      businessTypeId: Yup.string().required('Business type is required'),
+      // no businessType validation
     }),
     onSubmit: async (values) => {
       try {
+        const uiSelections = Object.entries(selectedComponents)
+          .filter(([, v]) => v?.selected)
+          .map(([componentId, v]) => ({ componentId, uiTypeId: v.uiTypeId }));
+        const payload = { ...values, uiSelections };
         if (mode === 'edit' && tenant?.tenantId) {
-          await updateTenant(tenant.tenantId, values);
+          await updateTenant(tenant.tenantId, payload);
           if (showSnackbar)
             showSnackbar('Tenant updated successfully!', 'success');
         } else {
-          await createTenant(values);
+          await createTenant(payload);
           if (showSnackbar)
             showSnackbar('Tenant created successfully!', 'success');
         }
@@ -202,62 +244,46 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
 
         {tabIndex === 1 && (
           <Box display="grid" gridTemplateColumns="1fr" gap={2} p={2}>
-            <AutocompleteField
-              label="UI Component"
-              name="businessTypeId"
-              options={businessTypes}
-              value={formik.values.businessTypeId}
-              onChange={(event, value) =>
-                formik.setFieldValue('businessTypeId', value)
-              }
-              onBlur={formik.handleBlur}
-              error={
-                formik.touched.businessTypeId &&
-                Boolean(formik.errors.businessTypeId)
-              }
-              helperText={
-                formik.touched.businessTypeId && formik.errors.businessTypeId
-              }
-              required
-              placeholder={
-                loadingBusinessTypes ? 'Loading...' : 'Select ui component'
-              }
-              getOptionLabel={(option) => option?.name || ''}
-              valueKey="id"
-              labelKey="name"
-              noOptionsText={
-                loadingBusinessTypes ? 'Loading...' : 'No ui components'
-              }
-              disabled={loadingBusinessTypes}
-            />
-            <AutocompleteField
-              label="UI Type"
-              name="businessTypeId"
-              options={businessTypes}
-              value={formik.values.businessTypeId}
-              onChange={(event, value) =>
-                formik.setFieldValue('businessTypeId', value)
-              }
-              onBlur={formik.handleBlur}
-              error={
-                formik.touched.businessTypeId &&
-                Boolean(formik.errors.businessTypeId)
-              }
-              helperText={
-                formik.touched.businessTypeId && formik.errors.businessTypeId
-              }
-              required
-              placeholder={
-                loadingBusinessTypes ? 'Loading...' : 'Select ui type'
-              }
-              getOptionLabel={(option) => option?.name || ''}
-              valueKey="id"
-              labelKey="name"
-              noOptionsText={
-                loadingBusinessTypes ? 'Loading...' : 'No ui types'
-              }
-              disabled={loadingBusinessTypes}
-            />
+            {uiComponents.map((comp) => (
+              <Box key={comp.id} display="grid" gridTemplateColumns="auto 1fr 1fr" alignItems="center" gap={2}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(selectedComponents[comp.id]?.selected)}
+                  onChange={async (e) => {
+                    const selected = e.target.checked;
+                    setSelectedComponents((prev) => ({
+                      ...prev,
+                      [comp.id]: { selected, uiTypeId: selected ? prev[comp.id]?.uiTypeId || '' : '' },
+                    }));
+                    if (selected) {
+                      await ensureUiTypesLoaded(comp.id);
+                    }
+                  }}
+                />
+                <span>{comp.name}</span>
+                <select
+                  value={selectedComponents[comp.id]?.uiTypeId || ''}
+                  onFocus={() => ensureUiTypesLoaded(comp.id)}
+                  onChange={(e) =>
+                    setSelectedComponents((prev) => ({
+                      ...prev,
+                      [comp.id]: { selected: true, uiTypeId: e.target.value },
+                    }))
+                  }
+                  disabled={!selectedComponents[comp.id]?.selected}
+                >
+                  <option value="">Select UI Type</option>
+                  {(uiTypesByComponent[comp.id] || []).map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </Box>
+            ))}
+            {uiComponents.length === 0 && (
+              <span>{loadingUiData ? 'Loading UI components...' : 'No UI components available'}</span>
+            )}
           </Box>
         )}
 

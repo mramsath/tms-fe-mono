@@ -7,7 +7,7 @@ import Table from './main_content/Table';
 // import Notifications from './main_content/Notifications';
 // import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, Typography, Button, CircularProgress, Alert, Snackbar } from '@mui/material';
+import { Box, Typography, Button, CircularProgress, Alert, Snackbar, Chip } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import PersonIcon from '@mui/icons-material/Person';
@@ -196,13 +196,40 @@ const Dashboard = () => {
   const displayedOrders = showAllOrders ? recentOrders : recentOrders.slice(0, 5);
 
   // Transform recent orders data for table display
+  const formatStatusLabel = (value) => {
+    const v = (value || '').toString().toUpperCase();
+    switch (v) {
+      case 'PENDING':
+        return 'Pending';
+      case 'IN_PROGRESS':
+        return 'In Progress';
+      case 'COMPLETED':
+        return 'Completed';
+      case 'CANCELLED':
+        return 'Cancelled';
+      case 'DISPATCHED':
+        return 'Dispatched';
+      case 'ON_ROUTE':
+        return 'On Route';
+      case 'DELAYED':
+        return 'Delayed';
+      case 'CRITICAL':
+        return 'Critical';
+      default:
+        return value || 'Unknown';
+    }
+  };
+
   const transformedOrders = displayedOrders.map(order => ({
     id: order.orderNumber || order.id,
     customer: order.customer?.name || 'Unknown',
-    status: order.status,
+    status: formatStatusLabel(order.status),
     vehicle: order.vehicle?.registrationPlate || order.vehicle?.id || '-',
     driver: order.vehicle?.driver?.name || '-',
-    eta: order.eta
+    eta: order.eta,
+    priority: order.priority || 'LOW',
+    deliveryDate: order.route?.delivery?.scheduledTime || '-',
+    branch: order.route?.delivery?.address || '-'
   }));
 
   return (
@@ -223,15 +250,30 @@ const Dashboard = () => {
           alignItems: 'center',
           mb: 0.5
         }}>
-          <Typography 
-            variant="h5" 
-            sx={{ 
-              fontWeight: 600,
-              color: 'text.primary'
-            }}
-          >
-            Dashboard Overview
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Typography 
+              variant="h5" 
+              sx={{ 
+                fontWeight: 600,
+                color: 'text.primary'
+              }}
+            >
+              Dashboard Overview
+            </Typography>
+            <Chip 
+              label="Live Data" 
+              color="success" 
+              size="small" 
+              variant="outlined"
+            />
+            <Chip 
+              label="Mixed Data" 
+              color="info" 
+              size="small" 
+              variant="outlined"
+              title="Some metrics use real API data, others use sample data"
+            />
+          </Box>
           <Button
             variant="outlined"
             size="small"
@@ -350,11 +392,11 @@ const Dashboard = () => {
             <Table 
               columns={[
                 { field: 'id', headerName: t("orderId") },
-                { field: 'customer', headerName: t("customer") },
+                { field: 'customer', headerName: t("customers") },
                 { field: 'status', headerName: t("status") },
-                { field: 'vehicle', headerName: t("vehicle") },
-                { field: 'driver', headerName: t("driver") },
-                { field: 'eta', headerName: t("eta") }
+                { field: 'priority', headerName: t('priority') },
+                { field: 'branch', headerName: t('deliveryBranch') },
+                { field: 'deliveryDate', headerName: t('deliveryDate') }
               ]}
               rows={transformedOrders}
             />

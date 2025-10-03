@@ -1,4 +1,5 @@
-import { VALIDATION_MESSAGES, DEFAULT_VALUES } from '../constants/transportOrderConstants';
+import { DEFAULT_VALUES } from '../constants/transportOrderConstants';
+import { formatDateForAPI } from './dateUtils';
 
 // Data conversion utilities
 export const getCategoryIdByName = (categoryName, masterData) => {
@@ -240,7 +241,7 @@ export const formatDateTime = (dateTime) => {
 
 export const formatDate = (date) => {
   if (!date) return null;
-  return date.toISOString().split('T')[0];
+  return formatDateForAPI(date);
 };
 
 // Status utilities
@@ -410,4 +411,91 @@ export const processTransportOrderPayload = (values, isUpdate = false) => {
   // No conversion needed for priority field
   
   return processedValues;
+};
+
+// Package quantity utility functions
+export const calculateTotalPackageQty = (transportOrders) => {
+  if (!transportOrders || !Array.isArray(transportOrders)) {
+    return 0;
+  }
+  
+  return transportOrders.reduce((total, order) => {
+    // Handle different package quantity data structures
+    if (order.packageQty) {
+      // Direct packageQty property (simple number)
+      if (typeof order.packageQty === 'number') {
+        return total + order.packageQty;
+      }
+      // packageQty with parsedValue structure
+      if (order.packageQty.parsedValue) {
+        return total + order.packageQty.parsedValue;
+      }
+    }
+    
+    // Calculate from packageDTOS array if available
+    if (order.packageDTOS && Array.isArray(order.packageDTOS)) {
+      const packageTotal = order.packageDTOS.reduce((pkgTotal, pkg) => {
+        if (pkg.packageQty) {
+          if (typeof pkg.packageQty === 'number') {
+            return pkgTotal + pkg.packageQty;
+          }
+          if (pkg.packageQty.parsedValue) {
+            return pkgTotal + pkg.packageQty.parsedValue;
+          }
+        }
+        return pkgTotal;
+      }, 0);
+      return total + packageTotal;
+    }
+    
+    return total;
+  }, 0);
+};
+
+export const formatPackageQty = (packageQty) => {
+  if (packageQty === null || packageQty === undefined) {
+    return "N/A";
+  }
+  
+  // Handle different data structures
+  if (typeof packageQty === 'number') {
+    return packageQty.toString();
+  }
+  
+  if (packageQty && packageQty.parsedValue) {
+    return packageQty.parsedValue.toString();
+  }
+  
+  return "N/A";
+};
+
+export const getPackageQty = (order) => {
+  if (!order) return 0;
+  
+  // Handle direct packageQty property
+  if (order.packageQty) {
+    if (typeof order.packageQty === 'number') {
+      return order.packageQty;
+    }
+    if (order.packageQty.parsedValue) {
+      return order.packageQty.parsedValue;
+    }
+  }
+  
+  // Calculate from packageDTOS array
+  if (order.packageDTOS && Array.isArray(order.packageDTOS)) {
+    return order.packageDTOS.reduce((total, pkg) => {
+      if (pkg.packageQty) {
+        if (typeof pkg.packageQty === 'number') {
+          return total + pkg.packageQty;
+        }
+        if (pkg.packageQty.parsedValue) {
+          return total + pkg.packageQty.parsedValue;
+        }
+      }
+      return total;
+    }, 0);
+  }
+  
+  return 0;
 };

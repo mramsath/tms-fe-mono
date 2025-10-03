@@ -1,9 +1,8 @@
-import { createPaginationParams, getPaginatedContent } from '@tms/shared';
-import apiClient from './apiClient';
+import { createPaginationParams, getPaginatedContent, coreApiClient } from '@tms/shared';
 
 export const getPackage = async (id) => {
   try {
-    const response = await apiClient.get(`/packages/${id}`);
+    const response = await coreApiClient.get(`/packages/${id}`);
     return response.data;
   } catch (error) {
     console.error('Error fetching package:', error);
@@ -29,7 +28,7 @@ export const getAllPackages = async (params = {}) => {
       queryParams.endDate = params.endDate;
     }
 
-    const response = await apiClient.get('/packages', { params: queryParams });
+    const response = await coreApiClient.get('/packages', { params: queryParams });
     return getPaginatedContent(response);
   } catch (error) {
     console.error('Error fetching all packages:', error);
@@ -39,7 +38,7 @@ export const getAllPackages = async (params = {}) => {
 
 export const createPackage = async (packageData) => {
   try {
-    const response = await apiClient.post('/packages', packageData);
+    const response = await coreApiClient.post('/packages', packageData);
     return response.data;
   } catch (error) {
     console.error('Error creating package:', error);
@@ -50,7 +49,7 @@ export const createPackage = async (packageData) => {
 export const updatePackage = async (id, packageData) => {
   try {
     console.log('id:', id);
-    const response = await apiClient.put(`/packages/${id}`, packageData);
+    const response = await coreApiClient.put(`/packages/${id}`, packageData);
     return response.data;
   } catch (error) {
     console.error('Error updating package:', error);
@@ -61,7 +60,7 @@ export const updatePackage = async (id, packageData) => {
 export const deletePackage = async (id) => {
   try {
     console.log('Deleting package with id:', id);
-    const response = await apiClient.delete(`/packages/${id}`);
+    const response = await coreApiClient.delete(`/packages/${id}`);
     return response.data;
   } catch (error) {
     console.error('Error deleting package:', error);
@@ -71,7 +70,7 @@ export const deletePackage = async (id) => {
 
 export const createBulkPackages = async (packagesData) => {
     try {
-        const response = await apiClient.post('/packages/bulk', packagesData);
+        const response = await coreApiClient.post('/packages/bulk', packagesData);
         return response.data;
     } catch (error) {
         console.error('Error creating bulk packages:', error);

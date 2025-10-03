@@ -48,10 +48,6 @@ export const validationSchema = Yup.object({
   branchId: Yup.number()
     .min(1, 'Branch is required')
     .required('Branch is required'),
-  transportItemCreateDTOList: Yup.array().min(
-    1,
-    'At least one product is required'
-  ),
   deliveryDateFrom: Yup.date()
     .nullable() // Allow null values initially
     .typeError('Invalid start date')

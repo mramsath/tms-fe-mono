@@ -50,11 +50,6 @@ const PAGINATION_DEFAULTS = {
   SORT_ORDER: 'createdAt,desc'
 };
 
-const dummyStatuses = [
-  { status: 'All', count: 10 },
-  { status: 'Active', count: 5 },
-  { status: 'Inactive', count: 3 },
-];
 
 const Branches = ({
   selectedCustomerId: propSelectedCustomerId,
@@ -75,7 +70,8 @@ const Branches = ({
     'branchZipCode',
     'branchLatitude',
     'branchLongitude',
-    'branchGeofence',
+    'geofenceId',
+    'geofenceName',
     'contactId',
     'branchFirstName',
     'branchLastName',
@@ -95,7 +91,8 @@ const Branches = ({
     branchProvince: 'branchProvince',
     branchCountry: 'branchCountry',
     branchZipCode: 'branchZipCode',
-    branchGeofence: 'branchGeofence',
+    geofenceId: 'geofenceId',
+    geofenceName: 'geofenceName',
     contactId: 'contactId',
     branchFirstName: 'branchFirstName',
     branchLastName: 'branchLastName',
@@ -113,7 +110,7 @@ const Branches = ({
   const [filteredBranches, setFilteredBranches] = useState([]);
   const [showEntitiesPage, setShowEntitiesPage] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
-  const [statuses, setStatuses] = useState(dummyStatuses);
+  const [statuses, setStatuses] = useState([]);
   const [showBranchForm, setShowBranchForm] = useState(false);
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState(null);
@@ -201,13 +198,21 @@ const Branches = ({
       }
 
       if (selectedStatus && selectedStatus !== 'All') {
-        params.statusSearch = selectedStatus;
+        params.statusSearch = `status,${String(selectedStatus).toUpperCase()}`;
       }
 
       const response = await getBranchesByCustomerId(customerId, params);
       setAllBranches(response.content || []);
       setFilteredBranches(response.content || []);
       setTotalItems(response.totalElements || 0);
+
+      // Update status counts if provided by API, otherwise derive best-effort
+      const derivedStatuses = response.statusCounts || [
+        { status: 'All', count: response.totalElements || 0 },
+        { status: 'Active', count: response.activeCount ?? 0 },
+        { status: 'Inactive', count: response.inactiveCount ?? 0 },
+      ];
+      setStatuses(derivedStatuses);
     } catch (error) {
       console.error('Error fetching branches:', error);
       setAllBranches([]);
@@ -399,7 +404,7 @@ const Branches = ({
 
       // Add status filter if set
       if (selectedStatus && selectedStatus !== 'All') {
-        exportParams.statusSearch = selectedStatus;
+        exportParams.statusSearch = `status,${String(selectedStatus).toUpperCase()}`;
       }
 
       // Fetch all branches for export using the selected customer
@@ -439,7 +444,8 @@ const Branches = ({
           branchZipCode: b.branchZipCode || b.addressDTO?.postalCode || b.zip || b.postalCode || '',
           branchLatitude: b.branchLatitude ?? b.addressDTO?.latitude ?? '',
           branchLongitude: b.branchLongitude ?? b.addressDTO?.longitude ?? '',
-          branchGeofence: b.branchGeofence || b.geofenceId || '',
+          geofenceId: b.geofenceId || '',
+          geofenceName: b.geofenceName || '',
           contactId: b.primaryContactDTO?.id || '',
           branchFirstName: b.branchFirstName || b.primaryContactDTO?.firstName || b.contactFirstName || '',
           branchLastName: b.branchLastName || b.primaryContactDTO?.lastName || b.contactLastName || '',
@@ -488,7 +494,8 @@ const Branches = ({
         { header: 'branchZipCode', key: 'branchZipCode', width: 14 },
         { header: 'branchLatitude', key: 'branchLatitude', width: 14 },
         { header: 'branchLongitude', key: 'branchLongitude', width: 14 },
-        { header: 'branchGeofence', key: 'branchGeofence', width: 20 },
+        { header: 'geofenceId', key: 'geofenceId', width: 15 },
+        { header: 'geofenceName', key: 'geofenceName', width: 20 },
         { header: 'contactId', key: 'contactId', width: 15 },
         { header: 'branchFirstName', key: 'branchFirstName', width: 18 },
         { header: 'branchLastName', key: 'branchLastName', width: 18 },
@@ -525,7 +532,8 @@ const Branches = ({
           branchZipCode: b.branchZipCode || b.addressDTO?.postalCode || b.zip || b.postalCode || '',
           branchLatitude: b.branchLatitude ?? b.addressDTO?.latitude ?? '',
           branchLongitude: b.branchLongitude ?? b.addressDTO?.longitude ?? '',
-          branchGeofence: b.branchGeofence || '',
+          geofenceId: b.geofenceId || '',
+          geofenceName: b.geofenceName || '',
           contactId: b.primaryContactDTO?.id || '',
           branchFirstName: b.branchFirstName || b.primaryContactDTO?.firstName || b.contactFirstName || '',
           branchLastName: b.branchLastName || b.primaryContactDTO?.lastName || b.contactLastName || '',
@@ -1024,6 +1032,7 @@ const Branches = ({
         backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
+        paddingRight: '10px',
         gap: '16px',
       }}
     >
@@ -1032,6 +1041,7 @@ const Branches = ({
         sx={{
           backgroundColor: '#fff',
           padding: '16px',
+          marginTop: '8px',
           borderRadius: '12px',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           display: 'flex',
@@ -1179,35 +1189,26 @@ const Branches = ({
       </Box>
 
       {/* Content Section */}
-      <Box sx={{ flex: 1, overflow: 'auto' }}>
-        {loading ? (
+      <Box 
+        sx={{ 
+          flex: 1, 
+          overflow: 'auto',
+          backgroundColor: '#fff',
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          padding: '16px',
+          minHeight: 0, // Important for flex child to shrink
+        }}
+      >
+        {customers.length === 0 && !loading ? (
           <Box
             sx={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              height: '300px',
-              backgroundColor: '#fff',
-              borderRadius: '12px',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-            }}
-          >
-            <Typography variant="h6" color="textSecondary">
-              Loading Branches...
-            </Typography>
-          </Box>
-        ) : customers.length === 0 ? (
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '300px',
-              backgroundColor: '#fff',
-              borderRadius: '12px',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              height: '100%',
+              minHeight: '300px',
             }}
           >
             <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
@@ -1219,12 +1220,36 @@ const Branches = ({
           </Box>
         ) : filteredBranches.length > 0 ? (
           <Box
-            display="flex"
-            flexWrap="wrap"
-            gap={2}
-            overflow={'auto'}
-            padding={2}
-            flex={1}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gap: '16px',
+              height: '100%',
+              alignContent: 'start',
+              overflow: 'auto',
+              width: '100%',
+              // More robust responsive grid adjustments
+              '@media (max-width: 600px)': {
+                gridTemplateColumns: '1fr',
+                gap: '12px',
+              },
+              '@media (min-width: 601px) and (max-width: 900px)': {
+                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gap: '14px',
+              },
+              '@media (min-width: 901px) and (max-width: 1200px)': {
+                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gap: '16px',
+              },
+              '@media (min-width: 1201px) and (max-width: 1600px)': {
+                gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
+                gap: '18px',
+              },
+              '@media (min-width: 1601px)': {
+                gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+                gap: '20px',
+              },
+            }}
           >
             {filteredBranches.map((branch) => (
               <BranchCard
@@ -1242,10 +1267,8 @@ const Branches = ({
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              height: '300px',
-              backgroundColor: '#fff',
-              borderRadius: '12px',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              height: '100%',
+              minHeight: '300px',
             }}
           >
             <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>

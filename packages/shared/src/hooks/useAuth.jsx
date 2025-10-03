@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Keycloak from 'keycloak-js';
 import { jwtDecode } from 'jwt-decode';
 import { de } from 'date-fns/locale';
+import { getTenantById } from '../services/TenentService';
 
 const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
   const isRun = useRef(false);
@@ -27,6 +28,19 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
     );
     localStorage.setItem('userRoles', JSON.stringify(adminRoles));
     return adminRoles;
+  };
+
+  const fetchAndLogTenantDetails = async (tenantId) => {
+    try {
+      if (tenantId) {
+        const tenantDetails = await getTenantById(tenantId);
+        console.log('Tenant details fetched successfully:', tenantDetails);
+        return tenantDetails;
+      }
+    } catch (error) {
+      console.error('Failed to fetch tenant details:', error);
+    }
+    return null;
   };
 
   useEffect(() => {
@@ -60,6 +74,14 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
           // Decode token to extract user info
           const decodedToken = jwtDecode(kc.token);
           console.log('Keycloak token decoded:', decodedToken);
+          
+          // Log tenant ID when user logs in
+          const tenantId = decodedToken.tenant_id;
+          console.log('User logged in successfully. Tenant ID:', tenantId);
+          
+          // Fetch and log tenant details
+          await fetchAndLogTenantDetails(tenantId);
+          
           const userRoles = processUserRoles(decodedToken);
 
           setUserInfo({
@@ -79,7 +101,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
             // console.log("Attempting token refresh...");
             // Only refresh if token's remaining validity is less than 30 seconds
             kc.updateToken(30)
-              .then((refreshed) => {
+              .then(async (refreshed) => {
                 if (refreshed) {
                   console.log('Token refreshed:', kc.token);
                   setToken(kc.token);
@@ -87,6 +109,14 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                   localStorage.setItem('tenantId', kc.idTokenParsed.tenant_id);
                   localStorage.setItem('userId', kc.idTokenParsed.sub);
                   const decoded = jwtDecode(kc.token);
+                  
+                  // Log tenant ID during token refresh
+                  const tenantId = decoded.tenant_id;
+                  console.log('Token refreshed. Tenant ID:', tenantId);
+                  
+                  // Fetch and log tenant details during token refresh
+                  await fetchAndLogTenantDetails(tenantId);
+                  
                   const updatedRoles = processUserRoles(decoded);
 
                   setUserInfo({

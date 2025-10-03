@@ -23,9 +23,16 @@
   "recentOrders": "சமீபத்திய ஆர்டர்கள்",
   "createOrder": "ஆர்டர் உருவாக்கு",
   "status": "நிலை",
+  "orderId": "ஆர்டர் ஐடி",
+  "customers": "வாடிக்கையாளர்கள்",
+  "priority": "அவசரம்",
+  "branch": "கிளை",
+  "deliveryDate": "விநியோக நேரம்",
   "eta": "எதிர்பார்க்கப்படும் வருகை நேரம்",
   "notifications": "அறிவிப்புகள்",
   "messages": "செய்திகள்",
   "no_notifications": "அறிவிப்புகள் இல்லை",
-  "no_messages": "செய்திகள் இல்லை"
+  "no_messages": "செய்திகள் இல்லை",
+  "deliveryBranch": "விநியோக கிளை",
+  "deliveryDate": "விநியோக நேரம்"
 }

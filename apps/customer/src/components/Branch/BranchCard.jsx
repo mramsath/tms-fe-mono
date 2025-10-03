@@ -20,8 +20,10 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
     return (
         <Box
             sx={{
-                width: { xs: '100%', sm: '48%', md: '23%', lg: '19%' },
-                minHeight: '240px',
+                width: '100%',
+                minHeight: '290px',
+                maxHeight: '320px',
+                maxWidth: '100%',
                 padding: '16px',
                 border: '1px solid #e0e0e0',
                 borderRadius: '12px',
@@ -32,6 +34,8 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                 position: 'relative',
                 transition: 'all 0.3s ease-in-out',
                 cursor: 'pointer',
+                boxSizing: 'border-box',
+                overflow: 'hidden',
                 '&:hover': {
                     boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
                     transform: 'translateY(-2px)',
@@ -154,7 +158,9 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                     borderRadius: '8px',
                     padding: '12px',
                     border: '1px solid #ffecb3',
-                    marginTop: 'auto'
+                    marginTop: 'auto',
+                    flex: '0 0 auto',
+                    overflow: 'hidden'
                 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, marginBottom: '8px' }}>
                         <LocationOnIcon sx={{ fontSize: 14, color: '#f57c00' }} />
@@ -172,7 +178,12 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                         </Typography>
                     </Box>
                     
-                    <Box sx={{ lineHeight: 1.3 }}>
+                    <Box sx={{ 
+                        lineHeight: 1.3,
+                        wordBreak: 'break-word',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                    }}>
                         {branch.addressDTO.street && branch.addressDTO.area && (
                             <Typography 
                                 variant="caption" 
@@ -180,8 +191,13 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                     fontSize: '11px', 
                                     color: '#555', 
                                     display: 'block',
-                                    marginBottom: '2px'
+                                    marginBottom: '2px',
+                                    wordBreak: 'break-word',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap'
                                 }}
+                                title={`${branch.addressDTO.street}, ${branch.addressDTO.area}`}
                             >
                                 {branch.addressDTO.street}, {branch.addressDTO.area}
                             </Typography>
@@ -193,8 +209,13 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                     fontSize: '11px', 
                                     color: '#555', 
                                     display: 'block',
-                                    marginBottom: '2px'
+                                    marginBottom: '2px',
+                                    wordBreak: 'break-word',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap'
                                 }}
+                                title={`${branch.addressDTO.city}, ${branch.addressDTO.state}`}
                             >
                                 {branch.addressDTO.city}, {branch.addressDTO.state}
                             </Typography>
@@ -206,8 +227,13 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                     fontSize: '11px', 
                                     color: '#555', 
                                     display: 'block',
-                                    fontWeight: '500'
+                                    fontWeight: '500',
+                                    wordBreak: 'break-word',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap'
                                 }}
+                                title={branch.addressDTO.country}
                             >
                                 {branch.addressDTO.country}
                             </Typography>

@@ -104,5 +104,8 @@
     "revenueLicenseValidityRequired": "Revenue License Validity is required",
     "insuranceCompanyNameRequired": "Insurance Company Name is required",
     "insuranceValidityRequired": "Insurance Validity is required"
-  }
+  },
+
+  "updatingVehicle": "Updating Vehicle...",
+  "creatingVehicle": "Creating Vehicle..."
 }

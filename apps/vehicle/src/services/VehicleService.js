@@ -1,12 +1,12 @@
 import {
-  apiClient,
+  adminApiClient,
   createPaginationParams,
   getPaginatedContent,
 } from '@tms/shared';
 
 export const getVehicle = async (id) => {
   try {
-    const response = await apiClient.get(`/vehicles/${id}`);
+    const response = await adminApiClient.get(`/vehicles/${id}`);
     return response.data;
   } catch (error) {
     console.error('Error fetching vehicle:', error);
@@ -28,7 +28,7 @@ export const getAllVehicles = async (params = {}) => {
       queryParams.status = params.status;
     }
 
-    const response = await apiClient.get('/vehicles', { params: queryParams });
+    const response = await adminApiClient.get('/vehicles', { params: queryParams });
     return getPaginatedContent(response);
   } catch (error) {
     console.error('Error fetching all vehicles:', error);
@@ -45,7 +45,7 @@ export const getAllWialonVehicles = async (params = {}) => {
       queryParams.search = params.search;
     }
 
-    const response = await apiClient.get('/vehicles/wiolon-vehicles', {
+    const response = await adminApiClient.get('/vehicles/wiolon-vehicles', {
       params: queryParams,
     });
     return getPaginatedContent(response);
@@ -57,7 +57,7 @@ export const getAllWialonVehicles = async (params = {}) => {
 
 export const createVehicle = async (vehicleData) => {
   try {
-    const response = await apiClient.post('/vehicles', vehicleData);
+    const response = await adminApiClient.post('/vehicles', vehicleData);
     return response.data;
   } catch (error) {
     console.error('Error creating vehicle:', error);
@@ -67,7 +67,7 @@ export const createVehicle = async (vehicleData) => {
 
 export const createBulkVehicles = async (vehiclesData) => {
   try {
-    const response = await apiClient.post(
+    const response = await adminApiClient.post(
       '/vehicles/bulk-creation',
       vehiclesData
     );
@@ -83,7 +83,7 @@ export const updateBulkVehicles = async (vehiclesData) => {
     console.log('Updating bulk vehicles');
     console.log('Vehicles data:', vehiclesData);
 
-    const response = await apiClient.put('/vehicles/bulk', vehiclesData);
+    const response = await adminApiClient.put('/vehicles/bulk', vehiclesData);
 
     console.log('Bulk vehicles updated successfully:', response.data);
     return response.data;
@@ -96,7 +96,7 @@ export const updateBulkVehicles = async (vehiclesData) => {
 
 export const updateVehicle = async (id, vehicleData) => {
   try {
-    const response = await apiClient.put(`/vehicles/${id}`, vehicleData);
+    const response = await adminApiClient.put(`/vehicles/${id}`, vehicleData);
     return response.data;
   } catch (error) {
     console.error('Error updating vehicle:', error);
@@ -106,7 +106,7 @@ export const updateVehicle = async (id, vehicleData) => {
 
 export const patchVehicle = async (id, vehicleData) => {
   try {
-    const response = await apiClient.patch(`/vehicles/${id}`, vehicleData);
+    const response = await adminApiClient.patch(`/vehicles/${id}`, vehicleData);
     return response.data;
   } catch (error) {
     console.error('Error patching vehicle:', error);
@@ -116,7 +116,7 @@ export const patchVehicle = async (id, vehicleData) => {
 
 export const deleteVehicle = async (id) => {
   try {
-    const response = await apiClient.delete(`/vehicles/${id}`);
+    const response = await adminApiClient.delete(`/vehicles/${id}`);
     return response.data;
   } catch (error) {
     console.error('Error deleting vehicle:', error);
@@ -126,7 +126,7 @@ export const deleteVehicle = async (id) => {
 
 export const searchVehicles = async (query) => {
   try {
-    const response = await apiClient.get('/vehicles/search', {
+    const response = await adminApiClient.get('/vehicles/search', {
       params: { q: query },
     });
     return response.data;
@@ -138,7 +138,7 @@ export const searchVehicles = async (query) => {
 
 // export const bulkCreateVehicles = async (vehiclesData) => {
 //   try {
-//     const response = await apiClient.post(
+//     const response = await adminApiClient.post(
 //       '/admin/api/vehicles/bulk-creation',
 //       vehiclesData
 //     );
@@ -151,7 +151,7 @@ export const searchVehicles = async (query) => {
 
 export const filterVehicles = async (vehiclesData) => {
   try {
-    const response = await apiClient.post('/vehicles/filter', vehiclesData);
+    const response = await adminApiClient.post('/vehicles/filter', vehiclesData);
     return response.data;
   } catch (error) {
     console.error('Error creating vehicles in bulk:', error);
@@ -161,7 +161,7 @@ export const filterVehicles = async (vehiclesData) => {
 
 export const assignDriverToVehicle = async (vehicleId, driverId) => {
   try {
-    const response = await apiClient.put(`/vehicles/${vehicleId}/assign-driver/${driverId}`);
+    const response = await adminApiClient.put(`/vehicles/${vehicleId}/assign-driver/${driverId}`);
     return response.data;
   } catch (error) {
     console.error('Error assigning driver to vehicle:', error);

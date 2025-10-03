@@ -1,17 +1,13 @@
-import axios from "axios";
+import axios from 'axios';
 
-const apiClient = axios.create({
+const baseURL = import.meta.env.VITE_CORE_API;
+console.log('baseURL - coreApiClient', baseURL);
 
-  baseURL: "https://api.core.tms.kainglobe.com/api",
-  
-  // baseURL: '/api',
-
-  // baseURL: 'http://localhost:3000/api/everestx/tms',
-  // baseURL: 'https://backend-api-nu-three.vercel.app/api/everestx/tms',
-
+const coreApiClient = axios.create({
+  baseURL: import.meta.env.VITE_CORE_API,
   headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
   },
   
   // Custom parameter serializer to ensure proper URL encoding
@@ -24,22 +20,22 @@ const apiClient = axios.create({
 });
 
 // Add a request interceptor to include the auth token in headers
-apiClient.interceptors.request.use(
+coreApiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("authToken");
+    const token = localStorage.getItem('authToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
       // console.log('Authorization header set:', config.headers.Authorization);
     } else {
-      console.warn("No token found in localStorage");
+      console.warn('No token found in localStorage for core API');
     }
     // console.log('Request config:', config);
     return config;
   },
   (error) => {
-    console.error("Error in request interceptor:", error);
+    console.error('Error in core API request interceptor:', error);
     return Promise.reject(error);
   }
 );
 
-export default apiClient;
+export default coreApiClient;

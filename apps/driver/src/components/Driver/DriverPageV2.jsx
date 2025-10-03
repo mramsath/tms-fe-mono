@@ -254,6 +254,16 @@ const DriverPageV2 = () => {
     fetchWialonDrivers();
   };
 
+  // Check for driver filter from navigation on component mount
+  useEffect(() => {
+    const driverFilter = sessionStorage.getItem('driverFilter');
+    if (driverFilter) {
+      setSearchQuery(driverFilter);
+      // Clear the filter from session storage after using it
+      sessionStorage.removeItem('driverFilter');
+    }
+  }, []);
+
   useEffect(() => {
     fetchDrivers();
   }, [currentPage, pageSize]);
@@ -877,56 +887,108 @@ const DriverPageV2 = () => {
   }
 
   return (
-    <div
-      style={{
-        height: '82vh',
-        padding: 0,
+    <Box
+      sx={{
+        height: '87vh',
         backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
       }}
     >
+      {/* Combined Header, Controls, and Status Section */}
       <Box
-        display="flex"
-        justifyContent="space-between"
-        alignItems="center"
-        gap={2}
+        sx={{
+          backgroundColor: '#fff',
+          padding: '16px',
+          marginTop: '8px',
+          marginRight: '10px',
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+          
+        }}
       >
-        <StatusIndicators
-          statuses={dummyStatuses}
-          selectedStatus={selectedStatus}
-          handleStatusClick={handleStatusClick}
-        />
-
+        {/* Left Section: Status Filters */}
         <Box
-          display="flex"
-          gap={2}
-          flexDirection={{ sm: 'column', md: 'row', xs: 'column' }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
         >
+          <StatusIndicators
+            statuses={dummyStatuses}
+            selectedStatus={selectedStatus}
+            handleStatusClick={handleStatusClick}
+          />
+        </Box>
+
+        {/* Right Section: Action Buttons */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            minWidth: 'fit-content',
+          }}
+        >
+          {/* Center Section: Search */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              flex: 1,
+              minWidth: 300,
+              justifyContent: 'center',
+            }}
+          >
+            <GenericSearch
+              onSearch={handleSearch}
+              placeholder={`Search ${isSynced ? 'Wialon ' : ''}drivers...`}
+              isMobile={isMobile}
+              value={searchQuery}
+            />
+          </Box>
+
           <Button
             variant="contained"
             color={isSynced ? 'error' : 'success'}
-            sx={{ whiteSpace: 'nowrap', width: 'fit-content' }}
+            sx={{
+              whiteSpace: 'nowrap',
+              minWidth: '120px',
+              height: '40px',
+              borderRadius: '8px',
+              fontWeight: 600,
+              fontSize: '13px',
+              padding: '0 16px',
+            }}
             endIcon={<SyncIcon />}
             onClick={handleSyncToggle}
           >
-            {isSynced ? 'Unsync wialon' : 'Sync wialon'}
+            {isSynced ? 'Unsync Wialon' : 'Sync Wialon'}
           </Button>
 
-          <GenericSearch
-            onSearch={handleSearch}
-            placeholder={`Search ${isSynced ? 'Wialon ' : ''}drivers...`}
-            isMobile={isMobile}
-            value={searchQuery}
-          />
-
+          {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
             <Button
               variant="outlined"
               onClick={clearAllFilters}
-              size="small"
-              sx={{ whiteSpace: 'nowrap' }}
+              sx={{
+                whiteSpace: 'nowrap',
+                minWidth: '120px',
+                height: '40px',
+                borderRadius: '8px',
+                fontWeight: 600,
+                fontSize: '13px',
+                padding: '0 16px',
+              }}
             >
               Clear Filters
             </Button>
@@ -944,51 +1006,68 @@ const DriverPageV2 = () => {
         </Box>
       </Box>
 
-      {loading ? (
-        <Box
-          display="flex"
-          justifyContent="center"
-          alignItems="center"
-          height="100%"
-        >
-          <Typography variant="h6" color="textSecondary">
-            {t('loading')}...
-          </Typography>
-        </Box>
-      ) : drivers.length === 0 ? (
-        <Box
-          display="flex"
-          justifyContent="center"
-          alignItems="center"
-          height="100%"
-          padding={2}
-        >
-          <Typography variant="h6" color="textSecondary">
-            {searchQuery || selectedStatus !== 'All'
-              ? 'No drivers found matching your criteria'
-              : t('noDriversFound')}
-          </Typography>
-        </Box>
-      ) : (
-        <Box
-          display="flex"
-          flexWrap="wrap"
-          gap={2}
-          overflow={'auto'}
-          padding={2}
-          flex={1}
-        >
-          {drivers.map((driver) => (
-            <DriverCard
-              key={driver.id}
-              driver={driver}
-              onDelete={openConfirmation}
-              onUpdate={handleUpdate}
-              onView={handleView}
-            />
-          ))}
-        </Box>
-      )}
+      {/* Content Section */}
+      <Box sx={{ flex: 1, overflow: 'auto' }}>
+        {loading ? (
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              height: '400px',
+              backgroundColor: '#fff',
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+            }}
+          >
+            <Typography variant="h6" color="textSecondary">
+              {t('loading')}...
+            </Typography>
+          </Box>
+        ) : drivers.length === 0 ? (
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '300px',
+              backgroundColor: '#fff',
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+            }}
+          >
+            <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
+              {searchQuery || selectedStatus !== 'All'
+                ? 'No drivers found matching your criteria'
+                : t('noDriversFound')}
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#999' }}>
+              {searchQuery || selectedStatus !== 'All'
+                ? 'Try adjusting your search or filters'
+                : 'No drivers available'}
+            </Typography>
+          </Box>
+        ) : (
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            gap={2}
+            overflow={'auto'}
+            flex={1}
+          >
+            {drivers.map((driver) => (
+              <DriverCard
+                key={driver.id}
+                driver={driver}
+                onDelete={openConfirmation}
+                onUpdate={handleUpdate}
+                onView={handleView}
+              />
+            ))}
+          </Box>
+        )}
+      </Box>
 
       <PaginationComponent
         totalItems={totalItems}
@@ -1274,7 +1353,7 @@ const DriverPageV2 = () => {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

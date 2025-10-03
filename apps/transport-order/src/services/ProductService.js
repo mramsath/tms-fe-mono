@@ -1,9 +1,8 @@
-import { createPaginationParams, getPaginatedContent } from '@tms/shared';
-import apiClient from './apiClient';
+import { createPaginationParams, getPaginatedContent, coreApiClient } from '@tms/shared';
 
 export const getProduct = async (id) => {
     try {
-        const response = await apiClient.get(`/products/${id}`);
+        const response = await coreApiClient.get(`/products/${id}`);
         return response.data;
     } catch (error) {
         console.error('Error fetching product:', error);
@@ -29,7 +28,7 @@ export const getAllProducts = async (params = {}) => {
             queryParams.endDate = params.endDate;
         }
         
-        const response = await apiClient.get('/products/all', { params: queryParams });
+        const response = await coreApiClient.get('/products/all', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching all products:', error);
@@ -39,7 +38,7 @@ export const getAllProducts = async (params = {}) => {
 
 export const getProductsByCategory = async (categoryId) => {
     try {
-        const response = await apiClient.get(`/products/category/${categoryId}`);
+        const response = await coreApiClient.get(`/products/category/${categoryId}`);
         return response.data;
     } catch (error) {
         console.error('Error fetching products by category:', error);
@@ -49,7 +48,7 @@ export const getProductsByCategory = async (categoryId) => {
 
 export const getProductsWithPagination = async (page, limit) => {
     try {
-        const response = await apiClient.get('/products', { params: { page, limit } });
+        const response = await coreApiClient.get('/products', { params: { page, limit } });
         return response.data;
     } catch (error) {
         console.error('Error fetching products with pagination:', error);
@@ -59,7 +58,7 @@ export const getProductsWithPagination = async (page, limit) => {
 
 export const createProduct = async (productData) => {
     try {
-        const response = await apiClient.post('/products', productData);
+        const response = await coreApiClient.post('/products', productData);
         return response.data;
     } catch (error) {
         console.error('Error creating product:', error);
@@ -69,7 +68,7 @@ export const createProduct = async (productData) => {
 
 export const updateProduct = async (id, productData) => {
     try {
-        const response = await apiClient.put(`/products/${id}`, productData);
+        const response = await coreApiClient.put(`/products/${id}`, productData);
         return response.data;
     } catch (error) {
         console.error('Error updating product:', error);
@@ -79,7 +78,7 @@ export const updateProduct = async (id, productData) => {
 
 export const deleteProduct = async (id) => {
     try {
-        const response = await apiClient.delete(`/products/${id}`);
+        const response = await coreApiClient.delete(`/products/${id}`);
         return response.data;
     } catch (error) {
         console.error('Error deleting product:', error);
@@ -89,7 +88,7 @@ export const deleteProduct = async (id) => {
 
 export const searchProducts = async (query) => {
     try {
-        const response = await apiClient.get('/products/search', { params: { q: query } });
+        const response = await coreApiClient.get('/products/search', { params: { q: query } });
         return response.data;
     } catch (error) {
         console.error('Error searching products:', error);
@@ -99,7 +98,7 @@ export const searchProducts = async (query) => {
 
 export const getProductMasterData = async () => {
     try {
-        const response = await apiClient.get('/master-data');
+        const response = await coreApiClient.get('/master-data');
         return response.data;
     } catch (error) {
         console.error('Error fetching product master data:', error);
@@ -109,7 +108,7 @@ export const getProductMasterData = async () => {
 
 export const createBulkProducts = async (productsData) => {
     try {
-        const response = await apiClient.post('/products/bulk', productsData);
+        const response = await coreApiClient.post('/products/bulk', productsData);
         return response.data;
     } catch (error) {
         console.error('Error creating bulk products:', error);

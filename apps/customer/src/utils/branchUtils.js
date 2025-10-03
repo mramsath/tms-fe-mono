@@ -21,9 +21,9 @@ export const getDisplayValue = (value, options) => {
 export const normalizeBranchData = (branchData) => {
   const normalized = { ...branchData };
   
-  // Ensure branchGeofence is a number
-  if (normalized.branchGeofence && typeof normalized.branchGeofence === 'string') {
-    normalized.branchGeofence = parseInt(normalized.branchGeofence, 10);
+  // Ensure geofenceId is a number
+  if (normalized.geofenceId && typeof normalized.geofenceId === 'string') {
+    normalized.geofenceId = parseInt(normalized.geofenceId, 10);
   }
   
   return normalized;
@@ -82,8 +82,13 @@ export const convertExcelDataToJson = (tableData) => {
     }
 
     // Only add geofenceId if provided
-    if (!isEmpty(obj.branchGeofence)) {
-      payload.geofenceId = parseInt(obj.branchGeofence);
+    if (!isEmpty(obj.geofenceId)) {
+      payload.geofenceId = parseInt(obj.geofenceId);
+    }
+
+    // Only add geofenceName if provided
+    if (!isEmpty(obj.geofenceName)) {
+      payload.geofenceName = obj.geofenceName;
     }
 
     // Only add primaryContactDTO if at least one field is provided

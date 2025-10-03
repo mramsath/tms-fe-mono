@@ -6,6 +6,10 @@ import federation from '@originjs/vite-plugin-federation';
 export default defineConfig(() => ({
   root: __dirname,
   cacheDir: '../../node_modules/.vite/apps/transport-order',
+  resolve: {
+    conditions: ['development'],
+    dedupe: ['react', 'react-dom', '@emotion/react', '@emotion/styled'],
+  },
   server: {
     port: 4176,
     host: 'localhost',
@@ -55,7 +59,17 @@ export default defineConfig(() => ({
         './PackageType':
           './src/components/BusinessType_2/PackageType/PackageType.jsx',
       },
-      shared: ['react', 'react-dom', 'react-i18next', 'i18next'],
+      shared: [
+        'react',
+        'react-dom',
+        '@emotion/react',
+        '@emotion/styled',
+        '@mui/material',
+        '@mui/system',
+        '@mui/icons-material',
+        'react-i18next',
+        'i18next',
+      ],
     }),
   ],
   // Uncomment this if you are using workers.

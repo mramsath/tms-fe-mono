@@ -3,7 +3,6 @@ import {
   Box,
   Typography,
   useMediaQuery,
-  Button,
   Checkbox,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -26,12 +25,9 @@ const TransportOrderCard = ({
   onUpdate,
   onView,
   branchName,
+  deliveryDateFrom,
 }) => {
-  const normalizedStatus = status?.toLowerCase();
-
   const { t } = useTranslation('transportOrder');
-
-  const isMobile = useMediaQuery('(max-width: 850px)');
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
   const isMediumScreen = useMediaQuery('(max-width: 1050px)');
   const isLargeScreen = useMediaQuery('(max-width: 1320px)');
@@ -91,6 +87,17 @@ const TransportOrderCard = ({
     return formatted.replace(',', ' |');
   };
 
+  const formatDeliveryDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    
+    const options = {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    };
+    return new Intl.DateTimeFormat('en-US', options).format(new Date(dateString));
+  };
+
   const menuOptions = [
     { label: t('orders.view'), action: () => onView(order), icon: <VisibilityIcon fontSize="small" /> },
     { label: t('products.update'), action: () => onUpdate(order), icon: <EditIcon fontSize="small" /> },
@@ -103,11 +110,35 @@ const TransportOrderCard = ({
   const resolvedPriority = (order?.priority || 'LOW').toUpperCase();
   const priorityDisplay = PRIORITY_COLORS[resolvedPriority] || { backgroundColor: '#E3F2FD', color: '#1976D2' };
 
+  const formatStatusLabel = (value) => {
+    const v = (value || '').toString().toUpperCase();
+    switch (v) {
+      case 'PENDING':
+        return 'Pending';
+      case 'IN_PROGRESS':
+        return 'In Progress';
+      case 'COMPLETED':
+        return 'Completed';
+      case 'CANCELLED':
+        return 'Cancelled';
+      case 'DISPATCHED':
+        return 'Dispatched';
+      case 'ON_ROUTE':
+        return 'On Route';
+      case 'DELAYED':
+        return 'Delayed';
+      case 'CRITICAL':
+        return 'Critical';
+      default:
+        return value || 'Unknown';
+    }
+  };
+
   return (
     <Box
       sx={{
         width: getWidth(),
-        height: '280px',
+        height: '340px',
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
@@ -146,7 +177,7 @@ const TransportOrderCard = ({
           <Typography
             variant="body1"
             sx={{
-              fontWeight: '500',
+              fontWeight: '600',
               color: '#276CB9',
               fontSize: '12px',
             }}
@@ -190,7 +221,7 @@ const TransportOrderCard = ({
         <Typography
           variant="body1"
           sx={{
-            fontWeight: '500',
+            fontWeight: '600',
             color: '#1F1E1E',
             fontSize: '12px',
             whiteSpace: 'nowrap',
@@ -226,7 +257,7 @@ const TransportOrderCard = ({
               padding: '4px 8px',
               borderRadius: '4px',
               fontSize: '12px',
-              fontWeight: '500',
+              fontWeight: '600',
               textAlign: 'center',
               width: 'fit-content',
               height: '27px',
@@ -263,7 +294,7 @@ const TransportOrderCard = ({
               padding: '4px 8px',
               borderRadius: '4px',
               fontSize: '12px',
-              fontWeight: '500',
+              fontWeight: '600',
               textAlign: 'center',
               width: 'fit-content',
               height: '27px',
@@ -352,7 +383,7 @@ const TransportOrderCard = ({
               height: 'fit-content',
             }}
           >
-            {resolvedStatus}
+            {formatStatusLabel(resolvedStatus)}
           </Typography>
         </Box>
       </Box>
@@ -377,12 +408,41 @@ const TransportOrderCard = ({
         <Typography
           variant="body1"
           sx={{
-            fontWeight: '500',
+            fontWeight: '600',
             color: '#1F1E1E',
             fontSize: '12px',
           }}
         >
           {branchName}
+        </Typography>
+      </Box>
+
+      {/* Target Delivery Date */}
+      <Box
+        sx={{
+          width: 'fit-content',
+          height: 'fit-content',
+        }}
+      >
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: '400',
+            color: '#4A4A4A',
+            fontSize: '12px',
+          }}
+        >
+          Target Delivery Date
+        </Typography>
+        <Typography
+          variant="body1"
+          sx={{
+            fontWeight: '600',
+            color: '#1F1E1E',
+            fontSize: '12px',
+          }}
+        >
+          {formatDeliveryDate(deliveryDateFrom)}
         </Typography>
       </Box>
 
@@ -411,7 +471,7 @@ const TransportOrderCard = ({
           <Typography
             variant="body1"
             sx={{
-              fontWeight: '500',
+              fontWeight: '600',
               color: '#1F1E1E',
               fontSize: '12px',
             }}

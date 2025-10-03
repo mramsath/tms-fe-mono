@@ -3,9 +3,9 @@
 import {
   createPaginationParams,
   // getPaginatedContent,
-  apiClient as adminApiClient,
+  adminApiClient,
+  coreApiClient,
 } from '@tms/shared';
-import apiClient from './apiClient';
 
 export const getPaginatedContent = (response) => {
   const data = response.data || {};
@@ -32,7 +32,7 @@ export const getPaginatedContentV2 = (data = {}) => {
 
 export const getTransportOrder = async (id) => {
   try {
-    const response = await apiClient.get(`/transport-orders/${id}`);
+    const response = await coreApiClient.get(`/transport-orders/${id}`);
     return response.data;
   } catch (error) {
     console.error('Error fetching transport order:', error);
@@ -63,7 +63,7 @@ export const getAllTransportOrders = async (params = {}) => {
       queryParams.status = params.status;
     }
 
-    const response = await apiClient.get('/transport-orders', {
+    const response = await coreApiClient.get('/transport-orders', {
       params: queryParams,
     });
 
@@ -101,7 +101,7 @@ export const getAllTransportOrderData = async (params = {}) => {
       queryParams.status = params.status;
     }
 
-    const response = await apiClient.get('/transport-orders/filter', {
+    const response = await coreApiClient.get('/transport-orders/filter', {
       params: queryParams,
     });
 
@@ -121,7 +121,7 @@ export const getAllTransportOrdersByFilter = async (filterData, params) => {
     const queryParams = createPaginationParams(params);
     console.log({ queryParams, filterData });
 
-    const response = await apiClient.post(
+    const response = await coreApiClient.post(
       '/transport-orders/filter',
       filterData,
       { params: queryParams }
@@ -139,7 +139,7 @@ export const getAllTransportOrdersByFilter = async (filterData, params) => {
 
 export const createTransportOrder = async (transportOrderData) => {
   try {
-    const response = await apiClient.post(
+    const response = await coreApiClient.post(
       '/transport-orders',
       transportOrderData
     );
@@ -152,7 +152,7 @@ export const createTransportOrder = async (transportOrderData) => {
 
 export const updateTransportOrder = async (id, transportOrderData) => {
   try {
-    const response = await apiClient.put(
+    const response = await coreApiClient.put(
       `/transport-orders/${id}`,
       transportOrderData
     );
@@ -165,7 +165,7 @@ export const updateTransportOrder = async (id, transportOrderData) => {
 
 export const deleteTransportOrder = async (id) => {
   try {
-    const response = await apiClient.delete(`/transport-orders/${id}`);
+    const response = await coreApiClient.delete(`/transport-orders/${id}`);
     return response.data;
   } catch (error) {
     console.error('Error deleting transport order:', error);
@@ -175,7 +175,7 @@ export const deleteTransportOrder = async (id) => {
 
 export const searchTransportOrders = async (query) => {
   try {
-    const response = await apiClient.get('/transport-orders/search', {
+    const response = await coreApiClient.get('/transport-orders/search', {
       params: { q: query },
     });
     return response.data;
@@ -236,7 +236,7 @@ export const getOrderStatusCount = async (params = {}) => {
     if (params.toDate) {
       queryParams.toDate = params.toDate;
     }
-    const response = await apiClient.get('/transport-orders/status-count', {
+    const response = await coreApiClient.get('/transport-orders/status-count', {
       params: queryParams,
     });
     return response.data;
@@ -269,7 +269,7 @@ export const getAllTransportOrdersByDateRange = async (params = {}) => {
       queryParams.status = params.status;
     }
 
-    const response = await apiClient.get(
+    const response = await coreApiClient.get(
       '/transport-orders/filter-by-delivery-date',
       {
         params: queryParams,
@@ -287,7 +287,7 @@ export const getAllTransportOrdersByDateRange = async (params = {}) => {
 export const searchTransportOrder = async (params, transportOrderData) => {
   try {
     const queryParams = createPaginationParams(params);
-    const response = await apiClient.post(
+    const response = await coreApiClient.post(
       '/transport-orders/filter/searchAPI',
       transportOrderData,
       {
@@ -308,7 +308,7 @@ export const searchTransportOrder = async (params, transportOrderData) => {
 
 export const createBulkTransportOrders = async (transportOrderData) => {
   try {
-    const response = await apiClient.post(
+    const response = await coreApiClient.post(
       '/transport-orders/bulk-creation',
       transportOrderData
     );

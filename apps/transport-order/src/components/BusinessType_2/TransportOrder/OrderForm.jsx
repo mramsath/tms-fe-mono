@@ -11,6 +11,8 @@ import {
   useMediaQuery,
   useTheme,
   Typography,
+  Button,
+  CircularProgress,
 } from '@mui/material';
 import SelectCustomer from './SelectCustomer';
 import AddProduct from './AddProduct';
@@ -18,7 +20,6 @@ import AddedProductList from './AddedProductList';
 import TransportOrderAllTabs from './TransportOrderAllTabsV2';
 import { useTranslation } from 'react-i18next';
 import {
-  ActionButtons,
   GenericHeader,
   SnackbarComponentMUI,
 } from '@tms/shared';
@@ -36,6 +37,7 @@ const OrderForm = ({ order }) => {
   const [isEditingOrderName, setIsEditingOrderName] = useState(false);
   const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
   const [editingProductIndex, setEditingProductIndex] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false); // Loading state for form submission
 
   const [productCategoryId, setProductCategoryId] = useState(null);
   const [orderDate, setOrderDate] = useState(null); // Single date for deliveryDateFrom
@@ -87,6 +89,7 @@ const OrderForm = ({ order }) => {
     validationSchema: orderFormValidationSchema,
     onSubmit: async (values) => {
       console.log('Submitting form with values:', values);
+      setIsSubmitting(true);
       try {
         if (order) {
           // Update existing order - process payload for update
@@ -135,6 +138,8 @@ const OrderForm = ({ order }) => {
           message: error.message || 'Error creating transport order. Please try again.',
           severity: 'error',
         });
+      } finally {
+        setIsSubmitting(false);
       }
     },
   });
@@ -271,19 +276,44 @@ const OrderForm = ({ order }) => {
             allProducts={allProducts}
           />
 
-          <ActionButtons
-            onCancel={() => confirmAndNavigate(() => setShowTransportOrderTabs(true))}
-            onClear={() => {
-              formik.resetForm();
-              setEditingProductIndex(null);
-              setProductCategoryId(null);
-              setOrderDate(null);
-              setSelectedPackageId(null);
-            }}
-            onSave={formik.handleSubmit}
-            isLastTab={true}
-            isSaveDisabled={!formik.isValid || formik.isSubmitting}
-          />
+          <Box display="flex" gap={2} p={2} bgcolor={'#F7F7F7'}>
+            <Button 
+              variant="outlined" 
+              color="error" 
+              onClick={() => confirmAndNavigate(() => setShowTransportOrderTabs(true))}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Box gap={2} display="flex" justifyContent="flex-end" width={'100%'}>
+              <Button
+                variant="contained"
+                style={{ backgroundColor: 'black', color: 'white' }}
+                onClick={() => {
+                  formik.resetForm();
+                  setEditingProductIndex(null);
+                  setProductCategoryId(null);
+                  setOrderDate(null);
+                  setSelectedPackageId(null);
+                }}
+                disabled={isSubmitting}
+              >
+                Clear
+              </Button>
+              <Button
+                onClick={formik.handleSubmit}
+                variant="contained"
+                color="primary"
+                disabled={isSubmitting || !formik.isValid}
+                startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
+              >
+                {isSubmitting 
+                  ? (order ? t('updatingOrder') || 'Updating...' : t('creatingOrder') || 'Creating...')
+                  : 'Save'
+                }
+              </Button>
+            </Box>
+          </Box>
         </Box>
       </Box>
 

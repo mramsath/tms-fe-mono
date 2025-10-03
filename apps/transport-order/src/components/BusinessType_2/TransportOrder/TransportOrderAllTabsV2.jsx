@@ -121,7 +121,23 @@ const TransportOrderAllTabs = () => {
   const [formType, setFormType] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
 
-  const [dateRange, setDateRange] = useState(null);
+  const [dateRange, setDateRange] = useState(new Date());
+  // Format a Date to YYYY-MM-DD using local time (avoid UTC off-by-one)
+  const formatLocalYyyyMmDd = (date) => {
+    try {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    } catch {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+  };
+
   const [searchQuery, setSearchQuery] = useState('');
 
   const [snackbar, setSnackbar] = useState({
@@ -1515,6 +1531,15 @@ const TransportOrderAllTabs = () => {
       };
 
       const payload = buildSearchPayload(searchTerm, enabledFields, dateRange, selectedStatus, SEARCH_FIELDS);
+      // Ensure deliveryDateFrom is sent; default to today if not selected
+      try {
+        const selectedDate = Array.isArray(dateRange) ? dateRange?.[0] : dateRange;
+        const today = new Date();
+        const effectiveDate = selectedDate instanceof Date ? selectedDate : today;
+        payload.deliveryDateFrom = formatLocalYyyyMmDd(effectiveDate);
+      } catch {
+        payload.deliveryDateFrom = formatLocalYyyyMmDd(new Date());
+      }
       const response = await searchTransportOrder(params, payload);
       console.log('response', response);
 
@@ -1793,7 +1818,7 @@ const TransportOrderAllTabs = () => {
 
   const clearAllFilters = () => {
     setSearchQuery('');
-    setDateRange(null);
+    setDateRange(new Date());
     setSelectedStatus('All');
     if (selectedTab === 0) {
       setCurrentPage(1);
@@ -1914,7 +1939,7 @@ const TransportOrderAllTabs = () => {
   return (
     <div
       style={{
-        height: '82vh',
+        height: '87vh',
         padding: 0,
         backgroundColor: '#F7F7F7',
         display: 'flex',
@@ -1922,43 +1947,70 @@ const TransportOrderAllTabs = () => {
         gap: '16px',
       }}
     >
-      {/* Tabs and StatusIndicators/Dropdown */}
+      {/* Combined Header, Controls, and Status Section */}
       <Box
-        display="flex"
-        justifyContent="space-between"
-        alignItems="center"
-        gap={2}
-        paddingRight= '10px'
+        sx={{
+          backgroundColor: '#fff',
+          padding: '16px',
+          marginTop: '8px',
+          marginRight: '10px',
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}
       >
-       
-             {isStatusDropdown ? (
-               <StatusDropdown
-                 value={selectedStatus === 'All' ? 'All' : orderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
-                 onChange={(e) => {
-                   const statusObj = orderStatuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
-                   handleStatusClick(statusObj?.status || e.target.value);
-                 }}
-                 options={orderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-                 sx={{ width: 'auto' }}
-               />
-             ) : (
-               <StatusIndicators
-                 statuses={orderStatuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-                 selectedStatus={selectedStatus === 'All' ? 'All' : orderStatuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
-                 handleStatusClick={(displayName) => {
-                   const statusObj = orderStatuses.find(s => s.displayName === displayName || s.status === displayName);
-                   handleStatusClick(statusObj?.status || displayName);
-                 }}
-               />
-             )}
-          
-     
+        {/* Left Section: Status Filters */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
+        >
+          <StatusIndicators
+            statuses={orderStatuses.map((s) => ({
+              ...s,
+              status: s.displayName || s.status,
+            }))}
+            selectedStatus={
+              selectedStatus === 'All'
+                ? 'All'
+                : orderStatuses.find((s) => s.status === selectedStatus)
+                    ?.displayName || selectedStatus
+            }
+            handleStatusClick={(displayName) => {
+              const statusObj = orderStatuses.find(
+                (s) => s.displayName === displayName || s.status === displayName
+              );
+              handleStatusClick(statusObj?.status || displayName);
+            }}
+          />
+        </Box>
+
+        {/* Right Section: Action Buttons */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            minWidth: 'fit-content',
+          }}
+        >
+          {/* Center Section: Search and Date */}
           <Box
-            display="flex"
-            justifyContent={{ xs: 'space-between', md: 'flex-end' }}
-            alignItems="center"
-            width="100%"
-            gap={{ xs: 1, md: '16px' }}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              flex: 1,
+              minWidth: 300,
+              justifyContent: 'center',
+            }}
           >
             <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
               <Calendar
@@ -2003,79 +2055,28 @@ const TransportOrderAllTabs = () => {
                 </Box>
               )}
             </Box>
-
-            {(searchQuery || dateRange || selectedStatus !== 'All') && (
-              <Button
-                variant="outlined"
-                onClick={clearAllFilters}
-                size="small"
-                sx={{ whiteSpace: 'nowrap', width: { xs: '30%', md: 'auto' } }}
-              >
-                Clear Filters
-              </Button>
-            )}
-
-            {/* New Job/New Order Buttons */}
-            <Box
-              display="flex"
-              gap={1}
-              width={isMobile ? '50%' : 'auto'}
-              justifyContent={isMobile ? 'space-between' : 'flex-end'}
-            >
-              <Button
-                variant="contained"
-                sx={{
-                  width: { xs: '50%', md: 'auto' },
-                  height: '38px',
-                  borderRadius: '4px',
-                  gap: '8px',
-                  padding: '12px',
-                  backgroundColor:
-                    selectedOrders.length > 0 ? '#313131' : '#d3d3d3',
-                  color: '#ffffff',
-                  fontSize: { xs: '9px', md: '12px' },
-                }}
-                endIcon={<i className="pi pi-truck" />}
-                onClick={handleNewJobClick}
-                disabled={selectedOrders.length === 0}
-              >
-                {isMobile ? 'New Job' : t('jobs.newTransportJob')}
-              </Button>
-
-              {/* <Button
-                variant="contained"
-                sx={{
-                  width: { xs: '50%', md: 'auto' },
-                  height: '38px',
-                  borderRadius: '4px',
-                  gap: '6px',
-                  padding: '12px',
-                  backgroundColor:
-                    selectedOrders.length > 0 ? '#d3d3d3' : '#313131',
-                  color: '#ffffff',
-                  fontSize: { xs: '9px', md: '12px' },
-                }}
-                endIcon={
-                  <i style={{ fontSize: '12px' }} className="pi pi-plus" />
-                }
-                onClick={handleNewOrderClick}
-                disabled={selectedOrders.length > 0}
-              >
-                {t('orders.newOrder')}
-              </Button> */}
-              <SplitButton
-                label={t('orders.newOrder')}
-                onLabelClick={handleNewOrderClick}
-                showDropdown={true}
-                onExport={handleExportOrders}
-                onImport={() => setModalOpen(true)}
-                exportLabel="Export Orders"
-                importLabel="Import Orders"
-              />
-            </Box>
           </Box>
-     
+
+          {/* New Job/New Order Buttons */}
+          <Box
+            display="flex"
+            gap={1}
+            width={isMobile ? '50%' : 'auto'}
+            justifyContent={isMobile ? 'space-between' : 'flex-end'}
+          >
+            <SplitButton
+              label={t('orders.newOrder')}
+              onLabelClick={handleNewOrderClick}
+              showDropdown={true}
+              onExport={handleExportOrders}
+              onImport={() => setModalOpen(true)}
+              exportLabel="Export Orders"
+              importLabel="Import Orders"
+            />
+          </Box>
+        </Box>
       </Box>
+
 
       {/* Filters, Search, and Action Buttons */}
 
@@ -2234,20 +2235,20 @@ const TransportOrderAllTabs = () => {
           uploading={uploading}
           tableData={tableData}
         >
-                     <OrderExcelTable
-             previewData={previewData}
-             editRowIdx={editRowIdx}
-             setEditRowData={setEditRowData}
-             editRowData={editRowData}
-             onCancelEdit={handleCancelEdit}
-             onDeleteRow={handleDeleteRow}
-             onEditRow={handleEditRow}
-             onSaveRow={handleSaveRow}
-             onSendToBackend={handleSendToBackend}
-             masterData={masterData}
-             branchData={branchData}
-             packageData={packageData}
-           />
+          <OrderExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+            masterData={masterData}
+            branchData={branchData}
+            packageData={packageData}
+          />
         </OrderExcelModal>
       </ModalView>
     </div>

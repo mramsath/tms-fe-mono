@@ -2,7 +2,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // import LandingPage from 'mfe_host/LandingPage';
 import TransportOrderAllTabs from '../components/BusinessType_1/TransportOrderAllTabsV2';
 import LanguageSwitcher from '../components/BusinessType_1/LanguageSwitcher';
-import { LogoutButton, useAuth } from '@tms/shared';
+import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState, useMemo } from 'react';
 import ProductPageV1 from '../components/BusinessType_1/Product/ProductPageV2';
@@ -13,6 +13,7 @@ import TransportJobPage from '../components/BusinessType_2/TransportJob/Transpor
 import TransportOrderAllTabsV2 from '../components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2';
 import PackageType from '../components/BusinessType_2/PackageType/PackageType';
 import TransportJobStatusPage from '../components/BusinessType_2/TransportJobStatus/TransportJobStatusPage';
+import LoadScreen from '../components/BusinessType_2/TransportJobStatus/LoadScreen';
 import RoutePage from '../components/BusinessType_2/Route/RoutePage';
 
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
@@ -28,22 +29,28 @@ const App = () => {
     kcRealm,
     kcClientId,
   });
-  const [activeTab, setActiveTab] = useState(6);
+  const [activeTab, setActiveTab] = useState(0);
 
-  // Define email sets for different user types
-  const type1Emails = [
-    'tmsadmin@gmail.com',
-    // Add more type1 email addresses here
-  ];
-
-  const type2Emails = [
-    'caravanadmin@gmail.com',
-    // Add more type2 email addresses here
-  ];
+  // Simple and reliable navigation function
+  const handleNavigateToJobStatus = () => {
+    console.log('🚀 NAVIGATION: Switching to Job Status tab');
+    setActiveTab(1);
+  };
 
   // Determine user type based on email
   const userType = useMemo(() => {
     if (!userInfo?.email) return 'type0';
+
+    // Define email sets for different user types
+    const type1Emails = [
+      'tmsadmin@gmail.com',
+      // Add more type1 email addresses here
+    ];
+
+    const type2Emails = [
+      'caravanadmin@gmail.com',
+      // Add more type2 email addresses here
+    ];
 
     const email = userInfo.email.toLowerCase();
 
@@ -91,8 +98,8 @@ const App = () => {
         { label: 'Routes', index: 6 },
       ],
       content: {
-        0: <TransportJobPage />, // Replace with actual component
-        1: <TransportJobStatusPage />,
+        0: null, // Will be overridden dynamically
+        1: <TransportJobStatusPage loadView={null} />,
         2: <TransportOrderAllTabsV2 />,
         3: <CategoryPageV2 />,
         4: <ProductPageV2 />,
@@ -102,7 +109,14 @@ const App = () => {
     },
   };
 
-  const currentConfig = tabConfigs[userType];
+  // Create content dynamically to ensure fresh function references
+  const currentConfig = {
+    ...tabConfigs[userType],
+    content: {
+      ...tabConfigs[userType].content,
+      0: <TransportJobPage onNavigateToJobStatus={handleNavigateToJobStatus} />,
+    }
+  };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
@@ -180,12 +194,12 @@ const App = () => {
                 </Box>
               </Box>
             ) : (
-              // <LandingPage keycloak={keycloak} />
-              <div>Redirecting to login...</div>
+              <LandingPage keycloak={keycloak} />
             )
           }
         />
 
+        <Route path="/load/:jobId" element={<LoadScreen />} />
         <Route path="*" element={<div>404 Not Found</div>} />
       </Routes>
     </Router>

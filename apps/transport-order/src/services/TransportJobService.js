@@ -1,9 +1,8 @@
-import { createPaginationParams, getPaginatedContent } from '@tms/shared';
-import apiClient from './apiClient';
+import { createPaginationParams, getPaginatedContent, coreApiClient } from '@tms/shared';
 
 export const getTransportJob = async (id) => {
     try {
-        const response = await apiClient.get(`/transport-jobs/${id}`);
+        const response = await coreApiClient.get(`/transport-jobs/${id}`);
         return response.data;
     } catch (error) {
         console.error('Error fetching transport job:', error);
@@ -34,7 +33,7 @@ export const getAllTransportJobs = async (params = {}) => {
             queryParams.status = params.status;
         }
         
-        const response = await apiClient.get('/transport-jobs', { params: queryParams });
+        const response = await coreApiClient.get('/transport-jobs', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching all transport jobs:', error);
@@ -60,7 +59,7 @@ export const getAllTransportJobsByFilter = async (filterData = {}, params = {}) 
             queryParams.status = params.status;
         }
 
-        const response = await apiClient.post('/transport-jobs/filter', filterData, { params: queryParams }); 
+        const response = await coreApiClient.post('/transport-jobs/filter', filterData); 
         return response
     } catch (error) {
         console.error('Error fetching filtered transport jobs:', error);
@@ -70,7 +69,7 @@ export const getAllTransportJobsByFilter = async (filterData = {}, params = {}) 
 
 export const createTransportJob = async (transportJobData) => {
     try {
-        const response = await apiClient.post('/transport-jobs', transportJobData);
+        const response = await coreApiClient.post('/transport-jobs', transportJobData);
         return response.data;
     } catch (error) {
         console.error('Error creating transport job:', error);
@@ -80,7 +79,7 @@ export const createTransportJob = async (transportJobData) => {
 
 export const updateTransportJob = async (id, transportJobData) => {
     try {
-        const response = await apiClient.put(`/transport-jobs/${id}`, transportJobData);
+        const response = await coreApiClient.put(`/transport-jobs/${id}`, transportJobData);
         return response.data;
     } catch (error) {
         console.error('Error updating transport job:', error);
@@ -90,7 +89,7 @@ export const updateTransportJob = async (id, transportJobData) => {
 
 export const deleteTransportJob = async (id) => {
     try {
-        const response = await apiClient.delete(`/transport-jobs/${id}`);
+        const response = await coreApiClient.delete(`/transport-jobs/${id}`);
         return response.data;
     } catch (error) {
         console.error('Error deleting transport job:', error);
@@ -100,7 +99,7 @@ export const deleteTransportJob = async (id) => {
 
 export const searchTransportJobs = async (query) => {
     try {
-        const response = await apiClient.get('/transport-jobs/search', { params: { q: query } });
+        const response = await coreApiClient.get('/transport-jobs/search', { params: { q: query } });
         return response.data;
     } catch (error) {
         console.error('Error searching transport jobs:', error);

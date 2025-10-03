@@ -1,12 +1,12 @@
 import {
-  apiClient,
+  adminApiClient,
   createPaginationParams,
   getPaginatedContent,
 } from '@tms/shared';
 
 export const getCustomer = async (id) => {
   try {
-    const response = await apiClient.get(`/customers/${id}`);
+    const response = await adminApiClient.get(`/customers/${id}`);
     return response.data;
   } catch (error) {
     console.error('Error fetching customer:', error);
@@ -28,7 +28,7 @@ export const getAllCustomers = async (params = {}) => {
       queryParams.status = params.status;
     }
 
-    const response = await apiClient.get('/customers', { params: queryParams });
+    const response = await adminApiClient.get('/customers', { params: queryParams });
     return getPaginatedContent(response);
   } catch (error) {
     console.error('Error fetching all customers:', error);
@@ -38,7 +38,7 @@ export const getAllCustomers = async (params = {}) => {
 
 export const createCustomer = async (customerData) => {
   try {
-    const response = await apiClient.post('/customers/create', customerData);
+    const response = await adminApiClient.post('/customers/create', customerData);
     return response.data;
   } catch (error) {
     console.error('Error creating customer:', error);
@@ -48,7 +48,7 @@ export const createCustomer = async (customerData) => {
 
 export const createBulkCustomers = async (customersData) => {
   try {
-    const response = await apiClient.post('/customers/bulk', customersData);
+    const response = await adminApiClient.post('/customers/bulk', customersData);
     return response.data;
   } catch (error) {
     console.error('Error creating bulk customers:', error);
@@ -58,7 +58,7 @@ export const createBulkCustomers = async (customersData) => {
 
 export const updateCustomer = async (id, customerData) => {
   try {
-    const response = await apiClient.put(`/customers/${id}`, customerData);
+    const response = await adminApiClient.put(`/customers/${id}`, customerData);
     return response.data;
   } catch (error) {
     console.error('Error updating customer:', error);
@@ -68,7 +68,7 @@ export const updateCustomer = async (id, customerData) => {
 
 export const patchCustomer = async (id, customerData) => {
   try {
-    const response = await apiClient.patch(`/customers/${id}`, customerData);
+    const response = await adminApiClient.patch(`/customers/${id}`, customerData);
     return response.data;
   } catch (error) {
     console.error('Error patching customer:', error);
@@ -78,7 +78,7 @@ export const patchCustomer = async (id, customerData) => {
 
 export const deleteCustomer = async (id) => {
   try {
-    const response = await apiClient.delete(`/customers/${id}`);
+    const response = await adminApiClient.delete(`/customers/${id}`);
     return response.data;
   } catch (error) {
     console.error('Error deleting customer:', error);
@@ -89,7 +89,7 @@ export const deleteCustomer = async (id) => {
 
 export const getWialonCustomers = async () => {
   try {
-    const response = await apiClient.get('/customers/wialon');
+    const response = await adminApiClient.get('/customers/wialon');
     return response.data;
   } catch (error) {
     console.error('Error fetching Wialon customers:', error);

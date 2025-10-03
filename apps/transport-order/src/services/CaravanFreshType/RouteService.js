@@ -1,6 +1,5 @@
-import { createPaginationParams, getPaginatedContent, apiClient as adminApiClient } from "@tms/shared";
-import apiClient from "../apiClient";
-
+import { createPaginationParams, getPaginatedContent, coreApiClient, adminApiClient } from "@tms/shared";
+import { formatDateForAPI } from '../../utils/dateUtils';
 
 
 export const getAllRoutes = async (params = {}) => {
@@ -21,7 +20,7 @@ export const getAllRoutes = async (params = {}) => {
         //     queryParams.endDate = params.endDate;
         // }
 
-        const response = await apiClient.get('/routes', { params: queryParams });
+        const response = await coreApiClient.get('/routes', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching all routes:', error);
@@ -32,7 +31,7 @@ export const getAllRoutes = async (params = {}) => {
 
 export const getRoute = async (id) => {
     try {
-        const response = await apiClient.get(`/routes/${id}`);
+        const response = await coreApiClient.get(`/routes/${id}`);
         return response.data;
     } catch (error) {
         console.error('Error fetching route:', error);
@@ -42,7 +41,7 @@ export const getRoute = async (id) => {
 
 export const updateTransportOrdersOfRoute = async (routeId, branches) => {
     try {
-        const response = await apiClient.post(`/routes/${routeId}/branches`,  branches );
+        const response = await coreApiClient.post(`/routes/${routeId}/branches`,  branches );
         return response.data;
     } catch (error) {
         console.error('Error updating branches of route:', error);
@@ -60,24 +59,48 @@ export const getAllOutlets = async (params = {}) => {
             queryParams.search = params.search;
         }
 
-        // Add date range parameters
-        if (params.startDate) {
-            queryParams.startDate = params.startDate;
+        // Add status parameter (PENDING, IN_PROGRESS, COMPLETED, CANCELLED) - optional
+        if (params.status) {
+            queryParams.status = params.status;
         }
 
-        if (params.endDate) {
-            queryParams.endDate = params.endDate;
+        // Determine the date for the API path
+        let apiDate;
+        if (params.selectedDate) {
+            apiDate = formatDateForAPI(new Date(params.selectedDate));
+        } else if (params.date) {
+            // If date is provided as a string, use it directly or format it
+            const dateObj = typeof params.date === 'string' ? new Date(params.date) : params.date;
+            apiDate = formatDateForAPI(dateObj);
+        } else {
+            // Default to today's date
+            apiDate = formatDateForAPI(new Date());
         }
 
-        // Add single date parameter (for specific date filtering)
-        if (params.date) {
-            queryParams.date = params.date;
+        // Add time-based filtering parameters to align with UI filtering logic
+        if (params.selectedDate && params.selectedTime) {
+            const today = new Date();
+            const selectedDate = new Date(params.selectedDate);
+            const selectedDateString = formatDateForAPI(selectedDate);
+            const todayString = formatDateForAPI(today);
+
+            // If selected date is today, add time range filtering
+            if (selectedDateString === todayString) {
+                // Format selected time as HH:mm
+                const startTime = `${String(params.selectedTime.getHours()).padStart(2, '0')}:${String(params.selectedTime.getMinutes()).padStart(2, '0')}`;
+                const endTime = '23:00'; // End at 11:00 PM
+                
+                queryParams.startTime = startTime;
+                queryParams.endTime = endTime;
+            }
+            // Note: For past or future dates, we rely on the date in the URL path
         }
 
         console.log('getAllOutlets - Request params:', queryParams);
         console.log('getAllOutlets - Original params:', params);
+        console.log('getAllOutlets - API Date:', apiDate);
         
-        const response = await apiClient.get('/transport-orders/grouped-by-delivery-location', { params: queryParams });
+        const response = await coreApiClient.get(`/transport-orders/grouped-by-delivery-location/${apiDate}`, { params: queryParams });
         
         console.log('getAllOutlets - API Response:', response.data);
         console.log('getAllOutlets - Request URL:', response.config?.url);
@@ -116,7 +139,7 @@ export const getAllVehicles = async (params = {}) => {
 
 export const createRoute = async (routeData) => {
     try {
-        const response = await apiClient.post('/routes', routeData);
+        const response = await coreApiClient.post('/routes', routeData);
         return response.data;
     } catch (error) {
         console.error('Error creating route:', error);
@@ -126,7 +149,7 @@ export const createRoute = async (routeData) => {
 
 export const updateRoute = async (routeId, routeData) => {
     try {
-        const response = await apiClient.put(`/routes/${routeId}`, routeData);
+        const response = await coreApiClient.put(`/routes/${routeId}`, routeData);
         return response.data;
     } catch (error) {
         console.error('Error updating route:', error);
@@ -136,7 +159,7 @@ export const updateRoute = async (routeId, routeData) => {
 
 export const createRouteSchedule = async (scheduleData) => {
     try {
-        const response = await apiClient.post('/route-schedules', scheduleData);
+        const response = await coreApiClient.post('/route-schedules', scheduleData);
         return response.data;
     } catch (error) {
         console.error('Error creating route schedule:', error);
@@ -167,7 +190,7 @@ export const getAllRouteSchedules = async (params = {}) => {
             queryParams.routeId = params.routeId;
         }
 
-        const response = await apiClient.get('/route-schedules', { params: queryParams });
+        const response = await coreApiClient.get('/route-schedules', { params: queryParams });
         console.log('getAllRouteSchedules - Raw API response:', response);
         console.log('getAllRouteSchedules - Response data:', response.data);
         
@@ -189,12 +212,10 @@ export const getAllRouteSchedules = async (params = {}) => {
 
 export const getRouteSchedulesByDate = async (date) => {
     try {
-        // Format date as YYYY-MM-DD
-        const formattedDate = date instanceof Date 
-            ? date.toISOString().split('T')[0] 
-            : date;
+        // Format date as YYYY-MM-DD using timezone-safe formatting
+        const formattedDate = formatDateForAPI(date);
 
-        const response = await apiClient.get('/route-schedules/by-date', { 
+        const response = await coreApiClient.get('/route-schedules/by-date', { 
             params: { date: formattedDate } 
         });
         
@@ -219,7 +240,7 @@ export const getRouteSchedulesByDate = async (date) => {
 
 export const deleteRoute = async (routeId) => {
     try {
-        const response = await apiClient.delete(`/routes/${routeId}`);
+        const response = await coreApiClient.delete(`/routes/${routeId}`);
         return response.data;
     } catch (error) {
         console.error('Error deleting route:', error);
@@ -229,7 +250,7 @@ export const deleteRoute = async (routeId) => {
 
 export const updateTransportOrdersOfRoutes = async (routes) => {
     try {
-        const response = await apiClient.put('/routes/batch', { routes });
+        const response = await coreApiClient.put('/routes/batch', { routes });
         return response.data;
     } catch (error) {
         console.error('Error updating branches of routes:', error);
@@ -239,7 +260,7 @@ export const updateTransportOrdersOfRoutes = async (routes) => {
 
 export const processRouteScheduleJob = async (scheduleId, jobData) => {
     try {
-        const response = await apiClient.post(`/route-schedules/${scheduleId}/process-job`, jobData);
+        const response = await coreApiClient.post(`/route-schedules/${scheduleId}/process-job`, jobData);
         return response.data;
     } catch (error) {
         console.error('Error processing route schedule job:', error);
@@ -249,7 +270,7 @@ export const processRouteScheduleJob = async (scheduleId, jobData) => {
 
 export const createRouteScheduleTemplates = async (routeScheduleIds) => {
     try {
-        const response = await apiClient.post('/route-schedule-templates', routeScheduleIds);
+        const response = await coreApiClient.post('/route-schedule-templates', routeScheduleIds);
         console.log('createRouteScheduleTemplates - Response:', response.data);
         return response.data;
     } catch (error) {
@@ -260,7 +281,7 @@ export const createRouteScheduleTemplates = async (routeScheduleIds) => {
 
 export const getRouteScheduleTemplatesByDay = async (dayOfWeek) => {
     try {
-        const response = await apiClient.get('/route-schedule-templates/by-day', {
+        const response = await coreApiClient.get('/route-schedule-templates/by-day', {
             params: { dayOfWeek: dayOfWeek }
         });
         console.log('getRouteScheduleTemplatesByDay - Response:', response.data);
@@ -273,7 +294,7 @@ export const getRouteScheduleTemplatesByDay = async (dayOfWeek) => {
 
 export const saveTemplateAsRouteSchedule = async (templateId, scheduleDate) => {
     try {
-        const response = await apiClient.post(`/route-schedule-templates/${templateId}/create-schedule`, {
+        const response = await coreApiClient.post(`/route-schedule-templates/${templateId}/create-schedule`, {
             scheduleDate: scheduleDate
         });
         console.log('saveTemplateAsRouteSchedule - Response:', response.data);
@@ -286,7 +307,7 @@ export const saveTemplateAsRouteSchedule = async (templateId, scheduleDate) => {
 
 export const deleteRouteScheduleTemplate = async (templateId) => {
     try {
-        const response = await apiClient.delete(`/route-schedule-templates/${templateId}`);
+        const response = await coreApiClient.delete(`/route-schedule-templates/${templateId}`);
         console.log('deleteRouteScheduleTemplate - Response:', response.data);
         return response.data;
     } catch (error) {
@@ -297,7 +318,7 @@ export const deleteRouteScheduleTemplate = async (templateId) => {
 
 export const deleteRouteSchedule = async (scheduleId) => {
     try {
-        const response = await apiClient.delete(`/route-schedules/${scheduleId}`);
+        const response = await coreApiClient.delete(`/route-schedules/${scheduleId}`);
         console.log('deleteRouteSchedule - Response:', response.data);
         return response.data;
     } catch (error) {
@@ -308,11 +329,47 @@ export const deleteRouteSchedule = async (scheduleId) => {
 
 export const bulkUpdateRouteSchedules = async (routeSchedules) => {
     try {
-        const response = await apiClient.post('/route-schedules/bulk', routeSchedules);
+        const response = await coreApiClient.post('/route-schedules/bulk', routeSchedules);
         console.log('bulkUpdateRouteSchedules - Response:', response.data);
         return response.data;
     } catch (error) {
         console.error('Error bulk updating route schedules:', error);
+        throw error;
+    }
+}
+
+// Process job in bulk for permanent route schedules
+export const processJobInBulk = async (routeSchedules) => {
+    try {
+        const response = await coreApiClient.post('/route-schedules/process-job-in-bulk', routeSchedules);
+        console.log('processJobInBulk - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error processing job in bulk:', error);
+        throw error;
+    }
+}
+
+// Process job in bulk for temporary route schedules
+export const processJobInBulkForTemp = async (routeSchedules) => {
+    try {
+        const response = await coreApiClient.post('/route-schedules/process-job-in-bulk-for-temp', routeSchedules);
+        console.log('processJobInBulkForTemp - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error processing job in bulk for temp:', error);
+        throw error;
+    }
+}
+
+// Execute today's route schedules
+export const executeTodayRouteSchedules = async (scheduleIds) => {
+    try {
+        const response = await coreApiClient.post('/route-schedules/execute-today', scheduleIds);
+        console.log('executeTodayRouteSchedules - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error executing today route schedules:', error);
         throw error;
     }
 }

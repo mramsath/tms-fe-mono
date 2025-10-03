@@ -1,10 +1,10 @@
 // import apiClient from 'mfe_host/apiClient'; // Import the apiClient from the host
 
-import apiClient from './apiClient';
+import { coreApiClient } from '@tms/shared';
 
 export const getItem = async (id) => {
     try {
-        const response = await apiClient.get(`/transport-items/${id}`);
+        const response = await coreApiClient.get(`/transport-items/${id}`);
         return response.data;
     } catch (error) {
         console.error('Error fetching item:', error);
@@ -14,7 +14,7 @@ export const getItem = async (id) => {
 
 export const getAllItems = async () => {
     try {
-        const response = await apiClient.get('/transport-items');
+        const response = await coreApiClient.get('/transport-items');
         console.log('response', response);
         return response.data;
     } catch (error) {
@@ -25,7 +25,7 @@ export const getAllItems = async () => {
 
 export const createItem = async (itemData) => {
     try {
-        const response = await apiClient.post('/transport-items', itemData);
+        const response = await coreApiClient.post('/transport-items', itemData);
         return response.data;
     } catch (error) {
         console.error('Error creating item:', error);
@@ -35,7 +35,7 @@ export const createItem = async (itemData) => {
 
 export const updateItem = async (id, itemData) => {
     try {
-        const response = await apiClient.put(`/transport-items/${id}`, itemData);
+        const response = await coreApiClient.put(`/transport-items/${id}`, itemData);
         return response.data;
     } catch (error) {
         console.error('Error updating item:', error);
@@ -45,7 +45,7 @@ export const updateItem = async (id, itemData) => {
 
 export const deleteItem = async (id) => {
     try {
-        const response = await apiClient.delete(`/transport-items/${id}`);
+        const response = await coreApiClient.delete(`/transport-items/${id}`);
         return response.data;
     } catch (error) {
         console.error('Error deleting item:', error);
@@ -55,7 +55,7 @@ export const deleteItem = async (id) => {
 
 export const searchItems = async (query) => {
     try {
-        const response = await apiClient.get('/transport-items/search', { params: { q: query } });
+        const response = await coreApiClient.get('/transport-items/search', { params: { q: query } });
         return response.data;
     } catch (error) {
         console.error('Error searching items:', error);
