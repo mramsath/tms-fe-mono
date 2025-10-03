@@ -58,6 +58,8 @@ const theme = createTheme({
 export default function TransportJobPage({ onNavigateToJobStatus }) {
   const { t } = useTranslation('transportOrder');
   
+
+  
   // Helper functions
   const formatTime = (time) => {
     return time.toLocaleTimeString('en-US', {

@@ -569,19 +569,10 @@ export default function RoutesSection({
       
       console.log('Execute routes response:', response);
       
-      // Show success message
-      if (onShowSnackbar) {
-        onShowSnackbar({
-          open: true,
-          message: t('jobPlanner.routesExecutedSuccessfully') || `Successfully executed ${response.length} routes`,
-          severity: 'success',
-        });
-      }
-      
       // Mark all today's routes as executed (read-only)
       const executedScheduleIds = new Set(todayScheduleIds);
       setExecutedRoutes(executedScheduleIds);
-      
+
       // Persist executed routes to localStorage
       const today = formatDateForAPI(new Date());
       const routesToStore = Array.from(executedScheduleIds);
@@ -590,53 +581,26 @@ export default function RoutesSection({
       console.log('  - Routes to store:', routesToStore);
       localStorage.setItem(`executedRoutes_${today}`, JSON.stringify(routesToStore));
       console.log('  - Storage complete');
-      
+
+      // Navigate to job status page after execution
+      if (onNavigateToJobStatus) {
+        console.log('🚀 NAVIGATION: Navigating to Job Status page');
+        onNavigateToJobStatus();
+      }
+
+      // Show success message after navigation
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.routesExecutedSuccessfully') || `Successfully executed ${response.length} routes`,
+          severity: 'success',
+        });
+      }
+
       // Optionally refresh the routes data after successful execution
       if (onFetchRoutesByDate) {
         await onFetchRoutesByDate(selectedDate);
-      }
-
-      // Navigate to job status page after successful execution
-      if (typeof onNavigateToJobStatus === 'function') {
-        console.log('Navigating to job status page...');
-        
-        // Show navigation message
-        if (onShowSnackbar) {
-          onShowSnackbar({
-            open: true,
-            message: 'Navigating to Job Status page...',
-            severity: 'info',
-          });
-        }
-        
-        setTimeout(() => {
-          try {
-            console.log('🎯 About to call navigation function...');
-            onNavigateToJobStatus();
-            console.log('✅ Navigation function called successfully');
-          } catch (error) {
-            console.error('❌ Navigation failed with error:', error);
-            if (onShowSnackbar) {
-              onShowSnackbar({
-                open: true,
-                message: 'Navigation failed. Please manually switch to Job Status tab.',
-                severity: 'warning',
-              });
-            }
-          }
-        }, 500); // Reduced delay for faster navigation
-      } else {
-        console.warn('Navigation function not available or not a function:', typeof onNavigateToJobStatus);
-        if (onShowSnackbar) {
-          onShowSnackbar({
-            open: true,
-            message: 'Navigation not available. Please manually switch to Job Status tab.',
-            severity: 'warning',
-          });
-        }
-      }
-      
-    } catch (error) {
+      }    } catch (error) {
       console.error('Error executing routes:', error);
       
       if (onShowSnackbar) {

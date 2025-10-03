@@ -31,6 +31,12 @@ const App = () => {
   });
   const [activeTab, setActiveTab] = useState(0);
 
+  // Simple and reliable navigation function
+  const handleNavigateToJobStatus = () => {
+    console.log('🚀 NAVIGATION: Switching to Job Status tab');
+    setActiveTab(1);
+  };
+
   // Determine user type based on email
   const userType = useMemo(() => {
     if (!userInfo?.email) return 'type0';
@@ -92,18 +98,7 @@ const App = () => {
         { label: 'Routes', index: 6 },
       ],
       content: {
-        0: <TransportJobPage onNavigateToJobStatus={() => {
-          console.log('🚀 Navigation function called in App.tsx');
-          console.log('Current activeTab before change:', activeTab);
-          
-          // Force navigation to Transport Job Status tab (index 1)
-          setActiveTab(prevTab => {
-            console.log('Previous tab:', prevTab, 'Setting to tab: 1');
-            return 1;
-          });
-          
-          console.log('setActiveTab(1) called - navigating to Transport Job Status');
-        }} />,
+        0: null, // Will be overridden dynamically
         1: <TransportJobStatusPage loadView={null} />,
         2: <TransportOrderAllTabsV2 />,
         3: <CategoryPageV2 />,
@@ -114,7 +109,14 @@ const App = () => {
     },
   };
 
-  const currentConfig = tabConfigs[userType];
+  // Create content dynamically to ensure fresh function references
+  const currentConfig = {
+    ...tabConfigs[userType],
+    content: {
+      ...tabConfigs[userType].content,
+      0: <TransportJobPage onNavigateToJobStatus={handleNavigateToJobStatus} />,
+    }
+  };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
