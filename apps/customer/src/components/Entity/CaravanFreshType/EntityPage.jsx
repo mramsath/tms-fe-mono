@@ -3,7 +3,7 @@ import { Box, Button, Typography, useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 import EntityCard from './EntityCard';
-import BranchV2Page from '../../Branch/BusinessType_2/BranchV2Page';
+import BranchV2Page from '../../Branch/CaravanFreshType/BranchV2Page';
 import {
   deleteCustomer,
   getAllCustomers,

@@ -14,7 +14,7 @@ src/
 ├── components/
 │   ├── shared/
 │   │   └── DynamicInputField.jsx  # Reusable dynamic input component
-│   └── BusinessType_2/
+│   └── CaravanFreshType/
 │       └── Vehicle/
 │           ├── VehicleCard.jsx     # Vehicle display card
 │           ├── VehicleFormV2.jsx   # Vehicle form component
@@ -54,7 +54,7 @@ Vehicle-specific helper functions:
 Reusable components:
 - **DynamicInputField**: Handles different input types (text, dropdown, date, number)
 
-### 5. **Business Components** (`components/BusinessType_2/Vehicle/`)
+### 5. **Business Components** (`components/CaravanFreshType/Vehicle/`)
 Main vehicle components:
 - **VehicleCard**: Displays vehicle information in card format
 - **VehicleFormV2**: Multi-tab form for creating/editing vehicles

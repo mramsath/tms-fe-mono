@@ -2,7 +2,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // import VehiclePage from './components/Vehicle/VehiclePage';
 // import LandingPage from 'mfe_host/LandingPage';
 import LanguageSwitcher from '../components/LanguageSwitcher';
-import VehiclePageV2 from '../components/BusinessType_2/Vehicle/VehiclePageV2';
+import VehiclePageV2 from '../components/CaravanFreshType/Vehicle/VehiclePageV2';
 import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
 
 //kc configs

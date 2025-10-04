@@ -1,20 +1,20 @@
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // import LandingPage from 'mfe_host/LandingPage';
-import TransportOrderAllTabs from '../components/BusinessType_1/TransportOrderAllTabsV2';
-import LanguageSwitcher from '../components/BusinessType_1/LanguageSwitcher';
+import TransportOrderAllTabs from '../components/FonterraType/TransportOrderAllTabsV2';
+import LanguageSwitcher from '../components/FonterraType/LanguageSwitcher';
 import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState, useMemo } from 'react';
-import ProductPageV1 from '../components/BusinessType_1/Product/ProductPageV2';
-import CategoryPageV1 from '../components/BusinessType_1/Category/CategoryPageV2';
-import ProductPageV2 from '../components/BusinessType_2/Product/ProductPageV2';
-import CategoryPageV2 from '../components/BusinessType_2/Category/CategoryPageV2';
-import TransportJobPage from '../components/BusinessType_2/TransportJob/TransportJobPage';
-import TransportOrderAllTabsV2 from '../components/BusinessType_2/TransportOrder/TransportOrderAllTabsV2';
-import PackageType from '../components/BusinessType_2/PackageType/PackageType';
-import TransportJobStatusPage from '../components/BusinessType_2/TransportJobStatus/TransportJobStatusPage';
-import LoadScreen from '../components/BusinessType_2/TransportJobStatus/LoadScreen';
-import RoutePage from '../components/BusinessType_2/Route/RoutePage';
+import ProductPageV1 from '../components/FonterraType/Product/ProductPageV2';
+import CategoryPageV1 from '../components/FonterraType/Category/CategoryPageV2';
+import ProductPageV2 from '../components/CaravanFreshType/Product/ProductPageV2';
+import CategoryPageV2 from '../components/CaravanFreshType/Category/CategoryPageV2';
+import TransportJobPage from '../components/CaravanFreshType/TransportJob/TransportJobPage';
+import TransportOrderAllTabsV2 from '../components/CaravanFreshType/TransportOrder/TransportOrderAllTabsV2';
+import PackageType from '../components/CaravanFreshType/PackageType/PackageType';
+import TransportJobStatusPage from '../components/CaravanFreshType/TransportJobStatus/TransportJobStatusPage';
+import LoadScreen from '../components/CaravanFreshType/TransportJobStatus/LoadScreen';
+import RoutePage from '../components/CaravanFreshType/Route/RoutePage';
 
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
