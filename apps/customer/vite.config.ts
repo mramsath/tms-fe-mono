@@ -26,10 +26,10 @@ export default defineConfig(() => ({
       exposes: {
         './Entities': './src/components/Entity/Entities.jsx',
         './EntitiesV2Page':
-          './src/components/Entity/BusinessType_2/EntityPage.jsx',
+          './src/components/Entity/CaravanFreshType/EntityPage.jsx',
         './Branches': './src/components/Branch/Branches.jsx',
         './BranchV2Page':
-          './src/components/Branch/BusinessType_2/BranchV2Page.jsx',
+          './src/components/Branch/CaravanFreshType/BranchV2Page.jsx',
         './UserPage': './src/components/User/UserPage.jsx',
         './TenantPage': './src/components/Tenant/TenantPage.jsx',
         './BusinessTypePage':

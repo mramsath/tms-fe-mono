@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import EntityPage from '../../Entity/BusinessType_2/EntityPage';
+import EntityPage from '../../Entity/CaravanFreshType/EntityPage';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import SyncIcon from '@mui/icons-material/Sync'; // Add this import

@@ -12,7 +12,7 @@ import UserPage from '../components/User/UserPage';
 import UITypePage from '../components/UIType/UITypePage';
 import UIComponentPage from '../components/UIComponent/UIComponentPage';
 import TenantPage from '../components/Tenant/TenantPage';
-import BranchV2Page from '../components/Branch/BusinessType_2/BranchV2Page';
+import BranchV2Page from '../components/Branch/CaravanFreshType/BranchV2Page';
 
 //kc configs
 const kcUrl = import.meta.env.VITE_KC_URL;

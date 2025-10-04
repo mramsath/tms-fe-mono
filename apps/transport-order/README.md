@@ -16,7 +16,7 @@ apps/transport-order/src/
 ├── hooks/
 │   └── useTransportOrderData.js      # Custom hook for data management
 ├── components/
-│   └── BusinessType_2/
+│   └── CaravanFreshType/
 │       └── TransportOrder/           # React components
 ├── services/                         # API service functions
 └── index.js                          # Main export file
