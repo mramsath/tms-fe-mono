@@ -8,7 +8,6 @@ import {
   CircularProgress, // Import CircularProgress for better loading indicator
 } from '@mui/material';
 import {
-  countUsersByTenantId,
   getAllTenants,
   OpenFormButton,
   SnackbarComponentMUI,
@@ -24,29 +23,8 @@ const TenantPage = () => {
     message: '',
     severity: 'success',
   });
-  const [userCounts, setUserCounts] = useState({}); // { [tenantId]: count }
   const [selectedTenant, setSelectedTenant] = useState(null);
   const [formMode, setFormMode] = useState('add'); // 'add' or 'edit'
-
-  const fetchUserCounts = async (tenantsList) => {
-    const counts = {};
-    await Promise.all(
-      tenantsList.map(async (tenant) => {
-        try {
-          // countUsersByTenantId expects tenantId as parameter
-          const res = await countUsersByTenantId(tenant.tenantId);
-          // Support both {data: count} and direct count
-          counts[tenant.tenantId] =
-            typeof res === 'object' && res !== null && 'data' in res
-              ? res.data
-              : res;
-        } catch {
-          counts[tenant.tenantId] = 0;
-        }
-      })
-    );
-    setUserCounts(counts);
-  };
 
   const fetchTenants = async () => {
     setLoading(true);
@@ -60,12 +38,9 @@ const TenantPage = () => {
             tenant.tenantName !== null && tenant.tenantName !== undefined
         ) || [];
       setTenants(filteredTenants);
-      // Fetch user counts after tenants are loaded
-      fetchUserCounts(filteredTenants);
     } catch (error) {
       console.error('getAllTenants error:', error); // Debug: log the error
       setTenants([]);
-      setUserCounts({});
     } finally {
       setLoading(false);
     }
@@ -182,12 +157,7 @@ const TenantPage = () => {
                       color="text.secondary"
                       sx={{ mt: 1 }}
                     >
-                      Users:{' '}
-                      {userCounts[tenant.tenantId] === undefined ? (
-                        <CircularProgress size={16} />
-                      ) : (
-                        userCounts[tenant.tenantId]
-                      )}
+                      Users: {tenant.userCount ?? 0}
                     </Typography>
                   </CardContent>
                 </Card>
