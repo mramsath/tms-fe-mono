@@ -8,16 +8,22 @@ import { getTransportJob } from '../../../services/TransportJobService';
 
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
   const getStatusIconBg = () => {
-    if (status === 'Dispatched') return '#388E3C';
-    if (status === 'In Progress') return '#1976D2';
+    const s = (status || '').toUpperCase();
+    if (s === 'COMPLETED') return '#388E3C';
+    if (s === 'IN_PROGRESS') return '#1976D2';
+    if (s === 'DISPATCHED') return '#388E3C';
     return '#9E9E9E';
   };
+  
   const getStatusChip = () => {
-  const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
-  if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32' ,fontSize:"14px"}} />;
-  if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2' ,fontSize:"14px"  }} />;
-  return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666' ,fontSize:"14px" }} />;
-};
+    const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
+    const s = (status || '').toUpperCase();
+    if (s === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
+    if (s === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2', fontSize: "14px" }} />;
+    if (s === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
+    if (s === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
+    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
+  };
 
   return (
     <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2, borderColor: '#E6EEF6' }}>
@@ -54,7 +60,7 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
         </Box>
       </Box>
       <hr style={{ border: '1px solid #8BC1FD80' ,margin:"20px 0"}} />
-      <Box sx={{ mb: 2, mt:4 }}>
+      {/* <Box sx={{ mb: 2, mt:4 }}>
         <Box sx={{ position: 'relative' }}>
           <LinearProgress 
             variant="determinate" 
@@ -82,7 +88,7 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
             {progress}%
           </Typography>
         </Box>
-      </Box>
+      </Box> */}
       <Typography variant="caption" color="#313131" fontSize={"14px"}>Order Items</Typography>
       <Box sx={{  p: 1.5, borderRadius: 1, backgroundColor: '#DDEDFF',border: "1px solid #276CB9" }}>
        
@@ -191,6 +197,8 @@ const LoadScreen = () => {
           let progress = 0;
           if (status === 'COMPLETED') progress = 100;
           else if (status === 'IN_PROGRESS') progress = 60;
+          else if (status === 'DISPATCHED') progress = 40;
+          else if (status === 'PENDING') progress = 0;
           else progress = 0;
 
           // Derive items summary
@@ -223,7 +231,7 @@ const LoadScreen = () => {
           return {
             title: o.branchName || o.customerName || 'Location',
             id: o.id,
-            status: status === 'PENDING' ? 'Not Started' : (status === 'IN_PROGRESS' ? 'In Progress' : (status === 'COMPLETED' ? 'Dispatched' : status)),
+            status: status, // Use the actual orderStatus from API
             progress,
             itemsTotal,
             itemsCount,
@@ -285,14 +293,32 @@ const LoadScreen = () => {
     }
   };
 
-  const getStatusChip = (status= 'Dispatched') => {
+  const getStatusChip = (status = 'Dispatched') => {
     const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
-    if (status === 'Dispatched') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32',fontSize:"14px" }} />;
-    if (status === 'In Progress') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2',fontSize:"14px" }} />;
-    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666',fontSize:"14px" }} />;
+    if (status === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
+    if (status === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2', fontSize: "14px" }} />;
+    if (status === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
+    if (status === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
+    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
   };
-  // const totalProgress = segments.reduce((sum, seg) => sum + seg.progress, 0) / segments.length;
-const totalProgress = 100;
+
+  // Calculate overall progress based on completed orders vs total orders
+  const getTransportJobProgress = () => {
+    if (!job || !job.transportOrders || !Array.isArray(job.transportOrders)) {
+      return 0;
+    }
+    
+    const totalOrders = job.transportOrders.length;
+    if (totalOrders === 0) return 0;
+    
+    const completedOrders = job.transportOrders.filter(order => 
+      (order.orderStatus || '').toUpperCase() === 'COMPLETED'
+    ).length;
+    
+    return Math.round((completedOrders / totalOrders) * 100);
+  };
+
+  const totalProgress = getTransportJobProgress();
   return (
     <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
@@ -306,7 +332,7 @@ const totalProgress = 100;
         <Box display={"flex"} alignItems={"center"} gap={1.5}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         
-          {getStatusChip()}
+          {getStatusChip(job?.transportJobStatus)}
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <IconButton
@@ -329,7 +355,7 @@ const totalProgress = 100;
         </Box>
         
       </Box>
-       <Box sx={{ position: 'relative', flex: 1 ,mb:2, mt:4 }}>
+       {/* <Box sx={{ position: 'relative', flex: 1 ,mb:2, mt:4 }}>
              <LinearProgress 
                variant="determinate" 
                value={totalProgress} 
@@ -355,7 +381,7 @@ const totalProgress = 100;
              >
                {totalProgress}%
              </Typography>
-           </Box>
+           </Box> */}
       <hr style={{ border: '1px solid #8BC1FD80' ,margin:"20px 0"}} />
 
       {loading ? (
