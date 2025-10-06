@@ -79,7 +79,7 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                 fontSize: '10px', 
                                 color: '#1976d2', 
                                 textTransform: 'uppercase',
-                                fontWeight: '600',
+                                fontWeight: '500',
                                 letterSpacing: '0.3px'
                             }}
                         >
@@ -109,7 +109,8 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                     fontSize: '11px', 
                                     color: '#555',
                                     wordBreak: 'break-word',
-                                    lineHeight: 1.2
+                                    lineHeight: 1.2,
+                                    fontWeight: '600'
                                 }}
                             >
                                 {branch.primaryContactDTO.email}
@@ -129,7 +130,8 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                         fontSize: '10px',
                                         backgroundColor: '#e3f2fd',
                                         color: '#1976d2',
-                                        border: '1px solid #bbdefb'
+                                        border: '1px solid #bbdefb',
+                                        fontWeight: '600'
                                     }}
                                 />
                             </Box>
@@ -143,7 +145,8 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                     fontSize: '10px',
                                     backgroundColor: '#f3e5f5',
                                     color: '#7b1fa2',
-                                    border: '1px solid #ce93d8'
+                                    border: '1px solid #ce93d8',
+                                    fontWeight: '600'
                                 }}
                             />
                         )}
@@ -170,7 +173,7 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                 fontSize: '10px', 
                                 color: '#f57c00', 
                                 textTransform: 'uppercase',
-                                fontWeight: '600',
+                                fontWeight: '500',
                                 letterSpacing: '0.3px'
                             }}
                         >
@@ -195,7 +198,8 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                     wordBreak: 'break-word',
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap'
+                                    whiteSpace: 'nowrap',
+                                    fontWeight: '600'
                                 }}
                                 title={`${branch.addressDTO.street}, ${branch.addressDTO.area}`}
                             >
@@ -213,7 +217,8 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                     wordBreak: 'break-word',
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap'
+                                    whiteSpace: 'nowrap',
+                                    fontWeight: '600'
                                 }}
                                 title={`${branch.addressDTO.city}, ${branch.addressDTO.state}`}
                             >
@@ -227,7 +232,7 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                                     fontSize: '11px', 
                                     color: '#555', 
                                     display: 'block',
-                                    fontWeight: '500',
+                                    fontWeight: '600',
                                     wordBreak: 'break-word',
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
