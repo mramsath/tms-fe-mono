@@ -53,7 +53,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
         </Typography>
         <Typography
           variant="body1"
-          sx={{ fontWeight: 500, color: '#276CB9', fontSize: '12px' }}
+          sx={{ fontWeight: 600, color: '#276CB9', fontSize: '12px' }}
         >
           {id}
         </Typography>
@@ -68,7 +68,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
         </Typography>
         <Typography
           variant="body1"
-          sx={{ fontWeight: 500, color: '#1F1E1E', fontSize: '12px' }}
+          sx={{ fontWeight: 600, color: '#1F1E1E', fontSize: '12px' }}
         >
           {name}
         </Typography>
@@ -83,7 +83,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
         </Typography>
         <Typography
           variant="body1"
-          sx={{ fontWeight: 500, color: '#1F1E1E', fontSize: '12px' }}
+          sx={{ fontWeight: 600, color: '#1F1E1E', fontSize: '12px' }}
         >
           {description}
         </Typography>
@@ -99,7 +99,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
           </Typography>
           <Typography
             variant="body1"
-            sx={{ fontWeight: 500, color: '#1F1E1E', fontSize: '12px' }}
+            sx={{ fontWeight: 600, color: '#1F1E1E', fontSize: '12px' }}
           >
             {createdAt ? new Date(createdAt).toLocaleString() : '-'}
           </Typography>

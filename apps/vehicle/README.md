@@ -79,7 +79,7 @@ The system now supports bulk vehicle creation through Excel file uploads with th
 - `src/utils/excelUtils.js` - Excel generation and processing utilities
 - `src/validation/vehicleValidation.js` - Validation schemas
 - `src/utils/vehicleUtils.js` - Vehicle data processing utilities
-- `src/components/BusinessType_2/Vehicle/VehiclePageV2.jsx` - Main vehicle page with Excel functionality
+- `src/components/CaravanFreshType/Vehicle/VehiclePageV2.jsx` - Main vehicle page with Excel functionality
 
 ### Architecture
 The Excel functionality follows the same pattern as the driver management system:

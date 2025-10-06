@@ -46,7 +46,7 @@ const RouteCard = ({ route, onDelete, onUpdate }) => {
         <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '12px' }}>
           Route ID
         </Typography>
-        <Typography variant="body1" sx={{ fontWeight: '500', color: '#276CB9', fontSize: '12px' }}>
+        <Typography variant="body1" sx={{ fontWeight: '600', color: '#276CB9', fontSize: '12px' }}>
           {id}
         </Typography>
       </Box>
@@ -55,7 +55,7 @@ const RouteCard = ({ route, onDelete, onUpdate }) => {
         <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '12px' }}>
           Name
         </Typography>
-        <Typography variant="body1" sx={{ fontWeight: '500', color: '#1F1E1E', fontSize: '12px' }}>
+        <Typography variant="body1" sx={{ fontWeight: '600', color: '#1F1E1E', fontSize: '12px' }}>
           {routeName || name}
         </Typography>
       </Box>
@@ -64,7 +64,7 @@ const RouteCard = ({ route, onDelete, onUpdate }) => {
         <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '12px' }}>
           Status
         </Typography>
-        <Typography variant="body1" sx={{ fontWeight: '500', color: active ? '#059669' : '#991B1B', fontSize: '12px' }}>
+        <Typography variant="body1" sx={{ fontWeight: '600', color: active ? '#059669' : '#991B1B', fontSize: '12px' }}>
           {active ? 'Active' : 'Inactive'}
         </Typography>
       </Box>
@@ -74,7 +74,7 @@ const RouteCard = ({ route, onDelete, onUpdate }) => {
           <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '12px' }}>
             Created At
           </Typography>
-          <Typography variant="body1" sx={{ fontWeight: '500', color: '#1F1E1E', fontSize: '12px' }}>
+          <Typography variant="body1" sx={{ fontWeight: '600', color: '#1F1E1E', fontSize: '12px' }}>
             {createdAt ? new Date(createdAt).toLocaleString() : '-'}
           </Typography>
         </Box>
