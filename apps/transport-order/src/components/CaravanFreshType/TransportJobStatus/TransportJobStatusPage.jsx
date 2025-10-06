@@ -1393,15 +1393,22 @@ const TransportJobStatusPage = ({ loadView }) => {
                 if (s === 'CANCELLED') return { label: 'Cancelled', sx: { backgroundColor: '#FFEBEE', color: '#D32F2F' } };
                 return { label: 'Pending', sx: { backgroundColor: '#F5F5F5', color: '#666' } };
               };
-              const progressFromStatus = (status) => {
+              
+              const getStatusBulletColor = (status) => {
                 const s = (status || '').toUpperCase();
-                if (s === 'COMPLETED') return 100;
-                if (s === 'IN_PROGRESS') return 60;
-                return 0;
+                if (s === 'COMPLETED') return '#4CAF50'; // Green
+                if (s === 'IN_PROGRESS') return '#2196F3'; // Blue
+                if (s === 'CANCELLED') return '#F44336'; // Red
+                return '#9E9E9E'; // Gray for pending
               };
+              // Calculate overall progress based on completed orders vs total orders
+              const completedCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() === 'COMPLETED').length;
+              const totalCount = orders.length;
+              const overallProgress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+              
               return orders.map((ord, idx) => {
                 const st = statusStyle(ord?.orderStatus);
-                const progress = progressFromStatus(ord?.orderStatus);
+                const bulletColor = getStatusBulletColor(ord?.orderStatus);
                 const name = ord?.branchName || ord?.deliveryLocationName || ord?.orderName || 'Delivery Point';
                 const fromLabel = selectedJob?.currentLocation || selectedJob?.route || 'Origin';
                 const toLabel = ord?.branchName || ord?.deliveryLocationName || 'Destination';
@@ -1418,7 +1425,15 @@ const TransportJobStatusPage = ({ loadView }) => {
                   }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <LocalShippingIcon sx={{ color: '#2979FF' }} />
+                        <Box
+                          sx={{
+                            width: 12,
+                            height: 12,
+                            borderRadius: '50%',
+                            backgroundColor: bulletColor,
+                            flexShrink: 0
+                          }}
+                        />
                         <Box>
                           <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{name}</Typography>
                           <Typography variant="caption" color="text.secondary">#{ord?.id}</Typography>
@@ -1433,17 +1448,19 @@ const TransportJobStatusPage = ({ loadView }) => {
                     <Box sx={{ mt: 2 }}>
                       <LinearProgress 
                         variant="determinate" 
-                        value={progress} 
+                        value={overallProgress} 
                         sx={{ 
                           height: 8, 
                           borderRadius: 4,
-                          backgroundColor: progress === 0 ? '#E0E0E0' : '#E3F2FD',
+                          backgroundColor: overallProgress === 0 ? '#E0E0E0' : '#E3F2FD',
                           '& .MuiLinearProgress-bar': {
-                            backgroundColor: progress === 100 ? '#4CAF50' : '#2979FF'
+                            backgroundColor: overallProgress === 100 ? '#4CAF50' : '#2979FF'
                           }
                         }} 
                       />
-                      <Typography variant="caption" color="text.secondary" sx={{ float: 'right' }}>{progress}%</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ float: 'right' }}>
+                        {completedCount}/{totalCount} completed ({overallProgress}%)
+                      </Typography>
                     </Box>
                     <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Box sx={{ transform: 'rotate(180deg)', fontSize: '16px' }}>↺</Box>
