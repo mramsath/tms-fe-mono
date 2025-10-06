@@ -114,62 +114,67 @@ const TransportJobStatusPage = ({ loadView }) => {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
+  // Fetch transport jobs function - moved outside useEffect to be accessible by handleRefresh
+  const fetchTransportJobs = async (isRefresh = false) => {
+    try {
+      if (!isRefresh) {
+        setLoading(true);
+      }
+      const body = {
+        filterFields: [],
+        page: 0,
+        size: 20,
+        sort: 'id,desc',
+        ...(debouncedSearch ? { allSearchValue: debouncedSearch } : {}),
+      };
+      if (globalFilters?.date) {
+        const range = formatAssignedAtRange(globalFilters.date);
+        if (range) {
+          body.filterFields.push({ key: 'createdAt', keyValue: range });
+        }
+      }
+      if (selectedVehicleId && selectedVehicleId !== 'ALL') {
+        body.filterFields.push({ key: 'vehicleId', keyValue: String(selectedVehicleId) });
+      }
+      if (selectedBranchId && selectedBranchId !== 'ALL') {
+        body.filterFields.push({ key: 'branchId', keyValue: String(selectedBranchId) });
+      }
+      if (selectedJobStatus && selectedJobStatus !== 'ALL') {
+        body.filterFields.push({ key: 'transportJobStatus', keyValue: selectedJobStatus });
+      }
+      const response = await getAllTransportJobsByFilter(body, {});
+      const content = response.data || [];
+      // Map API fields to UI model
+      const mapped = content.map(job => ({
+        id: job.id,
+        vehicle: job.vehicleRegistration || job.vehicleName || '-',
+        vehicleType: job.vehicleType || 'Truck',
+        route: job.routeName || '-',
+        destination: job.endLocation || '-',
+        deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
+        progress: 0,
+        currentSteps: 0,
+        totalSteps: 0,
+        currentLocation: job.startLocation || '-',
+        driver: { name: job.driverName || '-', avatar: null },
+        status: job.transportJobStatus || 'PENDING',
+        routeType: 'Standard',
+        transportOrders: job.transportOrders || [],
+      }));
+      setTransportJobs(mapped);
+    } catch (error) {
+      console.error('Error fetching transport jobs:', error);
+      setError('Failed to fetch transport jobs');
+    } finally {
+      if (!isRefresh) {
+        setLoading(false);
+      }
+    }
+  };
+
   useEffect(() => {
     // No need for URL detection - the host application handles routing
     // and passes loadView prop when needed
-
-    const fetchTransportJobs = async () => {
-      try {
-        setLoading(true);
-        const body = {
-          filterFields: [],
-          page: 0,
-          size: 20,
-          sort: 'id,desc',
-          ...(debouncedSearch ? { allSearchValue: debouncedSearch } : {}),
-        };
-        if (globalFilters?.date) {
-          const range = formatAssignedAtRange(globalFilters.date);
-          if (range) {
-            body.filterFields.push({ key: 'createdAt', keyValue: range });
-          }
-        }
-        if (selectedVehicleId && selectedVehicleId !== 'ALL') {
-          body.filterFields.push({ key: 'vehicleId', keyValue: String(selectedVehicleId) });
-        }
-        if (selectedBranchId && selectedBranchId !== 'ALL') {
-          body.filterFields.push({ key: 'branchId', keyValue: String(selectedBranchId) });
-        }
-        if (selectedJobStatus && selectedJobStatus !== 'ALL') {
-          body.filterFields.push({ key: 'transportJobStatus', keyValue: selectedJobStatus });
-        }
-        const response = await getAllTransportJobsByFilter(body, {});
-        const content = response.data || [];
-        // Map API fields to UI model
-        const mapped = content.map(job => ({
-          id: job.id,
-          vehicle: job.vehicleRegistration || job.vehicleName || '-',
-          vehicleType: job.vehicleType || 'Truck',
-          route: job.routeName || '-',
-          destination: job.endLocation || '-',
-          deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
-          progress: 0,
-          currentSteps: 0,
-          totalSteps: 0,
-          currentLocation: job.startLocation || '-',
-          driver: { name: job.driverName || '-', avatar: null },
-          status: job.transportJobStatus || 'PENDING',
-          routeType: 'Standard',
-          transportOrders: job.transportOrders || [],
-        }));
-        setTransportJobs(mapped);
-      } catch (error) {
-        console.error('Error fetching transport jobs:', error);
-        setError('Failed to fetch transport jobs');
-      } finally {
-        setLoading(false);
-      }
-    };
 
     const fetchVehicles = async () => {
       try {
@@ -285,59 +290,19 @@ const TransportJobStatusPage = ({ loadView }) => {
   };
 
   const handleRefresh = async () => {
+    // console.log('Refresh button clicked');
     setRefreshing(true);
     try {
-      // Call the API directly without setting loading state
-      const body = {
-        filterFields: [],
-        page: 0,
-        size: 20,
-        sort: 'id,desc',
-        ...(debouncedSearch ? { allSearchValue: debouncedSearch } : {}),
-      };
-      if (globalFilters?.date) {
-        const range = formatAssignedAtRange(globalFilters.date);
-        if (range) {
-          body.filterFields.push({ key: 'createdAt', keyValue: range });
-        }
-      }
-      if (selectedVehicleId && selectedVehicleId !== 'ALL') {
-        body.filterFields.push({ key: 'vehicleId', keyValue: String(selectedVehicleId) });
-      }
-      if (selectedBranchId && selectedBranchId !== 'ALL') {
-        body.filterFields.push({ key: 'branchId', keyValue: String(selectedBranchId) });
-      }
-      if (selectedJobStatus && selectedJobStatus !== 'ALL') {
-        body.filterFields.push({ key: 'transportJobStatus', keyValue: selectedJobStatus });
-      }
-      
-      const response = await getAllTransportJobsByFilter(body, {});
-      const content = response.data || [];
-      
-      // Map API fields to UI model
-      const mapped = content.map(job => ({
-        id: job.id,
-        vehicle: job.vehicleRegistration || job.vehicleName || '-',
-        vehicleType: job.vehicleType || 'Truck',
-        route: job.routeName || '-',
-        destination: job.endLocation || '-',
-        progress: 0,
-        currentSteps: 0,
-        totalSteps: 0,
-        currentLocation: job.startLocation || '-',
-        driver: { name: job.driverName || '-', avatar: null },
-        status: job.transportJobStatus || 'PENDING',
-        routeType: 'Standard',
-      }));
-      
-      setTransportJobs(mapped);
+      // console.log('Calling fetchTransportJobs with isRefresh=true');
+      await fetchTransportJobs(true); // Pass true to indicate it's a refresh
+      // console.log('Refresh successful');
       setSnackbar({
         open: true,
         message: 'Transport jobs data refreshed successfully',
         severity: 'success',
       });
     } catch (error) {
-      console.error('Error refreshing transport jobs:', error);
+      console.error('Refresh failed:', error);
       setSnackbar({
         open: true,
         message: 'Failed to refresh transport jobs data',
