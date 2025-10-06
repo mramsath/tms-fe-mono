@@ -76,7 +76,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
           <Typography
             variant="body1"
             sx={{
-              fontWeight: '500',
+              fontWeight: '600',
               color: '#1F1E1E',
               fontSize: '14px',
             }}
@@ -86,7 +86,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
           <Typography
             variant="body1"
             sx={{
-              fontWeight: '500',
+              fontWeight: '600',
               color: '#276CB9',
               fontSize: '12px',
             }}
@@ -126,7 +126,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
         <Typography
           variant="body1"
           sx={{
-            fontWeight: '500',
+            fontWeight: '600',
             color: '#1F1E1E',
             fontSize: '12px',
           }}
@@ -210,7 +210,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
           <Typography
             variant="body1"
             sx={{
-              fontWeight: '500',
+              fontWeight: '600',
               color: '#1F1E1E',
               fontSize: '12px',
             }}
