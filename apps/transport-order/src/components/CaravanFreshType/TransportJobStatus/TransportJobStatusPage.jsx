@@ -25,6 +25,7 @@ import {
   Stack,
   Drawer,
   Tooltip,
+  CircularProgress,
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -37,6 +38,7 @@ import {
   Download as DownloadIcon,
   Search as SearchIcon,
   ArrowBack as ArrowBackIcon,
+  Refresh as RefreshIcon,
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import { SnackbarComponentMUI } from '@tms/shared';
@@ -69,6 +71,7 @@ const TransportJobStatusPage = ({ loadView }) => {
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
   const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
+  const [refreshing, setRefreshing] = useState(false);
 
   const getStatusCounts = () => {
     const counts = {
@@ -279,6 +282,70 @@ const TransportJobStatusPage = ({ loadView }) => {
       message: 'Export functionality will be implemented here',
       severity: 'info',
     });
+  };
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      // Call the API directly without setting loading state
+      const body = {
+        filterFields: [],
+        page: 0,
+        size: 20,
+        sort: 'id,desc',
+        ...(debouncedSearch ? { allSearchValue: debouncedSearch } : {}),
+      };
+      if (globalFilters?.date) {
+        const range = formatAssignedAtRange(globalFilters.date);
+        if (range) {
+          body.filterFields.push({ key: 'createdAt', keyValue: range });
+        }
+      }
+      if (selectedVehicleId && selectedVehicleId !== 'ALL') {
+        body.filterFields.push({ key: 'vehicleId', keyValue: String(selectedVehicleId) });
+      }
+      if (selectedBranchId && selectedBranchId !== 'ALL') {
+        body.filterFields.push({ key: 'branchId', keyValue: String(selectedBranchId) });
+      }
+      if (selectedJobStatus && selectedJobStatus !== 'ALL') {
+        body.filterFields.push({ key: 'transportJobStatus', keyValue: selectedJobStatus });
+      }
+      
+      const response = await getAllTransportJobsByFilter(body, {});
+      const content = response.data || [];
+      
+      // Map API fields to UI model
+      const mapped = content.map(job => ({
+        id: job.id,
+        vehicle: job.vehicleRegistration || job.vehicleName || '-',
+        vehicleType: job.vehicleType || 'Truck',
+        route: job.routeName || '-',
+        destination: job.endLocation || '-',
+        progress: 0,
+        currentSteps: 0,
+        totalSteps: 0,
+        currentLocation: job.startLocation || '-',
+        driver: { name: job.driverName || '-', avatar: null },
+        status: job.transportJobStatus || 'PENDING',
+        routeType: 'Standard',
+      }));
+      
+      setTransportJobs(mapped);
+      setSnackbar({
+        open: true,
+        message: 'Transport jobs data refreshed successfully',
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Error refreshing transport jobs:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to refresh transport jobs data',
+        severity: 'error',
+      });
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const formatStatus = (status) => {
@@ -735,6 +802,21 @@ const TransportJobStatusPage = ({ loadView }) => {
               </Box>
             </Button>
           ))}
+          
+          {/* Refresh Button */}
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={refreshing ? <CircularProgress size={16} /> : <RefreshIcon />}
+            onClick={handleRefresh}
+            disabled={refreshing}
+            sx={{ 
+              minWidth: '120px',
+              ml: 1
+            }}
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
         </Box>
 
       </Box>
