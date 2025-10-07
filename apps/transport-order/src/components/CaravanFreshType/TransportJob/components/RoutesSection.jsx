@@ -72,11 +72,11 @@ export default function RoutesSection({
   // Selection state for temporary routes
   const [selectedTempRouteIds, setSelectedTempRouteIds] = useState(new Set());
   
-  // Track pending work status (temporary routes or route modifications that haven't been saved)
-  const [hasPendingWork, setHasPendingWork] = useState(false);
+  // Track when Update Plan is currently being processed
+  const [isUpdatingPlan, setIsUpdatingPlan] = useState(false);
   
-  // Track when Update Plan has been successfully executed
-  const [isUpdatePlanSaved, setIsUpdatePlanSaved] = useState(true);
+  // Track if last update plan operation was successful
+  const [lastUpdateSuccess, setLastUpdateSuccess] = useState(false);
   
   // Execute confirmation dialog state
   const [executeConfirmDialog, setExecuteConfirmDialog] = useState({
@@ -248,17 +248,6 @@ export default function RoutesSection({
     });
   }, [routes, tempRoutes]);
 
-  // Helper function to check if there are any pending work items
-  const hasPendingWorkItems = useCallback(() => {
-    // Check if there are temporary routes (these are unsaved work items)
-    const hasTempRoutes = tempRoutes.length > 0;
-    
-    // Check if there are modifications to existing routes (orders added/removed from routes)
-    const hasRouteModifications = hasModifications;
-    
-    return hasTempRoutes || hasRouteModifications;
-  }, [tempRoutes, hasModifications]);
-  
   // Handle select all toggle
   const handleSelectAllToggle = () => {
     const selectableIds = getSelectableRouteScheduleIds();
@@ -309,13 +298,7 @@ export default function RoutesSection({
       setExecutedRoutes(new Set());
     }
     
-    // Reset plan saved status when changing dates
-    // For today's date, start with saved = true (no pending work initially)
-    // For other dates, this doesn't matter as Execute is not available
-    if (isToday(selectedDate)) {
-      setIsUpdatePlanSaved(true);
-      setHasPendingWork(false);
-    }
+
   }, [selectedDate, isToday]);
 
   // Load temporary routes when component mounts or date changes
@@ -342,21 +325,7 @@ export default function RoutesSection({
     }
   }, [selectedDate, isToday]);
 
-  // Update pending work status and plan saved status when relevant data changes
-  useEffect(() => {
-    const pendingWork = hasPendingWorkItems();
-    setHasPendingWork(pendingWork);
-    
-    // If there are new pending work items, mark that update plan hasn't been saved yet
-    if (pendingWork && isUpdatePlanSaved) {
-      setIsUpdatePlanSaved(false);
-    }
-    
-    // If no pending work and plan was previously saved, keep it as saved
-    if (!pendingWork && !isUpdatePlanSaved) {
-      setIsUpdatePlanSaved(true);
-    }
-  }, [hasPendingWorkItems, isUpdatePlanSaved]);
+
 
   // Cache today's routes for duplicate detection when viewing today
   useEffect(() => {
@@ -390,8 +359,9 @@ export default function RoutesSection({
         };
       });
       
-      // Only set initial data if it hasn't been set yet
+      // Only set initial data if it hasn't been set yet, or if we reset it after a successful save
       if (!initialRoutesData) {
+        console.log('📋 Setting initial routes data for modifications tracking:', routesSnapshot);
         setInitialRoutesData(JSON.parse(JSON.stringify(routesSnapshot)));
       }
     }
@@ -420,9 +390,24 @@ export default function RoutesSection({
       });
 
       const hasChanges = checkForModifications(initialRoutesData, currentRoutesData);
+      console.log('🔍 Checking for modifications:', {
+        hasInitialData: !!initialRoutesData,
+        initialRoutes: initialRoutesData?.length || 0,
+        currentRoutes: currentRoutesData?.length || 0,
+        hasChanges: hasChanges
+      });
       setHasModifications(hasChanges);
     }
   }, [routes, initialRoutesData]);
+
+  // Reset success state when new changes are detected (temp routes or modifications)
+  useEffect(() => {
+    const hasChanges = hasModifications || tempRoutes.length > 0;
+    if (hasChanges && lastUpdateSuccess) {
+      console.log('🔄 New changes detected, resetting update success state');
+      setLastUpdateSuccess(false);
+    }
+  }, [hasModifications, tempRoutes.length, lastUpdateSuccess]);
 
   // Function to compare initial and current routes data
   const checkForModifications = (initial, current) => {
@@ -498,18 +483,6 @@ export default function RoutesSection({
     // Check if it's not today - should not happen due to UI restrictions but safety check
     if (!isToday(selectedDate)) {
       console.log('Execute routes called for non-today date - this should not happen');
-      return;
-    }
-    
-    // Check if there are pending work items that need to be saved first
-    if (hasPendingWork || !isUpdatePlanSaved) {
-      if (onShowSnackbar) {
-        onShowSnackbar({
-          open: true,
-          message: t('jobPlanner.saveChangesBeforeExecute') || 'Please save your changes using Update Plan before executing routes',
-          severity: 'warning',
-        });
-      }
       return;
     }
 
@@ -1200,9 +1173,8 @@ export default function RoutesSection({
         return newSet;
       });
       
-      // Reset pending work status since temp routes are cleared
-      setHasPendingWork(false);
-      setIsUpdatePlanSaved(true);
+      // Reset success state since clearing temp routes is a change
+      setLastUpdateSuccess(false);
       
       // Close dialog
       setClearTempRoutesDialog({ open: false, routeCount: 0 });
@@ -1248,9 +1220,13 @@ export default function RoutesSection({
 
   const handleUpdateAllRoutes = async () => {
     try {
+      // Set loading state to disable button during operation
+      setIsUpdatingPlan(true);
+      
       // This function now handles both permanent and temporary routes for today's date
       if (!isToday(selectedDate)) {
         console.log('handleUpdateAllRoutes called for non-today date - this should not happen');
+        setIsUpdatingPlan(false);
         return;
       }
 
@@ -1496,15 +1472,16 @@ export default function RoutesSection({
           });
         }
         
-        // Reset modifications tracking for permanent routes
+
+        
+        // Clear modifications tracking for permanent routes since they're now saved
         if (permanentRoutesProcessed) {
           setHasModifications(false);
-          setInitialRoutesData(JSON.parse(JSON.stringify(routes)));
+          setInitialRoutesData(null); // Reset initial data to allow fresh tracking
         }
         
-        // Mark that Update Plan has been successfully saved
-        setIsUpdatePlanSaved(true);
-        setHasPendingWork(false);
+        // Mark success - button should stay disabled until new changes
+        setLastUpdateSuccess(true);
         
         // Refresh the routes data to show the updated state
         if (onFetchRoutesByDate) {
@@ -1519,10 +1496,15 @@ export default function RoutesSection({
             severity: 'info'
           });
         }
+        // Mark success for "no changes" case too
+        setLastUpdateSuccess(true);
       }
       
     } catch (error) {
       console.error('Error saving plan:', error);
+      
+      // Mark failure - button should be re-enabled for retry
+      setLastUpdateSuccess(false);
       
       if (onShowSnackbar) {
         onShowSnackbar({
@@ -1531,6 +1513,9 @@ export default function RoutesSection({
           severity: 'error'
         });
       }
+    } finally {
+      // Always clear loading state
+      setIsUpdatingPlan(false);
     }
   };
 
@@ -1861,27 +1846,45 @@ export default function RoutesSection({
               <Tooltip
                 title={
                   hasOverloadedRoutes() 
-                    ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded') 
+                    ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded')
+                    : (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                      ? (t('jobPlanner.planAlreadySaved') || 'Plan successfully saved. Make changes to enable update again.')
                     : (!hasModifications && tempRoutes.length === 0) 
                       ? (t('jobPlanner.noChangesToSave') || 'No changes to save')
-                      : ''
+                      : (hasModifications || tempRoutes.length > 0)
+                        ? (t('jobPlanner.saveChangesTooltip') || 'Save pending changes to routes and temporary routes')
+                        : ''
                 }
-                disableHoverListener={!hasOverloadedRoutes() && (hasModifications || tempRoutes.length > 0)}
+                disableHoverListener={
+                  !hasOverloadedRoutes() && 
+                  (hasModifications || tempRoutes.length > 0) && 
+                  !(lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                }
               >
                 <span>
                   <Button
                     variant="contained"
                     color="primary"
                     onClick={handleUpdateAllRoutes}
-                    disabled={(!hasModifications && tempRoutes.length === 0) || hasOverloadedRoutes()} // Disable if no changes OR if any route is overloaded
+                    disabled={
+                      (!hasModifications && tempRoutes.length === 0) || // No changes to save
+                      hasOverloadedRoutes() || // Routes are overloaded
+                      isUpdatingPlan || // Currently updating
+                      (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0) // Last update was successful and no new changes
+                    }
                     sx={{
                       minWidth: '140px',
                       height: '40px', // Match GenericSearch height
                       fontSize: { xs: "9px", md: "12px" },
-                      opacity: ((!hasModifications && tempRoutes.length === 0) || hasOverloadedRoutes()) ? 0.6 : 1
+                      opacity: (
+                        (!hasModifications && tempRoutes.length === 0) || 
+                        hasOverloadedRoutes() || 
+                        isUpdatingPlan ||
+                        (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                      ) ? 0.6 : 1
                     }}
                   >
-                    {t('jobPlanner.saveRouteSchedule') || 'Update Plan'}
+                    {isUpdatingPlan ? 'Updating...' : (t('jobPlanner.saveRouteSchedule') || 'Update Plan')}
                   </Button>
                 </span>
               </Tooltip>
@@ -1932,7 +1935,7 @@ export default function RoutesSection({
             onExport={null}
             onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
             exportLabel=""
-            importLabel={`Execute Routes${(!isUpdatePlanSaved && isToday(selectedDate)) ? '' : ''}`}
+            importLabel={`Execute Routes`}
             disabled={!isToday(selectedDate)}
             sx={{ 
               minWidth: '150px',
