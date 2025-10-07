@@ -8,7 +8,7 @@ import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
 import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
-import { getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute, appendTempRoutes, replaceTempRoutesByName } from '../../../../utils/tempRouteStorage';
+import { getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute, appendTempRoutes } from '../../../../utils/tempRouteStorage';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { debugBranchExtraction } from '../../../../utils/debugBranchExtraction';
 import { getOrdersForRouteBranches } from '../../../../utils/routeOrderMatching';
@@ -852,6 +852,94 @@ export default function RoutesSection({
     }
   };
 
+  // Function to delete existing duplicate routes for today
+  const deleteDuplicateRoutesForToday = async (duplicateRouteNames) => {
+    try {
+      const today = new Date();
+      
+      // 1. Delete permanent route schedules that match the duplicate names for today
+      const permanentRoutesToDelete = [];
+      
+      // Check current routes if we're viewing today, or use cached today's routes
+      let todaysPermanentRoutes = [];
+      if (isToday(selectedDate) && Array.isArray(routes)) {
+        todaysPermanentRoutes = routes.filter(route => !route.isTemporary);
+      } else if (todaysRoutes && Array.isArray(todaysRoutes)) {
+        todaysPermanentRoutes = todaysRoutes;
+      }
+      
+      // Find permanent routes to delete by matching route names
+      for (const route of todaysPermanentRoutes) {
+        const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
+        if (duplicateRouteNames.includes(routeName)) {
+          const scheduleId = route.id || route.scheduleId;
+          if (scheduleId) {
+            permanentRoutesToDelete.push(scheduleId);
+            console.log(`Found permanent route to delete: ${routeName} (Schedule ID: ${scheduleId})`);
+          }
+        }
+      }
+      
+      // Delete permanent route schedules using bulk delete API
+      if (permanentRoutesToDelete.length > 0) {
+        console.log('Deleting permanent route schedules with IDs:', permanentRoutesToDelete);
+        await deleteRouteSchedulesInBatch(permanentRoutesToDelete);
+        console.log(`Successfully deleted ${permanentRoutesToDelete.length} permanent route schedules`);
+        
+        // Update local routes state by removing deleted routes
+        if (isToday(selectedDate)) {
+          setRoutes(prevRoutes => 
+            prevRoutes.filter(route => {
+              const scheduleId = route.id || route.scheduleId;
+              return !permanentRoutesToDelete.includes(scheduleId);
+            })
+          );
+        }
+        
+        // Update cached today's routes if available
+        if (todaysRoutes) {
+          setTodaysRoutes(prevTodaysRoutes => 
+            prevTodaysRoutes.filter(route => {
+              const scheduleId = route.id || route.scheduleId;
+              return !permanentRoutesToDelete.includes(scheduleId);
+            })
+          );
+        }
+      }
+      
+      // 2. Delete temporary routes from localStorage that match the duplicate names
+      const existingTempRoutes = getTempRoutes(today);
+      const tempRoutesToKeep = existingTempRoutes.filter(tempRoute => {
+        const routeName = tempRoute.routeDTO?.routeName || tempRoute.name || tempRoute.routeName || `Route ${tempRoute.id}`;
+        return !duplicateRouteNames.includes(routeName);
+      });
+      
+      if (existingTempRoutes.length > tempRoutesToKeep.length) {
+        const deletedTempCount = existingTempRoutes.length - tempRoutesToKeep.length;
+        console.log(`Removing ${deletedTempCount} temporary routes with duplicate names from localStorage`);
+        
+        // Store the filtered temporary routes back to localStorage
+        const dateKey = formatDateForAPI(today);
+        if (tempRoutesToKeep.length > 0) {
+          localStorage.setItem(`tempRoutes_${dateKey}`, JSON.stringify(tempRoutesToKeep));
+        } else {
+          localStorage.removeItem(`tempRoutes_${dateKey}`);
+        }
+        
+        // Update local temporary routes state if we're viewing today
+        if (isToday(selectedDate)) {
+          setTempRoutes(tempRoutesToKeep);
+        }
+      }
+      
+      console.log(`Successfully processed duplicate deletion: ${permanentRoutesToDelete.length} permanent routes, ${existingTempRoutes.length - tempRoutesToKeep.length} temporary routes`);
+      
+    } catch (error) {
+      console.error('Error deleting duplicate routes for today:', error);
+      throw error; // Re-throw to be handled by the calling function
+    }
+  };
+
   // Function to execute template creation (used both with and without confirmation)
   const executeTemplateCreation = async (selectedRoutes, duplicateNamesToReplace = []) => {
     try {
@@ -862,7 +950,14 @@ export default function RoutesSection({
       await createRouteScheduleTemplates(selectedScheduleIdsArray);
       console.log('Route schedule templates created successfully');
       
-      // Enhance selected routes with detailed route information that includes branches
+      // Step 2: Delete existing duplicate routes for today if any duplicates were found
+      if (duplicateNamesToReplace.length > 0) {
+        console.log('Deleting existing duplicate routes for today:', duplicateNamesToReplace);
+        await deleteDuplicateRoutesForToday(duplicateNamesToReplace);
+        console.log('Duplicate routes deleted successfully');
+      }
+      
+      // Step 3: Enhance selected routes with detailed route information that includes branches
       console.log('Fetching detailed route information for branch data...');
       const routesWithDetails = await Promise.all(
         selectedRoutes.map(async (routeSchedule) => {
@@ -900,7 +995,7 @@ export default function RoutesSection({
       
       console.log('Routes enhanced with detailed information:', routesWithDetails);
       
-      // Step 2: Store enhanced routes as temporary routes for today's date
+      // Step 4: Store enhanced routes as temporary routes for today's date
       // Only copy route name and branch IDs, not past transport orders
       const today = new Date();
       const tempRoutesData = routesWithDetails.map(route => {
@@ -998,25 +1093,21 @@ export default function RoutesSection({
       });
       
       console.log('Storing temporary routes for today (only name and branch IDs):', tempRoutesData);
-      console.log('Duplicate names to replace:', duplicateNamesToReplace);
+      console.log('Duplicate names that were deleted:', duplicateNamesToReplace);
       
-      // Use appropriate storage logic based on whether duplicates should be replaced
-      let storedTempRoutes;
+      // Since duplicates have already been deleted, we can now safely append new routes
+      const storedTempRoutes = appendTempRoutes(tempRoutesData, today);
+      console.log('Added new temporary routes to today\'s plan');
+      
       if (duplicateNamesToReplace.length > 0) {
-        // Replace only the specific duplicate routes
-        storedTempRoutes = replaceTempRoutesByName(tempRoutesData, duplicateNamesToReplace, today);
-        console.log('Replaced specific duplicate temporary routes:', duplicateNamesToReplace);
-      } else {
-        // Append to existing temporary routes (no duplicates found)
-        storedTempRoutes = appendTempRoutes(tempRoutesData, today);
-        console.log('Appended new temporary routes without duplicates');
+        console.log(`Successfully overrode ${duplicateNamesToReplace.length} existing routes with new templates`);
       }
       
-      // Step 3: Update local state to show all temporary routes for today
+      // Step 5: Update local state to show all temporary routes for today
       const allTempRoutesToday = getTempRoutes(today);
       setTempRoutes(allTempRoutesToday);
       
-      // Step 4: Add newly created temporary routes to parent component's routes array for auto-population
+      // Step 6: Add newly created temporary routes to parent component's routes array for auto-population
       if (onRouteCreated) {
         // Only notify parent about the newly created routes, not all temp routes
         const newlyCreatedRoutes = tempRoutesData.map(routeData => {
@@ -1035,7 +1126,7 @@ export default function RoutesSection({
       
       if (onShowSnackbar) {
         const actionMessage = duplicateNamesToReplace.length > 0 
-          ? `Templates created and ${tempRoutesData.length} routes added to today's plan (${duplicateNamesToReplace.length} duplicates replaced)`
+          ? `Templates created and ${tempRoutesData.length} routes added to today's plan (${duplicateNamesToReplace.length} duplicates overridden)`
           : `Templates created and ${tempRoutesData.length} routes added to today's plan`;
           
         onShowSnackbar({
@@ -1048,7 +1139,7 @@ export default function RoutesSection({
       // Clear selection
       setSelectedScheduleIds(new Set());
       
-      // Step 5: Automatically navigate to today's date after successful template creation
+      // Step 7: Automatically navigate to today's date after successful template creation
       console.log('Navigating to today after template creation');
       const todayDate = new Date();
       onDateChange(todayDate);
@@ -2228,7 +2319,7 @@ export default function RoutesSection({
           </Box>
           <DialogContentText>
             {t('jobPlanner.duplicateRoutesConfirmation') || 
-              'Do you want to proceed and create duplicate routes anyway?'
+              'Do you want to override these existing routes with the new ones?'
             }
           </DialogContentText>
         </DialogContent>
@@ -2244,7 +2335,7 @@ export default function RoutesSection({
             color="primary" 
             variant="contained"
           >
-            {'Proceed'}
+            {'Override'}
           </Button>
         </DialogActions>
       </Dialog>
