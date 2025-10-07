@@ -25,9 +25,9 @@ export default defineConfig(() => ({
       filename: 'remoteEntry.js',
       exposes: {
         './VehiclePage':
-          './src/components/BusinessType_1/Vehicle/VehiclePageV2.jsx', // Replace with your actual component path
+          './src/components/FonterraType/Vehicle/VehiclePageV2.jsx', // Replace with your actual component path
         './VehiclePageV2':
-          './src/components/BusinessType_2/Vehicle/VehiclePageV2.jsx',
+          './src/components/CaravanFreshType/Vehicle/VehiclePageV2.jsx',
       },
       remotes: {
         // Example: 'hostApp': 'http://localhost:5173/remoteEntry.js'

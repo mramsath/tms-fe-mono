@@ -5,8 +5,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
 
-const ProductCard = ({ product, onDelete, onUpdate }) => {
-    const { id, name, itemCode, categoryId, createdAt } = product;
+const CategoryCard = ({ category, onDelete, onUpdate }) => {
+    const { id, name, description, createdAt } = category;
 
     const { t } = useTranslation('transportOrder');
 
@@ -25,15 +25,16 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
     };
 
     const menuOptions = [
-        { label: t('products.update'), action: () => onUpdate(product), icon: <EditIcon fontSize="small" /> }, // Pass the entire product object
-        { label: t('products.delete'), action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
+        { label: t('categories.update'), action: () => onUpdate(category), icon: <EditIcon fontSize="small" /> }, // Pass the entire category object
+        { label: t('categories.delete'), action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
     ];
 
     return (
         <Box
             sx={{
                 width: getWidth(),
-                height: 'fit-content',
+                // height: 'auto',
+                maxHeight: '200px',
                 borderRadius: '8px',
                 backgroundColor: '#FFFFFF',
                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
@@ -44,6 +45,7 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                 position: 'relative',
                 fontFamily: 'Lato, sans-serif',
                 gap: '8px',
+                // alignItems: 'flex-start',
             }}
         >
             {/* ID */}
@@ -61,12 +63,12 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                         fontSize: '12px',
                     }}
                 >
-                    {t('products.productId')}
+                    {t('categories.categoryId')}
                 </Typography>
                 <Typography
                     variant="body1"
                     sx={{
-                        fontWeight: '500',
+                        fontWeight: '600',
                         color: '#276CB9',
                         fontSize: '12px',
                     }}
@@ -75,7 +77,7 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                 </Typography>
             </Box>
 
-            {/* Product Name */}
+            {/* Category Name */}
             <Box
                 sx={{
                     width: 'fit-content',
@@ -90,12 +92,12 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                         fontSize: '12px',
                     }}
                 >
-                    {t('products.name')}
+                    {t('categories.name')}
                 </Typography>
                 <Typography
                     variant="body1"
                     sx={{
-                        fontWeight: '500',
+                        fontWeight: '600',
                         color: '#1F1E1E',
                         fontSize: '12px',
                     }}
@@ -104,11 +106,11 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                 </Typography>
             </Box>
 
-            {/* Item Code */}
+            {/* Category Description */}
             <Box
                 sx={{
                     width: 'fit-content',
-                    height: 'fit-content',
+                    height: '100%',
                 }}
             >
                 <Typography
@@ -119,46 +121,17 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                         fontSize: '12px',
                     }}
                 >
-                    {t('products.itemCode')}
+                    {t('categories.description')}
                 </Typography>
                 <Typography
                     variant="body1"
                     sx={{
-                        fontWeight: '500',
+                        fontWeight: '600',
                         color: '#1F1E1E',
                         fontSize: '12px',
                     }}
                 >
-                    {itemCode}
-                </Typography>
-            </Box>
-
-            {/* Category */}
-            <Box
-                sx={{
-                    width: 'fit-content',
-                    height: 'fit-content',
-                }}
-            >
-                <Typography
-                    variant="body2"
-                    sx={{
-                        fontWeight: '400',
-                        color: '#4A4A4A',
-                        fontSize: '12px',
-                    }}
-                >
-                    {t('products.category')}
-                </Typography>
-                <Typography
-                    variant="body1"
-                    sx={{
-                        fontWeight: '500',
-                        color: '#1F1E1E',
-                        fontSize: '12px',
-                    }}
-                >
-                    {categoryId}
+                    {description}
                 </Typography>
             </Box>
 
@@ -178,12 +151,12 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                             fontSize: '12px',
                         }}
                     >
-                        {t('products.createdAt')}
+                        {t('categories.createdAt')}
                     </Typography>
                     <Typography
                         variant="body1"
                         sx={{
-                            fontWeight: '500',
+                            fontWeight: '600',
                             color: '#1F1E1E',
                             fontSize: '12px',
                         }}
@@ -199,4 +172,4 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
     );
 };
 
-export default ProductCard;
+export default CategoryCard;
