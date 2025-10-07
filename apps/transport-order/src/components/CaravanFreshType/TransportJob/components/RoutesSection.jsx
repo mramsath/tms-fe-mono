@@ -48,7 +48,7 @@ export default function RoutesSection({
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(6);
+  const [pageSize, setPageSize] = useState(20);
   
   // Calendar popover state
   const [anchorEl, setAnchorEl] = useState(null);
@@ -1827,6 +1827,34 @@ export default function RoutesSection({
           /> */}
         </Box>
         <Box sx={{ width: { xs: '50%', md: 'auto' }, display: 'flex', gap: 1, alignItems: 'center' }}>
+          {/* Quick Today Button - Only show when not on today's page */}
+          {!isToday(selectedDate) && (
+            <Tooltip title="Go to Today">
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => {
+                  const today = new Date();
+                  onDateChange(today);
+                }}
+                sx={{
+                  minWidth: '60px',
+                  height: '32px',
+                  fontSize: '0.75rem',
+                  mr: 1,
+                  color: 'primary.main',
+                  borderColor: 'primary.main',
+                  '&:hover': {
+                    bgcolor: 'primary.50',
+                    borderColor: 'primary.main'
+                  }
+                }}
+              >
+                Today
+              </Button>
+            </Tooltip>
+          )}
+
           {/* Date Picker Component - Now on the left side */}
           <Box sx={{ 
             display: 'flex',
@@ -2059,8 +2087,17 @@ export default function RoutesSection({
         </Box>
       </Box>
 
-      <Box sx={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'auto' }}>
-        <Grid container spacing={2} sx={{ pr: 1 }}>
+      <Box sx={{ 
+        position: 'relative', 
+        flex: 1, 
+        minHeight: 0, 
+        overflow: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%'
+      }}>
+        <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+          <Grid container spacing={2} sx={{ pr: 1 }}>
           {visibleRoutes.map((route) => {
             const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
             const scheduleId = getScheduleId(route);
@@ -2098,7 +2135,8 @@ export default function RoutesSection({
               </Grid>
             );
           })}
-        </Grid>
+          </Grid>
+        </Box>
 
         {/* Loading overlay for routes section only */}
         {routesLoading && (
@@ -2120,16 +2158,23 @@ export default function RoutesSection({
         )}
       </Box>
 
-      {/* Pagination Section */}
+      {/* Pagination Section - Fixed to bottom */}
       {filteredRoutes.length > 0 && (
-        <Box sx={{ mt: 2, flexShrink: 0 }}>
+        <Box sx={{ 
+          mt: 'auto', 
+          pt: 2, 
+          flexShrink: 0,
+          borderTop: '1px solid',
+          borderColor: 'grey.200',
+          bgcolor: 'background.paper'
+        }}>
           <PaginationComponent
             totalItems={filteredRoutes.length}
             pageSize={pageSize}
             currentPage={currentPage}
             onPageChange={handlePageChange}
             onPageSizeChange={handlePageSizeChange}
-            pageSizeOptions={[3, 6, 9, 12, 18]}
+            pageSizeOptions={[10, 20, 30, 50]}
             first={currentPage === 1}
             last={currentPage * pageSize >= filteredRoutes.length}
             empty={filteredRoutes.length === 0}

@@ -135,6 +135,9 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
     // Update the time state
     setLeftPanelTime(newTime);
     
+    // Set loading state before fetching outlets with the new time filter
+    setOutletsDateLoading(true);
+    
     // Refetch outlets with the new time filter to optimize API calls
     handleFetchOutletsByDate(leftPanelDate);
   };
