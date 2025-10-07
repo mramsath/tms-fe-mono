@@ -368,7 +368,10 @@ const TransportOrderAllTabs = () => {
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
         { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
         { header: 'orderStatus', key: 'orderStatus', width: 18 },
-        { header: 'priority', key: 'priority', width: 14 }
+        { header: 'priority', key: 'priority', width: 14 },
+        // New fields appended to avoid shifting existing column letters/validations
+        { header: 'orderDate', key: 'orderDate', width: 18 },
+        { header: 'orderTime', key: 'orderTime', width: 14 }
       ];
 
       // Style header with required fields highlighted in red (same as template)
@@ -514,6 +517,8 @@ const TransportOrderAllTabs = () => {
                   deliveryDateFrom: dFrom,
                   orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                   priority: getFirstNonEmpty(order.priority, ''),
+                  orderDate: getFirstNonEmpty(order.orderDate, ''),
+                  orderTime: getFirstNonEmpty(order.orderTime, ''),
                 };
                 pushRow(row);
               });
@@ -529,6 +534,8 @@ const TransportOrderAllTabs = () => {
                 deliveryDateFrom: dFrom,
                 orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                 priority: getFirstNonEmpty(order.priority, ''),
+                orderDate: getFirstNonEmpty(order.orderDate, ''),
+                orderTime: getFirstNonEmpty(order.orderTime, ''),
               };
               pushRow(row);
             }
@@ -552,6 +559,8 @@ const TransportOrderAllTabs = () => {
                 deliveryDateFrom: dFrom,
                 orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                 priority: getFirstNonEmpty(order.priority, ''),
+                orderDate: getFirstNonEmpty(order.orderDate, ''),
+                orderTime: getFirstNonEmpty(order.orderTime, ''),
               };
               pushRow(row);
             });
@@ -567,6 +576,8 @@ const TransportOrderAllTabs = () => {
               deliveryDateFrom: dFrom,
               orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
               priority: getFirstNonEmpty(order.priority, ''),
+              orderDate: getFirstNonEmpty(order.orderDate, ''),
+              orderTime: getFirstNonEmpty(order.orderTime, ''),
             };
             pushRow(row);
           }
@@ -663,6 +674,9 @@ const TransportOrderAllTabs = () => {
           error: 'Please select a valid priority',
         };
         // single date only
+        // Optional formatting for new fields
+        uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD)
+        uploadSheet.getCell(`L${row}`).numFmt = '@'; // orderTime as text (HH:mm)
       }
 
       // No borders
