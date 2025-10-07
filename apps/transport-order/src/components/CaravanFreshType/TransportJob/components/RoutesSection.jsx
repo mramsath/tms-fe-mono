@@ -6,7 +6,7 @@ import RouteCard from './RouteCard';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
-import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules } from '../../../../services/CaravanFreshType/RouteService';
+import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute, appendTempRoutes, replaceTempRoutesByName } from '../../../../utils/tempRouteStorage';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
@@ -63,6 +63,12 @@ export default function RoutesSection({
 
   // Clear temporary routes confirmation dialog state
   const [clearTempRoutesDialog, setClearTempRoutesDialog] = useState({
+    open: false,
+    routeCount: 0
+  });
+
+  // Bulk delete permanent routes confirmation dialog state
+  const [bulkDeleteDialog, setBulkDeleteDialog] = useState({
     open: false,
     routeCount: 0
   });
@@ -146,6 +152,16 @@ export default function RoutesSection({
   
   // Handle route selection toggle
   const handleToggleRouteSelection = (scheduleId) => {
+    // Check if temporary routes are selected - prevent mixing selections
+    if (selectedTempRouteIds.size > 0) {
+      onShowSnackbar?.({
+        open: true,
+        message: 'Cannot select permanent routes while temporary routes are selected. Please clear temporary route selection first.',
+        severity: 'error'
+      });
+      return;
+    }
+
     setSelectedScheduleIds(prev => {
       const newSet = new Set(prev);
       if (newSet.has(scheduleId)) {
@@ -159,6 +175,16 @@ export default function RoutesSection({
   
   // Handle temporary route selection toggle
   const handleToggleTempRouteSelection = (tempId) => {
+    // Check if permanent routes are selected - prevent mixing selections
+    if (selectedScheduleIds.size > 0) {
+      onShowSnackbar?.({
+        open: true,
+        message: 'Cannot select temporary routes while permanent routes are selected. Please clear permanent route selection first.',
+        severity: 'error'
+      });
+      return;
+    }
+
     setSelectedTempRouteIds(prev => {
       const newSet = new Set(prev);
       if (newSet.has(tempId)) {
@@ -1218,6 +1244,69 @@ export default function RoutesSection({
     setClearTempRoutesDialog({ open: false, routeCount: 0 });
   };
 
+  // Handle bulk delete of permanent routes
+  const handleBulkDeletePermanentRoutes = () => {
+    if (selectedScheduleIds.size === 0) {
+      console.log('No permanent routes selected for deletion');
+      return;
+    }
+
+    setBulkDeleteDialog({
+      open: true,
+      routeCount: selectedScheduleIds.size
+    });
+  };
+
+  // Confirm bulk delete of permanent routes
+  const handleConfirmBulkDeletePermanentRoutes = async () => {
+    try {
+      console.log('=== BULK DELETING SELECTED PERMANENT ROUTES ===');
+      console.log('Selected route schedule IDs:', Array.from(selectedScheduleIds));
+
+      const selectedIds = Array.from(selectedScheduleIds);
+      if (selectedIds.length === 0) {
+        console.log('No permanent routes selected for deletion');
+        return;
+      }
+
+      // Call the bulk delete API
+      await deleteRouteSchedulesInBatch(selectedIds);
+
+      // Clear the selection
+      setSelectedScheduleIds(new Set());
+
+      // Close dialog
+      setBulkDeleteDialog({ open: false, routeCount: 0 });
+
+      // Refresh the routes by calling the parent's fetch function
+      if (onFetchRoutesByDate) {
+        await onFetchRoutesByDate(selectedDate);
+      }
+
+      onShowSnackbar?.({
+        open: true,
+        message: t('jobPlanner.routesDeleted') || `${selectedIds.length} route(s) deleted successfully`,
+        severity: 'success'
+      });
+
+      console.log('Selected permanent routes deleted successfully');
+    } catch (error) {
+      console.error('Error deleting selected permanent routes:', error);
+      setBulkDeleteDialog({ open: false, routeCount: 0 });
+
+      onShowSnackbar?.({
+        open: true,
+        message: error.message || 'Failed to delete routes',
+        severity: 'error'
+      });
+    }
+  };
+
+  // Handle closing bulk delete confirmation dialog
+  const handleCloseBulkDeleteDialog = () => {
+    setBulkDeleteDialog({ open: false, routeCount: 0 });
+  };
+
   const handleUpdateAllRoutes = async () => {
     try {
       // Set loading state to disable button during operation
@@ -1909,6 +1998,27 @@ export default function RoutesSection({
                   </Button>
                 </Tooltip>
               )}
+
+              {/* Bulk Delete Permanent Routes button - only show when permanent routes are selected */}
+              {selectedScheduleIds.size > 0 && (
+                <Tooltip
+                  title={`Delete ${selectedScheduleIds.size} selected permanent route${selectedScheduleIds.size > 1 ? 's' : ''}`}
+                >
+                  <Button
+                    variant="outlined"
+                    color="error"
+                    onClick={handleBulkDeletePermanentRoutes}
+                    sx={{
+                      minWidth: '120px',
+                      height: '40px', // Match GenericSearch height
+                      fontSize: { xs: "9px", md: "12px" },
+                      ml: 1 // Add margin left for spacing
+                    }}
+                  >
+                    {`Delete Routes (${selectedScheduleIds.size})`}
+                  </Button>
+                </Tooltip>
+              )}
             </>
           ) : (
             // For past dates: Show Use Template button
@@ -1964,8 +2074,8 @@ export default function RoutesSection({
               isSelected = selectedTempRouteIds.has(route.tempId);
               onToggleSelection = () => handleToggleTempRouteSelection(route.tempId);
             } else {
-              // For permanent routes: use existing logic (selectable on past dates)
-              isSelectable = isRouteSelectable(route);
+              // For permanent routes: selectable on past dates (for templates) or all dates (for deletion)
+              isSelectable = isRouteSelectable(route) || true; // Always selectable for deletion
               isSelected = selectedScheduleIds.has(scheduleId);
               onToggleSelection = () => handleToggleRouteSelection(scheduleId);
             }
@@ -2171,6 +2281,55 @@ export default function RoutesSection({
             variant="contained"
           >
             {t('jobPlanner.executeConfirmYes') || 'Yes, Execute'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Bulk Delete Permanent Routes Confirmation Dialog */}
+      <Dialog
+        open={bulkDeleteDialog.open}
+        onClose={handleCloseBulkDeleteDialog}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          {t('jobPlanner.bulkDeleteTitle') || 'Delete Permanent Routes'}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {t('jobPlanner.bulkDeleteMessage') || 
+              `Are you sure you want to delete the ${bulkDeleteDialog.routeCount} selected permanent route${bulkDeleteDialog.routeCount === 1 ? '' : 's'}?`
+            }
+          </DialogContentText>
+          <Box sx={{ mt: 2, mb: 2 }}>
+            <Typography 
+              variant="body2" 
+              sx={{ 
+                p: 2, 
+                bgcolor: 'error.light', 
+                color: 'error.contrastText',
+                borderRadius: 1, 
+                fontWeight: 'medium'
+              }}
+            >
+              <span role="img" aria-label="warning">⚠️</span> {t('jobPlanner.bulkDeleteWarning') || 
+                'This action cannot be undone. The selected permanent routes and all their associated data will be permanently deleted.'}
+            </Typography>
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button 
+            onClick={handleCloseBulkDeleteDialog}
+            color="secondary"
+          >
+            {t('common.cancel') || 'Cancel'}
+          </Button>
+          <Button 
+            onClick={handleConfirmBulkDeletePermanentRoutes}
+            color="error" 
+            variant="contained"
+          >
+            {t('jobPlanner.bulkDeleteConfirm') || 'Delete Routes'}
           </Button>
         </DialogActions>
       </Dialog>
