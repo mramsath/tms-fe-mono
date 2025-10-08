@@ -1084,13 +1084,16 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
         const today = new Date();
         const formattedDate = formatDateForAPI(today);
           
-        // Try both single date and date range parameters, plus include initial time
+        // Try both single date and date range parameters, plus include default time for initial load
+        // Use a default time of 1:00 AM for initial load to avoid dependency on leftPanelTime
+        const defaultTime = new Date();
+        defaultTime.setHours(1, 0, 0, 0);
         const outletsData = await getAllOutlets({ 
           date: formattedDate,
           startDate: formattedDate,
           endDate: formattedDate,
           selectedDate: today,
-          selectedTime: leftPanelTime
+          selectedTime: defaultTime
         });
         console.log('Fetched outlets for initial load:', formattedDate, outletsData);
         
@@ -1127,7 +1130,7 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
     };
 
     fetchInitialOutlets();
-  }, [t, leftPanelTime]); // Only run on mount and when leftPanelTime changes initially
+  }, [t]); // Only run on mount, leftPanelTime handled by handleDropdownTimeSelection
 
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
