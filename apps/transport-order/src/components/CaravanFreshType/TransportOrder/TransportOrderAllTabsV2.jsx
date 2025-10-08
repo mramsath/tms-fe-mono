@@ -15,6 +15,7 @@ import {
   getOrderStatusCount,
   searchTransportOrder,
   createBulkTransportOrders,
+    updateBulkTransportOrders,
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -371,7 +372,8 @@ const TransportOrderAllTabs = () => {
         { header: 'priority', key: 'priority', width: 14 },
         // New fields appended to avoid shifting existing column letters/validations
         { header: 'orderDate', key: 'orderDate', width: 18 },
-        { header: 'orderTime', key: 'orderTime', width: 14 }
+        { header: 'orderTime', key: 'orderTime', width: 14 },
+        { header: 'id', key: 'id', width: 16 },
       ];
 
       // Style header with required fields highlighted in red (same as template)
@@ -548,6 +550,7 @@ const TransportOrderAllTabs = () => {
                   priority: getFirstNonEmpty(order.priority, ''),
                   orderDate,
                   orderTime,
+                  id: getFirstNonEmpty(order.id, order.orderId, ''),
                 };
                 pushRow(row);
               });
@@ -566,6 +569,7 @@ const TransportOrderAllTabs = () => {
                 priority: getFirstNonEmpty(order.priority, ''),
                 orderDate,
                 orderTime,
+                id: getFirstNonEmpty(order.id, order.orderId, ''),
               };
               pushRow(row);
             }
@@ -592,6 +596,7 @@ const TransportOrderAllTabs = () => {
                 priority: getFirstNonEmpty(order.priority, ''),
                 orderDate,
                 orderTime,
+                id: getFirstNonEmpty(order.id, order.orderId, ''),
               };
               pushRow(row);
             });
@@ -610,6 +615,7 @@ const TransportOrderAllTabs = () => {
               priority: getFirstNonEmpty(order.priority, ''),
               orderDate,
               orderTime,
+              id: getFirstNonEmpty(order.id, order.orderId, ''),
             };
             pushRow(row);
           }
@@ -1471,11 +1477,13 @@ const TransportOrderAllTabs = () => {
     console.log('Organized bulk upload data:', jsonData);
 
     try {
-      const res = await createBulkTransportOrders(jsonData);
+      // If any order has orderId, treat as bulk update, else create
+      const hasUpdates = jsonData.some(o => o.orderId && Number(o.orderId) > 0);
+      const res = hasUpdates ? await updateBulkTransportOrders(jsonData) : await createBulkTransportOrders(jsonData);
       if (res && !res.error) {
         setSnackbar({
           open: true,
-          message: 'Transport orders created successfully!',
+          message: hasUpdates ? 'Transport orders updated successfully!' : 'Transport orders created successfully!',
           severity: 'success',
         });
         fetchTransportOrders();
@@ -1484,7 +1492,7 @@ const TransportOrderAllTabs = () => {
         // Backend responded with an error object
         setSnackbar({
           open: true,
-          message: res?.message || 'Bulk transport order creation failed.',
+          message: res?.message || (hasUpdates ? 'Bulk transport order update failed.' : 'Bulk transport order creation failed.'),
           severity: 'error',
         });
       }

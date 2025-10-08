@@ -216,6 +216,14 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
     
     // Add new package for each row
     orderGroups[orderKey].packageCreateDTOS.push(packageData);
+
+    // If an id is provided in the sheet, set it as orderId for update payloads
+    if (row.id && !orderGroups[orderKey].orderId) {
+      const parsedId = Number(row.id);
+      if (!Number.isNaN(parsedId) && parsedId > 0) {
+        orderGroups[orderKey].orderId = parsedId;
+      }
+    }
   });
 
   return Object.values(orderGroups);
