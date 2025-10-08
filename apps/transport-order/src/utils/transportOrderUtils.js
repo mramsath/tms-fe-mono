@@ -183,6 +183,7 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
         branchId: branchId,
         orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
         orderDate: new Date().toISOString().slice(0, 16),
+        orderDateTime: row.orderDateTime || new Date().toISOString(),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
         priority: allowedPriorities.includes(normalizedPriority) ? normalizedPriority : DEFAULT_VALUES.PRIORITY,
