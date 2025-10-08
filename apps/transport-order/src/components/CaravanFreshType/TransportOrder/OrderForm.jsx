@@ -40,7 +40,9 @@ const OrderForm = ({ order }) => {
   const [isSubmitting, setIsSubmitting] = useState(false); // Loading state for form submission
 
   const [productCategoryId, setProductCategoryId] = useState(null);
-  const [orderDate, setOrderDate] = useState(null); // Single date for deliveryDateFrom
+  const [orderDate, setOrderDate] = useState(null); // Delivery date (existing)
+  const [uiOrderDate, setUiOrderDate] = useState(null); // Order Date (new)
+  const [uiOrderTime, setUiOrderTime] = useState(''); // Order Time (new HH:mm)
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -234,6 +236,39 @@ const OrderForm = ({ order }) => {
                   </Typography>
                 )}
             </Box>
+          </Box>
+
+          {/* Order Date and Order Time fields (placed near Delivery Date) */}
+          <Box display="flex" gap={2} alignItems={'flex-start'} mb={2}>
+            <Calendar
+              value={uiOrderDate ?? formik.values.orderDate}
+              onChange={(e) => {
+                setUiOrderDate(e.value);
+                formik.setFieldValue('orderDate', e.value || null);
+              }}
+              selectionMode="single"
+              placeholder="Select Order Date"
+              showIcon
+              style={{ width: '31%' }}
+              dateFormat="yy-mm-dd"
+              readOnlyInput
+            />
+            <Box sx={{ width: '31%' }}>
+              {formik.touched.orderDate && formik.errors.orderDate && (
+                <Typography color="error" variant="body2">
+                  {formik.errors.orderDate}
+                </Typography>
+              )}
+            </Box>
+            <input
+              type="time"
+              value={uiOrderTime || formik.values.orderTime}
+              onChange={(e) => {
+                setUiOrderTime(e.target.value);
+                formik.setFieldValue('orderTime', e.target.value || '');
+              }}
+              style={{ width: '31%', height: 40, padding: '0 8px', border: '1px solid #ccc', borderRadius: 4 }}
+            />
           </Box>
 
           <AddPackage
