@@ -206,69 +206,74 @@ const OrderForm = ({ order }) => {
       <Box display="flex" gap={4} flexDirection={isMobile ? 'column' : 'row'}>
         <SelectCustomer formik={formik} customers={customers} />
         <Box flex={2} display={'flex'} flexDirection={'column'}>
-          <Box
-            display="flex"
-            flexDirection={'column'}
-            alignItems={'flex-end'}
-            mb={2}
-          >
-            {/* PrimeReact Single Date Picker */}
-            <Calendar
-              ref={calendarRef}
-              value={orderDate}
-              onChange={(e) => {
-                setOrderDate(e.value);
-                formik.setFieldValue('deliveryDateFrom', e.value || null);
-              }}
-              selectionMode="single"
-              placeholder="Select Delivery Date"
-              showIcon
-              style={{ width: '31%', marginBottom: '8px' }}
-              dateFormat="yy-mm-dd"
-              readOnlyInput
-              minDate={new Date()} // <-- Disable past dates
-            />
-            <Box sx={{ width: '31%' }}>
-              {formik.touched.deliveryDateFrom &&
-                formik.errors.deliveryDateFrom && (
-                  <Typography color="error" variant="body2">
-                    {formik.errors.deliveryDateFrom}
-                  </Typography>
-                )}
-            </Box>
-          </Box>
-
-          {/* Order Date and Order Time fields (placed near Delivery Date) */}
+          {/* Order Date, Order Time, and Delivery Date in one row with labels */}
           <Box display="flex" gap={2} alignItems={'flex-start'} mb={2}>
-            <Calendar
-              value={uiOrderDate ?? formik.values.orderDate}
-              onChange={(e) => {
-                setUiOrderDate(e.value);
-                formik.setFieldValue('orderDate', e.value || null);
-              }}
-              selectionMode="single"
-              placeholder="Select Order Date"
-              showIcon
-              style={{ width: '31%' }}
-              dateFormat="yy-mm-dd"
-              readOnlyInput
-            />
-            <Box sx={{ width: '31%' }}>
+            {/* Order Date */}
+            <Box flex={1} display={'flex'} flexDirection={'column'}>
+              <Typography variant="body2" sx={{ mb: 0.5,  }}>Order Date</Typography>
+              <Calendar
+                value={uiOrderDate ?? formik.values.orderDate}
+                onChange={(e) => {
+                  setUiOrderDate(e.value);
+                  formik.setFieldValue('orderDate', e.value || null);
+                }}
+                selectionMode="single"
+                placeholder="Select Order Date"
+                showIcon
+                style={{ width: '100%' }}
+                dateFormat="yy-mm-dd"
+                readOnlyInput
+              />
               {formik.touched.orderDate && formik.errors.orderDate && (
-                <Typography color="error" variant="body2">
+                <Typography color="error" variant="body2" sx={{ mt: 0.5 }}>
                   {formik.errors.orderDate}
                 </Typography>
               )}
             </Box>
-            <input
-              type="time"
-              value={uiOrderTime || formik.values.orderTime}
-              onChange={(e) => {
-                setUiOrderTime(e.target.value);
-                formik.setFieldValue('orderTime', e.target.value || '');
-              }}
-              style={{ width: '31%', height: 40, padding: '0 8px', border: '1px solid #ccc', borderRadius: 4 }}
-            />
+
+            {/* Order Time */}
+            <Box flex={1} display={'flex'} flexDirection={'column'}>
+              <Typography variant="body2" sx={{ mb: 0.5,  }}>Order Time</Typography>
+              <input
+                type="time"
+                value={uiOrderTime || formik.values.orderTime}
+                onChange={(e) => {
+                  setUiOrderTime(e.target.value);
+                  formik.setFieldValue('orderTime', e.target.value || '');
+                }}
+                style={{ width: '100%', height: 40, padding: '0 8px', border: '1px solid #ccc', borderRadius: 4 }}
+              />
+              {formik.touched.orderTime && formik.errors.orderTime && (
+                <Typography color="error" variant="body2" sx={{ mt: 0.5 }}>
+                  {formik.errors.orderTime}
+                </Typography>
+              )}
+            </Box>
+
+            {/* Delivery Date */}
+            <Box flex={1} display={'flex'} flexDirection={'column'}>
+              <Typography variant="body2" sx={{ mb: 0.5,  }}>Delivery Date</Typography>
+              <Calendar
+                ref={calendarRef}
+                value={orderDate}
+                onChange={(e) => {
+                  setOrderDate(e.value);
+                  formik.setFieldValue('deliveryDateFrom', e.value || null);
+                }}
+                selectionMode="single"
+                placeholder="Select Delivery Date"
+                showIcon
+                style={{ width: '100%' }}
+                dateFormat="yy-mm-dd"
+                readOnlyInput
+                minDate={new Date()}
+              />
+              {formik.touched.deliveryDateFrom && formik.errors.deliveryDateFrom && (
+                <Typography color="error" variant="body2" sx={{ mt: 0.5 }}>
+                  {formik.errors.deliveryDateFrom}
+                </Typography>
+              )}
+            </Box>
           </Box>
 
           <AddPackage
