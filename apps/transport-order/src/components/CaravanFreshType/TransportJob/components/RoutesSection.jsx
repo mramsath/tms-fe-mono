@@ -596,8 +596,13 @@ export default function RoutesSection({
         });
       }
 
-      // Optionally refresh the routes data after successful execution
+      // Clear any stale state before reload
+      setHasModifications(false);
+      setLastUpdateSuccess(false);
+      
+      // Trigger complete route reload with proper loading state (same as page navigation)
       if (onFetchRoutesByDate) {
+        console.log('Reloading routes after execution with loading state...');
         await onFetchRoutesByDate(selectedDate);
       }    } catch (error) {
       console.error('Error executing routes:', error);
@@ -1096,7 +1101,7 @@ export default function RoutesSection({
       console.log('Duplicate names that were deleted:', duplicateNamesToReplace);
       
       // Since duplicates have already been deleted, we can now safely append new routes
-      const storedTempRoutes = appendTempRoutes(tempRoutesData, today);
+      appendTempRoutes(tempRoutesData, today);
       console.log('Added new temporary routes to today\'s plan');
       
       if (duplicateNamesToReplace.length > 0) {
@@ -1107,22 +1112,9 @@ export default function RoutesSection({
       const allTempRoutesToday = getTempRoutes(today);
       setTempRoutes(allTempRoutesToday);
       
-      // Step 6: Add newly created temporary routes to parent component's routes array for auto-population
-      if (onRouteCreated) {
-        // Only notify parent about the newly created routes, not all temp routes
-        const newlyCreatedRoutes = tempRoutesData.map(routeData => {
-          // Find the corresponding stored route with tempId
-          return storedTempRoutes.find(stored => 
-            stored.routeName === routeData.routeName || 
-            stored.originalScheduleId === routeData.originalScheduleId
-          );
-        }).filter(Boolean);
-        
-        newlyCreatedRoutes.forEach(tempRoute => {
-          console.log('Adding newly created temporary route to main routes for auto-population:', tempRoute);
-          onRouteCreated(tempRoute);
-        });
-      }
+      // Step 6: Don't add temporary routes to parent's routes array - they should only exist in tempRoutes
+      // The temporary routes will be loaded properly when the page refreshes/reloads routes
+      console.log('Temporary routes created and stored in localStorage. They will be loaded properly on route refresh.');
       
       if (onShowSnackbar) {
         const actionMessage = duplicateNamesToReplace.length > 0 
@@ -1139,12 +1131,19 @@ export default function RoutesSection({
       // Clear selection
       setSelectedScheduleIds(new Set());
       
-      // Step 7: Automatically navigate to today's date after successful template creation
-      console.log('Navigating to today after template creation');
+      // Step 7: Automatically navigate to today's date and properly reload routes with loading state
+      console.log('Navigating to today after template creation and reloading routes');
       const todayDate = new Date();
+      
+      // First navigate to today (this will trigger route clearing in parent component)
       onDateChange(todayDate);
+      
+      // Then trigger proper route reload with loading state (same as page navigation)
       if (onFetchRoutesByDate) {
-        onFetchRoutesByDate(todayDate);
+        // Small delay to ensure date change is processed first
+        setTimeout(() => {
+          onFetchRoutesByDate(todayDate);
+        }, 100);
       }
       
     } catch (error) {
@@ -1298,9 +1297,13 @@ export default function RoutesSection({
       
       console.log('✅ Temporary routes cleared from localStorage and local state');
       
-      // Refresh routes data in parent component to update auto-population and display
+      // Clear any stale state before reload
+      setHasModifications(false);
+      setLastUpdateSuccess(false);
+      
+      // Trigger complete route reload with proper loading state (same as page navigation)
       if (onFetchRoutesByDate) {
-        console.log('Refreshing parent component routes...');
+        console.log('Reloading routes after clearing temporary routes with loading state...');
         await onFetchRoutesByDate(selectedDate);
       }
 
@@ -1360,17 +1363,22 @@ export default function RoutesSection({
         return;
       }
 
-      // Call the bulk delete API
-      await deleteRouteSchedulesInBatch(selectedIds);
+      // Close dialog first
+      setBulkDeleteDialog({ open: false, routeCount: 0 });
 
       // Clear the selection
       setSelectedScheduleIds(new Set());
 
-      // Close dialog
-      setBulkDeleteDialog({ open: false, routeCount: 0 });
+      // Call the bulk delete API
+      await deleteRouteSchedulesInBatch(selectedIds);
 
-      // Refresh the routes by calling the parent's fetch function
+      // Clear any stale state before reload
+      setHasModifications(false);
+      setLastUpdateSuccess(false);
+      
+      // Trigger complete route reload with proper loading state (same as page navigation)
       if (onFetchRoutesByDate) {
+        console.log('Reloading routes after bulk deletion with loading state...');
         await onFetchRoutesByDate(selectedDate);
       }
 
@@ -1663,8 +1671,9 @@ export default function RoutesSection({
         // Mark success - button should stay disabled until new changes
         setLastUpdateSuccess(true);
         
-        // Refresh the routes data to show the updated state
+        // Trigger complete route reload with proper loading state (same as page navigation)
         if (onFetchRoutesByDate) {
+          console.log('Reloading routes after Update Plan with loading state...');
           await onFetchRoutesByDate(selectedDate);
         }
       } else {

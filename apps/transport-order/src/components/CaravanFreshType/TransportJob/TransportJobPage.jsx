@@ -896,10 +896,7 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
 
   // Add this new function to handle route creation
   const handleRouteCreated = (newRoute) => {
-    // Add the new route to the existing routes state
-    setRoutes(prevRoutes => [...prevRoutes, newRoute]);
-    
-    // Show success message
+    // Show success message immediately for better UX
     setSnackbar({
       open: true,
       message: t('jobPlanner.routeCreatedSuccessfully', { 
@@ -907,6 +904,13 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
       }) || `Route "${newRoute.routeName || newRoute.name}" created successfully`,
       severity: 'success',
     });
+
+    // Trigger complete route reload with proper loading state (same as page navigation)
+    // This ensures the new route is properly displayed with all its data
+    if (handleFetchRoutesByDate) {
+      console.log('Reloading routes after route creation with loading state...');
+      handleFetchRoutesByDate(selectedDate);
+    }
   };
   // Add this function to handle restoring initial state
   const handleRestoreInitialState = (initialRoutesData) => {

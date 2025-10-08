@@ -252,7 +252,7 @@
     "planSavedSuccessfully": "plan Saved Successfully",
     "duplicateRoutesFound" : "Duplicate Routes Found",
     "duplicateRoutesMessage" : "The following routes already exist for today:",
-    "duplicateRoutesConfirmation" : "Do you want to continue and create duplicate routes?",
+    "duplicateRoutesConfirmation" : "Do you want to override the existing routes and continue?",
     "tempRouteDeleted" : "Temporary route deleted successfully",
     "transportOrderRemovedFromTempRoute": "Transport order removed from temporary route",
     "templatesCreatedAndRoutesAddedToToday": "Templates created and routes added to today's plan",
