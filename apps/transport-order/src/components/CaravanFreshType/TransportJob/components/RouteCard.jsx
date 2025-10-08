@@ -371,12 +371,17 @@ export default function RouteCard({
     }
   };
 
+  // Helper function to check if route is temporary
+  const isTemporaryRoute = () => {
+    return route.isTemporary || Boolean(route.tempId);
+  };
+
   // Define menu options for ThreeDotMenu
   const menuOptions = [
     {
       label: t('jobPlanner.deleteRoute') || 'Delete Route',
       action: handleDeleteRoute,
-      disabled: !isRouteEditable(),
+      disabled: !isRouteEditable() || isTemporaryRoute(),
       icon: <Delete fontSize="small" color="error" />
     },
     // Add more options here as needed
