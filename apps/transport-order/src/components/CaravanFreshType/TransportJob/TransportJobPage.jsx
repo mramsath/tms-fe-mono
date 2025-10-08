@@ -22,7 +22,7 @@ import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, getAllVehicles } from '../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
 import { getOrdersForRouteBranches } from '../../../utils/routeOrderMatching';
 import { getTempRoutes, updateTempRouteTransportIds } from '../../../utils/tempRouteStorage';
@@ -72,8 +72,10 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
   // Initialize routes and outlets as empty arrays, will be populated via API only
   const [routes, setRoutes] = useState([]);
   const [outlets, setOutlets] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
   const [routesLoading, setRoutesLoading] = useState(true);
   const [outletsLoading, setOutletsLoading] = useState(true);
+  const [vehiclesLoading, setVehiclesLoading] = useState(true);
   const [routesDateLoading, setRoutesDateLoading] = useState(false); // Loading state for route date filtering
   const [outletsDateLoading, setOutletsDateLoading] = useState(false); // Loading state for outlet date filtering
   const [apiFailures, setApiFailures] = useState({
@@ -109,6 +111,16 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
   const handleShowSnackbar = useCallback((snackbarData) => {
     setSnackbar(snackbarData);
   }, []);
+
+  // Helper function to get current vehicle capacity for a vehicle ID
+  const getCurrentVehicleCapacity = useCallback((vehicleId) => {
+    if (!vehicleId || !vehicles.length) {
+      return null;
+    }
+    
+    const vehicle = vehicles.find(v => v.id === vehicleId);
+    return vehicle ? vehicle.capacity : null;
+  }, [vehicles]);
 
   // Generate hourly options for dropdown (00:00 to 23:00)
   const generateHourlyOptions = () => {
@@ -446,7 +458,46 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
   const routesWithAutoOrders = useMemo(() => {
     // Load temporary routes and combine with permanent routes
     const tempRoutes = getTempRoutes(selectedDate);
-    const allRoutes = [...(routes || []), ...tempRoutes];
+    
+    // Enhance temporary routes with current vehicle capacity
+    const enhancedTempRoutes = tempRoutes.map(tempRoute => {
+      if (tempRoute.vehicleId || tempRoute.transportJobDTO?.vehicleId) {
+        const vehicleId = tempRoute.vehicleId || tempRoute.transportJobDTO?.vehicleId;
+        const currentCapacity = getCurrentVehicleCapacity(vehicleId);
+        
+        if (currentCapacity !== null) {
+          console.log(`Updating capacity for temp route ${tempRoute.routeName}: ${tempRoute.capacity} → ${currentCapacity}`);
+          
+          // Update the capacity in the temporary route object
+          const updatedTempRoute = {
+            ...tempRoute,
+            capacity: currentCapacity,
+            vehicleCapacity: currentCapacity
+          };
+          
+          // Also update in transportJobDTO if it exists
+          if (updatedTempRoute.transportJobDTO) {
+            updatedTempRoute.transportJobDTO = {
+              ...updatedTempRoute.transportJobDTO,
+              vehicleCapacity: currentCapacity
+            };
+            
+            // Update vehicleDTO if it exists
+            if (updatedTempRoute.transportJobDTO.vehicleDTO) {
+              updatedTempRoute.transportJobDTO.vehicleDTO = {
+                ...updatedTempRoute.transportJobDTO.vehicleDTO,
+                capacity: currentCapacity
+              };
+            }
+          }
+          
+          return updatedTempRoute;
+        }
+      }
+      return tempRoute;
+    });
+    
+    const allRoutes = [...(routes || []), ...enhancedTempRoutes];
     
     console.log('=== AUTO-POPULATION DEBUG ===');
     console.log('Permanent routes:', routes?.length || 0);
@@ -541,7 +592,7 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
 
       return updatedRoute;
     });
-  }, [routes, allTransportOrders, selectedDate, tempRouteRefreshCounter]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [routes, allTransportOrders, selectedDate, tempRouteRefreshCounter, getCurrentVehicleCapacity]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Calculate available transport orders (not assigned to any route) without date filtering
   const availableTransportOrders = useMemo(() => {
@@ -1158,16 +1209,48 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
     fetchInitialOutlets();
   }, [t]); // Only run on mount, leftPanelTime handled by handleDropdownTimeSelection
 
+  // Fetch vehicles on component mount only (for vehicle capacity lookup)
+  useEffect(() => {
+    const fetchInitialVehicles = async () => {
+      try {
+        setVehiclesLoading(true);
+        
+        const response = await getAllVehicles({ size: 1000 }); // Load a large number to get all vehicles
+        console.log('Vehicles API response (initial load):', response);
+        
+        if (response && Array.isArray(response.content)) {
+          setVehicles(response.content);
+          console.log('Vehicles loaded successfully (initial load):', response.content.length, 'vehicles');
+        } else if (Array.isArray(response)) {
+          setVehicles(response);
+          console.log('Vehicles loaded successfully (initial load):', response.length, 'vehicles');
+        } else {
+          console.warn('Unexpected vehicles response format (initial load):', response);
+          setVehicles([]);
+        }
+      } catch (error) {
+        console.error('Error fetching vehicles (initial load):', error);
+        // Don't show error for vehicles as it's not critical for basic functionality
+        setVehicles([]);
+      } finally {
+        setVehiclesLoading(false);
+      }
+    };
+
+    fetchInitialVehicles();
+  }, []);
+
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
 
-  // Show loading state while fetching both routes and outlets (initial load only, not date filtering)
-  const isLoading = routesLoading || outletsLoading;
+  // Show loading state while fetching routes, outlets, and vehicles (initial load only, not date filtering)
+  const isLoading = routesLoading || outletsLoading || vehiclesLoading;
 
   if (isLoading) {
     const loadingMessages = [];
     if (routesLoading) loadingMessages.push('routes');
     if (outletsLoading) loadingMessages.push('outlets');
+    if (vehiclesLoading) loadingMessages.push('vehicles');
 
     return (
       <ThemeProvider theme={theme}>
