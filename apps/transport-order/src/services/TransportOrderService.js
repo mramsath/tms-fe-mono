@@ -318,3 +318,16 @@ export const createBulkTransportOrders = async (transportOrderData) => {
     throw error;
   }
 };
+
+export const updateBulkTransportOrders = async (transportOrderData) => {
+  try {
+    const response = await coreApiClient.put(
+      '/transport-orders/bulk',
+      transportOrderData
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error updating bulk transport orders:', error);
+    throw error;
+  }
+};

@@ -183,6 +183,7 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
         branchId: branchId,
         orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
         orderDate: new Date().toISOString().slice(0, 16),
+        orderDateTime: row.orderDateTime || new Date().toISOString(),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
         priority: allowedPriorities.includes(normalizedPriority) ? normalizedPriority : DEFAULT_VALUES.PRIORITY,
@@ -215,6 +216,14 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
     
     // Add new package for each row
     orderGroups[orderKey].packageCreateDTOS.push(packageData);
+
+    // If an id is provided in the sheet, set it as orderId for update payloads
+    if (row.id && !orderGroups[orderKey].orderId) {
+      const parsedId = Number(row.id);
+      if (!Number.isNaN(parsedId) && parsedId > 0) {
+        orderGroups[orderKey].orderId = parsedId;
+      }
+    }
   });
 
   return Object.values(orderGroups);
