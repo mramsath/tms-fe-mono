@@ -472,9 +472,9 @@ const TransportOrderAllTabs = () => {
         }
       };
       const splitOrderDateTime = (order) => {
-        const dateTime = getFirstNonEmpty(order.orderDateTime, order.createdAt, order.createdDateTime);
-        const orderDate = dateTime ? toIsoDate(dateTime) : getFirstNonEmpty(order.orderDate, '');
-        const orderTime = dateTime ? toHourMinute(dateTime) : getFirstNonEmpty(order.orderTime, '');
+        const dateTime = order?.orderDateTime;
+        const orderDate = dateTime ? toIsoDate(dateTime) : '';
+        const orderTime = dateTime ? toHourMinute(dateTime) : '';
         return { orderDate, orderTime };
       };
       const resolveBranchNameById = (id) => {
