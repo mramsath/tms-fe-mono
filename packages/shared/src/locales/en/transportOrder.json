@@ -276,8 +276,14 @@
     "executeConfirmMessage": "After executing routes, you will not be able to edit the plan. Are you sure you want to proceed?",
     "executeConfirmYes": "Yes, Execute",
     "executeConfirmNo": "Cancel",
-    "routesExecutedSuccessfully" : "Routes Executed Successfully"
-
+    "routesExecutedSuccessfully" : "Routes Executed Successfully",
+    "noRoutesToExecute": "No routes available to execute",
+    "routeExecutionError": "Failed to execute routes. Please try again.",
+    "tempRoutesCleared": "Temporary routes cleared successfully",
+    "clearTempRoutesFailed": "Failed to clear temporary routes",
+    "routesDeleted": "Routes deleted successfully",
+    "noOrdersToAssign": "No available orders to assign to this route",
+    "planUpdated": "Plan updated successfully"
 
   }
 }
