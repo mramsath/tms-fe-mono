@@ -24,9 +24,11 @@ import { bulkUploadValidationSchema } from '../../../validation/packageValidatio
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
+import { getTenantColors } from '../../../utils/tenantTheme';
 import { createBulkPackages } from '../../../services/packageService';
 
-const PackageTypePageV2 = () => {
+const PackageTypePageV2 = ({ userEmail }) => {
+  const themeColors = getTenantColors(userEmail);
   // Package export configuration
   const packageExportHeaders = [
     'name',
@@ -526,12 +528,11 @@ const PackageTypePageV2 = () => {
       />
     );
   }
-
   return (
     <Box
       sx={{
         height: '84vh',
-        backgroundColor: '#F7F7F7',
+        backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -548,7 +549,7 @@ const PackageTypePageV2 = () => {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          backgroundColor: '#F7F7F7',
+          backgroundColor: (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
         }}
       >
         {/* Left side - empty for now */}

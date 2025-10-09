@@ -3,6 +3,7 @@ import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, Cir
 import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import { GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
+import { getTenantColors } from '../../../../utils/tenantTheme';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +29,7 @@ export default function RoutesSection({
   routesLoading, // Add loading state for routes date filtering
   onFetchRoutesByDate, // Add callback to fetch routes by date
   onAutoAssignOrders, // Add callback to handle auto-assignment of orders to routes
+  userEmail,
   onNavigateToJobStatus, // Add callback to navigate to job status page
 }) {
   const { t } = useTranslation('transportOrder');
@@ -2196,8 +2198,8 @@ export default function RoutesSection({
         flexDirection: 'column',
         height: '100%'
       }}>
-        <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
-          <Grid container spacing={2} sx={{ pr: 1 }}>
+        <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0, backgroundColor: getTenantColors(userEmail).cardsContainerBackground, borderRadius: 2, p: 1 }}>
+          <Grid container spacing={2}>
           {visibleRoutes.map((route) => {
             const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
             const scheduleId = getScheduleId(route);

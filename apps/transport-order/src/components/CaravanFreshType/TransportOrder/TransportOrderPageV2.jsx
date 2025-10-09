@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantColors } from '../../../utils/tenantTheme';
 import TransportOrderCard from './TransportOrderCard';
 import { Box } from '@mui/material';
 import Dialog from '@mui/material/Dialog';
@@ -17,6 +18,7 @@ const TransportOrderPage = ({
   handleDelete,
   handleUpdate,
   loading = false, // Accept loading as a prop (default false)
+  userEmail,
 }) => {
   const [selectedOrders, setSelectedOrders] = useState([]); // Track selected orders
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -76,6 +78,7 @@ const TransportOrderPage = ({
     setOrderToView(null);
   };
 
+  const themeColors = getTenantColors(userEmail);
   return (
     <Box
       sx={{
@@ -84,7 +87,7 @@ const TransportOrderPage = ({
         flexWrap: 'wrap',
         justifyContent: 'flex-start',
         padding: { xs: 2, md: 0 },
-        bgcolor: '#F7F7F7',
+        bgcolor: themeColors.backgroundTertiary || '#F7F7F7',
         // overflowY: 'auto',
         height: { xs: '65vh', md: '75vh' },
       }}

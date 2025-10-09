@@ -1,3 +1,4 @@
+import { getTenantColors } from '../../../utils/tenantTheme';
 import React, { useEffect, useState, useCallback } from 'react';
 import ProductCard from './ProductCard';
 import { getAllProducts, deleteProduct, createBulkProducts } from '../../../services/ProductService';
@@ -15,7 +16,8 @@ import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 
-const ProductPageV2 = () => {
+const ProductPageV2 = ({ userEmail }) => {
+    const themeColors = getTenantColors(userEmail);
     // Product export configuration - only include specified keys
     const productExportHeaders = [
         'name',
@@ -756,13 +758,13 @@ const ProductPageV2 = () => {
     return (
         <Box sx={{
             height: '84vh',
-            backgroundColor: '#F7F7F7',
+            backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
             display: 'flex',
             flexDirection: 'column',
             gap: '16px'
         }}>
             {/* Header Section with Tabs and Controls */}
-            <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#F7F7F7' }}>
+            <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: (themeColors && themeColors.backgroundTertiary) || '#F7F7F7' }}>
                 {/* Left side - empty for now */}
                 <Box></Box>
 

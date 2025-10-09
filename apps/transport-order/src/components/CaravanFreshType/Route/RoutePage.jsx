@@ -16,8 +16,10 @@ import {
 import RouteCard from './RouteCard';
 import RouteForm from './RouteForm';
 
-const RoutePageV2 = () => {
+import { getTenantColors } from '../../../utils/tenantTheme';
+const RoutePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('transportOrder');
+  const themeColors = getTenantColors(userEmail);
 
   const [routes, setRoutes] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -91,10 +93,9 @@ const RoutePageV2 = () => {
   if (showForm) {
     return <RouteForm route={selectedRoute} onSaved={() => { setShowForm(false); fetchRoutes(); }} onCancel={() => setShowForm(false)} />;
   }
-
   return (
-    <Box sx={{ height: '84vh', backgroundColor: '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#F7F7F7' }}>
+    <Box sx={{ height: '84vh', backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: (themeColors && themeColors.backgroundTertiary) || '#F7F7F7' }}>
         <Box></Box>
         <Box display="flex" alignItems="center" width={isMobile ? '100%' : 'auto'} gap={isMobile ? 1 : '16px'}>
           {/* <Calendar
