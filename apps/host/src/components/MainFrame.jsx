@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Box, useMediaQuery } from '@mui/material';
+import { getTenantColors } from '@tms/shared';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Topbar from './Topbar';
@@ -21,6 +22,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const isMobile = useMediaQuery('(max-width: 850px)');
+  const tenantColors = getTenantColors(userInfo?.email);
 
   const toggleSidebar = () => {
     setSidebarOpen((prev) => !prev);
@@ -64,7 +66,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
         display: 'flex',
         flexDirection: 'column',
         height: '97.7vh',
-        backgroundColor: '',
+        backgroundColor: tenantColors.background,
       }}
     >
       {/* Topbar */}
@@ -77,6 +79,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             width: '100%',
           }}
           isMobile={isMobile}
+          user={user}
         />
       )}
 
@@ -97,6 +100,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             activeMenuItem={activeMenuItem}
             setSidebarOpen={setSidebarOpen}
             sidebarOpen={sidebarOpen}
+            userEmail={userInfo?.email}
           />
         </Drawer>
       )}
@@ -117,6 +121,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             sidebarOpen={sidebarOpen}
             collapsed={sidebarCollapsed}
             setCollapsed={setSidebarCollapsed}
+            userEmail={userInfo?.email}
           />
         )}
 

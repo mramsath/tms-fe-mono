@@ -55,7 +55,7 @@ const theme = createTheme({
   },
 });
 
-export default function TransportJobPage({ onNavigateToJobStatus }) {
+export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   const { t } = useTranslation('transportOrder');
   
 
@@ -1390,7 +1390,7 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
             p: 2,
             gap: 2,
             height: { lg: '85vh', md: '90vh' },
-            bgcolor: '#f7f7f7',
+            // bgcolor: '#f7f7f7',
             position: 'relative',
             overflow: 'hidden', // Prevent page scrolling
           }}
@@ -1633,6 +1633,7 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
               availableTransportOrders={availableTransportOrders}
               onDateChange={setSelectedDate}
               routesLoading={routesDateLoading}
+              userEmail={userEmail}
               onFetchRoutesByDate={handleFetchRoutesByDate}
               onAutoAssignOrders={handleAutoAssignOrders}
               onNavigateToJobStatus={onNavigateToJobStatus}

@@ -5,7 +5,7 @@ import UserForm from './UserForm';
 import UserTable from './UserTable';
 import { getAllTenants } from '../../../../../packages/shared/src/services/TenentService';
 
-const UserPage = () => {
+const UserPage = ({ userEmail }) => {
   const [showUserForm, setShowUserForm] = useState(false);
   const [users, setUsers] = useState([]);
   const [tenants, setTenants] = useState([]);

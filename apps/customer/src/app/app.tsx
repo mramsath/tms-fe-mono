@@ -13,6 +13,7 @@ import UITypePage from '../components/UIType/UITypePage';
 import UIComponentPage from '../components/UIComponent/UIComponentPage';
 import TenantPage from '../components/Tenant/TenantPage';
 import BranchV2Page from '../components/Branch/CaravanFreshType/BranchV2Page';
+import { getTenantColors } from '@tms/shared';
 
 //kc configs
 const kcUrl = import.meta.env.VITE_KC_URL;
@@ -29,13 +30,13 @@ const App = () => {
 
   const allTabs = useMemo(
     () => [
-      { label: 'Customers', content: <BranchV2Page selectedCustomerId={undefined} onCustomerChange={handleCustomerChange} /> },
-      { label: 'Tenants', content: <TenantPage /> },
-      { label: 'Users', content: <UserPage /> },
-      { label: 'UI Types', content: <UITypePage /> },
-      { label: 'UI Components', content: <UIComponentPage /> },
+      { label: 'Customers', content: <BranchV2Page selectedCustomerId={undefined} onCustomerChange={handleCustomerChange} userEmail={userInfo?.email} /> },
+      { label: 'Tenants', content: <TenantPage userEmail={userInfo?.email} /> },
+      { label: 'Users', content: <UserPage userEmail={userInfo?.email} /> },
+      { label: 'UI Types', content: <UITypePage userEmail={userInfo?.email} /> },
+      { label: 'UI Components', content: <UIComponentPage userEmail={userInfo?.email} /> },
     ],
-    []
+    [userInfo?.email]
   );
 
   const isSuperAdmin = useMemo(
@@ -47,9 +48,12 @@ const App = () => {
     () =>
       isSuperAdmin
         ? allTabs.filter((t) => !['Customers'].includes(t.label))
-        : allTabs,
+        : allTabs.filter((t) => ['Customers'].includes(t.label)),
     [allTabs, isSuperAdmin]
   );
+
+  // Simple theme configuration
+  const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
 
   useEffect(() => {
     if (activeTab >= visibleTabs.length) {
@@ -71,7 +75,7 @@ const App = () => {
           path="/"
           element={
             isLoggedin ? (
-              <Box>
+              <Box sx={{ backgroundColor: themeColors.backgroundTertiary, minHeight: '100vh' }}>
                 {/* Header Section */}
                 <Box
                   sx={{
@@ -79,9 +83,10 @@ const App = () => {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '0px 24px',
-                    backgroundColor: '#f8f9fa',
-                    borderBottom: '1px solid #e0e0e0',
-                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                    backgroundColor: themeColors.headerBackground,
+                    borderBottom: `1px solid ${themeColors.borderColor}`,
+                    boxShadow: `0 2px 4px ${themeColors.shadow}`,
+                    color: themeColors.textPrimary,
                   }}
                 >
                   {/* Left Side - Logo/Brand Space */}
@@ -96,7 +101,7 @@ const App = () => {
                       onChange={handleTabChange}
                       sx={{
                         '& .MuiTabs-indicator': {
-                          backgroundColor: '#1976d2',
+                          backgroundColor: themeColors.primary,
                           height: 3,
                         },
                         '& .MuiTab-root': {
@@ -104,8 +109,14 @@ const App = () => {
                           fontSize: '16px',
                           fontWeight: 500,
                           minWidth: 120,
+                          color: themeColors.textPrimary,
                           '&:hover': {
-                            backgroundColor: 'rgba(25, 118, 210, 0.04)',
+                            backgroundColor: themeColors.hover,
+                            color: themeColors.primary,
+                          },
+                          '&.Mui-selected': {
+                            color: themeColors.primary,
+                            fontWeight: 600,
                           },
                         },
                       }}
@@ -130,7 +141,7 @@ const App = () => {
                 </Box>
 
                 {/* Content Section */}
-                <Box sx={{ pt: 1 }}>{visibleTabs[activeTab]?.content}</Box>
+                <Box sx={{ pt: 1, backgroundColor: themeColors.backgroundTertiary, minHeight: 'calc(100vh - 64px)' }}>{visibleTabs[activeTab]?.content}</Box>
               </Box>
             ) : (
               <LandingPage keycloak={keycloak} />

@@ -274,9 +274,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteBranchV2Page token={token} keycloak={keycloak} />
+              <RemoteBranchV2Page token={token} keycloak={keycloak} userEmail={userInfo.email} />
             ) : (
-              <RemoteCustomerPage token={token} keycloak={keycloak} />
+              <RemoteCustomerPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
             )}
           </Suspense>
         );
@@ -284,41 +284,41 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteEntityV2Page token={token} keycloak={keycloak} />
+              <RemoteEntityV2Page token={token} keycloak={keycloak} userEmail={userInfo.email} />
             ) : (
-              <RemoteEntityPage token={token} keycloak={keycloak} />
+              <RemoteEntityPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
             )}
           </Suspense>
         );
       case 'Users':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteUserPage token={token} keycloak={keycloak} />
+            <RemoteUserPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
           </Suspense>
         );
       case 'Vehicles':
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteVehiclePageV2 token={token} keycloak={keycloak} />
+              <RemoteVehiclePageV2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
             ) : (
-              <RemoteVehiclePage token={token} keycloak={keycloak} />
+              <RemoteVehiclePage token={token} keycloak={keycloak} userEmail={userInfo.email} />
             )}
           </Suspense>
         );
       case 'Drivers':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteDriverPage token={token} keycloak={keycloak} />
+            <RemoteDriverPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
           </Suspense>
         );
       case 'Transport Orders':
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteTransportOrderV2Page token={token} keycloak={keycloak} />
+              <RemoteTransportOrderV2Page token={token} keycloak={keycloak} userEmail={userInfo.email} />
             ) : (
-              <RemoteTransportOrderPage token={token} keycloak={keycloak} />
+              <RemoteTransportOrderPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
             )}
           </Suspense>
         );
@@ -339,6 +339,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
               <RemoteTransportJobPageBt2 
                 token={token} 
                 keycloak={keycloak} 
+                userEmail={userInfo.email}
                 onNavigateToJobStatus={() => {
                   if (window.setActiveTab) {
                     window.setActiveTab('Transport Job Status');
@@ -349,6 +350,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
               <RemoteTransportJobPageBt1 
                 token={token} 
                 keycloak={keycloak} 
+                userEmail={userInfo.email}
                 onNavigateToJobStatus={() => {
                   if (window.setActiveTab) {
                     window.setActiveTab('Transport Job Status');
@@ -361,9 +363,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} />
+              <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
             ) : (
-              <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} />
+              <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} userEmail={userInfo.email} />
             )}
           </Suspense>
         );
@@ -371,9 +373,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} loadView={true} />
+              <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} userEmail={userInfo.email} loadView={true} />
             ) : (
-              <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} loadView={true} />
+              <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} userEmail={userInfo.email} loadView={true} />
             )}
           </Suspense>
         );
@@ -381,9 +383,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
              {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteCategoryPageV2 token={token} keycloak={keycloak} />
+              <RemoteCategoryPageV2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
             ) : (
-              <RemoteCategoryPage token={token} keycloak={keycloak} />
+              <RemoteCategoryPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
             )}
           </Suspense>
         );
@@ -391,54 +393,54 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteItemPageV2 token={token} keycloak={keycloak} />
+              <RemoteItemPageV2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
             ) : ( 
-              <RemoteItemPage token={token} keycloak={keycloak} />
+              <RemoteItemPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
             )}
           </Suspense>
         );
       case 'Packages':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemotePackagePage userInfo={userInfo} />
+            <RemotePackagePage userInfo={userInfo} userEmail={userInfo.email} />
           </Suspense>
         );
       case 'Warehouses':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteWarehousePage token={token} keycloak={keycloak} />
+            <RemoteWarehousePage token={token} keycloak={keycloak} userEmail={userInfo.email} />
           </Suspense>
         );
       case 'Routes':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteRoutePage token={token} keycloak={keycloak} />
+            <RemoteRoutePage token={token} keycloak={keycloak} userEmail={userInfo.email} />
           </Suspense>
         );
       case 'Tenant':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteTenantPage token={token} keycloak={keycloak} />
+            <RemoteTenantPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
           </Suspense>
         );
       case 'business-types':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteBusinessTypePage token={token} keycloak={keycloak} />
+            <RemoteBusinessTypePage token={token} keycloak={keycloak} userEmail={userInfo.email} />
           </Suspense>
         );
 
       case 'ui-types':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteUITypePage token={token} keycloak={keycloak} />
+            <RemoteUITypePage token={token} keycloak={keycloak} userEmail={userInfo.email} />
           </Suspense>
         );
 
       case 'ui-components':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteUIComponentPage token={token} keycloak={keycloak} />
+            <RemoteUIComponentPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
           </Suspense>
         );
       case 'Settings':

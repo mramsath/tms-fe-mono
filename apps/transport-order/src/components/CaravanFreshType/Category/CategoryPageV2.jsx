@@ -1,3 +1,4 @@
+import { getTenantColors } from '@tms/shared';
 import React, { useEffect, useState } from 'react';
 import CategoryCard from './CategoryCard';
 import { getAllCategories, deleteCategory, updateCategory, createBulkCategories, updateBulkCategories } from '../../../services/CategoryService';
@@ -16,7 +17,8 @@ import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 // bulk create/update handled above
 
-const CategoryPageV2 = () => {
+const CategoryPageV2 = ({ userEmail }) => {
+    const themeColors = getTenantColors(userEmail);
     // Category export configuration
     const categoryExportHeaders = [
         'id',
@@ -567,13 +569,13 @@ const CategoryPageV2 = () => {
     return (
         <Box sx={{
             height: '84vh',
-            backgroundColor: '#F7F7F7',
+            backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
             display: 'flex',
             flexDirection: 'column',
             gap: '16px'
         }}>
             {/* Header Section with Tabs and Controls */}
-            <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#F7F7F7' }}>
+            <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: (themeColors && themeColors.backgroundTertiary) || '#F7F7F7' }}>
                 {/* Left side - empty for now */}
                 <Box></Box>
 

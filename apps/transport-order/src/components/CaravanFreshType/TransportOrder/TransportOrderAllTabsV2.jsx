@@ -82,7 +82,8 @@ import { EXCEL_TEMPLATE_CONFIG } from '../../../constants/transportOrderConstant
 
 
 
-const TransportOrderAllTabs = () => {
+import { getTenantColors } from '@tms/shared';
+const TransportOrderAllTabs = ({ userEmail }) => {
   // Transport order export configuration
   const orderExportHeaders = [
     'orderNumber',
@@ -2013,12 +2014,13 @@ const TransportOrderAllTabs = () => {
     return <OrderForm order={selectedItem} />}
 
     
+  const themeColors = getTenantColors(userEmail);
   return (
     <div
       style={{
         height: '87vh',
         padding: 0,
-        backgroundColor: '#F7F7F7',
+        backgroundColor: (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -2027,7 +2029,7 @@ const TransportOrderAllTabs = () => {
       {/* Combined Header, Controls, and Status Section */}
       <Box
         sx={{
-          backgroundColor: '#fff',
+          backgroundColor: (themeColors && themeColors.cardBackground) || '#fff',
           padding: '16px',
           marginTop: '8px',
           marginRight: '10px',
@@ -2166,6 +2168,7 @@ const TransportOrderAllTabs = () => {
           loading={loading}
           searchLoading={searchLoading}
           searchQuery={searchQuery}
+          userEmail={userEmail}
         />
       </Box>
 

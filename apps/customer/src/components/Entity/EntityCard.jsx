@@ -9,9 +9,11 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import BusinessIcon from "@mui/icons-material/Business";
 import { useTranslation } from 'react-i18next';
+import { getTenantColors } from '@tms/shared';
 
-const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUpdate }) => {
+const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUpdate, userEmail }) => {
   const { t } = useTranslation("entity");
+  const themeColors = getTenantColors(userEmail);
 
   const handleViewBranches = () => {
     // // Use global function if available
@@ -34,9 +36,9 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
         width: { xs: '100%', sm: '48%', md: '23%', lg: '19%' },
         minHeight: '280px',
         padding: '16px',
-        border: '1px solid #e0e0e0',
+        border: `1px solid ${themeColors.borderColor}`,
         borderRadius: '12px',
-        backgroundColor: '#fff',
+        backgroundColor: themeColors.cardBackground,
         display: 'flex',
         flexDirection: 'column',
         gap: '12px',
@@ -44,9 +46,9 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
         transition: 'all 0.3s ease-in-out',
         cursor: 'pointer',
         '&:hover': {
-          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+          boxShadow: `0 8px 24px ${themeColors.shadow}`,
           transform: 'translateY(-2px)',
-          borderColor: '#1976d2'
+          borderColor: themeColors.primary
         }
       }}
     >
@@ -56,7 +58,7 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
         alignItems: 'center', 
         gap: '12px',
         paddingBottom: '10px',
-        borderBottom: '1px solid #f0f0f0'
+        borderBottom: `1px solid ${themeColors.borderLight}`
       }}>
         <Avatar
           src={entity.imageSrc}
@@ -65,11 +67,11 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
             width: 40,
             height: 40,
             borderRadius: '8px',
-            backgroundColor: '#f8f9fa',
+            backgroundColor: themeColors.backgroundTertiary,
             fontSize: '16px',
             fontWeight: '600',
-            color: '#1976d2',
-            border: '1px solid #e3f2fd'
+            color: themeColors.primary,
+            border: `1px solid ${themeColors.borderLight}`
           }}
         >
           <BusinessIcon sx={{ fontSize: 20 }} />
@@ -80,7 +82,7 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
             sx={{ 
               fontSize: '16px', 
               fontWeight: '600', 
-              color: '#1a1a1a',
+              color: themeColors.textPrimary,
               lineHeight: 1.2,
               marginBottom: '4px',
               wordBreak: 'break-word'
@@ -145,7 +147,7 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
           
           {entity.primaryContactDTO.email && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, marginBottom: '6px' }}>
-              <EmailIcon sx={{ fontSize: 12, color: '#666' }} />
+              <EmailIcon sx={{ fontSize: 12, color: themeColors.textMuted }} />
               <Typography 
                 variant="caption" 
                 sx={{ 
@@ -163,7 +165,7 @@ const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUp
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
             {entity.primaryContactDTO.phoneNumber && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <PhoneIcon sx={{ fontSize: 12, color: '#666' }} />
+                <PhoneIcon sx={{ fontSize: 12, color: themeColors.textMuted }} />
                 <Chip
                   label={entity.primaryContactDTO.phoneNumber}
                   size="small"

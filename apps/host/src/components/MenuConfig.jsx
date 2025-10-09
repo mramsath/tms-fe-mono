@@ -11,7 +11,8 @@ import AltRouteIcon from '@mui/icons-material/AltRoute';
 import { hasRouteAccess } from '@tms/shared';
 
 export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
-  const allMenuItems = [
+  // Build the full menu list first
+  let allMenuItems = [
     {
       text: t('menu.dashboard'),
       icon: <DashboardIcon />,
@@ -59,13 +60,13 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
           width="20"
           height="20"
           viewBox="0 0 16 14"
-          fill="none"
+          fill="currentColor"
           xmlns="http://www.w3.org/2000/svg"
         >
           <g clipPath="url(#clip0_348_1969)">
             <path
               d="M2.61438 0.625H5.75891V4.125H0.0714111L1.4386 1.36328C1.65735 0.925781 2.12219 0.625 2.61438 0.625ZM6.63391 0.625H9.7511C10.2433 0.625 10.7081 0.925781 10.9269 1.36328L12.3214 4.125H11.4464H6.63391V0.625ZM0.0714111 11.125V5H11.4464V5.02734C8.98547 5.24609 7.07141 7.32422 7.07141 9.8125C7.07141 10.9883 7.48157 12.0547 8.16516 12.875H1.82141C0.837036 12.875 0.0714111 12.1094 0.0714111 11.125ZM7.94641 9.8125C7.94641 8.41797 8.68469 7.13281 9.91516 6.42188C11.1183 5.71094 12.6222 5.71094 13.8527 6.42188C15.0558 7.13281 15.8214 8.41797 15.8214 9.8125C15.8214 11.2344 15.0558 12.5195 13.8527 13.2305C12.6222 13.9414 11.1183 13.9414 9.91516 13.2305C8.68469 12.5195 7.94641 11.2344 7.94641 9.8125ZM13.7159 8.63672C13.5519 8.47266 13.2511 8.47266 13.087 8.63672L11.4464 10.3047L10.6534 9.51172C10.4894 9.34766 10.1886 9.34766 10.0245 9.51172C9.86047 9.67578 9.86047 9.97656 10.0245 10.1406L11.1183 11.2344C11.2823 11.3984 11.5831 11.3984 11.7472 11.2344L13.7159 9.26562C13.88 9.10156 13.88 8.80078 13.7159 8.63672Z"
-              fill="#053E7F"
+              fill="currentColor"
             />
           </g>
           <defs>
@@ -84,7 +85,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
         width="24"
         height="24"
         viewBox="0 0 24 24"
-        fill="#053E7F"
+        fill="currentColor"
         xmlns="http://www.w3.org/2000/svg"
       >
         <path d="M19 3H5C3.89 3 3 3.89 3 5V19C3 20.11 3.89 21 5 21H19C20.11 21 21 20.11 21 19V5C21 3.89 20.11 3 19 3ZM19 19H5V8H19V19ZM7 10V12H9V10H7ZM11 10V12H13V10H11ZM15 10V12H17V10H15ZM7 14V16H9V14H7ZM11 14V16H13V14H11ZM15 14V16H17V14H15Z"/>
@@ -116,7 +117,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
           width="24"
           height="24"
           viewBox="0 0 24 24"
-          fill="#053E7F"
+          fill="currentColor"
           xmlns="http://www.w3.org/2000/svg"
         >
           <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
@@ -238,6 +239,11 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       ],
     },
   ];
+
+  // Hide Customers/Entities tab for Caravan Admin
+  if (userInfo?.email === 'caravanadmin@gmail.com') {
+    allMenuItems = allMenuItems.filter((item) => item.route !== 'customers');
+  }
 
   // Filter menu items based on user info
   return allMenuItems.filter((item) => {

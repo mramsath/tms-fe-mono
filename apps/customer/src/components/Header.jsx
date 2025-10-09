@@ -1,15 +1,17 @@
 import React from "react";
 import { Box, Button, IconButton, TextField, Typography } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { getTenantColors } from '@tms/shared';
 
-const Header = ({ onBackClick, headerText, isEdit, id, created_at }) => {
+const Header = ({ onBackClick, headerText, isEdit, id, created_at, userEmail }) => {
+  const themeColors = getTenantColors(userEmail);
   return (
     <Box display={"flex"} justifyContent={"space-between"} flexDirection={{ xs: "column", md: "row" }}>
       <Box display="flex" alignItems="center" mb={2} gap={2}>
         <Button
           onClick={onBackClick}
           style={{
-            backgroundColor: "#F7F7F7",
+            backgroundColor: themeColors.backgroundTertiary || "#F7F7F7",
             height: "56px",
             width: "56px", // make it square
             display: "flex",
@@ -22,11 +24,11 @@ const Header = ({ onBackClick, headerText, isEdit, id, created_at }) => {
         </Button>
 
         <Box display="flex" flexDirection="column" gap={0} style={{ width: "100%" }}>
-          <Typography variant="subtitle1" style={{ color: "#CACACA" }} fontWeight={700}>
+          <Typography variant="subtitle1" style={{ color: themeColors.textMuted || "#CACACA" }} fontWeight={700}>
             {headerText}
           </Typography>
           {isEdit && (
-            <Typography variant="subtitle1" style={{ color: "#00732A" }} fontWeight={600}>
+            <Typography variant="subtitle1" style={{ color: themeColors.primary || "#00732A" }} fontWeight={600}>
               {id}
             </Typography>
           )}
@@ -39,8 +41,8 @@ const Header = ({ onBackClick, headerText, isEdit, id, created_at }) => {
           gap={1}
           // justifyContent="space-between"
           sx={{
-            backgroundColor: "#DDEDFF",
-            color: "#053E7F",
+            backgroundColor: themeColors.hover || "#DDEDFF",
+            color: themeColors.primary || "#053E7F",
             borderRadius: "8px",
             padding: "8px 16px",
             height: "fit-content",
