@@ -4,6 +4,7 @@ import ListItem from '@mui/material/ListItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import { Box, IconButton, useTheme } from '@mui/material';
+import { getTenantColors } from '@tms/shared';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -15,8 +16,10 @@ const Sidebar = ({
   setSidebarOpen,
   collapsed,
   setCollapsed,
+  userEmail,
 }) => {
   const theme = useTheme();
+  const tenantColors = getTenantColors(userEmail);
   const toggleSidebar = () => {
     setCollapsed((prev) => !prev);
   };
@@ -41,8 +44,8 @@ const Sidebar = ({
         width: collapsed ? '64px' : '168px',
         height: 'calc(100vh - 64px)',
         padding: collapsed ? '8px' : '12px',
-        backgroundColor: theme.palette.background.paper,
-        color: theme.palette.text.primary,
+        backgroundColor: tenantColors.cardsContainerBackground || theme.palette.background.paper,
+        color: tenantColors.textPrimary || theme.palette.text.primary,
         boxShadow: theme.shadows[1],
         display: 'flex',
         flexDirection: 'column',
@@ -60,8 +63,8 @@ const Sidebar = ({
               top: '50%',
               right: '-16px',
               transform: 'translateY(-50%)',
-              backgroundColor: theme.palette.background.paper,
-              color: '#1e3a8a',
+              backgroundColor: tenantColors.cardBackground || theme.palette.background.paper,
+              color: tenantColors.primary,
               boxShadow: theme.shadows[2],
               zIndex: 1,
               '&:hover': {
@@ -82,8 +85,8 @@ const Sidebar = ({
               onClick={() => handleParentClick(item)}
               sx={{
                 backgroundColor:
-                  activeMenuItem === item.text ? '#e0f2ff' : 'transparent',
-                color: activeMenuItem === item.text ? '#1e3a8a' : '#1e3a8a',
+                  activeMenuItem === item.text ? (tenantColors.hover || theme.palette.action.hover) : 'transparent',
+                color: tenantColors.textPrimary,
                 cursor: 'pointer',
                 '&:hover': {
                   backgroundColor: theme.palette.action.hover,
@@ -96,7 +99,7 @@ const Sidebar = ({
             >
               <ListItemIcon
                 sx={{
-                  color: activeMenuItem === item.text ? '#1e3a8a' : '#1e3a8a',
+                  color: tenantColors.primary,
                   minWidth: '32px',
                   justifyContent: 'center',
                 }}
@@ -116,7 +119,7 @@ const Sidebar = ({
                       size="small"
                       edge="end"
                       sx={{
-                        color: '#1e3a8a',
+                        color: tenantColors.primary,
                         ml: 1,
                         transition: 'transform 0.2s',
                         transform:
@@ -154,10 +157,9 @@ const Sidebar = ({
                     sx={{
                       backgroundColor:
                         activeMenuItem === child.text
-                          ? theme.palette.primary.light
+                          ? (tenantColors.hover || theme.palette.action.hover)
                           : 'transparent',
-                      color:
-                        activeMenuItem === child.text ? '#1e3a8a' : '#1e3a8a',
+                      color: tenantColors.textPrimary,
                       borderRadius: '6px',
                       margin: '0px 0px',
                       padding: '4px 8px',
@@ -172,8 +174,7 @@ const Sidebar = ({
                     {/* Show icon for child */}
                     <ListItemIcon
                       sx={{
-                        color:
-                          activeMenuItem === child.text ? '#1e3a8a' : '#1e3a8a',
+                        color: tenantColors.primary,
                         minWidth: '32px',
                         justifyContent: 'center',
                       }}

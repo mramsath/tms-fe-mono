@@ -1,4 +1,5 @@
 import logo from './logo.png';
+import caravanLogo from './caravan-logo.png';
 
 import en_translation from './locales/en/translation.json';
 import en_customer from './locales/en/customer.json';
@@ -86,6 +87,7 @@ export * from './utils/exportUtils.js';
 
 export {
   logo,
+  caravanLogo,
   en_translation,
   en_customer,
   en_entity,
