@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Button, Typography, useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { getSimpleColors } from '../../../utils/simpleTheme';
+import { getTenantColors } from '../../../utils/tenantTheme';
 
 import EntityCard from './EntityCard';
 import BranchV2Page from '../../Branch/CaravanFreshType/BranchV2Page';
@@ -52,7 +52,7 @@ const dummyEntities = [
 
 const Entities = ({ userEmail }) => {
   const { t } = useTranslation('entity');
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
   const [entities, setEntities] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');

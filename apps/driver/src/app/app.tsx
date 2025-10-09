@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import DriverPageV2 from '../components/Driver/DriverPageV2';
 import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
-import { getSimpleColors } from '../utils/simpleTheme';
+import { getTenantColors } from '../utils/tenantTheme';
 
 
 //kc configs
@@ -17,7 +17,7 @@ const App = () => {
   const { isLoggedin, keycloak, userInfo } = useAuth({kcUrl, kcRealm, kcClientId});
 
   // Simple theme configuration
-  const themeColors = useMemo(() => getSimpleColors(userInfo?.email), [userInfo?.email]);
+  const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
 
   if (!keycloak) {
     return <div>Loading...</div>; // Add a loading spinner or skeleton screen

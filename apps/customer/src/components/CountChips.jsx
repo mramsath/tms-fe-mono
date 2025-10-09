@@ -2,10 +2,10 @@ import React, { useState, useMemo } from "react";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Box from "@mui/material/Box";
-import { getSimpleColors } from '../utils/simpleTheme';
+import { getTenantColors } from '../utils/tenantTheme';
 
 export default function CountChips({ customerData, activeChip, setActiveChip, userEmail }) {
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
   const data = useMemo(() => {
     const activeCount = customerData.filter((c) => c.isActive).length;
     const inactiveCount = customerData.filter((c) => !c.isActive).length;

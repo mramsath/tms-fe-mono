@@ -13,7 +13,7 @@ import UITypePage from '../components/UIType/UITypePage';
 import UIComponentPage from '../components/UIComponent/UIComponentPage';
 import TenantPage from '../components/Tenant/TenantPage';
 import BranchV2Page from '../components/Branch/CaravanFreshType/BranchV2Page';
-import { getSimpleColors } from '../utils/simpleTheme';
+import { getTenantColors } from '../utils/tenantTheme';
 
 //kc configs
 const kcUrl = import.meta.env.VITE_KC_URL;
@@ -53,7 +53,7 @@ const App = () => {
   );
 
   // Simple theme configuration
-  const themeColors = useMemo(() => getSimpleColors(userInfo?.email), [userInfo?.email]);
+  const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
 
   useEffect(() => {
     if (activeTab >= visibleTabs.length) {

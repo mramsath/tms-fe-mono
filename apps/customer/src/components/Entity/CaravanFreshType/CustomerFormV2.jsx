@@ -4,7 +4,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { useTranslation } from 'react-i18next';
 import { PhoneNumberUtil } from 'google-libphonenumber';
-import { getSimpleColors } from '../../../utils/simpleTheme';
+import { getTenantColors } from '../../../utils/tenantTheme';
 import {
   ActionButtons,
   GenericHeader,
@@ -63,7 +63,7 @@ const steps = [
 
 const EntityAddForm = ({ entity, onSaveComplete, userEmail }) => {
   const { t } = useTranslation('entity');
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
   const [isShowMap, setIsShowMap] = useState(true);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [query, setQuery] = useState('');

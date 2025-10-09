@@ -17,7 +17,7 @@ import AddressSection from '../AddressSection';
 import ContactSection from '../ContactSection';
 import { useBranchForm } from '../useBranchForm';
 import { formValidationSchema } from '../../../validation/branchValidation';
-import { getSimpleColors } from '../../../utils/simpleTheme';
+import { getTenantColors } from '../../../utils/tenantTheme';
 
 const SingleBranchAddFormV2 = ({
   customerId,
@@ -27,7 +27,7 @@ const SingleBranchAddFormV2 = ({
   userEmail,
 }) => {
   const { t } = useTranslation('entity');
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
 
   // Add ref for timeout cleanup
   const timeoutRef = useRef(null);

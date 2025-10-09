@@ -6,12 +6,12 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { ThreeDotMenu } from "@tms/shared";
 import { formatDriverForDisplay } from "../../utils/driverUtils";
-import { getSimpleColors } from "../../utils/simpleTheme";
+import { getTenantColors } from "../../utils/tenantTheme";
 
 const DriverCard = ({ driver, onDelete, onUpdate, onView, userEmail }) => {
   const { t } = useTranslation("driver");
   const theme = useTheme();
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
   const formattedDriver = formatDriverForDisplay(driver);
   const { 
     id, 

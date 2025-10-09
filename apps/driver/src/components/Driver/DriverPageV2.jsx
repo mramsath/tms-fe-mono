@@ -53,7 +53,7 @@ import {
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import { dummyStatuses, excelConfig as driverExcelConfig, drivingLicenseTypes, genderList, statusList, eligibleVehicles, healthConditions, bloodGroups } from '../../constants/driverOptions';
-import { getSimpleColors } from '../../utils/simpleTheme';
+import { getTenantColors } from '../../utils/tenantTheme';
 
 // Helper function to format dates to YYYY-MM-DD format for Excel export
 const formatDateForExport = (dateValue) => {
@@ -84,7 +84,7 @@ const PAGINATION_DEFAULTS = {
 
 const DriverPageV2 = ({ userEmail }) => {
   const { t } = useTranslation('driver');
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
   
   // Driver export configuration
   const driverExportHeaders = [

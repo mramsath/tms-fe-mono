@@ -6,7 +6,7 @@ import BranchInfoList from '../BranchInfoList';
 import ContactSection from '../ContactSection';
 import AddressSection from '../AddressSection';
 import { useBranchForm } from '../useBranchForm';
-import { getSimpleColors } from '../../../utils/simpleTheme';
+import { getTenantColors } from '../../../utils/tenantTheme';
 
 const BranchV2Form = ({
   branches,
@@ -18,7 +18,7 @@ const BranchV2Form = ({
   const { t } = useTranslation('entity');
   const [editingBranch, setEditingBranch] = useState(null);
   const [branchNameError, setBranchNameError] = useState('');
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
 
   // Use the shared custom hook for branch form logic
   const {

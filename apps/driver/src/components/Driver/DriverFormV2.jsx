@@ -28,14 +28,14 @@ import {
   SnackbarComponentMUI,
   CountryPhoneInput,
 } from '@tms/shared';
-import { getSimpleColors } from '../../utils/simpleTheme';
+import { getTenantColors } from '../../utils/tenantTheme';
 
 
 
 const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showDriverPage, setShowDriverPage] = useState(false);
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
   const [profileImage, setProfileImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false); // Loading state for form submission

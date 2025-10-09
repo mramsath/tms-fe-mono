@@ -4,7 +4,7 @@ import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import SyncIcon from '@mui/icons-material/Sync'; // Add this import
 import BranchCard from '../BranchCard';
-import { getSimpleColors } from '../../../utils/simpleTheme';
+import { getTenantColors } from '../../../utils/tenantTheme';
 // Remove BranchSearch import
 // import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +58,7 @@ const Branches = ({
   userEmail,
 }) => {
   const { t } = useTranslation('customer');
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
 
   // Branch export configuration
   const branchExportHeaders = [

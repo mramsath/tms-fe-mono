@@ -8,11 +8,11 @@ import PersonIcon from "@mui/icons-material/Person";
 import EmailIcon from "@mui/icons-material/Email";
 import PhoneIcon from "@mui/icons-material/Phone";
 import { useTranslation } from 'react-i18next';
-import { getSimpleColors } from '../../utils/simpleTheme';
+import { getTenantColors } from '../../utils/tenantTheme';
 
 const BranchCard = ({ branch, onDelete, onUpdate, userEmail }) => {
     const { t } = useTranslation("entity");
-    const themeColors = getSimpleColors(userEmail);
+    const themeColors = getTenantColors(userEmail);
 
     const menuOptions = [
         { label: t("actions.update"), action: () => onUpdate(branch), icon: <EditIcon fontSize="small" /> },

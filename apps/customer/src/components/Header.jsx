@@ -1,10 +1,10 @@
 import React from "react";
 import { Box, Button, IconButton, TextField, Typography } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import { getSimpleColors } from '../utils/simpleTheme';
+import { getTenantColors } from '../utils/tenantTheme';
 
 const Header = ({ onBackClick, headerText, isEdit, id, created_at, userEmail }) => {
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
   return (
     <Box display={"flex"} justifyContent={"space-between"} flexDirection={{ xs: "column", md: "row" }}>
       <Box display="flex" alignItems="center" mb={2} gap={2}>

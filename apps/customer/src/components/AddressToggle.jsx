@@ -1,7 +1,7 @@
 import React from "react";
 import { ToggleButton, ToggleButtonGroup } from "@mui/material";
 import styled from "@emotion/styled";
-import { getSimpleColors } from '../utils/simpleTheme';
+import { getTenantColors } from '../utils/tenantTheme';
 
 // Container with padding and background
 const Container = styled("div")`
@@ -78,7 +78,7 @@ const ShortLabel = styled("span")`
 `;
 
 const AddressToggle = ({ selectedAddress, setSelectedAddress, locations, userEmail }) => {
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
   
   const handleChange = (event, newSelection) => {
     if (newSelection !== null) {

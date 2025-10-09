@@ -9,11 +9,11 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import BusinessIcon from "@mui/icons-material/Business";
 import { useTranslation } from 'react-i18next';
-import { getSimpleColors } from '../../utils/simpleTheme';
+import { getTenantColors } from '../../utils/tenantTheme';
 
 const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUpdate, userEmail }) => {
   const { t } = useTranslation("entity");
-  const themeColors = getSimpleColors(userEmail);
+  const themeColors = getTenantColors(userEmail);
 
   const handleViewBranches = () => {
     // // Use global function if available
