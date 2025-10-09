@@ -218,10 +218,8 @@ const TransportOrderAllTabs = () => {
       // Only use branches from API - no fallback
       if (uniqueBranches.length > 0) {
         setBranchData(uniqueBranches);
-        console.log('Using branches from API:', uniqueBranches);
       } else {
         setBranchData([]);
-        console.log('No valid branches from API');
       }
     } catch (error) {
       console.error('Error fetching customers:', error);
@@ -236,7 +234,6 @@ const TransportOrderAllTabs = () => {
     try {
       const data = await getCategoryProductMasterData();
       setMasterData(data);
-      console.log('Fetched master data:', data);
     } catch (error) {
       console.error('Error fetching master data:', error);
       // Fallback to empty array if API fails
@@ -250,7 +247,6 @@ const TransportOrderAllTabs = () => {
       const response = await getAllPackages({ page: 0, size: 1000 });
       const packages = response.content || [];
       setPackageData(packages);
-      console.log('Fetched package data:', packages);
     } catch (error) {
       console.error('Error fetching package data:', error);
       // Fallback to empty array if API fails
@@ -746,12 +742,7 @@ const TransportOrderAllTabs = () => {
           row.some(cell => cell && cell.toString().trim() !== '')
         );
         
-        console.log('Uploaded data:', {
-          totalRows: dataRows.length,
-          nonEmptyRows: nonEmptyRows.length,
-          headers: headers,
-          sampleRow: nonEmptyRows[0]
-        });
+        
         
         let hasError = false;
         const failedRows = []; // Track error rows here
@@ -924,7 +915,6 @@ const TransportOrderAllTabs = () => {
          );
 
         const previewWithErrors = [headers, ...validatedRows];
-        console.log({ previewWithErrors });
 
         if (failedRows.length > 0) {
           console.error('Validation failed for rows:', failedRows);
@@ -1460,7 +1450,7 @@ const TransportOrderAllTabs = () => {
       return;
     }
 
-    console.log('Organized bulk upload data:', jsonData);
+    
 
     try {
       // If any order has orderId, treat as bulk update, else create
@@ -1604,7 +1594,6 @@ const TransportOrderAllTabs = () => {
         payload.deliveryDateFrom = formatLocalYyyyMmDd(new Date());
       }
       const response = await searchTransportOrder(params, payload);
-      console.log('response', response);
 
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
