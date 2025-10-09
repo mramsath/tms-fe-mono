@@ -32,13 +32,13 @@ const caravanColors = {
   borderColor: '#6cd682',
   shadow: 'rgba(0, 119, 25, 0.15)',
   // Additional properties components expect
-  backgroundTertiary: '#f0f8f2', // Light green background for caravan admin theme
+  backgroundTertiary: '#e0eee3', // Light green background for caravan admin theme
   shadowLight: 'rgba(0, 119, 25, 0.1)', // Use caravan shadow
   textMuted: '#6cd682', // Use caravan light green
   hover: 'rgba(108, 214, 130, 0.08)', // Use caravan hover
   borderLight: '#e0eee3', // Use caravan light border
   // New property for cards container background
-  cardsContainerBackground: '#f0f8f2', // Light green background for cards container
+  cardsContainerBackground: '#e0eee3', // Light green background for cards container
 };
 
 // New API
