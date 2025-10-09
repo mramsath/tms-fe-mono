@@ -8,6 +8,7 @@
     "dropLocation": "Drop Location",
     "pickupLocation": "Pickup Location",
     "createdAt": "Created At",
+    "orderDateTime": "Order Date & Time",
     "customer": "Customer",
     "branch": "Branch",
     "outlet": "Outlet",
