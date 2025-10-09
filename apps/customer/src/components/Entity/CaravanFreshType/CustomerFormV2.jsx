@@ -4,7 +4,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { useTranslation } from 'react-i18next';
 import { PhoneNumberUtil } from 'google-libphonenumber';
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 import {
   ActionButtons,
   GenericHeader,

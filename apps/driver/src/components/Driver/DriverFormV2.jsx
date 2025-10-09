@@ -28,7 +28,7 @@ import {
   SnackbarComponentMUI,
   CountryPhoneInput,
 } from '@tms/shared';
-import { getTenantColors } from '../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 
 
 

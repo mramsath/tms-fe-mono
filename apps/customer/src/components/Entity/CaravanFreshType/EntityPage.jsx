@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Button, Typography, useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 
 import EntityCard from './EntityCard';
 import BranchV2Page from '../../Branch/CaravanFreshType/BranchV2Page';

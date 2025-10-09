@@ -24,7 +24,7 @@ import { bulkUploadValidationSchema } from '../../../validation/packageValidatio
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 import { createBulkPackages } from '../../../services/packageService';
 
 const PackageTypePageV2 = ({ userEmail }) => {

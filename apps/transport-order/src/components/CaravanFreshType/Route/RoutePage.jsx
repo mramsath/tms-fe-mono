@@ -16,7 +16,7 @@ import {
 import RouteCard from './RouteCard';
 import RouteForm from './RouteForm';
 
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 const RoutePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('transportOrder');
   const themeColors = getTenantColors(userEmail);

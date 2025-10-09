@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 import TransportOrderCard from './TransportOrderCard';
 import { Box } from '@mui/material';
 import Dialog from '@mui/material/Dialog';

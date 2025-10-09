@@ -5,7 +5,7 @@ import LanguageSwitcher from '../components/FonterraType/LanguageSwitcher';
 import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState, useMemo } from 'react';
-import { getTenantColors } from '../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 import ProductPageV1 from '../components/FonterraType/Product/ProductPageV2';
 import CategoryPageV1 from '../components/FonterraType/Category/CategoryPageV2';
 import ProductPageV2 from '../components/CaravanFreshType/Product/ProductPageV2';

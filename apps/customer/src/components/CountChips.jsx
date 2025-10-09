@@ -2,7 +2,7 @@ import React, { useState, useMemo } from "react";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Box from "@mui/material/Box";
-import { getTenantColors } from '../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 
 export default function CountChips({ customerData, activeChip, setActiveChip, userEmail }) {
   const themeColors = getTenantColors(userEmail);

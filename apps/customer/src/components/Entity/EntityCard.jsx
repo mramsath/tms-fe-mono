@@ -9,7 +9,7 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import BusinessIcon from "@mui/icons-material/Business";
 import { useTranslation } from 'react-i18next';
-import { getTenantColors } from '../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 
 const EntityCard = ({ entity, setShowBranchesPage, setSelectedId, onDelete, onUpdate, userEmail }) => {
   const { t } = useTranslation("entity");

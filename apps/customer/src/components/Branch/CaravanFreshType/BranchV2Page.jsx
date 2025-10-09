@@ -4,7 +4,7 @@ import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import SyncIcon from '@mui/icons-material/Sync'; // Add this import
 import BranchCard from '../BranchCard';
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 // Remove BranchSearch import
 // import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
@@ -1037,7 +1037,7 @@ const Branches = ({
     <Box
       sx={{
         height: '87vh',
-        backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
+        backgroundColor:  '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         paddingRight: '10px',

@@ -3,7 +3,7 @@ import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, Cir
 import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import { GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
-import { getTenantColors } from '../../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';

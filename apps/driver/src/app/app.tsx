@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import DriverPageV2 from '../components/Driver/DriverPageV2';
 import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
-import { getTenantColors } from '../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 
 
 //kc configs

@@ -17,7 +17,7 @@ import AddressSection from '../AddressSection';
 import ContactSection from '../ContactSection';
 import { useBranchForm } from '../useBranchForm';
 import { formValidationSchema } from '../../../validation/branchValidation';
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 
 const SingleBranchAddFormV2 = ({
   customerId,

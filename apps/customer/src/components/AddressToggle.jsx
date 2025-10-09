@@ -1,7 +1,7 @@
 import React from "react";
 import { ToggleButton, ToggleButtonGroup } from "@mui/material";
 import styled from "@emotion/styled";
-import { getTenantColors } from '../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 
 // Container with padding and background
 const Container = styled("div")`

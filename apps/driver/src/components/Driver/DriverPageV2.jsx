@@ -53,7 +53,7 @@ import {
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import { dummyStatuses, excelConfig as driverExcelConfig, drivingLicenseTypes, genderList, statusList, eligibleVehicles, healthConditions, bloodGroups } from '../../constants/driverOptions';
-import { getTenantColors } from '../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 
 // Helper function to format dates to YYYY-MM-DD format for Excel export
 const formatDateForExport = (dateValue) => {

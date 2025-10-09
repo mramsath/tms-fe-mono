@@ -82,7 +82,7 @@ import { EXCEL_TEMPLATE_CONFIG } from '../../../constants/transportOrderConstant
 
 
 
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 const TransportOrderAllTabs = ({ userEmail }) => {
   // Transport order export configuration
   const orderExportHeaders = [

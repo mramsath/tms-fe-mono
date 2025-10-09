@@ -84,7 +84,7 @@ const PAGINATION_DEFAULTS = {
   SORT_ORDER: 'createdAt,desc'
 };
 
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 const VehiclePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('vehicle');
   const themeColors = getTenantColors(userEmail);

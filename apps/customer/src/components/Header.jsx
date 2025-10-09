@@ -1,7 +1,7 @@
 import React from "react";
 import { Box, Button, IconButton, TextField, Typography } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import { getTenantColors } from '../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 
 const Header = ({ onBackClick, headerText, isEdit, id, created_at, userEmail }) => {
   const themeColors = getTenantColors(userEmail);

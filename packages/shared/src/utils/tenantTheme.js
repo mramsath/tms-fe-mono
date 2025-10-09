@@ -1,5 +1,5 @@
 /**
- * Tenant-based theme utility for vehicle app - checks email and returns colors
+ * Tenant-based theme utility - shared across all micro-frontend apps
  */
 
 // Default colors

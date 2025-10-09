@@ -1,4 +1,4 @@
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 import React, { useEffect, useState } from 'react';
 import CategoryCard from './CategoryCard';
 import { getAllCategories, deleteCategory, updateCategory, createBulkCategories, updateBulkCategories } from '../../../services/CategoryService';

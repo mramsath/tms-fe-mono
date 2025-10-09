@@ -6,7 +6,7 @@ import BranchInfoList from '../BranchInfoList';
 import ContactSection from '../ContactSection';
 import AddressSection from '../AddressSection';
 import { useBranchForm } from '../useBranchForm';
-import { getTenantColors } from '../../../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 
 const BranchV2Form = ({
   branches,

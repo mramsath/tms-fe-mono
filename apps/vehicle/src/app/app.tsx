@@ -5,7 +5,7 @@ import { Box, Typography } from '@mui/material';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import VehiclePageV2 from '../components/CaravanFreshType/Vehicle/VehiclePageV2';
 import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
-import { getTenantColors } from '../utils/tenantTheme';
+import { getTenantColors } from '@tms/shared';
 import { useMemo } from 'react';
 
 //kc configs
