@@ -24,7 +24,10 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
       { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
       { header: 'orderStatus', key: 'orderStatus', width: 18 },
-      { header: 'priority', key: 'priority', width: 14 }
+      { header: 'priority', key: 'priority', width: 14 },
+      // New fields appended to avoid shifting existing validations
+      { header: 'orderDate', key: 'orderDate', width: 18 },
+      { header: 'orderTime', key: 'orderTime', width: 14 }
     ];
 
     // Style header with required fields highlighted in red
@@ -210,6 +213,9 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         errorTitle: 'Invalid Priority',
         error: 'Please select a valid priority',
       };
+      // Optional formatting for new fields
+      uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD)
+      uploadSheet.getCell(`L${row}`).numFmt = '@'; // orderTime as text (HH:mm)
     }
 
     // No borders

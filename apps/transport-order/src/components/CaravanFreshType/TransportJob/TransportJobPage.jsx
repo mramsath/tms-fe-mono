@@ -22,9 +22,9 @@ import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { SnackbarComponentMUI } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, getAllVehicles } from '../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
-import { populateRouteWithMatchingOrders, getOrdersForRouteBranches } from '../../../utils/routeOrderMatching';
+import { getOrdersForRouteBranches } from '../../../utils/routeOrderMatching';
 import { getTempRoutes, updateTempRouteTransportIds } from '../../../utils/tempRouteStorage';
 
 const theme = createTheme({
@@ -72,8 +72,10 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
   // Initialize routes and outlets as empty arrays, will be populated via API only
   const [routes, setRoutes] = useState([]);
   const [outlets, setOutlets] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
   const [routesLoading, setRoutesLoading] = useState(true);
   const [outletsLoading, setOutletsLoading] = useState(true);
+  const [vehiclesLoading, setVehiclesLoading] = useState(true);
   const [routesDateLoading, setRoutesDateLoading] = useState(false); // Loading state for route date filtering
   const [outletsDateLoading, setOutletsDateLoading] = useState(false); // Loading state for outlet date filtering
   const [apiFailures, setApiFailures] = useState({
@@ -102,10 +104,23 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
   const [leftPanelAnchorEl, setLeftPanelAnchorEl] = useState(null);
   const openLeftPanelCalendar = Boolean(leftPanelAnchorEl);
   
+  // Force refresh counter for temporary routes
+  const [tempRouteRefreshCounter, setTempRouteRefreshCounter] = useState(0);
+  
   // Add this function to handle snackbar from child components
   const handleShowSnackbar = useCallback((snackbarData) => {
     setSnackbar(snackbarData);
   }, []);
+
+  // Helper function to get current vehicle capacity for a vehicle ID
+  const getCurrentVehicleCapacity = useCallback((vehicleId) => {
+    if (!vehicleId || !vehicles.length) {
+      return null;
+    }
+    
+    const vehicle = vehicles.find(v => v.id === vehicleId);
+    return vehicle ? vehicle.capacity : null;
+  }, [vehicles]);
 
   // Generate hourly options for dropdown (00:00 to 23:00)
   const generateHourlyOptions = () => {
@@ -134,6 +149,9 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
     
     // Update the time state
     setLeftPanelTime(newTime);
+    
+    // Set loading state before fetching outlets with the new time filter
+    setOutletsDateLoading(true);
     
     // Refetch outlets with the new time filter to optimize API calls
     handleFetchOutletsByDate(leftPanelDate);
@@ -440,7 +458,46 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
   const routesWithAutoOrders = useMemo(() => {
     // Load temporary routes and combine with permanent routes
     const tempRoutes = getTempRoutes(selectedDate);
-    const allRoutes = [...(routes || []), ...tempRoutes];
+    
+    // Enhance temporary routes with current vehicle capacity
+    const enhancedTempRoutes = tempRoutes.map(tempRoute => {
+      if (tempRoute.vehicleId || tempRoute.transportJobDTO?.vehicleId) {
+        const vehicleId = tempRoute.vehicleId || tempRoute.transportJobDTO?.vehicleId;
+        const currentCapacity = getCurrentVehicleCapacity(vehicleId);
+        
+        if (currentCapacity !== null) {
+          console.log(`Updating capacity for temp route ${tempRoute.routeName}: ${tempRoute.capacity} → ${currentCapacity}`);
+          
+          // Update the capacity in the temporary route object
+          const updatedTempRoute = {
+            ...tempRoute,
+            capacity: currentCapacity,
+            vehicleCapacity: currentCapacity
+          };
+          
+          // Also update in transportJobDTO if it exists
+          if (updatedTempRoute.transportJobDTO) {
+            updatedTempRoute.transportJobDTO = {
+              ...updatedTempRoute.transportJobDTO,
+              vehicleCapacity: currentCapacity
+            };
+            
+            // Update vehicleDTO if it exists
+            if (updatedTempRoute.transportJobDTO.vehicleDTO) {
+              updatedTempRoute.transportJobDTO.vehicleDTO = {
+                ...updatedTempRoute.transportJobDTO.vehicleDTO,
+                capacity: currentCapacity
+              };
+            }
+          }
+          
+          return updatedTempRoute;
+        }
+      }
+      return tempRoute;
+    });
+    
+    const allRoutes = [...(routes || []), ...enhancedTempRoutes];
     
     console.log('=== AUTO-POPULATION DEBUG ===');
     console.log('Permanent routes:', routes?.length || 0);
@@ -535,7 +592,7 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
 
       return updatedRoute;
     });
-  }, [routes, allTransportOrders, selectedDate]);
+  }, [routes, allTransportOrders, selectedDate, tempRouteRefreshCounter, getCurrentVehicleCapacity]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Calculate available transport orders (not assigned to any route) without date filtering
   const availableTransportOrders = useMemo(() => {
@@ -623,6 +680,43 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
         });
         setActiveId(null);
         return;
+      }
+  
+      // Handle temporary route updates in local storage
+      let tempRouteUpdated = false;
+      
+      if (targetRoute?.isTemporary || targetRoute?.tempId) {
+        const currentTransportOrders = getRouteTransportOrders(targetRoute);
+        const updatedTransportOrders = [...currentTransportOrders, transportOrder];
+        const updatedTransportIds = updatedTransportOrders.map(to => to.id);
+        
+        updateTempRouteTransportIds(
+          targetRoute.tempId,
+          updatedTransportIds,
+          selectedDate,
+          updatedTransportOrders
+        );
+        tempRouteUpdated = true;
+      }
+      
+      if (sourceRoute?.isTemporary || sourceRoute?.tempId) {
+        const currentTransportOrders = getRouteTransportOrders(sourceRoute);
+        const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
+        const updatedTransportIds = updatedTransportOrders.map(to => to.id);
+        
+        updateTempRouteTransportIds(
+          sourceRoute.tempId,
+          updatedTransportIds,
+          selectedDate,
+          updatedTransportOrders
+        );
+        tempRouteUpdated = true;
+      }
+      
+      // Force a re-render to pick up temporary route changes immediately
+      if (tempRouteUpdated) {
+        // Increment counter to trigger routesWithAutoOrders useMemo recalculation
+        setTempRouteRefreshCounter(prev => prev + 1);
       }
   
       // Update routes - either move from source route or add from outlets
@@ -804,46 +898,32 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
     }
   };
 
-  const removeBranch = (routeId, branchId) => {
-    const route = routes.find((r) => r.id === routeId);
-    const routeBranches = getRouteBranches(route);
-    const branch = routeBranches?.find((b) => b.id === branchId);
-
-    setRoutes((prev) =>
-      prev.map((r) => {
-        if (r.id === routeId) {
-          const currentBranches = getRouteBranches(r);
-          const updatedBranches = currentBranches.filter((b) => b.id !== branchId);
-          
-          // Update both branches and branchIds arrays
-          const updatedBranchIds = updatedBranches.map(branch => branch.id);
-          
-          return {
-            ...r,
-            branches: updatedBranches,
-            branchIds: updatedBranchIds // Ensure branchIds is always updated
-          };
-        }
-        return r;
-      })
-    );
-
-    if (branch) {
-      setSnackbar({
-        open: true,
-        message: t('jobPlanner.removedFromRoute', { branch: branch.name }),
-        severity: 'info',
-      });
-    }
-  };
-
   const removeTransportOrder = (routeId, transportOrderId) => {
-    const route = routes.find((r) => {
+    // Find route in both permanent routes and auto-populated routes (which include temporary routes)
+    const route = routesWithAutoOrders.find((r) => {
       const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
       return currentRouteId === routeId;
     });
+    
     const routeTransportOrders = getRouteTransportOrders(route);
     const transportOrder = routeTransportOrders?.find((to) => to.id === transportOrderId);
+    
+    // Handle temporary route updates in local storage
+    if (route?.isTemporary || route?.tempId) {
+      const currentTransportOrders = getRouteTransportOrders(route);
+      const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrderId);
+      const updatedTransportIds = updatedTransportOrders.map(to => to.id);
+      
+      updateTempRouteTransportIds(
+        route.tempId,
+        updatedTransportIds,
+        selectedDate,
+        updatedTransportOrders
+      );
+      
+      // Force a re-render to pick up temporary route changes immediately
+      setTempRouteRefreshCounter(prev => prev + 1);
+    }
   
     setRoutes((prev) =>
       prev.map((r) => {
@@ -893,10 +973,7 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
 
   // Add this new function to handle route creation
   const handleRouteCreated = (newRoute) => {
-    // Add the new route to the existing routes state
-    setRoutes(prevRoutes => [...prevRoutes, newRoute]);
-    
-    // Show success message
+    // Show success message immediately for better UX
     setSnackbar({
       open: true,
       message: t('jobPlanner.routeCreatedSuccessfully', { 
@@ -904,6 +981,13 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
       }) || `Route "${newRoute.routeName || newRoute.name}" created successfully`,
       severity: 'success',
     });
+
+    // Trigger complete route reload with proper loading state (same as page navigation)
+    // This ensures the new route is properly displayed with all its data
+    if (handleFetchRoutesByDate) {
+      console.log('Reloading routes after route creation with loading state...');
+      handleFetchRoutesByDate(selectedDate);
+    }
   };
   // Add this function to handle restoring initial state
   const handleRestoreInitialState = (initialRoutesData) => {
@@ -1077,13 +1161,16 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
         const today = new Date();
         const formattedDate = formatDateForAPI(today);
           
-        // Try both single date and date range parameters, plus include initial time
+        // Try both single date and date range parameters, plus include default time for initial load
+        // Use a default time of 1:00 AM for initial load to avoid dependency on leftPanelTime
+        const defaultTime = new Date();
+        defaultTime.setHours(1, 0, 0, 0);
         const outletsData = await getAllOutlets({ 
           date: formattedDate,
           startDate: formattedDate,
           endDate: formattedDate,
           selectedDate: today,
-          selectedTime: leftPanelTime
+          selectedTime: defaultTime
         });
         console.log('Fetched outlets for initial load:', formattedDate, outletsData);
         
@@ -1120,18 +1207,50 @@ export default function TransportJobPage({ onNavigateToJobStatus }) {
     };
 
     fetchInitialOutlets();
-  }, [t, leftPanelTime]); // Only run on mount and when leftPanelTime changes initially
+  }, [t]); // Only run on mount, leftPanelTime handled by handleDropdownTimeSelection
+
+  // Fetch vehicles on component mount only (for vehicle capacity lookup)
+  useEffect(() => {
+    const fetchInitialVehicles = async () => {
+      try {
+        setVehiclesLoading(true);
+        
+        const response = await getAllVehicles({ size: 1000 }); // Load a large number to get all vehicles
+        console.log('Vehicles API response (initial load):', response);
+        
+        if (response && Array.isArray(response.content)) {
+          setVehicles(response.content);
+          console.log('Vehicles loaded successfully (initial load):', response.content.length, 'vehicles');
+        } else if (Array.isArray(response)) {
+          setVehicles(response);
+          console.log('Vehicles loaded successfully (initial load):', response.length, 'vehicles');
+        } else {
+          console.warn('Unexpected vehicles response format (initial load):', response);
+          setVehicles([]);
+        }
+      } catch (error) {
+        console.error('Error fetching vehicles (initial load):', error);
+        // Don't show error for vehicles as it's not critical for basic functionality
+        setVehicles([]);
+      } finally {
+        setVehiclesLoading(false);
+      }
+    };
+
+    fetchInitialVehicles();
+  }, []);
 
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
 
-  // Show loading state while fetching both routes and outlets (initial load only, not date filtering)
-  const isLoading = routesLoading || outletsLoading;
+  // Show loading state while fetching routes, outlets, and vehicles (initial load only, not date filtering)
+  const isLoading = routesLoading || outletsLoading || vehiclesLoading;
 
   if (isLoading) {
     const loadingMessages = [];
     if (routesLoading) loadingMessages.push('routes');
     if (outletsLoading) loadingMessages.push('outlets');
+    if (vehiclesLoading) loadingMessages.push('vehicles');
 
     return (
       <ThemeProvider theme={theme}>

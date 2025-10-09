@@ -336,9 +336,25 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteTransportJobPageBt2 token={token} keycloak={keycloak} />
+              <RemoteTransportJobPageBt2 
+                token={token} 
+                keycloak={keycloak} 
+                onNavigateToJobStatus={() => {
+                  if (window.setActiveTab) {
+                    window.setActiveTab('Transport Job Status');
+                  }
+                }}
+              />
             ) : (
-              <RemoteTransportJobPageBt1 token={token} keycloak={keycloak} />)}
+              <RemoteTransportJobPageBt1 
+                token={token} 
+                keycloak={keycloak} 
+                onNavigateToJobStatus={() => {
+                  if (window.setActiveTab) {
+                    window.setActiveTab('Transport Job Status');
+                  }
+                }}
+              />)}
           </Suspense>
         );
       case 'Transport Job Status':

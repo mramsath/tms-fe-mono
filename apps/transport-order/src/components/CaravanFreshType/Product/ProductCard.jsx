@@ -66,7 +66,7 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                 <Typography
                     variant="body1"
                     sx={{
-                        fontWeight: '500',
+                        fontWeight: '600',
                         color: '#276CB9',
                         fontSize: '12px',
                     }}
@@ -95,7 +95,7 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                 <Typography
                     variant="body1"
                     sx={{
-                        fontWeight: '500',
+                        fontWeight: '600',
                         color: '#1F1E1E',
                         fontSize: '12px',
                     }}
@@ -124,7 +124,7 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                 <Typography
                     variant="body1"
                     sx={{
-                        fontWeight: '500',
+                        fontWeight: '600',
                         color: '#1F1E1E',
                         fontSize: '12px',
                     }}
@@ -153,7 +153,7 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                 <Typography
                     variant="body1"
                     sx={{
-                        fontWeight: '500',
+                        fontWeight: '600',
                         color: '#1F1E1E',
                         fontSize: '12px',
                     }}
@@ -183,7 +183,7 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                     <Typography
                         variant="body1"
                         sx={{
-                            fontWeight: '500',
+                            fontWeight: '600',
                             color: '#1F1E1E',
                             fontSize: '12px',
                         }}

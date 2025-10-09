@@ -15,6 +15,7 @@ import {
   getOrderStatusCount,
   searchTransportOrder,
   createBulkTransportOrders,
+    updateBulkTransportOrders,
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -368,7 +369,11 @@ const TransportOrderAllTabs = () => {
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
         { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
         { header: 'orderStatus', key: 'orderStatus', width: 18 },
-        { header: 'priority', key: 'priority', width: 14 }
+        { header: 'priority', key: 'priority', width: 14 },
+        // New fields appended to avoid shifting existing column letters/validations
+        { header: 'orderDate', key: 'orderDate', width: 18 },
+        { header: 'orderTime', key: 'orderTime', width: 14 },
+        { header: 'id', key: 'id', width: 16 },
       ];
 
       // Style header with required fields highlighted in red (same as template)
@@ -446,6 +451,34 @@ const TransportOrderAllTabs = () => {
 
       // Helpers
       const getFirstNonEmpty = (...vals) => vals.find(v => v !== undefined && v !== null && String(v).trim() !== '') || '';
+      const toIsoDate = (dateLike) => {
+        try {
+          if (!dateLike) return '';
+          const d = typeof dateLike === 'string' || typeof dateLike === 'number' ? new Date(dateLike) : dateLike;
+          if (Number.isNaN(d.getTime())) return '';
+          return d.toISOString().split('T')[0];
+        } catch {
+          return '';
+        }
+      };
+      const toHourMinute = (dateLike) => {
+        try {
+          if (!dateLike) return '';
+          const d = typeof dateLike === 'string' || typeof dateLike === 'number' ? new Date(dateLike) : dateLike;
+          if (Number.isNaN(d.getTime())) return '';
+          const hh = String(d.getUTCHours()).padStart(2, '0');
+          const mm = String(d.getUTCMinutes()).padStart(2, '0');
+          return `${hh}:${mm}`;
+        } catch {
+          return '';
+        }
+      };
+      const splitOrderDateTime = (order) => {
+        const dateTime = order?.orderDateTime;
+        const orderDate = dateTime ? toIsoDate(dateTime) : '';
+        const orderTime = dateTime ? toHourMinute(dateTime) : '';
+        return { orderDate, orderTime };
+      };
       const resolveBranchNameById = (id) => {
         const b = (branchData || []).find(x => x.id === id);
         return b ? b.branchName : '';
@@ -503,6 +536,7 @@ const TransportOrderAllTabs = () => {
                 const { productName, categoryName, uoms } = resolveProductById(productId);
                 const uomId = getFirstNonEmpty(item.uomId, item.uom?.id);
                 const uomName = getFirstNonEmpty(resolveUomName(uoms, uomId), item.uomName);
+                const { orderDate, orderTime } = splitOrderDateTime(order);
                 const row = {
                   branchName,
                   categoryName: getFirstNonEmpty(categoryName, item.categoryName),
@@ -514,10 +548,14 @@ const TransportOrderAllTabs = () => {
                   deliveryDateFrom: dFrom,
                   orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                   priority: getFirstNonEmpty(order.priority, ''),
+                  orderDate,
+                  orderTime,
+                  id: getFirstNonEmpty(order.id, order.orderId, ''),
                 };
                 pushRow(row);
               });
             } else {
+              const { orderDate, orderTime } = splitOrderDateTime(order);
               const row = {
                 branchName,
                 categoryName: '',
@@ -529,6 +567,9 @@ const TransportOrderAllTabs = () => {
                 deliveryDateFrom: dFrom,
                 orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                 priority: getFirstNonEmpty(order.priority, ''),
+                orderDate,
+                orderTime,
+                id: getFirstNonEmpty(order.id, order.orderId, ''),
               };
               pushRow(row);
             }
@@ -541,6 +582,7 @@ const TransportOrderAllTabs = () => {
               const { productName, categoryName, uoms } = resolveProductById(productId);
               const uomId = getFirstNonEmpty(item.uomId, item.uom?.id);
               const uomName = getFirstNonEmpty(resolveUomName(uoms, uomId), item.uomName);
+              const { orderDate, orderTime } = splitOrderDateTime(order);
               const row = {
                 branchName,
                 categoryName: getFirstNonEmpty(categoryName, item.categoryName),
@@ -552,10 +594,14 @@ const TransportOrderAllTabs = () => {
                 deliveryDateFrom: dFrom,
                 orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                 priority: getFirstNonEmpty(order.priority, ''),
+                orderDate,
+                orderTime,
+                id: getFirstNonEmpty(order.id, order.orderId, ''),
               };
               pushRow(row);
             });
           } else {
+            const { orderDate, orderTime } = splitOrderDateTime(order);
             const row = {
               branchName,
               categoryName: '',
@@ -567,6 +613,9 @@ const TransportOrderAllTabs = () => {
               deliveryDateFrom: dFrom,
               orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
               priority: getFirstNonEmpty(order.priority, ''),
+              orderDate,
+              orderTime,
+              id: getFirstNonEmpty(order.id, order.orderId, ''),
             };
             pushRow(row);
           }
@@ -663,6 +712,9 @@ const TransportOrderAllTabs = () => {
           error: 'Please select a valid priority',
         };
         // single date only
+        // Optional formatting for new fields
+        uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD)
+        uploadSheet.getCell(`L${row}`).numFmt = '@'; // orderTime as text (HH:mm)
       }
 
       // No borders
@@ -1322,9 +1374,32 @@ const TransportOrderAllTabs = () => {
       return obj;
     }).filter(obj => Object.values(obj).some(value => value && value.toString().trim() !== ''));
 
+    // Merge orderDate and orderTime into orderDateTime (ISO) if present
+    const mergedRawData = rawData.map((row) => {
+      const dateStr = (row.orderDate || '').toString().trim();
+      const timeStr = (row.orderTime || '').toString().trim();
+      if (dateStr) {
+        // Normalize time to HH:mm
+        let hhmm = '00:00';
+        if (timeStr) {
+          const parts = timeStr.split(':');
+          const hh = String(parseInt(parts[0], 10)).padStart(2, '0');
+          const mm = String(parts[1] ? parseInt(parts[1], 10) : 0).padStart(2, '0');
+          hhmm = `${hh}:${mm}`;
+        }
+        // Construct ISO in UTC (Z)
+        const isoCandidate = `${dateStr}T${hhmm}:00.000Z`;
+        const d = new Date(isoCandidate);
+        if (!Number.isNaN(d.getTime())) {
+          row.orderDateTime = d.toISOString();
+        }
+      }
+      return row;
+    });
+
          // Validate that names can be converted to valid IDs
      const nameValidationErrors = [];
-     rawData.forEach((row, index) => {
+    mergedRawData.forEach((row, index) => {
        if (row.branchName && !getBranchIdByName(row.branchName, branchData)) {
          const validBranches = branchData.map(b => b.branchName).join(', ');
          nameValidationErrors.push(`Row ${index + 2}: Invalid branch name "${row.branchName}". Valid branches: ${validBranches || 'None available'}`);
@@ -1350,7 +1425,7 @@ const TransportOrderAllTabs = () => {
      }
 
      // Organize data into proper structure
-     const jsonData = organizeBulkUploadData(rawData, masterData, branchData, defaultCustomerId);
+    const jsonData = organizeBulkUploadData(mergedRawData, masterData, branchData, defaultCustomerId);
 
      // Validate the organized data
     const validationErrors = [];
@@ -1402,11 +1477,13 @@ const TransportOrderAllTabs = () => {
     console.log('Organized bulk upload data:', jsonData);
 
     try {
-      const res = await createBulkTransportOrders(jsonData);
+      // If any order has orderId, treat as bulk update, else create
+      const hasUpdates = jsonData.some(o => o.orderId && Number(o.orderId) > 0);
+      const res = hasUpdates ? await updateBulkTransportOrders(jsonData) : await createBulkTransportOrders(jsonData);
       if (res && !res.error) {
         setSnackbar({
           open: true,
-          message: 'Transport orders created successfully!',
+          message: hasUpdates ? 'Transport orders updated successfully!' : 'Transport orders created successfully!',
           severity: 'success',
         });
         fetchTransportOrders();
@@ -1415,7 +1492,7 @@ const TransportOrderAllTabs = () => {
         // Backend responded with an error object
         setSnackbar({
           open: true,
-          message: res?.message || 'Bulk transport order creation failed.',
+          message: res?.message || (hasUpdates ? 'Bulk transport order update failed.' : 'Bulk transport order creation failed.'),
           severity: 'error',
         });
       }
