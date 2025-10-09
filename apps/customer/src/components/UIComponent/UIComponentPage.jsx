@@ -20,7 +20,7 @@ import {
 } from '../../services/UIComponentService';
 import DeleteIcon from '@mui/icons-material/Delete';
 
-const UIComponentPage = () => {
+const UIComponentPage = ({ userEmail }) => {
   const [showUIForm, setShowUIForm] = useState(false);
   const [uiComponents, setUIComponents] = useState([]);
   const [loading, setLoading] = useState(false);

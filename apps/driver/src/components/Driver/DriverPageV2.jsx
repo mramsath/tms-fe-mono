@@ -53,6 +53,7 @@ import {
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import { dummyStatuses, excelConfig as driverExcelConfig, drivingLicenseTypes, genderList, statusList, eligibleVehicles, healthConditions, bloodGroups } from '../../constants/driverOptions';
+import { getTenantColors } from '@tms/shared';
 
 // Helper function to format dates to YYYY-MM-DD format for Excel export
 const formatDateForExport = (dateValue) => {
@@ -81,7 +82,10 @@ const PAGINATION_DEFAULTS = {
   SORT_ORDER: 'createdAt,desc'
 };
 
-const DriverPageV2 = () => {
+const DriverPageV2 = ({ userEmail }) => {
+  const { t } = useTranslation('driver');
+  const themeColors = getTenantColors(userEmail);
+  
   // Driver export configuration
   const driverExportHeaders = [
     'firstName',
@@ -151,7 +155,6 @@ const DriverPageV2 = () => {
   const [tableData, setTableData] = useState(null);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
-  const { t } = useTranslation('driver');
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -882,6 +885,7 @@ const DriverPageV2 = () => {
       <DriverForm
         getAllDriversData={fetchDrivers}
         selectedDriver={selectedDriver}
+        userEmail={userEmail}
       />
     );
   }
@@ -889,8 +893,8 @@ const DriverPageV2 = () => {
   return (
     <Box
       sx={{
-        height: '87vh',
-        backgroundColor: '#F7F7F7',
+        height: 'calc(100vh - 80px)',
+        backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -899,7 +903,7 @@ const DriverPageV2 = () => {
       {/* Combined Header, Controls, and Status Section */}
       <Box
         sx={{
-          backgroundColor: '#fff',
+          backgroundColor: themeColors.cardBackground || '#fff',
           padding: '16px',
           marginTop: '8px',
           marginRight: '10px',
@@ -1015,7 +1019,7 @@ const DriverPageV2 = () => {
               justifyContent: 'center',
               alignItems: 'center',
               height: '400px',
-              backgroundColor: '#fff',
+              backgroundColor: themeColors.cardBackground || '#fff',
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
             }}
@@ -1032,7 +1036,7 @@ const DriverPageV2 = () => {
               alignItems: 'center',
               justifyContent: 'center',
               height: '300px',
-              backgroundColor: '#fff',
+              backgroundColor: themeColors.cardBackground || '#fff',
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
             }}
@@ -1063,6 +1067,7 @@ const DriverPageV2 = () => {
                 onDelete={openConfirmation}
                 onUpdate={handleUpdate}
                 onView={handleView}
+                userEmail={userEmail}
               />
             ))}
           </Box>
@@ -1176,7 +1181,7 @@ const DriverPageV2 = () => {
                       borderRadius: '50%',
                       objectFit: 'cover',
                       border: '2px solid #1976d2',
-                      backgroundColor: '#fff',
+                      backgroundColor: themeColors.cardBackground || '#fff',
                     }}
                   />
                 </Box>

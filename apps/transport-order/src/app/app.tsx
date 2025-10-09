@@ -5,6 +5,7 @@ import LanguageSwitcher from '../components/FonterraType/LanguageSwitcher';
 import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState, useMemo } from 'react';
+import { getTenantColors } from '@tms/shared';
 import ProductPageV1 from '../components/FonterraType/Product/ProductPageV2';
 import CategoryPageV1 from '../components/FonterraType/Category/CategoryPageV2';
 import ProductPageV2 from '../components/CaravanFreshType/Product/ProductPageV2';
@@ -30,6 +31,7 @@ const App = () => {
     kcClientId,
   });
   const [activeTab, setActiveTab] = useState(0);
+  const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
 
   // Simple and reliable navigation function
   const handleNavigateToJobStatus = () => {
@@ -82,9 +84,9 @@ const App = () => {
         { label: 'Orders', index: 2 },
       ],
       content: {
-        0: <CategoryPageV1 />,
-        1: <ProductPageV1 />,
-        2: <TransportOrderAllTabs />,
+        0: <CategoryPageV1 userEmail={userInfo?.email} />,
+        1: <ProductPageV1 userEmail={userInfo?.email} />,
+        2: <TransportOrderAllTabs userEmail={userInfo?.email} />,
       },
     },
     type2: {
@@ -99,12 +101,12 @@ const App = () => {
       ],
       content: {
         0: null, // Will be overridden dynamically
-        1: <TransportJobStatusPage loadView={null} />,
-        2: <TransportOrderAllTabsV2 />,
-        3: <CategoryPageV2 />,
-        4: <ProductPageV2 />,
-        5: <PackageType />,
-        6: <RoutePage />,
+        1: <TransportJobStatusPage loadView={null} userEmail={userInfo?.email} />,
+        2: <TransportOrderAllTabsV2 userEmail={userInfo?.email} />,
+        3: <CategoryPageV2 userEmail={userInfo?.email} />,
+        4: <ProductPageV2 userEmail={userInfo?.email} />,
+        5: <PackageType userEmail={userInfo?.email} />,
+        6: <RoutePage userEmail={userInfo?.email} />,
       },
     },
   };
@@ -114,7 +116,7 @@ const App = () => {
     ...tabConfigs[userType],
     content: {
       ...tabConfigs[userType].content,
-      0: <TransportJobPage onNavigateToJobStatus={handleNavigateToJobStatus} />,
+      0: <TransportJobPage onNavigateToJobStatus={handleNavigateToJobStatus} userEmail={userInfo?.email} />,
     }
   };
 
@@ -133,7 +135,7 @@ const App = () => {
           path="/"
           element={
             isLoggedin ? (
-              <Box>
+              <Box sx={{ backgroundColor: themeColors.backgroundTertiary, minHeight: '100vh' }}>
                 {/* Header Section */}
                 <Box
                   sx={{
@@ -141,9 +143,9 @@ const App = () => {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '16px 24px',
-                    backgroundColor: '#f8f9fa',
-                    borderBottom: '1px solid #e0e0e0',
-                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                    backgroundColor: themeColors.headerBackground,
+                    borderBottom: `1px solid ${themeColors.borderColor}`,
+                    boxShadow: `0 2px 4px ${themeColors.shadow}`,
                   }}
                 >
                   {/* Left Side - Logo/Brand Space */}
@@ -160,7 +162,7 @@ const App = () => {
                       onChange={handleTabChange}
                       sx={{
                         '& .MuiTabs-indicator': {
-                          backgroundColor: '#1976d2',
+                          backgroundColor: themeColors.primary,
                           height: 3,
                         },
                         '& .MuiTab-root': {
@@ -169,7 +171,12 @@ const App = () => {
                           fontWeight: 500,
                           minWidth: 120,
                           '&:hover': {
-                            backgroundColor: 'rgba(25, 118, 210, 0.04)',
+                            backgroundColor: themeColors.hover,
+                            color: themeColors.primary,
+                          },
+                          '&.Mui-selected': {
+                            color: themeColors.primary,
+                            fontWeight: 600,
                           },
                         },
                       }}
@@ -187,7 +194,7 @@ const App = () => {
                 </Box>
 
                 {/* Content Section */}
-                <Box>
+                <Box sx={{ pt: 1, backgroundColor: themeColors.backgroundTertiary, minHeight: 'calc(100vh - 64px)' }}>
                   {currentConfig.content[activeTab as keyof typeof currentConfig.content] || (
                     <div>Page not found</div>
                   )}

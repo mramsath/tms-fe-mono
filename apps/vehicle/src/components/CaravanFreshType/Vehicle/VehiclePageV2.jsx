@@ -84,8 +84,10 @@ const PAGINATION_DEFAULTS = {
   SORT_ORDER: 'createdAt,desc'
 };
 
-const VehiclePageV2 = () => {
+import { getTenantColors } from '@tms/shared';
+const VehiclePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('vehicle');
+  const themeColors = getTenantColors(userEmail);
 
   // Vehicle export configuration
   const vehicleExportHeaders = [
@@ -976,8 +978,8 @@ const VehiclePageV2 = () => {
   return (
     <Box
       sx={{
-        height: '87vh',
-        backgroundColor: '#F7F7F7',
+        height: 'calc(100vh - 80px)',
+        backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -986,7 +988,7 @@ const VehiclePageV2 = () => {
       {/* Combined Header, Controls, and Status Section */}
       <Box
         sx={{
-          backgroundColor: '#fff',
+          backgroundColor: themeColors?.cardBackground || '#fff',
           padding: '16px',
           marginTop: '8px',
           marginRight: '10px',
@@ -1131,7 +1133,7 @@ const VehiclePageV2 = () => {
       </Box>
 
       {/* Content Section */}
-      <Box sx={{ flex: 1, overflow: 'auto' }}>
+      <Box sx={{ flex: 1, overflow: 'auto', backgroundColor: themeColors?.cardsContainerBackground || 'transparent', borderRadius: '12px', p: 1 }}>
         {loading ? (
           <Box
             sx={{
@@ -1139,7 +1141,7 @@ const VehiclePageV2 = () => {
               justifyContent: 'center',
               alignItems: 'center',
               height: '400px',
-              backgroundColor: '#fff',
+              backgroundColor: themeColors?.cardBackground || '#fff',
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
             }}
@@ -1156,7 +1158,7 @@ const VehiclePageV2 = () => {
               alignItems: 'center',
               justifyContent: 'center',
               height: '300px',
-              backgroundColor: '#fff',
+              backgroundColor: themeColors?.cardBackground || '#fff',
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
             }}
