@@ -27,7 +27,6 @@ export const useTransportOrderData = () => {
       setLoading(true);
       const data = await getCategoryProductMasterData();
       setMasterData(data);
-      console.log('Fetched master data:', data);
     } catch (error) {
       console.error('Error fetching master data:', error);
       setError('Failed to fetch master data');
@@ -53,7 +52,6 @@ export const useTransportOrderData = () => {
       // Extract branch data
       const branches = extractBranchesFromCustomers(customersList);
       setBranchData(branches);
-      console.log('Using branches from API:', branches);
     } catch (error) {
       console.error('Error fetching customers:', error);
       setError('Failed to fetch customers');
@@ -71,7 +69,6 @@ export const useTransportOrderData = () => {
       const response = await getAllPackages({ page: 0, size: 1000 });
       const packages = response.content || [];
       setPackageData(packages);
-      console.log('Fetched package data:', packages);
     } catch (error) {
       console.error('Error fetching package data:', error);
       setError('Failed to fetch package data');

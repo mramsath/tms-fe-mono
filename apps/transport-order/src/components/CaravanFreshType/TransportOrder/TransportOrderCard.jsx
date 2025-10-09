@@ -462,7 +462,7 @@ const TransportOrderCard = ({
         justifyContent={'space-between'}
         alignItems={'flex-end'}
       >
-        {/* Created Date & Time */}
+        {/* Order Date & Time */}
         <Box
           sx={{
             width: 'fit-content',
@@ -477,7 +477,7 @@ const TransportOrderCard = ({
               fontSize: '12px',
             }}
           >
-            {t('orders.createdAt')}
+            {t('orders.orderDateTime') || 'Order Date & Time'}
           </Typography>
           <Typography
             variant="body1"
@@ -487,7 +487,7 @@ const TransportOrderCard = ({
               fontSize: '12px',
             }}
           >
-            {formatDateTime(createdDateTime)}
+            {formatDateTime(order?.orderDateTime)}
           </Typography>
         </Box>
 

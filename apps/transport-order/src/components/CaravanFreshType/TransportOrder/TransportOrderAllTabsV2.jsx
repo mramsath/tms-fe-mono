@@ -219,10 +219,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       // Only use branches from API - no fallback
       if (uniqueBranches.length > 0) {
         setBranchData(uniqueBranches);
-        console.log('Using branches from API:', uniqueBranches);
       } else {
         setBranchData([]);
-        console.log('No valid branches from API');
       }
     } catch (error) {
       console.error('Error fetching customers:', error);
@@ -237,7 +235,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     try {
       const data = await getCategoryProductMasterData();
       setMasterData(data);
-      console.log('Fetched master data:', data);
     } catch (error) {
       console.error('Error fetching master data:', error);
       // Fallback to empty array if API fails
@@ -251,7 +248,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       const response = await getAllPackages({ page: 0, size: 1000 });
       const packages = response.content || [];
       setPackageData(packages);
-      console.log('Fetched package data:', packages);
     } catch (error) {
       console.error('Error fetching package data:', error);
       // Fallback to empty array if API fails
@@ -369,7 +365,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         { header: 'packageQty', key: 'packageQty', width: 15 },
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
         { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
-        { header: 'orderStatus', key: 'orderStatus', width: 18 },
         { header: 'priority', key: 'priority', width: 14 },
         // New fields appended to avoid shifting existing column letters/validations
         { header: 'orderDate', key: 'orderDate', width: 18 },
@@ -380,7 +375,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       // Style header with required fields highlighted in red (same as template)
       const headerRow = uploadSheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      const requiredFields = ['branchName', 'deliveryDateFrom'];
+      const requiredFields = ['branchName', 'orderDate', 'orderTime'];
       headerRow.eachCell((cell, colNumber) => {
         const columnKey = uploadSheet.columns[colNumber - 1]?.key;
         if (requiredFields.includes(columnKey)) {
@@ -547,7 +542,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                   totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
                   deliveryDateFrom: dFrom,
-                  orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                   priority: getFirstNonEmpty(order.priority, ''),
                   orderDate,
                   orderTime,
@@ -566,7 +560,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                 totalItemQty: '',
                 deliveryDateFrom: dFrom,
-                orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                 priority: getFirstNonEmpty(order.priority, ''),
                 orderDate,
                 orderTime,
@@ -593,7 +586,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 packageQty: '',
                 totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
                 deliveryDateFrom: dFrom,
-                orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                 priority: getFirstNonEmpty(order.priority, ''),
                 orderDate,
                 orderTime,
@@ -693,18 +685,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         uploadSheet.getCell(`G${row}`).numFmt = '0';
         uploadSheet.getCell(`H${row}`).numFmt = '@';
 
-        // Order Status dropdown
-        uploadSheet.getCell(`I${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: true,
-          formulae: ['=OFFSET(OrderStatuses!$A$2,0,0,COUNTA(OrderStatuses!$A:$A)-1,1)'],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Status',
-          error: 'Please select a valid order status',
-        };
-
         // Priority dropdown
-        uploadSheet.getCell(`J${row}`).dataValidation = {
+        uploadSheet.getCell(`I${row}`).dataValidation = {
           type: 'list',
           allowBlank: true,
           formulae: ['=OFFSET(Priorities!$A$2,0,0,COUNTA(Priorities!$A:$A)-1,1)'],
@@ -712,10 +694,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           errorTitle: 'Invalid Priority',
           error: 'Please select a valid priority',
         };
-        // single date only
-        // Optional formatting for new fields
-        uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD)
-        uploadSheet.getCell(`L${row}`).numFmt = '@'; // orderTime as text (HH:mm)
+        
+        // Required fields - orderDate and orderTime
+        uploadSheet.getCell(`J${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD) - REQUIRED
+        uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderTime as text (HH:mm) - REQUIRED
       }
 
       // No borders
@@ -761,12 +743,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           row.some(cell => cell && cell.toString().trim() !== '')
         );
         
-        console.log('Uploaded data:', {
-          totalRows: dataRows.length,
-          nonEmptyRows: nonEmptyRows.length,
-          headers: headers,
-          sampleRow: nonEmptyRows[0]
-        });
+        
         
         let hasError = false;
         const failedRows = []; // Track error rows here
@@ -939,7 +916,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
          );
 
         const previewWithErrors = [headers, ...validatedRows];
-        console.log({ previewWithErrors });
 
         if (failedRows.length > 0) {
           console.error('Validation failed for rows:', failedRows);
@@ -1475,7 +1451,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       return;
     }
 
-    console.log('Organized bulk upload data:', jsonData);
+    
 
     try {
       // If any order has orderId, treat as bulk update, else create
@@ -1619,7 +1595,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         payload.deliveryDateFrom = formatLocalYyyyMmDd(new Date());
       }
       const response = await searchTransportOrder(params, payload);
-      console.log('response', response);
 
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
