@@ -6,10 +6,12 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { ThreeDotMenu } from "@tms/shared";
 import { formatDriverForDisplay } from "../../utils/driverUtils";
+import { getSimpleColors } from "../../utils/simpleTheme";
 
-const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
+const DriverCard = ({ driver, onDelete, onUpdate, onView, userEmail }) => {
   const { t } = useTranslation("driver");
   const theme = useTheme();
+  const themeColors = getSimpleColors(userEmail);
   const formattedDriver = formatDriverForDisplay(driver);
   const { 
     id, 
@@ -47,7 +49,7 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView }) => {
         width: getWidth(),
         height: "fit-content",
         borderRadius: "8px",
-        backgroundColor: "#FFFFFF",
+        backgroundColor: themeColors.cardBackground || "#FFFFFF",
         boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
         padding: "16px",
         display: "flex",

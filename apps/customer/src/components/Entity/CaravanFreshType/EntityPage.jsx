@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Button, Typography, useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { getSimpleColors } from '../../../utils/simpleTheme';
 
 import EntityCard from './EntityCard';
 import BranchV2Page from '../../Branch/CaravanFreshType/BranchV2Page';
@@ -49,12 +50,17 @@ const dummyEntities = [
   },
 ];
 
-const Entities = () => {
+const Entities = ({ userEmail }) => {
   const { t } = useTranslation('entity');
+  const themeColors = getSimpleColors(userEmail);
   const [entities, setEntities] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
-  const [statuses, setStatuses] = useState(dummyStatuses);
+  const [statuses, setStatuses] = useState([
+    { status: 'All', count: 0 },
+    { status: 'Active', count: 0 },
+    { status: 'Inactive', count: 0 },
+  ]);
   const [selectedEntity, setSelectedEntity] = useState(null);
   const [showEntityForm, setShowEntityForm] = useState(false);
   const [totalItems, setTotalItems] = useState(0);
@@ -193,6 +199,7 @@ const Entities = () => {
       <EntityAddForm
         entity={selectedEntity}
         onSaveComplete={handleSaveComplete}
+        userEmail={userEmail}
       />
     );
   }
@@ -202,6 +209,7 @@ const Entities = () => {
       <BranchV2Page
         selectedCustomerId={selectedId}
         onCustomerChange={setSelectedId}
+        userEmail={userEmail}
       />
     );
   }
@@ -211,7 +219,7 @@ const Entities = () => {
       style={{
         height: '87vh',
         padding: 0,
-        backgroundColor: '#F7F7F7',
+        backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -220,10 +228,10 @@ const Entities = () => {
       {/* Combined Header, Controls, and Status Section */}
       <Box
         sx={{
-          backgroundColor: '#fff',
+          backgroundColor: themeColors.cardBackground || '#fff',
           padding: '16px',
           borderRadius: '12px',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -312,7 +320,7 @@ const Entities = () => {
           <OpenFormButton
             label={t('addNewEntity')}
             onClick={() => setShowEntityForm(true)}
-            backgroundColor="#232323"
+            backgroundColor={themeColors.primary}
             color="#FFFFFF"
             fontSize="13px"
             sx={{
@@ -369,6 +377,7 @@ const Entities = () => {
               setShowBranchesPage={setShowBranchesPage}
               setSelectedId={setSelectedId}
               onDelete={openConfirmation}
+              userEmail={userEmail}
               onUpdate={handleUpdate}
             />
           ))}

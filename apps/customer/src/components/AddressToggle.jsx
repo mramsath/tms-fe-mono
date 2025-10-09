@@ -1,6 +1,7 @@
 import React from "react";
 import { ToggleButton, ToggleButtonGroup } from "@mui/material";
 import styled from "@emotion/styled";
+import { getSimpleColors } from '../utils/simpleTheme';
 
 // Container with padding and background
 const Container = styled("div")`
@@ -76,7 +77,9 @@ const ShortLabel = styled("span")`
   }
 `;
 
-const AddressToggle = ({ selectedAddress, setSelectedAddress, locations }) => {
+const AddressToggle = ({ selectedAddress, setSelectedAddress, locations, userEmail }) => {
+  const themeColors = getSimpleColors(userEmail);
+  
   const handleChange = (event, newSelection) => {
     if (newSelection !== null) {
       setSelectedAddress(newSelection);
@@ -96,28 +99,69 @@ const AddressToggle = ({ selectedAddress, setSelectedAddress, locations }) => {
     { PICKUP: 0, DELIVERY: 0, BILLING: 0 }
   );
 
+  // Create theme-aware styled components
+  const ThemeToggleWrapper = styled("div")`
+    background-color: ${themeColors.borderLight || '#cacaca'};
+    border-radius: 5px;
+    padding: 4px;
+    display: flex;
+    width: 100%;
+  `;
+
+  const ThemeCustomToggleButton = styled(ToggleButton)`
+    flex: 1;
+    text-transform: none;
+    font-weight: 500;
+    padding: 10px 0;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    background-color: transparent;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    font-family: "Lato", sans-serif;
+    font-style: normal;
+
+    &.Mui-selected {
+      background-color: ${themeColors.hover || '#ddedff'};
+      color: ${themeColors.primary || '#0e4e97'};
+      border-radius: 5px;
+    }
+  `;
+
+  const ThemeBadge = styled("span")`
+    background-color: ${themeColors.primary || '#0e4e97'};
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+  `;
+
   return (
-    <ToggleWrapper>
+    <ThemeToggleWrapper>
       <FullWidthToggleGroup value={selectedAddress} exclusive onChange={handleChange}>
-        <CustomToggleButton value="PICKUP">
+        <ThemeCustomToggleButton value="PICKUP">
           <Label>Pickup Address</Label>
           <ShortLabel>Pickup</ShortLabel>
-          <Badge>{addressCounts.PICKUP}</Badge>
-        </CustomToggleButton>
+          <ThemeBadge>{addressCounts.PICKUP}</ThemeBadge>
+        </ThemeCustomToggleButton>
 
-        <CustomToggleButton value="DELIVERY">
+        <ThemeCustomToggleButton value="DELIVERY">
           <Label>Drop-off Address</Label>
           <ShortLabel>Drop-off</ShortLabel>
-          <Badge>{addressCounts.DELIVERY}</Badge>
-        </CustomToggleButton>
+          <ThemeBadge>{addressCounts.DELIVERY}</ThemeBadge>
+        </ThemeCustomToggleButton>
 
-        <CustomToggleButton value="BILLING">
+        <ThemeCustomToggleButton value="BILLING">
           <Label>Billing Address</Label>
           <ShortLabel>Billing</ShortLabel>
-          <Badge>{addressCounts.BILLING}</Badge>
-        </CustomToggleButton>
+          <ThemeBadge>{addressCounts.BILLING}</ThemeBadge>
+        </ThemeCustomToggleButton>
       </FullWidthToggleGroup>
-    </ToggleWrapper>
+    </ThemeToggleWrapper>
   );
 };
 

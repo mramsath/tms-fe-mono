@@ -21,7 +21,7 @@ import UITypeForm from './UITypeForm';
 import DeleteIcon from '@mui/icons-material/Delete';
 import IconButton from '@mui/material/IconButton';
 
-const UITypePage = () => {
+const UITypePage = ({ userEmail }) => {
   const [showUITypeForm, setShowUITypeForm] = useState(false);
   const [uiTypes, setUITypes] = useState([]);
   const [loading, setLoading] = useState(false);

@@ -6,16 +6,19 @@ import BranchInfoList from '../BranchInfoList';
 import ContactSection from '../ContactSection';
 import AddressSection from '../AddressSection';
 import { useBranchForm } from '../useBranchForm';
+import { getSimpleColors } from '../../../utils/simpleTheme';
 
 const BranchV2Form = ({
   branches,
   onAddBranch,
   onDeleteBranch,
   onUpdateBranch,
+  userEmail,
 }) => {
   const { t } = useTranslation('entity');
   const [editingBranch, setEditingBranch] = useState(null);
   const [branchNameError, setBranchNameError] = useState('');
+  const themeColors = getSimpleColors(userEmail);
 
   // Use the shared custom hook for branch form logic
   const {
@@ -239,10 +242,10 @@ const BranchV2Form = ({
   }, [branchForm.branchGeofence, selectedGeofence]);
 
   return (
-    <Box bgcolor="#F7F7F7" p={2} borderRadius={2} height="100%" flex={1} mb={2}>
+    <Box bgcolor={themeColors.backgroundTertiary} p={2} borderRadius={2} height="100%" flex={1} mb={2}>
       {editingBranch && (
-        <Box mb={2} p={1} bgcolor="#FFF3CD" borderRadius={1}>
-          <Typography variant="body2" color="#856404">
+        <Box mb={2} p={1} bgcolor={themeColors.hover} borderRadius={1}>
+          <Typography variant="body2" color={themeColors.textPrimary}>
             Editing: {editingBranch.branchName}
           </Typography>
         </Box>

@@ -4,6 +4,7 @@ import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import SyncIcon from '@mui/icons-material/Sync'; // Add this import
 import BranchCard from '../BranchCard';
+import { getSimpleColors } from '../../../utils/simpleTheme';
 // Remove BranchSearch import
 // import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
@@ -54,8 +55,10 @@ const PAGINATION_DEFAULTS = {
 const Branches = ({
   selectedCustomerId: propSelectedCustomerId,
   onCustomerChange,
+  userEmail,
 }) => {
   const { t } = useTranslation('customer');
+  const themeColors = getSimpleColors(userEmail);
 
   // Branch export configuration
   const branchExportHeaders = [
@@ -110,7 +113,11 @@ const Branches = ({
   const [filteredBranches, setFilteredBranches] = useState([]);
   const [showEntitiesPage, setShowEntitiesPage] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
-  const [statuses, setStatuses] = useState([]);
+  const [statuses, setStatuses] = useState([
+    { status: 'All', count: 0 },
+    { status: 'Active', count: 0 },
+    { status: 'Inactive', count: 0 },
+  ]);
   const [showBranchForm, setShowBranchForm] = useState(false);
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState(null);
@@ -977,6 +984,7 @@ const Branches = ({
         customerId={selectedCustomerId}
         customerName={customerName}
         branch={selectedBranch}
+        userEmail={userEmail}
         onSaveComplete={() => {
           setShowBranchForm(false);
           setSelectedBranch(null);
@@ -988,7 +996,7 @@ const Branches = ({
   }
 
   if (showEntitiesPage) {
-    return <EntityPage />;
+    return <EntityPage userEmail={userEmail} />;
   }
 
   const handleStatusClick = (status) => {
@@ -1029,7 +1037,7 @@ const Branches = ({
     <Box
       sx={{
         height: '87vh',
-        backgroundColor: '#F7F7F7',
+        backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         paddingRight: '10px',
@@ -1039,11 +1047,11 @@ const Branches = ({
       {/* Combined Header, Controls, and Status Section */}
       <Box
         sx={{
-          backgroundColor: '#fff',
+          backgroundColor: themeColors.cardBackground || '#fff',
           padding: '16px',
           marginTop: '8px',
           borderRadius: '12px',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -1065,7 +1073,7 @@ const Branches = ({
             variant="text"
             onClick={handleBackToEntities}
             sx={{
-              color: '#374151',
+              color: themeColors.textPrimary,
               fontSize: '13px',
               fontWeight: 600,
               textTransform: 'none',
@@ -1075,9 +1083,9 @@ const Branches = ({
               border: '1px solid #E5E7EB',
               minWidth: '120px',
               '&:hover': {
-                backgroundColor: '#F9FAFB',
-                borderColor: '#D1D5DB',
-                color: '#111827',
+                backgroundColor: themeColors.hover,
+                borderColor: themeColors.borderColor,
+                color: themeColors.textPrimary,
                 transform: 'translateY(-1px)',
               },
               transition: 'all 0.2s ease-in-out',
@@ -1193,9 +1201,9 @@ const Branches = ({
         sx={{ 
           flex: 1, 
           overflow: 'auto',
-          backgroundColor: '#fff',
+          backgroundColor: themeColors.cardsContainerBackground || themeColors.cardBackground || '#fff',
           borderRadius: '12px',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'}`,
           padding: '16px',
           minHeight: 0, // Important for flex child to shrink
         }}
@@ -1211,10 +1219,10 @@ const Branches = ({
               minHeight: '300px',
             }}
           >
-            <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
+            <Typography variant="h6" sx={{ color: themeColors.textMuted, mb: 1 }}>
               No customers found
             </Typography>
-            <Typography variant="body2" sx={{ color: '#999' }}>
+            <Typography variant="body2" sx={{ color: themeColors.textMuted }}>
               Please add some customers first
             </Typography>
           </Box>
@@ -1257,6 +1265,7 @@ const Branches = ({
                 branch={branch}
                 onDelete={openConfirmation}
                 onUpdate={handleUpdateBranch}
+                userEmail={userEmail}
               />
             ))}
           </Box>
@@ -1271,10 +1280,10 @@ const Branches = ({
               minHeight: '300px',
             }}
           >
-            <Typography variant="h6" sx={{ color: '#666', mb: 1 }}>
+            <Typography variant="h6" sx={{ color: themeColors.textMuted, mb: 1 }}>
               No branches found
             </Typography>
-            <Typography variant="body2" sx={{ color: '#999' }}>
+            <Typography variant="body2" sx={{ color: themeColors.textMuted }}>
               {selectedCustomerId
                 ? 'Try adjusting your search or filters'
                 : 'Please select a customer to view branches'}

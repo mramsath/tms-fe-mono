@@ -28,12 +28,14 @@ import {
   SnackbarComponentMUI,
   CountryPhoneInput,
 } from '@tms/shared';
+import { getSimpleColors } from '../../utils/simpleTheme';
 
 
 
-const DriverForm = ({ getAllDriversData, selectedDriver }) => {
+const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showDriverPage, setShowDriverPage] = useState(false);
+  const themeColors = getSimpleColors(userEmail);
   const [profileImage, setProfileImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false); // Loading state for form submission
@@ -264,12 +266,12 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
   const isLastTab = tabIndex === tabs.length - 1;
 
   if (showDriverPage) {
-    return <DriverPageV2 />;
+    return <DriverPageV2 userEmail={userEmail} />;
   }
 
   return (
     <Box
-      bgcolor={'#FFFFFF'}
+      bgcolor={themeColors.cardBackground || '#FFFFFF'}
       m={{ xs: 0, md: 2 }}
       p={2}
       borderRadius={2}
@@ -346,7 +348,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 1,
-                  backgroundColor: '#fafafa',
+                  backgroundColor: themeColors.backgroundTertiary || '#fafafa',
                 }}
               >
                 <input
@@ -389,7 +391,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
                       objectFit: 'cover',
                       mt: 1,
                       border: '2px solid #ccc',
-                      backgroundColor: '#fff',
+                      backgroundColor: themeColors.cardBackground || '#fff',
                     }}
                   />
                 )}
@@ -693,7 +695,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver }) => {
           </Box>
         )}
 
-        <Box display="flex" gap={2} p={2} bgcolor={'#F7F7F7'}>
+        <Box display="flex" gap={2} p={2} bgcolor={themeColors.backgroundTertiary || '#F7F7F7'}>
           <Button 
             variant="outlined" 
             color="error" 

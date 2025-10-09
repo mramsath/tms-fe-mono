@@ -14,7 +14,7 @@ import {
 } from '@tms/shared';
 import TenantForm from './TenantForm';
 
-const TenantPage = () => {
+const TenantPage = ({ userEmail }) => {
   const [showTenantForm, setShowTenantForm] = useState(false);
   const [tenants, setTenants] = useState([]);
   const [loading, setLoading] = useState(false);

@@ -1,8 +1,11 @@
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { Box, Typography } from '@mui/material';
+import { useMemo } from 'react';
 
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import DriverPageV2 from '../components/Driver/DriverPageV2';
 import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
+import { getSimpleColors } from '../utils/simpleTheme';
 
 
 //kc configs
@@ -11,7 +14,10 @@ const kcRealm = import.meta.env.VITE_KC_REALM;
 const kcClientId = import.meta.env.VITE_KC_CLIENTID;
 
 const App = () => {
-const { isLoggedin, keycloak } = useAuth({kcUrl, kcRealm, kcClientId});
+  const { isLoggedin, keycloak, userInfo } = useAuth({kcUrl, kcRealm, kcClientId});
+
+  // Simple theme configuration
+  const themeColors = useMemo(() => getSimpleColors(userInfo?.email), [userInfo?.email]);
 
   if (!keycloak) {
     return <div>Loading...</div>; // Add a loading spinner or skeleton screen
@@ -24,11 +30,51 @@ const { isLoggedin, keycloak } = useAuth({kcUrl, kcRealm, kcClientId});
           path="/"
           element={
             isLoggedin ? (
-              <div>
-                <LanguageSwitcher />
-                <LogoutButton keycloak={keycloak} /> {/* Render LogoutButton */}
-                <DriverPageV2 />
-              </div>
+              <Box sx={{ backgroundColor: themeColors.backgroundTertiary, minHeight: '100vh' }}>
+                {/* Header Section */}
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '0px 24px',
+                    backgroundColor: themeColors.headerBackground,
+                    borderBottom: `1px solid ${themeColors.borderColor}`,
+                    boxShadow: `0 2px 4px ${themeColors.shadow}`,
+                    color: themeColors.textPrimary,
+                  }}
+                >
+                  {/* Left Side - Logo/Brand Space */}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <LanguageSwitcher />
+                  </Box>
+                  
+                  {/* Center - Title */}
+                  <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+                    <Typography 
+                      variant="h6" 
+                      sx={{ 
+                        fontWeight: 600,
+                        color: themeColors.textPrimary,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px'
+                      }}
+                    >
+                      Driver Management
+                    </Typography>
+                  </Box>
+                  
+                  {/* Right Side - Logout Button */}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <LogoutButton keycloak={keycloak} />
+                  </Box>
+                </Box>
+
+                {/* Content Section */}
+                <Box sx={{ pt: 1, backgroundColor: themeColors.backgroundTertiary, minHeight: 'calc(100vh - 64px)' }}>
+                  <DriverPageV2 userEmail={userInfo?.email} />
+                </Box>
+              </Box>
             ) : (
               <LandingPage keycloak={keycloak} />
             )

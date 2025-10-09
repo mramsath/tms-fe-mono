@@ -4,6 +4,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { useTranslation } from 'react-i18next';
 import { PhoneNumberUtil } from 'google-libphonenumber';
+import { getSimpleColors } from '../../../utils/simpleTheme';
 import {
   ActionButtons,
   GenericHeader,
@@ -60,8 +61,9 @@ const steps = [
   // 'Branch Information',
 ];
 
-const EntityAddForm = ({ entity, onSaveComplete }) => {
+const EntityAddForm = ({ entity, onSaveComplete, userEmail }) => {
   const { t } = useTranslation('entity');
+  const themeColors = getSimpleColors(userEmail);
   const [isShowMap, setIsShowMap] = useState(true);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [query, setQuery] = useState('');
@@ -336,7 +338,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
 
   return (
     <Box
-      bgcolor={'#FFFFFF'}
+      bgcolor={themeColors.cardBackground || '#FFFFFF'}
       p={2}
       borderRadius={2}
       style={{ height: '87vh', display: 'flex', flexDirection: 'column' }} // Add this
@@ -374,7 +376,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
           {/* Change this line */}
           {/* Step 1: Customer Information */}
           {activeStep === 0 && (
-            <Box bgcolor="#F7F7F7" p={2} borderRadius={2} height="100%">
+            <Box bgcolor={themeColors.backgroundTertiary} p={2} borderRadius={2} height="100%">
               <Box width="300px">
                 <InputField
                   label={t('customerName', { defaultValue: 'Customer Name' })}
@@ -397,7 +399,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
           {/* Step 2: Address Information (with Google Map) */}
           {activeStep === 1 && (
             <Box>
-              <Box bgcolor="#F7F7F7" p={2} borderRadius={2} height="100%">
+              <Box bgcolor={themeColors.backgroundTertiary} p={2} borderRadius={2} height="100%">
                 <Box display="flex" justifyContent="flex-start" mb={2}>
                   <Typography
                     variant="subtitle2"
@@ -536,7 +538,7 @@ const EntityAddForm = ({ entity, onSaveComplete }) => {
           )}
           {/* Step 3: Primary Contact Information */}
           {activeStep === 2 && (
-            <Box bgcolor="#F7F7F7" p={2} borderRadius={2} height="100%">
+            <Box bgcolor={themeColors.backgroundTertiary} p={2} borderRadius={2} height="100%">
               <Box
                 display="grid"
                 gridTemplateColumns={{ xs: '1fr', sm: 'repeat(3,1fr)' }}

@@ -8,9 +8,11 @@ import PersonIcon from "@mui/icons-material/Person";
 import EmailIcon from "@mui/icons-material/Email";
 import PhoneIcon from "@mui/icons-material/Phone";
 import { useTranslation } from 'react-i18next';
+import { getSimpleColors } from '../../utils/simpleTheme';
 
-const BranchCard = ({ branch, onDelete, onUpdate }) => {
+const BranchCard = ({ branch, onDelete, onUpdate, userEmail }) => {
     const { t } = useTranslation("entity");
+    const themeColors = getSimpleColors(userEmail);
 
     const menuOptions = [
         { label: t("actions.update"), action: () => onUpdate(branch), icon: <EditIcon fontSize="small" /> },
@@ -25,9 +27,9 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                 maxHeight: '320px',
                 maxWidth: '100%',
                 padding: '16px',
-                border: '1px solid #e0e0e0',
+                border: `1px solid ${themeColors.borderColor}`,
                 borderRadius: '12px',
-                backgroundColor: '#fff',
+                backgroundColor: themeColors.cardBackground,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '12px',
@@ -37,15 +39,15 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                 boxSizing: 'border-box',
                 overflow: 'hidden',
                 '&:hover': {
-                    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+                    boxShadow: `0 8px 24px ${themeColors.shadow}`,
                     transform: 'translateY(-2px)',
-                    borderColor: '#1976d2'
+                    borderColor: themeColors.primary
                 }
             }}
         >
             {/* Header with Branch Name */}
             <Box sx={{ 
-                borderBottom: '1px solid #f0f0f0',
+                borderBottom: `1px solid ${themeColors.borderLight}`,
                 paddingBottom: '8px',
                 marginBottom: '4px'
             }}>
@@ -54,7 +56,7 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                     sx={{ 
                         fontSize: '16px', 
                         fontWeight: '600', 
-                        color: '#1a1a1a',
+                        color: themeColors.textPrimary,
                         lineHeight: 1.2,
                         wordBreak: 'break-word'
                     }}
@@ -102,7 +104,7 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                     
                     {branch.primaryContactDTO.email && (
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, marginBottom: '6px' }}>
-                            <EmailIcon sx={{ fontSize: 12, color: '#666' }} />
+                            <EmailIcon sx={{ fontSize: 12, color: themeColors.textMuted }} />
                             <Typography 
                                 variant="caption" 
                                 sx={{ 
@@ -121,7 +123,7 @@ const BranchCard = ({ branch, onDelete, onUpdate }) => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
                         {branch.primaryContactDTO.phoneNumber && (
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                <PhoneIcon sx={{ fontSize: 12, color: '#666' }} />
+                                <PhoneIcon sx={{ fontSize: 12, color: themeColors.textMuted }} />
                                 <Chip
                                     label={branch.primaryContactDTO.phoneNumber}
                                     size="small"
