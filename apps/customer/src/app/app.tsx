@@ -47,7 +47,7 @@ const App = () => {
     () =>
       isSuperAdmin
         ? allTabs.filter((t) => !['Customers'].includes(t.label))
-        : allTabs,
+        : allTabs.filter((t) => ['Customers'].includes(t.label)),
     [allTabs, isSuperAdmin]
   );
 
