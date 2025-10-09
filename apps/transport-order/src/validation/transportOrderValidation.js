@@ -9,10 +9,16 @@ export const orderFormValidationSchema = Yup.object({
   branchId: Yup.number()
     .min(1, VALIDATION_MESSAGES.BRANCH_REQUIRED)
     .required(VALIDATION_MESSAGES.BRANCH_REQUIRED),
+  orderDate: Yup.date()
+    .nullable()
+    .typeError('Invalid order date')
+    .required('Order date is required'),
+  orderTime: Yup.string()
+    .required('Order time is required'),
   deliveryDateFrom: Yup.date()
     .nullable()
-    .typeError('Invalid start date')
-    .required(VALIDATION_MESSAGES.DELIVERY_DATE_FROM_REQUIRED),
+    .typeError('Invalid delivery date')
+    .optional(), // Made optional
   // deliveryDateTo removed: no date range anymore
 });
 
@@ -68,7 +74,9 @@ export const excelValidationSchema = Yup.object({
       }
       return value;
     })
-    .required(VALIDATION_MESSAGES.DELIVERY_DATE_FROM_REQUIRED),
+    .optional(), // Made optional
+  orderDate: Yup.string().required('Order date is required'),
+  orderTime: Yup.string().required('Order time is required'),
   // deliveryDateTo removed
 });
 

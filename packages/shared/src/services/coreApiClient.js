@@ -1,7 +1,5 @@
 import axios from 'axios';
 
-const baseURL = import.meta.env.VITE_CORE_API;
-console.log('baseURL - coreApiClient', baseURL);
 
 const coreApiClient = axios.create({
   baseURL: import.meta.env.VITE_CORE_API,
