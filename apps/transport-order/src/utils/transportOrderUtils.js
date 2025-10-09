@@ -329,11 +329,25 @@ export const buildSearchPayload = (searchTerm, enabledFields, dateRange, selecte
 
 // Form utilities
 export const getFormInitialValues = (order) => {
+  // Derive Order Date (Date object) and Order Time (HH:mm) from orderDateTime if present
+  let derivedOrderDate = null;
+  let derivedOrderTime = '';
+  if (order?.orderDateTime) {
+    const d = new Date(order.orderDateTime);
+    if (!Number.isNaN(d.getTime())) {
+      derivedOrderDate = d;
+      const hh = String(d.getUTCHours()).padStart(2, '0');
+      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      derivedOrderTime = `${hh}:${mm}`;
+    }
+  }
+
   return {
     customerId: order?.customerId || '',
     branchId: order?.branchId || 0,
     orderName: order?.orderName || '',
-    orderDate: order?.orderDate || new Date().toISOString().slice(0, 16),
+    orderDate: derivedOrderDate,
+    orderTime: derivedOrderTime,
     pickupLocationId: order?.pickupLocationId || 0,
     deliveryLocationId: order?.branchId || 0,
     priority: order?.priority || DEFAULT_VALUES.PRIORITY,
@@ -358,6 +372,28 @@ export const getFormInitialValues = (order) => {
 // Process payload before sending to API
 export const processTransportOrderPayload = (values, isUpdate = false) => {
   const processedValues = { ...values };
+  // Build orderDateTime from orderDate and orderTime (UI fields)
+  if (processedValues.orderDate) {
+    const dateObj = processedValues.orderDate instanceof Date
+      ? processedValues.orderDate
+      : new Date(processedValues.orderDate);
+    if (!Number.isNaN(dateObj.getTime())) {
+      let hh = '00';
+      let mm = '00';
+      if (processedValues.orderTime && typeof processedValues.orderTime === 'string') {
+        const parts = processedValues.orderTime.split(':');
+        if (parts.length > 0 && !Number.isNaN(parseInt(parts[0], 10))) hh = String(parseInt(parts[0], 10)).padStart(2, '0');
+        if (parts.length > 1 && !Number.isNaN(parseInt(parts[1], 10))) mm = String(parseInt(parts[1], 10)).padStart(2, '0');
+      }
+      const y = dateObj.getUTCFullYear();
+      const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getUTCDate()).padStart(2, '0');
+      processedValues.orderDateTime = `${y}-${m}-${d}T${hh}:${mm}:00.000Z`;
+    }
+  }
+  // Remove UI-only fields
+  delete processedValues.orderDate;
+  delete processedValues.orderTime;
   
   // Process packageCreateDTOS
   if (processedValues.packageCreateDTOS && Array.isArray(processedValues.packageCreateDTOS)) {
