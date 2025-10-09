@@ -68,7 +68,9 @@ export const excelValidationSchema = Yup.object({
       }
       return value;
     })
-    .required(VALIDATION_MESSAGES.DELIVERY_DATE_FROM_REQUIRED),
+    .optional(), // Made optional
+  orderDate: Yup.string().required('Order date is required'),
+  orderTime: Yup.string().required('Order time is required'),
   // deliveryDateTo removed
 });
 

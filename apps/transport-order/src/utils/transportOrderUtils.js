@@ -187,7 +187,7 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
         pickupLocationId: 0,
         deliveryLocationId: branchId,
         priority: allowedPriorities.includes(normalizedPriority) ? normalizedPriority : DEFAULT_VALUES.PRIORITY,
-        orderStatus: allowedStatuses.includes(normalizedStatus) ? normalizedStatus : 'PENDING',
+        orderStatus: 'PENDING', // Set orderStatus at code level
         deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
         packageCreateDTOS: []
       };

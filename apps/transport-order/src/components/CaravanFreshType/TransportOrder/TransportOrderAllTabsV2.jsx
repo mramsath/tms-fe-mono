@@ -368,7 +368,6 @@ const TransportOrderAllTabs = () => {
         { header: 'packageQty', key: 'packageQty', width: 15 },
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
         { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
-        { header: 'orderStatus', key: 'orderStatus', width: 18 },
         { header: 'priority', key: 'priority', width: 14 },
         // New fields appended to avoid shifting existing column letters/validations
         { header: 'orderDate', key: 'orderDate', width: 18 },
@@ -379,7 +378,7 @@ const TransportOrderAllTabs = () => {
       // Style header with required fields highlighted in red (same as template)
       const headerRow = uploadSheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      const requiredFields = ['branchName', 'deliveryDateFrom'];
+      const requiredFields = ['branchName', 'orderDate', 'orderTime'];
       headerRow.eachCell((cell, colNumber) => {
         const columnKey = uploadSheet.columns[colNumber - 1]?.key;
         if (requiredFields.includes(columnKey)) {
@@ -546,7 +545,6 @@ const TransportOrderAllTabs = () => {
                   packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                   totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
                   deliveryDateFrom: dFrom,
-                  orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                   priority: getFirstNonEmpty(order.priority, ''),
                   orderDate,
                   orderTime,
@@ -565,7 +563,6 @@ const TransportOrderAllTabs = () => {
                 packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                 totalItemQty: '',
                 deliveryDateFrom: dFrom,
-                orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                 priority: getFirstNonEmpty(order.priority, ''),
                 orderDate,
                 orderTime,
@@ -592,7 +589,6 @@ const TransportOrderAllTabs = () => {
                 packageQty: '',
                 totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
                 deliveryDateFrom: dFrom,
-                orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                 priority: getFirstNonEmpty(order.priority, ''),
                 orderDate,
                 orderTime,
@@ -692,18 +688,8 @@ const TransportOrderAllTabs = () => {
         uploadSheet.getCell(`G${row}`).numFmt = '0';
         uploadSheet.getCell(`H${row}`).numFmt = '@';
 
-        // Order Status dropdown
-        uploadSheet.getCell(`I${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: true,
-          formulae: ['=OFFSET(OrderStatuses!$A$2,0,0,COUNTA(OrderStatuses!$A:$A)-1,1)'],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Status',
-          error: 'Please select a valid order status',
-        };
-
         // Priority dropdown
-        uploadSheet.getCell(`J${row}`).dataValidation = {
+        uploadSheet.getCell(`I${row}`).dataValidation = {
           type: 'list',
           allowBlank: true,
           formulae: ['=OFFSET(Priorities!$A$2,0,0,COUNTA(Priorities!$A:$A)-1,1)'],
@@ -711,10 +697,10 @@ const TransportOrderAllTabs = () => {
           errorTitle: 'Invalid Priority',
           error: 'Please select a valid priority',
         };
-        // single date only
-        // Optional formatting for new fields
-        uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD)
-        uploadSheet.getCell(`L${row}`).numFmt = '@'; // orderTime as text (HH:mm)
+        
+        // Required fields - orderDate and orderTime
+        uploadSheet.getCell(`J${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD) - REQUIRED
+        uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderTime as text (HH:mm) - REQUIRED
       }
 
       // No borders
