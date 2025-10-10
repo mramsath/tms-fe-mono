@@ -222,6 +222,7 @@ const OrderForm = ({ order }) => {
                 showIcon
                 style={{ width: '100%' }}
                 dateFormat="yy-mm-dd"
+                minDate={new Date()}
                 readOnlyInput
               />
               {formik.touched.orderDate && formik.errors.orderDate && (
