@@ -253,6 +253,7 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         allowBlank: false,
         formulae: [`=DateOptions!$A$2:$A$${dateLastRow}`],
         showErrorMessage: true,
+        errorStyle: 'warning',
         errorTitle: 'Invalid Delivery Date',
         error: 'Select a delivery date from the next 5 days (YYYY-MM-DD)'
       };
@@ -274,6 +275,7 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         allowBlank: false,
         formulae: [`=DateOptions!$A$2:$A$${dateLastRow}`],
         showErrorMessage: true,
+        errorStyle: 'warning',
         errorTitle: 'Invalid Date',
         error: 'Select a date from the next 5 days list (YYYY-MM-DD)'
       };
@@ -283,6 +285,7 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         allowBlank: false,
         formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
         showErrorMessage: true,
+        errorStyle: 'warning',
         errorTitle: 'Invalid Time',
         error: 'Select a time from now up to the next 5 hours (HH:mm)'
       };
