@@ -222,6 +222,7 @@ const OrderForm = ({ order }) => {
                 showIcon
                 style={{ width: '100%' }}
                 dateFormat="yy-mm-dd"
+                minDate={new Date()}
                 readOnlyInput
               />
               {formik.touched.orderDate && formik.errors.orderDate && (
@@ -348,8 +349,8 @@ const OrderForm = ({ order }) => {
                 startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
               >
                 {isSubmitting 
-                  ? (order ? t('updatingOrder') || 'Updating...' : t('creatingOrder') || 'Creating...')
-                  : 'Save'
+                  ? (order ? t('actions.updatingOrder') : t('actions.creatingOrder'))
+                  : t('actions.save')
                 }
               </Button>
             </Box>

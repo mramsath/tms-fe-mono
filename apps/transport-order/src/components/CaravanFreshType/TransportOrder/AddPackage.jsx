@@ -104,17 +104,33 @@ const AddPackage = ({
                 onPackageIdChange(packageId);
               }
               
-              // Update the formik values for the current package
+              // Always update formik values for package type
+              const updatedPackages = [...formik.values.packageCreateDTOS];
               if (editingProductIndex && typeof editingProductIndex.packageIndex === 'number') {
-                const updatedPackages = [...formik.values.packageCreateDTOS];
+                // Update existing package
                 if (updatedPackages[editingProductIndex.packageIndex]) {
                   updatedPackages[editingProductIndex.packageIndex].type = value;
                   if (packageId) {
                     updatedPackages[editingProductIndex.packageIndex].productPackageId = packageId;
                   }
-                  formik.setFieldValue('packageCreateDTOS', updatedPackages);
+                }
+              } else {
+                // Ensure at least one package exists for new entries
+                if (updatedPackages.length === 0) {
+                  updatedPackages.push({
+                    type: value,
+                    packageQty: Number(packageQuantity) || 0,
+                    transportItemCreateDTOS: []
+                  });
+                } else {
+                  // Update the first package
+                  updatedPackages[0].type = value;
+                  if (packageId) {
+                    updatedPackages[0].productPackageId = packageId;
+                  }
                 }
               }
+              formik.setFieldValue('packageCreateDTOS', updatedPackages);
             }}
             onBlur={formik.handleBlur}
             error={Boolean(packageErrors.packageType)}
@@ -135,14 +151,27 @@ const AddPackage = ({
               const newQuantity = e.target.value;
               setPackageQuantity(newQuantity);
               
-              // Update the formik values for the current package
+              // Always update formik values for package quantity
+              const updatedPackages = [...formik.values.packageCreateDTOS];
               if (editingProductIndex && typeof editingProductIndex.packageIndex === 'number') {
-                const updatedPackages = [...formik.values.packageCreateDTOS];
+                // Update existing package
                 if (updatedPackages[editingProductIndex.packageIndex]) {
                   updatedPackages[editingProductIndex.packageIndex].packageQty = Number(newQuantity) || 0;
-                  formik.setFieldValue('packageCreateDTOS', updatedPackages);
+                }
+              } else {
+                // Ensure at least one package exists for new entries
+                if (updatedPackages.length === 0) {
+                  updatedPackages.push({
+                    type: packageType || '',
+                    packageQty: Number(newQuantity) || 0,
+                    transportItemCreateDTOS: []
+                  });
+                } else {
+                  // Update the first package
+                  updatedPackages[0].packageQty = Number(newQuantity) || 0;
                 }
               }
+              formik.setFieldValue('packageCreateDTOS', updatedPackages);
             }}
             onBlur={formik.handleBlur}
             error={Boolean(packageErrors.packageQuantity)}
