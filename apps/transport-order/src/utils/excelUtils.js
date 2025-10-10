@@ -116,6 +116,62 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
     prioritiesSheet.addRow(['Priority']);
     ;['LOW','MEDIUM','HIGH'].forEach(p => prioritiesSheet.addRow([p]));
 
+    // Hidden lists for dates and times
+    const dateOptionsSheet = workbook.addWorksheet('DateOptions');
+    dateOptionsSheet.state = 'veryHidden';
+    dateOptionsSheet.addRow(['Date']);
+    try {
+      const todayLocal = new Date();
+      for (let i = 0; i < 5; i++) {
+        const d = new Date(
+          todayLocal.getFullYear(),
+          todayLocal.getMonth(),
+          todayLocal.getDate() + i
+        );
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        dateOptionsSheet.addRow([`${y}-${m}-${day}`]);
+      }
+    } catch {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      dateOptionsSheet.addRow([`${y}-${m}-${day}`]);
+    }
+    const dateLastRow = dateOptionsSheet.lastRow?.number || 2;
+
+    const timeOptionsSheet = workbook.addWorksheet('TimeOptions');
+    timeOptionsSheet.state = 'veryHidden';
+    timeOptionsSheet.addRow(['Time']);
+    try {
+      const now = new Date();
+      const start = new Date(now.getTime());
+      const minutes = start.getMinutes();
+      const addMinutes = minutes % 30 === 0 ? 0 : 30 - (minutes % 30);
+      start.setMinutes(minutes + addMinutes, 0, 0);
+      const end = new Date(now.getTime() + 5 * 60 * 60 * 1000);
+      let cursor = new Date(start.getTime());
+      const slots = [];
+      while (cursor <= end) {
+        const hh = String(cursor.getHours()).padStart(2, '0');
+        const mm = String(cursor.getMinutes()).padStart(2, '0');
+        slots.push(`${hh}:${mm}`);
+        cursor = new Date(cursor.getTime() + 30 * 60 * 1000);
+      }
+      if (slots.length === 0) {
+        const hh = String(start.getHours()).padStart(2, '0');
+        const mm = String(start.getMinutes()).padStart(2, '0');
+        slots.push(`${hh}:${mm}`);
+      }
+      slots.forEach(t => timeOptionsSheet.addRow([t]));
+    } catch {
+      ;['00:00','00:30','01:00','01:30','02:00','02:30','03:00','03:30','04:00','04:30','05:00']
+        .forEach(t => timeOptionsSheet.addRow([t]));
+    }
+    const timeLastRow = timeOptionsSheet.lastRow?.number || 2;
+
     // Data validation for first N rows
     const rowCount = EXCEL_TEMPLATE_CONFIG.MAX_ROWS;
     const categoryNames = masterData && masterData.length > 0 ? masterData.map((c) => c.categoryName) : [];
@@ -192,6 +248,14 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       
       // Date field - set as text format for flexible date input (now optional)
       uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateFrom
+      uploadSheet.getCell(`H${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: [`=DateOptions!$A$2:$A$${dateLastRow}`],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Delivery Date',
+        error: 'Select a delivery date from the next 5 days (YYYY-MM-DD)'
+      };
 
       // Priority dropdown
       uploadSheet.getCell(`I${row}`).dataValidation = {
@@ -205,7 +269,23 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       
       // Required fields - orderDate and orderTime
       uploadSheet.getCell(`J${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD) - REQUIRED
+      uploadSheet.getCell(`J${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: [`=DateOptions!$A$2:$A$${dateLastRow}`],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Date',
+        error: 'Select a date from the next 5 days list (YYYY-MM-DD)'
+      };
       uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderTime as text (HH:mm) - REQUIRED
+      uploadSheet.getCell(`K${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Time',
+        error: 'Select a time from now up to the next 5 hours (HH:mm)'
+      };
     }
 
     // No borders
