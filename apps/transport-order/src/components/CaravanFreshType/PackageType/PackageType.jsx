@@ -91,7 +91,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
 
   useEffect(() => {
     fetchPackageTypes();
-  }, [currentPage, pageSize]);
+  }, [currentPage, pageSize, dateRange]);
+  
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) setCurrentPage(1);
@@ -99,10 +100,6 @@ const PackageTypePageV2 = ({ userEmail }) => {
     }, 500);
     return () => clearTimeout(delayedSearch);
   }, [searchQuery]);
-  useEffect(() => {
-    if (currentPage !== 1) setCurrentPage(1);
-    else fetchPackageTypes();
-  }, [dateRange]);
 
   const handlePageChange = (newPage) => setCurrentPage(newPage);
   const handlePageSizeChange = (newSize) => {

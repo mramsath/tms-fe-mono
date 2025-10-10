@@ -131,7 +131,14 @@ export const convertExcelDataToJson = (tableData) => {
 export const formatDriverForDisplay = (driver) => {
   return {
     ...driver,
-    displayName: driver.firstName && driver.lastName ? `${driver.firstName} ${driver.lastName}` : 'N/A',
+    displayName: (() => {
+      const first = (driver.firstName || '').trim();
+      const last = (driver.lastName || '').trim();
+      if (first && last) return `${first} ${last}`;
+      if (first) return first;
+      if (last) return last;
+      return 'N/A';
+    })(),
     displayLicenseNumber: driver.licenseNumber || 'N/A',
     displayLicenseValidity: driver.licenseValidity ? new Date(driver.licenseValidity).toISOString().split("T")[0] : 'N/A',
     displayPhoneNumber: driver.primaryPhoneNumber || 'N/A',
