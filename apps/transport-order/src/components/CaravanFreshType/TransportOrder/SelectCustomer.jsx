@@ -127,7 +127,7 @@ const SelectCustomer = ({ formik, customers }) => {
       )}
 
       {/* Show main customer address/contact if no branch selected */}
-      {selectedCustomer && !selectedBranch && (
+      {/* {selectedCustomer && !selectedBranch && (
         <Box mt={2}>
           <Typography variant="subtitle2" gutterBottom fontWeight={600}>
             {t('orders.customerDetails')}
@@ -160,7 +160,7 @@ const SelectCustomer = ({ formik, customers }) => {
             </Typography>
           </Box>
         </Box>
-      )}
+      )} */}
     </Box>
   );
 };
