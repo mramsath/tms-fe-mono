@@ -5,7 +5,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 
 const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
-  const { id, name, description, createdAt } = packageType;
+  const { id, type, description, createdAt } = packageType;
 
   // Responsive width logic (reuse from CategoryCard)
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -70,7 +70,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
           variant="body1"
           sx={{ fontWeight: 600, color: '#1F1E1E', fontSize: '12px' }}
         >
-          {name}
+          {type}
         </Typography>
       </Box>
       {/* Description */}
