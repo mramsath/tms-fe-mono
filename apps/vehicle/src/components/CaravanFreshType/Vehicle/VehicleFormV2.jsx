@@ -380,7 +380,7 @@ const VehicleForm = ({ vehicle }) => {
               error={
                 formik.touched.phoneNumber && Boolean(formik.errors.phoneNumber)
               }
-              required={true}
+              // required={true}
               helperText={
                 formik.touched.phoneNumber && formik.errors.phoneNumber
               }

@@ -98,10 +98,11 @@ export const getOptionLabel = (options, value) => {
 export const baseValidationSchema = Yup.object({
   name: Yup.string().required('Vehicle name is required'),
   phoneNumber: Yup.string()
-    .required('Contact person phone is required')
-    .test('is-valid-phone', 'Invalid phone number', (value) =>
-      isPhoneValid(value)
-    ),
+// Temporarily disabled phone validation - can enter any value
+    // .test('is-valid-phone', 'Invalid phone number', (value) =>
+    //   !value || isPhoneValid(value)
+    // ),
+    ,
   registrationPlate: Yup.string().required('Registration plate is required'),
   capacity: Yup.number().typeError('Capacity must be a number'),
   averageCO2Emission: Yup.number().typeError('Average CO2 Emission must be a number'),
