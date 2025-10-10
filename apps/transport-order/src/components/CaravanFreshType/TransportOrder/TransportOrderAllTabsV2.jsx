@@ -15,6 +15,7 @@ import {
   getOrderStatusCount,
   searchTransportOrder,
   createBulkTransportOrders,
+    updateBulkTransportOrders,
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -81,7 +82,8 @@ import { EXCEL_TEMPLATE_CONFIG } from '../../../constants/transportOrderConstant
 
 
 
-const TransportOrderAllTabs = () => {
+import { getTenantColors } from '@tms/shared';
+const TransportOrderAllTabs = ({ userEmail }) => {
   // Transport order export configuration
   const orderExportHeaders = [
     'orderNumber',
@@ -217,10 +219,8 @@ const TransportOrderAllTabs = () => {
       // Only use branches from API - no fallback
       if (uniqueBranches.length > 0) {
         setBranchData(uniqueBranches);
-        console.log('Using branches from API:', uniqueBranches);
       } else {
         setBranchData([]);
-        console.log('No valid branches from API');
       }
     } catch (error) {
       console.error('Error fetching customers:', error);
@@ -235,7 +235,6 @@ const TransportOrderAllTabs = () => {
     try {
       const data = await getCategoryProductMasterData();
       setMasterData(data);
-      console.log('Fetched master data:', data);
     } catch (error) {
       console.error('Error fetching master data:', error);
       // Fallback to empty array if API fails
@@ -249,7 +248,6 @@ const TransportOrderAllTabs = () => {
       const response = await getAllPackages({ page: 0, size: 1000 });
       const packages = response.content || [];
       setPackageData(packages);
-      console.log('Fetched package data:', packages);
     } catch (error) {
       console.error('Error fetching package data:', error);
       // Fallback to empty array if API fails
@@ -367,14 +365,17 @@ const TransportOrderAllTabs = () => {
         { header: 'packageQty', key: 'packageQty', width: 15 },
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
         { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
-        { header: 'orderStatus', key: 'orderStatus', width: 18 },
-        { header: 'priority', key: 'priority', width: 14 }
+        { header: 'priority', key: 'priority', width: 14 },
+        // New fields appended to avoid shifting existing column letters/validations
+        { header: 'orderDate', key: 'orderDate', width: 18 },
+        { header: 'orderTime', key: 'orderTime', width: 14 },
+        { header: 'id', key: 'id', width: 16 },
       ];
 
       // Style header with required fields highlighted in red (same as template)
       const headerRow = uploadSheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      const requiredFields = ['branchName', 'deliveryDateFrom'];
+      const requiredFields = ['branchName', 'orderDate', 'orderTime'];
       headerRow.eachCell((cell, colNumber) => {
         const columnKey = uploadSheet.columns[colNumber - 1]?.key;
         if (requiredFields.includes(columnKey)) {
@@ -446,6 +447,34 @@ const TransportOrderAllTabs = () => {
 
       // Helpers
       const getFirstNonEmpty = (...vals) => vals.find(v => v !== undefined && v !== null && String(v).trim() !== '') || '';
+      const toIsoDate = (dateLike) => {
+        try {
+          if (!dateLike) return '';
+          const d = typeof dateLike === 'string' || typeof dateLike === 'number' ? new Date(dateLike) : dateLike;
+          if (Number.isNaN(d.getTime())) return '';
+          return d.toISOString().split('T')[0];
+        } catch {
+          return '';
+        }
+      };
+      const toHourMinute = (dateLike) => {
+        try {
+          if (!dateLike) return '';
+          const d = typeof dateLike === 'string' || typeof dateLike === 'number' ? new Date(dateLike) : dateLike;
+          if (Number.isNaN(d.getTime())) return '';
+          const hh = String(d.getUTCHours()).padStart(2, '0');
+          const mm = String(d.getUTCMinutes()).padStart(2, '0');
+          return `${hh}:${mm}`;
+        } catch {
+          return '';
+        }
+      };
+      const splitOrderDateTime = (order) => {
+        const dateTime = order?.orderDateTime;
+        const orderDate = dateTime ? toIsoDate(dateTime) : '';
+        const orderTime = dateTime ? toHourMinute(dateTime) : '';
+        return { orderDate, orderTime };
+      };
       const resolveBranchNameById = (id) => {
         const b = (branchData || []).find(x => x.id === id);
         return b ? b.branchName : '';
@@ -503,6 +532,7 @@ const TransportOrderAllTabs = () => {
                 const { productName, categoryName, uoms } = resolveProductById(productId);
                 const uomId = getFirstNonEmpty(item.uomId, item.uom?.id);
                 const uomName = getFirstNonEmpty(resolveUomName(uoms, uomId), item.uomName);
+                const { orderDate, orderTime } = splitOrderDateTime(order);
                 const row = {
                   branchName,
                   categoryName: getFirstNonEmpty(categoryName, item.categoryName),
@@ -512,12 +542,15 @@ const TransportOrderAllTabs = () => {
                   packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                   totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
                   deliveryDateFrom: dFrom,
-                  orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                   priority: getFirstNonEmpty(order.priority, ''),
+                  orderDate,
+                  orderTime,
+                  id: getFirstNonEmpty(order.id, order.orderId, ''),
                 };
                 pushRow(row);
               });
             } else {
+              const { orderDate, orderTime } = splitOrderDateTime(order);
               const row = {
                 branchName,
                 categoryName: '',
@@ -527,8 +560,10 @@ const TransportOrderAllTabs = () => {
                 packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                 totalItemQty: '',
                 deliveryDateFrom: dFrom,
-                orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                 priority: getFirstNonEmpty(order.priority, ''),
+                orderDate,
+                orderTime,
+                id: getFirstNonEmpty(order.id, order.orderId, ''),
               };
               pushRow(row);
             }
@@ -541,6 +576,7 @@ const TransportOrderAllTabs = () => {
               const { productName, categoryName, uoms } = resolveProductById(productId);
               const uomId = getFirstNonEmpty(item.uomId, item.uom?.id);
               const uomName = getFirstNonEmpty(resolveUomName(uoms, uomId), item.uomName);
+              const { orderDate, orderTime } = splitOrderDateTime(order);
               const row = {
                 branchName,
                 categoryName: getFirstNonEmpty(categoryName, item.categoryName),
@@ -550,12 +586,15 @@ const TransportOrderAllTabs = () => {
                 packageQty: '',
                 totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
                 deliveryDateFrom: dFrom,
-                orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
                 priority: getFirstNonEmpty(order.priority, ''),
+                orderDate,
+                orderTime,
+                id: getFirstNonEmpty(order.id, order.orderId, ''),
               };
               pushRow(row);
             });
           } else {
+            const { orderDate, orderTime } = splitOrderDateTime(order);
             const row = {
               branchName,
               categoryName: '',
@@ -567,6 +606,9 @@ const TransportOrderAllTabs = () => {
               deliveryDateFrom: dFrom,
               orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
               priority: getFirstNonEmpty(order.priority, ''),
+              orderDate,
+              orderTime,
+              id: getFirstNonEmpty(order.id, order.orderId, ''),
             };
             pushRow(row);
           }
@@ -643,18 +685,8 @@ const TransportOrderAllTabs = () => {
         uploadSheet.getCell(`G${row}`).numFmt = '0';
         uploadSheet.getCell(`H${row}`).numFmt = '@';
 
-        // Order Status dropdown
-        uploadSheet.getCell(`I${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: true,
-          formulae: ['=OFFSET(OrderStatuses!$A$2,0,0,COUNTA(OrderStatuses!$A:$A)-1,1)'],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Status',
-          error: 'Please select a valid order status',
-        };
-
         // Priority dropdown
-        uploadSheet.getCell(`J${row}`).dataValidation = {
+        uploadSheet.getCell(`I${row}`).dataValidation = {
           type: 'list',
           allowBlank: true,
           formulae: ['=OFFSET(Priorities!$A$2,0,0,COUNTA(Priorities!$A:$A)-1,1)'],
@@ -662,7 +694,10 @@ const TransportOrderAllTabs = () => {
           errorTitle: 'Invalid Priority',
           error: 'Please select a valid priority',
         };
-        // single date only
+        
+        // Required fields - orderDate and orderTime
+        uploadSheet.getCell(`J${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD) - REQUIRED
+        uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderTime as text (HH:mm) - REQUIRED
       }
 
       // No borders
@@ -708,12 +743,7 @@ const TransportOrderAllTabs = () => {
           row.some(cell => cell && cell.toString().trim() !== '')
         );
         
-        console.log('Uploaded data:', {
-          totalRows: dataRows.length,
-          nonEmptyRows: nonEmptyRows.length,
-          headers: headers,
-          sampleRow: nonEmptyRows[0]
-        });
+        
         
         let hasError = false;
         const failedRows = []; // Track error rows here
@@ -886,7 +916,6 @@ const TransportOrderAllTabs = () => {
          );
 
         const previewWithErrors = [headers, ...validatedRows];
-        console.log({ previewWithErrors });
 
         if (failedRows.length > 0) {
           console.error('Validation failed for rows:', failedRows);
@@ -1322,9 +1351,32 @@ const TransportOrderAllTabs = () => {
       return obj;
     }).filter(obj => Object.values(obj).some(value => value && value.toString().trim() !== ''));
 
+    // Merge orderDate and orderTime into orderDateTime (ISO) if present
+    const mergedRawData = rawData.map((row) => {
+      const dateStr = (row.orderDate || '').toString().trim();
+      const timeStr = (row.orderTime || '').toString().trim();
+      if (dateStr) {
+        // Normalize time to HH:mm
+        let hhmm = '00:00';
+        if (timeStr) {
+          const parts = timeStr.split(':');
+          const hh = String(parseInt(parts[0], 10)).padStart(2, '0');
+          const mm = String(parts[1] ? parseInt(parts[1], 10) : 0).padStart(2, '0');
+          hhmm = `${hh}:${mm}`;
+        }
+        // Construct ISO in UTC (Z)
+        const isoCandidate = `${dateStr}T${hhmm}:00.000Z`;
+        const d = new Date(isoCandidate);
+        if (!Number.isNaN(d.getTime())) {
+          row.orderDateTime = d.toISOString();
+        }
+      }
+      return row;
+    });
+
          // Validate that names can be converted to valid IDs
      const nameValidationErrors = [];
-     rawData.forEach((row, index) => {
+    mergedRawData.forEach((row, index) => {
        if (row.branchName && !getBranchIdByName(row.branchName, branchData)) {
          const validBranches = branchData.map(b => b.branchName).join(', ');
          nameValidationErrors.push(`Row ${index + 2}: Invalid branch name "${row.branchName}". Valid branches: ${validBranches || 'None available'}`);
@@ -1350,7 +1402,7 @@ const TransportOrderAllTabs = () => {
      }
 
      // Organize data into proper structure
-     const jsonData = organizeBulkUploadData(rawData, masterData, branchData, defaultCustomerId);
+    const jsonData = organizeBulkUploadData(mergedRawData, masterData, branchData, defaultCustomerId);
 
      // Validate the organized data
     const validationErrors = [];
@@ -1399,14 +1451,16 @@ const TransportOrderAllTabs = () => {
       return;
     }
 
-    console.log('Organized bulk upload data:', jsonData);
+    
 
     try {
-      const res = await createBulkTransportOrders(jsonData);
+      // If any order has orderId, treat as bulk update, else create
+      const hasUpdates = jsonData.some(o => o.orderId && Number(o.orderId) > 0);
+      const res = hasUpdates ? await updateBulkTransportOrders(jsonData) : await createBulkTransportOrders(jsonData);
       if (res && !res.error) {
         setSnackbar({
           open: true,
-          message: 'Transport orders created successfully!',
+          message: hasUpdates ? 'Transport orders updated successfully!' : 'Transport orders created successfully!',
           severity: 'success',
         });
         fetchTransportOrders();
@@ -1415,7 +1469,7 @@ const TransportOrderAllTabs = () => {
         // Backend responded with an error object
         setSnackbar({
           open: true,
-          message: res?.message || 'Bulk transport order creation failed.',
+          message: res?.message || (hasUpdates ? 'Bulk transport order update failed.' : 'Bulk transport order creation failed.'),
           severity: 'error',
         });
       }
@@ -1541,7 +1595,6 @@ const TransportOrderAllTabs = () => {
         payload.deliveryDateFrom = formatLocalYyyyMmDd(new Date());
       }
       const response = await searchTransportOrder(params, payload);
-      console.log('response', response);
 
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
@@ -1936,12 +1989,13 @@ const TransportOrderAllTabs = () => {
     return <OrderForm order={selectedItem} />}
 
     
+  const themeColors = getTenantColors(userEmail);
   return (
     <div
       style={{
         height: '87vh',
         padding: 0,
-        backgroundColor: '#F7F7F7',
+        backgroundColor: (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -1950,7 +2004,7 @@ const TransportOrderAllTabs = () => {
       {/* Combined Header, Controls, and Status Section */}
       <Box
         sx={{
-          backgroundColor: '#fff',
+          backgroundColor: (themeColors && themeColors.cardBackground) || '#fff',
           padding: '16px',
           marginTop: '8px',
           marginRight: '10px',
@@ -2089,6 +2143,7 @@ const TransportOrderAllTabs = () => {
           loading={loading}
           searchLoading={searchLoading}
           searchQuery={searchQuery}
+          userEmail={userEmail}
         />
       </Box>
 

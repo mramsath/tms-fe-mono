@@ -71,20 +71,31 @@ const TransportOrderCard = ({
   };
 
   const formatDateTime = (dateTime) => {
-    const fixedDate = dateTime.endsWith('Z') ? dateTime : `${dateTime}Z`;
+    if (!dateTime) return 'N/A';
+    
+    try {
+      const fixedDate = dateTime.endsWith('Z') ? dateTime : `${dateTime}Z`;
+      const date = new Date(fixedDate);
+      
+      // Check if the date is valid
+      if (isNaN(date.getTime())) {
+        return 'Invalid Date';
+      }
 
-    const options = {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    };
-    const formatted = new Intl.DateTimeFormat('en-US', options).format(
-      new Date(fixedDate)
-    );
-    return formatted.replace(',', ' |');
+      const options = {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      };
+      const formatted = new Intl.DateTimeFormat('en-US', options).format(date);
+      return formatted.replace(',', ' |');
+    } catch (error) {
+      console.error('Error formatting date:', error, 'Input:', dateTime);
+      return 'Invalid Date';
+    }
   };
 
   const formatDeliveryDate = (dateString) => {
@@ -451,7 +462,7 @@ const TransportOrderCard = ({
         justifyContent={'space-between'}
         alignItems={'flex-end'}
       >
-        {/* Created Date & Time */}
+        {/* Order Date & Time */}
         <Box
           sx={{
             width: 'fit-content',
@@ -466,7 +477,7 @@ const TransportOrderCard = ({
               fontSize: '12px',
             }}
           >
-            {t('orders.createdAt')}
+            {t('orders.orderDateTime') || 'Order Date & Time'}
           </Typography>
           <Typography
             variant="body1"
@@ -476,7 +487,7 @@ const TransportOrderCard = ({
               fontSize: '12px',
             }}
           >
-            {formatDateTime(createdDateTime)}
+            {formatDateTime(order?.orderDateTime)}
           </Typography>
         </Box>
 

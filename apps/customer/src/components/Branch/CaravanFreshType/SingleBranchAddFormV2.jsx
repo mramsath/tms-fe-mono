@@ -17,14 +17,17 @@ import AddressSection from '../AddressSection';
 import ContactSection from '../ContactSection';
 import { useBranchForm } from '../useBranchForm';
 import { formValidationSchema } from '../../../validation/branchValidation';
+import { getTenantColors } from '@tms/shared';
 
 const SingleBranchAddFormV2 = ({
   customerId,
   customerName,
   onSaveComplete,
   branch = null,
+  userEmail,
 }) => {
   const { t } = useTranslation('entity');
+  const themeColors = getTenantColors(userEmail);
 
   // Add ref for timeout cleanup
   const timeoutRef = useRef(null);
@@ -333,7 +336,7 @@ const SingleBranchAddFormV2 = ({
               sx={{
                 position: 'absolute',
                 left: 0,
-                color: '#666',
+                color: themeColors.textMuted,
                 fontSize: '14px',
                 fontWeight: 500,
                 textTransform: 'none',
@@ -341,8 +344,8 @@ const SingleBranchAddFormV2 = ({
                 borderRadius: '8px',
                 height: '48px',
                 '&:hover': {
-                  backgroundColor: '#f0f0f0',
-                  color: '#333',
+                  backgroundColor: themeColors.hover,
+                  color: themeColors.textPrimary,
                 },
               }}
             >
@@ -371,7 +374,7 @@ const SingleBranchAddFormV2 = ({
         </Box>
 
         <Box height={'62vh'} overflow={'auto'} p={3}>
-          <Box bgcolor={'#F7F7F7'} p={2} borderRadius={2}>
+          <Box bgcolor={themeColors.backgroundTertiary} p={2} borderRadius={2}>
             <Box
               mb={2}
               width={{ xs: '100%', sm: '100%', md: '49.5%', lg: '49.5%' }}
@@ -394,7 +397,7 @@ const SingleBranchAddFormV2 = ({
             </Box>
           </Box>
 
-          <Box bgcolor={'#F7F7F7'} p={2} borderRadius={2} mt={3}>
+          <Box bgcolor={themeColors.backgroundTertiary} p={2} borderRadius={2} mt={3}>
             <AddressSection
               formValues={{
                 branchAddressLine1: formik.values.branchAddressLine1,
@@ -430,7 +433,7 @@ const SingleBranchAddFormV2 = ({
             />
           </Box>
 
-          <Box bgcolor={'#F7F7F7'} p={2} borderRadius={2} mt={3}>
+          <Box bgcolor={themeColors.backgroundTertiary} p={2} borderRadius={2} mt={3}>
             <ContactSection
               formValues={{
                 branchFirstName: formik.values.branchFirstName,
@@ -448,7 +451,7 @@ const SingleBranchAddFormV2 = ({
         </Box>
 
         <Box p={3}>
-          <Box display="flex" gap={2} p={2} bgcolor={'#F7F7F7'}>
+          <Box display="flex" gap={2} p={2} bgcolor={themeColors.backgroundTertiary}>
             <Button 
               variant="outlined" 
               color="error" 
@@ -460,7 +463,7 @@ const SingleBranchAddFormV2 = ({
             <Box gap={2} display="flex" justifyContent="flex-end" width={'100%'}>
               <Button
                 variant="contained"
-                style={{ backgroundColor: 'black', color: 'white' }}
+                style={{ backgroundColor: themeColors.primary, color: 'white' }}
                 onClick={handleClear}
                 disabled={formik.isSubmitting}
               >

@@ -23,16 +23,18 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       { header: 'packageQty', key: 'packageQty', width: 15 },
       { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
       { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
-      { header: 'orderStatus', key: 'orderStatus', width: 18 },
-      { header: 'priority', key: 'priority', width: 14 }
+      { header: 'priority', key: 'priority', width: 14 },
+      // New fields appended to avoid shifting existing validations
+      { header: 'orderDate', key: 'orderDate', width: 18 },
+      { header: 'orderTime', key: 'orderTime', width: 14 }
     ];
 
     // Style header with required fields highlighted in red
     const headerRow = uploadSheet.getRow(1);
     headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
     
-    // Define required fields
-    const requiredFields = EXCEL_TEMPLATE_CONFIG.REQUIRED_FIELDS;
+    // Define required fields - updated to include orderDate and orderTime, remove orderStatus
+    const requiredFields = ['branchName', 'orderDate', 'orderTime'];
     
     // Apply styling to each header cell
     headerRow.eachCell((cell, colNumber) => {
@@ -188,21 +190,11 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       uploadSheet.getCell(`F${row}`).numFmt = '0'; // packageQty
       uploadSheet.getCell(`G${row}`).numFmt = '0'; // totalItemQty
       
-      // Date field - set as text format for flexible date input
+      // Date field - set as text format for flexible date input (now optional)
       uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateFrom
 
-      // Order Status dropdown
-      uploadSheet.getCell(`I${row}`).dataValidation = {
-        type: 'list',
-        allowBlank: true,
-        formulae: ['=OFFSET(OrderStatuses!$A$2,0,0,COUNTA(OrderStatuses!$A:$A)-1,1)'],
-        showErrorMessage: true,
-        errorTitle: 'Invalid Status',
-        error: 'Please select a valid order status',
-      };
-
       // Priority dropdown
-      uploadSheet.getCell(`J${row}`).dataValidation = {
+      uploadSheet.getCell(`I${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: ['=OFFSET(Priorities!$A$2,0,0,COUNTA(Priorities!$A:$A)-1,1)'],
@@ -210,6 +202,10 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         errorTitle: 'Invalid Priority',
         error: 'Please select a valid priority',
       };
+      
+      // Required fields - orderDate and orderTime
+      uploadSheet.getCell(`J${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD) - REQUIRED
+      uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderTime as text (HH:mm) - REQUIRED
     }
 
     // No borders

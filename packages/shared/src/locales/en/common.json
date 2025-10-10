@@ -22,5 +22,16 @@
     "setup": "Setup",
     "packages": "Packages",
     "routes": "Routes"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "loading": "Loading",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "update": "Update",
+    "add": "Add",
+    "view": "View",
+    "confirm": "Confirm"
   }
 }

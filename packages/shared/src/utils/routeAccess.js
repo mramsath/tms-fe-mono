@@ -1,8 +1,8 @@
 export const hasRouteAccess = (route, userInfo = {}) => {
   const userRoles = userInfo?.roles || [];
 
-  // If user email is caravanadmin@gmail.com, exclude specific routes
-  if (userInfo?.email === 'caravanadmin@gmail.com') {
+  // If user email is caravanadmin@gmail.com or tmsadmin@gmail.com, exclude specific routes
+  if (userInfo?.email === 'caravanadmin@gmail.com' || userInfo?.email === 'tmsadmin@gmail.com') {
     const excludedRoutes = [
       'users',
       'tenant',
@@ -10,7 +10,6 @@ export const hasRouteAccess = (route, userInfo = {}) => {
       'business-types',
       'ui-types',
       'ui-components',
-      'customers',
     ];
     return !excludedRoutes.includes(route.toLowerCase());
   }

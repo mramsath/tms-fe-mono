@@ -373,3 +373,17 @@ export const executeTodayRouteSchedules = async (scheduleIds) => {
         throw error;
     }
 }
+
+// Delete multiple route schedules in batch
+export const deleteRouteSchedulesInBatch = async (scheduleIds) => {
+    try {
+        const response = await coreApiClient.delete('/route-schedules/delete-in-batch', {
+            data: scheduleIds
+        });
+        console.log('deleteRouteSchedulesInBatch - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting route schedules in batch:', error);
+        throw error;
+    }
+}

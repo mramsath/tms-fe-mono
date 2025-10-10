@@ -26,7 +26,7 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
 import CircularProgress from '@mui/material/CircularProgress';
-import { logo } from '@tms/shared';
+import { logo, caravanLogo } from '@tms/shared';
 import { useTheme } from '@mui/material/styles';
 import { 
   getAllNotifications, 
@@ -38,9 +38,11 @@ import {
   getUnreadMessageCount,
   markMessageAsRead 
 } from '../services/MessageService';
+import { getTenantColors } from '@tms/shared';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const theme = useTheme();
+  const tenantColors = getTenantColors(user?.email);
   const [anchorEl, setAnchorEl] = useState(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState(null);
   const [messageAnchorEl, setMessageAnchorEl] = useState(null);
@@ -195,12 +197,14 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   };
 
 
+  const selectedLogo = user?.email === 'caravanadmin@gmail.com' ? caravanLogo : logo;
+
   return (
     <AppBar
       position="fixed"
       sx={{
-        backgroundColor: theme.palette.background.paper,
-        color: theme.palette.text.primary,
+        backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+        color: tenantColors.textPrimary || theme.palette.text.primary,
         height: '64px',
         boxShadow: theme.shadows[1],
         borderBottom: `1px solid ${theme.palette.divider}`,
@@ -210,7 +214,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
         {/* Logo */}
         <Box
           component="img"
-          src={logo}
+          src={selectedLogo}
           alt="Logo"
           sx={{ height: '38px', width: '120px', marginRight: 2 }}
         />
@@ -225,10 +229,10 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            color: '#1e3a8a',
+            color: tenantColors.textPrimary,
           }}
         >
-          <HomeIcon sx={{ fontSize: '24px' }} />
+          <HomeIcon sx={{ fontSize: '24px', color: tenantColors.primary }} />
           {activeTab}
         </Typography>
 
@@ -246,7 +250,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               {/* Messages Icon with Badge */}
               <Tooltip title={t('messages')}>
                 <IconButton
-                  sx={{ color: '#1e3a8a' }}
+                  sx={{ color: tenantColors.primary }}
                   onClick={handleMessageOpen}
                 >
                   <Badge badgeContent={messageCount} color="error">
@@ -258,7 +262,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               {/* Notifications Icon with Badge */}
               <Tooltip title={t('notifications')}>
                 <IconButton
-                  sx={{ color: '#1e3a8a' }}
+                  sx={{ color: tenantColors.primary }}
                   onClick={handleNotificationOpen}
                 >
                   <Badge badgeContent={notificationCount} color="error">
@@ -274,7 +278,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
 
           {/* Three Dots Menu */}
           <Tooltip title={t('menu')}>
-            <IconButton sx={{ color: '#1e3a8a' }} onClick={handleMenuOpen}>
+            <IconButton sx={{ color: tenantColors.primary }} onClick={handleMenuOpen}>
               <MenuIcon />
             </IconButton>
           </Tooltip>
@@ -288,8 +292,8 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               elevation: 3,
               sx: {
                 minWidth: 200,
-                backgroundColor: theme.palette.background.paper,
-                color: theme.palette.text.primary,
+                backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+                color: tenantColors.textPrimary || theme.palette.text.primary,
               },
             }}
           >
@@ -328,8 +332,8 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               sx: {
                 width: 350,
                 maxHeight: 400,
-                backgroundColor: theme.palette.background.paper,
-                color: theme.palette.text.primary,
+                backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+                color: tenantColors.textPrimary || theme.palette.text.primary,
               },
             }}
           >
@@ -397,8 +401,8 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               sx: {
                 width: 350,
                 maxHeight: 400,
-                backgroundColor: theme.palette.background.paper,
-                color: theme.palette.text.primary,
+                backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+                color: tenantColors.textPrimary || theme.palette.text.primary,
               },
             }}
           >

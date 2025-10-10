@@ -2,8 +2,10 @@ import React, { useState, useMemo } from "react";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Box from "@mui/material/Box";
+import { getTenantColors } from '@tms/shared';
 
-export default function CountChips({ customerData, activeChip, setActiveChip }) {
+export default function CountChips({ customerData, activeChip, setActiveChip, userEmail }) {
+  const themeColors = getTenantColors(userEmail);
   const data = useMemo(() => {
     const activeCount = customerData.filter((c) => c.isActive).length;
     const inactiveCount = customerData.filter((c) => !c.isActive).length;
@@ -29,17 +31,24 @@ export default function CountChips({ customerData, activeChip, setActiveChip }) 
           label={
             <Box display="flex" alignItems="center" gap={1}>
               <span>{item.label}</span>
-              <Box px={1} py={0.3} borderRadius="999px" bgcolor="#276CB9" color="#fff" fontSize="0.75rem">
+              <Box 
+                px={1} 
+                py={0.3} 
+                borderRadius="999px" 
+                bgcolor={themeColors.primary} 
+                color="#fff" 
+                fontSize="0.75rem"
+              >
                 {item.count}
               </Box>
             </Box>
           }
           sx={{
-            backgroundColor: activeChip === item.label ? "#DDEDFF" : "transparent",
-            border: "2px solid #276CB9",
-            color: "#276CB9",
+            backgroundColor: activeChip === item.label ? themeColors.hover : "transparent",
+            border: `2px solid ${themeColors.primary}`,
+            color: themeColors.primary,
             "&:hover": {
-              backgroundColor: "#DDEDFF",
+              backgroundColor: themeColors.hover,
             },
           }}
         />
