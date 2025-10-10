@@ -82,8 +82,36 @@ const PackageTypePageV2 = ({ userEmail }) => {
         params.endDate = dateRange[1]?.toISOString().split('T')[0];
       }
       const response = await getAllPackages(params);
-      setPackageTypes(response.content);
-      setTotalItems(response.totalElements);
+      
+      // Deduplicate packages based on type field (case-insensitive)
+      const uniquePackages = response.content.reduce((acc, current) => {
+        const existingPackage = acc.find(pkg => 
+          pkg.type && current.type && 
+          pkg.type.toLowerCase() === current.type.toLowerCase()
+        );
+        
+        if (!existingPackage) {
+          acc.push(current);
+        } else {
+          // Keep the one with the latest createdAt date or higher ID
+          if (current.createdAt && existingPackage.createdAt) {
+            const currentDate = new Date(current.createdAt);
+            const existingDate = new Date(existingPackage.createdAt);
+            if (currentDate > existingDate) {
+              const index = acc.findIndex(pkg => pkg.id === existingPackage.id);
+              acc[index] = current;
+            }
+          } else if (current.id > existingPackage.id) {
+            const index = acc.findIndex(pkg => pkg.id === existingPackage.id);
+            acc[index] = current;
+          }
+        }
+        
+        return acc;
+      }, []);
+      
+      setPackageTypes(uniquePackages);
+      setTotalItems(uniquePackages.length);
     } catch (error) {
       setPackageTypes([]);
     }
@@ -91,7 +119,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
 
   useEffect(() => {
     fetchPackageTypes();
-  }, [currentPage, pageSize]);
+  }, [currentPage, pageSize, dateRange]);
+  
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) setCurrentPage(1);
@@ -99,10 +128,6 @@ const PackageTypePageV2 = ({ userEmail }) => {
     }, 500);
     return () => clearTimeout(delayedSearch);
   }, [searchQuery]);
-  useEffect(() => {
-    if (currentPage !== 1) setCurrentPage(1);
-    else fetchPackageTypes();
-  }, [dateRange]);
 
   const handlePageChange = (newPage) => setCurrentPage(newPage);
   const handlePageSizeChange = (newSize) => {
