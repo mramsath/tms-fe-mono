@@ -217,7 +217,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
             >
               <path
                 d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-5h-2v5H7v-6h6v6h-2zm6-2h-2v2h-2v-6h4v4z"
-                fill="#053E7F"
+                fill="currentColor"
               />
             </svg>
           ),
