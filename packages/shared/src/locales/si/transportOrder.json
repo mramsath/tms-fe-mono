@@ -40,6 +40,15 @@
     "addressInfo": "ලිපින තොරතුරු",
     "contactInfo": "සම්බන්ධතා තොරතුරු",
     "deliveryDetails": "බෙදාහැරීමේ විස්තර",
+    "actions": {
+      "add": "එකතු කරන්න",
+      "edit": "සංස්කරණය",
+      "delete": "මකන්න",
+      "cancel": "අවලංගු කරන්න",
+      "save": "සුරකින්න",
+      "creatingOrder": "ඇණවුම සාදමින්...",
+      "updatingOrder": "ඇණවුම යාවත්කාලීන කරමින්..."
+    },
     "generalPickupAddress": "සාමාන්‍ය අරඹුම් ලිපිනය",
     "generalDropAddress": "සාමාන්‍ය අවසන් ලිපිනය",
     "selectCategory": "නිෂ්පාදන කාණ්ඩය තෝරන්න",
