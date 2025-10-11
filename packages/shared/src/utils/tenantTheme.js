@@ -19,21 +19,33 @@ const defaultColors = {
   cardsContainerBackground: '#ffffff',
 };
 
-// Caravan admin colors
+// Caravan admin colors - Enhanced with sophisticated green tones
 const caravanColors = {
-  primary: '#007719',
-  background: '#f8f3e0',
-  headerBackground: '#e0eee3',
-  cardBackground: '#ffffff',
-  textPrimary: '#007719',
-  borderColor: '#6cd682',
-  shadow: 'rgba(0, 119, 25, 0.15)',
-  backgroundTertiary: '#e0eee3',
-  shadowLight: 'rgba(0, 119, 25, 0.1)',
-  textMuted: '#6cd682',
-  hover: 'rgba(108, 214, 130, 0.08)',
-  borderLight: '#e0eee3',
-  cardsContainerBackground: '#e0eee3',
+  primary: '#2E7D32', // Deeper, more professional green
+  primaryLight: '#4CAF50', // Lighter green for accents
+  primaryDark: '#1B5E20', // Darker green for contrast
+  background: '#F1F8E9', // Soft green-tinted background
+  headerBackground: '#E8F5E8', // Light green header
+  cardBackground: '#FFFFFF', // Clean white cards
+  textPrimary: '#2E7D32', // Primary green text
+  textSecondary: '#4CAF50', // Secondary green text
+  borderColor: '#81C784', // Soft green borders
+  shadow: 'rgba(46, 125, 50, 0.12)', // Green-tinted shadows
+  backgroundTertiary: '#E8F5E8', // Tertiary green background
+  shadowLight: 'rgba(46, 125, 50, 0.08)', // Light green shadows
+  textMuted: '#81C784', // Muted green text
+  hover: 'rgba(129, 199, 132, 0.12)', // Green hover effects
+  borderLight: '#C8E6C9', // Light green borders
+  cardsContainerBackground: '#F1F8E9', // Container background
+  success: '#4CAF50', // Success green
+  warning: '#FF9800', // Orange warning
+  error: '#F44336', // Red error
+  info: '#2196F3', // Blue info
+  // Additional colors for smooth transitions
+  gradientStart: '#E8F5E8',
+  gradientEnd: '#F1F8E9',
+  accent: '#66BB6A', // Accent green
+  surface: '#FAFAFA', // Surface color
 };
 
 export const getTenantColors = (email) => {

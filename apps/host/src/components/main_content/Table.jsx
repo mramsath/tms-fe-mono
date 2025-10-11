@@ -10,8 +10,10 @@ import {
   Typography,
   Chip,
 } from '@mui/material';
+import { getTenantColors } from '@tms/shared';
 
-const Table = ({ columns, rows, title }) => {
+const Table = ({ columns, rows, title, userEmail }) => {
+  const tenantColors = getTenantColors(userEmail);
   // Function to get row background color based on status
   const getRowBackgroundColor = (status) => {
     if (!status) return 'transparent';
@@ -20,11 +22,11 @@ const Table = ({ columns, rows, title }) => {
     
     switch (normalizedStatus) {
       case 'PENDING':
-        return 'rgba(255, 193, 7, 0.1)'; // Light amber/yellow
+        return tenantColors.warning + '20'; // Light warning color
       case 'IN_PROGRESS':
-        return 'rgba(33, 150, 243, 0.1)'; // Light blue
+        return tenantColors.info + '20'; // Light info color
       case 'COMPLETED':
-        return 'rgba(76, 175, 80, 0.1)'; // Light green
+        return tenantColors.success + '20'; // Light success color
       default:
         return 'transparent';
     }
@@ -36,23 +38,32 @@ const Table = ({ columns, rows, title }) => {
 
     // Special handling for status field
     if (column.field === 'status') {
-      let color = 'default';
+      let chipColor = tenantColors.textMuted;
+      let backgroundColor = tenantColors.surface;
 
       // Handle both old and new status formats
       if (value === 'Completed' || value === 'COMPLETED') {
-        color = 'success';
+        chipColor = tenantColors.success;
+        backgroundColor = tenantColors.success + '20';
       } else if (value === 'In Progress' || value === 'IN_PROGRESS') {
-        color = 'primary';
+        chipColor = tenantColors.info;
+        backgroundColor = tenantColors.info + '20';
       } else if (value === 'Pending' || value === 'PENDING') {
-        color = 'warning';
+        chipColor = tenantColors.warning;
+        backgroundColor = tenantColors.warning + '20';
       }
 
       return (
         <Chip
           label={value}
-          color={color}
           size="small"
-          sx={{ fontWeight: 500 }}
+          sx={{ 
+            fontWeight: 500,
+            color: chipColor,
+            backgroundColor: backgroundColor,
+            border: `1px solid ${chipColor}30`,
+            transition: 'all 0.3s ease'
+          }}
         />
       );
     }
@@ -64,15 +75,23 @@ const Table = ({ columns, rows, title }) => {
     <Paper
       elevation={1}
       sx={{
-        borderRadius: '8px',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+        borderRadius: '12px',
+        boxShadow: `0 2px 8px ${tenantColors.shadow}`,
+        border: `1px solid ${tenantColors.borderLight}`,
         overflow: 'hidden',
+        backgroundColor: tenantColors.cardBackground,
+        transition: 'all 0.3s ease'
       }}
     >
       {title && (
         <Typography
           variant="h6"
-          sx={{ p: 2, borderBottom: '1px solid rgba(0, 0, 0, 0.12)' }}
+          sx={{ 
+            p: 2, 
+            borderBottom: `1px solid ${tenantColors.borderLight}`,
+            color: tenantColors.textPrimary,
+            transition: 'color 0.3s ease'
+          }}
         >
           {title}
         </Typography>
@@ -80,15 +99,16 @@ const Table = ({ columns, rows, title }) => {
       <TableContainer>
         <MuiTable sx={{ minWidth: 650 }} aria-label="simple table">
           <TableHead>
-            <TableRow sx={{ backgroundColor: 'rgba(0, 0, 0, 0.04)' }}>
+            <TableRow sx={{ backgroundColor: tenantColors.backgroundTertiary }}>
               {columns.map((column) => (
                 <TableCell
                   key={column.field}
                   align={column.align || 'left'}
                   sx={{
                     fontWeight: 600,
-                    color: 'text.secondary',
-                    borderBottom: '2px solid rgba(0, 0, 0, 0.12)',
+                    color: tenantColors.textMuted,
+                    borderBottom: `2px solid ${tenantColors.borderLight}`,
+                    transition: 'color 0.3s ease'
                   }}
                 >
                   {column.headerName}
@@ -103,10 +123,11 @@ const Table = ({ columns, rows, title }) => {
                 sx={{
                   '&:last-child td, &:last-child th': { border: 0 },
                   backgroundColor: getRowBackgroundColor(row.status),
-                  transition: 'background-color 0.2s ease-in-out',
+                  transition: 'all 0.3s ease',
                   '&:hover': { 
-                    backgroundColor: 'rgba(0, 0, 0, 0.08)',
-                    cursor: 'pointer'
+                    backgroundColor: tenantColors.hover,
+                    cursor: 'pointer',
+                    transform: 'scale(1.01)'
                   },
                 }}
               >
