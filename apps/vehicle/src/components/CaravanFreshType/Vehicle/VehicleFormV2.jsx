@@ -396,7 +396,7 @@ const VehicleForm = ({ vehicle, userEmail, onSaveComplete }) => {
               error={
                 formik.touched.phoneNumber && Boolean(formik.errors.phoneNumber)
               }
-              required={true}
+              // required={true}
               helperText={
                 formik.touched.phoneNumber && formik.errors.phoneNumber
               }
