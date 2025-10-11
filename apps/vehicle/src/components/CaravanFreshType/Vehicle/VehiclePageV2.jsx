@@ -921,6 +921,7 @@ const VehiclePageV2 = ({ userEmail }) => {
 
   const handleSaveComplete = () => {
     setSelectedVehicle(null);
+    setShowVehicleForm(false);
     fetchVehicles();
   };
 
@@ -970,6 +971,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     return (
       <VehicleForm
         vehicle={selectedVehicle}
+        userEmail={userEmail}
         onSaveComplete={handleSaveComplete}
       />
     );
