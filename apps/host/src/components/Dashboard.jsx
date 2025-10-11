@@ -18,8 +18,10 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { getDashboardData } from '../services/DashboardService';
+import { getTenantColors } from '@tms/shared';
 
-const Dashboard = () => {
+const Dashboard = ({ userInfo }) => {
+  const tenantColors = getTenantColors(userInfo?.email);
   const { t } = useTranslation();
   // const navigate = useNavigate();
   
@@ -242,7 +244,10 @@ const Dashboard = () => {
         gap: 1.5, 
         mt: 1,
         px: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced horizontal padding
-        py: 1.5 // Reduced vertical padding
+        py: 1.5, // Reduced vertical padding
+        backgroundColor: tenantColors.cardsContainerBackground,
+        borderRadius: '16px',
+        transition: 'all 0.3s ease'
       }}>
         <Box sx={{ 
           display: 'flex', 
@@ -255,22 +260,33 @@ const Dashboard = () => {
               variant="h5" 
               sx={{ 
                 fontWeight: 600,
-                color: 'text.primary'
+                color: tenantColors.textPrimary,
+                transition: 'color 0.3s ease'
               }}
             >
               Dashboard Overview
             </Typography>
             <Chip 
               label="Live Data" 
-              color="success" 
+              sx={{ 
+                backgroundColor: tenantColors.success,
+                color: 'white',
+                border: `1px solid ${tenantColors.success}`,
+                transition: 'all 0.3s ease'
+              }}
               size="small" 
-              variant="outlined"
+              variant="filled"
             />
             <Chip 
               label="Mixed Data" 
-              color="info" 
+              sx={{ 
+                backgroundColor: tenantColors.info,
+                color: 'white',
+                border: `1px solid ${tenantColors.info}`,
+                transition: 'all 0.3s ease'
+              }}
               size="small" 
-              variant="outlined"
+              variant="filled"
               title="Some metrics use real API data, others use sample data"
             />
           </Box>
@@ -280,7 +296,16 @@ const Dashboard = () => {
             startIcon={refreshing ? <CircularProgress size={16} /> : <RefreshIcon />}
             onClick={handleRefresh}
             disabled={refreshing}
-            sx={{ minWidth: '120px' }}
+            sx={{ 
+              minWidth: '120px',
+              borderColor: tenantColors.primary,
+              color: tenantColors.primary,
+              '&:hover': {
+                borderColor: tenantColors.primaryDark,
+                backgroundColor: tenantColors.hover,
+              },
+              transition: 'all 0.3s ease'
+            }}
           >
             {refreshing ? 'Refreshing...' : 'Refresh'}
           </Button>
@@ -303,36 +328,40 @@ const Dashboard = () => {
           <Card 
             title={t("activeOrders")} 
             content={summary.activeOrders.toString()} 
-            icon={<AssignmentIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
+            icon={<AssignmentIcon sx={{ fontSize: 40 }} />}
             trend={summary.activeOrders > 20 ? 'up' : 'down'}
             trendValue={`${Math.abs(summary.activeOrders - 20)}%`}
+            userEmail={userInfo?.email}
           />
           
           {/* Vehicle Card */}
           <Card 
             title={t("vehicle")} 
             content={`${vehicles.availableVehicles}/${vehicles.totalVehicles}`} 
-            icon={<DirectionsCarIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
+            icon={<DirectionsCarIcon sx={{ fontSize: 40 }} />}
             trend={vehicles.availableVehicles > vehicles.totalVehicles * 0.6 ? 'up' : 'down'}
             trendValue={`${Math.round(vehicles.utilizationRate)}%`}
+            userEmail={userInfo?.email}
           />
           
           {/* Drivers Card */}
           <Card 
             title={t("drivers")} 
             content={`${drivers.availableDrivers}/${drivers.totalDrivers}`} 
-            icon={<PersonIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
+            icon={<PersonIcon sx={{ fontSize: 40 }} />}
             trend={drivers.availableDrivers > drivers.totalDrivers * 0.6 ? 'up' : 'down'}
             trendValue={`${Math.round(drivers.utilizationRate)}%`}
+            userEmail={userInfo?.email}
           />
           
           {/* On-time Delivery Card */}
           <Card 
             title={t("onTimeDelivery")} 
             content={`${performance.onTimeDelivery}%`} 
-            icon={<LocalShippingIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
+            icon={<LocalShippingIcon sx={{ fontSize: 40 }} />}
             trend={performance.onTimeDelivery > 90 ? 'up' : 'down'}
             trendValue={`${Math.abs(performance.onTimeDelivery - 90)}%`}
+            userEmail={userInfo?.email}
           />
         </Box>
       </Box>
@@ -349,19 +378,20 @@ const Dashboard = () => {
       }}>
         <Box sx={{
           // Add a subtle background and border radius for better visual separation
-          backgroundColor: 'background.paper',
-          borderRadius: 2,
+          backgroundColor: tenantColors.cardBackground,
+          borderRadius: '16px',
           p: { xs: 1.5, sm: 2 }, // Reduced inner padding for the table container
-          boxShadow: 1, // Subtle shadow
-          border: '1px solid',
-          borderColor: 'divider'
+          boxShadow: `0 4px 12px ${tenantColors.shadow}`,
+          border: `1px solid ${tenantColors.borderLight}`,
+          transition: 'all 0.3s ease'
         }}>
           <Typography 
             variant="h6" 
             sx={{ 
               fontWeight: 600,
-              color: 'text.primary',
-              mb: 1.5
+              color: tenantColors.textPrimary,
+              mb: 1.5,
+              transition: 'color 0.3s ease'
             }}
           >
             {t("recentOrders")}
@@ -371,7 +401,7 @@ const Dashboard = () => {
             maxHeight: showAllOrders ? '400px' : 'none',
             overflowY: showAllOrders ? 'auto' : 'visible',
             border: showAllOrders ? '1px solid' : 'none',
-            borderColor: 'divider',
+            borderColor: tenantColors.borderLight,
             borderRadius: showAllOrders ? 1 : 0,
             // Custom scrollbar styling
             '&::-webkit-scrollbar': {
@@ -399,6 +429,7 @@ const Dashboard = () => {
                 { field: 'deliveryDate', headerName: t('deliveryDate') }
               ]}
               rows={transformedOrders}
+              userEmail={userInfo?.email}
             />
           </Box>
           
@@ -410,18 +441,22 @@ const Dashboard = () => {
               mt: 2,
               pt: 1,
               borderTop: '1px solid',
-              borderColor: 'divider'
+              borderColor: tenantColors.borderLight
             }}>
               <Button 
                 variant="text" 
-                color="primary" 
                 endIcon={showAllOrders ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                 onClick={handleViewMore}
                 sx={{
                   textTransform: 'none',
                   fontWeight: 500,
                   px: 2,
-                  py: 1
+                  py: 1,
+                  color: tenantColors.primary,
+                  '&:hover': {
+                    backgroundColor: tenantColors.hover,
+                  },
+                  transition: 'all 0.3s ease'
                 }}
               >
                 {showAllOrders ? 'Show Less' : `View More (${recentOrders.length - 5} more)`}
