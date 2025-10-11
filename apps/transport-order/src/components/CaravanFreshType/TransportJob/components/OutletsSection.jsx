@@ -2,9 +2,11 @@ import React from 'react';
 import { Paper, Typography, Box, Chip, CircularProgress, Backdrop } from '@mui/material';
 import OutletCard from './OutletCard';
 import { useTranslation } from 'react-i18next';
+import { getTenantColors } from '@tms/shared';
 
-export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading, selectedDate, selectedTime, sx }) {
+export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading, selectedDate, selectedTime, userEmail, sx }) {
   const { t } = useTranslation('transportOrder');
+  const tenantColors = getTenantColors(userEmail);
 
   console.log('OutletsSection outlets:', outlets);
   console.log('OutletsSection selectedDate:', selectedDate);
@@ -107,23 +109,56 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
       minHeight: 0, 
       height: '100%', 
       overflow: 'hidden',
+      backgroundColor: tenantColors.cardBackground,
+      border: `1px solid ${tenantColors.borderLight}`,
+      borderRadius: '16px',
+      boxShadow: `0 4px 12px ${tenantColors.shadow}`,
+      transition: 'all 0.3s ease',
       ...sx 
     }}>
-      <Typography variant="h5" gutterBottom sx={{ flexShrink: 0 }}>
+      <Typography 
+        variant="h5" 
+        gutterBottom 
+        sx={{ 
+          flexShrink: 0,
+          color: tenantColors.textPrimary,
+          transition: 'color 0.3s ease'
+        }}
+      >
         {t('jobPlanner.outletsAndTransportOrders')}
       </Typography>
       
       {/* Summary Statistics */}
-      <Box sx={{ mb: 2, p: 1.5, bgcolor: 'grey.50', borderRadius: 1, flexShrink: 0 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontWeight: 'medium' }}>
+      <Box sx={{ 
+        mb: 2, 
+        p: 1.5, 
+        bgcolor: tenantColors.backgroundTertiary, 
+        borderRadius: '12px', 
+        flexShrink: 0,
+        border: `1px solid ${tenantColors.borderLight}`,
+        transition: 'all 0.3s ease'
+      }}>
+        <Typography 
+          variant="body2" 
+          sx={{ 
+            mb: 1, 
+            fontWeight: 'medium',
+            color: tenantColors.textMuted,
+            transition: 'color 0.3s ease'
+          }}
+        >
           Summary
         </Typography>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Chip 
             label={`${filteredAvailableOrders.length} Orders`} 
             size="small" 
-            color="primary" 
-            variant="outlined"
+            sx={{
+              backgroundColor: tenantColors.primary,
+              color: 'white',
+              border: `1px solid ${tenantColors.primary}`,
+              transition: 'all 0.3s ease'
+            }}
           />
           {/* Package Types with Counts */}
           {Object.entries(packageTypeCounts).length > 0 ? (
@@ -132,40 +167,74 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
                 key={index}
                 label={`${count} ${packageType}`} 
                 size="small" 
-                color="secondary" 
-                variant="outlined"
+                sx={{
+                  backgroundColor: tenantColors.accent,
+                  color: 'white',
+                  border: `1px solid ${tenantColors.accent}`,
+                  transition: 'all 0.3s ease'
+                }}
               />
             ))
           ) : (
             <Chip 
               label="0 Packages" 
               size="small" 
-              color="secondary" 
-              variant="outlined"
+              sx={{
+                backgroundColor: tenantColors.accent,
+                color: 'white',
+                border: `1px solid ${tenantColors.accent}`,
+                transition: 'all 0.3s ease'
+              }}
             />
           )}
           <Chip 
             label={`${uniqueBranches} Branches`} 
             size="small" 
-            color="info" 
-            variant="outlined"
+            sx={{
+              backgroundColor: tenantColors.info,
+              color: 'white',
+              border: `1px solid ${tenantColors.info}`,
+              transition: 'all 0.3s ease'
+            }}
           />
           <Chip 
             label={`${uniqueCustomers} Customers`} 
             size="small" 
-            color="success" 
-            variant="outlined"
+            sx={{
+              backgroundColor: tenantColors.success,
+              color: 'white',
+              border: `1px solid ${tenantColors.success}`,
+              transition: 'all 0.3s ease'
+            }}
           />
         </Box>
       </Box>
       
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2, flexShrink: 0 }}>
+      <Typography 
+        variant="body2" 
+        sx={{ 
+          mb: 2, 
+          flexShrink: 0,
+          color: tenantColors.textMuted,
+          transition: 'color 0.3s ease'
+        }}
+      >
         {t('jobPlanner.dragTransportOrdersToAssign')}
       </Typography>
       
       {/* Date/Time filter info */}
       {selectedDate && selectedTime && (
-        <Typography variant="caption" color="text.secondary" sx={{ mb: 1, flexShrink: 0, fontStyle: 'italic', display: 'block' }}>
+        <Typography 
+          variant="caption" 
+          sx={{ 
+            mb: 1, 
+            flexShrink: 0, 
+            fontStyle: 'italic', 
+            display: 'block',
+            color: tenantColors.textMuted,
+            transition: 'color 0.3s ease'
+          }}
+        >
           {(() => {
             const today = new Date();
             const selectedDateString = selectedDate.toISOString().split('T')[0];
@@ -194,14 +263,16 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
               key={outlet.id || outlet.locationId}
               outlet={outlet}
               availableTransportOrders={filteredAvailableOrders}
+              userEmail={userEmail}
             />
           ))
         ) : (
           <Box sx={{ 
             textAlign: 'center', 
             py: 3, 
-            color: 'text.secondary',
-            fontStyle: 'italic'
+            color: tenantColors.textMuted,
+            fontStyle: 'italic',
+            transition: 'color 0.3s ease'
           }}>
             No transport orders available
           </Box>
@@ -222,7 +293,12 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
               borderRadius: 1,
             }}
           >
-            <CircularProgress color="primary" />
+            <CircularProgress 
+              sx={{
+                color: tenantColors.primary,
+                transition: 'color 0.3s ease'
+              }} 
+            />
           </Backdrop>
         )}
       </Box>

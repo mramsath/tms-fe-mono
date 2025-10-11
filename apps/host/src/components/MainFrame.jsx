@@ -67,6 +67,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
         flexDirection: 'column',
         height: '97.7vh',
         backgroundColor: tenantColors.background,
+        transition: 'background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
       }}
     >
       {/* Topbar */}

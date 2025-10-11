@@ -263,7 +263,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   const renderContent = () => {
     switch (normalizedActive) {
       case 'Dashboard':
-        return <Dashboard />;
+        return <Dashboard userInfo={userInfo} />;
       // case 'Customer Branches':
       //   return (
       //     <Suspense fallback={loadingFallback}>
@@ -462,7 +462,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       //     </Suspense>
       //   );
       default:
-        return <Dashboard />;
+        return <Dashboard userInfo={userInfo} />;
     }
   };
 
