@@ -20,7 +20,7 @@ import { Calendar } from 'primereact/calendar';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
-import { SnackbarComponentMUI } from '@tms/shared';
+import { SnackbarComponentMUI, PageLoader } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, getAllVehicles } from '../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
@@ -1255,16 +1255,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     return (
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '85vh',
-          }}
-        >
-          <Typography>Loading {loadingMessages.join(' and ')}...</Typography>
-        </Box>
+        <PageLoader 
+          message={`Loading ${loadingMessages.join(' and ')}...`}
+          height="85vh"
+        />
       </ThemeProvider>
     );
   }

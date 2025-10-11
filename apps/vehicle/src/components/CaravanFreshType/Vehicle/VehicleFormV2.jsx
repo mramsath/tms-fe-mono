@@ -21,6 +21,7 @@ import {
   SnackbarComponentMUI,
   CountryPhoneInput,
   getTenantColors,
+  LoadingButton,
 } from '@tms/shared';
 import {
   dutyOptions,
@@ -796,27 +797,25 @@ const VehicleForm = ({ vehicle, userEmail, onSaveComplete }) => {
               Clear
             </Button>
             {isLastTab ? (
-              <Button
+              <LoadingButton
                 onClick={formik.handleSubmit}
                 variant="contained"
                 color="primary"
-                disabled={isSubmitting}
-                startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
+                loading={isSubmitting}
+                loadingText={vehicle ? t('updatingVehicle') || 'Updating...' : t('creatingVehicle') || 'Creating...'}
               >
-                {isSubmitting 
-                  ? (vehicle ? t('updatingVehicle') || 'Updating...' : t('creatingVehicle') || 'Creating...')
-                  : 'Save'
-                }
-              </Button>
+                Save
+              </LoadingButton>
             ) : (
-              <Button 
+              <LoadingButton 
                 onClick={handleNext} 
                 variant="contained" 
                 color="primary"
-                disabled={isSubmitting}
+                loading={isSubmitting}
+                loadingText="Processing..."
               >
                 Next
-              </Button>
+              </LoadingButton>
             )}
           </Box>
         </Box>

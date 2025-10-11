@@ -2,7 +2,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // import LandingPage from 'mfe_host/LandingPage';
 import TransportOrderAllTabs from '../components/FonterraType/TransportOrderAllTabsV2';
 import LanguageSwitcher from '../components/FonterraType/LanguageSwitcher';
-import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
+import { LogoutButton, useAuth, LandingPage, PageLoader } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState, useMemo } from 'react';
 import { getTenantColors } from '@tms/shared';
@@ -125,7 +125,7 @@ const App = () => {
   };
 
   if (!keycloak) {
-    return <div>Loading...</div>; // Add a loading spinner or skeleton screen
+    return <PageLoader message="Initializing authentication..." />;
   }
 
   return (

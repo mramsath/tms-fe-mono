@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // // import LandingPage from 'mfe_host/LandingPage';
 
 // import LanguageSwitcher from '../components/Customer/LanguageSwitcher';
-import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
+import { LogoutButton, useAuth, LandingPage, PageLoader } from '@tms/shared';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 // import Entities from '../components/Entity/Entities';
 import { Box, Tabs, Tab } from '@mui/material';
@@ -65,7 +65,7 @@ const App = () => {
     setActiveTab(newValue);
   };
   if (!keycloak) {
-    return <div>Loading...</div>; // Add a loading spinner or skeleton screen
+    return <PageLoader message="Initializing authentication..." />;
   }
 
   return (

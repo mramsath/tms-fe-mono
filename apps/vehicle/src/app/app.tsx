@@ -4,7 +4,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import { Box, Typography } from '@mui/material';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import VehiclePageV2 from '../components/CaravanFreshType/Vehicle/VehiclePageV2';
-import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
+import { LogoutButton, useAuth, LandingPage, PageLoader } from '@tms/shared';
 import { getTenantColors } from '@tms/shared';
 import { useMemo } from 'react';
 
@@ -18,7 +18,7 @@ const App = () => {
   const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
 
   if (!keycloak) {
-    return <div>Loading...</div>; // Add a loading spinner or skeleton screen
+    return <PageLoader message="Initializing authentication..." />;
   }
 
   return (

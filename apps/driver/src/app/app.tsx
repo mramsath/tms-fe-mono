@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import DriverPageV2 from '../components/Driver/DriverPageV2';
-import { LogoutButton, useAuth, LandingPage } from '@tms/shared';
+import { LogoutButton, useAuth, LandingPage, PageLoader } from '@tms/shared';
 import { getTenantColors } from '@tms/shared';
 
 
@@ -20,7 +20,7 @@ const App = () => {
   const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
 
   if (!keycloak) {
-    return <div>Loading...</div>; // Add a loading spinner or skeleton screen
+    return <PageLoader message="Initializing authentication..." />;
   }
 
   return (

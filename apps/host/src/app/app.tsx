@@ -2,7 +2,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import SignupPage from '../components/SignupPage';
 import MainFrame from '../components/MainFrame';
-import { useAuth, LandingPage } from '@tms/shared';
+import { useAuth, LandingPage, PageLoader } from '@tms/shared';
 import { ThemeProviderWrapper } from '@tms/shared';
 
 //kc configs
@@ -24,19 +24,7 @@ function App() {
   if (!keycloak) {
     return (
       <ThemeProviderWrapper>
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
-          alignItems: 'center', 
-          height: '100vh',
-          flexDirection: 'column',
-          gap: '16px'
-        }}>
-          <div>Loading Keycloak...</div>
-          <div style={{ fontSize: '14px', color: '#666' }}>
-            Initializing authentication system
-          </div>
-        </div>
+        <PageLoader message="Initializing authentication system..." />
       </ThemeProviderWrapper>
     );
   }
