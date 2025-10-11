@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, CircularProgress, Backdrop, Checkbox, FormControlLabel, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material';
-import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
+import { ChevronLeft, ChevronRight, CalendarToday, Menu, Close } from '@mui/icons-material';
 import { GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
 import RouteCard from './RouteCard';
 import { getTenantColors } from '@tms/shared';
@@ -31,10 +31,11 @@ export default function RoutesSection({
   onAutoAssignOrders, // Add callback to handle auto-assignment of orders to routes
   userEmail,
   onNavigateToJobStatus, // Add callback to navigate to job status page
+  showOutletsSection, // Add prop for outlets section visibility
+  onToggleOutletsSection, // Add callback to toggle outlets section
 }) {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
-  const [width, setWidth] = useState(272);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [routeSearch, setRouteSearch] = useState('');
   
@@ -741,39 +742,6 @@ export default function RoutesSection({
     };
   };
 
-  useEffect(() => {
-    const updateWidth = () => {
-      if (containerRef.current) {
-        const width = containerRef.current.offsetWidth;
-        if (width < 520) {
-          setWidth(400);
-        } else if (width < 645) {
-          setWidth(250);
-        } else if (width < 900) {
-          setWidth(300);
-        } else if (width < 1200) {
-          setWidth(250);
-        } else {
-          setWidth(270);
-        }
-      }
-    };
-
-    const resizeObserver = new ResizeObserver(updateWidth);
-    const currentContainer = containerRef.current;
-    if (currentContainer) {
-      resizeObserver.observe(currentContainer);
-    }
-
-    // Initial calculation
-    updateWidth();
-
-    return () => {
-      if (currentContainer) {
-        resizeObserver.unobserve(currentContainer);
-      }
-    };
-  }, []);
 
   const handleDeleteRoute = (route) => {
     // Check if it's a temporary route
@@ -1860,6 +1828,30 @@ export default function RoutesSection({
     }} ref={containerRef}>
       <Box display={'flex'} sx={{ mb: 2, flexShrink: 0 }} justifyContent={'space-between'}>
         <Box display={'flex'} alignItems={'center'}>
+          {/* Toggle Button for Outlets Section */}
+          <Button
+            variant="outlined"
+            startIcon={showOutletsSection ? <Close /> : <Menu />}
+            onClick={onToggleOutletsSection}
+            sx={{
+              textTransform: 'none',
+              borderRadius: 2,
+              px: 1.5,
+              py: 0.5,
+              mr: 2,
+              borderColor: 'primary.main',
+              color: 'primary.main',
+              fontSize: '0.75rem',
+              minWidth: 'auto',
+              '&:hover': {
+                backgroundColor: 'primary.main',
+                color: 'white',
+              },
+            }}
+          >
+            {showOutletsSection ? 'Hide Outlets' : 'Show Outlets'}
+          </Button>
+          
           <Typography fontWeight={600} mr={2}>
             {t('jobPlanner.planYourRoute')}
           </Typography>
@@ -2198,8 +2190,22 @@ export default function RoutesSection({
         flexDirection: 'column',
         height: '100%'
       }}>
-        <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0, backgroundColor: getTenantColors(userEmail).cardsContainerBackground, borderRadius: 2, p: 1 }}>
-          <Grid container spacing={2}>
+        <Box sx={{ 
+          flex: 1, 
+          overflow: 'auto', 
+          minHeight: 0, 
+          backgroundColor: getTenantColors(userEmail).cardsContainerBackground, 
+          borderRadius: 2, 
+          p: { xs: 1.5, sm: 2, md: 2.5 }
+        }}>
+          <Box sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+            gap: { xs: 2, sm: 2.5, md: 3 },
+            width: '100%',
+            justifyItems: 'stretch',
+            alignItems: 'start'
+          }}>
           {visibleRoutes.map((route) => {
             const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
             const scheduleId = getScheduleId(route);
@@ -2220,24 +2226,23 @@ export default function RoutesSection({
             }
             
             return (
-              <Grid item xs={12} sm={6} md={4} lg={4} key={routeId}>
-                <RouteCard
-                  route={route}
-                  onRemoveTransportOrder={handleRemoveTransportOrder}
-                  onDeleteRoute={handleDeleteRoute}
-                  onShowSnackbar={onShowSnackbar}
-                  width={width}
-                  isSelectable={isSelectable}
-                  isSelected={isSelected}
-                  onToggleSelection={onToggleSelection}
-                  availableTransportOrders={availableTransportOrders}
-                  onAutoAssignOrders={onAutoAssignOrders}
-                  isExecuted={executedRoutes.has(route.id || route.scheduleId || route.tempId)}
-                />
-              </Grid>
+              <RouteCard
+                key={routeId}
+                route={route}
+                onRemoveTransportOrder={handleRemoveTransportOrder}
+                onDeleteRoute={handleDeleteRoute}
+                onShowSnackbar={onShowSnackbar}
+                width="100%"
+                isSelectable={isSelectable}
+                isSelected={isSelected}
+                onToggleSelection={onToggleSelection}
+                availableTransportOrders={availableTransportOrders}
+                onAutoAssignOrders={onAutoAssignOrders}
+                isExecuted={executedRoutes.has(route.id || route.scheduleId || route.tempId)}
+              />
             );
           })}
-          </Grid>
+          </Box>
         </Box>
 
         {/* Loading overlay for routes section only */}

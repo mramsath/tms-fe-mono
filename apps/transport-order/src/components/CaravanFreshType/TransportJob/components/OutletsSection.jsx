@@ -125,7 +125,7 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
           transition: 'color 0.3s ease'
         }}
       >
-        {t('jobPlanner.outletsAndTransportOrders')}
+        {t('jobPlanner.outletsOrders')}
       </Typography>
       
       {/* Summary Statistics */}
