@@ -75,7 +75,14 @@ const App = () => {
           path="/"
           element={
             isLoggedin ? (
-              <Box sx={{ backgroundColor: themeColors.backgroundTertiary, minHeight: '100vh' }}>
+              <Box sx={{ 
+                backgroundColor: themeColors.backgroundTertiary, 
+                height: '100vh',
+                width: '100vw',
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column'
+              }}>
                 {/* Header Section */}
                 <Box
                   sx={{
@@ -87,6 +94,8 @@ const App = () => {
                     borderBottom: `1px solid ${themeColors.borderColor}`,
                     boxShadow: `0 2px 4px ${themeColors.shadow}`,
                     color: themeColors.textPrimary,
+                    flexShrink: 0, // Prevent header from shrinking
+                    height: '64px',
                   }}
                 >
                   {/* Left Side - Logo/Brand Space */}
@@ -141,7 +150,16 @@ const App = () => {
                 </Box>
 
                 {/* Content Section */}
-                <Box sx={{ pt: 1, backgroundColor: themeColors.backgroundTertiary, minHeight: 'calc(100vh - 64px)' }}>{visibleTabs[activeTab]?.content}</Box>
+                <Box sx={{ 
+                  flex: 1,
+                  backgroundColor: themeColors.backgroundTertiary, 
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  minHeight: 0 // Important for flex shrinking
+                }}>
+                  {visibleTabs[activeTab]?.content}
+                </Box>
               </Box>
             ) : (
               <LandingPage keycloak={keycloak} />

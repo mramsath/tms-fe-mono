@@ -466,7 +466,20 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     }
   };
 
-  return renderContent();
+  return (
+    <div 
+      style={{ 
+        height: '100%', 
+        width: '100%', 
+        overflow: 'auto',
+        display: 'flex',
+        flexDirection: 'column'
+      }}
+      className="custom-scrollbar"
+    >
+      {renderContent()}
+    </div>
+  );
 };
 
 export default ContentRenderer;

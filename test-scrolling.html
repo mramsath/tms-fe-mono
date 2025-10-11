@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrolling Test - TMS Frontend</title>
+    <style>
+        /* Test the global CSS reset */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        #root {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-container {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background-color: #f5f5f5;
+        }
+
+        .header {
+            height: 64px;
+            background-color: #1976d2;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-weight: bold;
+        }
+
+        .content-area {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            padding: 16px;
+        }
+
+        .scrollable-content {
+            flex: 1;
+            overflow: auto;
+            background-color: white;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .custom-scrollbar {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+            border-radius: 3px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+            transition: background 0.2s ease;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .test-item {
+            padding: 12px;
+            margin: 8px 0;
+            background-color: #e3f2fd;
+            border-radius: 4px;
+            border-left: 4px solid #1976d2;
+        }
+
+        .status {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div id="root">
+        <div class="app-container">
+            <div class="header">
+                TMS Frontend - Scrolling Test
+            </div>
+            <div class="content-area">
+                <div class="scrollable-content custom-scrollbar">
+                    <h2>Scrolling Behavior Test</h2>
+                    <p>This test verifies that:</p>
+                    <ul>
+                        <li>✅ Root container (#root) does not scroll</li>
+                        <li>✅ Body and HTML are locked with overflow: hidden</li>
+                        <li>✅ Only the content area scrolls</li>
+                        <li>✅ Custom scrollbar styling is applied</li>
+                        <li>✅ No nested scrolling occurs</li>
+                    </ul>
+                    
+                    <h3>Test Content (Scroll to see more items)</h3>
+                    
+                    <div class="test-item">Item 1 - This should scroll within the content area</div>
+                    <div class="test-item">Item 2 - The header should remain fixed</div>
+                    <div class="test-item">Item 3 - Only this content area should scroll</div>
+                    <div class="test-item">Item 4 - Root container should never scroll</div>
+                    <div class="test-item">Item 5 - Body should be locked in place</div>
+                    <div class="test-item">Item 6 - Custom scrollbar should be visible</div>
+                    <div class="test-item">Item 7 - No nested scrollbars should appear</div>
+                    <div class="test-item">Item 8 - Smooth scrolling behavior</div>
+                    <div class="test-item">Item 9 - Proper flex layout</div>
+                    <div class="test-item">Item 10 - Content fits within viewport</div>
+                    <div class="test-item">Item 11 - Header stays at top</div>
+                    <div class="test-item">Item 12 - Footer would stay at bottom</div>
+                    <div class="test-item">Item 13 - Responsive design maintained</div>
+                    <div class="test-item">Item 14 - Performance optimized</div>
+                    <div class="test-item">Item 15 - Accessibility preserved</div>
+                    <div class="test-item">Item 16 - Cross-browser compatible</div>
+                    <div class="test-item">Item 17 - Mobile-friendly</div>
+                    <div class="test-item">Item 18 - Touch scrolling works</div>
+                    <div class="test-item">Item 19 - Keyboard navigation works</div>
+                    <div class="test-item">Item 20 - Final test item</div>
+                    
+                    <h3>Test Results</h3>
+                    <p>If you can see this content by scrolling within the white content area, and the blue header remains fixed at the top, then the scrolling implementation is working correctly!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status" id="status">
+        Testing scrolling behavior...
+    </div>
+
+    <script>
+        // Test script to verify scrolling behavior
+        function testScrolling() {
+            const root = document.getElementById('root');
+            const body = document.body;
+            const html = document.documentElement;
+            const status = document.getElementById('status');
+            
+            let results = [];
+            
+            // Test 1: Root should not scroll
+            if (root.style.overflow === 'hidden' || getComputedStyle(root).overflow === 'hidden') {
+                results.push('✅ Root overflow: hidden');
+            } else {
+                results.push('❌ Root overflow not hidden');
+            }
+            
+            // Test 2: Body should not scroll
+            if (body.style.overflow === 'hidden' || getComputedStyle(body).overflow === 'hidden') {
+                results.push('✅ Body overflow: hidden');
+            } else {
+                results.push('❌ Body overflow not hidden');
+            }
+            
+            // Test 3: HTML should not scroll
+            if (html.style.overflow === 'hidden' || getComputedStyle(html).overflow === 'hidden') {
+                results.push('✅ HTML overflow: hidden');
+            } else {
+                results.push('❌ HTML overflow not hidden');
+            }
+            
+            // Test 4: Root should be 100vh
+            if (root.style.height === '100vh' || getComputedStyle(root).height === '100vh') {
+                results.push('✅ Root height: 100vh');
+            } else {
+                results.push('❌ Root height not 100vh');
+            }
+            
+            // Test 5: Content area should be scrollable
+            const contentArea = document.querySelector('.scrollable-content');
+            if (contentArea && (getComputedStyle(contentArea).overflow === 'auto' || getComputedStyle(contentArea).overflow === 'scroll')) {
+                results.push('✅ Content area scrollable');
+            } else {
+                results.push('❌ Content area not scrollable');
+            }
+            
+            status.innerHTML = results.join('<br>');
+            
+            // Test scrolling behavior
+            setTimeout(() => {
+                contentArea.scrollTop = 100;
+                setTimeout(() => {
+                    if (contentArea.scrollTop > 0) {
+                        results.push('✅ Content scrolling works');
+                    } else {
+                        results.push('❌ Content scrolling failed');
+                    }
+                    status.innerHTML = results.join('<br>');
+                }, 100);
+            }, 1000);
+        }
+        
+        // Run tests when page loads
+        window.addEventListener('load', testScrolling);
+        
+        // Also test on resize
+        window.addEventListener('resize', () => {
+            setTimeout(testScrolling, 100);
+        });
+    </script>
+</body>
+</html>

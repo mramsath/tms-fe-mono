@@ -1,0 +1,103 @@
+/* Global CSS Reset for No-Scroll Root Container */
+/* This ensures the main root div never scrolls and prevents nested scrolling issues */
+
+/* Reset body and html to prevent default scrolling */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden; /* Prevent body from scrolling */
+  position: fixed; /* Lock the body in place */
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+/* Ensure the root div takes full viewport */
+#root {
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden; /* Root container should never scroll */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Prevent any global scrolling */
+* {
+  box-sizing: border-box;
+}
+
+/* Ensure Material-UI components don't create unwanted scrollbars */
+.MuiBox-root {
+  box-sizing: border-box;
+}
+
+/* Custom scrollbar styling for internal containers */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 3px;
+  transition: background 0.2s ease;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.custom-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Utility classes for common layout patterns */
+.no-scroll {
+  overflow: hidden !important;
+}
+
+.scroll-container {
+  overflow: auto;
+  height: 100%;
+  width: 100%;
+}
+
+.flex-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.flex-content {
+  flex: 1;
+  overflow: auto;
+  min-height: 0; /* Important for flex shrinking */
+}
+
+/* Prevent text selection on UI elements that shouldn't be selectable */
+.no-select {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* Smooth transitions for better UX */
+.smooth-transition {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
