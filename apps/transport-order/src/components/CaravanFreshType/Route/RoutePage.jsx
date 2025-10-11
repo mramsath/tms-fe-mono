@@ -8,6 +8,7 @@ import {
   SplitButton,
   PaginationComponent,
   SnackbarComponentMUI,
+  PageLoader,
 } from '@tms/shared';
 import {
   getAllRoutes,
@@ -25,6 +26,7 @@ const RoutePageV2 = ({ userEmail }) => {
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [loading, setLoading] = useState(false);
   const [dateRange, setDateRange] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState(null);
@@ -42,6 +44,7 @@ const RoutePageV2 = ({ userEmail }) => {
 
   const fetchRoutes = async () => {
     try {
+      setLoading(true);
       const params = { page: currentPage - 1, size: pageSize,sort:"id,desc" };
       if (searchQuery.trim()) params.search = searchQuery.trim();
       if (dateRange && dateRange.length === 2) {
@@ -53,6 +56,8 @@ const RoutePageV2 = ({ userEmail }) => {
       setTotalItems(response.totalElements);
     } catch (error) {
       console.error('Error fetching routes:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -120,17 +125,24 @@ const RoutePageV2 = ({ userEmail }) => {
       </Box>
 
       <Box sx={{ flex: 1, overflow: 'auto' }}>
-        <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
-          {routes.length === 0 ? (
-            <Box sx={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#666', fontSize: '1.1rem' }}>
-              {searchQuery || dateRange ? 'No routes found matching your criteria' : 'No routes found'}
-            </Box>
-          ) : (
-            routes.map((route) => (
-              <RouteCard key={route.id} route={route} onDelete={openConfirmation} onUpdate={handleUpdate} />
-            ))
-          )}
-        </Box>
+        {loading ? (
+          <PageLoader 
+            message="Loading routes..." 
+            height="400px"
+          />
+        ) : (
+          <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
+            {routes.length === 0 ? (
+              <Box sx={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#666', fontSize: '1.1rem' }}>
+                {searchQuery || dateRange ? 'No routes found matching your criteria' : 'No routes found'}
+              </Box>
+            ) : (
+              routes.map((route) => (
+                <RouteCard key={route.id} route={route} onDelete={openConfirmation} onUpdate={handleUpdate} />
+              ))
+            )}
+          </Box>
+        )}
       </Box>
 
       <PaginationComponent

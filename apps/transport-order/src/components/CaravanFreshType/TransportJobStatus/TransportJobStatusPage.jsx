@@ -42,7 +42,7 @@ import {
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import InfoScreen from './InfoScreen';
-import { SnackbarComponentMUI } from '@tms/shared';
+import { SnackbarComponentMUI, PageLoader } from '@tms/shared';
 import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
 
@@ -791,9 +791,15 @@ const TransportJobStatusPage = ({ loadView }) => {
       {/* Jobs Display - Table or Grid - Scrollable */}
       <Box sx={{ px: 3, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
        {loading ? (
-         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-           <Typography>Loading transport job status...</Typography>
-         </TableContainer>
+         <PageLoader 
+           message="Loading transport job status..." 
+           height="100%"
+           sx={{
+             borderRadius: 2,
+             backgroundColor: '#fff',
+             boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+           }}
+         />
        ) : viewMode === 'list' ? (
          <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto' }}>
            <Table stickyHeader>

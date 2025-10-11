@@ -14,13 +14,14 @@ import {
   Select,
   MenuItem,
   FormControl,
+  Button,
 } from '@mui/material';
-import { ChevronLeft, ChevronRight, CalendarToday, AccessTime } from '@mui/icons-material';
+import { ChevronLeft, ChevronRight, CalendarToday, AccessTime, Menu, Close } from '@mui/icons-material';
 import { Calendar } from 'primereact/calendar';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
-import { SnackbarComponentMUI } from '@tms/shared';
+import { SnackbarComponentMUI, PageLoader } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, getAllVehicles } from '../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
@@ -58,7 +59,8 @@ const theme = createTheme({
 export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   const { t } = useTranslation('transportOrder');
   
-
+  // State for outlets section visibility
+  const [showOutletsSection, setShowOutletsSection] = useState(false);
   
   // Helper functions
   const formatTime = (time) => {
@@ -1255,16 +1257,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     return (
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '85vh',
-          }}
-        >
-          <Typography>Loading {loadingMessages.join(' and ')}...</Typography>
-        </Box>
+        <PageLoader 
+          message={`Loading ${loadingMessages.join(' and ')}...`}
+          height="85vh"
+        />
       </ThemeProvider>
     );
   }
@@ -1387,8 +1383,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           sx={{
             display: 'flex',
             flexDirection: 'column',
-            p: 2,
-            gap: 2,
+            p: 1,
+            gap: 1,
             height: { lg: '85vh', md: '90vh' },
             // bgcolor: '#f7f7f7',
             position: 'relative',
@@ -1397,9 +1393,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         >
 
           {/* Main Content */}
-          <Box display={'flex'} gap={2} flex={1} sx={{ pt: 6, overflow: 'hidden', minHeight: 0 }}>
-            {/* Left Panel: Outlets with Transport Orders */}
-            <Box display={'flex'} flexDirection={'column'} sx={{ minHeight: 0, flex: '0 0 auto' }}>
+          <Box display={'flex'} gap={2} flex={1} sx={{ pt: 1, overflow: 'hidden', minHeight: 0 }}>
+            {/* Left Panel: Outlets with Transport Orders - Conditionally rendered */}
+            {showOutletsSection && (
+              <Box display={'flex'} flexDirection={'column'} sx={{ minHeight: 0, flex: '0 0 auto' }}>
               <Box sx={{ mb: 2 }}>
                 {/* Date and Time Filter Component - Independent from Routes Section */}
 <Box sx={{ 
@@ -1619,26 +1616,31 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 userEmail={userEmail}
                 sx={{ flex: 1, minHeight: 0 }}
               />
-            </Box>
+              </Box>
+            )}
 
             {/* Right Panel: Vehicle Routes */}
-            <RoutesSection 
-              routes={filteredRoutes} 
-              onDeleteRoute={handleDeleteRoute}
-              onRouteCreated={handleRouteCreated}
-              onRemoveTransportOrder={removeTransportOrder}
-              onShowSnackbar={handleShowSnackbar}
-              onRestoreInitialState={handleRestoreInitialState}
-              selectedDate={selectedDate}
-              formatDate={formatDate}
-              availableTransportOrders={availableTransportOrders}
-              onDateChange={setSelectedDate}
-              routesLoading={routesDateLoading}
-              userEmail={userEmail}
-              onFetchRoutesByDate={handleFetchRoutesByDate}
-              onAutoAssignOrders={handleAutoAssignOrders}
-              onNavigateToJobStatus={onNavigateToJobStatus}
-            />
+            <Box sx={{ flex: 1, minHeight: 0 }}>
+              <RoutesSection 
+                routes={filteredRoutes} 
+                onDeleteRoute={handleDeleteRoute}
+                onRouteCreated={handleRouteCreated}
+                onRemoveTransportOrder={removeTransportOrder}
+                onShowSnackbar={handleShowSnackbar}
+                onRestoreInitialState={handleRestoreInitialState}
+                selectedDate={selectedDate}
+                formatDate={formatDate}
+                availableTransportOrders={availableTransportOrders}
+                onDateChange={setSelectedDate}
+                routesLoading={routesDateLoading}
+                userEmail={userEmail}
+                onFetchRoutesByDate={handleFetchRoutesByDate}
+                onAutoAssignOrders={handleAutoAssignOrders}
+                onNavigateToJobStatus={onNavigateToJobStatus}
+                showOutletsSection={showOutletsSection}
+                onToggleOutletsSection={() => setShowOutletsSection(!showOutletsSection)}
+              />
+            </Box>
           </Box>
         </Box>
 

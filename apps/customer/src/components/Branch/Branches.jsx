@@ -14,6 +14,8 @@ import {
   StatusDropdown,
   StatusIndicators,
   GenericSearch,
+  PageLoader,
+  LoadingButton,
 } from '@tms/shared';
 import { getAllCustomers } from '../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddForm';
@@ -308,19 +310,11 @@ const Branches = ({
 
   if (loading) {
     return (
-      <Box
-        sx={{
-          height: '82vh',
-          backgroundColor: '#F7F7F7',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Typography variant="h6" color="textSecondary">
-          Loading Branches...
-        </Typography>
-      </Box>
+      <PageLoader 
+        message="Loading Branches..." 
+        height="82vh"
+        backgroundColor="#F7F7F7"
+      />
     );
   }
 
