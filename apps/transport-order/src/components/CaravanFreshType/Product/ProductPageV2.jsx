@@ -7,7 +7,7 @@ import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
 import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
-import { ConfirmationDialog, GenericSearch, SplitButton, PaginationComponent, SnackbarComponentMUI, ModalView, ExcelUpload } from '@tms/shared';
+import { ConfirmationDialog, GenericSearch, SplitButton, PaginationComponent, SnackbarComponentMUI, ModalView, ExcelUpload, PageLoader } from '@tms/shared';
 import ProductExcelTable from './ProductExcelTable';
 import { generateProductExcelTemplate, processExcelFile } from '../../../utils/excelUtils';
 import { convertExcelDataToJson, normalizeProductData } from '../../../utils/productUtils';
@@ -42,6 +42,7 @@ const ProductPageV2 = ({ userEmail }) => {
     const [totalItems, setTotalItems] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    const [loading, setLoading] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [dateRange, setDateRange] = useState(null);
     const [showProductForm, setShowProductForm] = useState(false);
@@ -77,6 +78,7 @@ const ProductPageV2 = ({ userEmail }) => {
 
     const fetchProducts = useCallback(async () => {
         try {
+            setLoading(true);
             const params = {
                 page: currentPage - 1, // Convert to 0-based for API
                 size: pageSize,
@@ -107,6 +109,8 @@ const ProductPageV2 = ({ userEmail }) => {
             //     message: 'Error fetching products',
             //     severity: 'error',
             // });
+        } finally {
+            setLoading(false);
         }
     }, [currentPage, pageSize, searchQuery, dateRange]);
 
@@ -818,32 +822,39 @@ const ProductPageV2 = ({ userEmail }) => {
 
             {/* Content Section */}
             <Box sx={{ flex: 1, overflow: 'auto' }}>
-                <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
-                    {products.length === 0 ? (
-                        <Box sx={{ 
-                            width: "100%", 
-                            display: "flex", 
-                            justifyContent: "center", 
-                            alignItems: "center",
-                            color: "#666",
-                            fontSize: "1.1rem"
-                        }}>
-                            {searchQuery || dateRange 
-                                ? "No products found matching your criteria" 
-                                : "No products found"
-                            }
-                        </Box>
-                    ) : (
-                        products.map((product) => (
-                            <ProductCard
-                                key={product.id}
-                                product={product}
-                                onDelete={openConfirmation}
-                                onUpdate={handleUpdate}
-                            />
-                        ))
-                    )}
-                </Box>
+                {loading ? (
+                    <PageLoader 
+                        message="Loading products..." 
+                        height="400px"
+                    />
+                ) : (
+                    <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
+                        {products.length === 0 ? (
+                            <Box sx={{ 
+                                width: "100%", 
+                                display: "flex", 
+                                justifyContent: "center", 
+                                alignItems: "center",
+                                color: "#666",
+                                fontSize: "1.1rem"
+                            }}>
+                                {searchQuery || dateRange 
+                                    ? "No products found matching your criteria" 
+                                    : "No products found"
+                                }
+                            </Box>
+                        ) : (
+                            products.map((product) => (
+                                <ProductCard
+                                    key={product.id}
+                                    product={product}
+                                    onDelete={openConfirmation}
+                                    onUpdate={handleUpdate}
+                                />
+                            ))
+                        )}
+                    </Box>
+                )}
             </Box>
 
             <PaginationComponent

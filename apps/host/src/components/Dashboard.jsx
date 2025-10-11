@@ -18,7 +18,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { getDashboardData } from '../services/DashboardService';
-import { getTenantColors } from '@tms/shared';
+import { getTenantColors, PageLoader, LoadingOverlay } from '@tms/shared';
 
 const Dashboard = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.email);
@@ -86,19 +86,12 @@ const Dashboard = ({ userInfo }) => {
   if (loading) {
     return (
       <MainContent>
-        <Box sx={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
-          alignItems: 'center', 
-          height: '400px',
-          flexDirection: 'column',
-          gap: 2
-        }}>
-          <CircularProgress size={60} />
-          <Typography variant="h6" color="text.secondary">
-            Loading dashboard data...
-          </Typography>
-        </Box>
+        <PageLoader 
+          message="Loading dashboard data..." 
+          height="400px"
+          variant="circular"
+          size={60}
+        />
       </MainContent>
     );
   }

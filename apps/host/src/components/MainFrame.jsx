@@ -65,9 +65,12 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        height: '97.7vh',
+        height: '100vh', // Use full viewport height
+        width: '100vw', // Use full viewport width
         backgroundColor: tenantColors.background,
         transition: 'background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+        overflow: 'hidden', // Prevent root container from scrolling
+        position: 'relative',
       }}
     >
       {/* Topbar */}
@@ -131,11 +134,14 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
           sx={{
             flexGrow: 1,
             padding: '0px',
-            overflowY: 'auto',
+            overflow: 'hidden', // Prevent this container from scrolling
             marginLeft: isLoadView ? 0 : (isMobile ? 0 : sidebarCollapsed ? '75px' : '179px'),
             marginTop: isLoadView ? 0 : '70px',
-            height: isLoadView ? '100vh' : 'fit-content',
+            height: isLoadView ? '100vh' : 'calc(100vh - 70px)', // Use calculated height
             marginBottom: '0px',
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0, // Important for flex shrinking
           }}
         >
           <ContentRenderer

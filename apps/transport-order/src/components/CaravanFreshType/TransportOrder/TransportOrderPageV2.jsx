@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Grid';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
-import { ContentLoader } from '@tms/shared';
+import { ContentLoader, PageLoader } from '@tms/shared';
 const TransportOrderPage = ({
   onSelectedOrdersChange,
   orders,
@@ -82,6 +82,7 @@ const TransportOrderPage = ({
   return (
     <Box
       sx={{
+        position: 'relative',
         display: 'flex',
         gap: '16.5px',
         flexWrap: 'wrap',
@@ -93,11 +94,27 @@ const TransportOrderPage = ({
       }}
     >
       {loading ? (
-        <Box
+        <PageLoader 
+          message="Loading transport orders..." 
+          height="75vh"
           sx={{
-            width: '100%',
-            display: 'flex',
-            justifyContent: 'center',
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 10,
+            backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
+          }}
+        />
+      ) : (
+        <>
+          {orders.length === 0 ? (
+            <Box
+              sx={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
             alignItems: 'center',
           }}
         >
@@ -148,6 +165,8 @@ const TransportOrderPage = ({
             onView={handleView}
           />
         ))
+      )}
+        </>
       )}
 
       {/* View Order Dialog */}

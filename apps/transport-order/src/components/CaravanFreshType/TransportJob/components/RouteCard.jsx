@@ -523,9 +523,10 @@ export default function RouteCard({
           border: 2,
           borderColor: isSelected ? 'primary.main' : (isOver ? 'primary.main' : 'grey.300'),
           bgcolor: isSelected ? 'primary.50' : getBackgroundColor(),
-          p: 1,
+          p: 1.5,
           width: width,
-          height: 290,
+          height: 320,
+          maxWidth: '100%',
           borderRadius: 3,
           position: 'relative',
           transition: 'all 0.2s ease',
@@ -659,13 +660,15 @@ export default function RouteCard({
               sx={{
                 flex: 1,
                 overflow: 'hidden',
-                maxHeight: 150,
+                maxHeight: 120, // Fixed height to show exactly 3 items
+                minHeight: 120, // Ensure consistent height
               }}
             >
               <Box
                 sx={{
                   overflowY: transportOrders.length > 3 ? 'auto' : 'visible',
                   maxHeight: '100%',
+                  height: '100%',
                   '&::-webkit-scrollbar': {
                     width: '4px',
                   },
@@ -691,6 +694,8 @@ export default function RouteCard({
                       gap: 0.5,
                       position: 'relative',
                       mb: 0.25,
+                      minHeight: 40, // Fixed height for each item
+                      maxHeight: 40, // Ensure consistent height
                     }}
                   >
                     {/* Sequence Number */}
@@ -739,6 +744,34 @@ export default function RouteCard({
                   </Box>
                 ))}
               </Box>
+              {/* Scroll indicator for more than 3 items */}
+              {transportOrders.length > 3 && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: '20px',
+                    background: 'linear-gradient(transparent, rgba(255,255,255,0.8))',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontSize: '0.6rem',
+                      color: 'text.secondary',
+                      fontWeight: 'bold',
+                    }}
+                  >
+                    +{transportOrders.length - 3} more
+                  </Typography>
+                </Box>
+              )}
             </Box>
           )}
         </Box>
