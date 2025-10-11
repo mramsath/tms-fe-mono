@@ -20,6 +20,7 @@ import {
   InputField,
   SnackbarComponentMUI,
   CountryPhoneInput,
+  getTenantColors,
 } from '@tms/shared';
 import {
   dutyOptions,
@@ -36,7 +37,8 @@ import { validationSchemas } from '../../../validation/vehicleValidation';
 // Use the shared validation schema
 const { form: validationSchema } = validationSchemas;
 
-const VehicleForm = ({ vehicle }) => {
+const VehicleForm = ({ vehicle, userEmail, onSaveComplete }) => {
+  const tenantColors = getTenantColors(userEmail);
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showVehiclePage, setShowVehiclePage] = useState(false);
   const [vehicleType, setVehicleType] = useState('vehicle'); // Add state for radio buttons
@@ -93,7 +95,11 @@ const VehicleForm = ({ vehicle }) => {
           });
           // Close the form after successful update
           setTimeout(() => {
-            setShowVehiclePage(true);
+            if (onSaveComplete) {
+              onSaveComplete();
+            } else {
+              setShowVehiclePage(true);
+            }
           }, 1000); // Delay to show the success message
         } else {
           // Create new vehicle
@@ -230,15 +236,18 @@ const VehicleForm = ({ vehicle }) => {
   const isLastTab = tabIndex === tabs.length - 1;
 
   if (showVehiclePage) {
-    return <VehiclePageV2 />;
+    return <VehiclePageV2 userEmail={userEmail} />;
   }
 
   return (
     <Box
-      bgcolor={'#FFFFFF'}
+      bgcolor={tenantColors.cardBackground}
       m={{ xs: 0, md: 2 }}
       p={2}
       borderRadius={2}
+      border={`1px solid ${tenantColors.borderLight}`}
+      boxShadow={`0 2px 8px ${tenantColors.shadow}`}
+      transition='all 0.3s ease'
       height={{ xs: '79vh', md: '83.5vh' }}
       overflow={'auto'}
     >
@@ -257,7 +266,13 @@ const VehicleForm = ({ vehicle }) => {
       <form onSubmit={formik.handleSubmit}>
         <GenericHeader
           title={vehicle ? t('editVehicle') : t('addVehicle')}
-          onBackClick={() => confirmAndNavigate(() => setShowVehiclePage(true))}
+          onBackClick={() => confirmAndNavigate(() => {
+            if (onSaveComplete) {
+              onSaveComplete();
+            } else {
+              setShowVehiclePage(true);
+            }
+          })}
           // dateTime={{ date: "2025-01-20", time: "09:30 AM" }}
         />
 
@@ -760,7 +775,13 @@ const VehicleForm = ({ vehicle }) => {
           <Button 
             variant="outlined" 
             color="error" 
-            onClick={() => confirmAndNavigate(() => setShowVehiclePage(true))}
+            onClick={() => confirmAndNavigate(() => {
+              if (onSaveComplete) {
+                onSaveComplete();
+              } else {
+                setShowVehiclePage(true);
+              }
+            })}
             disabled={isSubmitting}
           >
             Cancel
