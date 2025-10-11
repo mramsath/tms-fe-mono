@@ -282,16 +282,17 @@ export default function RouteCard({
   };
 
   const getBackgroundColor = () => {
-    // If route is not editable (inactive or past date), use a very light disabled background
-    if (!isRouteEditable()) return 'rgba(0, 0, 0, 0.04)'; // Reduced from 0.12 to 0.04 for more subtle effect
-    
     if (isOver) return 'primary.light';
     
-    // No background color when empty (0%)
-    if (filledPercentage === 0) return 'transparent';
+    // White background when empty (0%)
+    if (filledPercentage === 0) return '#ffffff';
     
+    // Show filled percentage colors regardless of editability
     if (filledPercentage > 100) return 'rgba(211, 47, 47, 0.08)'; // Light red for over 100%
     if (filledPercentage === 100) return 'rgba(46, 125, 50, 0.08)'; // Light green for exactly 100%
+    
+    // Default case - white background for partially filled routes
+    return '#ffffff'; // Default to white
   };
 
   const handleInfoClick = () => {
