@@ -7,7 +7,7 @@ import Table from './main_content/Table';
 // import Notifications from './main_content/Notifications';
 // import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, Typography, Button, CircularProgress, Alert, Snackbar, Chip } from '@mui/material';
+import { Box, Typography, Button, CircularProgress, Alert, Snackbar, Chip, useMediaQuery } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import PersonIcon from '@mui/icons-material/Person';
@@ -24,6 +24,13 @@ const Dashboard = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.email);
   const { t } = useTranslation();
   // const navigate = useNavigate();
+  
+  // Responsive breakpoints
+  const isMobile = useMediaQuery('(max-width: 850px)');
+  const isTablet = useMediaQuery('(min-width: 851px) and (max-width: 1199px)');
+  const isTabletLandscape = useMediaQuery('(min-width: 851px) and (max-width: 1199px) and (orientation: landscape)');
+  const isDesktop = useMediaQuery('(min-width: 1200px)');
+  
   
   // State management
   const [showAllOrders, setShowAllOrders] = useState(false);
@@ -304,24 +311,25 @@ const Dashboard = ({ userInfo }) => {
           </Button>
         </Box>
         <Box sx={{ 
-          display: 'flex', 
-          flexWrap: 'wrap', 
-          gap: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced responsive gap
-          '& > *': { 
-            flex: { 
-              xs: '1 1 100%', // Full width on mobile
-              sm: '1 1 calc(50% - 8px)', // 2 columns on small screens - reduced gap
-              md: '1 1 calc(33.333% - 12px)', // 3 columns on medium screens - reduced gap
-              lg: '1 1 calc(25% - 15px)' // 4 columns on large screens - reduced gap
-            },
-            minWidth: { xs: '100%', sm: 'calc(50% - 8px)', md: 'calc(33.333% - 12px)', lg: 'calc(25% - 15px)' }
-          }
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: '1fr', // 1 column on mobile
+            sm: 'repeat(2, 1fr)', // 2 columns on small screens
+            md: isTabletLandscape ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)', // 2 columns on tablet landscape, 3 on tablet portrait
+            lg: 'repeat(4, 1fr)' // 4 columns on large screens
+          },
+          gap: { 
+            xs: 1.5, 
+            sm: 2, 
+            md: 2.5,
+            lg: 2.5
+          },
         }}>
           {/* Active Orders Card */}
           <Card 
             title={t("activeOrders")} 
             content={summary.activeOrders.toString()} 
-            icon={<AssignmentIcon sx={{ fontSize: 40 }} />}
+            icon={<AssignmentIcon sx={{ fontSize: isTabletLandscape ? 32 : 40 }} />}
             trend={summary.activeOrders > 20 ? 'up' : 'down'}
             trendValue={`${Math.abs(summary.activeOrders - 20)}%`}
             userEmail={userInfo?.email}
@@ -331,7 +339,7 @@ const Dashboard = ({ userInfo }) => {
           <Card 
             title={t("vehicle")} 
             content={`${vehicles.availableVehicles}/${vehicles.totalVehicles}`} 
-            icon={<DirectionsCarIcon sx={{ fontSize: 40 }} />}
+            icon={<DirectionsCarIcon sx={{ fontSize: isTabletLandscape ? 32 : 40 }} />}
             trend={vehicles.availableVehicles > vehicles.totalVehicles * 0.6 ? 'up' : 'down'}
             trendValue={`${Math.round(vehicles.utilizationRate)}%`}
             userEmail={userInfo?.email}
@@ -341,7 +349,7 @@ const Dashboard = ({ userInfo }) => {
           <Card 
             title={t("drivers")} 
             content={`${drivers.availableDrivers}/${drivers.totalDrivers}`} 
-            icon={<PersonIcon sx={{ fontSize: 40 }} />}
+            icon={<PersonIcon sx={{ fontSize: isTabletLandscape ? 32 : 40 }} />}
             trend={drivers.availableDrivers > drivers.totalDrivers * 0.6 ? 'up' : 'down'}
             trendValue={`${Math.round(drivers.utilizationRate)}%`}
             userEmail={userInfo?.email}
@@ -351,7 +359,7 @@ const Dashboard = ({ userInfo }) => {
           <Card 
             title={t("onTimeDelivery")} 
             content={`${performance.onTimeDelivery}%`} 
-            icon={<LocalShippingIcon sx={{ fontSize: 40 }} />}
+            icon={<LocalShippingIcon sx={{ fontSize: isTabletLandscape ? 32 : 40 }} />}
             trend={performance.onTimeDelivery > 90 ? 'up' : 'down'}
             trendValue={`${Math.abs(performance.onTimeDelivery - 90)}%`}
             userEmail={userInfo?.email}
@@ -364,12 +372,17 @@ const Dashboard = ({ userInfo }) => {
         width: '100%', 
         mt: 1.5, // Reduced top margin
         gridColumn: '1 / -1', // This ensures it spans the full width
-        px: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced responsive horizontal padding
+        px: { 
+          xs: 1.5, 
+          sm: 2, 
+          md: isTabletLandscape ? 1.5 : 2.5, // Reduced padding on tablet landscape
+          lg: 2.5 
+        },
         py: 1.5, // Reduced vertical padding
         // Prevent page scrolling by containing the table
         overflow: 'hidden',
-        // Set a maximum height to fit within viewport
-        maxHeight: 'calc(100vh - 200px)', // Adjust based on header and other elements
+        // Set a maximum height to fit within viewport - adjust for tablet landscape
+        maxHeight: isTabletLandscape ? 'calc(100vh - 180px)' : 'calc(100vh - 200px)',
         display: 'flex',
         flexDirection: 'column'
       }}>
@@ -377,7 +390,12 @@ const Dashboard = ({ userInfo }) => {
           // Add a subtle background and border radius for better visual separation
           backgroundColor: tenantColors.cardBackground,
           borderRadius: '16px',
-          p: { xs: 1.5, sm: 2 }, // Reduced inner padding for the table container
+          p: { 
+            xs: 1.5, 
+            sm: 2, 
+            md: isTabletLandscape ? 1.5 : 2, // Reduced padding on tablet landscape
+            lg: 2 
+          },
           boxShadow: `0 4px 12px ${tenantColors.shadow}`,
           border: `1px solid ${tenantColors.borderLight}`,
           transition: 'all 0.3s ease',
@@ -400,8 +418,10 @@ const Dashboard = ({ userInfo }) => {
           </Typography>
           
           <Box sx={{
-            // Set a fixed height for the table container to prevent page scrolling
-            height: showAllOrders ? '400px' : '300px', // Fixed heights instead of maxHeight
+            // Responsive height for the table container to prevent page scrolling
+            height: isTabletLandscape 
+              ? (showAllOrders ? '350px' : '280px') // Smaller heights for tablet landscape
+              : (showAllOrders ? '400px' : '300px'), // Standard heights for other devices
             overflowY: 'auto', // Always allow internal scrolling
             // Remove the extra border - let the table handle its own borders
             borderRadius: 1,
