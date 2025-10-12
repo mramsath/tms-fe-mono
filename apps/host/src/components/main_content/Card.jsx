@@ -15,7 +15,7 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
   return (
     <MuiCard
       sx={{
-        minWidth: 275,
+        minWidth: 0, // Let grid handle the sizing
         mb: 2,
         height: '100%',
         backgroundColor: tenantColors.cardBackground,
@@ -31,7 +31,9 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
         },
       }}
     >
-      <CardContent sx={{ p: 2 }}>
+      <CardContent sx={{ 
+        p: { xs: 2, sm: 2, md: 1.5, lg: 2 } // Reduced padding on tablet
+      }}>
         <Box
           sx={{
             display: 'flex',
@@ -55,7 +57,7 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
               sx={{
                 backgroundColor: tenantColors.hover,
                 borderRadius: '50%',
-                p: 1.5,
+                p: { xs: 1.5, sm: 1.5, md: 1, lg: 1.5 }, // Smaller padding on tablet
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -67,6 +69,7 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
                 '& svg': {
                   color: tenantColors.primary,
                   transition: 'color 0.3s ease',
+                  fontSize: { xs: '40px', sm: '40px', md: '32px', lg: '40px' } // Smaller icon on tablet
                 }
               }}
             >
@@ -82,7 +85,8 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
             fontWeight: 600, 
             mb: 1,
             color: tenantColors.textPrimary,
-            transition: 'color 0.3s ease'
+            transition: 'color 0.3s ease',
+            fontSize: { xs: '2rem', sm: '2rem', md: '1.75rem', lg: '2rem' } // Smaller font on tablet
           }}
         >
           {content}
