@@ -10,11 +10,16 @@ import {
   Typography,
   Chip,
   Box,
+  useMediaQuery,
 } from '@mui/material';
 import { getTenantColors } from '@tms/shared';
 
 const Table = ({ columns, rows, title, userEmail }) => {
   const tenantColors = getTenantColors(userEmail);
+  
+  // Responsive breakpoints
+  const isTabletLandscape = useMediaQuery('(min-width: 851px) and (max-width: 1199px) and (orientation: landscape)');
+  const isMobile = useMediaQuery('(max-width: 850px)');
 
   // Function to render cell content based on field type
   const renderCellContent = (row, column) => {
@@ -103,13 +108,20 @@ const Table = ({ columns, rows, title, userEmail }) => {
                     transition: 'color 0.3s ease',
                     backgroundColor: tenantColors.backgroundTertiary,
                     py: 2,
-                    // Responsive column widths
-                    width: column.field === 'id' ? '15%' : 
-                           column.field === 'customer' ? '20%' :
-                           column.field === 'status' ? '15%' :
-                           column.field === 'priority' ? '12%' :
-                           column.field === 'branch' ? '20%' :
-                           column.field === 'deliveryDate' ? '18%' : 'auto'
+                    // Responsive column widths - optimized for tablet landscape
+                    width: isTabletLandscape 
+                      ? (column.field === 'id' ? '12%' : 
+                         column.field === 'customer' ? '18%' :
+                         column.field === 'status' ? '12%' :
+                         column.field === 'priority' ? '10%' :
+                         column.field === 'branch' ? '18%' :
+                         column.field === 'deliveryDate' ? '15%' : 'auto')
+                      : (column.field === 'id' ? '15%' : 
+                         column.field === 'customer' ? '20%' :
+                         column.field === 'status' ? '15%' :
+                         column.field === 'priority' ? '12%' :
+                         column.field === 'branch' ? '20%' :
+                         column.field === 'deliveryDate' ? '18%' : 'auto')
                   }}
                 >
                   {column.headerName}
@@ -150,13 +162,20 @@ const Table = ({ columns, rows, title, userEmail }) => {
                     align={column.align || 'left'}
                     sx={{ 
                       py: 1.5,
-                      // Match header column widths
-                      width: column.field === 'id' ? '15%' : 
-                             column.field === 'customer' ? '20%' :
-                             column.field === 'status' ? '15%' :
-                             column.field === 'priority' ? '12%' :
-                             column.field === 'branch' ? '20%' :
-                             column.field === 'deliveryDate' ? '18%' : 'auto'
+                      // Match header column widths - responsive for tablet landscape
+                      width: isTabletLandscape 
+                        ? (column.field === 'id' ? '12%' : 
+                           column.field === 'customer' ? '18%' :
+                           column.field === 'status' ? '12%' :
+                           column.field === 'priority' ? '10%' :
+                           column.field === 'branch' ? '18%' :
+                           column.field === 'deliveryDate' ? '15%' : 'auto')
+                        : (column.field === 'id' ? '15%' : 
+                           column.field === 'customer' ? '20%' :
+                           column.field === 'status' ? '15%' :
+                           column.field === 'priority' ? '12%' :
+                           column.field === 'branch' ? '20%' :
+                           column.field === 'deliveryDate' ? '18%' : 'auto')
                     }}
                   >
                     {renderCellContent(row, column)}
