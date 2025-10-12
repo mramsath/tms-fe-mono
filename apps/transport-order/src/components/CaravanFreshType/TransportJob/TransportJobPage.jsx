@@ -1383,21 +1383,45 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           sx={{
             display: 'flex',
             flexDirection: 'column',
-            p: 1,
-            gap: 1,
-            height: { lg: '85vh', md: '90vh' },
+            p: { xs: 0.5, sm: 0.75, md: 1 },
+            gap: { xs: 0.125, sm: 0.25, md: 0.375 },
+            height: '100%', // Take full height of parent container
             // bgcolor: '#f7f7f7',
             position: 'relative',
             overflow: 'hidden', // Prevent page scrolling
+            // Ensure proper height calculation
+            minHeight: 0,
+            maxHeight: '100%'
           }}
         >
 
           {/* Main Content */}
-          <Box display={'flex'} gap={2} flex={1} sx={{ pt: 1, overflow: 'hidden', minHeight: 0 }}>
+          <Box 
+            display={'flex'} 
+            gap={{ xs: 0.25, sm: 0.5, md: 0.5 }} 
+            flex={1} 
+            sx={{ 
+              pt: { xs: 0.5, sm: 0.75, md: 1 }, 
+              overflow: 'hidden', 
+              minHeight: 0,
+              // Responsive flex direction for mobile
+              flexDirection: { xs: 'column', md: 'row' }
+            }}
+          >
             {/* Left Panel: Outlets with Transport Orders - Conditionally rendered */}
             {showOutletsSection && (
-              <Box display={'flex'} flexDirection={'column'} sx={{ minHeight: 0, flex: '0 0 auto' }}>
-              <Box sx={{ mb: 2 }}>
+              <Box 
+                display={'flex'} 
+                flexDirection={'column'} 
+                sx={{ 
+                  minHeight: 0, 
+                  flex: { xs: '1 1 auto', md: '0 0 auto' },
+                  width: { xs: '100%', md: 'auto' },
+                  maxWidth: { xs: '100%', md: '250px' },
+                  minWidth: { xs: 'auto', md: '200px' }
+                }}
+              >
+              <Box sx={{ mb: 0.5 }}>
                 {/* Date and Time Filter Component - Independent from Routes Section */}
 <Box sx={{ 
   display: 'flex',
@@ -1408,9 +1432,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   border: '1px solid',
   borderColor: 'grey.300',
   p: 0.25,
-  width: '240px',
-  minWidth: '240px',
-  maxWidth: '240px',
+  width: { xs: '100%', sm: '200px', md: '180px' },
+  minWidth: { xs: 'auto', sm: '200px', md: '180px' },
+  maxWidth: { xs: '100%', sm: '200px', md: '180px' },
   overflow: 'hidden',
   '&:hover': { borderColor: 'primary.main' },
 }}>
@@ -1620,7 +1644,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             )}
 
             {/* Right Panel: Vehicle Routes */}
-            <Box sx={{ flex: 1, minHeight: 0 }}>
+            <Box sx={{ 
+              flex: 1.2, 
+              minHeight: 0,
+              width: { xs: '100%', md: 'auto' },
+              minWidth: 0, // Allow shrinking
+              overflow: 'hidden' // Prevent horizontal overflow
+            }}>
               <RoutesSection 
                 routes={filteredRoutes} 
                 onDeleteRoute={handleDeleteRoute}

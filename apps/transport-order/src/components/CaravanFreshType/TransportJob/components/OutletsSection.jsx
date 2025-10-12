@@ -102,8 +102,8 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
   return (
     <Paper elevation={2} sx={{ 
       flex: 0.8, 
-      p: 2, 
-      width: '240px', 
+      p: { xs: 0.75, sm: 1, md: 1.25 }, 
+      width: { xs: '100%', sm: '280px', md: '240px' }, 
       display: 'flex', 
       flexDirection: 'column', 
       minHeight: 0, 
@@ -122,7 +122,8 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
         sx={{ 
           flexShrink: 0,
           color: tenantColors.textPrimary,
-          transition: 'color 0.3s ease'
+          transition: 'color 0.3s ease',
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' }
         }}
       >
         {t('jobPlanner.outletsOrders')}
@@ -130,8 +131,8 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
       
       {/* Summary Statistics */}
       <Box sx={{ 
-        mb: 2, 
-        p: 1.5, 
+        mb: { xs: 1, sm: 1.5, md: 2 }, 
+        p: { xs: 1, sm: 1.25, md: 1.5 }, 
         bgcolor: tenantColors.backgroundTertiary, 
         borderRadius: '12px', 
         flexShrink: 0,

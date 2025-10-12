@@ -138,10 +138,16 @@ const App = () => {
               <Box sx={{ 
                 backgroundColor: themeColors.backgroundTertiary, 
                 height: '100vh',
+                height: '100dvh', // Use dynamic viewport height for better mobile support
                 width: '100vw',
                 overflow: 'hidden',
                 display: 'flex',
-                flexDirection: 'column'
+                flexDirection: 'column',
+                // Ensure proper height on all devices
+                minHeight: '100vh',
+                minHeight: '100dvh',
+                maxHeight: '100vh',
+                maxHeight: '100dvh'
               }}>
                 {/* Header Section */}
                 <Box
@@ -149,12 +155,14 @@ const App = () => {
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    padding: '16px 24px',
+                    padding: { xs: '8px 12px', sm: '12px 16px', md: '16px 24px' },
                     backgroundColor: themeColors.headerBackground,
                     borderBottom: `1px solid ${themeColors.borderColor}`,
                     boxShadow: `0 2px 4px ${themeColors.shadow}`,
                     flexShrink: 0, // Prevent header from shrinking
-                    minHeight: '64px',
+                    minHeight: { xs: '48px', sm: '56px', md: '64px' },
+                    // Responsive header height
+                    height: { xs: '48px', sm: '56px', md: '64px' },
                   }}
                 >
                   {/* Left Side - Logo/Brand Space */}
@@ -164,11 +172,19 @@ const App = () => {
 
                   {/* Center - Navigation Tabs */}
                   <Box
-                    sx={{ flex: 1, display: 'flex', justifyContent: 'center' }}
+                    sx={{ 
+                      flex: 1, 
+                      display: 'flex', 
+                      justifyContent: 'center',
+                      maxWidth: { xs: '100%', sm: '500px', md: '600px' },
+                      overflow: 'hidden'
+                    }}
                   >
                     <Tabs
                       value={activeTab}
                       onChange={handleTabChange}
+                      variant="scrollable"
+                      scrollButtons="auto"
                       sx={{
                         '& .MuiTabs-indicator': {
                           backgroundColor: themeColors.primary,
@@ -176,9 +192,10 @@ const App = () => {
                         },
                         '& .MuiTab-root': {
                           textTransform: 'none',
-                          fontSize: '16px',
+                          fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
                           fontWeight: 500,
-                          minWidth: 120,
+                          minWidth: { xs: 80, sm: 100, md: 120 },
+                          px: { xs: 1, sm: 1.5, md: 2 },
                           '&:hover': {
                             backgroundColor: themeColors.hover,
                             color: themeColors.primary,
@@ -209,7 +226,12 @@ const App = () => {
                   overflow: 'hidden',
                   display: 'flex',
                   flexDirection: 'column',
-                  minHeight: 0 // Important for flex shrinking
+                  minHeight: 0, // Important for flex shrinking
+                  // Ensure content takes remaining height after header
+                  height: 'calc(100vh - 64px)', // Default for md and up
+                  height: { xs: 'calc(100vh - 48px)', sm: 'calc(100vh - 56px)', md: 'calc(100vh - 64px)' },
+                  // Use dynamic viewport height for better mobile support
+                  height: { xs: 'calc(100dvh - 48px)', sm: 'calc(100dvh - 56px)', md: 'calc(100dvh - 64px)' }
                 }}>
                   {currentConfig.content[activeTab as keyof typeof currentConfig.content] || (
                     <div>Page not found</div>

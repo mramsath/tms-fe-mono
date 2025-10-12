@@ -1818,381 +1818,745 @@ export default function RoutesSection({
   
   return (
     <Paper elevation={2} sx={{ 
-      flex: 2.2, 
-      p: 2, 
+      flex: 1, 
+      p: { xs: 0.75, sm: 1, md: 1.25 }, 
       display: 'flex', 
       flexDirection: 'column', 
       minHeight: 0, 
       height: '100%', 
       overflow: 'hidden' 
     }} ref={containerRef}>
-      <Box display={'flex'} sx={{ mb: 2, flexShrink: 0 }} justifyContent={'space-between'}>
-        <Box display={'flex'} alignItems={'center'}>
-          {/* Toggle Button for Outlets Section */}
-          <Button
-            variant="outlined"
-            startIcon={showOutletsSection ? <Close /> : <Menu />}
-            onClick={onToggleOutletsSection}
-            sx={{
-              textTransform: 'none',
-              borderRadius: 2,
-              px: 1.5,
-              py: 0.5,
-              mr: 2,
-              borderColor: 'primary.main',
-              color: 'primary.main',
-              fontSize: '0.75rem',
-              minWidth: 'auto',
-              '&:hover': {
-                backgroundColor: 'primary.main',
-                color: 'white',
-              },
+      {/* Conditional Layout: Two rows only on iPad Air landscape (md breakpoint), single row for PC browser screens */}
+      {showOutletsSection ? (
+        // Two-row layout when outlets section is open
+        <Box sx={{ 
+          mb: { xs: 0.5, sm: 0.75, md: 1 }, 
+          flexShrink: 0,
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'column', md: 'column', lg: 'row' },
+          gap: 1
+        }}>
+          {/* First Row: Toggle Button, Title, Select All, Today, Date Picker */}
+          <Box 
+            display={'flex'} 
+            sx={{ 
+              flexDirection: { xs: 'column', sm: 'row' },
+              gap: { xs: 1, sm: 0 },
+              alignItems: { xs: 'stretch', sm: 'center' },
+              justifyContent: 'space-between'
             }}
           >
-            {showOutletsSection ? 'Hide Outlets' : 'Show Outlets'}
-          </Button>
-          
-          <Typography fontWeight={600} mr={2}>
-            {t('jobPlanner.planYourRoute')}
-          </Typography>
-          
-          {/* Select All Checkbox - Only show for past dates when routes are selectable */}
-          {isPastDate(selectedDate) && getSelectableRouteScheduleIds().length > 0 && (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={isAllSelected()}
-                  indeterminate={isIndeterminate()}
-                  onChange={handleSelectAllToggle}
-                  size="small"
-                  sx={{
-                    color: 'primary.main',
-                    '&.Mui-checked': {
-                      color: 'primary.main',
-                    },
-                    '&.MuiCheckbox-indeterminate': {
-                      color: 'primary.main',
-                    }
-                  }}
-                />
-              }
-              label={
-                <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  {t('jobPlanner.selectAllRoutes') || 'Select All Routes'}
-                </Typography>
-              }
-              sx={{ mr: 2 }}
-            />
-          )}
-          
-          {/* Select All Temporary Routes Checkbox - Only show for today's date when temp routes exist */}
-          {isToday(selectedDate) && getSelectableTempRouteIds().length > 0 && (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={isAllTempSelected()}
-                  indeterminate={isTempIndeterminate()}
-                  onChange={handleTempSelectAllToggle}
-                  size="small"
-                  sx={{
-                    color: 'warning.main',
-                    '&.Mui-checked': {
-                      color: 'warning.main',
-                    },
-                    '&.MuiCheckbox-indeterminate': {
-                      color: 'warning.main',
-                    }
-                  }}
-                />
-              }
-              label={
-                <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  {t('jobPlanner.selectAllTempRoutes') || 'Select All Temp'}
-                </Typography>
-              }
-              sx={{ mr: 2 }}
-            />
-          )}
-          
-          {/* <StatusIndicators
-            statuses={statuses}
-            selectedStatus={selectedStatus}
-            handleStatusClick={handleStatusClick}
-          /> */}
-        </Box>
-        <Box sx={{ width: { xs: '50%', md: 'auto' }, display: 'flex', gap: 1, alignItems: 'center' }}>
-          {/* Quick Today Button - Only show when not on today's page */}
-          {!isToday(selectedDate) && (
-            <Tooltip title="Go to Today">
+            <Box display={'flex'} alignItems={'center'} flexWrap={'wrap'} gap={1}>
+              {/* Toggle Button for Outlets Section */}
               <Button
                 variant="outlined"
-                size="small"
-                onClick={() => {
-                  const today = new Date();
-                  onDateChange(today);
-                }}
+                startIcon={showOutletsSection ? <Close /> : <Menu />}
+                onClick={onToggleOutletsSection}
                 sx={{
-                  minWidth: '60px',
-                  height: '32px',
-                  fontSize: '0.75rem',
-                  mr: 1,
-                  color: 'primary.main',
+                  textTransform: 'none',
+                  borderRadius: 2,
+                  px: { xs: 1, sm: 1.25, md: 1.5 },
+                  py: { xs: 0.25, sm: 0.375, md: 0.5 },
                   borderColor: 'primary.main',
+                  color: 'primary.main',
+                  fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.75rem' },
+                  minWidth: 'auto',
                   '&:hover': {
-                    bgcolor: 'primary.50',
-                    borderColor: 'primary.main'
-                  }
+                    backgroundColor: 'primary.main',
+                    color: 'white',
+                  },
                 }}
               >
-                Today
+                {showOutletsSection ? 'Hide Outlets' : 'Show Outlets'}
               </Button>
-            </Tooltip>
-          )}
-
-          {/* Date Picker Component - Now on the left side */}
-          <Box sx={{ 
-            display: 'flex',
-            alignItems: 'center',
-            mr: 1,
-            bgcolor: 'white',
-            borderRadius: 1,
-            border: '1px solid',
-            borderColor: 'grey.300',
-            overflow: 'hidden',
-            '&:hover': { borderColor: 'primary.main' }
-          }}>
-            <Tooltip title="Previous Day">
-              <IconButton 
-                onClick={() => navigateDate('left')}
-                size="small" 
-                sx={{ color: 'primary.main' }}
-              >
-                <ChevronLeft />
-              </IconButton>
-            </Tooltip>
-            
-            <Tooltip title="Select Date">
-              <Box 
-                onClick={handleCalendarClick}
-                sx={{ 
-                  display: 'flex', 
-                  alignItems: 'center',
-                  px: 1,
-                  cursor: 'pointer',
-                  '&:hover': { bgcolor: 'grey.100' }
+              
+              <Typography 
+                fontWeight={600}
+                sx={{
+                  fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' }
                 }}
               >
-                <CalendarToday sx={{ color: 'primary.main', fontSize: 18, mr: 0.5 }} />
-                <Typography variant="body2" color="primary">
-                  {formatDate(selectedDate)}
-                </Typography>
-              </Box>
-            </Tooltip>
-            
-            <Tooltip title="Next Day">
-              <IconButton 
-                onClick={() => navigateDate('right')}
-                size="small"
-                sx={{ color: 'primary.main' }}
-              >
-                <ChevronRight />
-              </IconButton>
-            </Tooltip>
-            
-            {/* Calendar Popover */}
-            <Popover
-              open={Boolean(anchorEl)}
-              anchorEl={anchorEl}
-              onClose={handleCalendarClose}
-              anchorOrigin={{
-                vertical: 'bottom',
-                horizontal: 'center',
-              }}
-              transformOrigin={{
-                vertical: 'top',
-                horizontal: 'center',
-              }}
-            >
-              <Box sx={{ p: 2 }}>
-                <Calendar
-                  value={selectedDate}
-                  onChange={(e) => handleDateSelect(e.value)}
-                  inline
-                  showButtonBar
+                {t('jobPlanner.planYourRoute')}
+              </Typography>
+              
+              {/* Select All Checkbox - Only show for past dates when routes are selectable */}
+              {isPastDate(selectedDate) && getSelectableRouteScheduleIds().length > 0 && (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={isAllSelected()}
+                      indeterminate={isIndeterminate()}
+                      onChange={handleSelectAllToggle}
+                      size="small"
+                      sx={{
+                        color: 'primary.main',
+                        '&.Mui-checked': {
+                          color: 'primary.main',
+                        },
+                        '&.MuiCheckbox-indeterminate': {
+                          color: 'primary.main',
+                        }
+                      }}
+                    />
+                  }
+                  label={
+                    <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                      {t('jobPlanner.selectAllRoutes') || 'Select All Routes'}
+                    </Typography>
+                  }
                 />
+              )}
+              
+              {/* Select All Temporary Routes Checkbox - Only show for today's date when temp routes exist */}
+              {isToday(selectedDate) && getSelectableTempRouteIds().length > 0 && (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={isAllTempSelected()}
+                      indeterminate={isTempIndeterminate()}
+                      onChange={handleTempSelectAllToggle}
+                      size="small"
+                      sx={{
+                        color: 'warning.main',
+                        '&.Mui-checked': {
+                          color: 'warning.main',
+                        },
+                        '&.MuiCheckbox-indeterminate': {
+                          color: 'warning.main',
+                        }
+                      }}
+                    />
+                  }
+                  label={
+                    <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                      {t('jobPlanner.selectAllTempRoutes') || 'Select All Temp'}
+                    </Typography>
+                  }
+                />
+              )}
+            </Box>
+
+            <Box display={'flex'} alignItems={'center'} gap={1}>
+              {/* Quick Today Button - Only show when not on today's page */}
+              {!isToday(selectedDate) && (
+                <Tooltip title="Go to Today">
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={() => {
+                      const today = new Date();
+                      onDateChange(today);
+                    }}
+                    sx={{
+                      minWidth: '60px',
+                      height: '32px',
+                      fontSize: '0.75rem',
+                      color: 'primary.main',
+                      borderColor: 'primary.main',
+                      '&:hover': {
+                        bgcolor: 'primary.50',
+                        borderColor: 'primary.main'
+                      }
+                    }}
+                  >
+                    Today
+                  </Button>
+                </Tooltip>
+              )}
+
+              {/* Date Picker Component */}
+              <Box sx={{ 
+                display: 'flex',
+                alignItems: 'center',
+                bgcolor: 'white',
+                borderRadius: 1,
+                border: '1px solid',
+                borderColor: 'grey.300',
+                overflow: 'hidden',
+                '&:hover': { borderColor: 'primary.main' }
+              }}>
+                <Tooltip title="Previous Day">
+                  <IconButton 
+                    onClick={() => navigateDate('left')}
+                    size="small" 
+                    sx={{ color: 'primary.main' }}
+                  >
+                    <ChevronLeft />
+                  </IconButton>
+                </Tooltip>
+                
+                <Tooltip title="Select Date">
+                  <Box 
+                    onClick={handleCalendarClick}
+                    sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center',
+                      px: 1,
+                      cursor: 'pointer',
+                      '&:hover': { bgcolor: 'grey.100' }
+                    }}
+                  >
+                    <CalendarToday sx={{ color: 'primary.main', fontSize: 18, mr: 0.5 }} />
+                    <Typography variant="body2" color="primary">
+                      {formatDate(selectedDate)}
+                    </Typography>
+                  </Box>
+                </Tooltip>
+                
+                <Tooltip title="Next Day">
+                  <IconButton 
+                    onClick={() => navigateDate('right')}
+                    size="small"
+                    sx={{ color: 'primary.main' }}
+                  >
+                    <ChevronRight />
+                  </IconButton>
+                </Tooltip>
+                
+                {/* Calendar Popover */}
+                <Popover
+                  open={Boolean(anchorEl)}
+                  anchorEl={anchorEl}
+                  onClose={handleCalendarClose}
+                  anchorOrigin={{
+                    vertical: 'bottom',
+                    horizontal: 'center',
+                  }}
+                  transformOrigin={{
+                    vertical: 'top',
+                    horizontal: 'center',
+                  }}
+                >
+                  <Box sx={{ p: 2 }}>
+                    <Calendar
+                      value={selectedDate}
+                      onChange={(e) => handleDateSelect(e.value)}
+                      inline
+                      showButtonBar
+                    />
+                  </Box>
+                </Popover>
               </Box>
-            </Popover>
+            </Box>
           </Box>
-          
-          {/* Route search - Now on the right side */}
-          <Box sx={{ width: { xs: 160, md: 220 } }}>
-            <GenericSearch
-              placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
-              value={routeSearch}
-              onSearch={setRouteSearch}
-              isMobile={false}
+
+          {/* Second Row: Search, Use Template, Assign Route buttons */}
+          <Box sx={{ 
+            display: 'flex', 
+            gap: { xs: 0.5, sm: 0.75, md: 1 }, 
+            alignItems: 'center',
+            flexWrap: { xs: 'wrap', sm: 'nowrap' },
+            justifyContent: { xs: 'flex-start', sm: 'flex-end' }
+          }}>
+            {/* Route search */}
+            <Box sx={{ width: { xs: 160, md: 220 } }}>
+              <GenericSearch
+                placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
+                value={routeSearch}
+                onSearch={setRouteSearch}
+                isMobile={false}
+              />
+            </Box>
+            
+            {/* Conditional buttons based on selected date */}
+            {isToday(selectedDate) ? (
+              // For today's date: Show Save Plan button and Clear Temp Routes button
+              <>
+                <Tooltip
+                  title={
+                    hasOverloadedRoutes() 
+                      ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded')
+                      : (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                        ? (t('jobPlanner.planAlreadySaved') || 'Plan successfully saved. Make changes to enable update again.')
+                      : (!hasModifications && tempRoutes.length === 0) 
+                        ? (t('jobPlanner.noChangesToSave') || 'No changes to save')
+                        : (hasModifications || tempRoutes.length > 0)
+                          ? (t('jobPlanner.saveChangesTooltip') || 'Save pending changes to routes and temporary routes')
+                          : ''
+                  }
+                  disableHoverListener={
+                    !hasOverloadedRoutes() && 
+                    (hasModifications || tempRoutes.length > 0) && 
+                    !(lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                  }
+                >
+                  <span>
+                    <Button
+                      variant="contained"
+                      color="primary"
+                      onClick={handleUpdateAllRoutes}
+                      disabled={
+                        (!hasModifications && tempRoutes.length === 0) || // No changes to save
+                        hasOverloadedRoutes() || // Routes are overloaded
+                        isUpdatingPlan || // Currently updating
+                        (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0) // Last update was successful and no new changes
+                      }
+                      sx={{
+                        minWidth: '140px',
+                        height: '40px', // Match GenericSearch height
+                        fontSize: { xs: "9px", md: "12px" },
+                        opacity: (
+                          (!hasModifications && tempRoutes.length === 0) || 
+                          hasOverloadedRoutes() || 
+                          isUpdatingPlan ||
+                          (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                        ) ? 0.6 : 1
+                      }}
+                    >
+                      {isUpdatingPlan ? 'Updating...' : (t('jobPlanner.saveRouteSchedule') || 'Update Plan')}
+                    </Button>
+                  </span>
+                </Tooltip>
+                
+                {/* Clear Temporary Routes button - only show when temporary routes are selected */}
+                {selectedTempRouteIds.size > 0 && (
+                  <Tooltip
+                    title={`Clear ${selectedTempRouteIds.size} selected temporary route${selectedTempRouteIds.size > 1 ? 's' : ''}`}
+                  >
+                    <Button
+                      variant="outlined"
+                      color="warning"
+                      onClick={handleClearTemporaryRoutes}
+                      sx={{
+                        minWidth: '120px',
+                        height: '40px', // Match GenericSearch height
+                        fontSize: { xs: "9px", md: "12px" }
+                      }}
+                    >
+                      {`Clear Temporary Routes (${selectedTempRouteIds.size})`}
+                    </Button>
+                  </Tooltip>
+                )}
+
+                {/* Bulk Delete Permanent Routes button - only show when permanent routes are selected */}
+                {selectedScheduleIds.size > 0 && (
+                  <Tooltip
+                    title={`Delete ${selectedScheduleIds.size} selected permanent route${selectedScheduleIds.size > 1 ? 's' : ''}`}
+                  >
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      onClick={handleBulkDeletePermanentRoutes}
+                      sx={{
+                        minWidth: '120px',
+                        height: '40px', // Match GenericSearch height
+                        fontSize: { xs: "9px", md: "12px" }
+                      }}
+                    >
+                      {`Delete Routes (${selectedScheduleIds.size})`}
+                    </Button>
+                  </Tooltip>
+                )}
+              </>
+            ) : (
+              // For past dates: Show Use Template button
+              <Button
+                variant="contained"
+                color="secondary"
+                onClick={handleUseTemplate}
+                disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
+                sx={{
+                  minWidth: '140px',
+                  height: '40px', // Match GenericSearch height
+                  fontSize: { xs: "9px", md: "12px" },
+                  opacity: selectedScheduleIds.size === 0 ? 0.6 : 1
+                }}
+              >
+                {t('jobPlanner.useTemplates') || 'Use Template'}
+              </Button>
+            )}
+            
+            <SplitButton
+              label={t('jobPlanner.createRoute') || 'Create Route'}
+              onLabelClick={() => isToday(selectedDate) && setIsModalOpen(true)}
+              showDropdown={true}
+              onExport={null}
+              onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
+              exportLabel=""
+              importLabel={`Execute Routes`}
+              disabled={!isToday(selectedDate)}
+              sx={{ 
+                minWidth: '150px',
+                '& .MuiButton-root': {
+                  textTransform: 'none',
+                  height: '40px !important', // Override SplitButton default height of 38px
+                  opacity: !isToday(selectedDate) ? 0.6 : 1
+                }
+              }}
             />
           </Box>
-          
-          {/* Clear Changes Button - temporarily hidden/commented out */}
-          {/* {hasModifications && (
+        </Box>
+      ) : (
+        // Single-row layout when outlets section is closed (original layout)
+        <Box 
+          display={'flex'} 
+          sx={{ 
+            mb: { xs: 1, sm: 1.5, md: 2 }, 
+            flexShrink: 0,
+            flexDirection: { xs: 'column', sm: 'row' },
+            gap: { xs: 1, sm: 0 },
+            alignItems: { xs: 'stretch', sm: 'center' }
+          }} 
+          justifyContent={'space-between'}
+        >
+          <Box display={'flex'} alignItems={'center'}>
+            {/* Toggle Button for Outlets Section */}
             <Button
               variant="outlined"
-              color="secondary"
-              onClick={handleClearChanges}
+              startIcon={showOutletsSection ? <Close /> : <Menu />}
+              onClick={onToggleOutletsSection}
               sx={{
-                minWidth: '100px',
-                fontSize: { xs: "8px", md: "11px" },
-                py: { xs: 0.5, md: 1 }
+                textTransform: 'none',
+                borderRadius: 2,
+                px: { xs: 1, sm: 1.25, md: 1.5 },
+                py: { xs: 0.25, sm: 0.375, md: 0.5 },
+                mr: { xs: 1, sm: 1.5, md: 2 },
+                borderColor: 'primary.main',
+                color: 'primary.main',
+                fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.75rem' },
+                minWidth: 'auto',
+                '&:hover': {
+                  backgroundColor: 'primary.main',
+                  color: 'white',
+                },
               }}
             >
-              {t('jobPlanner.clearChanges') || 'Clear Changes'}
+              {showOutletsSection ? 'Hide Outlets' : 'Show Outlets'}
             </Button>
-          )} */}
-          
-          {/* Conditional buttons based on selected date */}
-          {isToday(selectedDate) ? (
-            // For today's date: Show Save Plan button and Clear Temp Routes button
-            <>
-              <Tooltip
-                title={
-                  hasOverloadedRoutes() 
-                    ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded')
-                    : (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
-                      ? (t('jobPlanner.planAlreadySaved') || 'Plan successfully saved. Make changes to enable update again.')
-                    : (!hasModifications && tempRoutes.length === 0) 
-                      ? (t('jobPlanner.noChangesToSave') || 'No changes to save')
-                      : (hasModifications || tempRoutes.length > 0)
-                        ? (t('jobPlanner.saveChangesTooltip') || 'Save pending changes to routes and temporary routes')
-                        : ''
-                }
-                disableHoverListener={
-                  !hasOverloadedRoutes() && 
-                  (hasModifications || tempRoutes.length > 0) && 
-                  !(lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
-                }
-              >
-                <span>
-                  <Button
-                    variant="contained"
-                    color="primary"
-                    onClick={handleUpdateAllRoutes}
-                    disabled={
-                      (!hasModifications && tempRoutes.length === 0) || // No changes to save
-                      hasOverloadedRoutes() || // Routes are overloaded
-                      isUpdatingPlan || // Currently updating
-                      (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0) // Last update was successful and no new changes
-                    }
+            
+            <Typography 
+              fontWeight={600} 
+              mr={{ xs: 1, sm: 1.5, md: 2 }}
+              sx={{
+                fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' }
+              }}
+            >
+              {t('jobPlanner.planYourRoute')}
+            </Typography>
+            
+            {/* Select All Checkbox - Only show for past dates when routes are selectable */}
+            {isPastDate(selectedDate) && getSelectableRouteScheduleIds().length > 0 && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isAllSelected()}
+                    indeterminate={isIndeterminate()}
+                    onChange={handleSelectAllToggle}
+                    size="small"
                     sx={{
-                      minWidth: '140px',
-                      height: '40px', // Match GenericSearch height
-                      fontSize: { xs: "9px", md: "12px" },
-                      opacity: (
-                        (!hasModifications && tempRoutes.length === 0) || 
-                        hasOverloadedRoutes() || 
-                        isUpdatingPlan ||
-                        (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
-                      ) ? 0.6 : 1
+                      color: 'primary.main',
+                      '&.Mui-checked': {
+                        color: 'primary.main',
+                      },
+                      '&.MuiCheckbox-indeterminate': {
+                        color: 'primary.main',
+                      }
                     }}
-                  >
-                    {isUpdatingPlan ? 'Updating...' : (t('jobPlanner.saveRouteSchedule') || 'Update Plan')}
-                  </Button>
-                </span>
+                  />
+                }
+                label={
+                  <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                    {t('jobPlanner.selectAllRoutes') || 'Select All Routes'}
+                  </Typography>
+                }
+                sx={{ mr: 2 }}
+              />
+            )}
+            
+            {/* Select All Temporary Routes Checkbox - Only show for today's date when temp routes exist */}
+            {isToday(selectedDate) && getSelectableTempRouteIds().length > 0 && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isAllTempSelected()}
+                    indeterminate={isTempIndeterminate()}
+                    onChange={handleTempSelectAllToggle}
+                    size="small"
+                    sx={{
+                      color: 'warning.main',
+                      '&.Mui-checked': {
+                        color: 'warning.main',
+                      },
+                      '&.MuiCheckbox-indeterminate': {
+                        color: 'warning.main',
+                      }
+                    }}
+                  />
+                }
+                label={
+                  <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                    {t('jobPlanner.selectAllTempRoutes') || 'Select All Temp'}
+                  </Typography>
+                }
+                sx={{ mr: 2 }}
+              />
+            )}
+          </Box>
+          <Box sx={{ 
+            width: { xs: '100%', sm: 'auto' }, 
+            display: 'flex', 
+            gap: { xs: 0.5, sm: 0.75, md: 1 }, 
+            alignItems: 'center',
+            flexWrap: { xs: 'wrap', sm: 'nowrap' },
+            justifyContent: { xs: 'flex-start', sm: 'flex-end' }
+          }}>
+            {/* Quick Today Button - Only show when not on today's page */}
+            {!isToday(selectedDate) && (
+              <Tooltip title="Go to Today">
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => {
+                    const today = new Date();
+                    onDateChange(today);
+                  }}
+                  sx={{
+                    minWidth: '60px',
+                    height: '32px',
+                    fontSize: '0.75rem',
+                    mr: 1,
+                    color: 'primary.main',
+                    borderColor: 'primary.main',
+                    '&:hover': {
+                      bgcolor: 'primary.50',
+                      borderColor: 'primary.main'
+                    }
+                  }}
+                >
+                  Today
+                </Button>
+              </Tooltip>
+            )}
+
+            {/* Date Picker Component - Now on the left side */}
+            <Box sx={{ 
+              display: 'flex',
+              alignItems: 'center',
+              mr: 1,
+              bgcolor: 'white',
+              borderRadius: 1,
+              border: '1px solid',
+              borderColor: 'grey.300',
+              overflow: 'hidden',
+              '&:hover': { borderColor: 'primary.main' }
+            }}>
+              <Tooltip title="Previous Day">
+                <IconButton 
+                  onClick={() => navigateDate('left')}
+                  size="small" 
+                  sx={{ color: 'primary.main' }}
+                >
+                  <ChevronLeft />
+                </IconButton>
               </Tooltip>
               
-              {/* Clear Temporary Routes button - only show when temporary routes are selected */}
-              {selectedTempRouteIds.size > 0 && (
-                <Tooltip
-                  title={`Clear ${selectedTempRouteIds.size} selected temporary route${selectedTempRouteIds.size > 1 ? 's' : ''}`}
+              <Tooltip title="Select Date">
+                <Box 
+                  onClick={handleCalendarClick}
+                  sx={{ 
+                    display: 'flex', 
+                    alignItems: 'center',
+                    px: 1,
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'grey.100' }
+                  }}
                 >
-                  <Button
-                    variant="outlined"
-                    color="warning"
-                    onClick={handleClearTemporaryRoutes}
-                    sx={{
-                      minWidth: '120px',
-                      height: '40px', // Match GenericSearch height
-                      fontSize: { xs: "9px", md: "12px" },
-                      ml: 1 // Add margin left for spacing
-                    }}
-                  >
-                    {`Clear Temporary Routes (${selectedTempRouteIds.size})`}
-                  </Button>
+                  <CalendarToday sx={{ color: 'primary.main', fontSize: 18, mr: 0.5 }} />
+                  <Typography variant="body2" color="primary">
+                    {formatDate(selectedDate)}
+                  </Typography>
+                </Box>
+              </Tooltip>
+              
+              <Tooltip title="Next Day">
+                <IconButton 
+                  onClick={() => navigateDate('right')}
+                  size="small"
+                  sx={{ color: 'primary.main' }}
+                >
+                  <ChevronRight />
+                </IconButton>
+              </Tooltip>
+              
+              {/* Calendar Popover */}
+              <Popover
+                open={Boolean(anchorEl)}
+                anchorEl={anchorEl}
+                onClose={handleCalendarClose}
+                anchorOrigin={{
+                  vertical: 'bottom',
+                  horizontal: 'center',
+                }}
+                transformOrigin={{
+                  vertical: 'top',
+                  horizontal: 'center',
+                }}
+              >
+                <Box sx={{ p: 2 }}>
+                  <Calendar
+                    value={selectedDate}
+                    onChange={(e) => handleDateSelect(e.value)}
+                    inline
+                    showButtonBar
+                  />
+                </Box>
+              </Popover>
+            </Box>
+            
+            {/* Route search - Now on the right side */}
+            <Box sx={{ width: { xs: 160, md: 220 } }}>
+              <GenericSearch
+                placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
+                value={routeSearch}
+                onSearch={setRouteSearch}
+                isMobile={false}
+              />
+            </Box>
+            
+            {/* Conditional buttons based on selected date */}
+            {isToday(selectedDate) ? (
+              // For today's date: Show Save Plan button and Clear Temp Routes button
+              <>
+                <Tooltip
+                  title={
+                    hasOverloadedRoutes() 
+                      ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded')
+                      : (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                        ? (t('jobPlanner.planAlreadySaved') || 'Plan successfully saved. Make changes to enable update again.')
+                      : (!hasModifications && tempRoutes.length === 0) 
+                        ? (t('jobPlanner.noChangesToSave') || 'No changes to save')
+                        : (hasModifications || tempRoutes.length > 0)
+                          ? (t('jobPlanner.saveChangesTooltip') || 'Save pending changes to routes and temporary routes')
+                          : ''
+                  }
+                  disableHoverListener={
+                    !hasOverloadedRoutes() && 
+                    (hasModifications || tempRoutes.length > 0) && 
+                    !(lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                  }
+                >
+                  <span>
+                    <Button
+                      variant="contained"
+                      color="primary"
+                      onClick={handleUpdateAllRoutes}
+                      disabled={
+                        (!hasModifications && tempRoutes.length === 0) || // No changes to save
+                        hasOverloadedRoutes() || // Routes are overloaded
+                        isUpdatingPlan || // Currently updating
+                        (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0) // Last update was successful and no new changes
+                      }
+                      sx={{
+                        minWidth: '140px',
+                        height: '40px', // Match GenericSearch height
+                        fontSize: { xs: "9px", md: "12px" },
+                        opacity: (
+                          (!hasModifications && tempRoutes.length === 0) || 
+                          hasOverloadedRoutes() || 
+                          isUpdatingPlan ||
+                          (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                        ) ? 0.6 : 1
+                      }}
+                    >
+                      {isUpdatingPlan ? 'Updating...' : (t('jobPlanner.saveRouteSchedule') || 'Update Plan')}
+                    </Button>
+                  </span>
                 </Tooltip>
-              )}
+                
+                {/* Clear Temporary Routes button - only show when temporary routes are selected */}
+                {selectedTempRouteIds.size > 0 && (
+                  <Tooltip
+                    title={`Clear ${selectedTempRouteIds.size} selected temporary route${selectedTempRouteIds.size > 1 ? 's' : ''}`}
+                  >
+                    <Button
+                      variant="outlined"
+                      color="warning"
+                      onClick={handleClearTemporaryRoutes}
+                      sx={{
+                        minWidth: '120px',
+                        height: '40px', // Match GenericSearch height
+                        fontSize: { xs: "9px", md: "12px" },
+                        ml: 1 // Add margin left for spacing
+                      }}
+                    >
+                      {`Clear Temporary Routes (${selectedTempRouteIds.size})`}
+                    </Button>
+                  </Tooltip>
+                )}
 
-              {/* Bulk Delete Permanent Routes button - only show when permanent routes are selected */}
-              {selectedScheduleIds.size > 0 && (
-                <Tooltip
-                  title={`Delete ${selectedScheduleIds.size} selected permanent route${selectedScheduleIds.size > 1 ? 's' : ''}`}
-                >
-                  <Button
-                    variant="outlined"
-                    color="error"
-                    onClick={handleBulkDeletePermanentRoutes}
-                    sx={{
-                      minWidth: '120px',
-                      height: '40px', // Match GenericSearch height
-                      fontSize: { xs: "9px", md: "12px" },
-                      ml: 1 // Add margin left for spacing
-                    }}
+                {/* Bulk Delete Permanent Routes button - only show when permanent routes are selected */}
+                {selectedScheduleIds.size > 0 && (
+                  <Tooltip
+                    title={`Delete ${selectedScheduleIds.size} selected permanent route${selectedScheduleIds.size > 1 ? 's' : ''}`}
                   >
-                    {`Delete Routes (${selectedScheduleIds.size})`}
-                  </Button>
-                </Tooltip>
-              )}
-            </>
-          ) : (
-            // For past dates: Show Use Template button
-            <Button
-              variant="contained"
-              color="secondary"
-              onClick={handleUseTemplate}
-              disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
-              sx={{
-                minWidth: '140px',
-                height: '40px', // Match GenericSearch height
-                fontSize: { xs: "9px", md: "12px" },
-                opacity: selectedScheduleIds.size === 0 ? 0.6 : 1
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      onClick={handleBulkDeletePermanentRoutes}
+                      sx={{
+                        minWidth: '120px',
+                        height: '40px', // Match GenericSearch height
+                        fontSize: { xs: "9px", md: "12px" },
+                        ml: 1 // Add margin left for spacing
+                      }}
+                    >
+                      {`Delete Routes (${selectedScheduleIds.size})`}
+                    </Button>
+                  </Tooltip>
+                )}
+              </>
+            ) : (
+              // For past dates: Show Use Template button
+              <Button
+                variant="contained"
+                color="secondary"
+                onClick={handleUseTemplate}
+                disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
+                sx={{
+                  minWidth: '140px',
+                  height: '40px', // Match GenericSearch height
+                  fontSize: { xs: "9px", md: "12px" },
+                  opacity: selectedScheduleIds.size === 0 ? 0.6 : 1
+                }}
+              >
+                {t('jobPlanner.useTemplates') || 'Use Template'}
+              </Button>
+            )}
+            
+            <SplitButton
+              label={t('jobPlanner.createRoute') || 'Create Route'}
+              onLabelClick={() => isToday(selectedDate) && setIsModalOpen(true)}
+              showDropdown={true}
+              onExport={null}
+              onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
+              exportLabel=""
+              importLabel={`Execute Routes`}
+              disabled={!isToday(selectedDate)}
+              sx={{ 
+                minWidth: '150px',
+                '& .MuiButton-root': {
+                  textTransform: 'none',
+                  height: '40px !important', // Override SplitButton default height of 38px
+                  opacity: !isToday(selectedDate) ? 0.6 : 1
+                }
               }}
-            >
-              {t('jobPlanner.useTemplates') || 'Use Template'}
-            </Button>
-          )}
-          
-          <SplitButton
-            label={t('jobPlanner.createRoute') || 'Create Route'}
-            onLabelClick={() => isToday(selectedDate) && setIsModalOpen(true)}
-            showDropdown={true}
-            onExport={null}
-            onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
-            exportLabel=""
-            importLabel={`Execute Routes`}
-            disabled={!isToday(selectedDate)}
-            sx={{ 
-              minWidth: '150px',
-              '& .MuiButton-root': {
-                textTransform: 'none',
-                height: '40px !important', // Override SplitButton default height of 38px
-                opacity: !isToday(selectedDate) ? 0.6 : 1
-              }
-            }}
-          />
+            />
+          </Box>
         </Box>
-      </Box>
+      )}
 
       <Box sx={{ 
         position: 'relative', 
         flex: 1, 
         minHeight: 0, 
-        overflow: 'auto',
+        overflow: 'hidden', // Prevent double scrollbars
         display: 'flex',
         flexDirection: 'column',
         height: '100%'
       }}>
         <Box sx={{ 
           flex: 1, 
-          overflow: 'auto', 
+          overflow: 'auto', // Allow scrolling only in the grid container
           minHeight: 0, 
           backgroundColor: getTenantColors(userEmail).cardsContainerBackground, 
           borderRadius: 2, 
@@ -2200,11 +2564,20 @@ export default function RoutesSection({
         }}>
           <Box sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-            gap: { xs: 2, sm: 2.5, md: 3 },
+            // Responsive grid columns for different screen sizes
+            gridTemplateColumns: {
+              xs: 'repeat(auto-fill, minmax(240px, 1fr))', // Mobile: smaller cards
+              sm: 'repeat(auto-fill, minmax(260px, 1fr))', // Small tablets
+              // When outlets section is shown, use 3 columns; when hidden, use 4 columns
+              md: showOutletsSection ? 'repeat(3, 1fr)' : 'repeat(4, 1fr)', // iPad Air landscape: 3 or 4 columns based on outlets visibility
+              lg: 'repeat(auto-fill, minmax(280px, 1fr))' // Larger screens: auto-fill
+            },
+            gap: { xs: 1.5, sm: 2, md: 2.5, lg: 3 },
             width: '100%',
             justifyItems: 'stretch',
-            alignItems: 'start'
+            alignItems: 'start',
+            // Remove maxHeight and overflowY to prevent scroll issues
+            minHeight: 0
           }}>
           {visibleRoutes.map((route) => {
             const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
