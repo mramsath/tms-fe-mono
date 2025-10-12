@@ -5,7 +5,6 @@ import {
   RadioGroup,
   FormControlLabel,
   FormControl,
-  CircularProgress,
   Button,
 } from '@mui/material';
 import { useFormik } from 'formik';

@@ -1,7 +1,6 @@
 import React, { useState, Suspense } from 'react';
 import { Box, Paper } from '@mui/material';
-import { ClipLoader } from 'react-spinners';
-import { CustomTabs } from '@tms/shared';
+import { CustomTabs, PageLoader } from '@tms/shared';
 
 // Remote component imports with fallbacks
 const RemoteCategoryPageV2 = React.lazy(() =>
@@ -45,17 +44,14 @@ const SetupPage = () => {
   ];
 
   const loadingFallback = (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '50vh',
-        backgroundColor: '#f5f5f5',
-      }}
-    >
-      <ClipLoader color="#053E7F" size={50} />
-    </div>
+    <PageLoader 
+      message="Loading remote module..." 
+      variant="dotted-circle"
+      size={50}
+      color="#053E7F"
+      height="50vh"
+      backgroundColor="#f5f5f5"
+    />
   );
 
   return (

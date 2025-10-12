@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, CircularProgress, Backdrop, Checkbox, FormControlLabel, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material';
+import { Grid, Typography, Paper, Box, Button, IconButton, Tooltip, Popover, Backdrop, Checkbox, FormControlLabel, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material';
 import { ChevronLeft, ChevronRight, CalendarToday, Menu, Close } from '@mui/icons-material';
-import { GenericSearch, PaginationComponent, SplitButton } from '@tms/shared';
+import { GenericSearch, PaginationComponent, SplitButton, LoadingSpinner } from '@tms/shared';
 import RouteCard from './RouteCard';
 import { getTenantColors } from '@tms/shared';
 import AddRouteModal from './AddRouteModal';
@@ -2260,7 +2260,12 @@ export default function RoutesSection({
               borderRadius: 1,
             }}
           >
-            <CircularProgress color="primary" />
+            <LoadingSpinner 
+              variant="dotted-circle"
+              size={60}
+              color="#053E7F"
+              message="Loading routes..."
+            />
           </Backdrop>
         )}
       </Box>

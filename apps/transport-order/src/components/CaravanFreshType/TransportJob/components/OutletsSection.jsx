@@ -1,8 +1,8 @@
 import React from 'react';
-import { Paper, Typography, Box, Chip, CircularProgress, Backdrop } from '@mui/material';
+import { Paper, Typography, Box, Chip, Backdrop } from '@mui/material';
 import OutletCard from './OutletCard';
 import { useTranslation } from 'react-i18next';
-import { getTenantColors } from '@tms/shared';
+import { getTenantColors, LoadingSpinner } from '@tms/shared';
 
 export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading, selectedDate, selectedTime, userEmail, sx }) {
   const { t } = useTranslation('transportOrder');
@@ -293,11 +293,11 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
               borderRadius: 1,
             }}
           >
-            <CircularProgress 
-              sx={{
-                color: tenantColors.primary,
-                transition: 'color 0.3s ease'
-              }} 
+            <LoadingSpinner 
+              variant="dotted-circle"
+              size={60}
+              color={tenantColors.primary}
+              message="Loading outlets..."
             />
           </Backdrop>
         )}

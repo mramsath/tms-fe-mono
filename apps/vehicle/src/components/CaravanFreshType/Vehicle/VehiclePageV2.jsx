@@ -12,7 +12,6 @@ import {
   Divider,
   Chip,
   Stack,
-  CircularProgress,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
@@ -71,7 +70,7 @@ import {
   convertExcelDataToJson,
   getServiceStatus,
 } from '../../../utils/vehicleUtils';
-import { exportToCSV, formatDataForExport } from '@tms/shared';
+import { exportToCSV, formatDataForExport, LoadingSpinner } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import { 
   generateVehicleExcelTemplate, 
@@ -1081,7 +1080,7 @@ const VehiclePageV2 = ({ userEmail }) => {
                     zIndex: 1,
                   }}
                 >
-                  <CircularProgress size={16} />
+                  <LoadingSpinner variant="dotted-circle" size={16} />
                 </Box>
               )}
             </Box>
@@ -1142,8 +1141,6 @@ const VehiclePageV2 = ({ userEmail }) => {
           <PageLoader 
             message={`${t('loading')}...`}
             height="400px"
-            variant="circular"
-            size={60}
             backgroundColor={themeColors?.cardBackground || '#fff'}
             sx={{
               borderRadius: '12px',

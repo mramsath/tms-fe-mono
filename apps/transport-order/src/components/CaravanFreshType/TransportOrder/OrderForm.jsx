@@ -12,7 +12,6 @@ import {
   useTheme,
   Typography,
   Button,
-  CircularProgress,
 } from '@mui/material';
 import SelectCustomer from './SelectCustomer';
 import AddProduct from './AddProduct';
