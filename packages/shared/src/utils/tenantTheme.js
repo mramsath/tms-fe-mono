@@ -14,7 +14,7 @@ const defaultColors = {
   backgroundTertiary: '#F7F7F7',
   shadowLight: 'rgba(0, 0, 0, 0.1)',
   textMuted: '#CACACA',
-  hover: '#DDEDFF',
+  hover: 'rgba(33, 150, 243, 0.08)', // Better blue hover effect
   borderLight: '#cacaca',
   cardsContainerBackground: '#ffffff',
 };
@@ -34,7 +34,7 @@ const caravanColors = {
   backgroundTertiary: '#E8F5E8', // Tertiary green background
   shadowLight: 'rgba(46, 125, 50, 0.08)', // Light green shadows
   textMuted: '#81C784', // Muted green text
-  hover: 'rgba(129, 199, 132, 0.12)', // Green hover effects
+  hover: 'rgba(33, 150, 243, 0.08)', // Better blue hover effect for consistency
   borderLight: '#C8E6C9', // Light green borders
   cardsContainerBackground: '#F1F8E9', // Container background
   success: '#4CAF50', // Success green

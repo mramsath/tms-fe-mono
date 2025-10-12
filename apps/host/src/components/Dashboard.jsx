@@ -228,7 +228,7 @@ const Dashboard = ({ userInfo }) => {
   }));
 
   return (
-    <MainContent>
+    <MainContent scrollable={false}>
       {/* Summary Cards */}
       <Box sx={{ 
         gridArea: 'notifications', 
@@ -366,8 +366,12 @@ const Dashboard = ({ userInfo }) => {
         gridColumn: '1 / -1', // This ensures it spans the full width
         px: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced responsive horizontal padding
         py: 1.5, // Reduced vertical padding
-        // Add responsive container styling
-        overflow: 'hidden'
+        // Prevent page scrolling by containing the table
+        overflow: 'hidden',
+        // Set a maximum height to fit within viewport
+        maxHeight: 'calc(100vh - 200px)', // Adjust based on header and other elements
+        display: 'flex',
+        flexDirection: 'column'
       }}>
         <Box sx={{
           // Add a subtle background and border radius for better visual separation
@@ -376,7 +380,12 @@ const Dashboard = ({ userInfo }) => {
           p: { xs: 1.5, sm: 2 }, // Reduced inner padding for the table container
           boxShadow: `0 4px 12px ${tenantColors.shadow}`,
           border: `1px solid ${tenantColors.borderLight}`,
-          transition: 'all 0.3s ease'
+          transition: 'all 0.3s ease',
+          // Make the container flex to control table height
+          display: 'flex',
+          flexDirection: 'column',
+          height: '100%',
+          minHeight: 0 // Important for flex shrinking
         }}>
           <Typography 
             variant="h6" 
@@ -391,11 +400,14 @@ const Dashboard = ({ userInfo }) => {
           </Typography>
           
           <Box sx={{
-            maxHeight: showAllOrders ? '400px' : 'none',
-            overflowY: showAllOrders ? 'auto' : 'visible',
-            border: showAllOrders ? '1px solid' : 'none',
-            borderColor: tenantColors.borderLight,
-            borderRadius: showAllOrders ? 1 : 0,
+            // Set a fixed height for the table container to prevent page scrolling
+            height: showAllOrders ? '400px' : '300px', // Fixed heights instead of maxHeight
+            overflowY: 'auto', // Always allow internal scrolling
+            // Remove the extra border - let the table handle its own borders
+            borderRadius: 1,
+            // Make it flex to take remaining space
+            flex: 1,
+            minHeight: 0, // Important for flex shrinking
             // Custom scrollbar styling
             '&::-webkit-scrollbar': {
               width: '8px',
@@ -431,10 +443,12 @@ const Dashboard = ({ userInfo }) => {
             <Box sx={{ 
               display: 'flex', 
               justifyContent: 'center', 
-              mt: 2,
+              mt: 1,
               pt: 1,
               borderTop: '1px solid',
-              borderColor: tenantColors.borderLight
+              borderColor: tenantColors.borderLight,
+              // Don't take flex space, just be at the bottom
+              flexShrink: 0
             }}>
               <Button 
                 variant="text" 

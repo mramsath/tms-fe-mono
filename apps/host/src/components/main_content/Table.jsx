@@ -9,28 +9,12 @@ import {
   Paper,
   Typography,
   Chip,
+  Box,
 } from '@mui/material';
 import { getTenantColors } from '@tms/shared';
 
 const Table = ({ columns, rows, title, userEmail }) => {
   const tenantColors = getTenantColors(userEmail);
-  // Function to get row background color based on status
-  const getRowBackgroundColor = (status) => {
-    if (!status) return 'transparent';
-    
-    const normalizedStatus = status.toUpperCase();
-    
-    switch (normalizedStatus) {
-      case 'PENDING':
-        return tenantColors.warning + '20'; // Light warning color
-      case 'IN_PROGRESS':
-        return tenantColors.info + '20'; // Light info color
-      case 'COMPLETED':
-        return tenantColors.success + '20'; // Light success color
-      default:
-        return 'transparent';
-    }
-  };
 
   // Function to render cell content based on field type
   const renderCellContent = (row, column) => {
@@ -80,7 +64,10 @@ const Table = ({ columns, rows, title, userEmail }) => {
         border: `1px solid ${tenantColors.borderLight}`,
         overflow: 'hidden',
         backgroundColor: tenantColors.cardBackground,
-        transition: 'all 0.3s ease'
+        transition: 'all 0.3s ease',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%'
       }}
     >
       {title && (
@@ -96,10 +83,15 @@ const Table = ({ columns, rows, title, userEmail }) => {
           {title}
         </Typography>
       )}
-      <TableContainer>
-        <MuiTable sx={{ minWidth: 650 }} aria-label="simple table">
+      {/* Fixed Header */}
+      <Box sx={{
+        borderBottom: `2px solid ${tenantColors.borderLight}`,
+        backgroundColor: tenantColors.backgroundTertiary,
+        borderRadius: '12px 12px 0 0'
+      }}>
+        <MuiTable sx={{ width: '100%', tableLayout: 'fixed' }} aria-label="table header">
           <TableHead>
-            <TableRow sx={{ backgroundColor: tenantColors.backgroundTertiary }}>
+            <TableRow>
               {columns.map((column) => (
                 <TableCell
                   key={column.field}
@@ -107,8 +99,17 @@ const Table = ({ columns, rows, title, userEmail }) => {
                   sx={{
                     fontWeight: 600,
                     color: tenantColors.textMuted,
-                    borderBottom: `2px solid ${tenantColors.borderLight}`,
-                    transition: 'color 0.3s ease'
+                    borderBottom: 'none',
+                    transition: 'color 0.3s ease',
+                    backgroundColor: tenantColors.backgroundTertiary,
+                    py: 2,
+                    // Responsive column widths
+                    width: column.field === 'id' ? '15%' : 
+                           column.field === 'customer' ? '20%' :
+                           column.field === 'status' ? '15%' :
+                           column.field === 'priority' ? '12%' :
+                           column.field === 'branch' ? '20%' :
+                           column.field === 'deliveryDate' ? '18%' : 'auto'
                   }}
                 >
                   {column.headerName}
@@ -116,18 +117,30 @@ const Table = ({ columns, rows, title, userEmail }) => {
               ))}
             </TableRow>
           </TableHead>
+        </MuiTable>
+      </Box>
+
+      {/* Scrollable Body */}
+      <TableContainer sx={{ 
+        height: 'calc(100% - 60px)', // Subtract header height
+        overflowY: 'auto',
+        overflowX: 'hidden', // Prevent horizontal scroll
+        borderRadius: '0 0 12px 12px'
+      }}>
+        <MuiTable sx={{ width: '100%', tableLayout: 'fixed' }} aria-label="table body">
           <TableBody>
             {rows.map((row, index) => (
               <TableRow
                 key={row.id || index}
                 sx={{
                   '&:last-child td, &:last-child th': { border: 0 },
-                  backgroundColor: getRowBackgroundColor(row.status),
                   transition: 'all 0.3s ease',
                   '&:hover': { 
-                    backgroundColor: tenantColors.hover,
+                    backgroundColor: 'rgba(33, 150, 243, 0.08)', // Better blue hover effect
                     cursor: 'pointer',
-                    transform: 'scale(1.01)'
+                    transform: 'scale(1.01)',
+                    boxShadow: '0 2px 8px rgba(33, 150, 243, 0.15)',
+                    borderLeft: `3px solid ${tenantColors.primary || '#2196F3'}`
                   },
                 }}
               >
@@ -135,7 +148,16 @@ const Table = ({ columns, rows, title, userEmail }) => {
                   <TableCell
                     key={`${row.id || index}-${column.field}`}
                     align={column.align || 'left'}
-                    sx={{ py: 1.5 }}
+                    sx={{ 
+                      py: 1.5,
+                      // Match header column widths
+                      width: column.field === 'id' ? '15%' : 
+                             column.field === 'customer' ? '20%' :
+                             column.field === 'status' ? '15%' :
+                             column.field === 'priority' ? '12%' :
+                             column.field === 'branch' ? '20%' :
+                             column.field === 'deliveryDate' ? '18%' : 'auto'
+                    }}
                   >
                     {renderCellContent(row, column)}
                   </TableCell>
