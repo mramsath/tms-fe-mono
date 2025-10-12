@@ -10,7 +10,7 @@ import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Grid';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
-import { ContentLoader } from '@tms/shared';
+import { LoadingSpinner } from '@tms/shared';
 const TransportOrderPage = ({
   onSelectedOrdersChange,
   orders,
@@ -98,7 +98,7 @@ const TransportOrderPage = ({
             alignItems: 'center',
           }}
         >
-          <ContentLoader />
+          <LoadingSpinner variant="dotted-circle" size={60} />
         </Box>
       ) : orders.length === 0 ? (
         <Box

@@ -1,6 +1,5 @@
 import React, { Suspense, useEffect, useState } from 'react';
-import { ClipLoader } from 'react-spinners';
-import { getBusinessTypeByTenantId, hasRouteAccess } from '@tms/shared';
+import { getBusinessTypeByTenantId, hasRouteAccess, PageLoader } from '@tms/shared';
 import Dashboard from './Dashboard';
 import SettingsPage from './SettingsPage';
 import ProfilePage from './ProfilePage';
@@ -247,17 +246,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   }
 
   const loadingFallback = (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        backgroundColor: '#f5f5f5',
-      }}
-    >
-      <ClipLoader color="#053E7F" size={100} />
-    </div>
+    <PageLoader 
+      message="Loading remote module..." 
+      variant="dotted-circle"
+      size={60}
+      color="#053E7F"
+      height="100vh"
+      backgroundColor="#f5f5f5"
+    />
   );
 
   const renderContent = () => {
