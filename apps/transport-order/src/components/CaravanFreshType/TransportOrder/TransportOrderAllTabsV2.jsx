@@ -33,6 +33,7 @@ import {
   SplitButton,
   StatusDropdown,
   StatusIndicators,
+  LoadingSpinner,
 } from '@tms/shared';
 import dayjs from 'dayjs';
 import {
@@ -44,7 +45,6 @@ import {
   Stack,
   Switch,
   FormControlLabel,
-  CircularProgress,
 } from '@mui/material';
 import OrderExcelModal from './OrderExcelModal';
 import OrderExcelTable from './OrderExcelTable';
@@ -2191,7 +2191,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                     zIndex: 1,
                   }}
                 >
-                  <CircularProgress size={16} />
+                  <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" />
                 </Box>
               )}
             </Box>

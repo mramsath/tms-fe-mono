@@ -89,7 +89,7 @@ const Dashboard = ({ userInfo }) => {
         <PageLoader 
           message="Loading dashboard data..." 
           height="400px"
-          variant="circular"
+          variant="dotted-circle"
           size={60}
         />
       </MainContent>

@@ -12,12 +12,12 @@ import {
   Box,
   Typography,
   IconButton,
-  CircularProgress,
   FormControlLabel,
   Switch,
   Autocomplete,
   TextField
 } from '@mui/material';
+import { LoadingSpinner } from '@tms/shared';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
@@ -321,7 +321,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                     ...params.InputProps,
                     endAdornment: (
                       <>
-                        {loadingRoutes ? <CircularProgress color="inherit" size={20} /> : null}
+                        {loadingRoutes ? <LoadingSpinner variant="dotted-circle" size={20} color="inherit" /> : null}
                         {params.InputProps.endAdornment}
                       </>
                     ),
@@ -375,7 +375,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 {loadingVehicles ? (
                   <MenuItem disabled>
                     <Box display="flex" alignItems="center" gap={1}>
-                      <CircularProgress size={16} />
+                      <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" />
                       <Typography variant="body2" color="text.secondary">
                         {t('common.loading')}...
                       </Typography>
@@ -459,7 +459,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           >
             {creatingRoute ? (
               <Box display="flex" alignItems="center" gap={1}>
-                <CircularProgress size={16} color="inherit" />
+                <LoadingSpinner variant="dotted-circle" size={16} color="inherit" />
                 {t('jobPlanner.processing')}...
               </Box>
             ) : (

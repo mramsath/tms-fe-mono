@@ -8,7 +8,6 @@ import {
   Typography,
   Box,
   Alert,
-  CircularProgress,
   Table,
   TableBody,
   TableCell,

@@ -523,9 +523,9 @@ export default function RouteCard({
           border: 2,
           borderColor: isSelected ? 'primary.main' : (isOver ? 'primary.main' : 'grey.300'),
           bgcolor: isSelected ? 'primary.50' : getBackgroundColor(),
-          p: 1.5,
+          p: { xs: 1, sm: 1.25, md: 1.5 },
           width: width,
-          height: 320,
+          height: { xs: 280, sm: 300, md: 320 }, // Responsive height
           maxWidth: '100%',
           borderRadius: 3,
           position: 'relative',
@@ -549,7 +549,14 @@ export default function RouteCard({
         {/* Route Name Section - Top */}
         <Box sx={{ mb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
-            <Typography variant="subtitle2" fontWeight="bold" sx={{ fontSize: '0.8rem' }}>
+            <Typography 
+              variant="subtitle2" 
+              fontWeight="bold" 
+              sx={{ 
+                fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' },
+                lineHeight: 1.2
+              }}
+            >
               Route name : {getRouteName()}
             </Typography>
             {/* Show EXECUTED badge for executed routes */}
@@ -619,7 +626,15 @@ export default function RouteCard({
             mb: 1,
           }}
         >
-          <Typography variant="caption" fontWeight="bold" gutterBottom sx={{ fontSize: '0.7rem' }}>
+          <Typography 
+            variant="caption" 
+            fontWeight="bold" 
+            gutterBottom 
+            sx={{ 
+              fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' },
+              lineHeight: 1.2
+            }}
+          >
             {transportOrders.length > 0 ? t('jobPlanner.branches') : 'Associated Branches'} ({transportOrders.length}):
           </Typography>
           
@@ -660,8 +675,8 @@ export default function RouteCard({
               sx={{
                 flex: 1,
                 overflow: 'hidden',
-                maxHeight: 120, // Fixed height to show exactly 3 items
-                minHeight: 120, // Ensure consistent height
+                maxHeight: { xs: 100, sm: 110, md: 120 }, // Responsive height
+                minHeight: { xs: 100, sm: 110, md: 120 }, // Ensure consistent height
               }}
             >
               <Box
@@ -694,19 +709,19 @@ export default function RouteCard({
                       gap: 0.5,
                       position: 'relative',
                       mb: 0.25,
-                      minHeight: 40, // Fixed height for each item
-                      maxHeight: 40, // Ensure consistent height
+                      minHeight: { xs: 32, sm: 36, md: 40 }, // Responsive height for each item
+                      maxHeight: { xs: 32, sm: 36, md: 40 }, // Ensure consistent height
                     }}
                   >
                     {/* Sequence Number */}
                     <Typography
                       sx={{
-                        minWidth: 16,
-                        height: 16,
+                        minWidth: { xs: 14, sm: 15, md: 16 },
+                        height: { xs: 14, sm: 15, md: 16 },
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: '0.6rem',
+                        fontSize: { xs: '0.55rem', sm: '0.58rem', md: '0.6rem' },
                         fontWeight: 'bold',
                         flexShrink: 0,
                         color: '#4A4A4A',
@@ -725,20 +740,20 @@ export default function RouteCard({
                         onClick={() => onRemoveTransportOrder(routeId, transportOrder.id)}
                         sx={{
                           position: 'absolute',
-                          right: 33,
+                          right: { xs: 28, sm: 30, md: 33 },
                           top: '50%',
                           transform: 'translateY(-50%)',
                           bgcolor: 'background.paper',
                           boxShadow: 1,
-                          width: 20,
-                          height: 20,
+                          width: { xs: 18, sm: 19, md: 20 },
+                          height: { xs: 18, sm: 19, md: 20 },
                           '&:hover': {
                             bgcolor: 'error.light',
                             color: 'error.contrastText',
                           },
                         }}
                       >
-                        <Close sx={{ fontSize: 12 }} />
+                        <Close sx={{ fontSize: { xs: 10, sm: 11, md: 12 } }} />
                       </IconButton>
                     )}
                   </Box>
@@ -805,7 +820,7 @@ export default function RouteCard({
                 className="vehicle-link"
                 onClick={handleVehicleClick}
                 sx={{ 
-                  fontSize: '0.7rem',
+                  fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' },
                   cursor: 'pointer',
                   textDecoration: 'underline',
                   '&:hover': {
@@ -884,11 +899,15 @@ export default function RouteCard({
             <Typography
               variant="caption"
               color="text.secondary"
-              sx={{ fontSize: '0.65rem' }}
+              sx={{ fontSize: { xs: '0.6rem', sm: '0.63rem', md: '0.65rem' } }}
             >
               {t('jobPlanner.available')}: {availableSpace} {t('jobPlanner.items')}
             </Typography>
-            <Typography variant="caption" color={getCapacityColor()} sx={{ fontSize: '0.7rem' }}>
+            <Typography 
+              variant="caption" 
+              color={getCapacityColor()} 
+              sx={{ fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' } }}
+            >
               {totalItems}/{capacity} {t('jobPlanner.items')}
               {filledPercentage > 100 && (
                 <span style={{ color: 'red', fontWeight: 'bold' }}>
@@ -922,8 +941,8 @@ export default function RouteCard({
               onClick={handleInfoClick}
               disabled={!isRouteActive()}
               sx={{
-                width: 24,
-                height: 24,
+                width: { xs: 20, sm: 22, md: 24 },
+                height: { xs: 20, sm: 22, md: 24 },
                 bgcolor: isRouteActive() ? '#276CB9' : 'grey.400',
                 color: 'white',
                 '&:hover': {
@@ -931,7 +950,7 @@ export default function RouteCard({
                 },
               }}
             >
-              <Info sx={{ fontSize: 14 }} />
+              <Info sx={{ fontSize: { xs: 12, sm: 13, md: 14 } }} />
             </IconButton>
 
             <IconButton
@@ -1005,9 +1024,9 @@ export default function RouteCard({
               color: isRouteEditable() ? '#276CB9' : 'grey.400',
               textTransform: 'none',
               fontWeight: 500,
-              fontSize: '0.75rem',
+              fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.75rem' },
               minWidth: 'auto',
-              padding: '2px 6px',
+              padding: { xs: '1px 4px', sm: '1.5px 5px', md: '2px 6px' },
               '&:hover': {
                 bgcolor: isRouteEditable() ? 'rgba(39, 108, 185, 0.04)' : 'transparent',
               },
