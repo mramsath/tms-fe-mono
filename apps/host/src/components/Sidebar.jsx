@@ -28,7 +28,12 @@ const Sidebar = ({
   const [expandedParent, setExpandedParent] = useState(null);
 
   const handleParentClick = (item) => {
-    // Only set active menu or call onClick, do not expand/collapse here
+    // If item has children, drill down (expand/collapse) instead of navigating
+    if (item.children && item.children.length > 0) {
+      setExpandedParent((prev) => (prev === item.text ? null : item.text));
+      return;
+    }
+    // Leaf items navigate as before
     if (typeof item.onClick === 'function') {
       item.onClick();
       if (typeof setSidebarOpen === 'function') setSidebarOpen(false);
