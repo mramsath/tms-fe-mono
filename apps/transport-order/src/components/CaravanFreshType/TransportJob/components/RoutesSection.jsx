@@ -1826,27 +1826,29 @@ export default function RoutesSection({
       height: '100%', 
       overflow: 'hidden' 
     }} ref={containerRef}>
-      {/* Conditional Layout: Two rows only on iPad Air landscape (md breakpoint), single row for PC browser screens */}
+      {/* Conditional Layout: Responsive layout for outlets section */}
       {showOutletsSection ? (
-        // Two-row layout when outlets section is open
+        // Two-row layout when outlets section is open - optimized for iPad Air
         <Box sx={{ 
           mb: { xs: 0.5, sm: 0.75, md: 1 }, 
           flexShrink: 0,
           display: 'flex',
-          flexDirection: { xs: 'column', sm: 'column', md: 'column', lg: 'row' },
-          gap: 1
+          flexDirection: { xs: 'column', sm: 'column', md: 'row', lg: 'row' },
+          gap: { xs: 1, sm: 1, md: 0.5 }
         }}>
           {/* First Row: Toggle Button, Title, Select All, Today, Date Picker */}
           <Box 
             display={'flex'} 
             sx={{ 
+              flex: { xs: 'auto', sm: 'auto', md: '1' },
               flexDirection: { xs: 'column', sm: 'row' },
-              gap: { xs: 1, sm: 0 },
+              gap: { xs: 1, sm: 0.5, md: 0.25 },
               alignItems: { xs: 'stretch', sm: 'center' },
-              justifyContent: 'space-between'
+              justifyContent: 'space-between',
+              minWidth: 0 // Allow shrinking
             }}
           >
-            <Box display={'flex'} alignItems={'center'} flexWrap={'wrap'} gap={1}>
+            <Box display={'flex'} alignItems={'center'} flexWrap={'nowrap'} gap={{ xs: 1, sm: 0.75, md: 0.5 }}>
               {/* Toggle Button for Outlets Section */}
               <Button
                 variant="outlined"
@@ -1855,19 +1857,20 @@ export default function RoutesSection({
                 sx={{
                   textTransform: 'none',
                   borderRadius: 2,
-                  px: { xs: 1, sm: 1.25, md: 1.5 },
-                  py: { xs: 0.25, sm: 0.375, md: 0.5 },
+                  px: { xs: 1, sm: 1, md: 0.75 },
+                  py: { xs: 0.25, sm: 0.375, md: 0.25 },
                   borderColor: 'primary.main',
                   color: 'primary.main',
-                  fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.75rem' },
+                  fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.65rem' },
                   minWidth: 'auto',
+                  height: { xs: 'auto', sm: 'auto', md: '32px' },
                   '&:hover': {
                     backgroundColor: 'primary.main',
                     color: 'white',
                   },
                 }}
               >
-                {showOutletsSection ? 'Hide Outlets' : 'Show Outlets'}
+                {showOutletsSection ? 'Hide Outlets' : 'Show'}
               </Button>
               
               <Typography 
@@ -1936,7 +1939,7 @@ export default function RoutesSection({
               )}
             </Box>
 
-            <Box display={'flex'} alignItems={'center'} gap={1}>
+            <Box display={'flex'} alignItems={'center'} gap={{ xs: 1, sm: 0.75, md: 0.5 }}>
               {/* Quick Today Button - Only show when not on today's page */}
               {!isToday(selectedDate) && (
                 <Tooltip title="Go to Today">
@@ -1948,11 +1951,12 @@ export default function RoutesSection({
                       onDateChange(today);
                     }}
                     sx={{
-                      minWidth: '60px',
-                      height: '32px',
-                      fontSize: '0.75rem',
+                      minWidth: { xs: '60px', sm: '55px', md: '50px' },
+                      height: { xs: '32px', sm: '30px', md: '28px' },
+                      fontSize: { xs: '0.75rem', sm: '0.7rem', md: '0.65rem' },
                       color: 'primary.main',
                       borderColor: 'primary.main',
+                      px: { xs: 1, sm: 0.75, md: 0.5 },
                       '&:hover': {
                         bgcolor: 'primary.50',
                         borderColor: 'primary.main'
@@ -1969,19 +1973,23 @@ export default function RoutesSection({
                 display: 'flex',
                 alignItems: 'center',
                 bgcolor: 'white',
-                borderRadius: 1,
+                borderRadius: { xs: 1, sm: 1, md: 0.75 },
                 border: '1px solid',
                 borderColor: 'grey.300',
                 overflow: 'hidden',
+                height: { xs: 'auto', sm: 'auto', md: '28px' },
                 '&:hover': { borderColor: 'primary.main' }
               }}>
                 <Tooltip title="Previous Day">
                   <IconButton 
                     onClick={() => navigateDate('left')}
                     size="small" 
-                    sx={{ color: 'primary.main' }}
+                    sx={{ 
+                      color: 'primary.main',
+                      p: { xs: 0.5, sm: 0.375, md: 0.25 }
+                    }}
                   >
-                    <ChevronLeft />
+                    <ChevronLeft sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
                   </IconButton>
                 </Tooltip>
                 
@@ -1991,13 +1999,21 @@ export default function RoutesSection({
                     sx={{ 
                       display: 'flex', 
                       alignItems: 'center',
-                      px: 1,
+                      px: { xs: 1, sm: 0.75, md: 0.5 },
                       cursor: 'pointer',
                       '&:hover': { bgcolor: 'grey.100' }
                     }}
                   >
-                    <CalendarToday sx={{ color: 'primary.main', fontSize: 18, mr: 0.5 }} />
-                    <Typography variant="body2" color="primary">
+                    <CalendarToday sx={{ 
+                      color: 'primary.main', 
+                      fontSize: { xs: 18, sm: 16, md: 14 }, 
+                      mr: { xs: 0.5, sm: 0.375, md: 0.25 }
+                    }} />
+                    <Typography 
+                      variant="body2" 
+                      color="primary"
+                      sx={{ fontSize: { xs: '0.875rem', sm: '0.8rem', md: '0.75rem' } }}
+                    >
                       {formatDate(selectedDate)}
                     </Typography>
                   </Box>
@@ -2007,9 +2023,12 @@ export default function RoutesSection({
                   <IconButton 
                     onClick={() => navigateDate('right')}
                     size="small"
-                    sx={{ color: 'primary.main' }}
+                    sx={{ 
+                      color: 'primary.main',
+                      p: { xs: 0.5, sm: 0.375, md: 0.25 }
+                    }}
                   >
-                    <ChevronRight />
+                    <ChevronRight sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
                   </IconButton>
                 </Tooltip>
                 
@@ -2043,13 +2062,15 @@ export default function RoutesSection({
           {/* Second Row: Search, Use Template, Assign Route buttons */}
           <Box sx={{ 
             display: 'flex', 
-            gap: { xs: 0.5, sm: 0.75, md: 1 }, 
+            gap: { xs: 0.5, sm: 0.75, md: 0.5 }, 
             alignItems: 'center',
-            flexWrap: { xs: 'wrap', sm: 'nowrap' },
-            justifyContent: { xs: 'flex-start', sm: 'flex-end' }
+            flexWrap: { xs: 'wrap', sm: 'nowrap', md: 'nowrap' },
+            justifyContent: { xs: 'flex-start', sm: 'flex-end', md: 'flex-end' },
+            flex: { xs: 'auto', sm: 'auto', md: '0 0 auto' },
+            minWidth: 0
           }}>
             {/* Route search */}
-            <Box sx={{ width: { xs: 160, md: 220 } }}>
+            <Box sx={{ width: { xs: 160, sm: 180, md: 160 } }}>
               <GenericSearch
                 placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
                 value={routeSearch}
@@ -2092,9 +2113,10 @@ export default function RoutesSection({
                         (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0) // Last update was successful and no new changes
                       }
                       sx={{
-                        minWidth: '140px',
-                        height: '40px', // Match GenericSearch height
-                        fontSize: { xs: "9px", md: "12px" },
+                        minWidth: { xs: '140px', sm: '130px', md: '120px' },
+                        height: { xs: '40px', sm: '38px', md: '36px' },
+                        fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                        px: { xs: 2, sm: 1.5, md: 1.25 },
                         opacity: (
                           (!hasModifications && tempRoutes.length === 0) || 
                           hasOverloadedRoutes() || 
@@ -2118,12 +2140,13 @@ export default function RoutesSection({
                       color="warning"
                       onClick={handleClearTemporaryRoutes}
                       sx={{
-                        minWidth: '120px',
-                        height: '40px', // Match GenericSearch height
-                        fontSize: { xs: "9px", md: "12px" }
+                        minWidth: { xs: '120px', sm: '110px', md: '100px' },
+                        height: { xs: '40px', sm: '38px', md: '36px' },
+                        fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                        px: { xs: 1.5, sm: 1.25, md: 1 }
                       }}
                     >
-                      {`Clear Temporary Routes (${selectedTempRouteIds.size})`}
+                      {`Clear Temp (${selectedTempRouteIds.size})`}
                     </Button>
                   </Tooltip>
                 )}
@@ -2138,12 +2161,13 @@ export default function RoutesSection({
                       color="error"
                       onClick={handleBulkDeletePermanentRoutes}
                       sx={{
-                        minWidth: '120px',
-                        height: '40px', // Match GenericSearch height
-                        fontSize: { xs: "9px", md: "12px" }
+                        minWidth: { xs: '120px', sm: '110px', md: '100px' },
+                        height: { xs: '40px', sm: '38px', md: '36px' },
+                        fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                        px: { xs: 1.5, sm: 1.25, md: 1 }
                       }}
                     >
-                      {`Delete Routes (${selectedScheduleIds.size})`}
+                      {`Delete (${selectedScheduleIds.size})`}
                     </Button>
                   </Tooltip>
                 )}
@@ -2156,9 +2180,10 @@ export default function RoutesSection({
                 onClick={handleUseTemplate}
                 disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
                 sx={{
-                  minWidth: '140px',
-                  height: '40px', // Match GenericSearch height
-                  fontSize: { xs: "9px", md: "12px" },
+                  minWidth: { xs: '140px', sm: '130px', md: '120px' },
+                  height: { xs: '40px', sm: '38px', md: '36px' },
+                  fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                  px: { xs: 2, sm: 1.5, md: 1.25 },
                   opacity: selectedScheduleIds.size === 0 ? 0.6 : 1
                 }}
               >
@@ -2176,10 +2201,12 @@ export default function RoutesSection({
               importLabel={`Execute Routes`}
               disabled={!isToday(selectedDate)}
               sx={{ 
-                minWidth: '150px',
+                minWidth: { xs: '150px', sm: '140px', md: '130px' },
                 '& .MuiButton-root': {
                   textTransform: 'none',
-                  height: '40px !important', // Override SplitButton default height of 38px
+                  height: { xs: '40px !important', sm: '38px !important', md: '36px !important' },
+                  fontSize: { xs: '9px', sm: '10px', md: '11px' },
+                  px: { xs: 1.5, sm: 1.25, md: 1 },
                   opacity: !isToday(selectedDate) ? 0.6 : 1
                 }
               }}
