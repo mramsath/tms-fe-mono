@@ -1876,7 +1876,7 @@ export default function RoutesSection({
                   fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' }
                 }}
               >
-                {t('jobPlanner.planYourRoute')}
+                {/* {t('jobPlanner.planYourRoute')} */}
               </Typography>
               
               {/* Select All Checkbox - Only show for past dates when routes are selectable */}
@@ -2231,7 +2231,7 @@ export default function RoutesSection({
                 fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' }
               }}
             >
-              {t('jobPlanner.planYourRoute')}
+              {/* {t('jobPlanner.planYourRoute')} */}
             </Typography>
             
             {/* Select All Checkbox - Only show for past dates when routes are selectable */}
