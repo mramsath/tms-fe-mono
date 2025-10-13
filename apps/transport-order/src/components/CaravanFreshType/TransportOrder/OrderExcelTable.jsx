@@ -55,8 +55,9 @@ const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
   },
   'packageQty': { type: 'number', label: 'Package Quantity' },
   'totalItemQty': { type: 'number', label: 'Total Item Quantity' },
+  'deliveryDate': { type: 'date', label: 'Delivery Date' },
+  'deliveryTime': { type: 'text', label: 'Delivery Time (HH:mm)' },
   'deliveryDateFrom': { type: 'date', label: 'Delivery Date From' },
-  'deliveryDateTo': { type: 'date', label: 'Delivery Date To' },
 });
 
 // Helper function to get field configuration
