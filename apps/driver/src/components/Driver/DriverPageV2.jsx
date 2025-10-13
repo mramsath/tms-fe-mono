@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   getAllDrivers,
   deleteDriver,
@@ -23,13 +23,10 @@ import {
   GenericSearch,
   ModalView,
   PaginationComponent,
-  SnackbarComponent,
   SnackbarComponentMUI,
   SplitButton,
-  StatusIndicators,
 } from '@tms/shared';
 import SyncIcon from '@mui/icons-material/Sync';
-import WialonCard from './WialonCard';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -39,7 +36,6 @@ import PersonIcon from '@mui/icons-material/Person';
 import EditIcon from '@mui/icons-material/Edit';
 import DriverExcelModal from './DriverExcelModal';
 import DriverExcelTable from './DriverExcelTable';
-import * as XLSX from 'xlsx';
 import ExcelJS from 'exceljs';
 import { bulkUploadValidationSchema } from '../../validation/driverValidation';
 import { 
@@ -47,12 +43,11 @@ import {
   processExcelFile 
 } from '../../utils/excelUtils';
 import { 
-  normalizeDriverData, 
   convertExcelDataToJson 
 } from '../../utils/driverUtils';
-import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
-import { dummyStatuses, excelConfig as driverExcelConfig, drivingLicenseTypes, genderList, statusList, eligibleVehicles, healthConditions, bloodGroups } from '../../constants/driverOptions';
+import { excelConfig as driverExcelConfig, drivingLicenseTypes, genderList, statusList, eligibleVehicles, healthConditions, bloodGroups } from '../../constants/driverOptions';
 import { getTenantColors } from '@tms/shared';
 
 // Helper function to format dates to YYYY-MM-DD format for Excel export
@@ -107,33 +102,13 @@ const DriverPageV2 = ({ userEmail }) => {
     'active'
   ];
 
-  const driverFieldMapping = {
-    firstName: 'firstName',
-    lastName: 'lastName',
-    dateOfBirth: 'dateOfBirth',
-    nationalId: 'nationalId',
-    gender: 'gender',
-    bloodGroup: 'bloodGroup',
-    licenseNumber: 'licenseNumber',
-    licenseValidity: 'licenseValidity',
-    licenseType: 'licenseType',
-    primaryPhoneNumber: 'primaryPhoneNumber',
-    secondaryPhoneNumber: 'secondaryPhoneNumber',
-    email: 'email',
-    address: 'address',
-    vehicleCategories: 'vehicleCategories',
-    hireDate: 'hireDate',
-    healthCondition: 'healthCondition',
-    active: 'active'
-  };
+  
 
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [wialonDrivers, setWialonDrivers] = useState([]);
   const [showNewDriverPage, setShowNewDriverPage] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState(null);
-  const [viewType, setViewType] = useState('grid');
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [totalItems, setTotalItems] = useState(0);
@@ -142,7 +117,7 @@ const DriverPageV2 = ({ userEmail }) => {
   const [modalOpen, setModalOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [dateRange, setDateRange] = useState(null);
+  const [dateRange] = useState(null);
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [driverToView, setDriverToView] = useState(null);
 
@@ -161,7 +136,7 @@ const DriverPageV2 = ({ userEmail }) => {
     severity: 'success',
   });
 
-  const [isSynced, setIsSynced] = useState(false);
+  const [isSynced] = useState(false);
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -169,21 +144,16 @@ const DriverPageV2 = ({ userEmail }) => {
     return date.toISOString().split('T')[0];
   };
 
-  const handleStatusClick = (status) => {
-    setSelectedStatus(status);
-  };
+  
 
-  const handleCancelClick = () => {
-    setShowNewDriverPage(false);
-    setSelectedDriver(null);
-  };
+  
 
   const handleUpdate = (driver) => {
     setSelectedDriver(driver);
     setShowNewDriverPage(true);
   };
 
-  const fetchDrivers = async () => {
+  const fetchDrivers = useCallback(async () => {
     setLoading(true);
     try {
       const params = {
@@ -213,7 +183,7 @@ const DriverPageV2 = ({ userEmail }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, pageSize, searchQuery, selectedStatus]);
 
   const fetchWialonDrivers = async () => {
     setLoading(true);
@@ -269,7 +239,7 @@ const DriverPageV2 = ({ userEmail }) => {
 
   useEffect(() => {
     fetchDrivers();
-  }, [currentPage, pageSize]);
+  }, [fetchDrivers]);
 
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
@@ -281,7 +251,7 @@ const DriverPageV2 = ({ userEmail }) => {
     }, 500);
 
     return () => clearTimeout(delayedSearch);
-  }, [searchQuery]);
+  }, [searchQuery, currentPage, fetchDrivers]);
 
   useEffect(() => {
     if (currentPage !== 1) {
@@ -289,7 +259,7 @@ const DriverPageV2 = ({ userEmail }) => {
     } else {
       fetchDrivers();
     }
-  }, [selectedStatus]);
+  }, [selectedStatus, currentPage, fetchDrivers]);
 
   const openConfirmation = (id) => {
     setSelectedId(id);
@@ -325,9 +295,7 @@ const DriverPageV2 = ({ userEmail }) => {
     setCurrentPage(1);
   };
 
-  const handleCardClick = (driver) => {
-    setSelectedDriver(driver);
-  };
+  
 
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
@@ -448,52 +416,7 @@ const DriverPageV2 = ({ userEmail }) => {
     }
   };
 
-  // Generate styled Excel export matching template formatting
-  const generateStyledDriverExport = async (data, headers, fieldMapping) => {
-    try {
-      const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet('Drivers_Export');
-      
-      // Add headers with styling
-      sheet.columns = headers.map(header => ({
-        header,
-        key: header,
-        width: 20
-      }));
-      
-      // Style header row with required fields highlighted
-      const headerRow = sheet.getRow(1);
-      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      
-      // Apply styling to each header cell
-      headerRow.eachCell((cell, colNumber) => {
-        const columnKey = headers[colNumber - 1];
-        if (driverExcelConfig.requiredFields.includes(columnKey)) {
-          // Red background for required fields
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
-        } else {
-          // Blue background for optional fields
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
-        }
-      });
-      
-      // Add data rows
-      data.forEach(driver => {
-        const rowData = headers.map(header => driver[fieldMapping[header]] || '');
-        sheet.addRow(rowData);
-      });
-      
-      // No borders
-      
-      // Download
-      const buffer = await workbook.xlsx.writeBuffer();
-      saveAs(new Blob([buffer]), `Drivers_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
-      
-    } catch (error) {
-      console.error('Error generating styled export:', error);
-      throw error;
-    }
-  };
+  
 
   // Export drivers by filling the existing Driver upload template with current data
   const exportDriversIntoTemplate = async (data) => {
@@ -911,27 +834,13 @@ const DriverPageV2 = ({ userEmail }) => {
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          justifyContent: 'flex-end',
           gap: '12px',
           flexWrap: 'wrap',
           
         }}
       >
-        {/* Left Section: Status Filters */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            minWidth: 'fit-content',
-          }}
-        >
-          <StatusIndicators
-            statuses={dummyStatuses}
-            selectedStatus={selectedStatus}
-            handleStatusClick={handleStatusClick}
-          />
-        </Box>
+        
 
         {/* Right Section: Action Buttons */}
         <Box
@@ -948,9 +857,8 @@ const DriverPageV2 = ({ userEmail }) => {
               display: 'flex',
               alignItems: 'center',
               gap: '12px',
-              flex: 1,
               minWidth: 300,
-              justifyContent: 'center',
+              justifyContent: 'flex-end',
             }}
           >
             <GenericSearch
