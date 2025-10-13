@@ -497,10 +497,10 @@ const OrderExcelTable = ({
           variant="contained"
           color={hasAnyErrors ? "error" : "success"}
           onClick={onSendToBackend}
-          disabled={previewData.length < 2 || hasAnyErrors}
+          disabled={previewData.length < 2 || hasAnyErrors || editRowIdx !== null}
           sx={{ ml: 'auto' }}
         >
-          {hasAnyErrors ? 'Fix Errors First' : 'Save All'}
+          {editRowIdx !== null ? 'Save Row First' : (hasAnyErrors ? 'Fix Errors First' : 'Save All')}
         </Button>
       </Box>
     </Box>
