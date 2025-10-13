@@ -864,9 +864,18 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                rowObj[key] = idx !== -1 ? row[idx] : '';
              });
             // Capture values by header (including aliases not in schema)
+            const normalize = (s) => (s ? String(s).toLowerCase().replace(/[^a-z0-9]/g, '') : '');
+            const findHeaderIndex = (name) => {
+              const target = normalize(name);
+              return headers.findIndex((h) => normalize(h) === target);
+            };
             const getHeaderVal = (name) => {
-              const idx = headers.findIndex((h) => h.toLowerCase() === name.toLowerCase());
+              const idx = findHeaderIndex(name);
               return idx !== -1 ? row[idx] : undefined;
+            };
+            const headerKey = (name) => {
+              const idx = findHeaderIndex(name);
+              return idx !== -1 ? headers[idx] : name;
             };
              
              const errors = {};
@@ -903,24 +912,37 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
             // Required: delivery date and delivery time
             if (!deliveryDateValue) {
-              const keyName = deliveryDateHeaderPresent ? 'deliveryDate' : 'deliveryDateFrom';
+              const keyName = deliveryDateHeaderPresent ? headerKey('deliveryDate') : headerKey('deliveryDateFrom');
               errors[keyName] = 'Delivery date is required';
               hasError = true;
             }
             if (!deliveryTimeValue) {
-              errors.deliveryTime = 'Delivery time is required';
+              errors[headerKey('deliveryTime')] = 'Delivery time is required';
               hasError = true;
             }
-            // Cross-field: orderDate must not be earlier than deliveryDate
+            // Cross-field: order must not be later than delivery (date/time)
             if (orderDateValue && deliveryDateValue) {
               const o = new Date(orderDateValue);
               const d = new Date(deliveryDateValue);
               if (!Number.isNaN(o.getTime()) && !Number.isNaN(d.getTime())) {
                 const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
                 const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-                if (oDay < dDay) {
-                  errors.orderDate = 'Order date cannot be earlier than delivery date';
+                if (oDay > dDay) {
+                  errors[headerKey('orderDate')] = 'Order date cannot be later than delivery date';
                   hasError = true;
+                } else if (oDay.getTime() === dDay.getTime()) {
+                  const parseHhMm = (v) => {
+                    if (!v || typeof v !== 'string') return { h: 0, m: 0 };
+                    const [h, m] = v.split(':');
+                    return { h: parseInt(h || '0', 10) || 0, m: parseInt(m || '0', 10) || 0 };
+                  };
+                  const ot = parseHhMm(getHeaderVal('orderTime'));
+                  const dt = parseHhMm(deliveryTimeValue);
+                  const orderLater = ot.h > dt.h || (ot.h === dt.h && ot.m > dt.m);
+                  if (orderLater) {
+                    errors[headerKey('orderTime')] = 'Order time cannot be later than delivery time on the same day';
+                    hasError = true;
+                  }
                 }
               }
             }
@@ -1141,7 +1163,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
        {
          const getHeaderVal = (name) => {
            const idx = headers.findIndex((h) => h.toLowerCase() === name.toLowerCase());
-           return idx !== -1 ? row[idx] : undefined;
+           // Use currently edited row values during Save Row
+           return idx !== -1 ? editRowData[idx] : undefined;
          };
          const deliveryDateHeaderPresent = headers.some(h => h.toLowerCase() === 'deliverydate');
          const deliveryDateValue = getHeaderVal('deliveryDate') ?? getHeaderVal('deliveryDateFrom');
@@ -1161,8 +1184,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
            if (!Number.isNaN(o.getTime()) && !Number.isNaN(d.getTime())) {
              const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
              const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-             if (oDay < dDay) {
-               errors.orderDate = 'Order date cannot be earlier than delivery date';
+            if (oDay > dDay) {
+              errors.orderDate = 'Order date cannot be later than delivery date';
              }
            }
          }
