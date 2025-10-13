@@ -100,8 +100,33 @@ const OrderForm = ({ order }) => {
       if (!values.deliveryTime) {
         deliveryErrors.deliveryTime = 'Delivery time is required';
       }
+      // Cross-field: orderDate/time must not be later than deliveryDateFrom/time
+      if (values.orderDate && values.deliveryDateFrom) {
+        const orderDateOnly = new Date(values.orderDate);
+        const deliveryDateOnly = new Date(values.deliveryDateFrom);
+        const o = new Date(orderDateOnly.getFullYear(), orderDateOnly.getMonth(), orderDateOnly.getDate());
+        const d = new Date(deliveryDateOnly.getFullYear(), deliveryDateOnly.getMonth(), deliveryDateOnly.getDate());
+        if (o > d) {
+          deliveryErrors.orderDate = 'Order date cannot be later than delivery date';
+        } else if (o.getTime() === d.getTime()) {
+          // Same day – compare times HH:mm
+          const parseHhMm = (hhmm) => {
+            if (!hhmm || typeof hhmm !== 'string') return { h: 0, m: 0 };
+            const parts = hhmm.split(':');
+            const h = Number.parseInt(parts[0], 10) || 0;
+            const m = Number.parseInt(parts[1], 10) || 0;
+            return { h, m };
+          };
+          const ot = parseHhMm(values.orderTime);
+          const dt = parseHhMm(values.deliveryTime);
+          const orderLater = ot.h > dt.h || (ot.h === dt.h && ot.m > dt.m);
+          if (orderLater) {
+            deliveryErrors.orderDate = 'Order time cannot be later than delivery time on the same day';
+          }
+        }
+      }
       if (Object.keys(deliveryErrors).length > 0) {
-        formik.setTouched({ ...formik.touched, deliveryDateFrom: true, deliveryTime: true });
+        formik.setTouched({ ...formik.touched, orderDate: true, deliveryDateFrom: true, deliveryTime: true });
         formik.setErrors({ ...formik.errors, ...deliveryErrors });
         return;
       }
@@ -159,6 +184,30 @@ const OrderForm = ({ order }) => {
       }
     },
   });
+
+  // Cross-field derived validation: orderDate must not be later than deliveryDateFrom
+  const isOrderAfterDelivery = (() => {
+    const o = formik.values.orderDate ? new Date(formik.values.orderDate) : null;
+    const d = formik.values.deliveryDateFrom ? new Date(formik.values.deliveryDateFrom) : null;
+    if (!o || !d || Number.isNaN(o.getTime()) || Number.isNaN(d.getTime())) return false;
+    const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
+    const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    if (oDay > dDay) return true;
+    if (oDay < dDay) return false;
+    // Same day – compare times HH:mm
+    const parseHhMm = (hhmm) => {
+      if (!hhmm || typeof hhmm !== 'string') return { h: 0, m: 0 };
+      const parts = hhmm.split(':');
+      const h = Number.parseInt(parts[0], 10) || 0;
+      const m = Number.parseInt(parts[1], 10) || 0;
+      return { h, m };
+    };
+    const ot = parseHhMm(formik.values.orderTime);
+    const dt = parseHhMm(formik.values.deliveryTime);
+    if (ot.h > dt.h) return true;
+    if (ot.h < dt.h) return false;
+    return ot.m > dt.m;
+  })();
 
   // Warn on browser/tab close or refresh if there are unsaved changes
   useEffect(() => {
@@ -230,6 +279,8 @@ const OrderForm = ({ order }) => {
                 onChange={(e) => {
                   setUiOrderDate(e.value);
                   formik.setFieldValue('orderDate', e.value || null);
+                  // Mark touched so cross-field error can display immediately
+                  formik.setFieldTouched('orderDate', true, false);
                 }}
                 selectionMode="single"
                 placeholder="Select Order Date"
@@ -239,9 +290,9 @@ const OrderForm = ({ order }) => {
                 minDate={new Date()}
                 readOnlyInput
               />
-              {formik.touched.orderDate && formik.errors.orderDate && (
+              {formik.touched.orderDate && (formik.errors.orderDate || isOrderAfterDelivery) && (
                 <Typography color="error" variant="body2" sx={{ mt: 0.5 }}>
-                  {formik.errors.orderDate}
+                  {formik.errors.orderDate || 'Order date cannot be later than delivery date'}
                 </Typography>
               )}
             </Box>
@@ -379,7 +430,7 @@ const OrderForm = ({ order }) => {
                 onClick={formik.handleSubmit}
                 variant="contained"
                 color="primary"
-                disabled={isSubmitting || !formik.isValid}
+                disabled={isSubmitting || !formik.isValid || isOrderAfterDelivery}
                 startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
               >
                 {isSubmitting 

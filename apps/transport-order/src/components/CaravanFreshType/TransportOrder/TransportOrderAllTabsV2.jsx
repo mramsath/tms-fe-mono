@@ -887,6 +887,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             const deliveryDateHeaderPresent = headers.some(h => h.toLowerCase() === 'deliverydate');
             const deliveryDateValue = getHeaderVal('deliveryDate') ?? getHeaderVal('deliveryDateFrom');
             const deliveryTimeValue = getHeaderVal('deliveryTime');
+            const orderDateValue = getHeaderVal('orderDate');
 
              // Basic validation
              try {
@@ -909,6 +910,19 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             if (!deliveryTimeValue) {
               errors.deliveryTime = 'Delivery time is required';
               hasError = true;
+            }
+            // Cross-field: orderDate must not be earlier than deliveryDate
+            if (orderDateValue && deliveryDateValue) {
+              const o = new Date(orderDateValue);
+              const d = new Date(deliveryDateValue);
+              if (!Number.isNaN(o.getTime()) && !Number.isNaN(d.getTime())) {
+                const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
+                const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                if (oDay < dDay) {
+                  errors.orderDate = 'Order date cannot be earlier than delivery date';
+                  hasError = true;
+                }
+              }
             }
 
                           // Enhanced name-to-ID validation
@@ -1132,12 +1146,25 @@ const TransportOrderAllTabs = ({ userEmail }) => {
          const deliveryDateHeaderPresent = headers.some(h => h.toLowerCase() === 'deliverydate');
          const deliveryDateValue = getHeaderVal('deliveryDate') ?? getHeaderVal('deliveryDateFrom');
          const deliveryTimeValue = getHeaderVal('deliveryTime');
+         const orderDateValue = getHeaderVal('orderDate');
          if (!deliveryDateValue) {
            const keyName = deliveryDateHeaderPresent ? 'deliveryDate' : 'deliveryDateFrom';
            errors[keyName] = 'Delivery date is required';
          }
          if (!deliveryTimeValue) {
            errors.deliveryTime = 'Delivery time is required';
+         }
+         // Cross-field
+         if (orderDateValue && deliveryDateValue) {
+           const o = new Date(orderDateValue);
+           const d = new Date(deliveryDateValue);
+           if (!Number.isNaN(o.getTime()) && !Number.isNaN(d.getTime())) {
+             const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
+             const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+             if (oDay < dDay) {
+               errors.orderDate = 'Order date cannot be earlier than delivery date';
+             }
+           }
          }
        }
 
@@ -1364,6 +1391,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           const deliveryDateHeaderPresent = headers.some(h => h.toLowerCase() === 'deliverydate');
           const deliveryDateValue = getHeaderVal('deliveryDate') ?? getHeaderVal('deliveryDateFrom');
           const deliveryTimeValue = getHeaderVal('deliveryTime');
+          const orderDateValue = getHeaderVal('orderDate');
           if (!deliveryDateValue) {
             const keyName = deliveryDateHeaderPresent ? 'deliveryDate' : 'deliveryDateFrom';
             errors[keyName] = 'Delivery date is required';
@@ -1372,6 +1400,19 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           if (!deliveryTimeValue) {
             errors.deliveryTime = 'Delivery time is required';
             hasError = true;
+          }
+          // Cross-field
+          if (orderDateValue && deliveryDateValue) {
+            const o = new Date(orderDateValue);
+            const d = new Date(deliveryDateValue);
+            if (!Number.isNaN(o.getTime()) && !Number.isNaN(d.getTime())) {
+              const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
+              const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+              if (oDay < dDay) {
+                errors.orderDate = 'Order date cannot be earlier than delivery date';
+                hasError = true;
+              }
+            }
           }
         }
 
