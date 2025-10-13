@@ -1265,6 +1265,7 @@ const Branches = ({
                 branch={branch}
                 onDelete={openConfirmation}
                 onUpdate={handleUpdateBranch}
+                onView={handleUpdateBranch}
                 userEmail={userEmail}
               />
             ))}

@@ -3,6 +3,7 @@ import { Box, Typography, Chip } from '@mui/material';
 import { ThreeDotMenu } from '@tms/shared';
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import PersonIcon from "@mui/icons-material/Person";
 import EmailIcon from "@mui/icons-material/Email";
@@ -10,11 +11,12 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import { useTranslation } from 'react-i18next';
 import { getTenantColors } from '@tms/shared';
 
-const BranchCard = ({ branch, onDelete, onUpdate, userEmail }) => {
+const BranchCard = ({ branch, onDelete, onUpdate, onView, userEmail }) => {
     const { t } = useTranslation("entity");
     const themeColors = getTenantColors(userEmail);
 
     const menuOptions = [
+        { label: t("actions.view"), action: () => onView && onView(branch), icon: <VisibilityIcon fontSize="small" /> },
         { label: t("actions.update"), action: () => onUpdate(branch), icon: <EditIcon fontSize="small" /> },
         { label: t("actions.delete"), action: () => onDelete(branch.branchId || branch.id), icon: <DeleteIcon fontSize="small" /> },
     ];
