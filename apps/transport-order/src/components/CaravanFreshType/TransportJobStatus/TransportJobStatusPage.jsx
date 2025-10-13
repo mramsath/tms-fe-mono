@@ -25,7 +25,6 @@ import {
   Stack,
   Drawer,
   Tooltip,
-  CircularProgress,
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -42,11 +41,11 @@ import {
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import InfoScreen from './InfoScreen';
-import { SnackbarComponentMUI } from '@tms/shared';
+import { SnackbarComponentMUI, PageLoader, LoadingSpinner, getTenantColors } from '@tms/shared';
 import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
 
-const TransportJobStatusPage = ({ loadView }) => {
+const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -73,6 +72,8 @@ const TransportJobStatusPage = ({ loadView }) => {
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
   const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
+
+  const themeColors = getTenantColors(userEmail);
 
   const getStatusCounts = () => {
     const counts = {
@@ -418,7 +419,7 @@ const TransportJobStatusPage = ({ loadView }) => {
       flexDirection: 'column', 
       height: '90vh',
       overflow: 'hidden',
-      backgroundColor: '#f7f7f7'
+      backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7'
     }}>
       <Box sx={{ p: 3 }}>
       {/* Header with Controls on same line */}
@@ -773,7 +774,7 @@ const TransportJobStatusPage = ({ loadView }) => {
           <Button
             variant="outlined"
             size="small"
-            startIcon={refreshing ? <CircularProgress size={16} /> : <RefreshIcon />}
+            startIcon={refreshing ? <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" /> : <RefreshIcon />}
             onClick={handleRefresh}
             disabled={refreshing}
             sx={{ 
@@ -791,9 +792,15 @@ const TransportJobStatusPage = ({ loadView }) => {
       {/* Jobs Display - Table or Grid - Scrollable */}
       <Box sx={{ px: 3, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
        {loading ? (
-         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-           <Typography>Loading transport job status...</Typography>
-         </TableContainer>
+         <PageLoader 
+           message="Loading transport job status..." 
+           height="100%"
+           sx={{
+             borderRadius: 2,
+             backgroundColor: '#fff',
+             boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+           }}
+         />
        ) : viewMode === 'list' ? (
          <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto' }}>
            <Table stickyHeader>

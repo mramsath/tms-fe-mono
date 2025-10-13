@@ -5,6 +5,7 @@ import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import { getTransportJob } from '../../../services/TransportJobService';
+import { PageLoader } from '@tms/shared';
 
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
   const getStatusIconBg = () => {
@@ -385,7 +386,10 @@ const LoadScreen = () => {
       <hr style={{ border: '1px solid #8BC1FD80' ,margin:"20px 0"}} />
 
       {loading ? (
-        <Typography>Loading...</Typography>
+        <PageLoader 
+          message="Loading transport job details..." 
+          height="400px"
+        />
       ) : segments.length > 0 ? (
         segments.map((seg, idx) => (
           <LoadCard key={idx} {...seg} />

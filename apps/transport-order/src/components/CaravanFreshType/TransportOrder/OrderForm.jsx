@@ -12,7 +12,6 @@ import {
   useTheme,
   Typography,
   Button,
-  CircularProgress,
 } from '@mui/material';
 import SelectCustomer from './SelectCustomer';
 import AddProduct from './AddProduct';
@@ -22,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import {
   GenericHeader,
   SnackbarComponentMUI,
+  LoadingButton,
 } from '@tms/shared';
 import AddPackage from './AddPackage';
 
@@ -341,18 +341,16 @@ const OrderForm = ({ order }) => {
               >
                 Clear
               </Button>
-              <Button
+              <LoadingButton
                 onClick={formik.handleSubmit}
                 variant="contained"
                 color="primary"
-                disabled={isSubmitting || !formik.isValid}
-                startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
+                disabled={!formik.isValid}
+                loading={isSubmitting}
+                loadingText={order ? t('actions.updatingOrder') : t('actions.creatingOrder')}
               >
-                {isSubmitting 
-                  ? (order ? t('actions.updatingOrder') : t('actions.creatingOrder'))
-                  : t('actions.save')
-                }
-              </Button>
+                {t('actions.save')}
+              </LoadingButton>
             </Box>
           </Box>
         </Box>

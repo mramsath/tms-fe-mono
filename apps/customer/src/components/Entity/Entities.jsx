@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import EntityCard from './EntityCard';
 import Branches from '../Branch/Branches';
 import { deleteCustomer, getAllCustomers } from '../../services/CustomerService';
-import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, StatusDropdown, StatusIndicators } from '@tms/shared';
+import { AutocompleteField, ConfirmationDialog, GenericSearch, OpenFormButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, StatusDropdown, StatusIndicators, PageLoader } from '@tms/shared';
 import EntityAddForm from './CustomerFormV2';
 
 const dummyStatuses = [
@@ -275,11 +275,10 @@ const Entities = () => {
       </Box>
 
       {loading ? (
-        <Box display="flex" justifyContent="center" alignItems="center" height="100%" padding={2}>
-          <Typography variant="h6" color="textSecondary">
-            Loading...
-          </Typography>
-        </Box>
+        <PageLoader 
+          message="Loading entities..." 
+          height="400px"
+        />
       ) : entities.length === 0 ? (
         <Box display="flex" justifyContent="center" alignItems="center" height="100%" padding={2}>
           <Typography variant="h6" color="textSecondary">

@@ -6,7 +6,7 @@ import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
 import CategoryForm from './CategoryForm';
 import AddIcon from '@mui/icons-material/Add';
-import { ConfirmationDialog, GenericSearch, SplitButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, ModalView, ExcelUpload } from '@tms/shared';
+import { ConfirmationDialog, GenericSearch, SplitButton, PaginationComponent, SnackbarComponent, SnackbarComponentMUI, ModalView, ExcelUpload, PageLoader } from '@tms/shared';
 import CategoryExcelTable from './CategoryExcelTable';
 import { generateCategoryExcelTemplate, processExcelFile } from '../../../utils/excelUtils';
 import { convertExcelDataToJson, normalizeCategoryData } from '../../../utils/categoryUtils';
@@ -34,6 +34,7 @@ const CategoryPageV2 = () => {
     const [totalItems, setTotalItems] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    const [loading, setLoading] = useState(false);
     const [dateRange, setDateRange] = useState(null);
     const [showCategoryForm, setShowCategoryForm] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState(null);
@@ -68,6 +69,7 @@ const CategoryPageV2 = () => {
 
     const fetchCategories = async () => {
         try {
+            setLoading(true);
             const params = {
                 page: currentPage - 1, // Convert to 0-based for API
                 size: pageSize,
@@ -96,6 +98,8 @@ const CategoryPageV2 = () => {
             //     message: 'Error fetching categories',
             //     severity: 'error',
             // });
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -627,32 +631,39 @@ const CategoryPageV2 = () => {
 
             {/* Content Section */}
             <Box sx={{ flex: 1, overflow: 'auto' }}>
-                <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
-                    {categories.length === 0 ? (
-                        <Box sx={{ 
-                            width: "100%", 
-                            display: "flex", 
-                            justifyContent: "center", 
-                            alignItems: "center",
-                            color: "#666",
-                            fontSize: "1.1rem"
-                        }}>
-                            {searchQuery || dateRange 
-                                ? "No categories found matching your criteria" 
-                                : "No categories found"
-                            }
-                        </Box>
-                    ) : (
-                        categories.map((category) => (
-                            <CategoryCard
-                                key={category.id}
-                                category={category}
-                                onDelete={openConfirmation}
-                                onUpdate={handleUpdate}
-                            />
-                        ))
-                    )}
-                </Box>
+                {loading ? (
+                    <PageLoader 
+                        message="Loading categories..." 
+                        height="400px"
+                    />
+                ) : (
+                    <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
+                        {categories.length === 0 ? (
+                            <Box sx={{ 
+                                width: "100%", 
+                                display: "flex", 
+                                justifyContent: "center", 
+                                alignItems: "center",
+                                color: "#666",
+                                fontSize: "1.1rem"
+                            }}>
+                                {searchQuery || dateRange 
+                                    ? "No categories found matching your criteria" 
+                                    : "No categories found"
+                                }
+                            </Box>
+                        ) : (
+                            categories.map((category) => (
+                                <CategoryCard
+                                    key={category.id}
+                                    category={category}
+                                    onDelete={openConfirmation}
+                                    onUpdate={handleUpdate}
+                                />
+                            ))
+                        )}
+                    </Box>
+                )}
             </Box>
 
             <PaginationComponent

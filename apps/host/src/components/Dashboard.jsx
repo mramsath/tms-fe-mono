@@ -7,7 +7,7 @@ import Table from './main_content/Table';
 // import Notifications from './main_content/Notifications';
 // import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, Typography, Button, CircularProgress, Alert, Snackbar, Chip } from '@mui/material';
+import { Box, Typography, Button, CircularProgress, Alert, Snackbar, Chip, useMediaQuery } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import PersonIcon from '@mui/icons-material/Person';
@@ -18,10 +18,19 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { getDashboardData } from '../services/DashboardService';
+import { getTenantColors, PageLoader, LoadingOverlay } from '@tms/shared';
 
-const Dashboard = () => {
+const Dashboard = ({ userInfo }) => {
+  const tenantColors = getTenantColors(userInfo?.email);
   const { t } = useTranslation();
   // const navigate = useNavigate();
+  
+  // Responsive breakpoints
+  const isMobile = useMediaQuery('(max-width: 850px)');
+  const isTablet = useMediaQuery('(min-width: 851px) and (max-width: 1199px)');
+  const isTabletLandscape = useMediaQuery('(min-width: 851px) and (max-width: 1199px) and (orientation: landscape)');
+  const isDesktop = useMediaQuery('(min-width: 1200px)');
+  
   
   // State management
   const [showAllOrders, setShowAllOrders] = useState(false);
@@ -84,19 +93,12 @@ const Dashboard = () => {
   if (loading) {
     return (
       <MainContent>
-        <Box sx={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
-          alignItems: 'center', 
-          height: '400px',
-          flexDirection: 'column',
-          gap: 2
-        }}>
-          <CircularProgress size={60} />
-          <Typography variant="h6" color="text.secondary">
-            Loading dashboard data...
-          </Typography>
-        </Box>
+        <PageLoader 
+          message="Loading dashboard data..." 
+          height="400px"
+          variant="dotted-circle"
+          size={60}
+        />
       </MainContent>
     );
   }
@@ -233,7 +235,7 @@ const Dashboard = () => {
   }));
 
   return (
-    <MainContent>
+    <MainContent scrollable={false}>
       {/* Summary Cards */}
       <Box sx={{ 
         gridArea: 'notifications', 
@@ -242,7 +244,10 @@ const Dashboard = () => {
         gap: 1.5, 
         mt: 1,
         px: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced horizontal padding
-        py: 1.5 // Reduced vertical padding
+        py: 1.5, // Reduced vertical padding
+        backgroundColor: tenantColors.cardsContainerBackground,
+        borderRadius: '16px',
+        transition: 'all 0.3s ease'
       }}>
         <Box sx={{ 
           display: 'flex', 
@@ -255,22 +260,33 @@ const Dashboard = () => {
               variant="h5" 
               sx={{ 
                 fontWeight: 600,
-                color: 'text.primary'
+                color: tenantColors.textPrimary,
+                transition: 'color 0.3s ease'
               }}
             >
               Dashboard Overview
             </Typography>
             <Chip 
               label="Live Data" 
-              color="success" 
+              sx={{ 
+                backgroundColor: tenantColors.success,
+                color: 'white',
+                border: `1px solid ${tenantColors.success}`,
+                transition: 'all 0.3s ease'
+              }}
               size="small" 
-              variant="outlined"
+              variant="filled"
             />
             <Chip 
               label="Mixed Data" 
-              color="info" 
+              sx={{ 
+                backgroundColor: tenantColors.info,
+                color: 'white',
+                border: `1px solid ${tenantColors.info}`,
+                transition: 'all 0.3s ease'
+              }}
               size="small" 
-              variant="outlined"
+              variant="filled"
               title="Some metrics use real API data, others use sample data"
             />
           </Box>
@@ -280,59 +296,73 @@ const Dashboard = () => {
             startIcon={refreshing ? <CircularProgress size={16} /> : <RefreshIcon />}
             onClick={handleRefresh}
             disabled={refreshing}
-            sx={{ minWidth: '120px' }}
+            sx={{ 
+              minWidth: '120px',
+              borderColor: tenantColors.primary,
+              color: tenantColors.primary,
+              '&:hover': {
+                borderColor: tenantColors.primaryDark,
+                backgroundColor: tenantColors.hover,
+              },
+              transition: 'all 0.3s ease'
+            }}
           >
             {refreshing ? 'Refreshing...' : 'Refresh'}
           </Button>
         </Box>
         <Box sx={{ 
-          display: 'flex', 
-          flexWrap: 'wrap', 
-          gap: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced responsive gap
-          '& > *': { 
-            flex: { 
-              xs: '1 1 100%', // Full width on mobile
-              sm: '1 1 calc(50% - 8px)', // 2 columns on small screens - reduced gap
-              md: '1 1 calc(33.333% - 12px)', // 3 columns on medium screens - reduced gap
-              lg: '1 1 calc(25% - 15px)' // 4 columns on large screens - reduced gap
-            },
-            minWidth: { xs: '100%', sm: 'calc(50% - 8px)', md: 'calc(33.333% - 12px)', lg: 'calc(25% - 15px)' }
-          }
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: '1fr', // 1 column on mobile
+            sm: 'repeat(2, 1fr)', // 2 columns on small screens
+            md: isTabletLandscape ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)', // 2 columns on tablet landscape, 3 on tablet portrait
+            lg: 'repeat(4, 1fr)' // 4 columns on large screens
+          },
+          gap: { 
+            xs: 1.5, 
+            sm: 2, 
+            md: 2.5,
+            lg: 2.5
+          },
         }}>
           {/* Active Orders Card */}
           <Card 
             title={t("activeOrders")} 
             content={summary.activeOrders.toString()} 
-            icon={<AssignmentIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
+            icon={<AssignmentIcon sx={{ fontSize: isTabletLandscape ? 32 : 40 }} />}
             trend={summary.activeOrders > 20 ? 'up' : 'down'}
             trendValue={`${Math.abs(summary.activeOrders - 20)}%`}
+            userEmail={userInfo?.email}
           />
           
           {/* Vehicle Card */}
           <Card 
             title={t("vehicle")} 
             content={`${vehicles.availableVehicles}/${vehicles.totalVehicles}`} 
-            icon={<DirectionsCarIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
+            icon={<DirectionsCarIcon sx={{ fontSize: isTabletLandscape ? 32 : 40 }} />}
             trend={vehicles.availableVehicles > vehicles.totalVehicles * 0.6 ? 'up' : 'down'}
             trendValue={`${Math.round(vehicles.utilizationRate)}%`}
+            userEmail={userInfo?.email}
           />
           
           {/* Drivers Card */}
           <Card 
             title={t("drivers")} 
             content={`${drivers.availableDrivers}/${drivers.totalDrivers}`} 
-            icon={<PersonIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
+            icon={<PersonIcon sx={{ fontSize: isTabletLandscape ? 32 : 40 }} />}
             trend={drivers.availableDrivers > drivers.totalDrivers * 0.6 ? 'up' : 'down'}
             trendValue={`${Math.round(drivers.utilizationRate)}%`}
+            userEmail={userInfo?.email}
           />
           
           {/* On-time Delivery Card */}
           <Card 
             title={t("onTimeDelivery")} 
             content={`${performance.onTimeDelivery}%`} 
-            icon={<LocalShippingIcon sx={{ fontSize: 40, color: '#1e3a8a' }} />}
+            icon={<LocalShippingIcon sx={{ fontSize: isTabletLandscape ? 32 : 40 }} />}
             trend={performance.onTimeDelivery > 90 ? 'up' : 'down'}
             trendValue={`${Math.abs(performance.onTimeDelivery - 90)}%`}
+            userEmail={userInfo?.email}
           />
         </Box>
       </Box>
@@ -342,37 +372,62 @@ const Dashboard = () => {
         width: '100%', 
         mt: 1.5, // Reduced top margin
         gridColumn: '1 / -1', // This ensures it spans the full width
-        px: { xs: 1.5, sm: 2, md: 2.5 }, // Reduced responsive horizontal padding
+        px: { 
+          xs: 1.5, 
+          sm: 2, 
+          md: isTabletLandscape ? 1.5 : 2.5, // Reduced padding on tablet landscape
+          lg: 2.5 
+        },
         py: 1.5, // Reduced vertical padding
-        // Add responsive container styling
-        overflow: 'hidden'
+        // Prevent page scrolling by containing the table
+        overflow: 'hidden',
+        // Set a maximum height to fit within viewport - adjust for tablet landscape
+        maxHeight: isTabletLandscape ? 'calc(100vh - 180px)' : 'calc(100vh - 200px)',
+        display: 'flex',
+        flexDirection: 'column'
       }}>
         <Box sx={{
           // Add a subtle background and border radius for better visual separation
-          backgroundColor: 'background.paper',
-          borderRadius: 2,
-          p: { xs: 1.5, sm: 2 }, // Reduced inner padding for the table container
-          boxShadow: 1, // Subtle shadow
-          border: '1px solid',
-          borderColor: 'divider'
+          backgroundColor: tenantColors.cardBackground,
+          borderRadius: '16px',
+          p: { 
+            xs: 1.5, 
+            sm: 2, 
+            md: isTabletLandscape ? 1.5 : 2, // Reduced padding on tablet landscape
+            lg: 2 
+          },
+          boxShadow: `0 4px 12px ${tenantColors.shadow}`,
+          border: `1px solid ${tenantColors.borderLight}`,
+          transition: 'all 0.3s ease',
+          // Make the container flex to control table height
+          display: 'flex',
+          flexDirection: 'column',
+          height: '100%',
+          minHeight: 0 // Important for flex shrinking
         }}>
           <Typography 
             variant="h6" 
             sx={{ 
               fontWeight: 600,
-              color: 'text.primary',
-              mb: 1.5
+              color: tenantColors.textPrimary,
+              mb: 1.5,
+              transition: 'color 0.3s ease'
             }}
           >
             {t("recentOrders")}
           </Typography>
           
           <Box sx={{
-            maxHeight: showAllOrders ? '400px' : 'none',
-            overflowY: showAllOrders ? 'auto' : 'visible',
-            border: showAllOrders ? '1px solid' : 'none',
-            borderColor: 'divider',
-            borderRadius: showAllOrders ? 1 : 0,
+            // Responsive height for the table container to prevent page scrolling
+            height: isTabletLandscape 
+              ? (showAllOrders ? '350px' : '280px') // Smaller heights for tablet landscape
+              : (showAllOrders ? '400px' : '300px'), // Standard heights for other devices
+            overflowY: 'auto', // Always allow internal scrolling
+            // Remove the extra border - let the table handle its own borders
+            borderRadius: 1,
+            // Make it flex to take remaining space
+            flex: 1,
+            minHeight: 0, // Important for flex shrinking
             // Custom scrollbar styling
             '&::-webkit-scrollbar': {
               width: '8px',
@@ -399,6 +454,7 @@ const Dashboard = () => {
                 { field: 'deliveryDate', headerName: t('deliveryDate') }
               ]}
               rows={transformedOrders}
+              userEmail={userInfo?.email}
             />
           </Box>
           
@@ -407,21 +463,27 @@ const Dashboard = () => {
             <Box sx={{ 
               display: 'flex', 
               justifyContent: 'center', 
-              mt: 2,
+              mt: 1,
               pt: 1,
               borderTop: '1px solid',
-              borderColor: 'divider'
+              borderColor: tenantColors.borderLight,
+              // Don't take flex space, just be at the bottom
+              flexShrink: 0
             }}>
               <Button 
                 variant="text" 
-                color="primary" 
                 endIcon={showAllOrders ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                 onClick={handleViewMore}
                 sx={{
                   textTransform: 'none',
                   fontWeight: 500,
                   px: 2,
-                  py: 1
+                  py: 1,
+                  color: tenantColors.primary,
+                  '&:hover': {
+                    backgroundColor: tenantColors.hover,
+                  },
+                  transition: 'all 0.3s ease'
                 }}
               >
                 {showAllOrders ? 'Show Less' : `View More (${recentOrders.length - 5} more)`}
