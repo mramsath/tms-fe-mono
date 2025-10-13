@@ -1416,9 +1416,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 sx={{ 
                   minHeight: 0, 
                   flex: { xs: '1 1 auto', md: '0 0 auto' },
-                  width: { xs: '100%', md: 'auto' },
-                  maxWidth: { xs: '100%', md: '250px' },
-                  minWidth: { xs: 'auto', md: '200px' }
+                  width: { xs: '100%', sm: '280px', md: '240px' },
+                  maxWidth: { xs: '100%', sm: '280px', md: '240px' },
+                  minWidth: { xs: 'auto', sm: '280px', md: '240px' }
                 }}
               >
               <Box sx={{ mb: 0.5 }}>
@@ -1432,9 +1432,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   border: '1px solid',
   borderColor: 'grey.300',
   p: 0.25,
-  width: { xs: '100%', sm: '200px', md: '180px' },
-  minWidth: { xs: 'auto', sm: '200px', md: '180px' },
-  maxWidth: { xs: '100%', sm: '200px', md: '180px' },
+  width: { xs: '100%', sm: '280px', md: '240px' },
+  minWidth: { xs: 'auto', sm: '280px', md: '240px' },
+  maxWidth: { xs: '100%', sm: '280px', md: '240px' },
   overflow: 'hidden',
   '&:hover': { borderColor: 'primary.main' },
 }}>
@@ -1473,26 +1473,33 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                         sx={{ 
                           display: 'flex', 
                           alignItems: 'center',
-                          px: 0.5,
-                          py: 0.25,
+                          px: 1,
+                          py: 0.5,
                           cursor: 'pointer',
                           '&:hover': { bgcolor: 'grey.100' },
                           flex: 1,
                           minWidth: 0,
-                          justifyContent: 'center',
-                          borderRadius: 0.5
+                          justifyContent: 'flex-start',
+                          borderRadius: 0.5,
+                          gap: 0.5
                         }}
                       >
-                        <CalendarToday sx={{ color: 'primary.main', fontSize: 14, mr: 0.25 }} />
+                        <CalendarToday sx={{ 
+                          color: 'primary.main', 
+                          fontSize: { xs: 18, sm: 16, md: 14 }, 
+                          mr: { xs: 0.5, sm: 0.375, md: 0.25 },
+                          flexShrink: 0 
+                        }} />
                         <Typography 
-                          variant="caption" 
+                          variant="body2" 
                           color="primary" 
                           fontWeight="medium"
                           sx={{ 
-                            fontSize: '0.7rem',
+                            fontSize: { xs: '0.875rem', sm: '0.8rem', md: '0.75rem' },
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
-                            textOverflow: 'ellipsis'
+                            textOverflow: 'ellipsis',
+                            flexGrow: 1
                           }}
                         >
                           {formatDate(leftPanelDate)}
@@ -1534,11 +1541,16 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                   <Box sx={{ 
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 0.25,
+                    gap: 0.5,
                     flex: '0 0 auto',
-                    minWidth: 0
+                    minWidth: 0,
+                    px: 0.5
                   }}>
-                    <AccessTime sx={{ color: 'primary.main', fontSize: 14, flexShrink: 0 }} />
+                    <AccessTime sx={{ 
+                      color: 'primary.main', 
+                      fontSize: { xs: 18, sm: 16, md: 14 }, 
+                      flexShrink: 0 
+                    }} />
                     {/* <Tooltip title="Select Time"> */}
                       <FormControl size="small" sx={{ minWidth: 0 }}>
                         <Select
@@ -1548,12 +1560,12 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                           size="small"
                           sx={{
                             '& .MuiSelect-select': {
-                              padding: '2px 4px',
-                              fontSize: '0.65rem',
+                              padding: '4px 6px',
+                              fontSize: { xs: '0.75rem', sm: '0.7rem', md: '0.65rem' },
                               color: 'primary.main',
                               fontWeight: 'medium',
-                              width: '50px',
-                              minWidth: '50px',
+                              width: { xs: '65px', sm: '60px', md: '55px' },
+                              minWidth: { xs: '65px', sm: '60px', md: '55px' },
                               border: 'none',
                               textAlign: 'center',
                               '&:focus': {
@@ -1566,8 +1578,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                             '& .MuiSelect-icon': {
                               display: 'none'
                             },
-                            maxHeight: '24px',
-                            height: '24px'
+                            maxHeight: '28px',
+                            height: '28px'
                           }}
                           MenuProps={{
                             PaperProps: {
