@@ -49,7 +49,7 @@ import {
   InfoOutlined as InfoOutlinedIcon,
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
-import { StatusIndicators, SnackbarComponentMUI } from '@tms/shared';
+import { StatusIndicators, SnackbarComponentMUI, PageLoader } from '@tms/shared';
 
 const TransportJobStatusPage = () => {
   const [transportJobs, setTransportJobs] = useState([]);
@@ -328,9 +328,10 @@ const TransportJobStatusPage = () => {
 
   if (loading) {
     return (
-      <Box sx={{ p: 3 }}>
-        <Typography>Loading transport job status...</Typography>
-      </Box>
+      <PageLoader 
+        message="Loading transport job status..." 
+        height="100vh"
+      />
     );
   }
 

@@ -9,8 +9,10 @@ import {
 } from "@mui/material";
 import { ExpandMore, ExpandLess } from "@mui/icons-material";
 import TransportOrderItem from "./TransportOrderItem";
+import { getTenantColors } from '@tms/shared';
 
-export default function OutletCard({ outlet, availableTransportOrders }) {
+export default function OutletCard({ outlet, availableTransportOrders, userEmail }) {
+  const tenantColors = getTenantColors(userEmail);
   const [isExpanded, setIsExpanded] = useState(false);
 
   const outletTransportOrders = outlet.transportOrderDTOS.filter(transportOrder => 
@@ -27,10 +29,16 @@ export default function OutletCard({ outlet, availableTransportOrders }) {
         sx={{ 
           mb: 2, 
           width:'200px',
-          border: '1px solid',
-          borderColor: 'grey.300',
-          bgcolor: 'background.paper',
-          borderRadius: 2,
+          border: `1px solid ${tenantColors.borderLight}`,
+          bgcolor: tenantColors.cardBackground,
+          borderRadius: '12px',
+          boxShadow: `0 2px 8px ${tenantColors.shadow}`,
+          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          '&:hover': {
+            transform: 'translateY(-2px)',
+            boxShadow: `0 4px 16px ${tenantColors.shadow}`,
+            borderColor: tenantColors.primary,
+          },
         }}
       >
       <Box
@@ -45,17 +53,43 @@ export default function OutletCard({ outlet, availableTransportOrders }) {
           WebkitUserSelect: "none",
           MozUserSelect: "none",
           msUserSelect: "none",
+          transition: 'background-color 0.3s ease',
           "&:hover": {
-            bgcolor: "grey.50",
+            bgcolor: tenantColors.hover,
           },
         }}
       >
-        <Typography variant="subtitle1" fontWeight="medium">
+        <Typography 
+          variant="subtitle1" 
+          fontWeight="medium"
+          sx={{
+            color: tenantColors.textPrimary,
+            transition: 'color 0.3s ease'
+          }}
+        >
           {outlet.name || outlet.locationName}
         </Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Badge badgeContent={outletTransportOrders.length} color="primary" />
-          <IconButton size="small">
+          <Badge 
+            badgeContent={outletTransportOrders.length} 
+            sx={{
+              '& .MuiBadge-badge': {
+                backgroundColor: tenantColors.primary,
+                color: 'white',
+                transition: 'background-color 0.3s ease'
+              }
+            }}
+          />
+          <IconButton 
+            size="small"
+            sx={{
+              color: tenantColors.primary,
+              transition: 'color 0.3s ease',
+              '&:hover': {
+                backgroundColor: tenantColors.hover,
+              }
+            }}
+          >
             {isExpanded ? <ExpandLess /> : <ExpandMore />}
           </IconButton>
         </Box>

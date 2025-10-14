@@ -11,7 +11,6 @@ import {
   InputLabel,
   Select,
   MenuItem,
-  CircularProgress,
   Chip,
   Divider,
   Grid,
@@ -22,6 +21,7 @@ import PersonIcon from '@mui/icons-material/Person';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import { useTranslation } from 'react-i18next';
 import { getAllDrivers } from '../../../services/DriverService';
+import { LoadingSpinner } from '@tms/shared';
 import { assignDriverToVehicle } from '../../../services/VehicleService';
 
 const DriverAssignmentModal = ({ 
@@ -275,7 +275,7 @@ const DriverAssignmentModal = ({
           
           {loading ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2 }}>
-              <CircularProgress size={20} />
+              <LoadingSpinner variant="dotted-circle" size={20} />
               <Typography>Loading drivers...</Typography>
             </Box>
           ) : drivers.length === 0 ? (
@@ -452,7 +452,7 @@ const DriverAssignmentModal = ({
           onClick={handleAssignDriver}
           variant="contained"
           disabled={assigning || !selectedDriverId}
-          startIcon={assigning ? <CircularProgress size={16} /> : <PersonIcon />}
+          startIcon={assigning ? <LoadingSpinner variant="dotted-circle" size={16} /> : <PersonIcon />}
         >
           {assigning ? 'Assigning...' : 'Assign Driver'}
         </Button>

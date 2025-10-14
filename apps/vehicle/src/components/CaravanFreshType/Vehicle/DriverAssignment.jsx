@@ -4,10 +4,10 @@ import {
   Select, 
   MenuItem, 
   Typography, 
-  Box,
-  CircularProgress 
+  Box
 } from '@mui/material';
 import PersonIcon from '@mui/icons-material/Person';
+import { LoadingSpinner } from '@tms/shared';
 
 // Dummy drivers data
 const DUMMY_DRIVERS = [
@@ -135,7 +135,7 @@ const DriverAssignment = ({ vehicleId, currentDriverId = null, vehicle = null, d
             if (assigning) {
               return (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <CircularProgress size={16} />
+                  <LoadingSpinner variant="dotted-circle" size={16} />
                   <Typography sx={{ fontSize: '12px' }}>Assigning...</Typography>
                 </Box>
               );
@@ -144,7 +144,7 @@ const DriverAssignment = ({ vehicleId, currentDriverId = null, vehicle = null, d
             if (loading) {
               return (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <CircularProgress size={16} />
+                  <LoadingSpinner variant="dotted-circle" size={16} />
                   <Typography sx={{ fontSize: '12px' }}>Loading...</Typography>
                 </Box>
               );

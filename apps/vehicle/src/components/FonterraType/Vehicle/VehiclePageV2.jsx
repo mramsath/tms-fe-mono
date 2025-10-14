@@ -45,6 +45,7 @@ import {
   SnackbarComponentMUI,
   StatusDropdown,
   StatusIndicators,
+  PageLoader,
 } from '@tms/shared';
 import SyncIcon from '@mui/icons-material/Sync';
 import WialonCard from './WialonCard';
@@ -398,16 +399,10 @@ const VehiclePageV2 = () => {
       </Box>
 
       {loading ? (
-        <Box
-          display="flex"
-          justifyContent="center"
-          alignItems="center"
-          height="100%"
-        >
-          <Typography variant="h6" color="textSecondary">
-            {t('loading')}...
-          </Typography>
-        </Box>
+        <PageLoader 
+          message={`${t('loading')}...`}
+          height="400px"
+        />
       ) : vehicles.length === 0 ? (
         <Box
           display="flex"

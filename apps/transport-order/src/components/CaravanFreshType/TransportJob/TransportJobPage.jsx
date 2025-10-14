@@ -14,13 +14,14 @@ import {
   Select,
   MenuItem,
   FormControl,
+  Button,
 } from '@mui/material';
-import { ChevronLeft, ChevronRight, CalendarToday, AccessTime } from '@mui/icons-material';
+import { ChevronLeft, ChevronRight, CalendarToday, AccessTime, Menu, Close } from '@mui/icons-material';
 import { Calendar } from 'primereact/calendar';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
-import { SnackbarComponentMUI } from '@tms/shared';
+import { SnackbarComponentMUI, PageLoader } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, getAllVehicles } from '../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
@@ -58,7 +59,8 @@ const theme = createTheme({
 export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   const { t } = useTranslation('transportOrder');
   
-
+  // State for outlets section visibility
+  const [showOutletsSection, setShowOutletsSection] = useState(false);
   
   // Helper functions
   const formatTime = (time) => {
@@ -1255,16 +1257,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     return (
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '85vh',
-          }}
-        >
-          <Typography>Loading {loadingMessages.join(' and ')}...</Typography>
-        </Box>
+        <PageLoader 
+          message={`Loading ${loadingMessages.join(' and ')}...`}
+          height="85vh"
+        />
       </ThemeProvider>
     );
   }
@@ -1387,20 +1383,45 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           sx={{
             display: 'flex',
             flexDirection: 'column',
-            p: 2,
-            gap: 2,
-            height: { lg: '85vh', md: '90vh' },
+            p: { xs: 0.5, sm: 0.75, md: 1 },
+            gap: { xs: 0.125, sm: 0.25, md: 0.375 },
+            height: '100%', // Take full height of parent container
             // bgcolor: '#f7f7f7',
             position: 'relative',
             overflow: 'hidden', // Prevent page scrolling
+            // Ensure proper height calculation
+            minHeight: 0,
+            maxHeight: '100%'
           }}
         >
 
           {/* Main Content */}
-          <Box display={'flex'} gap={2} flex={1} sx={{ pt: 6, overflow: 'hidden', minHeight: 0 }}>
-            {/* Left Panel: Outlets with Transport Orders */}
-            <Box display={'flex'} flexDirection={'column'} sx={{ minHeight: 0, flex: '0 0 auto' }}>
-              <Box sx={{ mb: 2 }}>
+          <Box 
+            display={'flex'} 
+            gap={{ xs: 0.25, sm: 0.5, md: 0.5 }} 
+            flex={1} 
+            sx={{ 
+              pt: { xs: 0.5, sm: 0.75, md: 1 }, 
+              overflow: 'hidden', 
+              minHeight: 0,
+              // Responsive flex direction for mobile
+              flexDirection: { xs: 'column', md: 'row' }
+            }}
+          >
+            {/* Left Panel: Outlets with Transport Orders - Conditionally rendered */}
+            {showOutletsSection && (
+              <Box 
+                display={'flex'} 
+                flexDirection={'column'} 
+                sx={{ 
+                  minHeight: 0, 
+                  flex: { xs: '1 1 auto', md: '0 0 auto' },
+                  width: { xs: '100%', md: 'auto' },
+                  maxWidth: { xs: '100%', md: '250px' },
+                  minWidth: { xs: 'auto', md: '200px' }
+                }}
+              >
+              <Box sx={{ mb: 0.5 }}>
                 {/* Date and Time Filter Component - Independent from Routes Section */}
 <Box sx={{ 
   display: 'flex',
@@ -1411,9 +1432,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   border: '1px solid',
   borderColor: 'grey.300',
   p: 0.25,
-  width: '240px',
-  minWidth: '240px',
-  maxWidth: '240px',
+  width: { xs: '100%', sm: '200px', md: '180px' },
+  minWidth: { xs: 'auto', sm: '200px', md: '180px' },
+  maxWidth: { xs: '100%', sm: '200px', md: '180px' },
   overflow: 'hidden',
   '&:hover': { borderColor: 'primary.main' },
 }}>
@@ -1616,28 +1637,40 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 outletsLoading={outletsDateLoading}
                 selectedDate={leftPanelDate}
                 selectedTime={leftPanelTime}
+                userEmail={userEmail}
                 sx={{ flex: 1, minHeight: 0 }}
               />
-            </Box>
+              </Box>
+            )}
 
             {/* Right Panel: Vehicle Routes */}
-            <RoutesSection 
-              routes={filteredRoutes} 
-              onDeleteRoute={handleDeleteRoute}
-              onRouteCreated={handleRouteCreated}
-              onRemoveTransportOrder={removeTransportOrder}
-              onShowSnackbar={handleShowSnackbar}
-              onRestoreInitialState={handleRestoreInitialState}
-              selectedDate={selectedDate}
-              formatDate={formatDate}
-              availableTransportOrders={availableTransportOrders}
-              onDateChange={setSelectedDate}
-              routesLoading={routesDateLoading}
-              userEmail={userEmail}
-              onFetchRoutesByDate={handleFetchRoutesByDate}
-              onAutoAssignOrders={handleAutoAssignOrders}
-              onNavigateToJobStatus={onNavigateToJobStatus}
-            />
+            <Box sx={{ 
+              flex: 1.2, 
+              minHeight: 0,
+              width: { xs: '100%', md: 'auto' },
+              minWidth: 0, // Allow shrinking
+              overflow: 'hidden' // Prevent horizontal overflow
+            }}>
+              <RoutesSection 
+                routes={filteredRoutes} 
+                onDeleteRoute={handleDeleteRoute}
+                onRouteCreated={handleRouteCreated}
+                onRemoveTransportOrder={removeTransportOrder}
+                onShowSnackbar={handleShowSnackbar}
+                onRestoreInitialState={handleRestoreInitialState}
+                selectedDate={selectedDate}
+                formatDate={formatDate}
+                availableTransportOrders={availableTransportOrders}
+                onDateChange={setSelectedDate}
+                routesLoading={routesDateLoading}
+                userEmail={userEmail}
+                onFetchRoutesByDate={handleFetchRoutesByDate}
+                onAutoAssignOrders={handleAutoAssignOrders}
+                onNavigateToJobStatus={onNavigateToJobStatus}
+                showOutletsSection={showOutletsSection}
+                onToggleOutletsSection={() => setShowOutletsSection(!showOutletsSection)}
+              />
+            </Box>
           </Box>
         </Box>
 

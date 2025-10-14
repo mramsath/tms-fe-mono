@@ -1,6 +1,5 @@
 import React, { Suspense, useEffect, useState } from 'react';
-import { ClipLoader } from 'react-spinners';
-import { getBusinessTypeByTenantId, hasRouteAccess } from '@tms/shared';
+import { getBusinessTypeByTenantId, hasRouteAccess, PageLoader } from '@tms/shared';
 import Dashboard from './Dashboard';
 import SettingsPage from './SettingsPage';
 import ProfilePage from './ProfilePage';
@@ -247,23 +246,20 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   }
 
   const loadingFallback = (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        backgroundColor: '#f5f5f5',
-      }}
-    >
-      <ClipLoader color="#053E7F" size={100} />
-    </div>
+    <PageLoader 
+      message="Loading remote module..." 
+      variant="dotted-circle"
+      size={60}
+      color="#053E7F"
+      height="100vh"
+      backgroundColor="#f5f5f5"
+    />
   );
 
   const renderContent = () => {
     switch (normalizedActive) {
       case 'Dashboard':
-        return <Dashboard />;
+        return <Dashboard userInfo={userInfo} />;
       // case 'Customer Branches':
       //   return (
       //     <Suspense fallback={loadingFallback}>
@@ -462,11 +458,24 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       //     </Suspense>
       //   );
       default:
-        return <Dashboard />;
+        return <Dashboard userInfo={userInfo} />;
     }
   };
 
-  return renderContent();
+  return (
+    <div 
+      style={{ 
+        height: '100%', 
+        width: '100%', 
+        overflow: 'auto',
+        display: 'flex',
+        flexDirection: 'column'
+      }}
+      className="custom-scrollbar"
+    >
+      {renderContent()}
+    </div>
+  );
 };
 
 export default ContentRenderer;

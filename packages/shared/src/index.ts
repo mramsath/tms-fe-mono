@@ -65,6 +65,11 @@ export { default as CountryPhoneInput } from './components/Generic/CountryPhoneI
 export { default as PaginationComponent } from './components/Generic/Pagination.jsx';
 export { default as GenericSearch } from './components/Generic/GenericSearch.jsx';
 export { default as ContentLoader } from './components/Generic/ContentLoader.jsx';
+export { default as LoadingSpinner } from './components/Generic/LoadingSpinner.jsx';
+export { default as LoadingButton } from './components/Generic/LoadingButton.jsx';
+export { default as LoadingOverlay } from './components/Generic/LoadingOverlay.jsx';
+export { default as PageLoader } from './components/Generic/PageLoader.jsx';
+export { default as LoadingDemo } from './components/Generic/LoadingDemo.jsx';
 
 export { default as DateInputField } from './components/Generic/InputFields/DateInputField.jsx';
 export { default as ActionButtons } from './components/Generic/ActionButtons.jsx';

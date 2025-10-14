@@ -25,6 +25,8 @@ import {
   PaginationComponent,
   SnackbarComponentMUI,
   SplitButton,
+  StatusIndicators,
+  PageLoader,
 } from '@tms/shared';
 import SyncIcon from '@mui/icons-material/Sync';
 import Dialog from '@mui/material/Dialog';
@@ -921,21 +923,15 @@ const DriverPageV2 = ({ userEmail }) => {
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
-          <Box
+          <PageLoader 
+            message={`${t('loading')}...`}
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
             sx={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              height: '400px',
-              backgroundColor: themeColors.cardBackground || '#fff',
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
             }}
-          >
-            <Typography variant="h6" color="textSecondary">
-              {t('loading')}...
-            </Typography>
-          </Box>
+          />
         ) : drivers.length === 0 ? (
           <Box
             sx={{
