@@ -25,6 +25,7 @@ const SingleBranchAddFormV2 = ({
   onSaveComplete,
   branch = null,
   userEmail,
+  mode = 'edit',
 }) => {
   const { t } = useTranslation('entity');
   const themeColors = getTenantColors(userEmail);
@@ -373,7 +374,8 @@ const SingleBranchAddFormV2 = ({
           </Box>
         </Box>
 
-        <Box height={'62vh'} overflow={'auto'} p={3}>
+        {/** Expand content height when action buttons are hidden in view mode */}
+        <Box height={!(mode === 'view' && !formik.dirty) ? '62vh' : '75vh'} overflow={'auto'} p={3}>
           <Box bgcolor={themeColors.backgroundTertiary} p={2} borderRadius={2}>
             <Box
               mb={2}
@@ -450,40 +452,43 @@ const SingleBranchAddFormV2 = ({
           </Box>
         </Box>
 
-        <Box p={3}>
-          <Box display="flex" gap={2} p={2} bgcolor={themeColors.backgroundTertiary}>
-            <Button 
-              variant="outlined" 
-              color="error" 
-              onClick={() => confirmAndNavigate(onSaveComplete)}
-              disabled={formik.isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Box gap={2} display="flex" justifyContent="flex-end" width={'100%'}>
-              <Button
-                variant="contained"
-                style={{ backgroundColor: themeColors.primary, color: 'white' }}
-                onClick={handleClear}
+        {/* Action buttons are hidden in view mode until the form is dirty */}
+        {!(mode === 'view' && !formik.dirty) && (
+          <Box p={3}>
+            <Box display="flex" gap={2} p={2} bgcolor={themeColors.backgroundTertiary}>
+              <Button 
+                variant="outlined" 
+                color="error" 
+                onClick={() => confirmAndNavigate(onSaveComplete)}
                 disabled={formik.isSubmitting}
               >
-                Clear
+                Cancel
               </Button>
-              <Button
-                onClick={formik.handleSubmit}
-                variant="contained"
-                color="primary"
-                disabled={formik.isSubmitting}
-                startIcon={formik.isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
-              >
-                {formik.isSubmitting 
-                  ? (branch ? t('updatingBranch') || 'Updating...' : t('creatingBranch') || 'Creating...')
-                  : (branch ? 'Update Branch' : 'Save Branch')
-                }
-              </Button>
+              <Box gap={2} display="flex" justifyContent="flex-end" width={'100%'}>
+                <Button
+                  variant="contained"
+                  style={{ backgroundColor: themeColors.primary, color: 'white' }}
+                  onClick={handleClear}
+                  disabled={formik.isSubmitting}
+                >
+                  Clear
+                </Button>
+                <Button
+                  onClick={formik.handleSubmit}
+                  variant="contained"
+                  color="primary"
+                  disabled={formik.isSubmitting}
+                  startIcon={formik.isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
+                >
+                  {formik.isSubmitting 
+                    ? (branch ? t('updatingBranch') || 'Updating...' : t('creatingBranch') || 'Creating...')
+                    : (branch ? 'Update Branch' : 'Save Branch')
+                  }
+                </Button>
+              </Box>
             </Box>
           </Box>
-        </Box>
+        )}
       </form>
 
       {/* Add SnackbarComponentMUI */}
