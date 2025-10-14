@@ -12,6 +12,7 @@ import {
   useTheme,
   Typography,
   Button,
+  CircularProgress,
 } from '@mui/material';
 import SelectCustomer from './SelectCustomer';
 import AddProduct from './AddProduct';
@@ -431,7 +432,7 @@ const OrderForm = ({ order }) => {
                 variant="contained"
                 color="primary"
                 disabled={isSubmitting || !formik.isValid || isOrderAfterDelivery}
-                // startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
+                startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
                 // disabled={!formik.isValid}
                 loading={isSubmitting}
                 loadingText={order ? t('actions.updatingOrder') : t('actions.creatingOrder')}
