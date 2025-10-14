@@ -23,8 +23,8 @@ const BottomBar = ({ toggleSidebar }) => {
                     icon={<MenuIcon />}
                     onClick={toggleSidebar} // Toggle Sidebar visibility
                 />
-                <BottomNavigationAction label="Notifications" icon={<NotificationsIcon />} />
-                <BottomNavigationAction label="Messages" icon={<MessageIcon />} />
+                <BottomNavigationAction label="Notifications" icon={<NotificationsIcon />} sx={{ display: 'none' }} />
+                <BottomNavigationAction label="Messages" icon={<MessageIcon />} sx={{ display: 'none' }} />
                 <BottomNavigationAction label="Profile" icon={<PersonIcon />} />
             </BottomNavigation>
         </Paper>

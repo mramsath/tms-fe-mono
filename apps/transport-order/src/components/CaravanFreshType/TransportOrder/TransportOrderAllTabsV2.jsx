@@ -364,7 +364,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         { header: 'packageType', key: 'packageType', width: 20 },
         { header: 'packageQty', key: 'packageQty', width: 15 },
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
-        { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
+        { header: 'deliveryDate', key: 'deliveryDate', width: 20 },
+        { header: 'deliveryTime', key: 'deliveryTime', width: 14 },
         { header: 'priority', key: 'priority', width: 14 },
         // New fields appended to avoid shifting existing column letters/validations
         { header: 'orderDate', key: 'orderDate', width: 18 },
@@ -375,7 +376,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       // Style header with required fields highlighted in red (same as template)
       const headerRow = uploadSheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      const requiredFields = ['branchName', 'orderDate', 'orderTime'];
+      const requiredFields = ['branchName', 'deliveryDate', 'deliveryTime', 'orderDate', 'orderTime'];
       headerRow.eachCell((cell, colNumber) => {
         const columnKey = uploadSheet.columns[colNumber - 1]?.key;
         if (requiredFields.includes(columnKey)) {
@@ -563,6 +564,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           order.deliveryStartDate,
           order.orderDate
         );
+        const dFromDate = toIsoDate(dFrom);
+        const dFromTime = toHourMinute(dFrom);
 
         const packages = getFirstNonEmpty(
           order.packageDTOS,
@@ -598,7 +601,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   packageType: getFirstNonEmpty(pkg.type, pkg.packageType),
                   packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                   totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
-                  deliveryDateFrom: dFrom,
+                  deliveryDate: dFromDate,
+                  deliveryTime: dFromTime,
                   priority: getFirstNonEmpty(order.priority, ''),
                   orderDate,
                   orderTime,
@@ -616,7 +620,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 packageType: getFirstNonEmpty(pkg.type, pkg.packageType, ''),
                 packageQty: getFirstNonEmpty(pkg.packageQty, ''),
                 totalItemQty: '',
-                deliveryDateFrom: dFrom,
+                deliveryDate: dFromDate,
+                deliveryTime: dFromTime,
                 priority: getFirstNonEmpty(order.priority, ''),
                 orderDate,
                 orderTime,
@@ -642,7 +647,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 packageType: '',
                 packageQty: '',
                 totalItemQty: getFirstNonEmpty(item.totalItemQty, item.quantity, ''),
-                deliveryDateFrom: dFrom,
+                deliveryDate: dFromDate,
+                deliveryTime: dFromTime,
                 priority: getFirstNonEmpty(order.priority, ''),
                 orderDate,
                 orderTime,
@@ -660,7 +666,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               packageType: '',
               packageQty: '',
               totalItemQty: '',
-              deliveryDateFrom: dFrom,
+              deliveryDate: dFromDate,
+              deliveryTime: dFromTime,
               orderStatus: getFirstNonEmpty(order.orderStatus, order.status, ''),
               priority: getFirstNonEmpty(order.priority, ''),
               orderDate,
@@ -741,7 +748,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         uploadSheet.getCell(`F${row}`).numFmt = '0';
         uploadSheet.getCell(`G${row}`).numFmt = '0';
         uploadSheet.getCell(`H${row}`).numFmt = '@';
-        // deliveryDateFrom dropdown (next 5 dates)
+        // deliveryDate dropdown (next 5 dates)
         uploadSheet.getCell(`H${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
@@ -752,8 +759,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           error: 'Select a delivery date from the next 5 days (YYYY-MM-DD)'
         };
 
-        // Priority dropdown
+        // deliveryTime dropdown (next 5 hours in 30-min steps)
+        uploadSheet.getCell(`I${row}`).numFmt = '@';
         uploadSheet.getCell(`I${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
+          showErrorMessage: true,
+          errorStyle: 'warning',
+          errorTitle: 'Invalid Time',
+          error: 'Select a time from now up to the next 5 hours (HH:mm)'
+        };
+
+        // Priority dropdown
+        uploadSheet.getCell(`J${row}`).dataValidation = {
           type: 'list',
           allowBlank: true,
           formulae: ['=OFFSET(Priorities!$A$2,0,0,COUNTA(Priorities!$A:$A)-1,1)'],
@@ -762,9 +781,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           error: 'Please select a valid priority',
         };
         
-        // Required fields - orderDate and orderTime with dropdowns
-        uploadSheet.getCell(`J${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD) - REQUIRED
-        uploadSheet.getCell(`J${row}`).dataValidation = {
+        // orderDate and orderTime (required)
+        uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD)
+        uploadSheet.getCell(`K${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: [`=DateOptions!$A$2:$A$${dateLastRow}`],
@@ -773,9 +792,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           errorTitle: 'Invalid Date',
           error: 'Select a date from the next 5 days list (YYYY-MM-DD)'
         };
-
-        uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderTime as text (HH:mm) - REQUIRED
-        uploadSheet.getCell(`K${row}`).dataValidation = {
+        uploadSheet.getCell(`L${row}`).numFmt = '@'; // orderTime as text (HH:mm)
+        uploadSheet.getCell(`L${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
@@ -845,6 +863,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                );
                rowObj[key] = idx !== -1 ? row[idx] : '';
              });
+            // Capture values by header (including aliases not in schema)
+            const normalize = (s) => (s ? String(s).toLowerCase().replace(/[^a-z0-9]/g, '') : '');
+            const findHeaderIndex = (name) => {
+              const target = normalize(name);
+              return headers.findIndex((h) => normalize(h) === target);
+            };
+            const getHeaderVal = (name) => {
+              const idx = findHeaderIndex(name);
+              return idx !== -1 ? row[idx] : undefined;
+            };
+            const headerKey = (name) => {
+              const idx = findHeaderIndex(name);
+              return idx !== -1 ? headers[idx] : name;
+            };
              
              const errors = {};
              const warnings = {};
@@ -860,6 +892,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                }
              });
 
+            // Alias support: prefer deliveryDate header; fall back to deliveryDateFrom
+            const deliveryDateHeaderPresent = headers.some(h => h.toLowerCase() === 'deliverydate');
+            const deliveryDateValue = getHeaderVal('deliveryDate') ?? getHeaderVal('deliveryDateFrom');
+            const deliveryTimeValue = getHeaderVal('deliveryTime');
+            const orderDateValue = getHeaderVal('orderDate');
+
              // Basic validation
              try {
                await excelValidationSchema.validate(cleanRowObj, { abortEarly: false });
@@ -871,6 +909,43 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                  });
                }
              }
+
+            // Required: delivery date and delivery time
+            if (!deliveryDateValue) {
+              const keyName = deliveryDateHeaderPresent ? headerKey('deliveryDate') : headerKey('deliveryDateFrom');
+              errors[keyName] = 'Delivery date is required';
+              hasError = true;
+            }
+            if (!deliveryTimeValue) {
+              errors[headerKey('deliveryTime')] = 'Delivery time is required';
+              hasError = true;
+            }
+            // Cross-field: order must not be later than delivery (date/time)
+            if (orderDateValue && deliveryDateValue) {
+              const o = new Date(orderDateValue);
+              const d = new Date(deliveryDateValue);
+              if (!Number.isNaN(o.getTime()) && !Number.isNaN(d.getTime())) {
+                const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
+                const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                if (oDay > dDay) {
+                  errors[headerKey('orderDate')] = 'Order date cannot be later than delivery date';
+                  hasError = true;
+                } else if (oDay.getTime() === dDay.getTime()) {
+                  const parseHhMm = (v) => {
+                    if (!v || typeof v !== 'string') return { h: 0, m: 0 };
+                    const [h, m] = v.split(':');
+                    return { h: parseInt(h || '0', 10) || 0, m: parseInt(m || '0', 10) || 0 };
+                  };
+                  const ot = parseHhMm(getHeaderVal('orderTime'));
+                  const dt = parseHhMm(deliveryTimeValue);
+                  const orderLater = ot.h > dt.h || (ot.h === dt.h && ot.m > dt.m);
+                  if (orderLater) {
+                    errors[headerKey('orderTime')] = 'Order time cannot be later than delivery time on the same day';
+                    hasError = true;
+                  }
+                }
+              }
+            }
 
                           // Enhanced name-to-ID validation
              if (cleanRowObj.branchName && !errors.branchName) {
@@ -1083,6 +1158,38 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             });
           }
         }
+
+       // Required: delivery date and delivery time
+       {
+         const getHeaderVal = (name) => {
+           const idx = headers.findIndex((h) => h.toLowerCase() === name.toLowerCase());
+           // Use currently edited row values during Save Row
+           return idx !== -1 ? editRowData[idx] : undefined;
+         };
+         const deliveryDateHeaderPresent = headers.some(h => h.toLowerCase() === 'deliverydate');
+         const deliveryDateValue = getHeaderVal('deliveryDate') ?? getHeaderVal('deliveryDateFrom');
+         const deliveryTimeValue = getHeaderVal('deliveryTime');
+         const orderDateValue = getHeaderVal('orderDate');
+         if (!deliveryDateValue) {
+           const keyName = deliveryDateHeaderPresent ? 'deliveryDate' : 'deliveryDateFrom';
+           errors[keyName] = 'Delivery date is required';
+         }
+         if (!deliveryTimeValue) {
+           errors.deliveryTime = 'Delivery time is required';
+         }
+         // Cross-field
+         if (orderDateValue && deliveryDateValue) {
+           const o = new Date(orderDateValue);
+           const d = new Date(deliveryDateValue);
+           if (!Number.isNaN(o.getTime()) && !Number.isNaN(d.getTime())) {
+             const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
+             const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            if (oDay > dDay) {
+              errors.orderDate = 'Order date cannot be later than delivery date';
+             }
+           }
+         }
+       }
 
                // Enhanced name-to-ID validation
                 if (cleanRowObj.branchName && !errors.branchName) {
@@ -1298,6 +1405,40 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }
         }
 
+        // Required: delivery date and delivery time
+        {
+          const getHeaderVal = (name) => {
+            const idx = headers.findIndex((h) => h.toLowerCase() === name.toLowerCase());
+            return idx !== -1 ? row[idx] : undefined;
+          };
+          const deliveryDateHeaderPresent = headers.some(h => h.toLowerCase() === 'deliverydate');
+          const deliveryDateValue = getHeaderVal('deliveryDate') ?? getHeaderVal('deliveryDateFrom');
+          const deliveryTimeValue = getHeaderVal('deliveryTime');
+          const orderDateValue = getHeaderVal('orderDate');
+          if (!deliveryDateValue) {
+            const keyName = deliveryDateHeaderPresent ? 'deliveryDate' : 'deliveryDateFrom';
+            errors[keyName] = 'Delivery date is required';
+            hasError = true;
+          }
+          if (!deliveryTimeValue) {
+            errors.deliveryTime = 'Delivery time is required';
+            hasError = true;
+          }
+          // Cross-field
+          if (orderDateValue && deliveryDateValue) {
+            const o = new Date(orderDateValue);
+            const d = new Date(deliveryDateValue);
+            if (!Number.isNaN(o.getTime()) && !Number.isNaN(d.getTime())) {
+              const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
+              const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+              if (oDay < dDay) {
+                errors.orderDate = 'Order date cannot be earlier than delivery date';
+                hasError = true;
+              }
+            }
+          }
+        }
+
         // Enhanced name-to-ID validation
         if (cleanRowObj.branchName && !errors.branchName) {
           const branchId = getBranchIdByName(cleanRowObj.branchName, branchData);
@@ -1455,6 +1596,24 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         const d = new Date(isoCandidate);
         if (!Number.isNaN(d.getTime())) {
           row.orderDateTime = d.toISOString();
+        }
+      }
+
+      // Merge deliveryDateFrom (date) and deliveryTime into ISO for backend as deliveryDateFrom
+      const delDateStr = (row.deliveryDate || row.deliveryDateFrom || '').toString().trim();
+      const delTimeStr = (row.deliveryTime || '').toString().trim();
+      if (delDateStr) {
+        let delHhmm = '00:00';
+        if (delTimeStr) {
+          const parts = delTimeStr.split(':');
+          const hh = String(parseInt(parts[0], 10)).padStart(2, '0');
+          const mm = String(parts[1] ? parseInt(parts[1], 10) : 0).padStart(2, '0');
+          delHhmm = `${hh}:${mm}`;
+        }
+        const delIsoCandidate = `${delDateStr}T${delHhmm}:00.000Z`;
+        const dd = new Date(delIsoCandidate);
+        if (!Number.isNaN(dd.getTime())) {
+          row.deliveryDateFrom = dd.toISOString();
         }
       }
       return row;

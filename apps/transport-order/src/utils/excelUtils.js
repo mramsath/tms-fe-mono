@@ -22,7 +22,8 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       { header: 'packageType', key: 'packageType', width: 20 },
       { header: 'packageQty', key: 'packageQty', width: 15 },
       { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
-      { header: 'deliveryDateFrom', key: 'deliveryDateFrom', width: 20 },
+      { header: 'deliveryDate', key: 'deliveryDate', width: 20 },
+      { header: 'deliveryTime', key: 'deliveryTime', width: 14 },
       { header: 'priority', key: 'priority', width: 14 },
       // New fields appended to avoid shifting existing validations
       { header: 'orderDate', key: 'orderDate', width: 18 },
@@ -33,8 +34,8 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
     const headerRow = uploadSheet.getRow(1);
     headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
     
-    // Define required fields - updated to include orderDate and orderTime, remove orderStatus
-    const requiredFields = ['branchName', 'orderDate', 'orderTime'];
+    // Define required fields - delivery and order date/time required
+    const requiredFields = ['branchName', 'deliveryDate', 'deliveryTime', 'orderDate', 'orderTime'];
     
     // Apply styling to each header cell
     headerRow.eachCell((cell, colNumber) => {
@@ -245,9 +246,9 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       // Quantity fields - set as number format
       uploadSheet.getCell(`F${row}`).numFmt = '0'; // packageQty
       uploadSheet.getCell(`G${row}`).numFmt = '0'; // totalItemQty
-      
-      // Date field - set as text format for flexible date input (now optional)
-      uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDateFrom
+
+      // Delivery Date - required list
+      uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDate
       uploadSheet.getCell(`H${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
@@ -258,8 +259,20 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         error: 'Select a delivery date from the next 5 days (YYYY-MM-DD)'
       };
 
-      // Priority dropdown
+      // Delivery Time - required list
+      uploadSheet.getCell(`I${row}`).numFmt = '@';
       uploadSheet.getCell(`I${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
+        showErrorMessage: true,
+        errorStyle: 'warning',
+        errorTitle: 'Invalid Delivery Time',
+        error: 'Select a time from now up to the next 5 hours (HH:mm)'
+      };
+
+      // Priority dropdown
+      uploadSheet.getCell(`J${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: ['=OFFSET(Priorities!$A$2,0,0,COUNTA(Priorities!$A:$A)-1,1)'],
@@ -268,9 +281,9 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         error: 'Please select a valid priority',
       };
       
-      // Required fields - orderDate and orderTime
-      uploadSheet.getCell(`J${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD) - REQUIRED
-      uploadSheet.getCell(`J${row}`).dataValidation = {
+      // Order Date - required
+      uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD)
+      uploadSheet.getCell(`K${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: [`=DateOptions!$A$2:$A$${dateLastRow}`],
@@ -279,8 +292,8 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         errorTitle: 'Invalid Date',
         error: 'Select a date from the next 5 days list (YYYY-MM-DD)'
       };
-      uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderTime as text (HH:mm) - REQUIRED
-      uploadSheet.getCell(`K${row}`).dataValidation = {
+      uploadSheet.getCell(`L${row}`).numFmt = '@'; // orderTime as text (HH:mm)
+      uploadSheet.getCell(`L${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],

@@ -491,7 +491,7 @@ const GoogleMapGeofenceDrawer = ({
                 variant="contained"
                 color="primary"
                 onClick={handleSaveGeofence}
-                disabled={drawnPolygon.length === 0}
+              disabled={drawnPolygon.length === 0 || (showNameField && validateName && !geofenceName.trim())}
                 fullWidth
               >
                 {initialGeofence ? 'Update Geofence' : 'Save Geofence'}

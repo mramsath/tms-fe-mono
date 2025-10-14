@@ -51,7 +51,8 @@
     "update": "Update",
     "delete": "Delete",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "view": "View"
   },
 
   "validation": {
