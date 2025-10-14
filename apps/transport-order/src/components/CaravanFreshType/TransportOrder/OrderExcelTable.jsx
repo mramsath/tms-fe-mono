@@ -55,8 +55,13 @@ const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
   },
   'packageQty': { type: 'number', label: 'Package Quantity' },
   'totalItemQty': { type: 'number', label: 'Total Item Quantity' },
-  'deliveryDateFrom': { type: 'date', label: 'Delivery Date From' },
-  'deliveryDateTo': { type: 'date', label: 'Delivery Date To' },
+  'deliveryDate': { type: 'date', label: 'Delivery Date' },
+  'deliveryTime': { type: 'time', label: 'Delivery Time' },
+  // For legacy header support, show the same label
+  'deliveryDateFrom': { type: 'date', label: 'Delivery Date' },
+  // Align order fields with form
+  'orderDate': { type: 'date', label: 'Order Date' },
+  'orderTime': { type: 'time', label: 'Order Time' },
 });
 
 // Helper function to get field configuration
@@ -158,6 +163,20 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small', rowData
             min: new Date().toISOString().split('T')[0] // Disable past dates
           }}
           placeholder="Select date"
+        />
+      );
+
+    case 'time':
+      return (
+        <TextField
+          type="time"
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          size={size}
+          fullWidth
+          InputLabelProps={{ shrink: true }}
+          inputProps={{ step: 60 }}
+          placeholder="Select time"
         />
       );
     
@@ -496,10 +515,10 @@ const OrderExcelTable = ({
           variant="contained"
           color={hasAnyErrors ? "error" : "success"}
           onClick={onSendToBackend}
-          disabled={previewData.length < 2 || hasAnyErrors}
+          disabled={previewData.length < 2 || hasAnyErrors || editRowIdx !== null}
           sx={{ ml: 'auto' }}
         >
-          {hasAnyErrors ? 'Fix Errors First' : 'Save All'}
+          {editRowIdx !== null ? 'Save Row First' : (hasAnyErrors ? 'Fix Errors First' : 'Save All')}
         </Button>
       </Box>
     </Box>

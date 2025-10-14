@@ -342,6 +342,17 @@ export const getFormInitialValues = (order) => {
     }
   }
 
+  // Derive Delivery Time (HH:mm) from deliveryDateFrom if present
+  let derivedDeliveryTime = '';
+  if (order?.deliveryDateFrom) {
+    const d = new Date(order.deliveryDateFrom);
+    if (!Number.isNaN(d.getTime())) {
+      const hh = String(d.getUTCHours()).padStart(2, '0');
+      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      derivedDeliveryTime = `${hh}:${mm}`;
+    }
+  }
+
   return {
     customerId: order?.customerId || '',
     branchId: order?.branchId || 0,
@@ -365,6 +376,7 @@ export const getFormInitialValues = (order) => {
       })) || [],
     })) || [],
     deliveryDateFrom: order?.deliveryDateFrom ? new Date(order.deliveryDateFrom) : null,
+    deliveryTime: derivedDeliveryTime,
     deliveryDateTo: order?.deliveryDateTo ? new Date(order.deliveryDateTo) : null,
   };
 };
@@ -391,6 +403,28 @@ export const processTransportOrderPayload = (values, isUpdate = false) => {
       processedValues.orderDateTime = `${y}-${m}-${d}T${hh}:${mm}:00.000Z`;
     }
   }
+
+  // Build deliveryDateFrom from deliveryDateFrom (date) and deliveryTime (HH:mm)
+  if (processedValues.deliveryDateFrom) {
+    const dateObj = processedValues.deliveryDateFrom instanceof Date
+      ? processedValues.deliveryDateFrom
+      : new Date(processedValues.deliveryDateFrom);
+    if (!Number.isNaN(dateObj.getTime())) {
+      let hh = '00';
+      let mm = '00';
+      if (processedValues.deliveryTime && typeof processedValues.deliveryTime === 'string') {
+        const parts = processedValues.deliveryTime.split(':');
+        if (parts.length > 0 && !Number.isNaN(parseInt(parts[0], 10))) hh = String(parseInt(parts[0], 10)).padStart(2, '0');
+        if (parts.length > 1 && !Number.isNaN(parseInt(parts[1], 10))) mm = String(parseInt(parts[1], 10)).padStart(2, '0');
+      }
+      const y = dateObj.getUTCFullYear();
+      const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getUTCDate()).padStart(2, '0');
+      processedValues.deliveryDateFrom = `${y}-${m}-${d}T${hh}:${mm}:00.000Z`;
+    }
+  }
+  // Remove UI-only deliveryTime
+  delete processedValues.deliveryTime;
   // Remove UI-only fields
   delete processedValues.orderDate;
   delete processedValues.orderTime;
