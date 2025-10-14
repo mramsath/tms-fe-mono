@@ -107,19 +107,6 @@ const TransportOrderPage = ({
             backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
           }}
         />
-      ) : (
-        <>
-          {orders.length === 0 ? (
-            <Box
-              sx={{
-                width: '100%',
-                display: 'flex',
-                justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
-          <LoadingSpinner variant="dotted-circle" size={60} />
-        </Box>
       ) : orders.length === 0 ? (
         <Box
           sx={{
@@ -165,8 +152,6 @@ const TransportOrderPage = ({
             onView={handleView}
           />
         ))
-      )}
-        </>
       )}
 
       {/* View Order Dialog */}
