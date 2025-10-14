@@ -247,29 +247,29 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
         >
           {!isMobile && (
             <>
-              {/* Messages Icon with Badge */}
-              <Tooltip title={t('messages')}>
-                <IconButton
-                  sx={{ color: tenantColors.primary }}
-                  onClick={handleMessageOpen}
-                >
-                  <Badge badgeContent={messageCount} color="error">
-                    <ChatIcon />
-                  </Badge>
-                </IconButton>
-              </Tooltip>
-
-              {/* Notifications Icon with Badge */}
-              <Tooltip title={t('notifications')}>
-                <IconButton
-                  sx={{ color: tenantColors.primary }}
-                  onClick={handleNotificationOpen}
-                >
-                  <Badge badgeContent={notificationCount} color="error">
-                    <NotificationsIcon />
-                  </Badge>
-                </IconButton>
-              </Tooltip>
+              {/* Hidden: Messages and Notifications Icons */}
+              <Box sx={{ display: 'none' }}>
+                <Tooltip title={t('messages')}>
+                  <IconButton
+                    sx={{ color: tenantColors.primary }}
+                    onClick={handleMessageOpen}
+                  >
+                    <Badge badgeContent={messageCount} color="error">
+                      <ChatIcon />
+                    </Badge>
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title={t('notifications')}>
+                  <IconButton
+                    sx={{ color: tenantColors.primary }}
+                    onClick={handleNotificationOpen}
+                  >
+                    <Badge badgeContent={notificationCount} color="error">
+                      <NotificationsIcon />
+                    </Badge>
+                  </IconButton>
+                </Tooltip>
+              </Box>
 
               {/* User Profile */}
               <UserProfile user={user} />
