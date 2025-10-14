@@ -77,7 +77,7 @@ import {
   processExcelFile, 
   excelConfig
 } from '../../../utils/excelUtils';
-
+import { getTenantColors } from '@tms/shared';
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
@@ -85,7 +85,7 @@ const PAGINATION_DEFAULTS = {
   SORT_ORDER: 'createdAt,desc'
 };
 
-import { getTenantColors } from '@tms/shared';
+
 const VehiclePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('vehicle');
   const themeColors = getTenantColors(userEmail);

@@ -139,6 +139,12 @@ const DriverPageV2 = ({ userEmail }) => {
   });
 
   const [isSynced] = useState(false);
+  // Status filter options
+  const [statuses] = useState([
+    { status: 'All' },
+    { status: 'Active' },
+    { status: 'Inactive' },
+  ]);
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -153,6 +159,10 @@ const DriverPageV2 = ({ userEmail }) => {
   const handleUpdate = (driver) => {
     setSelectedDriver(driver);
     setShowNewDriverPage(true);
+  };
+
+  const handleStatusClick = (status) => {
+    setSelectedStatus(status);
   };
 
   const fetchDrivers = useCallback(async () => {
@@ -836,13 +846,27 @@ const DriverPageV2 = ({ userEmail }) => {
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'flex-end',
+          justifyContent: 'space-between',
           gap: '12px',
           flexWrap: 'wrap',
           
         }}
       >
-        
+        {/* Left Section: Status Filters */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
+        >
+          <StatusIndicators
+            statuses={statuses}
+            selectedStatus={selectedStatus}
+            handleStatusClick={handleStatusClick}
+          />
+        </Box>
 
         {/* Right Section: Action Buttons */}
         <Box
