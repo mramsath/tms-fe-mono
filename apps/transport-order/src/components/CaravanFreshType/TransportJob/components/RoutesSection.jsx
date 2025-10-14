@@ -1863,7 +1863,7 @@ export default function RoutesSection({
                   color: 'primary.main',
                   fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.65rem' },
                   minWidth: 'auto',
-                  height: { xs: 'auto', sm: 'auto', md: '32px' },
+                  height: { xs: '40px', sm: '40px', md: '36px' },
                   '&:hover': {
                     backgroundColor: 'primary.main',
                     color: 'white',
@@ -1977,7 +1977,7 @@ export default function RoutesSection({
                 border: '1px solid',
                 borderColor: 'grey.300',
                 overflow: 'hidden',
-                height: { xs: 'auto', sm: 'auto', md: '28px' },
+                height: { xs: '40px', sm: '38px', md: '36px' },
                 '&:hover': { borderColor: 'primary.main' }
               }}>
                 <Tooltip title="Previous Day">
@@ -1999,7 +1999,9 @@ export default function RoutesSection({
                     sx={{ 
                       display: 'flex', 
                       alignItems: 'center',
-                      px: { xs: 1, sm: 0.75, md: 0.5 },
+                      px: { xs: 1, sm: 1, md: 0.75 },
+                      py: { xs: 0.25, sm: 0.375, md: 0.25 },
+                      height: { xs: '40px', sm: '40px', md: '36px' },
                       cursor: 'pointer',
                       '&:hover': { bgcolor: 'grey.100' }
                     }}
@@ -2070,9 +2072,54 @@ export default function RoutesSection({
             minWidth: 0
           }}>
             {/* Route search */}
-            <Box sx={{ width: { xs: 160, sm: 180, md: 160 } }}>
+            <Box sx={{ 
+              width: { xs: 160, sm: 180, md: 160 },
+              height: { xs: '40px', sm: '40px', md: '36px' },
+              // Target the GenericSearch container
+              '& > div': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              '& .MuiTextField-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                width: '100% !important'
+              },
+              '& .MuiInputBase-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                minHeight: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              '& .MuiOutlinedInput-input': {
+                height: 'auto !important',
+                padding: { xs: '8px 12px', sm: '8px 12px', md: '6px 12px' } + ' !important',
+                fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' }
+              },
+              // Hide the filter icon section and make text field full width with proper borders
+              '& > div > div:last-child': {
+                display: 'none'
+              },
+              '& > div > div:first-of-type': {
+                width: '100% !important',
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              // Fix the right side border radius and styling
+              '& .MuiOutlinedInput-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                borderTopRightRadius: '4px !important',
+                borderBottomRightRadius: '4px !important',
+                '& fieldset': {
+                  borderTopRightRadius: '4px !important',
+                  borderBottomRightRadius: '4px !important',
+                  borderRight: '1px solid rgba(0, 0, 0, 0.23) !important'
+                },
+                '&:hover fieldset': {
+                  borderRight: '1px solid rgba(0, 0, 0, 0.23) !important'
+                },
+                '&.Mui-focused fieldset': {
+                  borderRight: '2px solid #1976d2 !important'
+                }
+              }
+            }}>
               <GenericSearch
-                placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
+                placeholder={t('jobPlanner.searchRoutes') || 'Search...'}
                 value={routeSearch}
                 onSearch={setRouteSearch}
                 isMobile={false}
@@ -2235,8 +2282,9 @@ export default function RoutesSection({
               sx={{
                 textTransform: 'none',
                 borderRadius: 2,
-                px: { xs: 1, sm: 1.25, md: 1.5 },
-                py: { xs: 0.25, sm: 0.375, md: 0.5 },
+                px: { xs: 1, sm: 1, md: 0.75 },
+                py: { xs: 0.25, sm: 0.375, md: 0.25 },
+                height: { xs: '40px', sm: '40px', md: '36px' },
                 mr: { xs: 1, sm: 1.5, md: 2 },
                 borderColor: 'primary.main',
                 color: 'primary.main',
@@ -2365,6 +2413,7 @@ export default function RoutesSection({
               border: '1px solid',
               borderColor: 'grey.300',
               overflow: 'hidden',
+              height: { xs: '40px', sm: '38px', md: '36px' },
               '&:hover': { borderColor: 'primary.main' }
             }}>
               <Tooltip title="Previous Day">
@@ -2383,7 +2432,9 @@ export default function RoutesSection({
                   sx={{ 
                     display: 'flex', 
                     alignItems: 'center',
-                    px: 1,
+                    px: { xs: 1, sm: 1, md: 0.75 },
+                    py: { xs: 0.25, sm: 0.375, md: 0.25 },
+                    height: { xs: '40px', sm: '40px', md: '36px' },
                     cursor: 'pointer',
                     '&:hover': { bgcolor: 'grey.100' }
                   }}
@@ -2431,7 +2482,52 @@ export default function RoutesSection({
             </Box>
             
             {/* Route search - Now on the right side */}
-            <Box sx={{ width: { xs: 160, md: 220 } }}>
+            <Box sx={{ 
+              width: { xs: 160, md: 220 },
+              height: { xs: '40px', sm: '40px', md: '36px' },
+              // Target the GenericSearch container
+              '& > div': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              '& .MuiTextField-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                width: '100% !important'
+              },
+              '& .MuiInputBase-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                minHeight: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              '& .MuiOutlinedInput-input': {
+                height: 'auto !important',
+                padding: { xs: '8px 12px', sm: '8px 12px', md: '6px 12px' } + ' !important',
+                fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' }
+              },
+              // Hide the filter icon section and make text field full width with proper borders
+              '& > div > div:last-child': {
+                display: 'none'
+              },
+              '& > div > div:first-of-type': {
+                width: '100% !important',
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              // Fix the right side border radius and styling
+              '& .MuiOutlinedInput-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                borderTopRightRadius: '4px !important',
+                borderBottomRightRadius: '4px !important',
+                '& fieldset': {
+                  borderTopRightRadius: '4px !important',
+                  borderBottomRightRadius: '4px !important',
+                  borderRight: '1px solid rgba(0, 0, 0, 0.23) !important'
+                },
+                '&:hover fieldset': {
+                  borderRight: '1px solid rgba(0, 0, 0, 0.23) !important'
+                },
+                '&.Mui-focused fieldset': {
+                  borderRight: '2px solid #1976d2 !important'
+                }
+              }
+            }}>
               <GenericSearch
                 placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
                 value={routeSearch}
@@ -2474,9 +2570,10 @@ export default function RoutesSection({
                         (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0) // Last update was successful and no new changes
                       }
                       sx={{
-                        minWidth: '140px',
-                        height: '40px', // Match GenericSearch height
-                        fontSize: { xs: "9px", md: "12px" },
+                        minWidth: { xs: '140px', sm: '130px', md: '120px' },
+                        height: { xs: '40px', sm: '38px', md: '36px' },
+                        fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                        px: { xs: 2, sm: 1.5, md: 1.25 },
                         opacity: (
                           (!hasModifications && tempRoutes.length === 0) || 
                           hasOverloadedRoutes() || 
@@ -2500,9 +2597,10 @@ export default function RoutesSection({
                       color="warning"
                       onClick={handleClearTemporaryRoutes}
                       sx={{
-                        minWidth: '120px',
-                        height: '40px', // Match GenericSearch height
-                        fontSize: { xs: "9px", md: "12px" },
+                        minWidth: { xs: '120px', sm: '110px', md: '100px' },
+                        height: { xs: '40px', sm: '38px', md: '36px' },
+                        fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                        px: { xs: 1.5, sm: 1.25, md: 1 },
                         ml: 1 // Add margin left for spacing
                       }}
                     >
@@ -2521,9 +2619,10 @@ export default function RoutesSection({
                       color="error"
                       onClick={handleBulkDeletePermanentRoutes}
                       sx={{
-                        minWidth: '120px',
-                        height: '40px', // Match GenericSearch height
-                        fontSize: { xs: "9px", md: "12px" },
+                        minWidth: { xs: '120px', sm: '110px', md: '100px' },
+                        height: { xs: '40px', sm: '38px', md: '36px' },
+                        fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                        px: { xs: 1.5, sm: 1.25, md: 1 },
                         ml: 1 // Add margin left for spacing
                       }}
                     >
@@ -2540,9 +2639,10 @@ export default function RoutesSection({
                 onClick={handleUseTemplate}
                 disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
                 sx={{
-                  minWidth: '140px',
-                  height: '40px', // Match GenericSearch height
-                  fontSize: { xs: "9px", md: "12px" },
+                  minWidth: { xs: '140px', sm: '130px', md: '120px' },
+                  height: { xs: '40px', sm: '38px', md: '36px' },
+                  fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                  px: { xs: 2, sm: 1.5, md: 1.25 },
                   opacity: selectedScheduleIds.size === 0 ? 0.6 : 1
                 }}
               >
@@ -2560,10 +2660,12 @@ export default function RoutesSection({
               importLabel={`Execute Routes`}
               disabled={!isToday(selectedDate)}
               sx={{ 
-                minWidth: '150px',
+                minWidth: { xs: '150px', sm: '140px', md: '130px' },
                 '& .MuiButton-root': {
                   textTransform: 'none',
-                  height: '40px !important', // Override SplitButton default height of 38px
+                  height: { xs: '40px !important', sm: '38px !important', md: '36px !important' },
+                  fontSize: { xs: '9px', sm: '10px', md: '11px' },
+                  px: { xs: 1.5, sm: 1.25, md: 1 },
                   opacity: !isToday(selectedDate) ? 0.6 : 1
                 }
               }}
