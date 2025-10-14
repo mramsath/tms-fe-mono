@@ -119,6 +119,7 @@ const Branches = ({
     { status: 'Inactive', count: 0 },
   ]);
   const [showBranchForm, setShowBranchForm] = useState(false);
+  const [formMode, setFormMode] = useState('edit');
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState(null);
   const [snackbar, setSnackbar] = useState({
@@ -319,6 +320,13 @@ const Branches = ({
   const handleUpdateBranch = (branch) => {
     setSelectedBranch(branch);
     setShowBranchForm(true);
+    setFormMode('edit');
+  };
+
+  const handleViewBranch = (branch) => {
+    setSelectedBranch(branch);
+    setShowBranchForm(true);
+    setFormMode('view');
   };
 
   // Sync handler
@@ -985,6 +993,7 @@ const Branches = ({
         customerName={customerName}
         branch={selectedBranch}
         userEmail={userEmail}
+        mode={formMode}
         onSaveComplete={() => {
           setShowBranchForm(false);
           setSelectedBranch(null);
@@ -1265,7 +1274,7 @@ const Branches = ({
                 branch={branch}
                 onDelete={openConfirmation}
                 onUpdate={handleUpdateBranch}
-                onView={handleUpdateBranch}
+                onView={handleViewBranch}
                 userEmail={userEmail}
               />
             ))}
