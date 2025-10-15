@@ -87,6 +87,9 @@ export default function RoutesSection({
   // Track if last update plan operation was successful
   const [lastUpdateSuccess, setLastUpdateSuccess] = useState(false);
   
+  // Track if routes have been initially loaded (to keep Update Plan disabled initially)
+  const [hasInitialRoutesLoaded, setHasInitialRoutesLoaded] = useState(false);
+  
   // Execute confirmation dialog state
   const [executeConfirmDialog, setExecuteConfirmDialog] = useState({
     open: false,
@@ -312,6 +315,12 @@ export default function RoutesSection({
     setSelectedScheduleIds(new Set());
     setSelectedTempRouteIds(new Set()); // Clear temporary route selection too
     
+    // Reset initial loading state and modifications tracking when date changes
+    setHasInitialRoutesLoaded(false);
+    setInitialRoutesData(null);
+    setHasModifications(false);
+    setLastUpdateSuccess(false);
+    
     // Load executed routes for the selected date from localStorage
     const dateStr = formatDateForAPI(selectedDate);
     const storedExecutedRoutes = localStorage.getItem(`executedRoutes_${dateStr}`);
@@ -392,9 +401,14 @@ export default function RoutesSection({
       if (!initialRoutesData) {
         console.log('📋 Setting initial routes data for modifications tracking:', routesSnapshot);
         setInitialRoutesData(JSON.parse(JSON.stringify(routesSnapshot)));
+        setHasInitialRoutesLoaded(true); // Mark that initial routes have been loaded
       }
+    } else if (routes && routes.length === 0 && !hasInitialRoutesLoaded) {
+      // Handle case where there are no initial routes (empty state)
+      console.log('📋 No initial routes found - marking as loaded');
+      setHasInitialRoutesLoaded(true);
     }
-  }, [routes, initialRoutesData]);
+  }, [routes, initialRoutesData, hasInitialRoutesLoaded]);
 
   // Check for modifications whenever routes change
   useEffect(() => {
@@ -1641,6 +1655,9 @@ export default function RoutesSection({
         // Mark success - button should stay disabled until new changes
         setLastUpdateSuccess(true);
         
+        // Reset initial loading state to ensure button stays disabled until new changes occur
+        setHasInitialRoutesLoaded(false);
+        
         // Trigger complete route reload with proper loading state (same as page navigation)
         if (onFetchRoutesByDate) {
           console.log('Reloading routes after Update Plan with loading state...');
@@ -2134,6 +2151,8 @@ export default function RoutesSection({
                   title={
                     hasOverloadedRoutes() 
                       ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded')
+                      : !hasInitialRoutesLoaded
+                        ? (t('jobPlanner.waitingForRoutes') || 'Loading routes...')
                       : (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
                         ? (t('jobPlanner.planAlreadySaved') || 'Plan successfully saved. Make changes to enable update again.')
                       : (!hasModifications && tempRoutes.length === 0) 
@@ -2144,6 +2163,7 @@ export default function RoutesSection({
                   }
                   disableHoverListener={
                     !hasOverloadedRoutes() && 
+                    hasInitialRoutesLoaded &&
                     (hasModifications || tempRoutes.length > 0) && 
                     !(lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
                   }
@@ -2154,6 +2174,7 @@ export default function RoutesSection({
                       color="primary"
                       onClick={handleUpdateAllRoutes}
                       disabled={
+                        !hasInitialRoutesLoaded || // Routes haven't been initially loaded yet
                         (!hasModifications && tempRoutes.length === 0) || // No changes to save
                         hasOverloadedRoutes() || // Routes are overloaded
                         isUpdatingPlan || // Currently updating
@@ -2165,6 +2186,7 @@ export default function RoutesSection({
                         fontSize: { xs: "9px", sm: "10px", md: "11px" },
                         px: { xs: 2, sm: 1.5, md: 1.25 },
                         opacity: (
+                          !hasInitialRoutesLoaded ||
                           (!hasModifications && tempRoutes.length === 0) || 
                           hasOverloadedRoutes() || 
                           isUpdatingPlan ||
@@ -2544,6 +2566,8 @@ export default function RoutesSection({
                   title={
                     hasOverloadedRoutes() 
                       ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded')
+                      : !hasInitialRoutesLoaded
+                        ? (t('jobPlanner.waitingForRoutes') || 'Loading routes...')
                       : (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
                         ? (t('jobPlanner.planAlreadySaved') || 'Plan successfully saved. Make changes to enable update again.')
                       : (!hasModifications && tempRoutes.length === 0) 
@@ -2554,6 +2578,7 @@ export default function RoutesSection({
                   }
                   disableHoverListener={
                     !hasOverloadedRoutes() && 
+                    hasInitialRoutesLoaded &&
                     (hasModifications || tempRoutes.length > 0) && 
                     !(lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
                   }
@@ -2564,6 +2589,7 @@ export default function RoutesSection({
                       color="primary"
                       onClick={handleUpdateAllRoutes}
                       disabled={
+                        !hasInitialRoutesLoaded || // Routes haven't been initially loaded yet
                         (!hasModifications && tempRoutes.length === 0) || // No changes to save
                         hasOverloadedRoutes() || // Routes are overloaded
                         isUpdatingPlan || // Currently updating
@@ -2575,6 +2601,7 @@ export default function RoutesSection({
                         fontSize: { xs: "9px", sm: "10px", md: "11px" },
                         px: { xs: 2, sm: 1.5, md: 1.25 },
                         opacity: (
+                          !hasInitialRoutesLoaded ||
                           (!hasModifications && tempRoutes.length === 0) || 
                           hasOverloadedRoutes() || 
                           isUpdatingPlan ||
