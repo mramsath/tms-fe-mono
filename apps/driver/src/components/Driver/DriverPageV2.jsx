@@ -175,9 +175,9 @@ const DriverPageV2 = ({ userEmail }) => {
         sort: 'id,desc',
       };
 
-      if (selectedStatus && selectedStatus !== 'All') {
-        params.status = selectedStatus;
-      }
+      // if (selectedStatus && selectedStatus !== 'All') {
+      //   params.status = selectedStatus;
+      // }
 
       const trimmed = (searchQuery || '').trim();
       const payload = {
