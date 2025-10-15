@@ -64,18 +64,18 @@ export const getAllOutlets = async (params = {}) => {
             queryParams.status = params.status;
         }
 
-        // Determine the date-time for the API path (backend expects LocalDateTime)
-        let apiDateTime;
+        // Determine the date for the API path (backend expects LocalDate)
+        let apiDate;
         if (params.selectedDate) {
-            // Format as YYYY-MM-DDT00:00:00
-            apiDateTime = `${formatDateForAPI(new Date(params.selectedDate))}T00:00:00`;
+            // Format as YYYY-MM-DD
+            apiDate = formatDateForAPI(new Date(params.selectedDate));
         } else if (params.date) {
             // If date is provided as a string, use it directly or format it
             const dateObj = typeof params.date === 'string' ? new Date(params.date) : params.date;
-            apiDateTime = `${formatDateForAPI(dateObj)}T00:00:00`;
+            apiDate = formatDateForAPI(dateObj);
         } else {
             // Default to today's date
-            apiDateTime = `${formatDateForAPI(new Date())}T00:00:00`;
+            apiDate = formatDateForAPI(new Date());
         }
 
         // Add time-based filtering parameters to align with UI filtering logic
@@ -99,9 +99,9 @@ export const getAllOutlets = async (params = {}) => {
 
         console.log('getAllOutlets - Request params:', queryParams);
         console.log('getAllOutlets - Original params:', params);
-        console.log('getAllOutlets - API DateTime:', apiDateTime);
+        console.log('getAllOutlets - API Date:', apiDate);
         
-        const response = await coreApiClient.get(`/transport-orders/grouped-by-delivery-location/${apiDateTime}`, { params: queryParams });
+        const response = await coreApiClient.get(`/transport-orders/grouped-by-delivery-location/${apiDate}`, { params: queryParams });
         
         console.log('getAllOutlets - API Response:', response.data);
         console.log('getAllOutlets - Request URL:', response.config?.url);

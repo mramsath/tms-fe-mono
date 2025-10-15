@@ -1870,7 +1870,7 @@ export default function RoutesSection({
                   },
                 }}
               >
-                {showOutletsSection ? 'Hide Outlets' : 'Show'}
+                {showOutletsSection ? 'Hide' : 'Show'}
               </Button>
               
               <Typography 
@@ -2296,7 +2296,7 @@ export default function RoutesSection({
                 },
               }}
             >
-              {showOutletsSection ? 'Hide Outlets' : 'Show Outlets'}
+              {showOutletsSection ? 'Hide' : 'Show Outlets'}
             </Button>
             
             <Typography 
