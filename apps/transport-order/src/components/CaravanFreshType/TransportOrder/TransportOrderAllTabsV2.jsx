@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
@@ -23,7 +23,7 @@ import {
 } from '../../../services/TransportJobService';
 import { getCategoryProductMasterData } from '../../../services/CategoryService';
 import { getAllPackages } from '../../../services/packageService';
-import { Box, Button, useMediaQuery } from '@mui/material';
+import { Box, Button, useMediaQuery, IconButton, Tooltip, Popover, Typography } from '@mui/material';
 import {
   ConfirmationDialog,
   GenericSearch,
@@ -35,6 +35,7 @@ import {
   StatusIndicators,
   LoadingSpinner,
 } from '@tms/shared';
+import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import dayjs from 'dayjs';
 import {
   Dialog,
@@ -178,7 +179,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [packageData, setPackageData] = useState([]); // Store package data from API
   
 
-  const calendarRef = useRef(null);
+  // Date navigation state
+  const [anchorEl, setAnchorEl] = useState(null);
+  const openCalendar = Boolean(anchorEl);
 
   // 🔹 Function: fetch customers and extract branches
   const fetchCustomers = async () => {
@@ -1743,6 +1746,65 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     return date.toISOString().split('T')[0];
   };
 
+  // Date navigation functions
+  const navigateDate = (direction) => {
+    const newDate = new Date(dateRange);
+    
+    if (direction === 'left') {
+      newDate.setDate(newDate.getDate() - 1);
+    } else {
+      newDate.setDate(newDate.getDate() + 1);
+    }
+    
+    setDateRange(newDate);
+  };
+
+  const handleCalendarClick = (event) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleCalendarClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleDateSelect = (date) => {
+    setDateRange(date);
+    handleCalendarClose();
+  };
+
+  // Format date for display (similar to transport job page)
+  const formatDateDisplay = (date) => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    
+    // Reset time to compare only dates
+    const compareDate = new Date(date);
+    compareDate.setHours(0, 0, 0, 0);
+    const compareToday = new Date(today);
+    compareToday.setHours(0, 0, 0, 0);
+    const compareYesterday = new Date(yesterday);
+    compareYesterday.setHours(0, 0, 0, 0);
+    const compareTomorrow = new Date(tomorrow);
+    compareTomorrow.setHours(0, 0, 0, 0);
+    
+    if (compareDate.getTime() === compareToday.getTime()) {
+      return 'Today';
+    } else if (compareDate.getTime() === compareYesterday.getTime()) {
+      return 'Yesterday';
+    } else if (compareDate.getTime() === compareTomorrow.getTime()) {
+      return 'Tomorrow';
+    } else {
+      return date.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+  };
+
   // const fetchTransportOrders = async () => {
   //   try {
   //     setLoading(true); // Start loader
@@ -1899,6 +1961,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
     fetchTransportOrders(searchQuery);
   }, [currentPage, pageSize, selectedStatus, dateRange]);
+
+  // Keyboard navigation support
+  useEffect(() => {
+    const handleKeyPress = (event) => {
+      if (event.key === 'ArrowLeft') {
+        navigateDate('left');
+      } else if (event.key === 'ArrowRight') {
+        navigateDate('right');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [dateRange]);
 
   const fetchTransportJobs = async () => {
     try {
@@ -2107,12 +2183,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
-  const handleDateRangeChange = (e) => {
-    setDateRange(e.value);
-    if (e.value && calendarRef.current) {
-      calendarRef.current.hide();
-    }
-  };
 
   const clearAllFilters = () => {
     setSearchQuery('');
@@ -2312,22 +2382,70 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             }}
           >
             <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
-              <Calendar
-                ref={calendarRef}
-                value={dateRange}
-                onChange={handleDateRangeChange}
-                selectionMode="single"
-                placeholder="Select Date"
-                showIcon
-                dateFormat="yy-mm-dd"
-                style={{
-                  width: '100%',
-                  borderColor: '#0056b3',
-                  color: '#0056b3',
-                  backgroundColor: 'transparent',
-                }}
-                inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
-              />
+              {/* Date Navigation Component */}
+              <Box sx={{ 
+                display: 'flex',
+                alignItems: 'center',
+                bgcolor: 'white',
+                borderRadius: { xs: 1, sm: 1, md: 0.75 },
+                border: '1px solid',
+                borderColor: 'grey.300',
+                overflow: 'hidden',
+                height: { xs: 'auto', sm: 'auto', md: '40px' },
+                '&:hover': { borderColor: 'primary.main' }
+              }}>
+                <Tooltip title="Previous Day">
+                  <IconButton 
+                    onClick={() => navigateDate('left')}
+                    size="small" 
+                    sx={{ 
+                      color: 'primary.main',
+                      p: { xs: 0.5, sm: 0.375, md: 0.25 }
+                    }}
+                  >
+                    <ChevronLeft sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
+                  </IconButton>
+                </Tooltip>
+                
+                <Tooltip title="Select Date">
+                  <Box 
+                    onClick={handleCalendarClick}
+                    sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center',
+                      px: { xs: 1, sm: 0.75, md: 0.5 },
+                      cursor: 'pointer',
+                      '&:hover': { bgcolor: 'grey.100' }
+                    }}
+                  >
+                    <CalendarToday sx={{ 
+                      color: 'primary.main', 
+                      fontSize: { xs: 18, sm: 16, md: 14 }, 
+                      mr: { xs: 0.5, sm: 0.375, md: 0.25 }
+                    }} />
+                    <Typography 
+                      variant="body2" 
+                      color="primary"
+                      sx={{ fontSize: { xs: '0.875rem', sm: '0.8rem', md: '0.75rem' } }}
+                    >
+                      {formatDateDisplay(dateRange)}
+                    </Typography>
+                  </Box>
+                </Tooltip>
+                
+                <Tooltip title="Next Day">
+                  <IconButton 
+                    onClick={() => navigateDate('right')}
+                    size="small"
+                    sx={{ 
+                      color: 'primary.main',
+                      p: { xs: 0.5, sm: 0.375, md: 0.25 }
+                    }}
+                  >
+                    <ChevronRight sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
             </Box>
 
             <Box sx={{ width: { xs: '30%', md: 'auto' }, position: 'relative' }}>
@@ -2551,6 +2669,30 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           />
         </OrderExcelModal>
       </ModalView>
+
+      {/* Calendar Popover */}
+      <Popover
+        open={openCalendar}
+        anchorEl={anchorEl}
+        onClose={handleCalendarClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'center',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'center',
+        }}
+      >
+        <Box sx={{ p: 2 }}>
+          <Calendar
+            value={dateRange}
+            onChange={(e) => handleDateSelect(e.value)}
+            inline
+            showButtonBar
+          />
+        </Box>
+      </Popover>
     </div>
   );
 };
