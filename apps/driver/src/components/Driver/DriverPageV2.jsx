@@ -5,6 +5,7 @@ import {
   getAllWialonDrivers,
   createBulkDrivers,
   updateBulkDrivers,
+  filterDrivers,
 } from '../../services/DriverService';
 import {
   Box,
@@ -174,15 +175,20 @@ const DriverPageV2 = ({ userEmail }) => {
         sort: 'id,desc',
       };
 
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
-      }
-
       if (selectedStatus && selectedStatus !== 'All') {
         params.status = selectedStatus;
       }
 
-      const response = await getAllDrivers(params);
+      const trimmed = (searchQuery || '').trim();
+      const payload = {
+        value: trimmed,
+        allTrue: true,
+        deleted:false
+      };
+      if (selectedStatus === 'Active') payload.active = true;
+      if (selectedStatus === 'Inactive') payload.active = false;
+
+      const response = await filterDrivers(params, payload);
       setDrivers(response.content);
       setTotalItems(response.totalElements);
     } catch (error) {
@@ -354,26 +360,23 @@ const DriverPageV2 = ({ userEmail }) => {
         page: 0,
         size: 1000,
         sort: PAGINATION_DEFAULTS.SORT_ORDER,
-        search: searchQuery?.trim() || undefined,
       };
-
-      // Add date range if set
-      if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
-        const fromDate = formatDate(dateRange[0]);
-        const toDate = formatDate(dateRange[1]);
-        if (fromDate && toDate) {
-          exportParams.fromDate = fromDate;
-          exportParams.toDate = toDate;
-        }
-      }
 
       // Add status filter if set
       if (selectedStatus && selectedStatus !== 'All') {
         exportParams.status = selectedStatus;
       }
 
-      // Fetch all drivers for export
-      const exportResponse = await getAllDrivers(exportParams);
+      const exportTrimmed = (searchQuery || '').trim();
+      const exportPayload = {
+        value: exportTrimmed,
+        allTrue: exportTrimmed.length > 0,
+      };
+      if (selectedStatus === 'Active') exportPayload.active = true;
+      if (selectedStatus === 'Inactive') exportPayload.active = false;
+
+      // Fetch all drivers for export using filter API
+      const exportResponse = await filterDrivers(exportParams, exportPayload);
       const allDriversForExport = exportResponse.content || [];
 
       if (allDriversForExport.length === 0) {
