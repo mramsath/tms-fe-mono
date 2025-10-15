@@ -64,9 +64,10 @@ export const getAllOutlets = async (params = {}) => {
             queryParams.status = params.status;
         }
 
-        // Determine the date for the API path
+        // Determine the date for the API path (backend expects LocalDate)
         let apiDate;
         if (params.selectedDate) {
+            // Format as YYYY-MM-DD
             apiDate = formatDateForAPI(new Date(params.selectedDate));
         } else if (params.date) {
             // If date is provided as a string, use it directly or format it

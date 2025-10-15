@@ -41,6 +41,7 @@ const GoogleMapGeofenceDrawer = ({
   controlPanelWidth = '300px',
 }) => {
   const mapRef = useRef(null);
+  const searchInputRef = useRef(null);
   const [map, setMap] = useState(null);
   const [drawingManager, setDrawingManager] = useState(null);
   const [currentPolygon, setCurrentPolygon] = useState(null);
@@ -188,6 +189,36 @@ const GoogleMapGeofenceDrawer = ({
       });
 
       drawingManagerInstance.setMap(mapInstance);
+
+      // Initialize Places SearchBox for location search
+      if (window.google?.maps?.places && searchInputRef.current) {
+        const searchBox = new window.google.maps.places.SearchBox(searchInputRef.current);
+        mapInstance.addListener('bounds_changed', () => {
+          const bounds = mapInstance.getBounds();
+          if (bounds) {
+            searchBox.setBounds(bounds);
+          }
+        });
+        searchBox.addListener('places_changed', () => {
+          const places = searchBox.getPlaces();
+          if (!places || places.length === 0) return;
+
+          const bounds = new window.google.maps.LatLngBounds();
+          places.forEach((place) => {
+            if (!place.geometry || (!place.geometry.location && !place.geometry.viewport)) {
+              return;
+            }
+            if (place.geometry.viewport) {
+              bounds.union(place.geometry.viewport);
+            } else if (place.geometry.location) {
+              bounds.extend(place.geometry.location);
+            }
+          });
+          if (!bounds.isEmpty()) {
+            mapInstance.fitBounds(bounds);
+          }
+        });
+      }
 
       // Handle polygon completion
       drawingManagerInstance.addListener('polygoncomplete', (polygon) => {
@@ -430,6 +461,16 @@ const GoogleMapGeofenceDrawer = ({
           display: 'flex', 
           flexDirection: 'column' 
         }}>
+          {/* Location Search */}
+          <Box mb={2}>
+            <TextField
+              fullWidth
+              inputRef={searchInputRef}
+              label="Search location"
+              placeholder="Search by place or address"
+              size="small"
+            />
+          </Box>
           {/* Geofence Name Input */}
           {showNameField && (
             <Box mb={2}>
