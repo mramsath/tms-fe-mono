@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Box, Button, CircularProgress } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import EditIcon from '@mui/icons-material/Edit';
 import { useFormik } from 'formik';
 import { useTranslation } from 'react-i18next';
 import {
@@ -477,13 +478,14 @@ const SingleBranchAddFormV2 = ({
           <Box display="flex" gap={2} p={2} bgcolor={themeColors.backgroundTertiary}>
             {!isEditing ? (
               <Box width={'100%'} display="flex" justifyContent="flex-end">
-                <Button 
-                  variant="contained" 
-                  color="primary"
-                  onClick={() => setIsEditing(true)}
-                >
-                  Edit
-                </Button>
+            <Button 
+              variant="contained" 
+              color="primary"
+              onClick={() => setIsEditing(true)}
+              startIcon={<EditIcon />}
+            >
+              Edit
+            </Button>
               </Box>
             ) : (
               <>
