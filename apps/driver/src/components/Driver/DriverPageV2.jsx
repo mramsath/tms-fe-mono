@@ -186,14 +186,34 @@ const DriverPageV2 = ({ userEmail }) => {
       // }
 
       const trimmed = (searchQuery || '').trim();
-      const payload = {
-        value: trimmed,
-        // allTrue: trimmed.length > 0,
-        allTrue: true,
-        deleted:false
-      };
-      if (selectedStatus === 'Active') payload.active = true;
-      if (selectedStatus === 'Inactive') payload.active = false;
+      
+      // Build payload based on selected status
+      let payload = {};
+      
+      if (selectedStatus === 'Active') {
+        // Active status payload
+        payload = {
+          value: trimmed,
+          allTrue: false,
+          active: true,
+          deleted: false
+        };
+      } else if (selectedStatus === 'Inactive') {
+        // Inactive status payload
+        payload = {
+          value: trimmed,
+          allTrue: false,
+          active: false,
+          deleted: false
+        };
+      } else {
+        // All status payload
+        payload = {
+          value: trimmed,
+          allTrue: true,
+          deleted: false
+        };
+      }
 
       const response = await filterDrivers(params, payload);
       setDrivers(response.content);
@@ -400,18 +420,35 @@ const DriverPageV2 = ({ userEmail }) => {
         sort: PAGINATION_DEFAULTS.SORT_ORDER,
       };
 
-      // Add status filter if set
-      if (selectedStatus && selectedStatus !== 'All') {
-        exportParams.status = selectedStatus;
-      }
-
       const exportTrimmed = (searchQuery || '').trim();
-      const exportPayload = {
-        value: exportTrimmed,
-        allTrue: exportTrimmed.length > 0,
-      };
-      if (selectedStatus === 'Active') exportPayload.active = true;
-      if (selectedStatus === 'Inactive') exportPayload.active = false;
+      
+      // Build export payload based on selected status (same logic as fetchDrivers)
+      let exportPayload = {};
+      
+      if (selectedStatus === 'Active') {
+        // Active status payload
+        exportPayload = {
+          value: exportTrimmed,
+          allTrue: false,
+          active: true,
+          deleted: false
+        };
+      } else if (selectedStatus === 'Inactive') {
+        // Inactive status payload
+        exportPayload = {
+          value: exportTrimmed,
+          allTrue: false,
+          active: false,
+          deleted: false
+        };
+      } else {
+        // All status payload
+        exportPayload = {
+          value: exportTrimmed,
+          allTrue: true,
+          deleted: false
+        };
+      }
 
       // Fetch all drivers for export using filter API
       const exportResponse = await filterDrivers(exportParams, exportPayload);
