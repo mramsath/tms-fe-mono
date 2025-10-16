@@ -30,7 +30,7 @@ const App = () => {
     kcRealm,
     kcClientId,
   });
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab, setActiveTab] = useState(2);
   const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
 
   // Simple and reliable navigation function

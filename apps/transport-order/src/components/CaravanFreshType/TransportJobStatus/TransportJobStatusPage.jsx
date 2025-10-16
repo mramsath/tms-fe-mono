@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Table,
@@ -25,10 +25,9 @@ import {
   Stack,
   Drawer,
   Tooltip,
+  Popover,
 } from '@mui/material';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { Calendar } from 'primereact/calendar';
 import {
   LocalShipping as LocalShippingIcon,
   LocationOn as LocationOnIcon,
@@ -38,6 +37,9 @@ import {
   Search as SearchIcon,
   ArrowBack as ArrowBackIcon,
   Refresh as RefreshIcon,
+  ChevronLeft,
+  ChevronRight,
+  CalendarToday,
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import InfoScreen from './InfoScreen';
@@ -49,7 +51,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedStatus, setSelectedStatus] = useState('All');
+  // const [selectedStatus, setSelectedStatus] = useState('All'); // Commented out - not used anymore
   const [selectedJob, setSelectedJob] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [snackbar, setSnackbar] = useState({
@@ -73,41 +75,45 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
 
+  // Date navigation state
+  const [anchorEl, setAnchorEl] = useState(null);
+  const openCalendar = Boolean(anchorEl);
+
   const themeColors = getTenantColors(userEmail);
 
-  const getStatusCounts = () => {
-    const counts = {
-      'On-Route': 0,
-      'Dispatched': 0,
-      'Delayed': 0,
-      'Not Started': 0,
-      'Critical': 0,
-    };
-    
-    transportJobs.forEach(job => {
-      if (counts[job.status] !== undefined) {
-        counts[job.status]++;
-      }
-    });
-    
-    return [
-      { status: 'All', count: transportJobs.length, color: '#666666' },
-      { status: 'On-Route', count: counts['On-Route'], color: '#1976D2' },
-      { status: 'Dispatched', count: counts['Dispatched'], color: '#388E3C' },
-      { status: 'Delayed', count: counts['Delayed'], color: '#F57C00' },
-      { status: 'Not Started', count: counts['Not Started'], color: '#7B1FA2' },
-      { status: 'Critical', count: counts['Critical'], color: '#D32F2F' },
-    ];
-  };
+  // const getStatusCounts = () => {
+  //   const counts = {
+  //     'On-Route': 0,
+  //     'Dispatched': 0,
+  //     'Delayed': 0,
+  //     'Not Started': 0,
+  //     'Critical': 0,
+  //   };
+  //   
+  //   transportJobs.forEach(job => {
+  //     if (counts[job.status] !== undefined) {
+  //       counts[job.status]++;
+  //     }
+  //   });
+  //   
+  //   return [
+  //     { status: 'All', count: transportJobs.length, color: '#666666' },
+  //     { status: 'On-Route', count: counts['On-Route'], color: '#1976D2' },
+  //     { status: 'Dispatched', count: counts['Dispatched'], color: '#388E3C' },
+  //     { status: 'Delayed', count: counts['Delayed'], color: '#F57C00' },
+  //     { status: 'Not Started', count: counts['Not Started'], color: '#7B1FA2' },
+  //     { status: 'Critical', count: counts['Critical'], color: '#D32F2F' },
+  //   ];
+  // };
 
-  const jobStatuses = getStatusCounts();
+  // const jobStatuses = getStatusCounts(); // Commented out - not used anymore
 
   const statusLegend = [
-    { label: 'On-Route', color: '#1976D2' },
-    { label: 'Dispatched', color: '#388E3C' },
-    { label: 'Delayed', color: '#F57C00' },
-    { label: 'Not Started', color: '#7B1FA2' },
-    { label: 'Critical', color: '#D32F2F' },
+    // { label: 'All', color: '#666666' },
+    { label: 'Pending', color: '#7B1FA2' },
+    { label: 'In Progress', color: '#1976D2' },
+    { label: 'Completed', color: '#388E3C' },
+    { label: 'Cancelled', color: '#D32F2F' },
   ];
 
   // Debounce the search query to avoid excessive API calls
@@ -117,7 +123,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   }, [searchQuery]);
 
   // Fetch transport jobs function - moved outside useEffect to be accessible by handleRefresh
-  const fetchTransportJobs = async (isRefresh = false) => {
+  const fetchTransportJobs = useCallback(async (isRefresh = false) => {
     try {
       if (!isRefresh) {
         setLoading(true);
@@ -172,7 +178,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         setLoading(false);
       }
     }
-  };
+  }, [debouncedSearch, globalFilters.date, selectedVehicleId, selectedBranchId, selectedJobStatus]);
 
   useEffect(() => {
     // No need for URL detection - the host application handles routing
@@ -215,7 +221,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     fetchVehicles();
     fetchBranches();
     fetchTransportJobs();
-  }, [selectedVehicleId, selectedBranchId, selectedJobStatus, debouncedSearch, globalFilters.date]);
+  }, [selectedVehicleId, selectedBranchId, selectedJobStatus, debouncedSearch, globalFilters.date, fetchTransportJobs]);
 
   const openDetails = (job) => {
     setSelectedJob(job);
@@ -263,19 +269,85 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     }
   };
 
-  const handleStatusClick = (status) => {
-    setSelectedStatus(status);
-    // Filter logic can be implemented here
-  };
-
-
-  const handleAction = (action) => {
-    setSnackbar({
-      open: true,
-      message: `${action} action performed`,
-      severity: 'success',
+  // Date navigation functions
+  const navigateDate = useCallback((direction) => {
+    setGlobalFilters((prev) => {
+      const newDate = new Date(prev.date);
+      
+      if (direction === 'left') {
+        newDate.setDate(newDate.getDate() - 1);
+      } else {
+        newDate.setDate(newDate.getDate() + 1);
+      }
+      
+      return { ...prev, date: newDate };
     });
+  }, []);
+
+  const handleCalendarClick = (event) => {
+    setAnchorEl(event.currentTarget);
   };
+
+  const handleCalendarClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleDateSelect = (date) => {
+    setGlobalFilters({ ...globalFilters, date: date });
+    handleCalendarClose();
+  };
+
+  // Format date for display (similar to transport job page)
+  const formatDateDisplay = (date) => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    
+    // Reset time to compare only dates
+    const compareDate = new Date(date);
+    compareDate.setHours(0, 0, 0, 0);
+    const compareToday = new Date(today);
+    compareToday.setHours(0, 0, 0, 0);
+    const compareYesterday = new Date(yesterday);
+    compareYesterday.setHours(0, 0, 0, 0);
+    const compareTomorrow = new Date(tomorrow);
+    compareTomorrow.setHours(0, 0, 0, 0);
+    
+    if (compareDate.getTime() === compareToday.getTime()) {
+      return 'Today';
+    } else if (compareDate.getTime() === compareYesterday.getTime()) {
+      return 'Yesterday';
+    } else if (compareDate.getTime() === compareTomorrow.getTime()) {
+      return 'Tomorrow';
+    } else {
+      return date.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+  };
+
+  // const handleStatusClick = (status) => {
+  //   setSelectedStatus(status);
+  //   // Filter logic can be implemented here
+  // };
+
+  // Keyboard navigation support
+  useEffect(() => {
+    const handleKeyPress = (event) => {
+      if (event.key === 'ArrowLeft') {
+        navigateDate('left');
+      } else if (event.key === 'ArrowRight') {
+        navigateDate('right');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [navigateDate]);
 
   const handleViewModeChange = (event, newMode) => {
     if (newMode !== null) {
@@ -372,33 +444,18 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     }
   };
 
-  const filteredJobs = selectedStatus === 'All' 
-    ? transportJobs.filter(job => 
-        !searchQuery || 
-        job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (job.transportOrders && job.transportOrders.some(order => 
-          (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-          (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
-        ))
-      )
-    : transportJobs.filter(job => 
-        job.status === selectedStatus &&
-        (!searchQuery || 
-         job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         (job.transportOrders && job.transportOrders.some(order => 
-           (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-           (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
-         ))
-        )
-      );
+  const filteredJobs = transportJobs.filter(job => 
+    !searchQuery || 
+    job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (job.transportOrders && job.transportOrders.some(order => 
+      (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
+    ))
+  );
 
   if (error) {
     return (
@@ -445,9 +502,22 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           </Typography>
         </Box>
 
-        {/* Search Bar with View Toggle and Export - Right Side */}
+        {/* Search Bar with Refresh, View Toggle and Export - Right Side */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        
+         {/* Refresh Button */}
+         <Button
+            variant="outlined"
+            size="small"
+            startIcon={refreshing ? <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" /> : <RefreshIcon />}
+            onClick={handleRefresh}
+            disabled={refreshing}
+            sx={{ 
+              minWidth: '120px',
+              height: '40px',
+            }}
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
           <TextField
             size="small"
             placeholder="Search here"
@@ -468,6 +538,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               }
             }}
           />
+
+         
           
           {/* View Toggle Buttons */}
           <ToggleButtonGroup
@@ -536,45 +608,92 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         {/* Global Filters - Right side */}
         <Box>
           <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}>
-            {/* Date Picker - placed before All Branches per spec */}
-            <Box sx={{ minWidth: 160, width: 160 }}>
-              <LocalizationProvider dateAdapter={AdapterDateFns}>
-                <DatePicker
-                  value={globalFilters.date}
-                  onChange={(newDate) =>
-                    setGlobalFilters({ ...globalFilters, date: newDate })
-                  }
-                  slotProps={{
-                    textField: {
-                      size: "small",
-                      fullWidth: true,
-                      sx: {
-                        backgroundColor: "white",
-                        "& .MuiOutlinedInput-root": {
-                          borderRadius: 2,
-                          height: "40px",
-                          "& fieldset": {
-                            border: "1px solid #E0E0E0",
-                          },
-                          "&:hover fieldset": {
-                            border: "1px solid #E0E0E0",
-                          },
-                          "&.Mui-focused fieldset": {
-                            border: "1px solid #1976D2",
-                          },
-                        },
-                        "& .MuiInputBase-input": {
-                          padding: "8px 12px",
-                          fontSize: "0.875rem",
-                        },
-                        "& .MuiInputAdornment-root": {
-                          height: "40px",
-                        },
-                      }
-                    }
+            {/* Date Navigation with Left/Right Arrows */}
+            <Box sx={{ 
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.25,
+              bgcolor: 'white',
+              borderRadius: 2,
+              border: '1px solid',
+              borderColor: 'grey.300',
+              p: 0.25,
+              minWidth: 160,
+              width: 160,
+              height: '40px',
+              '&:hover': { borderColor: 'grey.400' }
+            }}>
+              <Tooltip title="Previous Day">
+                <IconButton 
+                  onClick={() => navigateDate('left')}
+                  size="small" 
+                  sx={{ 
+                    color: 'text.primary',
+                    p: 0.25,
+                    minWidth: '20px',
+                    width: '20px',
+                    height: '20px'
                   }}
-                />
-              </LocalizationProvider>
+                >
+                  <ChevronLeft sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Tooltip>
+              
+              <Tooltip title="Select Date">
+                <Box 
+                  onClick={handleCalendarClick}
+                  sx={{ 
+                    display: 'flex', 
+                    alignItems: 'center',
+                    px: 1,
+                    py: 0.5,
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'grey.100' },
+                    flex: 1,
+                    minWidth: 0,
+                    justifyContent: 'center',
+                    borderRadius: 0.5,
+                    gap: 0.5
+                  }}
+                >
+                  <CalendarToday sx={{ 
+                    color: 'text.primary', 
+                    fontSize: 14, 
+                    flexShrink: 0 
+                  }} />
+                  <Typography 
+                    variant="body2" 
+                    color="text.primary" 
+                    fontWeight="medium"
+                    sx={{ 
+                      fontSize: '0.875rem',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      flexGrow: 1,
+                      textAlign: 'center'
+                    }}
+                  >
+                    {formatDateDisplay(globalFilters.date)}
+                  </Typography>
+                </Box>
+              </Tooltip>
+              
+              <Tooltip title="Next Day">
+                <IconButton 
+                  onClick={() => navigateDate('right')}
+                  size="small"
+                  sx={{ 
+                    color: 'text.primary',
+                    p: 0.25,
+                    minWidth: '20px',
+                    width: '20px',
+                    height: '20px'
+                  }}
+                >
+                  <ChevronRight sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Tooltip>
             </Box>
 
             <FormControl
@@ -721,8 +840,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         </Alert>
       )} */}
 
-      {/* Status Tabs and Search */}
-      <Box sx={{ 
+      {/* Status Tabs and Search - Commented Out */}
+      {/* <Box sx={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center', 
@@ -730,10 +849,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         flexWrap: 'wrap',
         gap: 2
       }}>
-        {/* Status Tabs */}
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           {jobStatuses.map((statusItem) => (
-                         <Button
+            <Button
                key={statusItem.status}
                variant={selectedStatus === statusItem.status ? "contained" : "outlined"}
                size="small"
@@ -769,24 +887,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               </Box>
             </Button>
           ))}
-          
-          {/* Refresh Button */}
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={refreshing ? <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" /> : <RefreshIcon />}
-            onClick={handleRefresh}
-            disabled={refreshing}
-            sx={{ 
-              minWidth: '120px',
-              ml: 1
-            }}
-          >
-            {refreshing ? 'Refreshing...' : 'Refresh'}
-          </Button>
         </Box>
-
-      </Box>
+      </Box> */}
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
@@ -979,14 +1081,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                    
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       {/* Edit Icon */}
-                       <Tooltip title="Edit">
+                       {/* Edit Icon - Hidden */}
+                       {/* <Tooltip title="Edit">
                          <IconButton size="medium" onClick={() => handleAction('Edit')}>
                            <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
                              <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
                            </svg>
                          </IconButton>
-                       </Tooltip>
+                       </Tooltip> */}
                        
                        {/* Info Icon */}
                        <Tooltip title="Info">
@@ -1194,18 +1296,18 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                    }}
                  />
                  
-                 {/* Action Buttons */}
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                   {/* Edit Icon */}
-                   <Tooltip title="Edit">
-                     <IconButton size="medium" onClick={() => handleAction('Edit')}>
-                       <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
-                         <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
-                       </svg>
-                     </IconButton>
-                   </Tooltip>
-                   
-                   {/* Info Icon */}
+                {/* Action Buttons */}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  {/* Edit Icon - Hidden */}
+                  {/* <Tooltip title="Edit">
+                    <IconButton size="medium" onClick={() => handleAction('Edit')}>
+                      <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
+                      </svg>
+                    </IconButton>
+                  </Tooltip> */}
+                  
+                  {/* Info Icon */}
                    <Tooltip title="Info">
                      <IconButton size="medium" onClick={() => openDetails(job)}>
                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1283,6 +1385,30 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           formatDrawerDate={formatDrawerDate}
         />
       </Drawer>
+
+      {/* Date Calendar Popover */}
+      <Popover
+        open={openCalendar}
+        anchorEl={anchorEl}
+        onClose={handleCalendarClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'center',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'center',
+        }}
+      >
+        <Box sx={{ p: 2 }}>
+          <Calendar
+            value={globalFilters.date}
+            onChange={(e) => handleDateSelect(e.value)}
+            inline
+            showButtonBar
+          />
+        </Box>
+      </Popover>
 
       {/* Snackbar */}
       <SnackbarComponentMUI
