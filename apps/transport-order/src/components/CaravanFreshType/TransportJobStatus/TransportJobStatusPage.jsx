@@ -109,11 +109,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   // const jobStatuses = getStatusCounts(); // Commented out - not used anymore
 
   const statusLegend = [
-    { label: 'On-Route', color: '#1976D2' },
-    { label: 'Dispatched', color: '#388E3C' },
-    { label: 'Delayed', color: '#F57C00' },
-    { label: 'Not Started', color: '#7B1FA2' },
-    { label: 'Critical', color: '#D32F2F' },
+    // { label: 'All', color: '#666666' },
+    { label: 'Pending', color: '#7B1FA2' },
+    { label: 'In Progress', color: '#1976D2' },
+    { label: 'Completed', color: '#388E3C' },
+    { label: 'Cancelled', color: '#D32F2F' },
   ];
 
   // Debounce the search query to avoid excessive API calls
