@@ -50,6 +50,7 @@ const GoogleMapGeofenceDrawer = ({
   const [geofenceDescription, setGeofenceDescription] = useState(''); // New state for description
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [nameError, setNameError] = useState('');
 
   // Memoize polygon options to prevent recreating on every render
   const memoizedPolygonOptions = useMemo(() => ({
@@ -293,6 +294,26 @@ const GoogleMapGeofenceDrawer = ({
     }
   }, [initialGeofence, map, currentPolygon, loadGeofenceOnMap]);
 
+  // Validate geofence name when existingGeofences changes
+  useEffect(() => {
+    if (showNameField && validateName && geofenceName.trim()) {
+      if (!/^[A-Za-z0-9]+$/.test(geofenceName.trim())) {
+        setNameError('Geofence name can contain only letters and numbers');
+      } else if (existingGeofences.length > 0) {
+        const existingGeofence = existingGeofences.find(
+          geofence => geofence.name?.toLowerCase() === geofenceName.toLowerCase()
+        );
+        if (existingGeofence && existingGeofence.id !== initialGeofence?.id) {
+          setNameError('A geofence with this name already exists');
+        } else {
+          setNameError('');
+        }
+      } else {
+        setNameError('');
+      }
+    }
+  }, [existingGeofences, geofenceName, showNameField, validateName, initialGeofence]);
+
   const handleClearPolygon = useCallback(() => {
     if (currentPolygon) {
       currentPolygon.setMap(null);
@@ -306,6 +327,7 @@ const GoogleMapGeofenceDrawer = ({
     }
     setSuccessMessage('');
     setErrorMessage('');
+    setNameError('');
 
     // Call clear callback if provided
     if (onGeofenceClear) {
@@ -314,9 +336,18 @@ const GoogleMapGeofenceDrawer = ({
   }, [currentPolygon, drawingManager, onGeofenceClear]);
 
   const validateGeofence = useCallback(() => {
+    // Clear previous name error
+    setNameError('');
+    
     // Basic validation
     if (showNameField && validateName && !geofenceName.trim()) {
-      setErrorMessage('Please enter a geofence name');
+      setNameError('Please enter a geofence name');
+      return false;
+    }
+
+    // Validate alphanumeric-only name
+    if (showNameField && validateName && geofenceName.trim() && !/^[A-Za-z0-9]+$/.test(geofenceName.trim())) {
+      setNameError('Geofence name can contain only letters and numbers');
       return false;
     }
 
@@ -332,7 +363,7 @@ const GoogleMapGeofenceDrawer = ({
       );
 
       if (existingGeofence && existingGeofence.id !== initialGeofence?.id) {
-        setErrorMessage('A geofence with this name already exists');
+        setNameError('A geofence with this name already exists');
         return false;
       }
     }
@@ -478,9 +509,56 @@ const GoogleMapGeofenceDrawer = ({
                 fullWidth
                 label="Geofence Name"
                 value={geofenceName}
-                onChange={(e) => setGeofenceName(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setGeofenceName(value);
+                  
+                  // Real-time validation
+                  if (showNameField && validateName) {
+                    console.log('Validating geofence name:', value, 'showNameField:', showNameField, 'validateName:', validateName);
+                    if (!value.trim()) {
+                      setNameError('Please enter a geofence name');
+                    } else if (!/^[A-Za-z0-9]+$/.test(value.trim())) {
+                      console.log('Invalid characters detected in geofence name');
+                      setNameError('Geofence name can contain only letters and numbers');
+                    } else {
+                      // Check for duplicate names
+                      if (existingGeofences.length > 0) {
+                        const existingGeofence = existingGeofences.find(
+                          geofence => geofence.name?.toLowerCase() === value.toLowerCase()
+                        );
+                        if (existingGeofence && existingGeofence.id !== initialGeofence?.id) {
+                          setNameError('A geofence with this name already exists');
+                        } else {
+                          setNameError('');
+                        }
+                      } else {
+                        setNameError('');
+                      }
+                    }
+                  } else {
+                    setNameError('');
+                  }
+                }}
+                onBlur={() => {
+                  // Trigger validation on blur as well
+                  if (showNameField && validateName && geofenceName.trim()) {
+                    if (!/^[A-Za-z0-9]+$/.test(geofenceName.trim())) {
+                      setNameError('Geofence name can contain only letters and numbers');
+                    } else if (existingGeofences.length > 0) {
+                      const existingGeofence = existingGeofences.find(
+                        geofence => geofence.name?.toLowerCase() === geofenceName.toLowerCase()
+                      );
+                      if (existingGeofence && existingGeofence.id !== initialGeofence?.id) {
+                        setNameError('A geofence with this name already exists');
+                      }
+                    }
+                  }
+                }}
                 placeholder="Enter geofence name"
                 size="small"
+                error={Boolean(nameError)}
+                helperText={nameError}
               />
             </Box>
           )}
