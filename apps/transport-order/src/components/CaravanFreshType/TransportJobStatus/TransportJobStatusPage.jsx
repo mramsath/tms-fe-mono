@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Table,
@@ -123,7 +123,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   }, [searchQuery]);
 
   // Fetch transport jobs function - moved outside useEffect to be accessible by handleRefresh
-  const fetchTransportJobs = async (isRefresh = false) => {
+  const fetchTransportJobs = useCallback(async (isRefresh = false) => {
     try {
       if (!isRefresh) {
         setLoading(true);
@@ -178,21 +178,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         setLoading(false);
       }
     }
-  };
-
-  // Keyboard navigation support
-  useEffect(() => {
-    const handleKeyPress = (event) => {
-      if (event.key === 'ArrowLeft') {
-        navigateDate('left');
-      } else if (event.key === 'ArrowRight') {
-        navigateDate('right');
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [globalFilters.date]);
+  }, [debouncedSearch, globalFilters.date, selectedVehicleId, selectedBranchId, selectedJobStatus]);
 
   useEffect(() => {
     // No need for URL detection - the host application handles routing
@@ -235,7 +221,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     fetchVehicles();
     fetchBranches();
     fetchTransportJobs();
-  }, [selectedVehicleId, selectedBranchId, selectedJobStatus, debouncedSearch, globalFilters.date]);
+  }, [selectedVehicleId, selectedBranchId, selectedJobStatus, debouncedSearch, globalFilters.date, fetchTransportJobs]);
 
   const openDetails = (job) => {
     setSelectedJob(job);
@@ -284,17 +270,19 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   };
 
   // Date navigation functions
-  const navigateDate = (direction) => {
-    const newDate = new Date(globalFilters.date);
-    
-    if (direction === 'left') {
-      newDate.setDate(newDate.getDate() - 1);
-    } else {
-      newDate.setDate(newDate.getDate() + 1);
-    }
-    
-    setGlobalFilters({ ...globalFilters, date: newDate });
-  };
+  const navigateDate = useCallback((direction) => {
+    setGlobalFilters((prev) => {
+      const newDate = new Date(prev.date);
+      
+      if (direction === 'left') {
+        newDate.setDate(newDate.getDate() - 1);
+      } else {
+        newDate.setDate(newDate.getDate() + 1);
+      }
+      
+      return { ...prev, date: newDate };
+    });
+  }, []);
 
   const handleCalendarClick = (event) => {
     setAnchorEl(event.currentTarget);
@@ -347,14 +335,19 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     // Filter logic can be implemented here
   };
 
+  // Keyboard navigation support
+  useEffect(() => {
+    const handleKeyPress = (event) => {
+      if (event.key === 'ArrowLeft') {
+        navigateDate('left');
+      } else if (event.key === 'ArrowRight') {
+        navigateDate('right');
+      }
+    };
 
-  const handleAction = (action) => {
-    setSnackbar({
-      open: true,
-      message: `${action} action performed`,
-      severity: 'success',
-    });
-  };
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [navigateDate]);
 
   const handleViewModeChange = (event, newMode) => {
     if (newMode !== null) {
@@ -628,14 +621,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               minWidth: 160,
               width: 160,
               height: '40px',
-              '&:hover': { borderColor: 'primary.main' }
+              '&:hover': { borderColor: 'grey.400' }
             }}>
               <Tooltip title="Previous Day">
                 <IconButton 
                   onClick={() => navigateDate('left')}
                   size="small" 
                   sx={{ 
-                    color: 'primary.main',
+                    color: 'text.primary',
                     p: 0.25,
                     minWidth: '20px',
                     width: '20px',
@@ -664,13 +657,13 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   }}
                 >
                   <CalendarToday sx={{ 
-                    color: 'primary.main', 
+                    color: 'text.primary', 
                     fontSize: 14, 
                     flexShrink: 0 
                   }} />
                   <Typography 
                     variant="body2" 
-                    color="primary" 
+                    color="text.primary" 
                     fontWeight="medium"
                     sx={{ 
                       fontSize: '0.875rem',
@@ -691,7 +684,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   onClick={() => navigateDate('right')}
                   size="small"
                   sx={{ 
-                    color: 'primary.main',
+                    color: 'text.primary',
                     p: 0.25,
                     minWidth: '20px',
                     width: '20px',
@@ -1105,14 +1098,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                    
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       {/* Edit Icon */}
-                       <Tooltip title="Edit">
+                       {/* Edit Icon - Hidden */}
+                       {/* <Tooltip title="Edit">
                          <IconButton size="medium" onClick={() => handleAction('Edit')}>
                            <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
                              <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
                            </svg>
                          </IconButton>
-                       </Tooltip>
+                       </Tooltip> */}
                        
                        {/* Info Icon */}
                        <Tooltip title="Info">
@@ -1320,18 +1313,18 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                    }}
                  />
                  
-                 {/* Action Buttons */}
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                   {/* Edit Icon */}
-                   <Tooltip title="Edit">
-                     <IconButton size="medium" onClick={() => handleAction('Edit')}>
-                       <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
-                         <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
-                       </svg>
-                     </IconButton>
-                   </Tooltip>
-                   
-                   {/* Info Icon */}
+                {/* Action Buttons */}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  {/* Edit Icon - Hidden */}
+                  {/* <Tooltip title="Edit">
+                    <IconButton size="medium" onClick={() => handleAction('Edit')}>
+                      <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
+                      </svg>
+                    </IconButton>
+                  </Tooltip> */}
+                  
+                  {/* Info Icon */}
                    <Tooltip title="Info">
                      <IconButton size="medium" onClick={() => openDetails(job)}>
                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
