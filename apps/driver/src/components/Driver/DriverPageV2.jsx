@@ -5,6 +5,7 @@ import {
   getAllWialonDrivers,
   createBulkDrivers,
   updateBulkDrivers,
+  filterDrivers,
 } from '../../services/DriverService';
 import {
   Box,
@@ -27,6 +28,7 @@ import {
   SplitButton,
   StatusIndicators,
   PageLoader,
+  LoadingSpinner,
 } from '@tms/shared';
 import SyncIcon from '@mui/icons-material/Sync';
 import Dialog from '@mui/material/Dialog';
@@ -130,6 +132,7 @@ const DriverPageV2 = ({ userEmail }) => {
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
   const [tableData, setTableData] = useState(null);
+  const [searchLoading, setSearchLoading] = useState(false);
 
   const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
@@ -165,8 +168,12 @@ const DriverPageV2 = ({ userEmail }) => {
     setSelectedStatus(status);
   };
 
-  const fetchDrivers = useCallback(async () => {
-    setLoading(true);
+  const fetchDrivers = useCallback(async (isSearch = false) => {
+    if (isSearch) {
+      setSearchLoading(true);
+    } else {
+      setLoading(true);
+    }
     try {
       const params = {
         page: currentPage - 1,
@@ -174,15 +181,21 @@ const DriverPageV2 = ({ userEmail }) => {
         sort: 'id,desc',
       };
 
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
-      }
+      // if (selectedStatus && selectedStatus !== 'All') {
+      //   params.status = selectedStatus;
+      // }
 
-      if (selectedStatus && selectedStatus !== 'All') {
-        params.status = selectedStatus;
-      }
+      const trimmed = (searchQuery || '').trim();
+      const payload = {
+        value: trimmed,
+        // allTrue: trimmed.length > 0,
+        allTrue: true,
+        deleted:false
+      };
+      if (selectedStatus === 'Active') payload.active = true;
+      if (selectedStatus === 'Inactive') payload.active = false;
 
-      const response = await getAllDrivers(params);
+      const response = await filterDrivers(params, payload);
       setDrivers(response.content);
       setTotalItems(response.totalElements);
     } catch (error) {
@@ -193,9 +206,13 @@ const DriverPageV2 = ({ userEmail }) => {
         severity: 'error',
       });
     } finally {
-      setLoading(false);
+      if (isSearch) {
+        setSearchLoading(false);
+      } else {
+        setLoading(false);
+      }
     }
-  }, [currentPage, pageSize, searchQuery, selectedStatus]);
+  }, [currentPage, pageSize, selectedStatus, searchQuery]);
 
   const fetchWialonDrivers = async () => {
     setLoading(true);
@@ -218,7 +235,7 @@ const DriverPageV2 = ({ userEmail }) => {
           severity: 'success',
         });
         if (currentPage === 1) {
-          fetchDrivers();
+          fetchDrivers(searchQuery);
         }
         setSearchQuery('');
         setCurrentPage(1);
@@ -251,27 +268,54 @@ const DriverPageV2 = ({ userEmail }) => {
 
   useEffect(() => {
     fetchDrivers();
-  }, [fetchDrivers]);
+    // run only on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
+    const trimmed = (searchQuery || '').trim();
+    if (!trimmed) {
+      // No debounce when empty; handled by clear effect
+      setSearchLoading(false);
+      return;
+    }
+    setSearchLoading(true);
     const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) {
         setCurrentPage(1);
       } else {
-        fetchDrivers();
+        fetchDrivers(true);
+        return;
       }
-    }, 500);
+      setSearchLoading(false);
+    }, 600);
 
-    return () => clearTimeout(delayedSearch);
-  }, [searchQuery, currentPage, fetchDrivers]);
+    return () => {
+      clearTimeout(delayedSearch);
+    };
+  }, [searchQuery, fetchDrivers, currentPage]);
 
   useEffect(() => {
+    // Avoid immediate fetch during active search typing
+    const trimmed = (searchQuery || '').trim();
+    if (trimmed) return;
     if (currentPage !== 1) {
       setCurrentPage(1);
     } else {
       fetchDrivers();
     }
-  }, [selectedStatus, currentPage, fetchDrivers]);
+  }, [selectedStatus, currentPage, fetchDrivers, searchQuery]);
+
+  // When search is cleared, fetch immediately without debounce
+  useEffect(() => {
+    const trimmed = (searchQuery || '').trim();
+    if (trimmed) return;
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    } else {
+      fetchDrivers();
+    }
+  }, [searchQuery, currentPage, fetchDrivers]);
 
   const openConfirmation = (id) => {
     setSelectedId(id);
@@ -354,26 +398,23 @@ const DriverPageV2 = ({ userEmail }) => {
         page: 0,
         size: 1000,
         sort: PAGINATION_DEFAULTS.SORT_ORDER,
-        search: searchQuery?.trim() || undefined,
       };
-
-      // Add date range if set
-      if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
-        const fromDate = formatDate(dateRange[0]);
-        const toDate = formatDate(dateRange[1]);
-        if (fromDate && toDate) {
-          exportParams.fromDate = fromDate;
-          exportParams.toDate = toDate;
-        }
-      }
 
       // Add status filter if set
       if (selectedStatus && selectedStatus !== 'All') {
         exportParams.status = selectedStatus;
       }
 
-      // Fetch all drivers for export
-      const exportResponse = await getAllDrivers(exportParams);
+      const exportTrimmed = (searchQuery || '').trim();
+      const exportPayload = {
+        value: exportTrimmed,
+        allTrue: exportTrimmed.length > 0,
+      };
+      if (selectedStatus === 'Active') exportPayload.active = true;
+      if (selectedStatus === 'Inactive') exportPayload.active = false;
+
+      // Fetch all drivers for export using filter API
+      const exportResponse = await filterDrivers(exportParams, exportPayload);
       const allDriversForExport = exportResponse.content || [];
 
       if (allDriversForExport.length === 0) {
@@ -885,6 +926,7 @@ const DriverPageV2 = ({ userEmail }) => {
               gap: '12px',
               minWidth: 300,
               justifyContent: 'flex-end',
+              position: 'relative',
             }}
           >
             <GenericSearch
@@ -893,6 +935,19 @@ const DriverPageV2 = ({ userEmail }) => {
               isMobile={isMobile}
               value={searchQuery}
             />
+            {searchLoading && (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  right: '8px',
+                  transform: 'translateY(-50%)',
+                  zIndex: 1,
+                }}
+              >
+                <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" />
+              </Box>
+            )}
           </Box>
 
           <Button
