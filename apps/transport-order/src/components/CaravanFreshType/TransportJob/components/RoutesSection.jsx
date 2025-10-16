@@ -3008,7 +3008,7 @@ export default function RoutesSection({
             onClick={handleCloseBulkDeleteDialog}
             color="secondary"
           >
-            {t('common.cancel') || 'Cancel'}
+            {'Cancel'}
           </Button>
           <Button 
             onClick={handleConfirmBulkDeletePermanentRoutes}
