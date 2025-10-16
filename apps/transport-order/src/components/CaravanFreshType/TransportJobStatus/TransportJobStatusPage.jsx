@@ -51,7 +51,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedStatus, setSelectedStatus] = useState('All');
+  // const [selectedStatus, setSelectedStatus] = useState('All'); // Commented out - not used anymore
   const [selectedJob, setSelectedJob] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [snackbar, setSnackbar] = useState({
@@ -81,32 +81,32 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
   const themeColors = getTenantColors(userEmail);
 
-  const getStatusCounts = () => {
-    const counts = {
-      'On-Route': 0,
-      'Dispatched': 0,
-      'Delayed': 0,
-      'Not Started': 0,
-      'Critical': 0,
-    };
-    
-    transportJobs.forEach(job => {
-      if (counts[job.status] !== undefined) {
-        counts[job.status]++;
-      }
-    });
-    
-    return [
-      { status: 'All', count: transportJobs.length, color: '#666666' },
-      { status: 'On-Route', count: counts['On-Route'], color: '#1976D2' },
-      { status: 'Dispatched', count: counts['Dispatched'], color: '#388E3C' },
-      { status: 'Delayed', count: counts['Delayed'], color: '#F57C00' },
-      { status: 'Not Started', count: counts['Not Started'], color: '#7B1FA2' },
-      { status: 'Critical', count: counts['Critical'], color: '#D32F2F' },
-    ];
-  };
+  // const getStatusCounts = () => {
+  //   const counts = {
+  //     'On-Route': 0,
+  //     'Dispatched': 0,
+  //     'Delayed': 0,
+  //     'Not Started': 0,
+  //     'Critical': 0,
+  //   };
+  //   
+  //   transportJobs.forEach(job => {
+  //     if (counts[job.status] !== undefined) {
+  //       counts[job.status]++;
+  //     }
+  //   });
+  //   
+  //   return [
+  //     { status: 'All', count: transportJobs.length, color: '#666666' },
+  //     { status: 'On-Route', count: counts['On-Route'], color: '#1976D2' },
+  //     { status: 'Dispatched', count: counts['Dispatched'], color: '#388E3C' },
+  //     { status: 'Delayed', count: counts['Delayed'], color: '#F57C00' },
+  //     { status: 'Not Started', count: counts['Not Started'], color: '#7B1FA2' },
+  //     { status: 'Critical', count: counts['Critical'], color: '#D32F2F' },
+  //   ];
+  // };
 
-  const jobStatuses = getStatusCounts();
+  // const jobStatuses = getStatusCounts(); // Commented out - not used anymore
 
   const statusLegend = [
     { label: 'On-Route', color: '#1976D2' },
@@ -330,10 +330,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     }
   };
 
-  const handleStatusClick = (status) => {
-    setSelectedStatus(status);
-    // Filter logic can be implemented here
-  };
+  // const handleStatusClick = (status) => {
+  //   setSelectedStatus(status);
+  //   // Filter logic can be implemented here
+  // };
 
   // Keyboard navigation support
   useEffect(() => {
@@ -444,33 +444,18 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     }
   };
 
-  const filteredJobs = selectedStatus === 'All' 
-    ? transportJobs.filter(job => 
-        !searchQuery || 
-        job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (job.transportOrders && job.transportOrders.some(order => 
-          (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-          (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
-        ))
-      )
-    : transportJobs.filter(job => 
-        job.status === selectedStatus &&
-        (!searchQuery || 
-         job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         (job.transportOrders && job.transportOrders.some(order => 
-           (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-           (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
-         ))
-        )
-      );
+  const filteredJobs = transportJobs.filter(job => 
+    !searchQuery || 
+    job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (job.transportOrders && job.transportOrders.some(order => 
+      (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
+    ))
+  );
 
   if (error) {
     return (
@@ -517,9 +502,22 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           </Typography>
         </Box>
 
-        {/* Search Bar with View Toggle and Export - Right Side */}
+        {/* Search Bar with Refresh, View Toggle and Export - Right Side */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        
+         {/* Refresh Button */}
+         <Button
+            variant="outlined"
+            size="small"
+            startIcon={refreshing ? <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" /> : <RefreshIcon />}
+            onClick={handleRefresh}
+            disabled={refreshing}
+            sx={{ 
+              minWidth: '120px',
+              height: '40px',
+            }}
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
           <TextField
             size="small"
             placeholder="Search here"
@@ -540,6 +538,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               }
             }}
           />
+
+         
           
           {/* View Toggle Buttons */}
           <ToggleButtonGroup
@@ -840,8 +840,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         </Alert>
       )} */}
 
-      {/* Status Tabs and Search */}
-      <Box sx={{ 
+      {/* Status Tabs and Search - Commented Out */}
+      {/* <Box sx={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center', 
@@ -849,10 +849,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         flexWrap: 'wrap',
         gap: 2
       }}>
-        {/* Status Tabs */}
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           {jobStatuses.map((statusItem) => (
-                         <Button
+            <Button
                key={statusItem.status}
                variant={selectedStatus === statusItem.status ? "contained" : "outlined"}
                size="small"
@@ -888,24 +887,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               </Box>
             </Button>
           ))}
-          
-          {/* Refresh Button */}
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={refreshing ? <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" /> : <RefreshIcon />}
-            onClick={handleRefresh}
-            disabled={refreshing}
-            sx={{ 
-              minWidth: '120px',
-              ml: 1
-            }}
-          >
-            {refreshing ? 'Refreshing...' : 'Refresh'}
-          </Button>
         </Box>
-
-      </Box>
+      </Box> */}
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
