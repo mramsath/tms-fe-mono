@@ -142,11 +142,12 @@ const DriverPageV2 = ({ userEmail }) => {
   });
 
   const [isSynced] = useState(false);
-  // Status filter options
-  const [statuses] = useState([
-    { status: 'All' },
-    { status: 'Active' },
-    { status: 'Inactive' },
+  
+  // Status filter options with counts
+  const [statuses, setStatuses] = useState([
+    { status: 'All', count: 0 },
+    { status: 'Active', count: 0 },
+    { status: 'Inactive', count: 0 },
   ]);
 
   // Helper function to format dates
@@ -218,6 +219,20 @@ const DriverPageV2 = ({ userEmail }) => {
       const response = await filterDrivers(params, payload);
       setDrivers(response.content);
       setTotalItems(response.totalElements);
+      
+      // Extract and update status counts
+      if (response.statusCounts && response.statusCounts.length > 0) {
+        const activeCount = response.statusCounts.find(s => s.active === true)?.count || 0;
+        const inactiveCount = response.statusCounts.find(s => s.active === false)?.count || 0;
+        const totalCount = activeCount + inactiveCount;
+        
+        // Update statuses with counts
+        setStatuses([
+          { status: 'All', count: totalCount },
+          { status: 'Active', count: activeCount },
+          { status: 'Inactive', count: inactiveCount },
+        ]);
+      }
     } catch (error) {
       console.error('Error fetching drivers:', error);
       setSnackbar({
