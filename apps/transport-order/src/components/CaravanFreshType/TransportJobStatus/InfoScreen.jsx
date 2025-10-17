@@ -1,19 +1,43 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Paper,
   Typography,
   Chip,
-  LinearProgress,
   Button,
-  IconButton,
+  Collapse,
 } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import Avatar from '@mui/material/Avatar';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 
 const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate }) => {
+  const [expandedOrderId, setExpandedOrderId] = useState(null);
+  
   if (!selectedJob) return null;
+
+  const toggleOrderDetails = (orderId) => {
+    setExpandedOrderId(expandedOrderId === orderId ? null : orderId);
+  };
+
+  const getOrderItems = (order) => {
+    const packageList = order.packageDTOS || [];
+    const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
+    const itemsCount = items.length;
+    const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
+
+    // Flatten items with product names and units
+    const flattenedItems = items.map((it) => {
+      const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
+      const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
+      const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
+      const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
+      return { name, qty, unit };
+    });
+
+    return { flattenedItems, itemsCount, itemsTotal };
+  };
 
   return (
     <Box sx={{ p: 2 }}>
@@ -221,9 +245,57 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
                   <Typography variant="caption" color="text.secondary">{toLabel}</Typography>
                 </Box>
                 <Box sx={{ ml: 'auto' }}>
-                  <Button size="small" variant="contained" color="primary" sx={{ textTransform: 'none', px: 2 }}>Details</Button>
+                  <Button 
+                    size="small" 
+                    variant="contained" 
+                    color="primary" 
+                    sx={{ textTransform: 'none', px: 2 }}
+                    endIcon={expandedOrderId === ord?.id ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                    onClick={() => toggleOrderDetails(ord?.id)}
+                  >
+                    Details
+                  </Button>
                 </Box>
               </Box>
+
+              {/* Order Items Section - Collapsible */}
+              <Collapse in={expandedOrderId === ord?.id}>
+                <Box sx={{ mt: 2 }}>
+                  {/* <Typography variant="caption" color="#313131" fontSize={"14px"}>Order Items</Typography> */}
+                  <Box sx={{ p: 1.5, borderRadius: 1, backgroundColor: '#DDEDFF', border: "1px solid #276CB9", }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1,  }}>
+                      {(() => {
+                        const { flattenedItems } = getOrderItems(ord);
+                        return flattenedItems.length > 0 ? (
+                          flattenedItems.map((it, i) => (
+                            <Typography key={i} variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>
+                              {it.name}{it.qty != null ? ` - ${it.qty}` : ''}{it.unit ? ` ${it.unit}` : ''}
+                            </Typography>
+                          ))
+                        ) : (
+                          <Typography variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>
+                            No items
+                          </Typography>
+                        );
+                      })()}
+                    </Box>
+                    {/* <hr style={{ border: '1px solid #8BC1FD80' }} /> */}
+                    {/* <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                      {(() => {
+                        const { itemsTotal, itemsCount } = getOrderItems(ord);
+                        return (
+                          <>
+                            <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>Total</Typography>
+                            <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>
+                              {itemsTotal} ({itemsCount} items)
+                            </Typography>
+                          </>
+                        );
+                      })()}
+                    </Box> */}
+                  </Box>
+                </Box>
+              </Collapse>
             </Paper>
           );
         });
