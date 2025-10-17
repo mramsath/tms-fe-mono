@@ -10,20 +10,20 @@ import { PageLoader } from '@tms/shared';
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
   const getStatusIconBg = () => {
     const s = (status || '').toUpperCase();
-    if (s === 'COMPLETED') return '#388E3C';
-    if (s === 'IN_PROGRESS') return '#1976D2';
-    if (s === 'DISPATCHED') return '#388E3C';
-    return '#9E9E9E';
+    if (s === 'COMPLETED') return '#006355';
+    if (s === 'IN_PROGRESS') return '#276CB9';
+    if (s === 'DISPATCHED') return '#006355';
+    return '#666666';
   };
   
   const getStatusChip = () => {
     const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
     const s = (status || '').toUpperCase();
-    if (s === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
-    if (s === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2', fontSize: "14px" }} />;
-    if (s === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
-    if (s === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
-    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
+    if (s === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
+    if (s === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#276CB9', color: '#FFFFFF', fontSize: "14px" }} />;
+    if (s === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
+    if (s === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
+    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
   };
 
   return (
@@ -296,11 +296,11 @@ const LoadScreen = () => {
 
   const getStatusChip = (status = 'Dispatched') => {
     const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
-    if (status === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
-    if (status === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2', fontSize: "14px" }} />;
-    if (status === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
-    if (status === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
-    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
+    if (status === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
+    if (status === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#276CB9', color: '#FFFFFF', fontSize: "14px" }} />;
+    if (status === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
+    if (status === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
+    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
   };
 
   // Calculate overall progress based on completed orders vs total orders
