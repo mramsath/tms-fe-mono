@@ -4,10 +4,11 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import { getTransportJob } from '../../../services/TransportJobService';
+import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobService';
 import { PageLoader } from '@tms/shared';
 
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
+  const [submitting, setSubmitting] = useState(false);
   const getStatusIconBg = () => {
     const s = (status || '').toUpperCase();
     if (s === 'COMPLETED') return '#388E3C';
@@ -109,7 +110,16 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
         </Box>
       </Box>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-        <Button size="small" variant="contained" onClick={() => { /* TODO: wire confirm action */ }}>
+        <Button size="small" variant="contained" disabled={submitting} onClick={async () => {
+          try {
+            setSubmitting(true);
+            await confirmTransportJob(id);
+          } catch (e) {
+            // swallow; LoadScreen has no snackbar here
+          } finally {
+            setSubmitting(false);
+          }
+        }}>
           Confirm
         </Button>
       </Box>

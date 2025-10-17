@@ -223,8 +223,8 @@ const Dashboard = ({ userInfo }) => {
   };
 
   const transformedOrders = displayedOrders.map(order => ({
-    id: order.orderNumber || order.id,
-    customer: order.customer?.name || 'Unknown',
+    id: (order.orderNumber || order.id)?.replace(/^TO-/, '') || '',
+    customer: order.branchName || order.route?.delivery?.address || order.customer?.name || 'Unknown',
     status: formatStatusLabel(order.status),
     vehicle: order.vehicle?.registrationPlate || order.vehicle?.id || '-',
     driver: order.vehicle?.driver?.name || '-',
@@ -447,7 +447,7 @@ const Dashboard = ({ userInfo }) => {
             <Table 
               columns={[
                 { field: 'id', headerName: t("orderId") },
-                { field: 'customer', headerName: t("customers") },
+                { field: 'customer', headerName: t("outlets") },
                 { field: 'status', headerName: t("status") },
                 { field: 'priority', headerName: t('priority') },
                 { field: 'branch', headerName: t('deliveryBranch') },

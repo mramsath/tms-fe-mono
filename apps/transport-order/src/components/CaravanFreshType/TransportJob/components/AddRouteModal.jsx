@@ -393,9 +393,16 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 ) : (
                   filteredVehicles.map((vehicle) => (
                     <MenuItem key={vehicle.id} value={vehicle.id}>
-                      {(vehicle.name && vehicle.name !== "null" ? `vehicle name: ${vehicle.name}` : null) ||
-                        (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `vehicle No:${vehicle.registrationPlate}` : null) ||
-                        (vehicle.id ? `Vehicle id: ${vehicle.id}` : "Unnamed Vehicle")}
+                      {(() => {
+                        const baseLabel =
+                          (vehicle.name && vehicle.name !== "null" ? vehicle.name : null) ||
+                          (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `vehicle No:${vehicle.registrationPlate}` : null) ||
+                          (vehicle.id ? `Vehicle id: ${vehicle.id}` : "Unnamed Vehicle");
+                        const capacity = vehicle.capacity ?? vehicle.vehicleCapacity;
+                        return capacity !== undefined && capacity !== null && capacity !== ''
+                          ? `${baseLabel}  (Capacity: ${capacity})`
+                          : baseLabel;
+                      })()}
                     </MenuItem>
                   ))
                 )}

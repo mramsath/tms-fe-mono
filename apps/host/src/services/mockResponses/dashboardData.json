@@ -32,6 +32,7 @@
       {
         "id": "TO-2024-001",
         "orderNumber": "TO-2024-001",
+        "branchName": "ABC Logistics - Downtown Branch",
         "customer": {
           "id": "CUST-001",
           "name": "ABC Logistics",
@@ -69,6 +70,7 @@
       {
         "id": "TO-2024-002",
         "orderNumber": "TO-2024-002",
+        "branchName": "XYZ Corporation - Main Branch",
         "customer": {
           "id": "CUST-002",
           "name": "XYZ Corporation",
@@ -98,6 +100,7 @@
       {
         "id": "TO-2024-003",
         "orderNumber": "TO-2024-003",
+        "branchName": "Global Trading - West Branch",
         "customer": {
           "id": "CUST-003",
           "name": "Global Trading",
@@ -136,6 +139,7 @@
       {
         "id": "TO-2024-004",
         "orderNumber": "TO-2024-004",
+        "branchName": "Local Distributors - Central Branch",
         "customer": {
           "id": "CUST-004",
           "name": "Local Distributors",
@@ -173,6 +177,7 @@
       {
         "id": "TO-2024-005",
         "orderNumber": "TO-2024-005",
+        "branchName": "Regional Suppliers - East Branch",
         "customer": {
           "id": "CUST-005",
           "name": "Regional Suppliers",
