@@ -1016,7 +1016,7 @@ export default function RouteCard({
           )}
 
           {/* Save Route Button */}
-          <Button
+          {/* <Button
             variant="outlined"
             onClick={handleSaveRoute}
             disabled={!isRouteEditable() || transportOrders.length === 0 || isSaving || filledPercentage > 100 || !hasUnsavedChanges}
@@ -1041,7 +1041,7 @@ export default function RouteCard({
                 ? t('jobPlanner.saved') 
                 : t('jobPlanner.saveRoute')
             }
-          </Button>
+          </Button> */}
         </Box>
 
         {/* Route Info Modal */}

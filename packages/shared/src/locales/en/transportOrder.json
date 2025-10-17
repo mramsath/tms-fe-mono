@@ -286,7 +286,11 @@
     "clearTempRoutesFailed": "Failed to clear temporary routes",
     "routesDeleted": "Routes deleted successfully",
     "noOrdersToAssign": "No available orders to assign to this route",
-    "planUpdated": "Plan updated successfully"
+    "planUpdated": "Plan updated successfully",
+    "bulkDeleteTitle":"Delete Selected Jobs",
+    "bulkDeleteMessage":"Are you sure you want to delete the selected jobs? This action cannot be undone",
+    "bulkDeleteWarning":"Deleting these jobs will permanently remove them from the system",
+    "bulkDeleteConfirm": "Confirm"
 
   }
 }
