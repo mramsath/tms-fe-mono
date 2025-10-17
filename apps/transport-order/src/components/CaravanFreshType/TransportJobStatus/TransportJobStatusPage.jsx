@@ -913,7 +913,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                  <TableCell sx={{ fontWeight: 'bold' }}>Route</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Delivery Point</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Progress</TableCell>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Current Location</TableCell>
+                 {/* <TableCell sx={{ fontWeight: 'bold' }}>Current Location</TableCell> */}
                  <TableCell sx={{ fontWeight: 'bold' }}>Driver</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
@@ -1048,14 +1048,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                      </Box>
                    </TableCell>
                    
-                   <TableCell>
+                   {/* <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                        <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
                        <Typography variant="body2">
                          {job.currentLocation}
                        </Typography>
                      </Box>
-                   </TableCell>
+                   </TableCell> */}
                    
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
