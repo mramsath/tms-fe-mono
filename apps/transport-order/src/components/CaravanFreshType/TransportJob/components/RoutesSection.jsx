@@ -1029,20 +1029,14 @@ export default function RoutesSection({
       // Clear selection
       setSelectedScheduleIds(new Set());
       
-      // Step 7: Automatically navigate to today's date and properly reload routes with loading state
-
+      // Step 7: Automatically navigate to today's date
       const todayDate = new Date();
       
       // First navigate to today (this will trigger route clearing in parent component)
       onDateChange(todayDate);
       
-      // Then trigger proper route reload with loading state (same as page navigation)
-      if (onFetchRoutesByDate) {
-        // Small delay to ensure date change is processed first
-        setTimeout(() => {
-          onFetchRoutesByDate(todayDate);
-        }, 100);
-      }
+      // Note: Removed onFetchRoutesByDate call to prevent race condition and duplication
+      // The parent component will automatically reload routes when the date changes
       
     } catch (error) {
       console.error('Error creating templates and storing temporary routes:', error);
