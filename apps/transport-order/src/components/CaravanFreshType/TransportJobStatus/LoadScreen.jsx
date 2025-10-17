@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, Paper, Chip, LinearProgress, Button, IconButton } from '@mui/material';
+import { Box, Typography, Paper, Chip, Button, IconButton } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
@@ -304,22 +304,22 @@ const LoadScreen = () => {
   };
 
   // Calculate overall progress based on completed orders vs total orders
-  const getTransportJobProgress = () => {
-    if (!job || !job.transportOrders || !Array.isArray(job.transportOrders)) {
-      return 0;
-    }
-    
-    const totalOrders = job.transportOrders.length;
-    if (totalOrders === 0) return 0;
-    
-    const completedOrders = job.transportOrders.filter(order => 
-      (order.orderStatus || '').toUpperCase() === 'COMPLETED'
-    ).length;
-    
-    return Math.round((completedOrders / totalOrders) * 100);
-  };
+  // const getTransportJobProgress = () => {
+  //   if (!job || !job.transportOrders || !Array.isArray(job.transportOrders)) {
+  //     return 0;
+  //   }
+  //   
+  //   const totalOrders = job.transportOrders.length;
+  //   if (totalOrders === 0) return 0;
+  //   
+  //   const completedOrders = job.transportOrders.filter(order => 
+  //     (order.orderStatus || '').toUpperCase() === 'COMPLETED'
+  //   ).length;
+  //   
+  //   return Math.round((completedOrders / totalOrders) * 100);
+  // };
 
-  const totalProgress = getTransportJobProgress();
+  // const totalProgress = getTransportJobProgress();
   return (
     <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
@@ -327,7 +327,7 @@ const LoadScreen = () => {
           <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
           <Typography variant="h6" sx={{ fontWeight: 600 ,fontSize:"18px"}}>
             {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
-            {currentIndex >= 0 ? ` (Seq #${currentIndex + 1})` : ''}
+            {currentIndex >= 0 && allowedIds.length > 0 ? ` (Job ${currentIndex + 1} of ${allowedIds.length})` : ''}
           </Typography>
         </Box>
         <Box display={"flex"} alignItems={"center"} gap={1.5}>
