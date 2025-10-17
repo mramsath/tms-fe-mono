@@ -307,6 +307,9 @@ export default function RoutesSection({
   
   // Clear selection when date changes and reset plan saved status
   useEffect(() => {
+    console.log('=== CHILD COMPONENT STATE CLEARING ===');
+    console.log('Date changed, clearing selections to prevent cross-date contamination');
+    
     setSelectedScheduleIds(new Set());
     setSelectedTempRouteIds(new Set()); // Clear temporary route selection too
     
@@ -320,6 +323,12 @@ export default function RoutesSection({
     } else {
       // Reset the flag after handling the post-update reload
       setIsPostUpdateReload(false);
+    }
+    
+    // AGGRESSIVE: Clear temp routes state if we're not on today to prevent cross-date contamination
+    if (!isToday(selectedDate)) {
+      console.log('Not today, clearing temp routes state to prevent cross-date contamination');
+      setTempRoutes([]);
     }
     
     // Load executed routes for the selected date from localStorage
@@ -340,6 +349,21 @@ export default function RoutesSection({
     const loadedTempRoutes = getTempRoutes(selectedDate);
     setTempRoutes(loadedTempRoutes);
   }, [selectedDate, formatDate]);
+
+  // AGGRESSIVE: Clear all internal state when routes prop changes to prevent stale data
+  useEffect(() => {
+    console.log('=== ROUTES PROP CHANGED - CLEARING INTERNAL STATE ===');
+    console.log('New routes count:', routes?.length || 0);
+    console.log('Selected date:', formatDateForAPI(selectedDate));
+    
+    // Clear any cached route data that might be stale
+    if (!routes || routes.length === 0) {
+      console.log('Routes are empty, clearing temp routes for non-today dates');
+      if (!isToday(selectedDate)) {
+        setTempRoutes([]);
+      }
+    }
+  }, [routes, selectedDate, isToday]);
 
   // Refresh temporary routes periodically to get latest transport order assignments
   // This ensures that when Update Plan is clicked, we have the most recent data
@@ -1509,8 +1533,16 @@ export default function RoutesSection({
     console.log('=== FILTERING ROUTES WITH DATE VALIDATION AND TEMP ROUTES ===');
     console.log('Selected Date:', formatDate(selectedDate));
     console.log('Selected Date ISO:', formatDateForAPI(selectedDate));
-    console.log('RoutesSection - Input routes:', routes);
+    console.log('RoutesSection - Input routes from parent:', routes?.length || 0);
+    console.log('RoutesSection - Input routes data:', routes);
     console.log('RoutesSection - Temporary routes:', tempRoutes);
+
+    
+    // AGGRESSIVE: If routes is null, undefined, or empty, return empty array immediately
+    if (!routes || !Array.isArray(routes) || routes.length === 0) {
+      console.log('⚠️  No routes from parent, returning empty array');
+      return [];
+    }
 
     
     // Combine permanent routes with temporary routes
@@ -1539,9 +1571,11 @@ export default function RoutesSection({
           routeDate = route.createdDate;
         }
         
-        // If no date found, include it (might be valid for current date)
+        // STRICT DATE FILTERING: If no date found, EXCLUDE the route to prevent contamination
+        // This prevents past routes without proper dates from appearing on today's view
         if (!routeDate) {
-          return true;
+          console.log(`Excluding route ${route.id || route.routeId} - no date found`);
+          return false;
         }
         
         // Extract date part only (YYYY-MM-DD)
@@ -1564,7 +1598,21 @@ export default function RoutesSection({
     
     // Check if temporary routes are already included in the routes prop from parent
     // to prevent duplication in display
-    const tempRoutesInProps = routes.filter(route => route.isTemporary);
+    const tempRoutesInProps = routes.filter(route => {
+      if (!route.isTemporary) return false;
+      
+      // Validate temp routes from parent also have correct date
+      const selectedDateString = formatDateForAPI(selectedDate);
+      if (route.routeDate) {
+        const routeDateString = route.routeDate.split('T')[0];
+        const isValidDate = routeDateString === selectedDateString;
+        if (!isValidDate) {
+          console.warn(`Parent temp route ${route.tempId || route.id} has wrong date: ${routeDateString} vs ${selectedDateString}`);
+          return false;
+        }
+      }
+      return true;
+    });
     const tempRoutesAlreadyIncluded = tempRoutesInProps.length > 0;
     
     console.log('=== DEDUPLICATION CHECK ===');
@@ -1573,8 +1621,23 @@ export default function RoutesSection({
     console.log('Temporary routes already included in props?', tempRoutesAlreadyIncluded);
     
     if (isToday(selectedDate) && Array.isArray(tempRoutes) && !tempRoutesAlreadyIncluded) {
-      console.log('✅ Adding temporary routes for today (not already included):', tempRoutes.length);
-      allRoutes = [...allRoutes, ...tempRoutes];
+      // Additional validation: ensure temp routes are for the correct date
+      const selectedDateString = formatDateForAPI(selectedDate);
+      const validTempRoutes = tempRoutes.filter(tempRoute => {
+        if (!tempRoute.routeDate) {
+          console.warn(`Temp route ${tempRoute.tempId} missing routeDate, excluding`);
+          return false;
+        }
+        const tempRouteDateString = tempRoute.routeDate.split('T')[0];
+        const isValidDate = tempRouteDateString === selectedDateString;
+        if (!isValidDate) {
+          console.warn(`Temp route ${tempRoute.tempId} has wrong date: ${tempRouteDateString} vs ${selectedDateString}`);
+        }
+        return isValidDate;
+      });
+      
+      console.log('✅ Adding validated temporary routes for today:', validTempRoutes.length, 'out of', tempRoutes.length);
+      allRoutes = [...allRoutes, ...validTempRoutes];
     } else if (tempRoutesAlreadyIncluded) {
       console.log('⚠️  Temporary routes already included in routes prop, preventing duplication');
       console.log('Temp routes in props:', tempRoutesInProps.map(r => ({ 
