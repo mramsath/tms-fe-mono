@@ -916,7 +916,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
            <Table stickyHeader>
              <TableHead>
                <TableRow sx={{ backgroundColor: '#fafafa' }}>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Seq No</TableCell>
+                 <TableCell sx={{ fontWeight: 'bold' }}>Job No</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Vehicle</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Route</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Delivery Point</TableCell>
