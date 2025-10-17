@@ -153,22 +153,30 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
       const response = await getAllTransportJobsByFilter(body, {});
       const content = response.data || [];
       // Map API fields to UI model
-      const mapped = content.map(job => ({
-        id: job.id,
-        vehicle: job.vehicleRegistration || job.vehicleName || '-',
-        vehicleType: job.vehicleType || 'Truck',
-        route: job.routeName || '-',
-        destination: job.endLocation || '-',
-        deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
-        progress: 0,
-        currentSteps: 0,
-        totalSteps: 0,
-        currentLocation: job.startLocation || '-',
-        driver: { name: job.driverName || '-', avatar: null },
-        status: job.transportJobStatus || 'PENDING',
-        routeType: 'Standard',
-        transportOrders: job.transportOrders || [],
-      }));
+      const mapped = content.map(job => {
+        // Calculate progress based on order status
+        const orders = job.transportOrders || [];
+        const totalOrders = orders.length;
+        const completedOrders = orders.filter(order => order.orderStatus === 'COMPLETED').length;
+        const progressPercentage = totalOrders > 0 ? Math.round((completedOrders / totalOrders) * 100) : 0;
+        
+        return {
+          id: job.id,
+          vehicle: job.vehicleRegistration || job.vehicleName || '-',
+          vehicleType: job.vehicleType || 'Truck',
+          route: job.routeName || '-',
+          destination: job.endLocation || '-',
+          deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
+          progress: progressPercentage,
+          currentSteps: completedOrders,
+          totalSteps: totalOrders,
+          currentLocation: job.startLocation || '-',
+          driver: { name: job.driverName || '-', avatar: null },
+          status: job.transportJobStatus || 'PENDING',
+          routeType: 'Standard',
+          transportOrders: orders,
+        };
+      });
       setTransportJobs(mapped);
     } catch (error) {
       console.error('Error fetching transport jobs:', error);
@@ -972,11 +980,23 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   <TableCell>
                     {(() => {
                       const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
-                      const branchNamesRaw = orders
-                        .map(o => o?.branchName || o?.deliveryLocationName)
-                        .filter(Boolean);
-                      const branchNames = branchNamesRaw.filter((name, idx, arr) => arr.indexOf(name) === idx);
-                      const totalCount = branchNames.length;
+                      const totalCount = orders.length;
+
+                      // Helper function to get status color
+                      const getOrderStatusColor = (status) => {
+                        switch (status) {
+                          case 'COMPLETED':
+                            return '#4CAF50'; // Green
+                          case 'IN_PROGRESS':
+                            return '#2196F3'; // Blue
+                          case 'PENDING':
+                            return '#FFC107'; // Amber
+                          case 'CANCELLED':
+                            return '#F44336'; // Red
+                          default:
+                            return '#9E9E9E'; // Grey
+                        }
+                      };
 
                       return (
                         <Tooltip
@@ -985,17 +1005,19 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                               <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
                                 Delivery Points ({totalCount})
                               </Typography>
-                              {branchNames.map((name, idx) => (
-                                <Box key={`${name}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                              {orders.map((order, idx) => (
+                                <Box key={`${order.id}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                                   <Box
                                     sx={{
-                                      width: 6,
-                                      height: 6,
+                                      width: 8,
+                                      height: 8,
                                       borderRadius: '50%',
-                                      backgroundColor: '#1976D2',
+                                      backgroundColor: getOrderStatusColor(order.orderStatus),
                                     }}
                                   />
-                                  <Typography variant="body2">{name}</Typography>
+                                  <Typography variant="body2">
+                                    {order?.branchName || order?.deliveryLocationName || 'Unknown'}
+                                  </Typography>
                                 </Box>
                               ))}
                             </Box>
@@ -1038,12 +1060,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                            borderRadius: 3,
                            backgroundColor: '#e0e0e0',
                            '& .MuiLinearProgress-bar': {
-                             backgroundColor: job.status === 'Delayed' ? '#F57C00' : '#1976D2',
+                             backgroundColor: job.progress === 100 ? '#4CAF50' : job.status === 'Delayed' ? '#F57C00' : '#1976D2',
                            },
                          }}
                        />
                        <Typography variant="caption" color="text.secondary">
-                         {job.currentSteps} of {job.totalSteps} stops
+                         {job.currentSteps} of {job.totalSteps} orders
                        </Typography>
                      </Box>
                    </TableCell>
@@ -1189,34 +1211,49 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                <Box sx={{ mb: 2 }}>
                  {(() => {
                    const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
-                   const branchNamesRaw = orders
-                     .map(o => o?.branchName || o?.deliveryLocationName)
-                     .filter(Boolean);
-                   const branchNames = branchNamesRaw.filter((name, idx, arr) => arr.indexOf(name) === idx);
-                   const totalCount = branchNames.length;
+                   const totalCount = orders.length;
+                   const completedCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() === 'COMPLETED').length;
                    const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
+
+                   // Helper function to get status color
+                   const getOrderStatusColor = (status) => {
+                     switch (status) {
+                       case 'COMPLETED':
+                         return '#4CAF50'; // Green
+                       case 'IN_PROGRESS':
+                         return '#2196F3'; // Blue
+                       case 'PENDING':
+                         return '#FFC107'; // Amber
+                       case 'CANCELLED':
+                         return '#F44336'; // Red
+                       default:
+                         return '#9E9E9E'; // Grey
+                     }
+                   };
 
                    return (
                      <Tooltip
                        title={
-                         <Box sx={{ p: 1 }}>
-                           <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
-                             Delivery Points ({totalCount})
-                           </Typography>
-                           {branchNames.map((name, idx) => (
-                             <Box key={`${name}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                               <Box
-                                 sx={{
-                                   width: 6,
-                                   height: 6,
-                                   borderRadius: '50%',
-                                   backgroundColor: '#1976D2',
-                                 }}
-                               />
-                               <Typography variant="body2">{name}</Typography>
-                             </Box>
-                           ))}
-                         </Box>
+                        <Box sx={{ p: 1 }}>
+                          <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
+                            Delivery Points ({totalCount})
+                          </Typography>
+                          {orders.map((order, idx) => (
+                            <Box key={`${order.id}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                              <Box
+                                sx={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: '50%',
+                                  backgroundColor: getOrderStatusColor(order.orderStatus),
+                                }}
+                              />
+                              <Typography variant="body2">
+                                {order?.branchName || order?.deliveryLocationName || 'Unknown'}
+                              </Typography>
+                            </Box>
+                          ))}
+                        </Box>
                        }
                        placement="top"
                        arrow
@@ -1239,7 +1276,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                            </Typography>
                          </Box>
                          <Typography variant="caption" color="text.secondary" sx={{ ml: 3 }}>
-                           {pendingCount} pending
+                           {completedCount} completed • {pendingCount} pending
                          </Typography>
                        </Box>
                      </Tooltip>
@@ -1259,12 +1296,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                      borderRadius: 3,
                      backgroundColor: '#e0e0e0',
                      '& .MuiLinearProgress-bar': {
-                       backgroundColor: job.status === 'Delayed' ? '#F57C00' : '#1976D2',
+                       backgroundColor: job.progress === 100 ? '#4CAF50' : job.status === 'Delayed' ? '#F57C00' : '#1976D2',
                      },
                    }}
                  />
                  <Typography variant="caption" color="text.secondary">
-                   {job.currentSteps} of {job.totalSteps} stops
+                   {job.currentSteps} of {job.totalSteps} orders
                  </Typography>
                </Box>
                
