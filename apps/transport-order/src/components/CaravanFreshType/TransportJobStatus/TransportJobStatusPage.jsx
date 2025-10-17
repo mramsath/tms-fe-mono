@@ -110,10 +110,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
   const statusLegend = [
     // { label: 'All', color: '#666666' },
-    { label: 'Pending', color: '#7B1FA2' },
-    { label: 'In Progress', color: '#1976D2' },
-    { label: 'Completed', color: '#388E3C' },
-    { label: 'Cancelled', color: '#D32F2F' },
+    { label: 'Pending', color: '#666666' },
+    { label: 'In Progress', color: '#276CB9' },
+    { label: 'Completed', color: '#006355' },
+    { label: 'Cancelled', color: '#C62828' },
   ];
 
   // Debounce the search query to avoid excessive API calls
@@ -421,23 +421,23 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const getStatusColor = (status) => {
     switch (status?.toUpperCase()) {
       case 'PENDING':
-        return { backgroundColor: '#F3E5F5', color: '#7B1FA2' };
+        return { backgroundColor: '#666666', color: '#FFFFFF' };
       case 'IN_PROGRESS':
-        return { backgroundColor: '#E3F2FD', color: '#1976D2' };
+        return { backgroundColor: '#276CB9', color: '#FFFFFF' };
       case 'COMPLETED':
-        return { backgroundColor: '#E8F5E9', color: '#388E3C' };
+        return { backgroundColor: '#006355', color: '#FFFFFF' };
       case 'CANCELLED':
-        return { backgroundColor: '#FFEBEE', color: '#D32F2F' };
+        return { backgroundColor: '#C62828', color: '#FFFFFF' };
       case 'DISPATCHED':
-        return { backgroundColor: '#E8F5E9', color: '#388E3C' };
+        return { backgroundColor: '#006355', color: '#FFFFFF' };
       case 'ON_ROUTE':
-        return { backgroundColor: '#E3F2FD', color: '#1976D2' };
+        return { backgroundColor: '#276CB9', color: '#FFFFFF' };
       case 'DELAYED':
-        return { backgroundColor: '#FFF3E0', color: '#F57C00' };
+        return { backgroundColor: '#E65100', color: '#FFFFFF' };
       case 'CRITICAL':
-        return { backgroundColor: '#FFEBEE', color: '#D32F2F' };
+        return { backgroundColor: '#C62828', color: '#FFFFFF' };
       default:
-        return { backgroundColor: '#F5F5F5', color: '#666666' };
+        return { backgroundColor: '#666666', color: '#FFFFFF' };
     }
   };
 
@@ -986,15 +986,15 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                       const getOrderStatusColor = (status) => {
                         switch (status) {
                           case 'COMPLETED':
-                            return '#4CAF50'; // Green
+                            return '#006355'; // Dark teal
                           case 'IN_PROGRESS':
-                            return '#2196F3'; // Blue
+                            return '#276CB9'; // Dark blue
                           case 'PENDING':
-                            return '#FFC107'; // Amber
+                            return '#666666'; // Gray
                           case 'CANCELLED':
-                            return '#F44336'; // Red
+                            return '#C62828'; // Dark red
                           default:
-                            return '#9E9E9E'; // Grey
+                            return '#666666'; // Gray
                         }
                       };
 
@@ -1219,15 +1219,15 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                    const getOrderStatusColor = (status) => {
                      switch (status) {
                        case 'COMPLETED':
-                         return '#4CAF50'; // Green
+                         return '#006355'; // Dark teal
                        case 'IN_PROGRESS':
-                         return '#2196F3'; // Blue
+                         return '#276CB9'; // Dark blue
                        case 'PENDING':
-                         return '#FFC107'; // Amber
+                         return '#666666'; // Gray
                        case 'CANCELLED':
-                         return '#F44336'; // Red
+                         return '#C62828'; // Dark red
                        default:
-                         return '#9E9E9E'; // Grey
+                         return '#666666'; // Gray
                      }
                    };
 
