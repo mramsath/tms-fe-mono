@@ -205,15 +205,22 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
                       flexShrink: 0
                     }}
                   />
+                  <Box display={"flex"} flexDirection={"row"} gap={1}>
                   <Box>
                     <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{name}</Typography>
                     <Typography variant="caption" color="text.secondary">#{ord?.id}</Typography>
                   </Box>
+                  <Box>
                   <Chip label={st.label} size="small" sx={st.sx} />
+
+                  </Box>
+                  </Box>
+                 
                 </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary" align="right">Arrival time {arrival}</Typography>
-                  <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>Dispatched time {dispatched}</Typography>
+                <Box display={"flex"} flexDirection={"column"} >
+                <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>Dispatch {dispatched}</Typography>
+
+                  <Typography variant="caption" color="text.secondary" align="right">Arrival {arrival}</Typography>
                 </Box>
               </Box>
               {/* <Box sx={{ mt: 2 }}>
