@@ -109,7 +109,7 @@ export const searchTransportJobs = async (query) => {
 
 export const confirmTransportJob = async (orderId) => {
     try {
-        const response = await coreApiClient.post('/v1/transport-jobs/confirm', { orderId });
+        const response = await coreApiClient.post('/transport-jobs/confirm', { orderId });
         return response.data;
     } catch (error) {
         console.error('Error confirming transport job:', error);
