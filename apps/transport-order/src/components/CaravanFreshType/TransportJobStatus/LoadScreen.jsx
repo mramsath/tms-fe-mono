@@ -139,13 +139,24 @@ const LoadScreen = () => {
   const [allowedIds, setAllowedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
 
+  // Check if we're in standalone mode (has Router context) or federated mode
+  const isStandaloneMode = () => {
+    try {
+      // Try to access React Router context
+      const params = new URLSearchParams(window.location.search);
+      return !params.has('tab');
+    } catch {
+      return false;
+    }
+  };
+
   const parseJobIdFromUrl = () => {
     try {
-      // Prefer pathname like /load/:id
+      // First try pathname like /load/:id (standalone mode)
       const pathMatch = window.location.pathname.match(/\/load\/(\d+)/);
       if (pathMatch && pathMatch[1]) return pathMatch[1];
 
-      // Fallback: host-style ?tab=Transport Job Status/load/:id
+      // Fallback: host-style ?tab=Transport Job Status/load/:id (federated mode)
       const params = new URLSearchParams(window.location.search);
       const tab = (params.get('tab') || '').toLowerCase();
       const tabMatch = tab.match(/transport job status\/load\/(\d+)/);
@@ -163,6 +174,20 @@ const LoadScreen = () => {
       }
     } catch { void 0; }
     return `/load/${id}`;
+  };
+
+  const navigateToLoad = (id) => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const hasTab = params.has('tab');
+      if (hasTab) {
+        // Federated mode - use window.location
+        window.location.href = `/?tab=Transport%20Job%20Status/load/${id}`;
+      } else {
+        // Standalone mode - use window.location for now (safer than navigate)
+        window.location.href = `/load/${id}`;
+      }
+    } catch { void 0; }
   };
 
   useEffect(() => {
@@ -280,7 +305,7 @@ const LoadScreen = () => {
         if (nextIdx >= 0 && nextIdx < ids.length) {
           sessionStorage.setItem('tms_job_index', String(nextIdx));
           const nextId = ids[nextIdx];
-          window.location.href = buildLoadUrl(nextId);
+          navigateToLoad(nextId);
           return;
         }
       }
@@ -289,7 +314,7 @@ const LoadScreen = () => {
     const currentId = parseInt(parseJobIdFromUrl(), 10);
     if (!isNaN(currentId)) {
       const target = currentId + delta;
-      if (target > 0) window.location.href = buildLoadUrl(target);
+      if (target > 0) navigateToLoad(target);
     }
   };
 
@@ -298,14 +323,17 @@ const LoadScreen = () => {
       const params = new URLSearchParams(window.location.search);
       const tab = (params.get('tab') || '').toLowerCase();
       if (tab.startsWith('transport job status/load')) {
+        // Federated mode - navigate to job status tab
         window.location.href = '/?tab=Transport%20Job%20Status';
         return;
       }
     } catch { void 0; }
+    
+    // Standalone mode - navigate to home or use browser back
     if (window.history.length > 1) {
       window.history.back();
     } else {
-      window.location.href = '/?tab=Transport%20Job%20Status';
+      window.location.href = '/';
     }
   };
 
