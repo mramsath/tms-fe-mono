@@ -7,7 +7,7 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobService';
 import { PageLoader } from '@tms/shared';
 
-const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
+const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items, onConfirmSuccess }) => {
   const [submitting, setSubmitting] = useState(false);
   const getStatusIconBg = () => {
     const s = (status || '').toUpperCase();
@@ -110,17 +110,26 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
         </Box>
       </Box>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-        <Button size="small" variant="contained" disabled={submitting} onClick={async () => {
-          try {
-            setSubmitting(true);
-            await confirmTransportJob(id);
-          } catch (e) {
-            // swallow; LoadScreen has no snackbar here
-          } finally {
-            setSubmitting(false);
-          }
-        }}>
-          Confirm
+        <Button 
+          size="small" 
+          variant="contained" 
+          disabled={submitting || status === 'DISPATCHED' || status === 'COMPLETED'} 
+          onClick={async () => {
+            try {
+              setSubmitting(true);
+              await confirmTransportJob(id);
+              // Call refresh callback after successful confirmation
+              if (onConfirmSuccess) {
+                onConfirmSuccess();
+              }
+            } catch (e) {
+              // swallow; LoadScreen has no snackbar here
+            } finally {
+              setSubmitting(false);
+            }
+          }}
+        >
+          {status === 'DISPATCHED' || status === 'COMPLETED' ? 'Confirmed' : 'Confirm'}
         </Button>
       </Box>
     </Paper>
@@ -133,14 +142,26 @@ const LoadScreen = () => {
   const [segments, setSegments] = useState([]);
   const [allowedIds, setAllowedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
+  const [confirmingAll, setConfirmingAll] = useState(false);
+
+  // Check if we're in standalone mode (has Router context) or federated mode
+  const isStandaloneMode = () => {
+    try {
+      // Try to access React Router context
+      const params = new URLSearchParams(window.location.search);
+      return !params.has('tab');
+    } catch {
+      return false;
+    }
+  };
 
   const parseJobIdFromUrl = () => {
     try {
-      // Prefer pathname like /load/:id
+      // First try pathname like /load/:id (standalone mode)
       const pathMatch = window.location.pathname.match(/\/load\/(\d+)/);
       if (pathMatch && pathMatch[1]) return pathMatch[1];
 
-      // Fallback: host-style ?tab=Transport Job Status/load/:id
+      // Fallback: host-style ?tab=Transport Job Status/load/:id (federated mode)
       const params = new URLSearchParams(window.location.search);
       const tab = (params.get('tab') || '').toLowerCase();
       const tabMatch = tab.match(/transport job status\/load\/(\d+)/);
@@ -158,6 +179,20 @@ const LoadScreen = () => {
       }
     } catch { void 0; }
     return `/load/${id}`;
+  };
+
+  const navigateToLoad = (id) => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const hasTab = params.has('tab');
+      if (hasTab) {
+        // Federated mode - use window.location
+        window.location.href = `/?tab=Transport%20Job%20Status/load/${id}`;
+      } else {
+        // Standalone mode - use window.location for now (safer than navigate)
+        window.location.href = `/load/${id}`;
+      }
+    } catch { void 0; }
   };
 
   useEffect(() => {
@@ -275,7 +310,7 @@ const LoadScreen = () => {
         if (nextIdx >= 0 && nextIdx < ids.length) {
           sessionStorage.setItem('tms_job_index', String(nextIdx));
           const nextId = ids[nextIdx];
-          window.location.href = buildLoadUrl(nextId);
+          navigateToLoad(nextId);
           return;
         }
       }
@@ -284,7 +319,7 @@ const LoadScreen = () => {
     const currentId = parseInt(parseJobIdFromUrl(), 10);
     if (!isNaN(currentId)) {
       const target = currentId + delta;
-      if (target > 0) window.location.href = buildLoadUrl(target);
+      if (target > 0) navigateToLoad(target);
     }
   };
 
@@ -293,14 +328,112 @@ const LoadScreen = () => {
       const params = new URLSearchParams(window.location.search);
       const tab = (params.get('tab') || '').toLowerCase();
       if (tab.startsWith('transport job status/load')) {
+        // Federated mode - navigate to job status tab
         window.location.href = '/?tab=Transport%20Job%20Status';
         return;
       }
     } catch { void 0; }
+    
+    // Standalone mode - navigate to home or use browser back
     if (window.history.length > 1) {
       window.history.back();
     } else {
-      window.location.href = '/?tab=Transport%20Job%20Status';
+      window.location.href = '/';
+    }
+  };
+
+  const refreshJobData = async () => {
+    const jobId = parseJobIdFromUrl();
+    if (!jobId) return;
+
+    try {
+      const data = await getTransportJob(jobId);
+      setJob(data || null);
+      
+      // Update segments with new statuses
+      const orders = (data && data.transportOrders) || [];
+      const uniqueOrders = [];
+      const seenKeys = new Set();
+      orders.forEach((o) => {
+        const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          uniqueOrders.push(o);
+        }
+      });
+      const mapped = uniqueOrders.map((o) => {
+        const status = String(o.orderStatus || 'PENDING');
+        let progress = 0;
+        if (status === 'COMPLETED') progress = 100;
+        else if (status === 'IN_PROGRESS') progress = 60;
+        else if (status === 'DISPATCHED') progress = 40;
+        else if (status === 'PENDING') progress = 0;
+        else progress = 0;
+
+        const packageList = o.packageDTOS || [];
+        const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
+        const itemsCount = items.length;
+        const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
+
+        const flattenedItems = items.map((it) => {
+          const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
+          const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
+          const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
+          const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
+          return { name, qty, unit };
+        });
+
+        const formatTime = (value) => {
+          if (!value) return '';
+          try {
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return String(value);
+            return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
+          } catch { return String(value); }
+        };
+        const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
+        const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
+
+        return {
+          title: o.branchName || o.customerName || 'Location',
+          id: o.id,
+          status: status,
+          progress,
+          itemsTotal,
+          itemsCount,
+          arrivalTime,
+          dispatchTime,
+          items: flattenedItems,
+        };
+      });
+      setSegments(mapped);
+    } catch (error) {
+      console.error('Error refreshing job data:', error);
+    }
+  };
+
+  const handleConfirmAll = async () => {
+    try {
+      setConfirmingAll(true);
+      // Get only IN_PROGRESS order IDs from segments
+      const orderIds = segments
+        .filter(segment => segment.status === 'IN_PROGRESS')
+        .map(segment => segment.id);
+      
+      // If no orders need confirmation, return early
+      if (orderIds.length === 0) {
+        setConfirmingAll(false);
+        return;
+      }
+      
+      await confirmTransportJob(orderIds);
+      
+      // Refresh the job data to update statuses
+      await refreshJobData();
+    } catch (error) {
+      console.error('Error confirming all jobs:', error);
+    } finally {
+      setConfirmingAll(false);
     }
   };
 
@@ -395,6 +528,36 @@ const LoadScreen = () => {
            </Box> */}
       <hr style={{ border: '1px solid #8BC1FD80' ,margin:"20px 0"}} />
 
+      {/* Confirm All Button - Show when at final job */}
+      {!loading && segments.length > 0 && currentIndex >= 0 && currentIndex === allowedIds.length - 1 && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
+          <Button
+            variant="contained"
+            size="large"
+            disabled={confirmingAll}
+            onClick={handleConfirmAll}
+            sx={{
+              backgroundColor: '#1976D2',
+              color: 'white',
+              px: 4,
+              py: 1.5,
+              fontSize: '16px',
+              fontWeight: 600,
+              borderRadius: 2,
+              '&:hover': {
+                backgroundColor: '#1565C0',
+              },
+              '&:disabled': {
+                backgroundColor: '#BDBDBD',
+                color: '#757575',
+              }
+            }}
+          >
+            {confirmingAll ? 'Confirming All...' : 'Confirm All Orders'}
+          </Button>
+        </Box>
+      )}
+
       {loading ? (
         <PageLoader 
           message="Loading transport job details..." 
@@ -402,7 +565,7 @@ const LoadScreen = () => {
         />
       ) : segments.length > 0 ? (
         segments.map((seg, idx) => (
-          <LoadCard key={idx} {...seg} />
+          <LoadCard key={idx} {...seg} onConfirmSuccess={refreshJobData} />
         ))
       ) : (
         <Typography color="text.secondary">No load data available for this job.</Typography>
