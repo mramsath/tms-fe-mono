@@ -1132,11 +1132,20 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                              sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
                              sessionStorage.setItem('tms_job_index', String(index));
 
-                             // Always use tab-based navigation when in host application context
-                             window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                             // Check if we're in standalone or federated mode
+                             const params = new URLSearchParams(window.location.search);
+                             const hasTab = params.has('tab');
+                             
+                             if (hasTab) {
+                               // Federated mode - use tab-based navigation
+                               window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                             } else {
+                               // Standalone mode - use direct route
+                               window.location.href = `/load/${job.id}`;
+                             }
                            } catch {
-                             // Fallback to tab-based navigation
-                             window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                             // Fallback to standalone navigation
+                             window.location.href = `/load/${job.id}`;
                            }
                          }}>
                            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1364,11 +1373,20 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                          sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
                          sessionStorage.setItem('tms_job_index', String(index));
 
-                         // Always use tab-based navigation when in host application context
-                         window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                         // Check if we're in standalone or federated mode
+                         const params = new URLSearchParams(window.location.search);
+                         const hasTab = params.has('tab');
+                         
+                         if (hasTab) {
+                           // Federated mode - use tab-based navigation
+                           window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                         } else {
+                           // Standalone mode - use direct route
+                           window.location.href = `/load/${job.id}`;
+                         }
                        } catch {
-                         // Fallback to tab-based navigation
-                         window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                         // Fallback to standalone navigation
+                         window.location.href = `/load/${job.id}`;
                        }
                      }}>
                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
