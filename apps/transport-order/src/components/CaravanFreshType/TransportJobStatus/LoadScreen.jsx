@@ -7,7 +7,7 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobService';
 import { PageLoader } from '@tms/shared';
 
-const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
+const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items, onConfirmSuccess }) => {
   const [submitting, setSubmitting] = useState(false);
   const getStatusIconBg = () => {
     const s = (status || '').toUpperCase();
@@ -118,6 +118,10 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
             try {
               setSubmitting(true);
               await confirmTransportJob(id);
+              // Call refresh callback after successful confirmation
+              if (onConfirmSuccess) {
+                onConfirmSuccess();
+              }
             } catch (e) {
               // swallow; LoadScreen has no snackbar here
             } finally {
@@ -338,6 +342,76 @@ const LoadScreen = () => {
     }
   };
 
+  const refreshJobData = async () => {
+    const jobId = parseJobIdFromUrl();
+    if (!jobId) return;
+
+    try {
+      const data = await getTransportJob(jobId);
+      setJob(data || null);
+      
+      // Update segments with new statuses
+      const orders = (data && data.transportOrders) || [];
+      const uniqueOrders = [];
+      const seenKeys = new Set();
+      orders.forEach((o) => {
+        const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          uniqueOrders.push(o);
+        }
+      });
+      const mapped = uniqueOrders.map((o) => {
+        const status = String(o.orderStatus || 'PENDING');
+        let progress = 0;
+        if (status === 'COMPLETED') progress = 100;
+        else if (status === 'IN_PROGRESS') progress = 60;
+        else if (status === 'DISPATCHED') progress = 40;
+        else if (status === 'PENDING') progress = 0;
+        else progress = 0;
+
+        const packageList = o.packageDTOS || [];
+        const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
+        const itemsCount = items.length;
+        const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
+
+        const flattenedItems = items.map((it) => {
+          const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
+          const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
+          const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
+          const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
+          return { name, qty, unit };
+        });
+
+        const formatTime = (value) => {
+          if (!value) return '';
+          try {
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return String(value);
+            return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
+          } catch { return String(value); }
+        };
+        const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
+        const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
+
+        return {
+          title: o.branchName || o.customerName || 'Location',
+          id: o.id,
+          status: status,
+          progress,
+          itemsTotal,
+          itemsCount,
+          arrivalTime,
+          dispatchTime,
+          items: flattenedItems,
+        };
+      });
+      setSegments(mapped);
+    } catch (error) {
+      console.error('Error refreshing job data:', error);
+    }
+  };
+
   const handleConfirmAll = async () => {
     try {
       setConfirmingAll(true);
@@ -355,69 +429,7 @@ const LoadScreen = () => {
       await confirmTransportJob(orderIds);
       
       // Refresh the job data to update statuses
-      const jobId = parseJobIdFromUrl();
-      if (jobId) {
-        const data = await getTransportJob(jobId);
-        setJob(data || null);
-        
-        // Update segments with new statuses
-        const orders = (data && data.transportOrders) || [];
-        const uniqueOrders = [];
-        const seenKeys = new Set();
-        orders.forEach((o) => {
-          const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
-          if (!seenKeys.has(key)) {
-            seenKeys.add(key);
-            uniqueOrders.push(o);
-          }
-        });
-        const mapped = uniqueOrders.map((o) => {
-          const status = String(o.orderStatus || 'PENDING');
-          let progress = 0;
-          if (status === 'COMPLETED') progress = 100;
-          else if (status === 'IN_PROGRESS') progress = 60;
-          else if (status === 'DISPATCHED') progress = 40;
-          else if (status === 'PENDING') progress = 0;
-          else progress = 0;
-
-          const packageList = o.packageDTOS || [];
-          const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
-          const itemsCount = items.length;
-          const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
-
-          const flattenedItems = items.map((it) => {
-            const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
-            const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
-            const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
-            const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
-            return { name, qty, unit };
-          });
-
-          const formatTime = (value) => {
-            if (!value) return '';
-            try {
-              const d = new Date(value);
-              if (isNaN(d.getTime())) return String(value);
-              return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
-            } catch { return String(value); }
-          };
-          const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
-          const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
-
-          return {
-            title: o.branchName || o.customerName || 'Location',
-            id: o.id,
-            status: status,
-            progress,
-            itemsTotal,
-            itemsCount,
-            arrivalTime,
-            dispatchTime,
-            items: flattenedItems,
-          };
-        });
-        setSegments(mapped);
-      }
+      await refreshJobData();
     } catch (error) {
       console.error('Error confirming all jobs:', error);
     } finally {
@@ -553,7 +565,7 @@ const LoadScreen = () => {
         />
       ) : segments.length > 0 ? (
         segments.map((seg, idx) => (
-          <LoadCard key={idx} {...seg} />
+          <LoadCard key={idx} {...seg} onConfirmSuccess={refreshJobData} />
         ))
       ) : (
         <Typography color="text.secondary">No load data available for this job.</Typography>
