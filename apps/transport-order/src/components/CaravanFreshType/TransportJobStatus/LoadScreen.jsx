@@ -341,8 +341,17 @@ const LoadScreen = () => {
   const handleConfirmAll = async () => {
     try {
       setConfirmingAll(true);
-      // Get all order IDs from segments
-      const orderIds = segments.map(segment => segment.id);
+      // Get only IN_PROGRESS order IDs from segments
+      const orderIds = segments
+        .filter(segment => segment.status === 'IN_PROGRESS')
+        .map(segment => segment.id);
+      
+      // If no orders need confirmation, return early
+      if (orderIds.length === 0) {
+        setConfirmingAll(false);
+        return;
+      }
+      
       await confirmTransportJob(orderIds);
       
       // Refresh the job data to update statuses
