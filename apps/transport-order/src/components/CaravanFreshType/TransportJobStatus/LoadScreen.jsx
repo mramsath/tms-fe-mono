@@ -110,17 +110,22 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
         </Box>
       </Box>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-        <Button size="small" variant="contained" disabled={submitting} onClick={async () => {
-          try {
-            setSubmitting(true);
-            await confirmTransportJob(id);
-          } catch (e) {
-            // swallow; LoadScreen has no snackbar here
-          } finally {
-            setSubmitting(false);
-          }
-        }}>
-          Confirm
+        <Button 
+          size="small" 
+          variant="contained" 
+          disabled={submitting || status === 'DISPATCHED' || status === 'COMPLETED'} 
+          onClick={async () => {
+            try {
+              setSubmitting(true);
+              await confirmTransportJob(id);
+            } catch (e) {
+              // swallow; LoadScreen has no snackbar here
+            } finally {
+              setSubmitting(false);
+            }
+          }}
+        >
+          {status === 'DISPATCHED' || status === 'COMPLETED' ? 'Confirmed' : 'Confirm'}
         </Button>
       </Box>
     </Paper>
