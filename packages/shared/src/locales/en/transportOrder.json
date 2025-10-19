@@ -228,6 +228,7 @@
     "updateAllRoutesSuccess": "All routes updated successfully!",
     "updateAllRoutesError": "Failed to update routes. Please try again.",
     "selectAllRoutes":"Select All",
+    "selectAllPermanentRoutes":"Select All",
     "saveRouteSchedule": "Update Plan",
     "apiFailureTitle": "Service Unavailable",
     "bothApisFailedMessage": "Both routes and outlets services are currently unavailable. Please try again later.",
@@ -290,7 +291,8 @@
     "bulkDeleteTitle":"Delete Selected Jobs",
     "bulkDeleteMessage":"Are you sure you want to delete the selected jobs? This action cannot be undone",
     "bulkDeleteWarning":"Deleting these jobs will permanently remove them from the system",
-    "bulkDeleteConfirm": "Confirm"
+    "bulkDeleteConfirm": "Confirm",
+    "selectRoutesToExecute": "Select routes and execute"
 
   }
 }
