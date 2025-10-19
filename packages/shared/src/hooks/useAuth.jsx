@@ -3,6 +3,7 @@ import Keycloak from 'keycloak-js';
 import { jwtDecode } from 'jwt-decode';
 import { de } from 'date-fns/locale';
 import { getTenantById } from '../services/TenentService';
+import { handleSessionTimeout, clearAuthData } from '../utils/authUtils';
 
 const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
   const isRun = useRef(false);
@@ -63,6 +64,8 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
         });
 
         setKeycloak(kc);
+        // Set keycloak instance on window for API clients to access
+        window.keycloakInstance = kc;
 
         if (authenticated) {
           setIsLoggedin(true);
@@ -136,6 +139,16 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
               })
               .catch((error) => {
                 console.error('Failed to refresh token:', error);
+                // Handle session timeout when token refresh fails
+                setIsLoggedin(false);
+                setToken(null);
+                setUserInfo({
+                  email: '',
+                  username: '',
+                  roles: [],
+                });
+                clearAuthData();
+                handleSessionTimeout(kc);
               });
           }, 60000); // Run every 60 seconds
 

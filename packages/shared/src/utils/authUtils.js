@@ -1,0 +1,60 @@
+/**
+ * Authentication utility functions for handling session management
+ */
+
+/**
+ * Clears all authentication data from localStorage
+ */
+export const clearAuthData = () => {
+  localStorage.removeItem('authToken');
+  localStorage.removeItem('tenantId');
+  localStorage.removeItem('userId');
+  localStorage.removeItem('userRoles');
+  console.log('Authentication data cleared from localStorage');
+};
+
+/**
+ * Handles session timeout by clearing auth data and redirecting to login
+ * @param {Object} keycloak - Keycloak instance
+ */
+export const handleSessionTimeout = (keycloak) => {
+  console.log('Session timeout detected, redirecting to login...');
+  
+  // Clear local authentication data
+  clearAuthData();
+  
+  // If keycloak instance is available, logout and redirect
+  if (keycloak) {
+    keycloak.logout({
+      redirectUri: window.location.origin
+    });
+  } else {
+    // Fallback: redirect to current page to trigger login flow
+    window.location.reload();
+  }
+};
+
+/**
+ * Checks if an error is an authentication error (401, 403)
+ * @param {Object} error - Error object
+ * @returns {boolean} - True if it's an auth error
+ */
+export const isAuthError = (error) => {
+  const status = error?.response?.status || error?.status;
+  return status === 401 || status === 403;
+};
+
+/**
+ * Creates a response interceptor for handling authentication errors
+ * @param {Object} keycloak - Keycloak instance
+ * @returns {Function} - Response interceptor function
+ */
+export const createAuthErrorInterceptor = (keycloak) => {
+  return (error) => {
+    if (isAuthError(error)) {
+      console.error('Authentication error detected:', error);
+      handleSessionTimeout(keycloak);
+    }
+    return Promise.reject(error);
+  };
+};

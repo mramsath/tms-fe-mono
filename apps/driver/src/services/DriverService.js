@@ -7,13 +7,16 @@ import {
 
 const getPaginatedContentV2 = (response) => {
   const data = response?.data.driverDTOS || {};
+  const statusCounts = response?.data.driverCountByStatusDTOS || [];
+  
   return {
       content: data.content || [],
       totalElements: data.totalElements || 0,
       currentPage: data.number || 0,
       totalPages: data.totalPages || 0,
       first: data.first || false,
-      last: data.last || false
+      last: data.last || false,
+      statusCounts: statusCounts
   };
 }; 
 export const getDriver = async (id) => {

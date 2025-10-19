@@ -36,6 +36,7 @@ export { default as adminApiClient } from './services/adminApiClient.js';
 export { default as authApiClient } from './services/authApiClient.js';
 export { default as coreApiClient } from './services/coreApiClient.js';
 export * from './utils/paginationUtils.js';
+export * from './utils/authUtils.js';
 export { default as LogoutButton } from './components/Generic/LogoutButton.jsx';
 export { default as LandingPage } from './components/Generic/LandingPage.jsx';
 

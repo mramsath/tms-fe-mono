@@ -106,3 +106,15 @@ export const searchTransportJobs = async (query) => {
         throw error;
     }
 };
+
+export const confirmTransportJob = async (orderIds) => {
+    try {
+        // Always send as array, even for single order
+        const orderIdArray = Array.isArray(orderIds) ? orderIds : [orderIds];
+        const response = await coreApiClient.post('/transport-jobs/confirm', { orderIds: orderIdArray });
+        return response.data;
+    } catch (error) {
+        console.error('Error confirming transport job:', error);
+        throw error;
+    }
+};

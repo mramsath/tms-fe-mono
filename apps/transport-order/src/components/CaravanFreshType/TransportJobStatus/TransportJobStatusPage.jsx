@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Table,
@@ -25,10 +25,9 @@ import {
   Stack,
   Drawer,
   Tooltip,
+  Popover,
 } from '@mui/material';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { Calendar } from 'primereact/calendar';
 import {
   LocalShipping as LocalShippingIcon,
   LocationOn as LocationOnIcon,
@@ -38,6 +37,9 @@ import {
   Search as SearchIcon,
   ArrowBack as ArrowBackIcon,
   Refresh as RefreshIcon,
+  ChevronLeft,
+  ChevronRight,
+  CalendarToday,
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import InfoScreen from './InfoScreen';
@@ -49,14 +51,47 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedStatus, setSelectedStatus] = useState('All');
+  // const [selectedStatus, setSelectedStatus] = useState('All'); // Commented out - not used anymore
   const [selectedJob, setSelectedJob] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [currentLoadView, setCurrentLoadView] = useState(loadView);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
     severity: 'success',
   });
+
+  // Handle load navigation with state-based approach
+  const handleLoadNavigation = (jobId) => {
+    try {
+      console.log('handleLoadNavigation called with jobId:', jobId);
+      // Store job IDs in session storage for LoadScreen navigation
+      const ids = transportJobs.map(job => job.id);
+      const index = ids.findIndex(id => id === jobId);
+      console.log('Job IDs from transportJobs:', ids, 'index:', index);
+      sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
+      sessionStorage.setItem('tms_job_index', String(index));
+      
+      // Set the load view with the job ID
+      const loadView = `load/${jobId}`;
+      console.log('Setting currentLoadView to:', loadView);
+      setCurrentLoadView(loadView);
+    } catch (error) {
+      console.error('Error navigating to load view:', error);
+    }
+  };
+
+  // Listen for messages from LoadScreen in federated mode
+  useEffect(() => {
+    const handleMessage = (event) => {
+      if (event.data?.type === 'NAVIGATE_TO_LOAD' && event.data?.target === 'TransportJobStatus') {
+        setCurrentLoadView(`load/${event.data.jobId}`);
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
   const [viewMode, setViewMode] = useState('list');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -73,41 +108,45 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
 
+  // Date navigation state
+  const [anchorEl, setAnchorEl] = useState(null);
+  const openCalendar = Boolean(anchorEl);
+
   const themeColors = getTenantColors(userEmail);
 
-  const getStatusCounts = () => {
-    const counts = {
-      'On-Route': 0,
-      'Dispatched': 0,
-      'Delayed': 0,
-      'Not Started': 0,
-      'Critical': 0,
-    };
-    
-    transportJobs.forEach(job => {
-      if (counts[job.status] !== undefined) {
-        counts[job.status]++;
-      }
-    });
-    
-    return [
-      { status: 'All', count: transportJobs.length, color: '#666666' },
-      { status: 'On-Route', count: counts['On-Route'], color: '#1976D2' },
-      { status: 'Dispatched', count: counts['Dispatched'], color: '#388E3C' },
-      { status: 'Delayed', count: counts['Delayed'], color: '#F57C00' },
-      { status: 'Not Started', count: counts['Not Started'], color: '#7B1FA2' },
-      { status: 'Critical', count: counts['Critical'], color: '#D32F2F' },
-    ];
-  };
+  // const getStatusCounts = () => {
+  //   const counts = {
+  //     'On-Route': 0,
+  //     'Dispatched': 0,
+  //     'Delayed': 0,
+  //     'Not Started': 0,
+  //     'Critical': 0,
+  //   };
+  //   
+  //   transportJobs.forEach(job => {
+  //     if (counts[job.status] !== undefined) {
+  //       counts[job.status]++;
+  //     }
+  //   });
+  //   
+  //   return [
+  //     { status: 'All', count: transportJobs.length, color: '#666666' },
+  //     { status: 'On-Route', count: counts['On-Route'], color: '#1976D2' },
+  //     { status: 'Dispatched', count: counts['Dispatched'], color: '#388E3C' },
+  //     { status: 'Delayed', count: counts['Delayed'], color: '#F57C00' },
+  //     { status: 'Not Started', count: counts['Not Started'], color: '#7B1FA2' },
+  //     { status: 'Critical', count: counts['Critical'], color: '#D32F2F' },
+  //   ];
+  // };
 
-  const jobStatuses = getStatusCounts();
+  // const jobStatuses = getStatusCounts(); // Commented out - not used anymore
 
   const statusLegend = [
-    { label: 'On-Route', color: '#1976D2' },
-    { label: 'Dispatched', color: '#388E3C' },
-    { label: 'Delayed', color: '#F57C00' },
-    { label: 'Not Started', color: '#7B1FA2' },
-    { label: 'Critical', color: '#D32F2F' },
+    // { label: 'All', color: '#666666' },
+    { label: 'Pending', color: '#666666' },
+    { label: 'In Progress', color: '#276CB9' },
+    { label: 'Completed', color: '#006355' },
+    { label: 'Cancelled', color: '#C62828' },
   ];
 
   // Debounce the search query to avoid excessive API calls
@@ -117,7 +156,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   }, [searchQuery]);
 
   // Fetch transport jobs function - moved outside useEffect to be accessible by handleRefresh
-  const fetchTransportJobs = async (isRefresh = false) => {
+  const fetchTransportJobs = useCallback(async (isRefresh = false) => {
     try {
       if (!isRefresh) {
         setLoading(true);
@@ -147,22 +186,30 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
       const response = await getAllTransportJobsByFilter(body, {});
       const content = response.data || [];
       // Map API fields to UI model
-      const mapped = content.map(job => ({
-        id: job.id,
-        vehicle: job.vehicleRegistration || job.vehicleName || '-',
-        vehicleType: job.vehicleType || 'Truck',
-        route: job.routeName || '-',
-        destination: job.endLocation || '-',
-        deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
-        progress: 0,
-        currentSteps: 0,
-        totalSteps: 0,
-        currentLocation: job.startLocation || '-',
-        driver: { name: job.driverName || '-', avatar: null },
-        status: job.transportJobStatus || 'PENDING',
-        routeType: 'Standard',
-        transportOrders: job.transportOrders || [],
-      }));
+      const mapped = content.map(job => {
+        // Calculate progress based on order status
+        const orders = job.transportOrders || [];
+        const totalOrders = orders.length;
+        const completedOrders = orders.filter(order => order.orderStatus === 'COMPLETED').length;
+        const progressPercentage = totalOrders > 0 ? Math.round((completedOrders / totalOrders) * 100) : 0;
+        
+        return {
+          id: job.id,
+          vehicle: job.vehicleRegistration || job.vehicleName || '-',
+          vehicleType: job.vehicleType || 'Truck',
+          route: job.routeName || '-',
+          destination: job.endLocation || '-',
+          deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
+          progress: progressPercentage,
+          currentSteps: completedOrders,
+          totalSteps: totalOrders,
+          currentLocation: job.startLocation || '-',
+          driver: { name: job.driverName || '-', avatar: null },
+          status: job.transportJobStatus || 'PENDING',
+          routeType: 'Standard',
+          transportOrders: orders,
+        };
+      });
       setTransportJobs(mapped);
     } catch (error) {
       console.error('Error fetching transport jobs:', error);
@@ -172,7 +219,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         setLoading(false);
       }
     }
-  };
+  }, [debouncedSearch, globalFilters.date, selectedVehicleId, selectedBranchId, selectedJobStatus]);
 
   useEffect(() => {
     // No need for URL detection - the host application handles routing
@@ -215,7 +262,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     fetchVehicles();
     fetchBranches();
     fetchTransportJobs();
-  }, [selectedVehicleId, selectedBranchId, selectedJobStatus, debouncedSearch, globalFilters.date]);
+  }, [selectedVehicleId, selectedBranchId, selectedJobStatus, debouncedSearch, globalFilters.date, fetchTransportJobs]);
 
   const openDetails = (job) => {
     setSelectedJob(job);
@@ -263,19 +310,85 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     }
   };
 
-  const handleStatusClick = (status) => {
-    setSelectedStatus(status);
-    // Filter logic can be implemented here
-  };
-
-
-  const handleAction = (action) => {
-    setSnackbar({
-      open: true,
-      message: `${action} action performed`,
-      severity: 'success',
+  // Date navigation functions
+  const navigateDate = useCallback((direction) => {
+    setGlobalFilters((prev) => {
+      const newDate = new Date(prev.date);
+      
+      if (direction === 'left') {
+        newDate.setDate(newDate.getDate() - 1);
+      } else {
+        newDate.setDate(newDate.getDate() + 1);
+      }
+      
+      return { ...prev, date: newDate };
     });
+  }, []);
+
+  const handleCalendarClick = (event) => {
+    setAnchorEl(event.currentTarget);
   };
+
+  const handleCalendarClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleDateSelect = (date) => {
+    setGlobalFilters({ ...globalFilters, date: date });
+    handleCalendarClose();
+  };
+
+  // Format date for display (similar to transport job page)
+  const formatDateDisplay = (date) => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    
+    // Reset time to compare only dates
+    const compareDate = new Date(date);
+    compareDate.setHours(0, 0, 0, 0);
+    const compareToday = new Date(today);
+    compareToday.setHours(0, 0, 0, 0);
+    const compareYesterday = new Date(yesterday);
+    compareYesterday.setHours(0, 0, 0, 0);
+    const compareTomorrow = new Date(tomorrow);
+    compareTomorrow.setHours(0, 0, 0, 0);
+    
+    if (compareDate.getTime() === compareToday.getTime()) {
+      return 'Today';
+    } else if (compareDate.getTime() === compareYesterday.getTime()) {
+      return 'Yesterday';
+    } else if (compareDate.getTime() === compareTomorrow.getTime()) {
+      return 'Tomorrow';
+    } else {
+      return date.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+  };
+
+  // const handleStatusClick = (status) => {
+  //   setSelectedStatus(status);
+  //   // Filter logic can be implemented here
+  // };
+
+  // Keyboard navigation support
+  useEffect(() => {
+    const handleKeyPress = (event) => {
+      if (event.key === 'ArrowLeft') {
+        navigateDate('left');
+      } else if (event.key === 'ArrowRight') {
+        navigateDate('right');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [navigateDate]);
 
   const handleViewModeChange = (event, newMode) => {
     if (newMode !== null) {
@@ -341,23 +454,23 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const getStatusColor = (status) => {
     switch (status?.toUpperCase()) {
       case 'PENDING':
-        return { backgroundColor: '#F3E5F5', color: '#7B1FA2' };
+        return { backgroundColor: '#666666', color: '#FFFFFF' };
       case 'IN_PROGRESS':
-        return { backgroundColor: '#E3F2FD', color: '#1976D2' };
+        return { backgroundColor: '#276CB9', color: '#FFFFFF' };
       case 'COMPLETED':
-        return { backgroundColor: '#E8F5E9', color: '#388E3C' };
+        return { backgroundColor: '#006355', color: '#FFFFFF' };
       case 'CANCELLED':
-        return { backgroundColor: '#FFEBEE', color: '#D32F2F' };
+        return { backgroundColor: '#C62828', color: '#FFFFFF' };
       case 'DISPATCHED':
-        return { backgroundColor: '#E8F5E9', color: '#388E3C' };
+        return { backgroundColor: '#006355', color: '#FFFFFF' };
       case 'ON_ROUTE':
-        return { backgroundColor: '#E3F2FD', color: '#1976D2' };
+        return { backgroundColor: '#276CB9', color: '#FFFFFF' };
       case 'DELAYED':
-        return { backgroundColor: '#FFF3E0', color: '#F57C00' };
+        return { backgroundColor: '#E65100', color: '#FFFFFF' };
       case 'CRITICAL':
-        return { backgroundColor: '#FFEBEE', color: '#D32F2F' };
+        return { backgroundColor: '#C62828', color: '#FFFFFF' };
       default:
-        return { backgroundColor: '#F5F5F5', color: '#666666' };
+        return { backgroundColor: '#666666', color: '#FFFFFF' };
     }
   };
 
@@ -372,33 +485,18 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     }
   };
 
-  const filteredJobs = selectedStatus === 'All' 
-    ? transportJobs.filter(job => 
-        !searchQuery || 
-        job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (job.transportOrders && job.transportOrders.some(order => 
-          (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-          (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
-        ))
-      )
-    : transportJobs.filter(job => 
-        job.status === selectedStatus &&
-        (!searchQuery || 
-         job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         (job.transportOrders && job.transportOrders.some(order => 
-           (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-           (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
-         ))
-        )
-      );
+  const filteredJobs = transportJobs.filter(job => 
+    !searchQuery || 
+    job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (job.transportOrders && job.transportOrders.some(order => 
+      (order.branchName && order.branchName.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (order.deliveryLocationName && order.deliveryLocationName.toLowerCase().includes(searchQuery.toLowerCase()))
+    ))
+  );
 
   if (error) {
     return (
@@ -409,8 +507,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   }
 
 
-  if (loadView) {
-    return <LoadScreenComponent />;
+  if (currentLoadView) {
+    // Extract job ID from currentLoadView (format: "load/123")
+    const jobId = currentLoadView.replace('load/', '');
+    console.log('TransportJobStatusPage - currentLoadView:', currentLoadView, 'extracted jobId:', jobId);
+    return <LoadScreenComponent jobId={jobId} onBack={() => setCurrentLoadView(null)} />;
   }
 
   return (
@@ -445,9 +546,22 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           </Typography>
         </Box>
 
-        {/* Search Bar with View Toggle and Export - Right Side */}
+        {/* Search Bar with Refresh, View Toggle and Export - Right Side */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        
+         {/* Refresh Button */}
+         <Button
+            variant="outlined"
+            size="small"
+            startIcon={refreshing ? <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" /> : <RefreshIcon />}
+            onClick={handleRefresh}
+            disabled={refreshing}
+            sx={{ 
+              minWidth: '120px',
+              height: '40px',
+            }}
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
           <TextField
             size="small"
             placeholder="Search here"
@@ -468,6 +582,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               }
             }}
           />
+
+         
           
           {/* View Toggle Buttons */}
           <ToggleButtonGroup
@@ -536,45 +652,92 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         {/* Global Filters - Right side */}
         <Box>
           <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}>
-            {/* Date Picker - placed before All Branches per spec */}
-            <Box sx={{ minWidth: 160, width: 160 }}>
-              <LocalizationProvider dateAdapter={AdapterDateFns}>
-                <DatePicker
-                  value={globalFilters.date}
-                  onChange={(newDate) =>
-                    setGlobalFilters({ ...globalFilters, date: newDate })
-                  }
-                  slotProps={{
-                    textField: {
-                      size: "small",
-                      fullWidth: true,
-                      sx: {
-                        backgroundColor: "white",
-                        "& .MuiOutlinedInput-root": {
-                          borderRadius: 2,
-                          height: "40px",
-                          "& fieldset": {
-                            border: "1px solid #E0E0E0",
-                          },
-                          "&:hover fieldset": {
-                            border: "1px solid #E0E0E0",
-                          },
-                          "&.Mui-focused fieldset": {
-                            border: "1px solid #1976D2",
-                          },
-                        },
-                        "& .MuiInputBase-input": {
-                          padding: "8px 12px",
-                          fontSize: "0.875rem",
-                        },
-                        "& .MuiInputAdornment-root": {
-                          height: "40px",
-                        },
-                      }
-                    }
+            {/* Date Navigation with Left/Right Arrows */}
+            <Box sx={{ 
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.25,
+              bgcolor: 'white',
+              borderRadius: 2,
+              border: '1px solid',
+              borderColor: 'grey.300',
+              p: 0.25,
+              minWidth: 160,
+              width: 160,
+              height: '40px',
+              '&:hover': { borderColor: 'grey.400' }
+            }}>
+              <Tooltip title="Previous Day">
+                <IconButton 
+                  onClick={() => navigateDate('left')}
+                  size="small" 
+                  sx={{ 
+                    color: 'text.primary',
+                    p: 0.25,
+                    minWidth: '20px',
+                    width: '20px',
+                    height: '20px'
                   }}
-                />
-              </LocalizationProvider>
+                >
+                  <ChevronLeft sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Tooltip>
+              
+              <Tooltip title="Select Date">
+                <Box 
+                  onClick={handleCalendarClick}
+                  sx={{ 
+                    display: 'flex', 
+                    alignItems: 'center',
+                    px: 1,
+                    py: 0.5,
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'grey.100' },
+                    flex: 1,
+                    minWidth: 0,
+                    justifyContent: 'center',
+                    borderRadius: 0.5,
+                    gap: 0.5
+                  }}
+                >
+                  <CalendarToday sx={{ 
+                    color: 'text.primary', 
+                    fontSize: 14, 
+                    flexShrink: 0 
+                  }} />
+                  <Typography 
+                    variant="body2" 
+                    color="text.primary" 
+                    fontWeight="medium"
+                    sx={{ 
+                      fontSize: '0.875rem',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      flexGrow: 1,
+                      textAlign: 'center'
+                    }}
+                  >
+                    {formatDateDisplay(globalFilters.date)}
+                  </Typography>
+                </Box>
+              </Tooltip>
+              
+              <Tooltip title="Next Day">
+                <IconButton 
+                  onClick={() => navigateDate('right')}
+                  size="small"
+                  sx={{ 
+                    color: 'text.primary',
+                    p: 0.25,
+                    minWidth: '20px',
+                    width: '20px',
+                    height: '20px'
+                  }}
+                >
+                  <ChevronRight sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Tooltip>
             </Box>
 
             <FormControl
@@ -721,8 +884,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         </Alert>
       )} */}
 
-      {/* Status Tabs and Search */}
-      <Box sx={{ 
+      {/* Status Tabs and Search - Commented Out */}
+      {/* <Box sx={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center', 
@@ -730,10 +893,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         flexWrap: 'wrap',
         gap: 2
       }}>
-        {/* Status Tabs */}
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           {jobStatuses.map((statusItem) => (
-                         <Button
+            <Button
                key={statusItem.status}
                variant={selectedStatus === statusItem.status ? "contained" : "outlined"}
                size="small"
@@ -769,24 +931,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               </Box>
             </Button>
           ))}
-          
-          {/* Refresh Button */}
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={refreshing ? <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" /> : <RefreshIcon />}
-            onClick={handleRefresh}
-            disabled={refreshing}
-            sx={{ 
-              minWidth: '120px',
-              ml: 1
-            }}
-          >
-            {refreshing ? 'Refreshing...' : 'Refresh'}
-          </Button>
         </Box>
-
-      </Box>
+      </Box> */}
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
@@ -806,12 +952,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
            <Table stickyHeader>
              <TableHead>
                <TableRow sx={{ backgroundColor: '#fafafa' }}>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Seq No</TableCell>
+                 <TableCell sx={{ fontWeight: 'bold' }}>Job No</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Vehicle</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Route</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Delivery Point</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Progress</TableCell>
-                 <TableCell sx={{ fontWeight: 'bold' }}>Current Location</TableCell>
+                 {/* <TableCell sx={{ fontWeight: 'bold' }}>Current Location</TableCell> */}
                  <TableCell sx={{ fontWeight: 'bold' }}>Driver</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
                  <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
@@ -870,11 +1016,23 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   <TableCell>
                     {(() => {
                       const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
-                      const branchNamesRaw = orders
-                        .map(o => o?.branchName || o?.deliveryLocationName)
-                        .filter(Boolean);
-                      const branchNames = branchNamesRaw.filter((name, idx, arr) => arr.indexOf(name) === idx);
-                      const totalCount = branchNames.length;
+                      const totalCount = orders.length;
+
+                      // Helper function to get status color
+                      const getOrderStatusColor = (status) => {
+                        switch (status) {
+                          case 'COMPLETED':
+                            return '#006355'; // Dark teal
+                          case 'IN_PROGRESS':
+                            return '#276CB9'; // Dark blue
+                          case 'PENDING':
+                            return '#666666'; // Gray
+                          case 'CANCELLED':
+                            return '#C62828'; // Dark red
+                          default:
+                            return '#666666'; // Gray
+                        }
+                      };
 
                       return (
                         <Tooltip
@@ -883,17 +1041,19 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                               <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
                                 Delivery Points ({totalCount})
                               </Typography>
-                              {branchNames.map((name, idx) => (
-                                <Box key={`${name}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                              {orders.map((order, idx) => (
+                                <Box key={`${order.id}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                                   <Box
                                     sx={{
-                                      width: 6,
-                                      height: 6,
+                                      width: 8,
+                                      height: 8,
                                       borderRadius: '50%',
-                                      backgroundColor: '#1976D2',
+                                      backgroundColor: getOrderStatusColor(order.orderStatus),
                                     }}
                                   />
-                                  <Typography variant="body2">{name}</Typography>
+                                  <Typography variant="body2">
+                                    {order?.branchName || order?.deliveryLocationName || 'Unknown'}
+                                  </Typography>
                                 </Box>
                               ))}
                             </Box>
@@ -936,24 +1096,24 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                            borderRadius: 3,
                            backgroundColor: '#e0e0e0',
                            '& .MuiLinearProgress-bar': {
-                             backgroundColor: job.status === 'Delayed' ? '#F57C00' : '#1976D2',
+                             backgroundColor: job.progress === 100 ? '#4CAF50' : job.status === 'Delayed' ? '#F57C00' : '#1976D2',
                            },
                          }}
                        />
                        <Typography variant="caption" color="text.secondary">
-                         {job.currentSteps} of {job.totalSteps} stops
+                         {job.currentSteps} of {job.totalSteps} orders
                        </Typography>
                      </Box>
                    </TableCell>
                    
-                   <TableCell>
+                   {/* <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                        <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
                        <Typography variant="body2">
                          {job.currentLocation}
                        </Typography>
                      </Box>
-                   </TableCell>
+                   </TableCell> */}
                    
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -979,14 +1139,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                    
                    <TableCell>
                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       {/* Edit Icon */}
-                       <Tooltip title="Edit">
+                       {/* Edit Icon - Hidden */}
+                       {/* <Tooltip title="Edit">
                          <IconButton size="medium" onClick={() => handleAction('Edit')}>
                            <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
                              <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
                            </svg>
                          </IconButton>
-                       </Tooltip>
+                       </Tooltip> */}
                        
                        {/* Info Icon */}
                        <Tooltip title="Info">
@@ -1000,21 +1160,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                        
                        {/* Load Icon */}
                        <Tooltip title="Load">
-                         <IconButton size="medium" onClick={() => {
-                           try {
-                             // Persist the current ordered job ids and selected index for Load screen navigation
-                             const ids = filteredJobs.map(j => j.id);
-                             const index = ids.findIndex(id => id === job.id);
-                             sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
-                             sessionStorage.setItem('tms_job_index', String(index));
-
-                             // Always use tab-based navigation when in host application context
-                             window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
-                           } catch {
-                             // Fallback to tab-based navigation
-                             window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
-                           }
-                         }}>
+                         <IconButton size="medium" onClick={() => handleLoadNavigation(job.id)}>
                            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                              <path d="M13 2.5H3C2.60218 2.5 2.22064 2.65804 1.93934 2.93934C1.65804 3.22064 1.5 3.60218 1.5 4V11C1.5 11.3978 1.65804 11.7794 1.93934 12.0607C2.22064 12.342 2.60218 12.5 3 12.5H13C13.3978 12.5 13.7794 12.342 14.0607 12.0607C14.342 11.7794 14.5 11.3978 14.5 11V4C14.5 3.60218 14.342 3.22064 14.0607 2.93934C13.7794 2.65804 13.3978 2.5 13 2.5ZM13.5 11C13.5 11.1326 13.4473 11.2598 13.3536 11.3536C13.2598 11.4473 13.1326 11.5 13 11.5H3C2.86739 11.5 2.74021 11.4473 2.64645 11.3536C2.55268 11.2598 2.5 11.1326 2.5 11V4C2.5 3.86739 2.55268 3.74021 2.64645 3.64645C2.74021 3.55268 2.86739 3.5 3 3.5H13C13.1326 3.5 13.2598 3.55268 13.3536 3.64645C13.4473 3.74021 13.5 3.86739 13.5 4V11ZM10.5 14C10.5 14.1326 10.4473 14.2598 10.3536 14.3536C10.2598 14.4473 10.1326 14.5 10 14.5H6C5.86739 14.5 5.74021 14.4473 5.64645 14.3536C5.55268 14.2598 5.5 14.1326 5.5 14C5.5 13.8674 5.55268 13.7402 5.64645 13.6464C5.74021 13.5527 5.86739 13.5 6 13.5H10C10.1326 13.5 10.2598 13.5527 10.3536 13.6464C10.4473 13.7402 10.5 13.8674 10.5 14ZM10.2775 7.08375L7.2775 5.08375C7.20218 5.0335 7.11463 5.00464 7.0242 5.00026C6.93376 4.99588 6.84383 5.01614 6.76401 5.05887C6.68418 5.10161 6.61746 5.16521 6.57097 5.24291C6.52447 5.3206 6.49994 5.40946 6.5 5.5V9.5C6.49994 9.59054 6.52447 9.6794 6.57097 9.75709C6.61746 9.83478 6.68418 9.89839 6.76401 9.94113C6.84383 9.98386 6.93376 10.0041 7.0242 9.99974C7.11463 9.99536 7.20218 9.9665 7.2775 9.91625L10.2775 7.91625C10.3461 7.87061 10.4023 7.80873 10.4412 7.73611C10.4801 7.66349 10.5005 7.58238 10.5005 7.5C10.5005 7.41762 10.4801 7.33651 10.4412 7.26389C10.4023 7.19127 10.3461 7.12939 10.2775 7.08375ZM7.5 8.56563V6.4375L9.09875 7.5L7.5 8.56563Z" fill="#4A4A4A"/>
                            </svg>
@@ -1087,34 +1233,49 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                <Box sx={{ mb: 2 }}>
                  {(() => {
                    const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
-                   const branchNamesRaw = orders
-                     .map(o => o?.branchName || o?.deliveryLocationName)
-                     .filter(Boolean);
-                   const branchNames = branchNamesRaw.filter((name, idx, arr) => arr.indexOf(name) === idx);
-                   const totalCount = branchNames.length;
+                   const totalCount = orders.length;
+                   const completedCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() === 'COMPLETED').length;
                    const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
+
+                   // Helper function to get status color
+                   const getOrderStatusColor = (status) => {
+                     switch (status) {
+                       case 'COMPLETED':
+                         return '#006355'; // Dark teal
+                       case 'IN_PROGRESS':
+                         return '#276CB9'; // Dark blue
+                       case 'PENDING':
+                         return '#666666'; // Gray
+                       case 'CANCELLED':
+                         return '#C62828'; // Dark red
+                       default:
+                         return '#666666'; // Gray
+                     }
+                   };
 
                    return (
                      <Tooltip
                        title={
-                         <Box sx={{ p: 1 }}>
-                           <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
-                             Delivery Points ({totalCount})
-                           </Typography>
-                           {branchNames.map((name, idx) => (
-                             <Box key={`${name}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                               <Box
-                                 sx={{
-                                   width: 6,
-                                   height: 6,
-                                   borderRadius: '50%',
-                                   backgroundColor: '#1976D2',
-                                 }}
-                               />
-                               <Typography variant="body2">{name}</Typography>
-                             </Box>
-                           ))}
-                         </Box>
+                        <Box sx={{ p: 1 }}>
+                          <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
+                            Delivery Points ({totalCount})
+                          </Typography>
+                          {orders.map((order, idx) => (
+                            <Box key={`${order.id}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                              <Box
+                                sx={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: '50%',
+                                  backgroundColor: getOrderStatusColor(order.orderStatus),
+                                }}
+                              />
+                              <Typography variant="body2">
+                                {order?.branchName || order?.deliveryLocationName || 'Unknown'}
+                              </Typography>
+                            </Box>
+                          ))}
+                        </Box>
                        }
                        placement="top"
                        arrow
@@ -1137,7 +1298,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                            </Typography>
                          </Box>
                          <Typography variant="caption" color="text.secondary" sx={{ ml: 3 }}>
-                           {pendingCount} pending
+                           {completedCount} completed • {pendingCount} pending
                          </Typography>
                        </Box>
                      </Tooltip>
@@ -1157,12 +1318,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                      borderRadius: 3,
                      backgroundColor: '#e0e0e0',
                      '& .MuiLinearProgress-bar': {
-                       backgroundColor: job.status === 'Delayed' ? '#F57C00' : '#1976D2',
+                       backgroundColor: job.progress === 100 ? '#4CAF50' : job.status === 'Delayed' ? '#F57C00' : '#1976D2',
                      },
                    }}
                  />
                  <Typography variant="caption" color="text.secondary">
-                   {job.currentSteps} of {job.totalSteps} stops
+                   {job.currentSteps} of {job.totalSteps} orders
                  </Typography>
                </Box>
                
@@ -1194,18 +1355,18 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                    }}
                  />
                  
-                 {/* Action Buttons */}
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                   {/* Edit Icon */}
-                   <Tooltip title="Edit">
-                     <IconButton size="medium" onClick={() => handleAction('Edit')}>
-                       <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
-                         <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
-                       </svg>
-                     </IconButton>
-                   </Tooltip>
-                   
-                   {/* Info Icon */}
+                {/* Action Buttons */}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  {/* Edit Icon - Hidden */}
+                  {/* <Tooltip title="Edit">
+                    <IconButton size="medium" onClick={() => handleAction('Edit')}>
+                      <svg width="20" height="20" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12.2129 1.86328H12.1855C11.9395 1.61719 11.5293 1.61719 11.2832 1.86328L10.4629 2.65625L11.748 3.94141L12.541 3.12109C12.7871 2.875 12.7871 2.46484 12.541 2.19141L12.2129 1.86328ZM5.86914 7.27734C5.78711 7.33203 5.73242 7.44141 5.70508 7.55078L5.24023 9.13672L6.85352 8.69922C6.96289 8.67188 7.04492 8.61719 7.12695 8.53516L10.8184 4.84375L9.56055 3.58594L5.86914 7.27734ZM10.3535 0.933594C11.1191 0.167969 12.3496 0.167969 13.1152 0.933594L13.4707 1.28906C14.2363 2.05469 14.2363 3.28516 13.4707 4.05078L8.05664 9.46484C7.83789 9.68359 7.53711 9.84766 7.20898 9.95703L4.47461 10.7227C4.25586 10.8047 4.00977 10.75 3.8457 10.5586C3.6543 10.3945 3.59961 10.1484 3.6543 9.92969L4.44727 7.19531C4.5293 6.86719 4.7207 6.56641 4.93945 6.34766L10.3535 0.933594ZM2.56055 2H5.62305C5.97852 2 6.2793 2.30078 6.2793 2.65625C6.2793 3.03906 5.97852 3.3125 5.62305 3.3125H2.56055C1.93164 3.3125 1.4668 3.80469 1.4668 4.40625V11.8438C1.4668 12.4727 1.93164 12.9375 2.56055 12.9375H9.99805C10.5996 12.9375 11.0918 12.4727 11.0918 11.8438V8.78125C11.0918 8.42578 11.3652 8.125 11.748 8.125C12.1035 8.125 12.4043 8.42578 12.4043 8.78125V11.8438C12.4043 13.1836 11.3105 14.25 9.99805 14.25H2.56055C1.2207 14.25 0.154297 13.1836 0.154297 11.8438V4.40625C0.154297 3.09375 1.2207 2 2.56055 2Z" fill="#4A4A4A" fillOpacity="0.7"/>
+                      </svg>
+                    </IconButton>
+                  </Tooltip> */}
+                  
+                  {/* Info Icon */}
                    <Tooltip title="Info">
                      <IconButton size="medium" onClick={() => openDetails(job)}>
                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1217,21 +1378,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                    
                    {/* Load Icon */}
                    <Tooltip title="Load">
-                     <IconButton size="medium" onClick={() => {
-                       try {
-                         // Persist the current ordered job ids and selected index for Load screen navigation
-                         const ids = filteredJobs.map(j => j.id);
-                         const index = ids.findIndex(id => id === job.id);
-                         sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
-                         sessionStorage.setItem('tms_job_index', String(index));
-
-                         // Always use tab-based navigation when in host application context
-                         window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
-                       } catch {
-                         // Fallback to tab-based navigation
-                         window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
-                       }
-                     }}>
+                     <IconButton size="medium" onClick={() => handleLoadNavigation(job.id)}>
                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                          <path d="M13 2.5H3C2.60218 2.5 2.22064 2.65804 1.93934 2.93934C1.65804 3.22064 1.5 3.60218 1.5 4V11C1.5 11.3978 1.65804 11.7794 1.93934 12.0607C2.22064 12.342 2.60218 12.5 3 12.5H13C13.3978 12.5 13.7794 12.342 14.0607 12.0607C14.342 11.7794 14.5 11.3978 14.5 11V4C14.5 3.60218 14.342 3.22064 14.0607 2.93934C13.7794 2.65804 13.3978 2.5 13 2.5ZM13.5 11C13.5 11.1326 13.4473 11.2598 13.3536 11.3536C13.2598 11.4473 13.1326 11.5 13 11.5H3C2.86739 11.5 2.74021 11.4473 2.64645 11.3536C2.55268 11.2598 2.5 11.1326 2.5 11V4C2.5 3.86739 2.55268 3.74021 2.64645 3.64645C2.74021 3.55268 2.86739 3.5 3 3.5H13C13.1326 3.5 13.2598 3.55268 13.3536 3.64645C13.4473 3.74021 13.5 3.86739 13.5 4V11ZM10.5 14C10.5 14.1326 10.4473 14.2598 10.3536 14.3536C10.2598 14.4473 10.1326 14.5 10 14.5H6C5.86739 14.5 5.74021 14.4473 5.64645 14.3536C5.55268 14.2598 5.5 14.1326 5.5 14C5.5 13.8674 5.55268 13.7402 5.64645 13.6464C5.74021 13.5527 5.86739 13.5 6 13.5H10C10.1326 13.5 10.2598 13.5527 10.3536 13.6464C10.4473 13.7402 10.5 13.8674 10.5 14ZM10.2775 7.08375L7.2775 5.08375C7.20218 5.0335 7.11463 5.00464 7.0242 5.00026C6.93376 4.99588 6.84383 5.01614 6.76401 5.05887C6.68418 5.10161 6.61746 5.16521 6.57097 5.24291C6.52447 5.3206 6.49994 5.40946 6.5 5.5V9.5C6.49994 9.59054 6.52447 9.6794 6.57097 9.75709C6.61746 9.83478 6.68418 9.89839 6.76401 9.94113C6.84383 9.98386 6.93376 10.0041 7.0242 9.99974C7.11463 9.99536 7.20218 9.9665 7.2775 9.91625L10.2775 7.91625C10.3461 7.87061 10.4023 7.80873 10.4412 7.73611C10.4801 7.66349 10.5005 7.58238 10.5005 7.5C10.5005 7.41762 10.4801 7.33651 10.4412 7.26389C10.4023 7.19127 10.3461 7.12939 10.2775 7.08375ZM7.5 8.56563V6.4375L9.09875 7.5L7.5 8.56563Z" fill="#4A4A4A"/>
                        </svg>
@@ -1283,6 +1430,30 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           formatDrawerDate={formatDrawerDate}
         />
       </Drawer>
+
+      {/* Date Calendar Popover */}
+      <Popover
+        open={openCalendar}
+        anchorEl={anchorEl}
+        onClose={handleCalendarClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'center',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'center',
+        }}
+      >
+        <Box sx={{ p: 2 }}>
+          <Calendar
+            value={globalFilters.date}
+            onChange={(e) => handleDateSelect(e.value)}
+            inline
+            showButtonBar
+          />
+        </Box>
+      </Popover>
 
       {/* Snackbar */}
       <SnackbarComponentMUI
