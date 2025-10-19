@@ -1,4 +1,5 @@
 import axios from "axios";
+import { createAuthErrorInterceptor } from '../utils/authUtils';
 
 const baseURL = import.meta.env.VITE_BACKEND_API;
 console.log('baseURL - apiClient', baseURL);
@@ -44,6 +45,17 @@ adminApiClient.interceptors.request.use(
   (error) => {
     console.error("Error in request interceptor:", error);
     return Promise.reject(error);
+  }
+);
+
+// Add a response interceptor to handle authentication errors
+adminApiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // Get keycloak instance from window if available (set by useAuth hook)
+    const keycloak = window.keycloakInstance;
+    const authErrorInterceptor = createAuthErrorInterceptor(keycloak);
+    return authErrorInterceptor(error);
   }
 );
 
