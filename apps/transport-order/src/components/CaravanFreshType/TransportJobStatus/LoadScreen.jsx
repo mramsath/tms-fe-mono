@@ -136,7 +136,7 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
   );
 };
 
-const LoadScreen = ({ onBack }) => {
+const LoadScreen = ({ jobId: propJobId, onBack }) => {
   const [loading, setLoading] = useState(true);
   const [job, setJob] = useState(null);
   const [segments, setSegments] = useState([]);
@@ -198,12 +198,25 @@ const LoadScreen = ({ onBack }) => {
       setCurrentIndex(newIndex);
       sessionStorage.setItem('tms_job_index', String(newIndex));
     }
+    
+    // If we have an onBack callback, we're in state-based mode
+    // We need to communicate the new job ID to the parent
+    if (onBack && window.parent && window.parent !== window) {
+      // In federated mode, communicate with parent
+      window.parent.postMessage({ 
+        type: 'NAVIGATE_TO_LOAD', 
+        jobId: id,
+        target: 'TransportJobStatus' 
+      }, '*');
+    }
   };
 
   useEffect(() => {
-    // Use currentJobId from state if available, otherwise parse from URL
-    const jobId = currentJobId || parseJobIdFromUrl();
+    // Priority: propJobId (from parent) > currentJobId (state) > parseJobIdFromUrl (URL)
+    const jobId = propJobId || currentJobId || parseJobIdFromUrl();
+    console.log('LoadScreen useEffect - propJobId:', propJobId, 'currentJobId:', currentJobId, 'parsedJobId:', parseJobIdFromUrl(), 'final jobId:', jobId);
     if (!jobId) {
+      console.log('No jobId found, setting loading to false');
       setLoading(false);
       return;
     }
@@ -230,7 +243,9 @@ const LoadScreen = ({ onBack }) => {
     const fetchJob = async () => {
       try {
         setLoading(true);
+        console.log('Fetching job data for jobId:', jobId); // Debug log
         const data = await getTransportJob(jobId);
+        console.log('Job data received:', data); // Debug log
         setJob(data || null);
 
         // Build segments from transportOrders if available (dedupe by branch/delivery name)
@@ -303,7 +318,7 @@ const LoadScreen = ({ onBack }) => {
     };
 
     fetchJob();
-  }, [currentJobId]);
+  }, [propJobId, currentJobId]);
 
   // Check for unconfirmed orders when allowedIds change
   useEffect(() => {

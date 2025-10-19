@@ -64,18 +64,34 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   // Handle load navigation with state-based approach
   const handleLoadNavigation = (jobId) => {
     try {
+      console.log('handleLoadNavigation called with jobId:', jobId);
       // Store job IDs in session storage for LoadScreen navigation
       const ids = transportJobs.map(job => job.id);
       const index = ids.findIndex(id => id === jobId);
+      console.log('Job IDs from transportJobs:', ids, 'index:', index);
       sessionStorage.setItem('tms_job_ids', JSON.stringify(ids));
       sessionStorage.setItem('tms_job_index', String(index));
       
       // Set the load view with the job ID
-      setCurrentLoadView(`load/${jobId}`);
+      const loadView = `load/${jobId}`;
+      console.log('Setting currentLoadView to:', loadView);
+      setCurrentLoadView(loadView);
     } catch (error) {
       console.error('Error navigating to load view:', error);
     }
   };
+
+  // Listen for messages from LoadScreen in federated mode
+  useEffect(() => {
+    const handleMessage = (event) => {
+      if (event.data?.type === 'NAVIGATE_TO_LOAD' && event.data?.target === 'TransportJobStatus') {
+        setCurrentLoadView(`load/${event.data.jobId}`);
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
   const [viewMode, setViewMode] = useState('list');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -492,7 +508,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
 
   if (currentLoadView) {
-    return <LoadScreenComponent onBack={() => setCurrentLoadView(null)} />;
+    // Extract job ID from currentLoadView (format: "load/123")
+    const jobId = currentLoadView.replace('load/', '');
+    console.log('TransportJobStatusPage - currentLoadView:', currentLoadView, 'extracted jobId:', jobId);
+    return <LoadScreenComponent jobId={jobId} onBack={() => setCurrentLoadView(null)} />;
   }
 
   return (
