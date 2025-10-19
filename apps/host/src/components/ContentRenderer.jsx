@@ -276,6 +276,16 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             )}
           </Suspense>
         );
+      case 'Branches':
+        return (
+          <Suspense fallback={loadingFallback}>
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteBranchV2Page token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            ) : (
+              <RemoteCustomerPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            )}
+          </Suspense>
+        );
       case 'Customers':
         return (
           <Suspense fallback={loadingFallback}>
@@ -355,7 +365,44 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
               />)}
           </Suspense>
         );
+      case 'Transport Job':
+        return (
+          <Suspense fallback={loadingFallback}>
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteTransportJobPageBt2 
+                token={token} 
+                keycloak={keycloak} 
+                userEmail={userInfo.email}
+                onNavigateToJobStatus={() => {
+                  if (window.setActiveTab) {
+                    window.setActiveTab('Transport Job Status');
+                  }
+                }}
+              />
+            ) : (
+              <RemoteTransportJobPageBt1 
+                token={token} 
+                keycloak={keycloak} 
+                userEmail={userInfo.email}
+                onNavigateToJobStatus={() => {
+                  if (window.setActiveTab) {
+                    window.setActiveTab('Transport Job Status');
+                  }
+                }}
+              />)}
+          </Suspense>
+        );
       case 'Transport Job Status':
+        return (
+          <Suspense fallback={loadingFallback}>
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            ) : (
+              <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            )}
+          </Suspense>
+        );
+      case 'Job Tracking':
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
@@ -449,6 +496,16 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <ProfilePage userInfo={userInfo} />
+          </Suspense>
+        );
+      case 'Setup':
+        return (
+          <Suspense fallback={loadingFallback}>
+            {userInfo.email === 'caravanadmin@gmail.com' ? (
+              <RemoteCategoryPageV2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            ) : (
+              <RemoteCategoryPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            )}
           </Suspense>
         );
       // case 'setup':

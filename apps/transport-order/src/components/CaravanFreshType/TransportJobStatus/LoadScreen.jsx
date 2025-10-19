@@ -136,13 +136,27 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
   );
 };
 
-const LoadScreen = () => {
+const LoadScreen = ({ onBack }) => {
   const [loading, setLoading] = useState(true);
   const [job, setJob] = useState(null);
   const [segments, setSegments] = useState([]);
   const [allowedIds, setAllowedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [confirmingAll, setConfirmingAll] = useState(false);
+  const [hasUnconfirmedOrders, setHasUnconfirmedOrders] = useState(false);
+  const [currentJobId, setCurrentJobId] = useState(() => {
+    // Initialize from URL on component mount
+    try {
+      const pathMatch = window.location.pathname.match(/\/load\/(\d+)/);
+      if (pathMatch && pathMatch[1]) return pathMatch[1];
+      
+      const params = new URLSearchParams(window.location.search);
+      const tab = (params.get('tab') || '').toLowerCase();
+      const tabMatch = tab.match(/transport job status\/load\/(\d+)/);
+      if (tabMatch && tabMatch[1]) return tabMatch[1];
+    } catch { void 0; }
+    return null;
+  });
 
   // Check if we're in standalone mode (has Router context) or federated mode
   const isStandaloneMode = () => {
@@ -170,33 +184,25 @@ const LoadScreen = () => {
     return null;
   };
 
-  const buildLoadUrl = (id) => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const hasTab = params.has('tab');
-      if (hasTab) {
-        return `/?tab=Transport%20Job%20Status/load/${id}`;
-      }
-    } catch { void 0; }
-    return `/load/${id}`;
-  };
 
   const navigateToLoad = (id) => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const hasTab = params.has('tab');
-      if (hasTab) {
-        // Federated mode - use window.location
-        window.location.href = `/?tab=Transport%20Job%20Status/load/${id}`;
-      } else {
-        // Standalone mode - use window.location for now (safer than navigate)
-        window.location.href = `/load/${id}`;
-      }
-    } catch { void 0; }
+    // Pure state-based navigation for both federated and standalone modes
+    setCurrentJobId(id);
+    setLoading(true);
+    
+    // Update session storage and current index
+    const idsJson = sessionStorage.getItem('tms_job_ids');
+    const ids = idsJson ? JSON.parse(idsJson) : [];
+    const newIndex = ids.findIndex(jobId => Number(jobId) === Number(id));
+    if (newIndex >= 0) {
+      setCurrentIndex(newIndex);
+      sessionStorage.setItem('tms_job_index', String(newIndex));
+    }
   };
 
   useEffect(() => {
-    const jobId = parseJobIdFromUrl();
+    // Use currentJobId from state if available, otherwise parse from URL
+    const jobId = currentJobId || parseJobIdFromUrl();
     if (!jobId) {
       setLoading(false);
       return;
@@ -297,7 +303,14 @@ const LoadScreen = () => {
     };
 
     fetchJob();
-  }, []);
+  }, [currentJobId]);
+
+  // Check for unconfirmed orders when allowedIds change
+  useEffect(() => {
+    if (allowedIds.length > 0) {
+      checkForUnconfirmedOrders();
+    }
+  }, [allowedIds]);
 
   const navigateRelative = (delta) => {
     try {
@@ -324,21 +337,69 @@ const LoadScreen = () => {
   };
 
   const handleBack = () => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const tab = (params.get('tab') || '').toLowerCase();
-      if (tab.startsWith('transport job status/load')) {
-        // Federated mode - navigate to job status tab
-        window.location.href = '/?tab=Transport%20Job%20Status';
-        return;
-      }
-    } catch { void 0; }
-    
-    // Standalone mode - navigate to home or use browser back
-    if (window.history.length > 1) {
-      window.history.back();
+    // Pure state-based navigation - go back to job status page
+    if (onBack) {
+      // Use the callback from parent component (state-based navigation)
+      onBack();
     } else {
-      window.location.href = '/';
+      // Fallback for direct URL access or other scenarios
+      if (window.parent && window.parent !== window) {
+        // If in iframe (federated), communicate with parent
+        window.parent.postMessage({ type: 'NAVIGATE_BACK', target: 'TransportJobStatus' }, '*');
+      } else {
+        // Standalone mode - use browser back or go to home
+        if (window.history.length > 1) {
+          window.history.back();
+        } else {
+          // Fallback to home - but this should be handled by routing
+          console.log('Should navigate back to Transport Job Status page');
+        }
+      }
+    }
+  };
+
+  const checkForUnconfirmedOrders = async () => {
+    if (allowedIds.length === 0) {
+      setHasUnconfirmedOrders(false);
+      return;
+    }
+
+    try {
+      let hasUnconfirmed = false;
+      
+      // Check all jobs for unconfirmed orders
+      for (const jobId of allowedIds) {
+        try {
+          const jobData = await getTransportJob(jobId);
+          if (jobData && jobData.transportOrders) {
+            const orders = jobData.transportOrders;
+            const uniqueOrders = [];
+            const seenKeys = new Set();
+            
+            orders.forEach((o) => {
+              const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+              if (!seenKeys.has(key)) {
+                seenKeys.add(key);
+                uniqueOrders.push(o);
+              }
+            });
+            
+            // Check if any order is IN_PROGRESS
+            const hasInProgress = uniqueOrders.some(o => String(o.orderStatus || 'PENDING') === 'IN_PROGRESS');
+            if (hasInProgress) {
+              hasUnconfirmed = true;
+              break; // Found at least one unconfirmed order, no need to check further
+            }
+          }
+        } catch (error) {
+          console.error(`Error checking job ${jobId}:`, error);
+        }
+      }
+      
+      setHasUnconfirmedOrders(hasUnconfirmed);
+    } catch (error) {
+      console.error('Error checking for unconfirmed orders:', error);
+      setHasUnconfirmedOrders(false);
     }
   };
 
@@ -407,6 +468,9 @@ const LoadScreen = () => {
         };
       });
       setSegments(mapped);
+      
+      // Check for unconfirmed orders after refresh
+      await checkForUnconfirmedOrders();
     } catch (error) {
       console.error('Error refreshing job data:', error);
     }
@@ -415,20 +479,49 @@ const LoadScreen = () => {
   const handleConfirmAll = async () => {
     try {
       setConfirmingAll(true);
-      // Get only IN_PROGRESS order IDs from segments
-      const orderIds = segments
-        .filter(segment => segment.status === 'IN_PROGRESS')
-        .map(segment => segment.id);
+      
+      // Get order IDs from ALL jobs in the sequence, not just current job
+      const allOrderIds = [];
+      
+      // Fetch data from all allowed job IDs
+      for (const jobId of allowedIds) {
+        try {
+          const jobData = await getTransportJob(jobId);
+          if (jobData && jobData.transportOrders) {
+            // Process orders from this job
+            const orders = jobData.transportOrders;
+            const uniqueOrders = [];
+            const seenKeys = new Set();
+            
+            orders.forEach((o) => {
+              const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+              if (!seenKeys.has(key)) {
+                seenKeys.add(key);
+                uniqueOrders.push(o);
+              }
+            });
+            
+            // Add IN_PROGRESS order IDs from this job
+            const jobOrderIds = uniqueOrders
+              .filter(o => String(o.orderStatus || 'PENDING') === 'IN_PROGRESS')
+              .map(o => o.id);
+            
+            allOrderIds.push(...jobOrderIds);
+          }
+        } catch (error) {
+          console.error(`Error fetching job ${jobId}:`, error);
+        }
+      }
       
       // If no orders need confirmation, return early
-      if (orderIds.length === 0) {
+      if (allOrderIds.length === 0) {
         setConfirmingAll(false);
         return;
       }
       
-      await confirmTransportJob(orderIds);
+      await confirmTransportJob(allOrderIds);
       
-      // Refresh the job data to update statuses
+      // Refresh the current job data to update statuses
       await refreshJobData();
     } catch (error) {
       console.error('Error confirming all jobs:', error);
@@ -534,18 +627,18 @@ const LoadScreen = () => {
           <Button
             variant="contained"
             size="large"
-            disabled={confirmingAll}
+            disabled={confirmingAll || !hasUnconfirmedOrders}
             onClick={handleConfirmAll}
             sx={{
-              backgroundColor: '#1976D2',
-              color: 'white',
+              backgroundColor: hasUnconfirmedOrders ? '#1976D2' : '#BDBDBD',
+              color: hasUnconfirmedOrders ? 'white' : '#757575',
               px: 4,
               py: 1.5,
               fontSize: '16px',
               fontWeight: 600,
               borderRadius: 2,
               '&:hover': {
-                backgroundColor: '#1565C0',
+                backgroundColor: hasUnconfirmedOrders ? '#1565C0' : '#BDBDBD',
               },
               '&:disabled': {
                 backgroundColor: '#BDBDBD',
@@ -553,7 +646,8 @@ const LoadScreen = () => {
               }
             }}
           >
-            {confirmingAll ? 'Confirming All...' : 'Confirm All Orders'}
+            {confirmingAll ? 'Confirming All...' : 
+             hasUnconfirmedOrders ? 'Confirm All Orders' : 'All Orders Confirmed'}
           </Button>
         </Box>
       )}
