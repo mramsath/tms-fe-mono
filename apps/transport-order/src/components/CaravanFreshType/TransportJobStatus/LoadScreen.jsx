@@ -314,14 +314,14 @@ const LoadScreen = () => {
     }
   };
 
-  const getStatusChip = (status = 'Dispatched') => {
-    const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
-    if (status === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
-    if (status === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#276CB9', color: '#FFFFFF', fontSize: "14px" }} />;
-    if (status === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
-    if (status === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
-    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
-  };
+  // const getStatusChip = (status = 'Dispatched') => {
+  //   const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
+  //   if (status === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
+  //   if (status === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#276CB9', color: '#FFFFFF', fontSize: "14px" }} />;
+  //   if (status === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
+  //   if (status === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
+  //   return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
+  // };
 
   // Calculate overall progress based on completed orders vs total orders
   // const getTransportJobProgress = () => {
@@ -351,10 +351,27 @@ const LoadScreen = () => {
           </Typography>
         </Box>
         <Box display={"flex"} alignItems={"center"} gap={1.5}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         
           {getStatusChip(job?.transportJobStatus)}
-        </Box>
+        </Box> */}
+        {/* Confirm All Button - Only show on last job */}
+        {currentIndex >= 0 && allowedIds.length > 0 && currentIndex === allowedIds.length - 1 && (
+          <Button 
+            variant="contained" 
+            sx={{ 
+              backgroundColor: '#276CB9',
+              '&:hover': { backgroundColor: '#1e5a9a' },
+              minWidth: '120px',
+              height: '36px',
+              fontSize: '14px',
+              fontWeight: 500
+            }}
+            onClick={() => { /* TODO: wire confirm all action */ }}
+          >
+            Confirm All
+          </Button>
+        )}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <IconButton
             size="small"
