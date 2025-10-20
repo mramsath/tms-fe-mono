@@ -123,6 +123,7 @@ const LoadScreen = () => {
   const [segments, setSegments] = useState([]);
   const [allowedIds, setAllowedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
+  const [currentJobId, setCurrentJobId] = useState(null);
 
   const parseJobIdFromUrl = () => {
     try {
@@ -150,8 +151,27 @@ const LoadScreen = () => {
     return `/load/${id}`;
   };
 
+  // Track URL changes to detect navigation
   useEffect(() => {
     const jobId = parseJobIdFromUrl();
+    setCurrentJobId(jobId);
+  }, []);
+
+  // Poll for URL changes (handles navigation via window.location.href)
+  useEffect(() => {
+    const checkUrlChange = () => {
+      const jobId = parseJobIdFromUrl();
+      if (jobId !== currentJobId) {
+        setCurrentJobId(jobId);
+      }
+    };
+
+    const intervalId = setInterval(checkUrlChange, 100);
+    return () => clearInterval(intervalId);
+  }, [currentJobId]);
+
+  useEffect(() => {
+    const jobId = currentJobId;
     if (!jobId) {
       setLoading(false);
       return;
@@ -252,7 +272,7 @@ const LoadScreen = () => {
     };
 
     fetchJob();
-  }, []);
+  }, [currentJobId]);
 
   const navigateRelative = (delta) => {
     try {
