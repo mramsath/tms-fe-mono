@@ -253,42 +253,69 @@ export const formatDate = (date) => {
   return formatDateForAPI(date);
 };
 
+// Status display name mapping
+export const STATUS_DISPLAY_NAME_MAP = {
+  'PENDING': 'Pending',
+  'IN_PROGRESS': 'In Progress',
+  'COMPLETED': 'Completed',
+  'CANCELLED': 'Cancelled',
+  'DISPATCHED': 'Dispatched',
+  'DELIVERED': 'Delivered',
+  'ON_ROUTE': 'On Route',
+  'DELAYED': 'Delayed'
+};
+
+// Helper function to get display name for a status
+export const getStatusDisplayName = (status) => {
+  return STATUS_DISPLAY_NAME_MAP[status] || status;
+};
+
 // Status utilities
 export const getStatusesWithCounts = (orderCountByStatus) => {
-  const statusesWithCounts = [
-    { status: 'All', displayName: 'All' }
-  ];
+  // Recommended status order: All, Pending, In Progress, Dispatched, Delivered, Cancelled
+  const statusOrder = ['All', 'PENDING', 'IN_PROGRESS', 'DISPATCHED', 'DELIVERED', 'CANCELLED'];
   
-  // Update counts for each status type
+  // Create a map of status counts for quick lookup
+  const countMap = {};
   orderCountByStatus.forEach(countItem => {
-    const statusIndex = statusesWithCounts.findIndex(s => s.status === countItem.status);
-    if (statusIndex !== -1) {
-      statusesWithCounts[statusIndex] = {
-        ...statusesWithCounts[statusIndex],
-        count: countItem.count
-      };
-    } else {
-      // Add new status if not exists
-      statusesWithCounts.push({
-        status: countItem.status,
-        displayName: countItem.status === 'PENDING' ? 'Pending' : 
-                    countItem.status === 'IN_PROGRESS' ? 'In Progress' :
-                    countItem.status === 'COMPLETED' ? 'Completed' :
-                    countItem.status === 'CANCELLED' ? 'Cancelled' : countItem.status,
-        count: countItem.count
-      });
-    }
+    countMap[countItem.status] = countItem.count;
   });
   
   // Calculate total count for "All" status
   const totalCount = orderCountByStatus.reduce((sum, item) => sum + item.count, 0);
-  const allStatusIndex = statusesWithCounts.findIndex(s => s.status === 'All');
-  if (allStatusIndex !== -1) {
-    statusesWithCounts[allStatusIndex] = {
-      ...statusesWithCounts[allStatusIndex],
-      count: totalCount
-    };
-  }
+  
+  // Build status array in the recommended order
+  const statusesWithCounts = statusOrder.map(status => {
+    if (status === 'All') {
+      return {
+        status: 'All',
+        displayName: 'All',
+        count: totalCount
+      };
+    }
+    
+    // Only include statuses that have a count (exist in the data)
+    const count = countMap[status];
+    if (count !== undefined) {
+      return {
+        status: status,
+        displayName: STATUS_DISPLAY_NAME_MAP[status] || status,
+        count: count
+      };
+    }
+    return null;
+  }).filter(Boolean); // Remove null entries
+  
+  // Add any additional statuses from the backend that aren't in our predefined order
+  orderCountByStatus.forEach(countItem => {
+    if (!statusOrder.includes(countItem.status)) {
+      statusesWithCounts.push({
+        status: countItem.status,
+        displayName: STATUS_DISPLAY_NAME_MAP[countItem.status] || countItem.status,
+        count: countItem.count
+      });
+    }
+  });
   
   return statusesWithCounts;
 };
