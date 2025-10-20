@@ -150,10 +150,37 @@ export default function RoutesSection({
     return compareDate < today;
   };
   
-  // Helper function to check if a route is selectable (for past dates)
-  const isRouteSelectable = useCallback((route) => {
-    return isPastDate(selectedDate);
-  }, [selectedDate]);
+  // Helper function to check if a route is selectable for template creation (past dates only, not executed)
+  const isRouteSelectableForTemplate = useCallback((route) => {
+    // Only past date routes can be selected for template creation, and only if they haven't been executed
+    if (!isPastDate(selectedDate)) {
+      return false;
+    }
+    
+    // Check if route has been executed
+    const routeIdentifier = route.id || route.scheduleId || route.tempId;
+    if (executedRoutes.has(routeIdentifier)) {
+      return false;
+    }
+    
+    return true;
+  }, [selectedDate, executedRoutes]);
+
+  // Helper function to check if a permanent route is selectable for execution/deletion (not temporary, not executed)
+  const isPermanentRouteSelectable = useCallback((route) => {
+    // Don't allow selection of temporary routes
+    if (route.isTemporary || route.tempId) {
+      return false;
+    }
+    
+    // Don't allow selection of executed routes
+    const routeIdentifier = route.id || route.scheduleId || route.tempId;
+    if (executedRoutes.has(routeIdentifier)) {
+      return false;
+    }
+    
+    return true;
+  }, [executedRoutes]);
   
   // Handle route selection toggle
   const handleToggleRouteSelection = (scheduleId) => {
@@ -201,26 +228,33 @@ export default function RoutesSection({
     });
   };
   
-  // Get selectable route schedule IDs for current date
-  const getSelectableRouteScheduleIds = useCallback(() => {
+  // Get selectable route schedule IDs for template creation (past dates)
+  const getSelectableRouteScheduleIdsForTemplate = useCallback(() => {
     return routes
-      .filter(route => isRouteSelectable(route))
+      .filter(route => isRouteSelectableForTemplate(route))
       .map(route => getScheduleId(route))
       .filter(scheduleId => scheduleId !== null);
-  }, [routes, isRouteSelectable]);
+  }, [routes, isRouteSelectableForTemplate]);
+
+  // Get permanent route schedule IDs that can be selected for execution/deletion
+  const getSelectablePermanentRouteIds = useCallback(() => {
+    return routes
+      .filter(route => isPermanentRouteSelectable(route))
+      .map(route => getScheduleId(route))
+      .filter(scheduleId => scheduleId !== null);
+  }, [routes, isPermanentRouteSelectable]);
   
-  // Check if all selectable routes are selected
-  const isAllSelected = useCallback(() => {
-    const selectableIds = getSelectableRouteScheduleIds();
+  // Check if all selectable routes are selected (for template creation)
+  const isAllTemplateSelected = useCallback(() => {
+    const selectableIds = getSelectableRouteScheduleIdsForTemplate();
     return selectableIds.length > 0 && selectableIds.every(id => selectedScheduleIds.has(id));
-  }, [getSelectableRouteScheduleIds, selectedScheduleIds]);
-  
-  // Check if some but not all selectable routes are selected
-  const isIndeterminate = useCallback(() => {
-    const selectableIds = getSelectableRouteScheduleIds();
-    const selectedCount = selectableIds.filter(id => selectedScheduleIds.has(id)).length;
-    return selectedCount > 0 && selectedCount < selectableIds.length;
-  }, [getSelectableRouteScheduleIds, selectedScheduleIds]);
+  }, [getSelectableRouteScheduleIdsForTemplate, selectedScheduleIds]);
+
+  // Check if all permanent routes are selected
+  const isAllPermanentSelected = useCallback(() => {
+    const selectableIds = getSelectablePermanentRouteIds();
+    return selectableIds.length > 0 && selectableIds.every(id => selectedScheduleIds.has(id));
+  }, [getSelectablePermanentRouteIds, selectedScheduleIds]);
 
   // Helper functions for temporary route selection
   const getSelectableTempRouteIds = useCallback(() => {
@@ -234,13 +268,6 @@ export default function RoutesSection({
   const isAllTempSelected = useCallback(() => {
     const selectableIds = getSelectableTempRouteIds();
     return selectableIds.length > 0 && selectableIds.every(id => selectedTempRouteIds.has(id));
-  }, [getSelectableTempRouteIds, selectedTempRouteIds]);
-  
-  // Check if some but not all temporary routes are selected
-  const isTempIndeterminate = useCallback(() => {
-    const selectableIds = getSelectableTempRouteIds();
-    const selectedCount = selectableIds.filter(id => selectedTempRouteIds.has(id)).length;
-    return selectedCount > 0 && selectedCount < selectableIds.length;
   }, [getSelectableTempRouteIds, selectedTempRouteIds]);
 
   // Helper function to check if any route is overloaded (capacity exceeded)
@@ -279,15 +306,28 @@ export default function RoutesSection({
     });
   }, [routes, tempRoutes]);
 
-  // Handle select all toggle
-  const handleSelectAllToggle = () => {
-    const selectableIds = getSelectableRouteScheduleIds();
+  // Handle select all toggle for template creation (past dates)
+  const handleTemplateSelectAllToggle = () => {
+    const selectableIds = getSelectableRouteScheduleIdsForTemplate();
     
-    if (isAllSelected()) {
+    if (isAllTemplateSelected()) {
       // Deselect all
       setSelectedScheduleIds(new Set());
     } else {
-      // Select all selectable routes
+      // Select all selectable routes for template
+      setSelectedScheduleIds(new Set(selectableIds));
+    }
+  };
+
+  // Handle select all toggle for permanent routes (execution/deletion)
+  const handlePermanentSelectAllToggle = () => {
+    const selectableIds = getSelectablePermanentRouteIds();
+    
+    if (isAllPermanentSelected()) {
+      // Deselect all
+      setSelectedScheduleIds(new Set());
+    } else {
+      // Select all selectable permanent routes
       setSelectedScheduleIds(new Set(selectableIds));
     }
   };
@@ -569,56 +609,39 @@ export default function RoutesSection({
       // Close the confirmation dialog
       setExecuteConfirmDialog({ open: false });
       
-      // Collect today's schedule IDs from permanent routes and temp routes
-      const todayScheduleIds = [];
+      // Use only the selected schedule IDs instead of all routes
+      const selectedScheduleIdsArray = Array.from(selectedScheduleIds);
       
-      // Add schedule IDs from permanent routes (only for today)
-      if (isToday(selectedDate)) {
-        routes.forEach(route => {
-          // Get schedule ID from route - handle different data structures
-          const scheduleId = route.id || route.scheduleId;
-          if (scheduleId) {
-            todayScheduleIds.push(scheduleId);
-          }
-        });
-        
-        // Add schedule IDs from temporary routes
-        tempRoutes.forEach(tempRoute => {
-          // For temp routes, we might need to check if they have a schedule ID
-          // or use the tempId if that's what the backend expects
-          const scheduleId = tempRoute.scheduleId || tempRoute.id;
-          if (scheduleId && scheduleId !== tempRoute.tempId) {
-            todayScheduleIds.push(scheduleId);
-          }
-          // Also include tempId for executed status tracking
-          if (tempRoute.tempId) {
-            todayScheduleIds.push(tempRoute.tempId);
-          }
-        });
-      }
-      
-      if (todayScheduleIds.length === 0) {
+      if (selectedScheduleIdsArray.length === 0) {
         if (onShowSnackbar) {
           onShowSnackbar({
             open: true,
-            message: t('jobPlanner.noRoutesToExecute') || 'No routes available to execute',
+            message: t('jobPlanner.noRoutesToExecute') || 'No routes selected to execute',
             severity: 'warning',
           });
         }
         return;
       }
       
-      // Call the execute-today API
-      const response = await executeTodayRouteSchedules(todayScheduleIds);
+      // Call the execute-today API with only selected routes
+      const response = await executeTodayRouteSchedules(selectedScheduleIdsArray);
       
-      // Mark all today's routes as executed (read-only)
-      const executedScheduleIds = new Set(todayScheduleIds);
-      setExecutedRoutes(executedScheduleIds);
+      // Merge newly executed routes with previously executed routes
+      const newExecutedRoutes = new Set(selectedScheduleIdsArray);
+      const allExecutedRoutes = new Set([...executedRoutes, ...newExecutedRoutes]);
+      setExecutedRoutes(allExecutedRoutes);
 
-      // Persist executed routes to localStorage
+      // Clear selections for any executed routes
+      setSelectedScheduleIds(prevSelected => {
+        const newSelected = new Set(prevSelected);
+        newExecutedRoutes.forEach(id => newSelected.delete(id));
+        return newSelected;
+      });
+
+      // Persist all executed routes (existing + new) to localStorage
       const today = formatDateForAPI(new Date());
-      const routesToStore = Array.from(executedScheduleIds);
-      localStorage.setItem(`executedRoutes_${today}`, JSON.stringify(routesToStore));
+      const allExecutedRoutesArray = Array.from(allExecutedRoutes);
+      localStorage.setItem(`executedRoutes_${today}`, JSON.stringify(allExecutedRoutesArray));
 
       // Navigate to job status page after execution
       if (onNavigateToJobStatus) {
@@ -1762,21 +1785,17 @@ export default function RoutesSection({
                 {/* {t('jobPlanner.planYourRoute')} */}
               </Typography>
               
-              {/* Select All Checkbox - Only show for past dates when routes are selectable */}
-              {isPastDate(selectedDate) && getSelectableRouteScheduleIds().length > 0 && (
+              {/* Select All Checkbox for Template Creation - Only show for past dates when routes are selectable */}
+              {isPastDate(selectedDate) && getSelectableRouteScheduleIdsForTemplate().length > 0 && (
                 <FormControlLabel
                   control={
                     <Checkbox
-                      checked={isAllSelected()}
-                      indeterminate={isIndeterminate()}
-                      onChange={handleSelectAllToggle}
+                      checked={isAllTemplateSelected()}
+                      onChange={handleTemplateSelectAllToggle}
                       size="small"
                       sx={{
                         color: 'primary.main',
                         '&.Mui-checked': {
-                          color: 'primary.main',
-                        },
-                        '&.MuiCheckbox-indeterminate': {
                           color: 'primary.main',
                         }
                       }}
@@ -1789,22 +1808,42 @@ export default function RoutesSection({
                   }
                 />
               )}
+
+              {/* Select All Permanent Routes Checkbox - Only show for today when at least one permanent route is selectable */}
+              {isToday(selectedDate) && selectedScheduleIds.size > 0 && getSelectablePermanentRouteIds().length > 0 && (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={isAllPermanentSelected()}
+                      onChange={handlePermanentSelectAllToggle}
+                      size="small"
+                      sx={{
+                        color: 'secondary.main',
+                        '&.Mui-checked': {
+                          color: 'secondary.main',
+                        }
+                      }}
+                    />
+                  }
+                  label={
+                    <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                      {t('jobPlanner.selectAllPermanentRoutes') || 'Select All Permanent'}
+                    </Typography>
+                  }
+                />
+              )}
               
-              {/* Select All Temporary Routes Checkbox - Only show for today's date when temp routes exist */}
-              {isToday(selectedDate) && getSelectableTempRouteIds().length > 0 && (
+              {/* Select All Temporary Routes Checkbox - Only show for today's date when at least one temp route is selected */}
+              {isToday(selectedDate) && selectedTempRouteIds.size > 0 && getSelectableTempRouteIds().length > 0 && (
                 <FormControlLabel
                   control={
                     <Checkbox
                       checked={isAllTempSelected()}
-                      indeterminate={isTempIndeterminate()}
                       onChange={handleTempSelectAllToggle}
                       size="small"
                       sx={{
                         color: 'warning.main',
                         '&.Mui-checked': {
-                          color: 'warning.main',
-                        },
-                        '&.MuiCheckbox-indeterminate': {
                           color: 'warning.main',
                         }
                       }}
@@ -2125,7 +2164,9 @@ export default function RoutesSection({
               onExport={null}
               onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
               exportLabel=""
-              importLabel={`Execute Routes`}
+              importLabel={selectedScheduleIds.size > 0 ? `Execute Routes (${selectedScheduleIds.size})` : 'Execute Routes'}
+              importDisabled={selectedScheduleIds.size === 0}
+              importDisabledTooltip={t('jobPlanner.selectRoutesToExecute') || 'Select routes and execute'}
               disabled={!isToday(selectedDate)}
               sx={{ 
                 minWidth: { xs: '150px', sm: '140px', md: '130px' },
@@ -2189,21 +2230,17 @@ export default function RoutesSection({
               {/* {t('jobPlanner.planYourRoute')} */}
             </Typography>
             
-            {/* Select All Checkbox - Only show for past dates when routes are selectable */}
-            {isPastDate(selectedDate) && getSelectableRouteScheduleIds().length > 0 && (
+            {/* Select All Checkbox for Template Creation - Only show for past dates when routes are selectable */}
+            {isPastDate(selectedDate) && getSelectableRouteScheduleIdsForTemplate().length > 0 && (
               <FormControlLabel
                 control={
                   <Checkbox
-                    checked={isAllSelected()}
-                    indeterminate={isIndeterminate()}
-                    onChange={handleSelectAllToggle}
+                    checked={isAllTemplateSelected()}
+                    onChange={handleTemplateSelectAllToggle}
                     size="small"
                     sx={{
                       color: 'primary.main',
                       '&.Mui-checked': {
-                        color: 'primary.main',
-                      },
-                      '&.MuiCheckbox-indeterminate': {
                         color: 'primary.main',
                       }
                     }}
@@ -2217,22 +2254,43 @@ export default function RoutesSection({
                 sx={{ mr: 2 }}
               />
             )}
+
+            {/* Select All Permanent Routes Checkbox - Only show for today when at least one permanent route is selectable */}
+            {isToday(selectedDate) && selectedScheduleIds.size > 0 && getSelectablePermanentRouteIds().length > 0 && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isAllPermanentSelected()}
+                    onChange={handlePermanentSelectAllToggle}
+                    size="small"
+                    sx={{
+                      color: 'secondary.main',
+                      '&.Mui-checked': {
+                        color: 'secondary.main',
+                      }
+                    }}
+                  />
+                }
+                label={
+                  <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                    {t('jobPlanner.selectAllPermanentRoutes') || 'Select All Permanent'}
+                  </Typography>
+                }
+                sx={{ mr: 2 }}
+              />
+            )}
             
-            {/* Select All Temporary Routes Checkbox - Only show for today's date when temp routes exist */}
-            {isToday(selectedDate) && getSelectableTempRouteIds().length > 0 && (
+            {/* Select All Temporary Routes Checkbox - Only show for today's date when at least one temp route is selected */}
+            {isToday(selectedDate) && selectedTempRouteIds.size > 0 && getSelectableTempRouteIds().length > 0 && (
               <FormControlLabel
                 control={
                   <Checkbox
                     checked={isAllTempSelected()}
-                    indeterminate={isTempIndeterminate()}
                     onChange={handleTempSelectAllToggle}
                     size="small"
                     sx={{
                       color: 'warning.main',
                       '&.Mui-checked': {
-                        color: 'warning.main',
-                      },
-                      '&.MuiCheckbox-indeterminate': {
                         color: 'warning.main',
                       }
                     }}
@@ -2537,7 +2595,9 @@ export default function RoutesSection({
               onExport={null}
               onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
               exportLabel=""
-              importLabel={`Execute Routes`}
+              importLabel={selectedScheduleIds.size > 0 ? `Execute Routes (${selectedScheduleIds.size})` : 'Execute Routes'}
+              importDisabled={selectedScheduleIds.size === 0}
+              importDisabledTooltip={t('jobPlanner.selectRoutesToExecute') || 'Select routes and execute'}
               disabled={!isToday(selectedDate)}
               sx={{ 
                 minWidth: { xs: '150px', sm: '140px', md: '130px' },
@@ -2601,8 +2661,8 @@ export default function RoutesSection({
               isSelected = selectedTempRouteIds.has(route.tempId);
               onToggleSelection = () => handleToggleTempRouteSelection(route.tempId);
             } else {
-              // For permanent routes: selectable on past dates (for templates) or all dates (for deletion)
-              isSelectable = isRouteSelectable(route) || true; // Always selectable for deletion
+              // For permanent routes: selectable if not executed and not temporary
+              isSelectable = isPermanentRouteSelectable(route);
               isSelected = selectedScheduleIds.has(scheduleId);
               onToggleSelection = () => handleToggleRouteSelection(scheduleId);
             }
