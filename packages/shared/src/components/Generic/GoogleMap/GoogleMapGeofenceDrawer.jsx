@@ -51,6 +51,7 @@ const GoogleMapGeofenceDrawer = ({
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [nameError, setNameError] = useState('');
+  const [searchMarker, setSearchMarker] = useState(null); // State for search location marker
 
   // Memoize polygon options to prevent recreating on every render
   const memoizedPolygonOptions = useMemo(() => ({
@@ -204,17 +205,42 @@ const GoogleMapGeofenceDrawer = ({
           const places = searchBox.getPlaces();
           if (!places || places.length === 0) return;
 
+          // Clear previous search marker if exists
+          if (searchMarker) {
+            searchMarker.setMap(null);
+          }
+
           const bounds = new window.google.maps.LatLngBounds();
+          let firstLocation = null;
+          
           places.forEach((place) => {
             if (!place.geometry || (!place.geometry.location && !place.geometry.viewport)) {
               return;
             }
+            
+            // Store the first location for marker placement
+            if (!firstLocation && place.geometry.location) {
+              firstLocation = place.geometry.location;
+            }
+            
             if (place.geometry.viewport) {
               bounds.union(place.geometry.viewport);
             } else if (place.geometry.location) {
               bounds.extend(place.geometry.location);
             }
           });
+          
+          // Add marker at the searched location
+          if (firstLocation) {
+            const marker = new window.google.maps.Marker({
+              position: firstLocation,
+              map: mapInstance,
+              title: places[0].name || 'Search Result',
+              animation: window.google.maps.Animation.DROP,
+            });
+            setSearchMarker(marker);
+          }
+          
           if (!bounds.isEmpty()) {
             mapInstance.fitBounds(bounds);
           }
@@ -274,6 +300,9 @@ const GoogleMapGeofenceDrawer = ({
       if (currentPolygon) {
         currentPolygon.setMap(null);
       }
+      if (searchMarker) {
+        searchMarker.setMap(null);
+      }
     };
   }, [
     map,
@@ -284,7 +313,8 @@ const GoogleMapGeofenceDrawer = ({
     getPolygonCoordinates,
     updatePolygonCoordinates,
     onGeofenceUpdate,
-    currentPolygon
+    currentPolygon,
+    searchMarker
   ]);
 
   // Load initial geofence effect - separate from map initialization
@@ -317,6 +347,11 @@ const GoogleMapGeofenceDrawer = ({
       currentPolygon.setMap(null);
       setCurrentPolygon(null);
     }
+    // Clear search marker if exists
+    if (searchMarker) {
+      searchMarker.setMap(null);
+      setSearchMarker(null);
+    }
     setDrawnPolygon([]);
     setGeofenceName('');
     setGeofenceDescription('');  // Clear description too
@@ -331,7 +366,7 @@ const GoogleMapGeofenceDrawer = ({
     if (onGeofenceClear) {
       onGeofenceClear();
     }
-  }, [currentPolygon, drawingManager, onGeofenceClear]);
+  }, [currentPolygon, drawingManager, searchMarker, onGeofenceClear]);
 
   const validateGeofence = useCallback(() => {
     // Clear previous name error
