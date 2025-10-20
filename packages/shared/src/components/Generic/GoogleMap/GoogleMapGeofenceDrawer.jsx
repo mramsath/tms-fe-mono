@@ -297,9 +297,7 @@ const GoogleMapGeofenceDrawer = ({
   // Validate geofence name when existingGeofences changes
   useEffect(() => {
     if (showNameField && validateName && geofenceName.trim()) {
-      if (!/^[A-Za-z0-9]+$/.test(geofenceName.trim())) {
-        setNameError('Geofence name can contain only letters and numbers');
-      } else if (existingGeofences.length > 0) {
+      if (existingGeofences.length > 0) {
         const existingGeofence = existingGeofences.find(
           geofence => geofence.name?.toLowerCase() === geofenceName.toLowerCase()
         );
@@ -342,12 +340,6 @@ const GoogleMapGeofenceDrawer = ({
     // Basic validation
     if (showNameField && validateName && !geofenceName.trim()) {
       setNameError('Please enter a geofence name');
-      return false;
-    }
-
-    // Validate alphanumeric-only name
-    if (showNameField && validateName && geofenceName.trim() && !/^[A-Za-z0-9]+$/.test(geofenceName.trim())) {
-      setNameError('Geofence name can contain only letters and numbers');
       return false;
     }
 
@@ -518,9 +510,6 @@ const GoogleMapGeofenceDrawer = ({
                     console.log('Validating geofence name:', value, 'showNameField:', showNameField, 'validateName:', validateName);
                     if (!value.trim()) {
                       setNameError('Please enter a geofence name');
-                    } else if (!/^[A-Za-z0-9]+$/.test(value.trim())) {
-                      console.log('Invalid characters detected in geofence name');
-                      setNameError('Geofence name can contain only letters and numbers');
                     } else {
                       // Check for duplicate names
                       if (existingGeofences.length > 0) {
@@ -543,9 +532,7 @@ const GoogleMapGeofenceDrawer = ({
                 onBlur={() => {
                   // Trigger validation on blur as well
                   if (showNameField && validateName && geofenceName.trim()) {
-                    if (!/^[A-Za-z0-9]+$/.test(geofenceName.trim())) {
-                      setNameError('Geofence name can contain only letters and numbers');
-                    } else if (existingGeofences.length > 0) {
+                    if (existingGeofences.length > 0) {
                       const existingGeofence = existingGeofences.find(
                         geofence => geofence.name?.toLowerCase() === geofenceName.toLowerCase()
                       );

@@ -69,7 +69,6 @@ export const baseValidationSchema = Yup.object({
       return value;
     }),
   geofenceName: Yup.string()
-    .matches(/^[A-Za-z0-9]*$/, 'Geofence name can contain only letters and numbers')
     .nullable(),
   branchFirstName: Yup.string().nullable(),
   branchLastName: Yup.string().nullable(),
@@ -142,7 +141,6 @@ export const bulkUploadValidationSchema = Yup.object({
       return value;
     }),
   geofenceName: Yup.string()
-    .matches(/^[A-Za-z0-9]*$/, 'Geofence name can contain only letters and numbers')
     .nullable(),
   branchFirstName: Yup.string().nullable(),
   branchLastName: Yup.string().nullable(),
