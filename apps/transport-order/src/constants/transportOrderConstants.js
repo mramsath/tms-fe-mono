@@ -2,6 +2,8 @@
 export const ORDER_STATUSES = {
   PENDING: 'PENDING',
   IN_PROGRESS: 'IN_PROGRESS',
+  DISPATCHED: 'DISPATCHED',
+  DELIVERED: 'DELIVERED',
   COMPLETED: 'COMPLETED',
   CANCELLED: 'CANCELLED',
   ALL: 'All'
@@ -10,10 +12,22 @@ export const ORDER_STATUSES = {
 export const ORDER_STATUS_DISPLAY_NAMES = {
   [ORDER_STATUSES.PENDING]: 'Pending',
   [ORDER_STATUSES.IN_PROGRESS]: 'In Progress',
+  [ORDER_STATUSES.DISPATCHED]: 'Dispatched',
+  [ORDER_STATUSES.DELIVERED]: 'Delivered',
   [ORDER_STATUSES.COMPLETED]: 'Completed',
   [ORDER_STATUSES.CANCELLED]: 'Cancelled',
   [ORDER_STATUSES.ALL]: 'All'
 };
+
+// Recommended status order for display
+export const STATUS_DISPLAY_ORDER = [
+  'All',
+  'PENDING',
+  'IN_PROGRESS',
+  'DISPATCHED',
+  'DELIVERED',
+  'CANCELLED'
+];
 
 export const ORDER_PRIORITIES = {
   HIGH: 'HIGH',
@@ -122,6 +136,14 @@ export const STATUS_COLORS = {
   [ORDER_STATUSES.IN_PROGRESS]: {
     backgroundColor: '#E3F2FD',
     color: '#1976D2'
+  },
+  [ORDER_STATUSES.DISPATCHED]: {
+    backgroundColor: '#006355',
+    color: '#EBFFF8'
+  },
+  [ORDER_STATUSES.DELIVERED]: {
+    backgroundColor: '#4CAF50',
+    color: '#FFFFFF'
   },
   [ORDER_STATUSES.COMPLETED]: {
     backgroundColor: '#006355',

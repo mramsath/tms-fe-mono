@@ -145,7 +145,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     // { label: 'All', color: '#666666' },
     { label: 'Pending', color: '#666666' },
     { label: 'In Progress', color: '#276CB9' },
-    { label: 'Completed', color: '#006355' },
+    { label: 'Dispatched', color: '#006355' },
+    { label: 'Delivered', color: '#4CAF50' },
     { label: 'Cancelled', color: '#C62828' },
   ];
 
@@ -434,12 +435,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         return 'Pending';
       case 'IN_PROGRESS':
         return 'In Progress';
+      case 'DISPATCHED':
+        return 'Dispatched';
+      case 'DELIVERED':
+        return 'Delivered';
       case 'COMPLETED':
         return 'Completed';
       case 'CANCELLED':
         return 'Cancelled';
-      case 'DISPATCHED':
-        return 'Dispatched';
       case 'ON_ROUTE':
         return 'On Route';
       case 'DELAYED':
@@ -457,12 +460,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         return { backgroundColor: '#666666', color: '#FFFFFF' };
       case 'IN_PROGRESS':
         return { backgroundColor: '#276CB9', color: '#FFFFFF' };
+      case 'DISPATCHED':
+        return { backgroundColor: '#006355', color: '#FFFFFF' };
+      case 'DELIVERED':
+        return { backgroundColor: '#4CAF50', color: '#FFFFFF' };
       case 'COMPLETED':
         return { backgroundColor: '#006355', color: '#FFFFFF' };
       case 'CANCELLED':
         return { backgroundColor: '#C62828', color: '#FFFFFF' };
-      case 'DISPATCHED':
-        return { backgroundColor: '#006355', color: '#FFFFFF' };
       case 'ON_ROUTE':
         return { backgroundColor: '#276CB9', color: '#FFFFFF' };
       case 'DELAYED':
@@ -849,7 +854,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 <SelectMenuItem value="ALL">All Status</SelectMenuItem>
                 <SelectMenuItem value="PENDING">Pending</SelectMenuItem>
                 <SelectMenuItem value="IN_PROGRESS">In Progress</SelectMenuItem>
-                <SelectMenuItem value="COMPLETED">Completed</SelectMenuItem>
+                <SelectMenuItem value="DISPATCHED">Dispatched</SelectMenuItem>
+                <SelectMenuItem value="DELIVERED">Delivered</SelectMenuItem>
                 <SelectMenuItem value="CANCELLED">Cancelled</SelectMenuItem>
               </Select>
             </FormControl>
