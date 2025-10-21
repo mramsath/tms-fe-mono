@@ -25,7 +25,7 @@ import {
   LocationOn as LocationOnIcon,
 } from '@mui/icons-material';
 import { SnackbarComponentMUI, LoadingSpinner, getTenantColors } from '@tms/shared';
-import { sendWialonNotification } from '../../../services/WialonNotificationService';
+import { sendDeliveryUpdate } from '../../../services/DeliveyService';
 
 const WialonNotificationScreen = ({ jobId, jobData, onBack, userEmail }) => {
   const [sending, setSending] = useState(false);
@@ -85,7 +85,7 @@ const WialonNotificationScreen = ({ jobId, jobData, onBack, userEmail }) => {
       console.log('Decoded preview:', decodeURIComponent(encodedParams.replace(/\+/g, '%20')));
       
       // Call the API with encoded params
-      const response = await sendWialonNotification(encodedParams);
+      const response = await sendDeliveryUpdate(encodedParams);
       
       console.log('Wialon notification response:', response);
 
@@ -96,14 +96,14 @@ const WialonNotificationScreen = ({ jobId, jobData, onBack, userEmail }) => {
 
       setSnackbar({
         open: true,
-        message: `Notification sent successfully for order: ${orderName}`,
+        message: `Delivery status updated successfully for order: ${orderName}`,
         severity: 'success',
       });
     } catch (error) {
-      console.error('Error sending notification:', error);
+      console.error('Error updating delivery status:', error);
       setSnackbar({
         open: true,
-        message: 'Failed to send notification. Please try again.',
+        message: 'Failed to update delivery status. Please try again.',
         severity: 'error',
       });
     } finally {
@@ -136,10 +136,10 @@ const WialonNotificationScreen = ({ jobId, jobData, onBack, userEmail }) => {
           </IconButton>
           <Box sx={{ flex: 1 }}>
             <Typography variant="h5" sx={{ fontWeight: 600, color: 'text.primary' }}>
-              Wialon Notification Center
+              Update Delivery Status
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Send real-time notifications to Wialon tracking system
+              Update and track delivery status for transport orders
             </Typography>
           </Box>
           <Chip 
@@ -231,14 +231,14 @@ const WialonNotificationScreen = ({ jobId, jobData, onBack, userEmail }) => {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <NotificationsIcon sx={{ color: themeColors?.primary || '#FF9800', fontSize: 28 }} />
               <Typography variant="h5" fontWeight="600">
-                Send Wialon Notification
+                Update Order Status
               </Typography>
             </Box>
 
             <Divider />
 
             <Typography variant="body2" color="text.secondary">
-              Select an order to send a notification to the Wialon tracking system.
+              Select an order to update its delivery status and notify the tracking system.
             </Typography>
 
             {/* Order Dropdown */}
@@ -342,7 +342,7 @@ const WialonNotificationScreen = ({ jobId, jobData, onBack, userEmail }) => {
 
             <Divider />
 
-            {/* Send Button */}
+            {/* Update Button */}
             <Button
               fullWidth
               variant="contained"
@@ -352,29 +352,33 @@ const WialonNotificationScreen = ({ jobId, jobData, onBack, userEmail }) => {
               disabled={sending || !selectedOrderId}
               sx={{ 
                 py: 1.5,
-                backgroundColor: themeColors?.primary || '#FF9800',
-                '&:hover': { backgroundColor: themeColors?.primaryDark || '#F57C00' },
+                backgroundColor: themeColors?.primary || '#4CAF50',
+                '&:hover': { backgroundColor: themeColors?.primaryDark || '#388E3C' },
                 '&:disabled': {
                   backgroundColor: '#E0E0E0',
                   color: '#9E9E9E'
                 }
               }}
             >
-              {sending ? 'Sending Notification...' : 'Send Notification to Wialon'}
+              {sending ? 'Updating Status...' : 'Update Delivery Status'}
             </Button>
 
-            {/* Notification Parameters Preview */}
+            {/* Status Update Details */}
             {selectedOrder && (
               <Paper sx={{ 
                 p: 1.5, 
-                backgroundColor: '#E3F2FD',
-                border: '1px solid #90CAF9'
+                backgroundColor: '#E8F5E9',
+                border: '1px solid #81C784'
               }}>
                 <Typography variant="caption" color="text.primary" sx={{ display: 'block', mb: 0.5, fontWeight: 500 }}>
-                  Notification Parameters Preview:
+                  Delivery Update Information:
                 </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.7rem', lineHeight: 1.4, fontFamily: 'monospace', wordBreak: 'break-all' }}>
-                  UNIT={jobData?.vehicleRegistration || jobData?.vehicleName || 'Unknown Vehicle'}, ZONE={selectedOrder?.geofencePointDTO?.geofenceName || selectedOrder?.branchName || 'Unknown Zone'}, POS_TIME=&lt;timestamp&gt;, SPEED=45, LOCATION={selectedOrder?.deliveryLocationLat || 0},{selectedOrder?.deliveryLocationLong || 0}, GeofenceId={selectedOrder?.geofencePointDTO?.geofenceId || 0}, VehicleIds=[{jobData?.vehicleId || 0}], transportJobId={jobId}, transportOrderId={selectedOrder.id}, tenantId={jobData?.tenantId || selectedOrder?.tenantId || 0}
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.75rem', lineHeight: 1.5 }}>
+                  Vehicle: {jobData?.vehicleRegistration || jobData?.vehicleName || 'N/A'} • Location: {selectedOrder?.branchName}
+                  <br />
+                  Coordinates: {selectedOrder?.deliveryLocationLat || 0}, {selectedOrder?.deliveryLocationLong || 0}
+                  <br />
+                  Order ID: {selectedOrder.id} • Job ID: {jobId} • Geofence: {selectedOrder?.geofencePointDTO?.geofenceId || 'N/A'}
                 </Typography>
               </Paper>
             )}

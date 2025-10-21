@@ -43,7 +43,7 @@ import {
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import InfoScreen from './InfoScreen';
-import WialonNotificationScreen from './WialonNotificationScreen';
+import WialonNotificationScreen from './DeliveryUpdateScreen';
 import { SnackbarComponentMUI, PageLoader, LoadingSpinner, getTenantColors } from '@tms/shared';
 import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
@@ -76,9 +76,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
 
-  // Wialon notification state
-  const [wialonNotificationOpen, setWialonNotificationOpen] = useState(false);
-  const [selectedWialonJob, setSelectedWialonJob] = useState(null);
+  // Delivery status update state
+  const [deliveryStatusOpen, setDeliveryStatusOpen] = useState(false);
+  const [selectedDeliveryJob, setSelectedDeliveryJob] = useState(null);
 
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
@@ -253,14 +253,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     setDetailsOpen(false);
   };
 
-  const openWialonNotification = (job) => {
-    setSelectedWialonJob(job);
-    setWialonNotificationOpen(true);
+  const openDeliveryStatus = (job) => {
+    setSelectedDeliveryJob(job);
+    setDeliveryStatusOpen(true);
   };
 
-  const closeWialonNotification = () => {
-    setWialonNotificationOpen(false);
-    setSelectedWialonJob(null);
+  const closeDeliveryStatus = () => {
+    setDeliveryStatusOpen(false);
+    setSelectedDeliveryJob(null);
   };
 
   const formatDrawerDate = (date) => {
@@ -505,12 +505,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     return <LoadScreenComponent />;
   }
 
-  if (wialonNotificationOpen && selectedWialonJob) {
+  if (deliveryStatusOpen && selectedDeliveryJob) {
     return (
       <WialonNotificationScreen
-        jobId={selectedWialonJob.id}
-        jobData={selectedWialonJob}
-        onBack={closeWialonNotification}
+        jobId={selectedDeliveryJob.id}
+        jobData={selectedDeliveryJob}
+        onBack={closeDeliveryStatus}
         userEmail={userEmail}
       />
     );
@@ -1161,11 +1161,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                         </IconButton>
                       </Tooltip>
 
-                      {/* Wialon Notification Icon */}
-                      <Tooltip title="Send Wialon Notification">
-                        <IconButton size="medium" onClick={() => openWialonNotification(job)}>
+                      {/* Delivery Status Update Icon */}
+                      <Tooltip title="Update Delivery Status">
+                        <IconButton size="medium" onClick={() => openDeliveryStatus(job)}>
                           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M12 22C13.1 22 14 21.1 14 20H10C10 21.1 10.9 22 12 22ZM18 16V11C18 7.93 16.37 5.36 13.5 4.68V4C13.5 3.17 12.83 2.5 12 2.5C11.17 2.5 10.5 3.17 10.5 4V4.68C7.64 5.36 6 7.92 6 11V16L4 18V19H20V18L18 16ZM16 17H8V11C8 8.52 9.51 6.5 12 6.5C14.49 6.5 16 8.52 16 11V17Z" fill="#FF9800"/>
+                            <path d="M12 22C13.1 22 14 21.1 14 20H10C10 21.1 10.9 22 12 22ZM18 16V11C18 7.93 16.37 5.36 13.5 4.68V4C13.5 3.17 12.83 2.5 12 2.5C11.17 2.5 10.5 3.17 10.5 4V4.68C7.64 5.36 6 7.92 6 11V16L4 18V19H20V18L18 16ZM16 17H8V11C8 8.52 9.51 6.5 12 6.5C14.49 6.5 16 8.52 16 11V17Z" fill="#4CAF50"/>
                           </svg>
                         </IconButton>
                       </Tooltip>
@@ -1402,11 +1402,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                      </IconButton>
                    </Tooltip>
 
-                   {/* Wialon Notification Icon */}
-                   <Tooltip title="Send Wialon Notification">
-                     <IconButton size="medium" onClick={() => openWialonNotification(job)}>
+                   {/* Delivery Status Update Icon */}
+                   <Tooltip title="Update Delivery Status">
+                     <IconButton size="medium" onClick={() => openDeliveryStatus(job)}>
                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                         <path d="M12 22C13.1 22 14 21.1 14 20H10C10 21.1 10.9 22 12 22ZM18 16V11C18 7.93 16.37 5.36 13.5 4.68V4C13.5 3.17 12.83 2.5 12 2.5C11.17 2.5 10.5 3.17 10.5 4V4.68C7.64 5.36 6 7.92 6 11V16L4 18V19H20V18L18 16ZM16 17H8V11C8 8.52 9.51 6.5 12 6.5C14.49 6.5 16 8.52 16 11V17Z" fill="#FF9800"/>
+                         <path d="M12 22C13.1 22 14 21.1 14 20H10C10 21.1 10.9 22 12 22ZM18 16V11C18 7.93 16.37 5.36 13.5 4.68V4C13.5 3.17 12.83 2.5 12 2.5C11.17 2.5 10.5 3.17 10.5 4V4.68C7.64 5.36 6 7.92 6 11V16L4 18V19H20V18L18 16ZM16 17H8V11C8 8.52 9.51 6.5 12 6.5C14.49 6.5 16 8.52 16 11V17Z" fill="#4CAF50"/>
                        </svg>
                      </IconButton>
                    </Tooltip>
