@@ -100,9 +100,30 @@ const RoutePageV2 = ({ userEmail }) => {
   }
   return (
     <Box sx={{ height: '84vh', backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: (themeColors && themeColors.backgroundTertiary) || '#F7F7F7' }}>
+      <Box
+        sx={{
+          backgroundColor: themeColors?.cardBackground || '#fff',
+          padding: '16px',
+          marginTop: '8px',
+          marginRight: '10px',
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}
+      >
         <Box></Box>
-        <Box display="flex" alignItems="center" width={isMobile ? '100%' : 'auto'} gap={isMobile ? 1 : '16px'}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            minWidth: 'fit-content',
+          }}
+        >
           {/* <Calendar
             value={dateRange}
             onChange={handleDateRangeChange}
@@ -114,7 +135,21 @@ const RoutePageV2 = ({ userEmail }) => {
           /> */}
           <GenericSearch onSearch={handleSearch} placeholder="Search Routes" isMobile={isMobile} value={searchQuery} />
           {(searchQuery || dateRange) && (
-            <Button variant="outlined" onClick={clearAllFilters} size="small" sx={{ whiteSpace: 'nowrap' }}>Clear Filters</Button>
+            <Button 
+              variant="outlined" 
+              onClick={clearAllFilters} 
+              sx={{ 
+                whiteSpace: 'nowrap',
+                minWidth: '120px',
+                height: '40px',
+                borderRadius: '8px',
+                fontWeight: 600,
+                fontSize: '13px',
+                padding: '0 16px',
+              }}
+            >
+              Clear Filters
+            </Button>
           )}
           <SplitButton
             label={t('routes.newRoute') || 'New Route'}
