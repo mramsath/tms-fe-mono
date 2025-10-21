@@ -18,7 +18,6 @@ import {
 import {
   ArrowBack as ArrowBackIcon,
   Send as SendIcon,
-  Notifications as NotificationsIcon,
   LocalShipping as LocalShippingIcon,
   Person as PersonIcon,
   Route as RouteIcon,
@@ -143,7 +142,7 @@ const WialonNotificationScreen = ({ jobId, jobData, onBack, userEmail }) => {
             </Typography>
           </Box>
           <Chip 
-            icon={<NotificationsIcon />}
+            icon={<LocalShippingIcon />}
             label={`Job #${jobId}`}
             color="primary"
             variant="outlined"
@@ -229,7 +228,19 @@ const WialonNotificationScreen = ({ jobId, jobData, onBack, userEmail }) => {
             gap: 3
           }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <NotificationsIcon sx={{ color: themeColors?.primary || '#FF9800', fontSize: 28 }} />
+              <Box sx={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center',
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                backgroundColor: '#E8F5E9'
+              }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM10.5 13.5L7.5 10.5L8.91 9.09L10.5 10.67L15.09 6.09L16.5 7.5L10.5 13.5Z" fill="#4CAF50"/>
+                </svg>
+              </Box>
               <Typography variant="h5" fontWeight="600">
                 Update Order Status
               </Typography>
