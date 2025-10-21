@@ -4,7 +4,7 @@ import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import SyncIcon from '@mui/icons-material/Sync'; // Add this import
 import BranchCard from '../BranchCard';
-import { getTenantColors } from '@tms/shared';
+import { getTenantColors ,LoadingSpinner} from '@tms/shared';
 // Remove BranchSearch import
 // import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
@@ -109,6 +109,7 @@ const Branches = ({
     propSelectedCustomerId || null
   );
   const [loading, setLoading] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [allBranches, setAllBranches] = useState([]);
   const [filteredBranches, setFilteredBranches] = useState([]);
   const [showEntitiesPage, setShowEntitiesPage] = useState(false);
@@ -189,10 +190,14 @@ const Branches = ({
   };
 
   // Function to fetch all branches for the selected customer
-  const fetchBranches = async (customerId) => {
+  const fetchBranches = async (customerId, isSearch = false) => {
     if (!customerId) return;
 
-    setLoading(true);
+    if (isSearch) {
+      setSearchLoading(true);
+    } else {
+      setLoading(true);
+    }
     try {
       const params = {
         page: currentPage - 1,
@@ -227,7 +232,11 @@ const Branches = ({
       setFilteredBranches([]);
       setTotalItems(0);
     } finally {
-      setLoading(false);
+      if (isSearch) {
+        setSearchLoading(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
@@ -268,6 +277,13 @@ const Branches = ({
     }
   }, [selectedCustomerId, currentPage, pageSize, selectedStatus]);
 
+  // Clear search loading when search query is empty
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchLoading(false);
+    }
+  }, [searchQuery]);
+
   // Debounced search similar to Driver page
   useEffect(() => {
     if (!selectedCustomerId) return;
@@ -276,7 +292,7 @@ const Branches = ({
       if (currentPage !== 1) {
         setCurrentPage(1);
       } else {
-        fetchBranches(selectedCustomerId);
+        fetchBranches(selectedCustomerId, true);
       }
     }, 500);
 
@@ -1144,18 +1160,33 @@ const Branches = ({
         >
          
 
-          <Box
-            // sx={{
-            //   minWidth: 120,
-            //   maxWidth: 250,
-            // }}
-          >
-            <GenericSearch
-              onSearch={handleSearchResults}
-              placeholder="Search branches..."
-              value={searchQuery}
-              isMobile={isMobile}
-            />
+          <Box>
+            <Box sx={{ position: 'relative' }}>
+              <GenericSearch
+                onSearch={handleSearchResults}
+                placeholder="Search branches..."
+                value={searchQuery}
+                isMobile={isMobile}
+              />
+              {searchLoading && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: '48px',
+                    transform: 'translateY(-50%)',
+                    zIndex: 1,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <LoadingSpinner
+                    variant="dotted-circle"
+                    size={16}
+                    showMessage={false}
+                  />
+                </Box>
+              )}
+            </Box>
           </Box>
         </Box>
           <Button

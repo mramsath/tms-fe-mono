@@ -1078,9 +1078,10 @@ const VehiclePageV2 = ({ userEmail }) => {
                     right: '60px',
                     transform: 'translateY(-50%)',
                     zIndex: 1,
+                    pointerEvents: 'none',
                   }}
                 >
-                  <LoadingSpinner variant="dotted-circle" size={16} />
+                  <LoadingSpinner variant="dotted-circle" size={16} showMessage={false} />
                 </Box>
               )}
             </Box>

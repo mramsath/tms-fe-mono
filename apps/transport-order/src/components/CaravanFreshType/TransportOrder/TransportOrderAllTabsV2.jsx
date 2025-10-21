@@ -2442,9 +2442,15 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                     right: '60px',
                     transform: 'translateY(-50%)',
                     zIndex: 1,
+                    pointerEvents: 'none',
                   }}
                 >
-                  <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" />
+                  <LoadingSpinner
+                    variant="dotted-circle"
+                    size={16}
+                    color="#053E7F"
+                    showMessage={false}
+                  />
                 </Box>
               )}
             </Box>
