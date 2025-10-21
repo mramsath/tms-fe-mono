@@ -475,35 +475,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       const timeOptionsSheet = workbook.addWorksheet('TimeOptions');
       timeOptionsSheet.state = 'veryHidden';
       timeOptionsSheet.addRow(['Time']);
-      try {
-        const now = new Date();
-        // Round up to the next half-hour mark
-        const start = new Date(now.getTime());
-        const minutes = start.getMinutes();
-        const addMinutes = minutes % 30 === 0 ? 0 : 30 - (minutes % 30);
-        start.setMinutes(minutes + addMinutes, 0, 0);
-        const end = new Date(now.getTime() + 5 * 60 * 60 * 1000);
-
-        const slots = [];
-        let cursor = new Date(start.getTime());
-        while (cursor <= end) {
-          const hh = String(cursor.getHours()).padStart(2, '0');
-          const mm = String(cursor.getMinutes()).padStart(2, '0');
-          slots.push(`${hh}:${mm}`);
-          cursor = new Date(cursor.getTime() + 30 * 60 * 1000); // +30 minutes
-        }
-        if (slots.length === 0) {
-          // Guarantee at least one option (current rounded time)
-          const hh = String(start.getHours()).padStart(2, '0');
-          const mm = String(start.getMinutes()).padStart(2, '0');
-          slots.push(`${hh}:${mm}`);
-        }
-        slots.forEach((t) => timeOptionsSheet.addRow([t]));
-      } catch {
-        // Fallback to a minimal set of times
-        ;['00:00','00:30','01:00','01:30','02:00','02:30','03:00','03:30','04:00','04:30','05:00']
-          .forEach(t => timeOptionsSheet.addRow([t]));
-      }
+      // Fixed time options as per requirement
+      const fixedTimeSlots = ['04:00','04:30','05:00','05:30','06:00','06:30','07:00','16:00','16:30','17:00','19:00','19:30','20:00'];
+      fixedTimeSlots.forEach((t) => timeOptionsSheet.addRow([t]));
       const timeLastRow = timeOptionsSheet.lastRow?.number || 2;
 
       // Helpers
@@ -762,7 +736,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           error: 'Select a delivery date from the next 5 days (YYYY-MM-DD)'
         };
 
-        // deliveryTime dropdown (next 5 hours in 30-min steps)
+        // deliveryTime dropdown
         uploadSheet.getCell(`I${row}`).numFmt = '@';
         uploadSheet.getCell(`I${row}`).dataValidation = {
           type: 'list',
@@ -770,8 +744,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
           showErrorMessage: true,
           errorStyle: 'warning',
-          errorTitle: 'Invalid Time',
-          error: 'Select a time from now up to the next 5 hours (HH:mm)'
+          errorTitle: 'Invalid Delivery Time',
+          error: 'Select a valid delivery time (HH:mm)'
         };
 
         // Priority dropdown
@@ -802,8 +776,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
           showErrorMessage: true,
           errorStyle: 'warning',
-          errorTitle: 'Invalid Time',
-          error: 'Select a time from now up to the next 5 hours (HH:mm)'
+          errorTitle: 'Invalid Order Time',
+          error: 'Select a valid order time (HH:mm)'
         };
       }
 
@@ -2228,6 +2202,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     const statusMapping = {
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING]]: ORDER_STATUSES.PENDING,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.IN_PROGRESS]]: ORDER_STATUSES.IN_PROGRESS,
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.DISPATCHED]]: ORDER_STATUSES.DISPATCHED,
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.DELIVERED]]: ORDER_STATUSES.DELIVERED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.COMPLETED]]: ORDER_STATUSES.COMPLETED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.CANCELLED]]: ORDER_STATUSES.CANCELLED,
       'All': 'All'
