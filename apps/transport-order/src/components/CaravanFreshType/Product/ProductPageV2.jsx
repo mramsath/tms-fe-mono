@@ -768,12 +768,33 @@ const ProductPageV2 = ({ userEmail }) => {
             gap: '16px'
         }}>
             {/* Header Section with Tabs and Controls */}
-            <Box display="flex" flexWrap={'wrap'} justifyContent="space-between" alignItems="center" gap={2} style={{ height: 'auto', position: 'sticky', top: 0, zIndex: 10, backgroundColor: (themeColors && themeColors.backgroundTertiary) || '#F7F7F7' }}>
+            <Box
+                sx={{
+                    backgroundColor: themeColors?.cardBackground || '#fff',
+                    padding: '16px',
+                    marginTop: '8px',
+                    marginRight: '10px',
+                    borderRadius: '12px',
+                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    flexWrap: 'wrap',
+                }}
+            >
                 {/* Left side - empty for now */}
                 <Box></Box>
 
                 {/* Right side - Controls Section */}
-                <Box display="flex" alignItems="center" width={isMobile ? '100%' : 'auto'} gap={isMobile ? 1 : '16px'}>
+                <Box
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        minWidth: 'fit-content',
+                    }}
+                >
                     <Calendar
                         value={dateRange}
                         onChange={handleDateRangeChange}
@@ -801,8 +822,15 @@ const ProductPageV2 = ({ userEmail }) => {
                         <Button 
                             variant="outlined" 
                             onClick={clearAllFilters}
-                            size="small"
-                            sx={{ whiteSpace: 'nowrap' }}
+                            sx={{ 
+                                whiteSpace: 'nowrap',
+                                minWidth: '120px',
+                                height: '40px',
+                                borderRadius: '8px',
+                                fontWeight: 600,
+                                fontSize: '13px',
+                                padding: '0 16px',
+                            }}
                         >
                             Clear Filters
                         </Button>
