@@ -166,7 +166,7 @@ const RoutePageV2 = ({ userEmail }) => {
             height="400px"
           />
         ) : (
-          <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
+          <Box display="flex" flexWrap="wrap" gap={2}>
             {routes.length === 0 ? (
               <Box sx={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#666', fontSize: '1.1rem' }}>
                 {searchQuery || dateRange ? 'No routes found matching your criteria' : 'No routes found'}

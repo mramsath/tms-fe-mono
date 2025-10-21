@@ -611,7 +611,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
         </Box>
       </Box>
       <Box sx={{ flex: 1, overflow: 'auto' }}>
-        <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
+        <Box display="flex" flexWrap="wrap" gap={2} >
           {packageTypes.length === 0 ? (
             <Box
               sx={{

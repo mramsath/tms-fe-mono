@@ -981,25 +981,33 @@ const DriverPageV2 = ({ userEmail }) => {
               position: 'relative',
             }}
           >
-            <GenericSearch
-              onSearch={handleSearch}
-              placeholder={`Search ${isSynced ? 'Wialon ' : ''}drivers...`}
-              isMobile={isMobile}
-              value={searchQuery}
-            />
-            {searchLoading && (
-              <Box
-                sx={{
-                  position: 'absolute',
-                  top: '50%',
-                  right: '8px',
-                  transform: 'translateY(-50%)',
-                  zIndex: 1,
-                }}
-              >
-                <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" />
-              </Box>
-            )}
+            <Box sx={{ position: 'relative', flex: 1 }}>
+              <GenericSearch
+                onSearch={handleSearch}
+                placeholder={`Search ${isSynced ? 'Wialon ' : ''}drivers...`}
+                isMobile={isMobile}
+                value={searchQuery}
+              />
+              {searchLoading && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: '48px',
+                    transform: 'translateY(-50%)',
+                    zIndex: 1,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <LoadingSpinner 
+                    variant="dotted-circle" 
+                    size={16} 
+                    color="#053E7F" 
+                    showMessage={false} 
+                  />
+                </Box>
+              )}
+            </Box>
           </Box>
 
           <Button
