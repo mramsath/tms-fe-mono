@@ -60,14 +60,13 @@ export default function OutletCard({ outlet, availableTransportOrders, userEmail
         }}
       >
         <Typography 
-          variant="subtitle1" 
-          fontWeight="medium"
+          variant="body2"
           sx={{
             color: tenantColors.textPrimary,
             transition: 'color 0.3s ease'
           }}
         >
-          {outlet.name || outlet.locationName}
+          {outlet.name || (outlet.locationName !== undefined && outlet.locationName !== null ? `G ${String(Number(outlet.locationName) + 1).padStart(2, '0')}` : 'Unknown Location')}
         </Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Badge 
