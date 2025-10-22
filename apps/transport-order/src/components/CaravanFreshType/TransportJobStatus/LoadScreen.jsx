@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, Paper, Chip, LinearProgress, Button, IconButton } from '@mui/material';
+import { Box, Typography, Paper, Chip, Button, IconButton } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
@@ -10,20 +10,20 @@ import { PageLoader } from '@tms/shared';
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
   const getStatusIconBg = () => {
     const s = (status || '').toUpperCase();
-    if (s === 'COMPLETED') return '#388E3C';
-    if (s === 'IN_PROGRESS') return '#1976D2';
-    if (s === 'DISPATCHED') return '#388E3C';
-    return '#9E9E9E';
+    if (s === 'COMPLETED') return '#006355';
+    if (s === 'IN_PROGRESS') return '#276CB9';
+    if (s === 'DISPATCHED') return '#006355';
+    return '#666666';
   };
   
   const getStatusChip = () => {
     const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
     const s = (status || '').toUpperCase();
-    if (s === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
-    if (s === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2', fontSize: "14px" }} />;
-    if (s === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
-    if (s === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
-    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
+    if (s === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
+    if (s === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#276CB9', color: '#FFFFFF', fontSize: "14px" }} />;
+    if (s === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
+    if (s === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
+    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
   };
 
   return (
@@ -108,8 +108,16 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>{itemsTotal} ({itemsCount} items)</Typography>
         </Box>
       </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-        <Button size="small" variant="contained" onClick={() => { /* TODO: wire confirm action */ }}>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+        <Button
+          size="small"
+          variant="contained"
+          sx={{
+            backgroundColor: '#4CAF50',
+            '&:hover': { backgroundColor: '#45a049' }
+          }}
+          onClick={() => { /* TODO: wire confirm action */ }}
+        >
           Confirm
         </Button>
       </Box>
@@ -123,6 +131,7 @@ const LoadScreen = () => {
   const [segments, setSegments] = useState([]);
   const [allowedIds, setAllowedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
+  const [currentJobId, setCurrentJobId] = useState(null);
 
   const parseJobIdFromUrl = () => {
     try {
@@ -150,8 +159,27 @@ const LoadScreen = () => {
     return `/load/${id}`;
   };
 
+  // Track URL changes to detect navigation
   useEffect(() => {
     const jobId = parseJobIdFromUrl();
+    setCurrentJobId(jobId);
+  }, []);
+
+  // Poll for URL changes (handles navigation via window.location.href)
+  useEffect(() => {
+    const checkUrlChange = () => {
+      const jobId = parseJobIdFromUrl();
+      if (jobId !== currentJobId) {
+        setCurrentJobId(jobId);
+      }
+    };
+
+    const intervalId = setInterval(checkUrlChange, 100);
+    return () => clearInterval(intervalId);
+  }, [currentJobId]);
+
+  useEffect(() => {
+    const jobId = currentJobId;
     if (!jobId) {
       setLoading(false);
       return;
@@ -252,7 +280,7 @@ const LoadScreen = () => {
     };
 
     fetchJob();
-  }, []);
+  }, [currentJobId]);
 
   const navigateRelative = (delta) => {
     try {
@@ -294,85 +322,121 @@ const LoadScreen = () => {
     }
   };
 
-  const getStatusChip = (status = 'Dispatched') => {
-    const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
-    if (status === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
-    if (status === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#E3F2FD', color: '#1976D2', fontSize: "14px" }} />;
-    if (status === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#E8F5E9', color: '#2E7D32', fontSize: "14px" }} />;
-    if (status === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
-    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#F5F5F5', color: '#666666', fontSize: "14px" }} />;
-  };
+  // const getStatusChip = (status = 'Dispatched') => {
+  //   const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
+  //   if (status === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
+  //   if (status === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#276CB9', color: '#FFFFFF', fontSize: "14px" }} />;
+  //   if (status === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
+  //   if (status === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
+  //   return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
+  // };
 
   // Calculate overall progress based on completed orders vs total orders
-  const getTransportJobProgress = () => {
-    if (!job || !job.transportOrders || !Array.isArray(job.transportOrders)) {
-      return 0;
-    }
-    
-    const totalOrders = job.transportOrders.length;
-    if (totalOrders === 0) return 0;
-    
-    const completedOrders = job.transportOrders.filter(order => 
-      (order.orderStatus || '').toUpperCase() === 'COMPLETED'
-    ).length;
-    
-    return Math.round((completedOrders / totalOrders) * 100);
-  };
+  // const getTransportJobProgress = () => {
+  //   if (!job || !job.transportOrders || !Array.isArray(job.transportOrders)) {
+  //     return 0;
+  //   }
+  //   
+  //   const totalOrders = job.transportOrders.length;
+  //   if (totalOrders === 0) return 0;
+  //   
+  //   const completedOrders = job.transportOrders.filter(order => 
+  //     (order.orderStatus || '').toUpperCase() === 'COMPLETED'
+  //   ).length;
+  //   
+  //   return Math.round((completedOrders / totalOrders) * 100);
+  // };
 
-  const totalProgress = getTransportJobProgress();
+  // const totalProgress = getTransportJobProgress();
   return (
-    <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
-          <Typography variant="h6" sx={{ fontWeight: 600 ,fontSize:"18px"}}>
-            {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
-            {currentIndex >= 0 ? ` (Seq #${currentIndex + 1})` : ''}
-          </Typography>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: '#f7f7f7' }}>
+      {/* Fixed Header */}
+      <Box sx={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 100,
+        backgroundColor: '#f7f7f7',
+        p: 3,
+        pb: 2,
+        borderBottom: '1px solid #E6EEF6'
+      }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
+            <Typography variant="h6" sx={{ fontWeight: 600 ,fontSize:"18px"}}>
+              {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
+              {currentIndex >= 0 && allowedIds.length > 0 ? ` (Job ${currentIndex + 1} of ${allowedIds.length})` : ''}
+            </Typography>
+          </Box>
+          <Box display={"flex"} alignItems={"center"} gap={1.5}>
+          {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+
+            {getStatusChip(job?.transportJobStatus)}
+          </Box> */}
+          {/* Confirm All Button - Only show on last job */}
+          {currentIndex >= 0 && allowedIds.length > 0 && currentIndex === allowedIds.length - 1 && (
+            <Button
+              variant="contained"
+              sx={{
+                backgroundColor: '#4CAF50',
+                '&:hover': { backgroundColor: '#45a049' },
+                minWidth: '120px',
+                height: '36px',
+                fontSize: '14px',
+                fontWeight: 500
+              }}
+              onClick={() => { /* TODO: wire confirm all action */ }}
+            >
+              Confirm All
+            </Button>
+          )}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <IconButton
+              size="small"
+              onClick={() => navigateRelative(-1)}
+              title="Previous Job"
+              disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
+            >
+              <ArrowBackIosNewIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              size="small"
+              onClick={() => navigateRelative(1)}
+              title="Next Job"
+              disabled={!(Array.isArray(allowedIds) && currentIndex >= 0 && currentIndex < allowedIds.length - 1)}
+            >
+              <ArrowForwardIosIcon fontSize="small" />
+            </IconButton>
+          </Box>
+          </Box>
+
         </Box>
-        <Box display={"flex"} alignItems={"center"} gap={1.5}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        
-          {getStatusChip(job?.transportJobStatus)}
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <IconButton
-            size="small"
-            onClick={() => navigateRelative(-1)}
-            title="Previous Job"
-            disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
-          >
-            <ArrowBackIosNewIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            onClick={() => navigateRelative(1)}
-            title="Next Job"
-            disabled={!(Array.isArray(allowedIds) && currentIndex >= 0 && currentIndex < allowedIds.length - 1)}
-          >
-            <ArrowForwardIosIcon fontSize="small" />
-          </IconButton>
-        </Box>
-        </Box>
-        
       </Box>
+
+      {/* Scrollable Content Area */}
+      <Box sx={{
+        flex: 1,
+        overflow: 'auto',
+        p: 3,
+        pt: 1
+      }}>
        {/* <Box sx={{ position: 'relative', flex: 1 ,mb:2, mt:4 }}>
-             <LinearProgress 
-               variant="determinate" 
-               value={totalProgress} 
-               sx={{ 
-                 height: 8, 
+             <LinearProgress
+               variant="determinate"
+               value={totalProgress}
+               sx={{
+                 height: 8,
                  borderRadius: 4,
                  backgroundColor: totalProgress === 0 ? '#E0E0E0' : '#E3F2FD',
                  '& .MuiLinearProgress-bar': {
                    backgroundColor: totalProgress === 100 ? '#4CAF50' : '#2979FF',
                  },
-               }} 
+               }}
              />
-             <Typography 
-               variant="caption" 
-               color="text.secondary" 
-               sx={{ 
+             <Typography
+               variant="caption"
+               color="text.secondary"
+               sx={{
                  position: 'absolute',
                  top: -20,
                  right: 0,
@@ -386,8 +450,8 @@ const LoadScreen = () => {
       <hr style={{ border: '1px solid #8BC1FD80' ,margin:"20px 0"}} />
 
       {loading ? (
-        <PageLoader 
-          message="Loading transport job details..." 
+        <PageLoader
+          message="Loading transport job details..."
           height="400px"
         />
       ) : segments.length > 0 ? (
@@ -401,10 +465,10 @@ const LoadScreen = () => {
       {/* <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
         <Button variant="contained">Print</Button>
       </Box> */}
+      </Box>
     </Box>
   );
 };
 
 export default LoadScreen;
-
 

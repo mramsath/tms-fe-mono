@@ -507,18 +507,25 @@ export default function RouteCard({
       return;
     }
     
-    // Only allow selection for selectable routes
+    // Only allow selection for selectable routes (isSelectable already considers date context and execution status)
     if (isSelectable && onToggleSelection) {
       onToggleSelection(scheduleId);
     }
   };
 
   return (
-    <>
+    <Tooltip
+      // title={isExecuted ? "This route has been executed and cannot be selected for deletion" : ""}
+      // arrow
+      // placement="top"
+      // disableHoverListener={!isExecuted}
+      // disableFocusListener={!isExecuted}
+      // disableTouchListener={!isExecuted}
+    >
       <Paper
-        ref={setNodeRef}
-        elevation={isOver ? 8 : 3}
-        onClick={handleCardClick}
+          ref={setNodeRef}
+          elevation={isOver ? 8 : 3}
+          onClick={handleCardClick}
         sx={{
           border: 2,
           borderColor: isSelected ? 'primary.main' : (isOver ? 'primary.main' : 'grey.300'),
@@ -537,12 +544,12 @@ export default function RouteCard({
           WebkitUserSelect: 'none',
           MozUserSelect: 'none',
           msUserSelect: 'none',
-          // Conditional styling based on editability and selectability
+          // Conditional styling based on editability, selectability, and execution status
           opacity: isRouteEditable() ? 1 : (isSelectable ? 0.9 : 0.8), // Keep more visible if selectable
           pointerEvents: (isRouteEditable() || isSelectable) ? 'auto' : 'none', // Allow interaction if selectable
           filter: (isRouteEditable() || isSelectable) ? 'none' : 'grayscale(20%)',
           cursor: isSelectable ? 'pointer' : (isRouteEditable() ? 'default' : 'not-allowed'),
-          // Add selection highlight
+          // Add selection highlight for selected routes
           boxShadow: isSelected ? '0 0 0 3px rgba(25, 118, 210, 0.3)' : undefined,
         }}
       >
@@ -1016,7 +1023,7 @@ export default function RouteCard({
           )}
 
           {/* Save Route Button */}
-          <Button
+          {/* <Button
             variant="outlined"
             onClick={handleSaveRoute}
             disabled={!isRouteEditable() || transportOrders.length === 0 || isSaving || filledPercentage > 100 || !hasUnsavedChanges}
@@ -1041,7 +1048,7 @@ export default function RouteCard({
                 ? t('jobPlanner.saved') 
                 : t('jobPlanner.saveRoute')
             }
-          </Button>
+          </Button> */}
         </Box>
 
         {/* Route Info Modal */}
@@ -1060,6 +1067,6 @@ export default function RouteCard({
         message={t('jobPlanner.confirmDeleteRoute') || `Are you sure you want to delete route "${getRouteName()}"?`}
         header={t('jobPlanner.deleteRoute') || 'Delete Route'}
       />
-    </>
+    </Tooltip>
   );
 }

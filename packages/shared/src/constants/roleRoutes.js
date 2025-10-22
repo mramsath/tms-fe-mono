@@ -9,6 +9,7 @@ export const ROLE_ROUTES = {
     'categories',
     'items',
     'warehouses',
+    'delivery-update',
   ],
   user: ['dashboard', 'users'],
 };

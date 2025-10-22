@@ -46,6 +46,9 @@ export default function RoutesSection({
   // Temporary routes state
   const [tempRoutes, setTempRoutes] = useState([]);
   
+  // Flag to track when we're doing a post-update reload (to prevent state reset)
+  const [isPostUpdateReload, setIsPostUpdateReload] = useState(false);
+  
   // Cache today's routes for duplicate detection
   const [todaysRoutes, setTodaysRoutes] = useState(null);
   
@@ -87,6 +90,9 @@ export default function RoutesSection({
   // Track if last update plan operation was successful
   const [lastUpdateSuccess, setLastUpdateSuccess] = useState(false);
   
+  // Track if there are pending changes that need to be saved (starts as false, only becomes true when actual changes are made)
+  const [hasPendingChanges, setHasPendingChanges] = useState(false);
+  
   // Execute confirmation dialog state
   const [executeConfirmDialog, setExecuteConfirmDialog] = useState({
     open: false,
@@ -97,11 +103,7 @@ export default function RoutesSection({
     // Initialize from localStorage
     const today = formatDateForAPI(new Date());
     const storedExecutedRoutes = localStorage.getItem(`executedRoutes_${today}`);
-    console.log('🔄 Loading executed routes from localStorage:');
-    console.log('  - Date:', today);
-    console.log('  - Raw stored data:', storedExecutedRoutes);
     const executedSet = storedExecutedRoutes ? new Set(JSON.parse(storedExecutedRoutes)) : new Set();
-    console.log('  - Parsed executed routes:', Array.from(executedSet));
     return executedSet;
   });
 
@@ -148,10 +150,37 @@ export default function RoutesSection({
     return compareDate < today;
   };
   
-  // Helper function to check if a route is selectable (for past dates)
-  const isRouteSelectable = useCallback((route) => {
-    return isPastDate(selectedDate);
+  // Helper function to check if a route is selectable for template creation (past dates only, executed routes from today excluded)
+  const isRouteSelectableForTemplate = useCallback((route) => {
+    // Only past date routes can be selected for template creation
+    if (!isPastDate(selectedDate)) {
+      return false;
+    }
+    
+    // For past dates: all routes are selectable for template creation, including executed ones
+    // Only TODAY's executed routes should be non-selectable (which won't apply here since this is for past dates)
+    return true;
   }, [selectedDate]);
+
+  // Helper function to check if a permanent route is selectable (considers date context)
+  const isPermanentRouteSelectable = useCallback((route) => {
+    // Don't allow selection of temporary routes
+    if (route.isTemporary || route.tempId) {
+      return false;
+    }
+    
+    // Check if route has been executed
+    const routeIdentifier = route.id || route.scheduleId || route.tempId;
+    const isExecuted = executedRoutes.has(routeIdentifier);
+    
+    // For TODAY: executed routes cannot be selected (for execution/deletion)
+    // For PAST dates: executed routes CAN be selected (for template use)
+    if (isExecuted && isToday(selectedDate)) {
+      return false;
+    }
+    
+    return true;
+  }, [executedRoutes, selectedDate, isToday]);
   
   // Handle route selection toggle
   const handleToggleRouteSelection = (scheduleId) => {
@@ -199,26 +228,33 @@ export default function RoutesSection({
     });
   };
   
-  // Get selectable route schedule IDs for current date
-  const getSelectableRouteScheduleIds = useCallback(() => {
+  // Get selectable route schedule IDs for template creation (past dates)
+  const getSelectableRouteScheduleIdsForTemplate = useCallback(() => {
     return routes
-      .filter(route => isRouteSelectable(route))
+      .filter(route => isRouteSelectableForTemplate(route))
       .map(route => getScheduleId(route))
       .filter(scheduleId => scheduleId !== null);
-  }, [routes, isRouteSelectable]);
+  }, [routes, isRouteSelectableForTemplate]);
+
+  // Get permanent route schedule IDs that can be selected for execution/deletion
+  const getSelectablePermanentRouteIds = useCallback(() => {
+    return routes
+      .filter(route => isPermanentRouteSelectable(route))
+      .map(route => getScheduleId(route))
+      .filter(scheduleId => scheduleId !== null);
+  }, [routes, isPermanentRouteSelectable]);
   
-  // Check if all selectable routes are selected
-  const isAllSelected = useCallback(() => {
-    const selectableIds = getSelectableRouteScheduleIds();
+  // Check if all selectable routes are selected (for template creation)
+  const isAllTemplateSelected = useCallback(() => {
+    const selectableIds = getSelectableRouteScheduleIdsForTemplate();
     return selectableIds.length > 0 && selectableIds.every(id => selectedScheduleIds.has(id));
-  }, [getSelectableRouteScheduleIds, selectedScheduleIds]);
-  
-  // Check if some but not all selectable routes are selected
-  const isIndeterminate = useCallback(() => {
-    const selectableIds = getSelectableRouteScheduleIds();
-    const selectedCount = selectableIds.filter(id => selectedScheduleIds.has(id)).length;
-    return selectedCount > 0 && selectedCount < selectableIds.length;
-  }, [getSelectableRouteScheduleIds, selectedScheduleIds]);
+  }, [getSelectableRouteScheduleIdsForTemplate, selectedScheduleIds]);
+
+  // Check if all permanent routes are selected
+  const isAllPermanentSelected = useCallback(() => {
+    const selectableIds = getSelectablePermanentRouteIds();
+    return selectableIds.length > 0 && selectableIds.every(id => selectedScheduleIds.has(id));
+  }, [getSelectablePermanentRouteIds, selectedScheduleIds]);
 
   // Helper functions for temporary route selection
   const getSelectableTempRouteIds = useCallback(() => {
@@ -232,13 +268,6 @@ export default function RoutesSection({
   const isAllTempSelected = useCallback(() => {
     const selectableIds = getSelectableTempRouteIds();
     return selectableIds.length > 0 && selectableIds.every(id => selectedTempRouteIds.has(id));
-  }, [getSelectableTempRouteIds, selectedTempRouteIds]);
-  
-  // Check if some but not all temporary routes are selected
-  const isTempIndeterminate = useCallback(() => {
-    const selectableIds = getSelectableTempRouteIds();
-    const selectedCount = selectableIds.filter(id => selectedTempRouteIds.has(id)).length;
-    return selectedCount > 0 && selectedCount < selectableIds.length;
   }, [getSelectableTempRouteIds, selectedTempRouteIds]);
 
   // Helper function to check if any route is overloaded (capacity exceeded)
@@ -277,17 +306,28 @@ export default function RoutesSection({
     });
   }, [routes, tempRoutes]);
 
-  // Handle select all toggle
-  const handleSelectAllToggle = () => {
-    const selectableIds = getSelectableRouteScheduleIds();
+  // Handle select all toggle for template creation (past dates)
+  const handleTemplateSelectAllToggle = () => {
+    const selectableIds = getSelectableRouteScheduleIdsForTemplate();
     
-    if (isAllSelected()) {
+    if (isAllTemplateSelected()) {
       // Deselect all
-      console.log('Deselecting all routes for date:', formatDate(selectedDate));
       setSelectedScheduleIds(new Set());
     } else {
-      // Select all selectable routes
-      console.log('Selecting all routes for date:', formatDate(selectedDate), 'Route Schedule IDs:', selectableIds);
+      // Select all selectable routes for template
+      setSelectedScheduleIds(new Set(selectableIds));
+    }
+  };
+
+  // Handle select all toggle for permanent routes (execution/deletion)
+  const handlePermanentSelectAllToggle = () => {
+    const selectableIds = getSelectablePermanentRouteIds();
+    
+    if (isAllPermanentSelected()) {
+      // Deselect all
+      setSelectedScheduleIds(new Set());
+    } else {
+      // Select all selectable permanent routes
       setSelectedScheduleIds(new Set(selectableIds));
     }
   };
@@ -298,44 +338,72 @@ export default function RoutesSection({
     
     if (isAllTempSelected()) {
       // Deselect all temporary routes
-      console.log('Deselecting all temporary routes for date:', formatDate(selectedDate));
       setSelectedTempRouteIds(new Set());
     } else {
       // Select all temporary routes
-      console.log('Selecting all temporary routes for date:', formatDate(selectedDate), 'Temp Route IDs:', selectableIds);
       setSelectedTempRouteIds(new Set(selectableIds));
     }
   };
   
   // Clear selection when date changes and reset plan saved status
   useEffect(() => {
+    console.log('=== CHILD COMPONENT STATE CLEARING ===');
+    console.log('Date changed, clearing selections to prevent cross-date contamination');
+    
     setSelectedScheduleIds(new Set());
     setSelectedTempRouteIds(new Set()); // Clear temporary route selection too
+    
+    // Don't reset success states if this is a post-update reload
+    if (!isPostUpdateReload) {
+      // Reset modifications tracking and pending changes when date changes
+      setInitialRoutesData(null);
+      setHasModifications(false);
+      setLastUpdateSuccess(false);
+      setHasPendingChanges(false);
+    } else {
+      // Reset the flag after handling the post-update reload
+      setIsPostUpdateReload(false);
+    }
+    
+    // AGGRESSIVE: Clear temp routes state if we're not on today to prevent cross-date contamination
+    if (!isToday(selectedDate)) {
+      console.log('Not today, clearing temp routes state to prevent cross-date contamination');
+      setTempRoutes([]);
+    }
     
     // Load executed routes for the selected date from localStorage
     const dateStr = formatDateForAPI(selectedDate);
     const storedExecutedRoutes = localStorage.getItem(`executedRoutes_${dateStr}`);
-    console.log('📅 Date changed - Loading executed routes:');
-    console.log('  - New date:', dateStr);
-    console.log('  - Stored data:', storedExecutedRoutes);
     if (storedExecutedRoutes) {
       const executedSet = new Set(JSON.parse(storedExecutedRoutes));
-      console.log('  - Loaded executed routes:', Array.from(executedSet));
       setExecutedRoutes(executedSet);
     } else {
-      console.log('  - No executed routes found for this date');
       setExecutedRoutes(new Set());
     }
     
 
-  }, [selectedDate, isToday]);
+  }, [selectedDate, isToday, isPostUpdateReload]);
 
   // Load temporary routes when component mounts or date changes
   useEffect(() => {
     const loadedTempRoutes = getTempRoutes(selectedDate);
     setTempRoutes(loadedTempRoutes);
-    console.log('Loaded temporary routes for date:', formatDate(selectedDate), loadedTempRoutes);
   }, [selectedDate, formatDate]);
+
+  // AGGRESSIVE: Clear all internal state when routes prop changes to prevent stale data
+  useEffect(() => {
+    console.log('=== ROUTES PROP CHANGED - CLEARING INTERNAL STATE ===');
+    console.log('New routes count:', routes?.length || 0);
+    console.log('Selected date:', formatDateForAPI(selectedDate));
+    
+    // Clear any cached route data that might be stale
+    if (!routes || routes.length === 0) {
+      console.log('Routes are empty, clearing temp routes for non-today dates');
+      if (!isToday(selectedDate)) {
+        setTempRoutes([]);
+      }
+    }
+  }, [routes, selectedDate, isToday]);
 
   // Refresh temporary routes periodically to get latest transport order assignments
   // This ensures that when Update Plan is clicked, we have the most recent data
@@ -343,7 +411,6 @@ export default function RoutesSection({
     if (isToday(selectedDate)) {
       const refreshTempRoutes = () => {
         const currentTempRoutes = getTempRoutes(selectedDate);
-        console.log('Refreshing temporary routes with latest transport orders:', currentTempRoutes);
         setTempRoutes(currentTempRoutes);
       };
 
@@ -362,7 +429,6 @@ export default function RoutesSection({
       // Cache today's permanent routes for duplicate detection
       const permanentRoutes = routes.filter(route => !route.isTemporary);
       setTodaysRoutes(permanentRoutes);
-      console.log('Cached today\'s permanent routes for duplicate detection:', permanentRoutes);
     }
   }, [selectedDate, routes, isToday]);
 
@@ -390,7 +456,6 @@ export default function RoutesSection({
       
       // Only set initial data if it hasn't been set yet, or if we reset it after a successful save
       if (!initialRoutesData) {
-        console.log('📋 Setting initial routes data for modifications tracking:', routesSnapshot);
         setInitialRoutesData(JSON.parse(JSON.stringify(routesSnapshot)));
       }
     }
@@ -419,12 +484,6 @@ export default function RoutesSection({
       });
 
       const hasChanges = checkForModifications(initialRoutesData, currentRoutesData);
-      console.log('🔍 Checking for modifications:', {
-        hasInitialData: !!initialRoutesData,
-        initialRoutes: initialRoutesData?.length || 0,
-        currentRoutes: currentRoutesData?.length || 0,
-        hasChanges: hasChanges
-      });
       setHasModifications(hasChanges);
     }
   }, [routes, initialRoutesData]);
@@ -433,10 +492,38 @@ export default function RoutesSection({
   useEffect(() => {
     const hasChanges = hasModifications || tempRoutes.length > 0;
     if (hasChanges && lastUpdateSuccess) {
-      console.log('🔄 New changes detected, resetting update success state');
       setLastUpdateSuccess(false);
     }
   }, [hasModifications, tempRoutes.length, lastUpdateSuccess]);
+
+  // Track pending changes based on actual modifications or temporary routes
+  useEffect(() => {
+    // Special case: If last update was successful, button should stay disabled 
+    // until new changes are made (regardless of hasModifications state)
+    if (lastUpdateSuccess) {
+      // Only enable button if there are new changes after the successful update
+      const hasNewChanges = tempRoutes.length > 0;
+      setHasPendingChanges(hasNewChanges);
+      return;
+    }
+    
+    // Special case: If both permanent routes and temporary routes are empty, 
+    // consider it as "no changes needed" regardless of modifications
+    const isPermanentRoutesEmpty = !routes || routes.length === 0;
+    const isTempRoutesEmpty = tempRoutes.length === 0;
+    const isCompletelyEmpty = isPermanentRoutesEmpty && isTempRoutesEmpty;
+    
+    let pendingChanges;
+    if (isCompletelyEmpty) {
+      // When route section is completely empty, no changes are needed
+      pendingChanges = false;
+    } else {
+      // Normal logic: check for modifications or temporary routes
+      pendingChanges = hasModifications || tempRoutes.length > 0;
+    }
+    
+    setHasPendingChanges(pendingChanges);
+  }, [hasModifications, tempRoutes.length, routes, lastUpdateSuccess]);
 
   // Function to compare initial and current routes data
   const checkForModifications = (initial, current) => {
@@ -507,11 +594,8 @@ export default function RoutesSection({
   
   // Handle execute routes action - show confirmation dialog first
   const handleExecuteRoutes = () => {
-    console.log('Execute routes clicked');
-    
     // Check if it's not today - should not happen due to UI restrictions but safety check
     if (!isToday(selectedDate)) {
-      console.log('Execute routes called for non-today date - this should not happen');
       return;
     }
 
@@ -525,68 +609,42 @@ export default function RoutesSection({
       // Close the confirmation dialog
       setExecuteConfirmDialog({ open: false });
       
-      // Collect today's schedule IDs from permanent routes and temp routes
-      const todayScheduleIds = [];
+      // Use only the selected schedule IDs instead of all routes
+      const selectedScheduleIdsArray = Array.from(selectedScheduleIds);
       
-      // Add schedule IDs from permanent routes (only for today)
-      if (isToday(selectedDate)) {
-        routes.forEach(route => {
-          // Get schedule ID from route - handle different data structures
-          const scheduleId = route.id || route.scheduleId;
-          if (scheduleId) {
-            todayScheduleIds.push(scheduleId);
-          }
-        });
-        
-        // Add schedule IDs from temporary routes
-        tempRoutes.forEach(tempRoute => {
-          // For temp routes, we might need to check if they have a schedule ID
-          // or use the tempId if that's what the backend expects
-          const scheduleId = tempRoute.scheduleId || tempRoute.id;
-          if (scheduleId && scheduleId !== tempRoute.tempId) {
-            todayScheduleIds.push(scheduleId);
-          }
-          // Also include tempId for executed status tracking
-          if (tempRoute.tempId) {
-            todayScheduleIds.push(tempRoute.tempId);
-          }
-        });
-      }
-      
-      console.log('Collected today schedule IDs:', todayScheduleIds);
-      
-      if (todayScheduleIds.length === 0) {
+      if (selectedScheduleIdsArray.length === 0) {
         if (onShowSnackbar) {
           onShowSnackbar({
             open: true,
-            message: t('jobPlanner.noRoutesToExecute') || 'No routes available to execute',
+            message: t('jobPlanner.noRoutesToExecute') || 'No routes selected to execute',
             severity: 'warning',
           });
         }
         return;
       }
       
-      // Call the execute-today API
-      const response = await executeTodayRouteSchedules(todayScheduleIds);
+      // Call the execute-today API with only selected routes
+      const response = await executeTodayRouteSchedules(selectedScheduleIdsArray);
       
-      console.log('Execute routes response:', response);
-      
-      // Mark all today's routes as executed (read-only)
-      const executedScheduleIds = new Set(todayScheduleIds);
-      setExecutedRoutes(executedScheduleIds);
+      // Merge newly executed routes with previously executed routes
+      const newExecutedRoutes = new Set(selectedScheduleIdsArray);
+      const allExecutedRoutes = new Set([...executedRoutes, ...newExecutedRoutes]);
+      setExecutedRoutes(allExecutedRoutes);
 
-      // Persist executed routes to localStorage
+      // Clear selections for any executed routes
+      setSelectedScheduleIds(prevSelected => {
+        const newSelected = new Set(prevSelected);
+        newExecutedRoutes.forEach(id => newSelected.delete(id));
+        return newSelected;
+      });
+
+      // Persist all executed routes (existing + new) to localStorage
       const today = formatDateForAPI(new Date());
-      const routesToStore = Array.from(executedScheduleIds);
-      console.log('💾 Storing executed routes to localStorage:');
-      console.log('  - Date:', today);
-      console.log('  - Routes to store:', routesToStore);
-      localStorage.setItem(`executedRoutes_${today}`, JSON.stringify(routesToStore));
-      console.log('  - Storage complete');
+      const allExecutedRoutesArray = Array.from(allExecutedRoutes);
+      localStorage.setItem(`executedRoutes_${today}`, JSON.stringify(allExecutedRoutesArray));
 
       // Navigate to job status page after execution
       if (onNavigateToJobStatus) {
-        console.log('🚀 NAVIGATION: Navigating to Job Status page');
         onNavigateToJobStatus();
       }
 
@@ -605,7 +663,6 @@ export default function RoutesSection({
       
       // Trigger complete route reload with proper loading state (same as page navigation)
       if (onFetchRoutesByDate) {
-        console.log('Reloading routes after execution with loading state...');
         await onFetchRoutesByDate(selectedDate);
       }    } catch (error) {
       console.error('Error executing routes:', error);
@@ -631,55 +688,29 @@ export default function RoutesSection({
   const checkForDuplicateRoutes = (selectedRoutes) => {
     const today = new Date();
     
-    console.log('=== DUPLICATE CHECK DEBUG ===');
-    console.log('Selected routes:', selectedRoutes.length, 'routes');
-    console.log('Today\'s date:', today.toDateString());
-    console.log('Currently selected date:', selectedDate.toDateString());
+
     
     // Get route names from selected routes for comparison
     const selectedRouteNames = selectedRoutes.map((route, index) => {
       const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
-      console.log(`Selected route ${index}:`, { 
-        id: route.id, 
-        routeName: routeName,
-        routeDTO: route.routeDTO,
-        name: route.name,
-        fullRoute: route 
-      });
       return routeName;
     });
-    
-    console.log('Selected route names:', selectedRouteNames);
     
     // Get all existing route names for today (both temp routes and permanent routes)
     let existingRouteNames = [];
     
     // 1. Check existing temporary routes stored in localStorage for today
     const existingTempRoutesFromStorage = getTempRoutes(today);
-    console.log('Existing temp routes from storage:', existingTempRoutesFromStorage);
     const tempRouteNamesFromStorage = existingTempRoutesFromStorage.map((tempRoute, index) => {
       const routeName = tempRoute.routeDTO?.routeName || tempRoute.name || tempRoute.routeName || `Route ${tempRoute.id}`;
-      console.log(`Storage temp route ${index}:`, { 
-        id: tempRoute.id, 
-        routeName: routeName,
-        routeDTO: tempRoute.routeDTO,
-        name: tempRoute.name 
-      });
       return routeName;
     });
     
     // 2. Check current temporary routes state if we're viewing today
     let tempRouteNamesFromState = [];
     if (isToday(selectedDate) && Array.isArray(tempRoutes)) {
-      console.log('Current temp routes from state:', tempRoutes);
       tempRouteNamesFromState = tempRoutes.map((tempRoute, index) => {
         const routeName = tempRoute.routeDTO?.routeName || tempRoute.name || tempRoute.routeName || `Route ${tempRoute.id}`;
-        console.log(`State temp route ${index}:`, { 
-          id: tempRoute.id, 
-          routeName: routeName,
-          routeDTO: tempRoute.routeDTO,
-          name: tempRoute.name 
-        });
         return routeName;
       });
     }
@@ -692,27 +723,15 @@ export default function RoutesSection({
     if (isToday(selectedDate) && Array.isArray(routes)) {
       // We're currently viewing today, use current routes
       todaysPermanentRoutes = routes.filter(route => !route.isTemporary);
-      console.log('Using current routes (viewing today):', todaysPermanentRoutes);
     } else if (todaysRoutes && Array.isArray(todaysRoutes)) {
       // We're viewing a different date, use cached today's routes
       todaysPermanentRoutes = todaysRoutes;
-      console.log('Using cached today\'s routes (viewing different date):', todaysPermanentRoutes);
-    } else {
-      // No cached routes available
-      console.log('No cached today\'s routes available - duplicate detection limited to temporary routes');
-      console.log('Note: View today\'s date first to cache permanent routes for accurate duplicate detection');
     }
     
     // Extract route names from today's permanent routes
     if (todaysPermanentRoutes.length > 0) {
       permanentRouteNames = todaysPermanentRoutes.map((route, index) => {
         const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
-        console.log(`Today's permanent route ${index}:`, { 
-          id: route.id, 
-          routeName: routeName,
-          routeDTO: route.routeDTO,
-          name: route.name 
-        });
         return routeName;
       });
     }
@@ -722,18 +741,12 @@ export default function RoutesSection({
     const uniqueTempNames = [...new Set(allTempNames)];
     existingRouteNames = [...uniqueTempNames, ...permanentRouteNames];
     
-    console.log('Temp routes from storage:', tempRouteNamesFromStorage);
-    console.log('Temp routes from state:', tempRouteNamesFromState);
-    console.log('Permanent route names:', permanentRouteNames);
-    console.log('All existing route names for today:', existingRouteNames);
-    
     // Find duplicates
     const duplicateNames = existingRouteNames.filter(existingName => 
       selectedRouteNames.includes(existingName)
     );
     
-    console.log('Duplicate names found:', duplicateNames);
-    console.log('Has duplicates:', duplicateNames.length > 0);
+
     
     return {
       hasDuplicates: duplicateNames.length > 0,
@@ -747,7 +760,6 @@ export default function RoutesSection({
     // Check if it's a temporary route
     if (route.isTemporary && route.tempId) {
       // Handle temporary route deletion
-      console.log('Deleting temporary route:', route.tempId);
       removeTempRoute(route.tempId, selectedDate);
       
       // Update local state
@@ -770,11 +782,8 @@ export default function RoutesSection({
 
   // Handle transport order removal for both permanent and temporary routes
   const handleRemoveTransportOrder = (route, transportOrderId) => {
-    console.log('Removing transport order:', transportOrderId, 'from route:', route);
-    
     if (route.isTemporary && route.tempId) {
       // Handle temporary route transport order removal
-      console.log('Removing transport order from temporary route');
       
       // Get current transport IDs
       let currentTransportIds = [];
@@ -850,16 +859,13 @@ export default function RoutesSection({
           const scheduleId = route.id || route.scheduleId;
           if (scheduleId) {
             permanentRoutesToDelete.push(scheduleId);
-            console.log(`Found permanent route to delete: ${routeName} (Schedule ID: ${scheduleId})`);
           }
         }
       }
       
       // Delete permanent route schedules using bulk delete API
       if (permanentRoutesToDelete.length > 0) {
-        console.log('Deleting permanent route schedules with IDs:', permanentRoutesToDelete);
         await deleteRouteSchedulesInBatch(permanentRoutesToDelete);
-        console.log(`Successfully deleted ${permanentRoutesToDelete.length} permanent route schedules`);
         
         // Update local routes state by removing deleted routes
         if (isToday(selectedDate)) {
@@ -890,8 +896,6 @@ export default function RoutesSection({
       });
       
       if (existingTempRoutes.length > tempRoutesToKeep.length) {
-        const deletedTempCount = existingTempRoutes.length - tempRoutesToKeep.length;
-        console.log(`Removing ${deletedTempCount} temporary routes with duplicate names from localStorage`);
         
         // Store the filtered temporary routes back to localStorage
         const dateKey = formatDateForAPI(today);
@@ -907,8 +911,6 @@ export default function RoutesSection({
         }
       }
       
-      console.log(`Successfully processed duplicate deletion: ${permanentRoutesToDelete.length} permanent routes, ${existingTempRoutes.length - tempRoutesToKeep.length} temporary routes`);
-      
     } catch (error) {
       console.error('Error deleting duplicate routes for today:', error);
       throw error; // Re-throw to be handled by the calling function
@@ -919,21 +921,16 @@ export default function RoutesSection({
   const executeTemplateCreation = async (selectedRoutes, duplicateNamesToReplace = []) => {
     try {
       const selectedScheduleIdsArray = Array.from(selectedScheduleIds);
-      console.log('Creating templates from selected schedule IDs:', selectedScheduleIdsArray);
       
       // Step 1: Create route schedule templates from selected schedules
       await createRouteScheduleTemplates(selectedScheduleIdsArray);
-      console.log('Route schedule templates created successfully');
       
       // Step 2: Delete existing duplicate routes for today if any duplicates were found
       if (duplicateNamesToReplace.length > 0) {
-        console.log('Deleting existing duplicate routes for today:', duplicateNamesToReplace);
         await deleteDuplicateRoutesForToday(duplicateNamesToReplace);
-        console.log('Duplicate routes deleted successfully');
       }
       
       // Step 3: Enhance selected routes with detailed route information that includes branches
-      console.log('Fetching detailed route information for branch data...');
       const routesWithDetails = await Promise.all(
         selectedRoutes.map(async (routeSchedule) => {
           try {
@@ -941,11 +938,9 @@ export default function RoutesSection({
             const routeId = routeSchedule.routeId || routeSchedule.route?.id || routeSchedule.id;
             
             if (routeId) {
-              console.log(`Fetching detailed route info for route ID: ${routeId}`);
               // Import getRoute service dynamically
               const { getRoute } = await import('../../../../services/CaravanFreshType/RouteService');
               const detailedRoute = await getRoute(routeId);
-              console.log(`Detailed route data for ${routeId}:`, detailedRoute);
               
               // Merge route schedule with detailed route information
               return {
@@ -968,13 +963,10 @@ export default function RoutesSection({
         })
       );
       
-      console.log('Routes enhanced with detailed information:', routesWithDetails);
-      
       // Step 4: Store enhanced routes as temporary routes for today's date
       // Only copy route name and branch IDs, not past transport orders
       const today = new Date();
       const tempRoutesData = routesWithDetails.map(route => {
-        console.log('Processing route for template creation:', route);
         
         // Debug branch extraction
         debugBranchExtraction(route);
@@ -986,53 +978,39 @@ export default function RoutesSection({
         // First try to use branches that were enhanced from detailed route
         if (route.branches && Array.isArray(route.branches) && route.branches.length > 0) {
           routeBranches = route.branches;
-          console.log('Found branches in enhanced route.branches:', routeBranches);
         } 
         // Fallback to routeDetails if available
         else if (route.routeDetails?.branches && Array.isArray(route.routeDetails.branches) && route.routeDetails.branches.length > 0) {
           routeBranches = route.routeDetails.branches;
-          console.log('Found branches in route.routeDetails.branches:', routeBranches);
         }
         // Fallback to branchLocations
         else if (route.routeDetails?.branchLocations && Array.isArray(route.routeDetails.branchLocations) && route.routeDetails.branchLocations.length > 0) {
           routeBranches = route.routeDetails.branchLocations;
-          console.log('Found branches in route.routeDetails.branchLocations:', routeBranches);
         }
         
         // Try enhanced branchIds if branches array is not available
         if (route.branchIds && Array.isArray(route.branchIds) && route.branchIds.length > 0) {
           branchIds = route.branchIds;
-          console.log('Using enhanced branchIds:', branchIds);
         }
         // Fallback to extracting from branches
         else if (routeBranches.length > 0) {
           branchIds = routeBranches.map(branch => {
             return branch.id || branch.branchId || branch.deliveryLocationId;
           }).filter(Boolean);
-          console.log('Extracted branch IDs from branches:', branchIds);
         }
         // Last resort: check routeDetails for branchIds
         else if (route.routeDetails?.branchIds && Array.isArray(route.routeDetails.branchIds)) {
           branchIds = route.routeDetails.branchIds.filter(Boolean);
-          console.log('Using routeDetails branchIds:', branchIds);
         }
-        
-        console.log('Final extracted branch IDs:', branchIds);
-        console.log('Final route branches:', routeBranches);
+
         
         // Auto-populate with matching orders from available transport orders
         const matchingOrders = routeBranches.length > 0 && availableTransportOrders 
           ? getOrdersForRouteBranches(availableTransportOrders, routeBranches)
           : [];
         
-        console.log(`Auto-populating temporary route "${route.routeName || route.name}" with ${matchingOrders.length} matching orders`);
-        if (matchingOrders.length > 0) {
-          console.log(`Matching orders:`, matchingOrders.map(o => ({ 
-            id: o.id, 
-            branchId: o.deliveryLocationId || o.branchId,
-            branchName: o.deliveryLocationName || o.branchName 
-          })));
-        }
+
+
 
         return {
           // Basic route info
@@ -1067,15 +1045,12 @@ export default function RoutesSection({
         };
       });
       
-      console.log('Storing temporary routes for today (only name and branch IDs):', tempRoutesData);
-      console.log('Duplicate names that were deleted:', duplicateNamesToReplace);
+
       
       // Since duplicates have already been deleted, we can now safely append new routes
       appendTempRoutes(tempRoutesData, today);
-      console.log('Added new temporary routes to today\'s plan');
-      
       if (duplicateNamesToReplace.length > 0) {
-        console.log(`Successfully overrode ${duplicateNamesToReplace.length} existing routes with new templates`);
+        // Successfully overrode existing routes with new templates
       }
       
       // Step 5: Update local state to show all temporary routes for today
@@ -1084,7 +1059,7 @@ export default function RoutesSection({
       
       // Step 6: Don't add temporary routes to parent's routes array - they should only exist in tempRoutes
       // The temporary routes will be loaded properly when the page refreshes/reloads routes
-      console.log('Temporary routes created and stored in localStorage. They will be loaded properly on route refresh.');
+
       
       if (onShowSnackbar) {
         const actionMessage = duplicateNamesToReplace.length > 0 
@@ -1101,20 +1076,14 @@ export default function RoutesSection({
       // Clear selection
       setSelectedScheduleIds(new Set());
       
-      // Step 7: Automatically navigate to today's date and properly reload routes with loading state
-      console.log('Navigating to today after template creation and reloading routes');
+      // Step 7: Automatically navigate to today's date
       const todayDate = new Date();
       
       // First navigate to today (this will trigger route clearing in parent component)
       onDateChange(todayDate);
       
-      // Then trigger proper route reload with loading state (same as page navigation)
-      if (onFetchRoutesByDate) {
-        // Small delay to ensure date change is processed first
-        setTimeout(() => {
-          onFetchRoutesByDate(todayDate);
-        }, 100);
-      }
+      // Note: Removed onFetchRoutesByDate call to prevent race condition and duplication
+      // The parent component will automatically reload routes when the date changes
       
     } catch (error) {
       console.error('Error creating templates and storing temporary routes:', error);
@@ -1131,11 +1100,10 @@ export default function RoutesSection({
 
   // Handle use template action for past dates
   const handleUseTemplate = async () => {
-    console.log('=== HANDLE USE TEMPLATE CALLED ===');
-    console.log('Selected schedule IDs:', Array.from(selectedScheduleIds));
+
     
     if (selectedScheduleIds.size === 0) {
-      console.log('No routes selected, showing warning');
+
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
@@ -1152,37 +1120,33 @@ export default function RoutesSection({
       return selectedScheduleIds.has(scheduleId);
     });
 
-    console.log('Selected routes for template creation:', selectedRoutes);
-    console.log('Number of routes selected:', selectedRoutes.length);
+
     
     // Log route IDs to verify we can fetch detailed route info
-    selectedRoutes.forEach((route, index) => {
-      const routeId = route.routeId || route.route?.id || route.id;
-      console.log(`Route ${index + 1}: schedule ID ${route.id || route.scheduleId}, route ID ${routeId || 'NOT FOUND'}`);
-    });
+
 
     // Check for duplicates
-    console.log('Checking for duplicates...');
+
     const duplicateCheck = checkForDuplicateRoutes(selectedRoutes);
     
-    console.log('Duplicate check result:', duplicateCheck);
+
     
     if (duplicateCheck.hasDuplicates) {
-      console.log('Duplicates found, showing confirmation dialog');
+
       // Show confirmation dialog if duplicates exist
       setConfirmDialog({
         open: true,
         duplicateRoutes: duplicateCheck.duplicateNames,
         selectedRoutes: selectedRoutes,
         onConfirm: () => {
-          console.log('User confirmed duplicate creation - will replace existing duplicates');
+
           setConfirmDialog(prev => ({ ...prev, open: false }));
           // Execute with duplicate replacement logic
           executeTemplateCreation(selectedRoutes, duplicateCheck.duplicateNames);
         }
       });
     } else {
-      console.log('No duplicates found, proceeding directly');
+
       // No duplicates, proceed directly
       await executeTemplateCreation(selectedRoutes, []);
     }
@@ -1191,13 +1155,12 @@ export default function RoutesSection({
   // Handle clearing temporary routes for today
   const handleClearTemporaryRoutes = () => {
     if (!isToday(selectedDate)) {
-      console.log('Cannot clear temporary routes for non-today date');
+
       return;
     }
 
     const selectedCount = selectedTempRouteIds.size;
     if (selectedCount === 0) {
-      console.log('No temporary routes selected to clear');
       return;
     }
 
@@ -1211,9 +1174,7 @@ export default function RoutesSection({
   // Confirm clearing temporary routes
   const handleConfirmClearTemporaryRoutes = async () => {
     try {
-      console.log('=== CLEARING SELECTED TEMPORARY ROUTES ===');
-      console.log('Date:', formatDate(selectedDate));
-      console.log('Selected temp route IDs:', Array.from(selectedTempRouteIds));
+
       
       // Double-check that we're only clearing today's routes
       if (!isToday(selectedDate)) {
@@ -1222,7 +1183,6 @@ export default function RoutesSection({
       
       const selectedTempIds = Array.from(selectedTempRouteIds);
       if (selectedTempIds.length === 0) {
-        console.log('No temporary routes selected to clear');
         return;
       }
       
@@ -1232,11 +1192,7 @@ export default function RoutesSection({
         selectedTempIds.includes(route.tempId)
       );
       
-      console.log('Temporary routes to clear:', tempRoutesToClear.map(r => ({
-        tempId: r.tempId,
-        routeName: r.routeName,
-        transportOrdersCount: r.transportOrderDTOS?.length || 0
-      })));
+
       
       // Remove only the selected temporary routes
       selectedTempIds.forEach(tempId => {
@@ -1265,7 +1221,7 @@ export default function RoutesSection({
       // Close dialog
       setClearTempRoutesDialog({ open: false, routeCount: 0 });
       
-      console.log('✅ Temporary routes cleared from localStorage and local state');
+
       
       // Clear any stale state before reload
       setHasModifications(false);
@@ -1273,7 +1229,7 @@ export default function RoutesSection({
       
       // Trigger complete route reload with proper loading state (same as page navigation)
       if (onFetchRoutesByDate) {
-        console.log('Reloading routes after clearing temporary routes with loading state...');
+
         await onFetchRoutesByDate(selectedDate);
       }
 
@@ -1286,7 +1242,7 @@ export default function RoutesSection({
         });
       }
       
-      console.log('✅ Temporary routes clearing completed successfully');
+
     } catch (error) {
       console.error('❌ Error clearing temporary routes:', error);
       
@@ -1311,7 +1267,6 @@ export default function RoutesSection({
   // Handle bulk delete of permanent routes
   const handleBulkDeletePermanentRoutes = () => {
     if (selectedScheduleIds.size === 0) {
-      console.log('No permanent routes selected for deletion');
       return;
     }
 
@@ -1324,12 +1279,10 @@ export default function RoutesSection({
   // Confirm bulk delete of permanent routes
   const handleConfirmBulkDeletePermanentRoutes = async () => {
     try {
-      console.log('=== BULK DELETING SELECTED PERMANENT ROUTES ===');
-      console.log('Selected route schedule IDs:', Array.from(selectedScheduleIds));
+
 
       const selectedIds = Array.from(selectedScheduleIds);
       if (selectedIds.length === 0) {
-        console.log('No permanent routes selected for deletion');
         return;
       }
 
@@ -1348,7 +1301,7 @@ export default function RoutesSection({
       
       // Trigger complete route reload with proper loading state (same as page navigation)
       if (onFetchRoutesByDate) {
-        console.log('Reloading routes after bulk deletion with loading state...');
+
         await onFetchRoutesByDate(selectedDate);
       }
 
@@ -1358,7 +1311,7 @@ export default function RoutesSection({
         severity: 'success'
       });
 
-      console.log('Selected permanent routes deleted successfully');
+
     } catch (error) {
       console.error('Error deleting selected permanent routes:', error);
       setBulkDeleteDialog({ open: false, routeCount: 0 });
@@ -1383,20 +1336,19 @@ export default function RoutesSection({
       
       // This function now handles both permanent and temporary routes for today's date
       if (!isToday(selectedDate)) {
-        console.log('handleUpdateAllRoutes called for non-today date - this should not happen');
+
         setIsUpdatingPlan(false);
         return;
       }
 
-      console.log('Saving route schedule for today - hasModifications:', hasModifications);
-      console.log('Temporary routes count:', tempRoutes.length);
+
       
       let permanentRoutesProcessed = false;
       let tempRoutesProcessed = false;
 
       // Step 1: Process permanent route schedules if there are modifications
       if (hasModifications && routes.length > 0) {
-        console.log('Processing permanent route schedules...');
+
         
         // Prepare bulk payload for permanent routes
         const permanentPayload = routes.map(route => {
@@ -1406,18 +1358,7 @@ export default function RoutesSection({
           // Include branch information for permanent routes as well
           const branches = route.branches || [];
           const branchIds = route.branchIds || branches.map(b => b.id || b.branchId) || [];
-          
-          console.log(`=== PERMANENT ROUTE PAYLOAD DEBUG ===`);
-          console.log(`Route: ${route.routeName || route.name}`);
-          console.log(`Route structure:`, {
-            scheduleId: route.id || route.scheduleId,
-            routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
-            vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
-            branches: branches.length,
-            branchIds: branchIds.length,
-            transportOrders: transportOrders.length,
-            transportIds: transportIds.length
-          });
+
           
           return {
             scheduleId: route.id || route.scheduleId,
@@ -1432,13 +1373,13 @@ export default function RoutesSection({
           };
         }).filter(item => item.scheduleId && item.routeId && item.vehicleId); // Only include valid entries
         
-        console.log('Permanent routes bulk payload:', permanentPayload);
+
         
         if (permanentPayload.length > 0) {
           // Call permanent route processing API
           await processJobInBulk(permanentPayload);
           permanentRoutesProcessed = true;
-          console.log('Permanent routes processed successfully');
+
         }
       }
 
@@ -1446,10 +1387,10 @@ export default function RoutesSection({
       // Always get fresh temporary routes from localStorage to ensure we have latest transport order assignments
       // This is critical for Update Plan functionality regardless of display deduplication
       const latestTempRoutes = getTempRoutes(selectedDate);
-      console.log('Latest temporary routes from localStorage for Update Plan:', latestTempRoutes);
+
       
       if (latestTempRoutes.length > 0) {
-        console.log('Processing temporary route schedules...');
+
         
         // Prepare bulk payload for temporary routes
         const tempPayload = latestTempRoutes.map(route => {
@@ -1468,11 +1409,8 @@ export default function RoutesSection({
             transportIds = route.transportIds.filter(id => id);
           }
           
-          console.log(`=== TRANSPORT ORDER EXTRACTION FOR ${route.routeName || route.tempId} ===`);
-          console.log('Route object:', route);
-          console.log('Found transportOrders:', transportOrders);
-          console.log('Extracted transportIds:', transportIds);
-          console.log('Route.transportIds (fallback):', route.transportIds);
+
+
           
           // Extract branch information from the temporary route
           let branches = route.branches || [];
@@ -1485,27 +1423,14 @@ export default function RoutesSection({
               branchId: branchId,
               branchName: `Branch ${branchId}` // Minimal branch object
             }));
-            console.log(`Reconstructed branches from branchIds for route ${route.routeName}:`, branches);
+
           }
           
           // Ensure branchIds is populated from branches if needed
           if (branchIds.length === 0 && branches.length > 0) {
             branchIds = branches.map(b => b.id || b.branchId).filter(Boolean);
-            console.log(`Extracted branchIds from branches for route ${route.routeName}:`, branchIds);
+
           }
-          
-          console.log(`=== TEMP ROUTE PAYLOAD DEBUG ===`);
-          console.log(`Route: ${route.routeName || route.name || route.tempId}`);
-          console.log(`Route structure:`, {
-            routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
-            tempId: route.tempId,
-            vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
-            branches: branches,
-            branchIds: branchIds,
-            transportOrders: transportOrders.length,
-            transportIds: transportIds.length
-          });
-          console.log(`Full route object:`, route);
           
           const payload = {
             routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
@@ -1518,92 +1443,29 @@ export default function RoutesSection({
             active: route.active !== undefined ? route.active : true
           };
           
-          console.log(`=== GENERATED PAYLOAD FOR ${route.routeName || route.tempId} ===`);
-          console.log('Payload:', payload);
-          console.log('Payload has transportIds:', payload.transportIds.length > 0);
-          console.log('Payload has branchIds:', payload.branchIds.length > 0);
-          
-          if (payload.transportIds.length === 0) {
-            console.warn(`⚠️  WARNING: No transport IDs found for route ${route.routeName || route.tempId}!`);
-            console.warn('This route will be created without any transport orders assigned.');
-          }
-          
-          if (payload.branchIds.length === 0) {
-            console.warn(`⚠️  WARNING: No branch IDs found for route ${route.routeName || route.tempId}!`);
-            console.warn('This route will be created without any branch assignments.');
-          }
-          
           return payload;
         }).filter(item => {
           const hasRequiredFields = item.routeId && item.vehicleId;
           const hasData = item.transportIds.length > 0 || item.branchIds.length > 0;
           
           if (!hasRequiredFields) {
-            console.log('❌ Filtering out item with missing required fields:', item);
             return false;
           }
           
           if (!hasData) {
-            console.warn('⚠️  Item has no transport orders or branches but proceeding anyway:', item);
             // Still proceed - the backend might handle this case
           }
-          
-          console.log('✅ Including valid item in payload:', {
-            routeId: item.routeId,
-            vehicleId: item.vehicleId,
-            transportIds: item.transportIds.length,
-            branchIds: item.branchIds.length
-          });
           
           return hasRequiredFields;
         });
         
-        console.log('Temporary routes bulk payload:', tempPayload);
-        
         if (tempPayload.length > 0) {
           // Call temporary route processing API
-          console.log('🚀 Calling processJobInBulkForTemp with enhanced payload:', tempPayload);
+          await processJobInBulkForTemp(tempPayload);
           
-          // Log a summary of what we're sending
-          tempPayload.forEach((payload, index) => {
-            console.log(`📋 Payload ${index + 1} summary:`, {
-              routeId: payload.routeId,
-              vehicleId: payload.vehicleId,
-              transportIds: payload.transportIds?.length || 0,
-              branchIds: payload.branchIds?.length || 0,
-              branchIDs: payload.branchIDs?.length || 0,
-              branches: payload.branches?.length || 0
-            });
-          });
-          
-          const response = await processJobInBulkForTemp(tempPayload);
-          
-          console.log('✅ processJobInBulkForTemp response:', response);
-          
-          // Log what we got back
-          if (Array.isArray(response)) {
-            response.forEach((createdRoute, index) => {
-              console.log(`📊 Created route ${index + 1} analysis:`, {
-                id: createdRoute.id,
-                routeId: createdRoute.routeId,
-                branchIds: createdRoute.branchIds?.length || 0,
-                transportJobDTO_branchIDs: createdRoute.transportJobDTO?.branchIDs?.length || 0,
-                transportJobDTO_transportIds: createdRoute.transportJobDTO?.transportIds?.length || 0,
-                transportJobDTO_transportOrders: createdRoute.transportJobDTO?.transportOrders?.length || 0
-              });
-              
-              if (!createdRoute.transportJobDTO?.branchIDs?.length && !createdRoute.branchIds?.length) {
-                console.warn('⚠️  WARNING: Created route has no branch assignments!');
-              }
-              
-              if (!createdRoute.transportJobDTO?.transportIds?.length && !createdRoute.transportJobDTO?.transportOrders?.length) {
-                console.warn('⚠️  WARNING: Created route has no transport order assignments!');
-              }
-            });
-          }
+
           
           tempRoutesProcessed = true;
-          console.log('Temporary routes processed successfully');
           
           // Clear temporary routes from local storage after successful processing
           clearTempRoutes(selectedDate);
@@ -1641,13 +1503,17 @@ export default function RoutesSection({
         // Mark success - button should stay disabled until new changes
         setLastUpdateSuccess(true);
         
+        // Reset pending changes to ensure button stays disabled until new changes occur
+        setHasPendingChanges(false);
+        
+        // Set flag before reload to prevent state reset
+        setIsPostUpdateReload(true);
+        
         // Trigger complete route reload with proper loading state (same as page navigation)
         if (onFetchRoutesByDate) {
-          console.log('Reloading routes after Update Plan with loading state...');
           await onFetchRoutesByDate(selectedDate);
         }
       } else {
-        console.log('No modifications or temporary routes to save');
         if (onShowSnackbar) {
           onShowSnackbar({
             open: true,
@@ -1659,8 +1525,7 @@ export default function RoutesSection({
         setLastUpdateSuccess(true);
       }
       
-    } catch (error) {
-      console.error('Error saving plan:', error);
+    } catch {
       
       // Mark failure - button should be re-enabled for retry
       setLastUpdateSuccess(false);
@@ -1691,9 +1556,17 @@ export default function RoutesSection({
     console.log('=== FILTERING ROUTES WITH DATE VALIDATION AND TEMP ROUTES ===');
     console.log('Selected Date:', formatDate(selectedDate));
     console.log('Selected Date ISO:', formatDateForAPI(selectedDate));
-    console.log('RoutesSection - Input routes:', routes);
+    console.log('RoutesSection - Input routes from parent:', routes?.length || 0);
+    console.log('RoutesSection - Input routes data:', routes);
     console.log('RoutesSection - Temporary routes:', tempRoutes);
-    console.log('RoutesSection - Routes length:', Array.isArray(routes) ? routes.length : 'Not an array');
+
+    
+    // AGGRESSIVE: If routes is null, undefined, or empty, return empty array immediately
+    if (!routes || !Array.isArray(routes) || routes.length === 0) {
+      console.log('⚠️  No routes from parent, returning empty array');
+      return [];
+    }
+
     
     // Combine permanent routes with temporary routes
     let allRoutes = [];
@@ -1702,7 +1575,7 @@ export default function RoutesSection({
     let dateFilteredRoutes = [];
     if (Array.isArray(routes)) {
       const selectedDateString = formatDateForAPI(selectedDate);
-      console.log('Filtering permanent routes for date:', selectedDateString);
+
       
       dateFilteredRoutes = routes.filter(route => {
         // Extract route date from various possible fields
@@ -1721,10 +1594,11 @@ export default function RoutesSection({
           routeDate = route.createdDate;
         }
         
-        // If no date found, include it (might be valid for current date)
+        // STRICT DATE FILTERING: If no date found, EXCLUDE the route to prevent contamination
+        // This prevents past routes without proper dates from appearing on today's view
         if (!routeDate) {
-          console.log('Permanent route has no date field, including:', route.id || route.routeId, route);
-          return true;
+          console.log(`Excluding route ${route.id || route.routeId} - no date found`);
+          return false;
         }
         
         // Extract date part only (YYYY-MM-DD)
@@ -1747,7 +1621,21 @@ export default function RoutesSection({
     
     // Check if temporary routes are already included in the routes prop from parent
     // to prevent duplication in display
-    const tempRoutesInProps = routes.filter(route => route.isTemporary);
+    const tempRoutesInProps = routes.filter(route => {
+      if (!route.isTemporary) return false;
+      
+      // Validate temp routes from parent also have correct date
+      const selectedDateString = formatDateForAPI(selectedDate);
+      if (route.routeDate) {
+        const routeDateString = route.routeDate.split('T')[0];
+        const isValidDate = routeDateString === selectedDateString;
+        if (!isValidDate) {
+          console.warn(`Parent temp route ${route.tempId || route.id} has wrong date: ${routeDateString} vs ${selectedDateString}`);
+          return false;
+        }
+      }
+      return true;
+    });
     const tempRoutesAlreadyIncluded = tempRoutesInProps.length > 0;
     
     console.log('=== DEDUPLICATION CHECK ===');
@@ -1756,8 +1644,23 @@ export default function RoutesSection({
     console.log('Temporary routes already included in props?', tempRoutesAlreadyIncluded);
     
     if (isToday(selectedDate) && Array.isArray(tempRoutes) && !tempRoutesAlreadyIncluded) {
-      console.log('✅ Adding temporary routes for today (not already included):', tempRoutes.length);
-      allRoutes = [...allRoutes, ...tempRoutes];
+      // Additional validation: ensure temp routes are for the correct date
+      const selectedDateString = formatDateForAPI(selectedDate);
+      const validTempRoutes = tempRoutes.filter(tempRoute => {
+        if (!tempRoute.routeDate) {
+          console.warn(`Temp route ${tempRoute.tempId} missing routeDate, excluding`);
+          return false;
+        }
+        const tempRouteDateString = tempRoute.routeDate.split('T')[0];
+        const isValidDate = tempRouteDateString === selectedDateString;
+        if (!isValidDate) {
+          console.warn(`Temp route ${tempRoute.tempId} has wrong date: ${tempRouteDateString} vs ${selectedDateString}`);
+        }
+        return isValidDate;
+      });
+      
+      console.log('✅ Adding validated temporary routes for today:', validTempRoutes.length, 'out of', tempRoutes.length);
+      allRoutes = [...allRoutes, ...validTempRoutes];
     } else if (tempRoutesAlreadyIncluded) {
       console.log('⚠️  Temporary routes already included in routes prop, preventing duplication');
       console.log('Temp routes in props:', tempRoutesInProps.map(r => ({ 
@@ -1863,14 +1766,14 @@ export default function RoutesSection({
                   color: 'primary.main',
                   fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.65rem' },
                   minWidth: 'auto',
-                  height: { xs: 'auto', sm: 'auto', md: '32px' },
+                  height: { xs: '40px', sm: '40px', md: '36px' },
                   '&:hover': {
                     backgroundColor: 'primary.main',
                     color: 'white',
                   },
                 }}
               >
-                {showOutletsSection ? 'Hide Outlets' : 'Show'}
+                {showOutletsSection ? 'Hide' : 'Show'}
               </Button>
               
               <Typography 
@@ -1882,21 +1785,17 @@ export default function RoutesSection({
                 {/* {t('jobPlanner.planYourRoute')} */}
               </Typography>
               
-              {/* Select All Checkbox - Only show for past dates when routes are selectable */}
-              {isPastDate(selectedDate) && getSelectableRouteScheduleIds().length > 0 && (
+              {/* Select All Checkbox for Template Creation - Only show for past dates when routes are selectable */}
+              {isPastDate(selectedDate) && getSelectableRouteScheduleIdsForTemplate().length > 0 && (
                 <FormControlLabel
                   control={
                     <Checkbox
-                      checked={isAllSelected()}
-                      indeterminate={isIndeterminate()}
-                      onChange={handleSelectAllToggle}
+                      checked={isAllTemplateSelected()}
+                      onChange={handleTemplateSelectAllToggle}
                       size="small"
                       sx={{
                         color: 'primary.main',
                         '&.Mui-checked': {
-                          color: 'primary.main',
-                        },
-                        '&.MuiCheckbox-indeterminate': {
                           color: 'primary.main',
                         }
                       }}
@@ -1909,22 +1808,42 @@ export default function RoutesSection({
                   }
                 />
               )}
+
+              {/* Select All Permanent Routes Checkbox - Only show for today when at least one permanent route is selectable */}
+              {isToday(selectedDate) && selectedScheduleIds.size > 0 && getSelectablePermanentRouteIds().length > 0 && (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={isAllPermanentSelected()}
+                      onChange={handlePermanentSelectAllToggle}
+                      size="small"
+                      sx={{
+                        color: 'secondary.main',
+                        '&.Mui-checked': {
+                          color: 'secondary.main',
+                        }
+                      }}
+                    />
+                  }
+                  label={
+                    <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                      {t('jobPlanner.selectAllPermanentRoutes') || 'Select All Permanent'}
+                    </Typography>
+                  }
+                />
+              )}
               
-              {/* Select All Temporary Routes Checkbox - Only show for today's date when temp routes exist */}
-              {isToday(selectedDate) && getSelectableTempRouteIds().length > 0 && (
+              {/* Select All Temporary Routes Checkbox - Only show for today's date when at least one temp route is selected */}
+              {isToday(selectedDate) && selectedTempRouteIds.size > 0 && getSelectableTempRouteIds().length > 0 && (
                 <FormControlLabel
                   control={
                     <Checkbox
                       checked={isAllTempSelected()}
-                      indeterminate={isTempIndeterminate()}
                       onChange={handleTempSelectAllToggle}
                       size="small"
                       sx={{
                         color: 'warning.main',
                         '&.Mui-checked': {
-                          color: 'warning.main',
-                        },
-                        '&.MuiCheckbox-indeterminate': {
                           color: 'warning.main',
                         }
                       }}
@@ -1977,7 +1896,7 @@ export default function RoutesSection({
                 border: '1px solid',
                 borderColor: 'grey.300',
                 overflow: 'hidden',
-                height: { xs: 'auto', sm: 'auto', md: '28px' },
+                height: { xs: '40px', sm: '38px', md: '36px' },
                 '&:hover': { borderColor: 'primary.main' }
               }}>
                 <Tooltip title="Previous Day">
@@ -1999,7 +1918,9 @@ export default function RoutesSection({
                     sx={{ 
                       display: 'flex', 
                       alignItems: 'center',
-                      px: { xs: 1, sm: 0.75, md: 0.5 },
+                      px: { xs: 1, sm: 1, md: 0.75 },
+                      py: { xs: 0.25, sm: 0.375, md: 0.25 },
+                      height: { xs: '40px', sm: '40px', md: '36px' },
                       cursor: 'pointer',
                       '&:hover': { bgcolor: 'grey.100' }
                     }}
@@ -2070,9 +1991,54 @@ export default function RoutesSection({
             minWidth: 0
           }}>
             {/* Route search */}
-            <Box sx={{ width: { xs: 160, sm: 180, md: 160 } }}>
+            <Box sx={{ 
+              width: { xs: 160, sm: 180, md: 160 },
+              height: { xs: '40px', sm: '40px', md: '36px' },
+              // Target the GenericSearch container
+              '& > div': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              '& .MuiTextField-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                width: '100% !important'
+              },
+              '& .MuiInputBase-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                minHeight: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              '& .MuiOutlinedInput-input': {
+                height: 'auto !important',
+                padding: { xs: '8px 12px', sm: '8px 12px', md: '6px 12px' } + ' !important',
+                fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' }
+              },
+              // Hide the filter icon section and make text field full width with proper borders
+              '& > div > div:last-child': {
+                display: 'none'
+              },
+              '& > div > div:first-of-type': {
+                width: '100% !important',
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              // Fix the right side border radius and styling
+              '& .MuiOutlinedInput-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                borderTopRightRadius: '4px !important',
+                borderBottomRightRadius: '4px !important',
+                '& fieldset': {
+                  borderTopRightRadius: '4px !important',
+                  borderBottomRightRadius: '4px !important',
+                  borderRight: '1px solid rgba(0, 0, 0, 0.23) !important'
+                },
+                '&:hover fieldset': {
+                  borderRight: '1px solid rgba(0, 0, 0, 0.23) !important'
+                },
+                '&.Mui-focused fieldset': {
+                  borderRight: '2px solid #1976d2 !important'
+                }
+              }
+            }}>
               <GenericSearch
-                placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
+                placeholder={t('jobPlanner.searchRoutes') || 'Search...'}
                 value={routeSearch}
                 onSearch={setRouteSearch}
                 isMobile={false}
@@ -2087,18 +2053,18 @@ export default function RoutesSection({
                   title={
                     hasOverloadedRoutes() 
                       ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded')
-                      : (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                      : (lastUpdateSuccess && !hasPendingChanges)
                         ? (t('jobPlanner.planAlreadySaved') || 'Plan successfully saved. Make changes to enable update again.')
-                      : (!hasModifications && tempRoutes.length === 0) 
+                      : !hasPendingChanges 
                         ? (t('jobPlanner.noChangesToSave') || 'No changes to save')
-                        : (hasModifications || tempRoutes.length > 0)
+                        : hasPendingChanges
                           ? (t('jobPlanner.saveChangesTooltip') || 'Save pending changes to routes and temporary routes')
                           : ''
                   }
                   disableHoverListener={
                     !hasOverloadedRoutes() && 
-                    (hasModifications || tempRoutes.length > 0) && 
-                    !(lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                    hasPendingChanges && 
+                    !(lastUpdateSuccess && !hasPendingChanges)
                   }
                 >
                   <span>
@@ -2107,10 +2073,10 @@ export default function RoutesSection({
                       color="primary"
                       onClick={handleUpdateAllRoutes}
                       disabled={
-                        (!hasModifications && tempRoutes.length === 0) || // No changes to save
+                        !hasPendingChanges || // No pending changes to save
                         hasOverloadedRoutes() || // Routes are overloaded
                         isUpdatingPlan || // Currently updating
-                        (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0) // Last update was successful and no new changes
+                        (lastUpdateSuccess && !hasPendingChanges) // Last update was successful and no new changes
                       }
                       sx={{
                         minWidth: { xs: '140px', sm: '130px', md: '120px' },
@@ -2118,10 +2084,10 @@ export default function RoutesSection({
                         fontSize: { xs: "9px", sm: "10px", md: "11px" },
                         px: { xs: 2, sm: 1.5, md: 1.25 },
                         opacity: (
-                          (!hasModifications && tempRoutes.length === 0) || 
+                          !hasPendingChanges ||
                           hasOverloadedRoutes() || 
                           isUpdatingPlan ||
-                          (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                          (lastUpdateSuccess && !hasPendingChanges)
                         ) ? 0.6 : 1
                       }}
                     >
@@ -2198,7 +2164,9 @@ export default function RoutesSection({
               onExport={null}
               onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
               exportLabel=""
-              importLabel={`Execute Routes`}
+              importLabel={selectedScheduleIds.size > 0 ? `Execute Routes (${selectedScheduleIds.size})` : 'Execute Routes'}
+              importDisabled={selectedScheduleIds.size === 0}
+              importDisabledTooltip={t('jobPlanner.selectRoutesToExecute') || 'Select routes and execute'}
               disabled={!isToday(selectedDate)}
               sx={{ 
                 minWidth: { xs: '150px', sm: '140px', md: '130px' },
@@ -2235,8 +2203,9 @@ export default function RoutesSection({
               sx={{
                 textTransform: 'none',
                 borderRadius: 2,
-                px: { xs: 1, sm: 1.25, md: 1.5 },
-                py: { xs: 0.25, sm: 0.375, md: 0.5 },
+                px: { xs: 1, sm: 1, md: 0.75 },
+                py: { xs: 0.25, sm: 0.375, md: 0.25 },
+                height: { xs: '40px', sm: '40px', md: '36px' },
                 mr: { xs: 1, sm: 1.5, md: 2 },
                 borderColor: 'primary.main',
                 color: 'primary.main',
@@ -2248,7 +2217,7 @@ export default function RoutesSection({
                 },
               }}
             >
-              {showOutletsSection ? 'Hide Outlets' : 'Show Outlets'}
+              {showOutletsSection ? 'Hide' : 'Show Outlets'}
             </Button>
             
             <Typography 
@@ -2261,21 +2230,17 @@ export default function RoutesSection({
               {/* {t('jobPlanner.planYourRoute')} */}
             </Typography>
             
-            {/* Select All Checkbox - Only show for past dates when routes are selectable */}
-            {isPastDate(selectedDate) && getSelectableRouteScheduleIds().length > 0 && (
+            {/* Select All Checkbox for Template Creation - Only show for past dates when routes are selectable */}
+            {isPastDate(selectedDate) && getSelectableRouteScheduleIdsForTemplate().length > 0 && (
               <FormControlLabel
                 control={
                   <Checkbox
-                    checked={isAllSelected()}
-                    indeterminate={isIndeterminate()}
-                    onChange={handleSelectAllToggle}
+                    checked={isAllTemplateSelected()}
+                    onChange={handleTemplateSelectAllToggle}
                     size="small"
                     sx={{
                       color: 'primary.main',
                       '&.Mui-checked': {
-                        color: 'primary.main',
-                      },
-                      '&.MuiCheckbox-indeterminate': {
                         color: 'primary.main',
                       }
                     }}
@@ -2289,22 +2254,43 @@ export default function RoutesSection({
                 sx={{ mr: 2 }}
               />
             )}
+
+            {/* Select All Permanent Routes Checkbox - Only show for today when at least one permanent route is selectable */}
+            {isToday(selectedDate) && selectedScheduleIds.size > 0 && getSelectablePermanentRouteIds().length > 0 && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isAllPermanentSelected()}
+                    onChange={handlePermanentSelectAllToggle}
+                    size="small"
+                    sx={{
+                      color: 'secondary.main',
+                      '&.Mui-checked': {
+                        color: 'secondary.main',
+                      }
+                    }}
+                  />
+                }
+                label={
+                  <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                    {t('jobPlanner.selectAllPermanentRoutes') || 'Select All Permanent'}
+                  </Typography>
+                }
+                sx={{ mr: 2 }}
+              />
+            )}
             
-            {/* Select All Temporary Routes Checkbox - Only show for today's date when temp routes exist */}
-            {isToday(selectedDate) && getSelectableTempRouteIds().length > 0 && (
+            {/* Select All Temporary Routes Checkbox - Only show for today's date when at least one temp route is selected */}
+            {isToday(selectedDate) && selectedTempRouteIds.size > 0 && getSelectableTempRouteIds().length > 0 && (
               <FormControlLabel
                 control={
                   <Checkbox
                     checked={isAllTempSelected()}
-                    indeterminate={isTempIndeterminate()}
                     onChange={handleTempSelectAllToggle}
                     size="small"
                     sx={{
                       color: 'warning.main',
                       '&.Mui-checked': {
-                        color: 'warning.main',
-                      },
-                      '&.MuiCheckbox-indeterminate': {
                         color: 'warning.main',
                       }
                     }}
@@ -2365,6 +2351,7 @@ export default function RoutesSection({
               border: '1px solid',
               borderColor: 'grey.300',
               overflow: 'hidden',
+              height: { xs: '40px', sm: '38px', md: '36px' },
               '&:hover': { borderColor: 'primary.main' }
             }}>
               <Tooltip title="Previous Day">
@@ -2383,7 +2370,9 @@ export default function RoutesSection({
                   sx={{ 
                     display: 'flex', 
                     alignItems: 'center',
-                    px: 1,
+                    px: { xs: 1, sm: 1, md: 0.75 },
+                    py: { xs: 0.25, sm: 0.375, md: 0.25 },
+                    height: { xs: '40px', sm: '40px', md: '36px' },
                     cursor: 'pointer',
                     '&:hover': { bgcolor: 'grey.100' }
                   }}
@@ -2431,7 +2420,52 @@ export default function RoutesSection({
             </Box>
             
             {/* Route search - Now on the right side */}
-            <Box sx={{ width: { xs: 160, md: 220 } }}>
+            <Box sx={{ 
+              width: { xs: 160, md: 220 },
+              height: { xs: '40px', sm: '40px', md: '36px' },
+              // Target the GenericSearch container
+              '& > div': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              '& .MuiTextField-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                width: '100% !important'
+              },
+              '& .MuiInputBase-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                minHeight: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              '& .MuiOutlinedInput-input': {
+                height: 'auto !important',
+                padding: { xs: '8px 12px', sm: '8px 12px', md: '6px 12px' } + ' !important',
+                fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' }
+              },
+              // Hide the filter icon section and make text field full width with proper borders
+              '& > div > div:last-child': {
+                display: 'none'
+              },
+              '& > div > div:first-of-type': {
+                width: '100% !important',
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important'
+              },
+              // Fix the right side border radius and styling
+              '& .MuiOutlinedInput-root': {
+                height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+                borderTopRightRadius: '4px !important',
+                borderBottomRightRadius: '4px !important',
+                '& fieldset': {
+                  borderTopRightRadius: '4px !important',
+                  borderBottomRightRadius: '4px !important',
+                  borderRight: '1px solid rgba(0, 0, 0, 0.23) !important'
+                },
+                '&:hover fieldset': {
+                  borderRight: '1px solid rgba(0, 0, 0, 0.23) !important'
+                },
+                '&.Mui-focused fieldset': {
+                  borderRight: '2px solid #1976d2 !important'
+                }
+              }
+            }}>
               <GenericSearch
                 placeholder={t('jobPlanner.searchRoutes') || 'Search routes...'}
                 value={routeSearch}
@@ -2448,18 +2482,18 @@ export default function RoutesSection({
                   title={
                     hasOverloadedRoutes() 
                       ? (t('jobPlanner.cannotSaveOverloadedRoutes') || 'Cannot save plan when routes are overloaded')
-                      : (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                      : (lastUpdateSuccess && !hasPendingChanges)
                         ? (t('jobPlanner.planAlreadySaved') || 'Plan successfully saved. Make changes to enable update again.')
-                      : (!hasModifications && tempRoutes.length === 0) 
+                      : !hasPendingChanges 
                         ? (t('jobPlanner.noChangesToSave') || 'No changes to save')
-                        : (hasModifications || tempRoutes.length > 0)
+                        : hasPendingChanges
                           ? (t('jobPlanner.saveChangesTooltip') || 'Save pending changes to routes and temporary routes')
                           : ''
                   }
                   disableHoverListener={
                     !hasOverloadedRoutes() && 
-                    (hasModifications || tempRoutes.length > 0) && 
-                    !(lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                    hasPendingChanges && 
+                    !(lastUpdateSuccess && !hasPendingChanges)
                   }
                 >
                   <span>
@@ -2468,20 +2502,21 @@ export default function RoutesSection({
                       color="primary"
                       onClick={handleUpdateAllRoutes}
                       disabled={
-                        (!hasModifications && tempRoutes.length === 0) || // No changes to save
+                        !hasPendingChanges || // No pending changes to save
                         hasOverloadedRoutes() || // Routes are overloaded
                         isUpdatingPlan || // Currently updating
-                        (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0) // Last update was successful and no new changes
+                        (lastUpdateSuccess && !hasPendingChanges) // Last update was successful and no new changes
                       }
                       sx={{
-                        minWidth: '140px',
-                        height: '40px', // Match GenericSearch height
-                        fontSize: { xs: "9px", md: "12px" },
+                        minWidth: { xs: '140px', sm: '130px', md: '120px' },
+                        height: { xs: '40px', sm: '38px', md: '36px' },
+                        fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                        px: { xs: 2, sm: 1.5, md: 1.25 },
                         opacity: (
-                          (!hasModifications && tempRoutes.length === 0) || 
+                          !hasPendingChanges ||
                           hasOverloadedRoutes() || 
                           isUpdatingPlan ||
-                          (lastUpdateSuccess && !hasModifications && tempRoutes.length === 0)
+                          (lastUpdateSuccess && !hasPendingChanges)
                         ) ? 0.6 : 1
                       }}
                     >
@@ -2500,9 +2535,10 @@ export default function RoutesSection({
                       color="warning"
                       onClick={handleClearTemporaryRoutes}
                       sx={{
-                        minWidth: '120px',
-                        height: '40px', // Match GenericSearch height
-                        fontSize: { xs: "9px", md: "12px" },
+                        minWidth: { xs: '120px', sm: '110px', md: '100px' },
+                        height: { xs: '40px', sm: '38px', md: '36px' },
+                        fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                        px: { xs: 1.5, sm: 1.25, md: 1 },
                         ml: 1 // Add margin left for spacing
                       }}
                     >
@@ -2521,9 +2557,10 @@ export default function RoutesSection({
                       color="error"
                       onClick={handleBulkDeletePermanentRoutes}
                       sx={{
-                        minWidth: '120px',
-                        height: '40px', // Match GenericSearch height
-                        fontSize: { xs: "9px", md: "12px" },
+                        minWidth: { xs: '120px', sm: '110px', md: '100px' },
+                        height: { xs: '40px', sm: '38px', md: '36px' },
+                        fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                        px: { xs: 1.5, sm: 1.25, md: 1 },
                         ml: 1 // Add margin left for spacing
                       }}
                     >
@@ -2540,9 +2577,10 @@ export default function RoutesSection({
                 onClick={handleUseTemplate}
                 disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
                 sx={{
-                  minWidth: '140px',
-                  height: '40px', // Match GenericSearch height
-                  fontSize: { xs: "9px", md: "12px" },
+                  minWidth: { xs: '140px', sm: '130px', md: '120px' },
+                  height: { xs: '40px', sm: '38px', md: '36px' },
+                  fontSize: { xs: "9px", sm: "10px", md: "11px" },
+                  px: { xs: 2, sm: 1.5, md: 1.25 },
                   opacity: selectedScheduleIds.size === 0 ? 0.6 : 1
                 }}
               >
@@ -2557,13 +2595,17 @@ export default function RoutesSection({
               onExport={null}
               onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
               exportLabel=""
-              importLabel={`Execute Routes`}
+              importLabel={selectedScheduleIds.size > 0 ? `Execute Routes (${selectedScheduleIds.size})` : 'Execute Routes'}
+              importDisabled={selectedScheduleIds.size === 0}
+              importDisabledTooltip={t('jobPlanner.selectRoutesToExecute') || 'Select routes and execute'}
               disabled={!isToday(selectedDate)}
               sx={{ 
-                minWidth: '150px',
+                minWidth: { xs: '150px', sm: '140px', md: '130px' },
                 '& .MuiButton-root': {
                   textTransform: 'none',
-                  height: '40px !important', // Override SplitButton default height of 38px
+                  height: { xs: '40px !important', sm: '38px !important', md: '36px !important' },
+                  fontSize: { xs: '9px', sm: '10px', md: '11px' },
+                  px: { xs: 1.5, sm: 1.25, md: 1 },
                   opacity: !isToday(selectedDate) ? 0.6 : 1
                 }
               }}
@@ -2619,8 +2661,8 @@ export default function RoutesSection({
               isSelected = selectedTempRouteIds.has(route.tempId);
               onToggleSelection = () => handleToggleTempRouteSelection(route.tempId);
             } else {
-              // For permanent routes: selectable on past dates (for templates) or all dates (for deletion)
-              isSelectable = isRouteSelectable(route) || true; // Always selectable for deletion
+              // For permanent routes: selectable if not executed and not temporary
+              isSelectable = isPermanentRouteSelectable(route);
               isSelected = selectedScheduleIds.has(scheduleId);
               onToggleSelection = () => handleToggleRouteSelection(scheduleId);
             }
@@ -2798,7 +2840,7 @@ export default function RoutesSection({
             onClick={handleCloseClearTemporaryRoutesDialog}
             color="secondary"
           >
-            {t('common.cancel') || 'Cancel'}
+            {'Cancel'}
           </Button>
           <Button 
             onClick={handleConfirmClearTemporaryRoutes}
@@ -2879,7 +2921,7 @@ export default function RoutesSection({
             onClick={handleCloseBulkDeleteDialog}
             color="secondary"
           >
-            {t('common.cancel') || 'Cancel'}
+            {'Cancel'}
           </Button>
           <Button 
             onClick={handleConfirmBulkDeletePermanentRoutes}

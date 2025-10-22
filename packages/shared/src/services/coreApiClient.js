@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { createAuthErrorInterceptor } from '../utils/authUtils';
 
 
 const coreApiClient = axios.create({
@@ -33,6 +34,17 @@ coreApiClient.interceptors.request.use(
   (error) => {
     console.error('Error in core API request interceptor:', error);
     return Promise.reject(error);
+  }
+);
+
+// Add a response interceptor to handle authentication errors
+coreApiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // Get keycloak instance from window if available (set by useAuth hook)
+    const keycloak = window.keycloakInstance;
+    const authErrorInterceptor = createAuthErrorInterceptor(keycloak);
+    return authErrorInterceptor(error);
   }
 );
 

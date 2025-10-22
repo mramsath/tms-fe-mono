@@ -21,6 +21,40 @@ const Table = ({ columns, rows, title, userEmail }) => {
   const isTabletLandscape = useMediaQuery('(min-width: 851px) and (max-width: 1199px) and (orientation: landscape)');
   const isMobile = useMediaQuery('(max-width: 850px)');
 
+  // Function to format date for better display
+  const formatDate = (dateString) => {
+    if (!dateString || dateString === '-' || dateString === 'Not specified') return '-';
+    
+    try {
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return dateString; // Return original if invalid date
+      
+      // Check if the date has time information (contains 'T' or has time components)
+      const hasTime = dateString.includes('T') || date.getHours() !== 0 || date.getMinutes() !== 0;
+      
+      if (hasTime) {
+        // Format as "Oct 18, 2025 4:07 PM" for dates with time
+        return date.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        });
+      } else {
+        // Format as "Oct 18, 2025" for dates without time
+        return date.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        });
+      }
+    } catch (error) {
+      return dateString; // Return original if formatting fails
+    }
+  };
+
   // Function to render cell content based on field type
   const renderCellContent = (row, column) => {
     const value = row[column.field];
@@ -54,6 +88,25 @@ const Table = ({ columns, rows, title, userEmail }) => {
             transition: 'all 0.3s ease'
           }}
         />
+      );
+    }
+
+    // Special handling for date fields
+    if (column.field === 'deliveryDate' || column.field === 'eta' || column.field === 'createdAt' || column.field === 'updatedAt') {
+      return (
+        <Typography
+          variant="body2"
+          sx={{
+            color: tenantColors.textPrimary,
+            fontSize: '0.875rem',
+            fontWeight: 500,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          }}
+        >
+          {formatDate(value)}
+        </Typography>
       );
     }
 

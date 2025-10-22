@@ -1,19 +1,43 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Paper,
   Typography,
   Chip,
-  LinearProgress,
   Button,
-  IconButton,
+  Collapse,
 } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import Avatar from '@mui/material/Avatar';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 
 const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate }) => {
+  const [expandedOrderId, setExpandedOrderId] = useState(null);
+  
   if (!selectedJob) return null;
+
+  const toggleOrderDetails = (orderId) => {
+    setExpandedOrderId(expandedOrderId === orderId ? null : orderId);
+  };
+
+  const getOrderItems = (order) => {
+    const packageList = order.packageDTOS || [];
+    const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
+    const itemsCount = items.length;
+    const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
+
+    // Flatten items with product names and units
+    const flattenedItems = items.map((it) => {
+      const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
+      const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
+      const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
+      const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
+      return { name, qty, unit };
+    });
+
+    return { flattenedItems, itemsCount, itemsTotal };
+  };
 
   return (
     <Box sx={{ p: 2 }}>
@@ -135,23 +159,24 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
         };
         const statusStyle = (status) => {
           const s = (status || '').toUpperCase();
-          if (s === 'COMPLETED') return { label: 'Completed', sx: { backgroundColor: '#E8F5E9', color: '#388E3C' } };
-          if (s === 'IN_PROGRESS') return { label: 'In Progress', sx: { backgroundColor: '#E3F2FD', color: '#1976D2' } };
-          if (s === 'CANCELLED') return { label: 'Cancelled', sx: { backgroundColor: '#FFEBEE', color: '#D32F2F' } };
-          return { label: 'Pending', sx: { backgroundColor: '#F5F5F5', color: '#666' } };
+          if (s === 'COMPLETED') return { label: 'Completed', sx: { backgroundColor: '#006355', color: '#FFFFFF' } };
+          if (s === 'DISPATCHED') return { label: 'Dispatched', sx: { backgroundColor: '#006355', color: '#FFFFFF' } };
+          if (s === 'IN_PROGRESS') return { label: 'In Progress', sx: { backgroundColor: '#276CB9', color: '#FFFFFF' } };
+          if (s === 'CANCELLED') return { label: 'Cancelled', sx: { backgroundColor: '#C62828', color: '#FFFFFF' } };
+          return { label: 'Pending', sx: { backgroundColor: '#666666', color: '#FFFFFF' } };
         };
         
         const getStatusBulletColor = (status) => {
           const s = (status || '').toUpperCase();
-          if (s === 'COMPLETED') return '#4CAF50'; // Green
-          if (s === 'IN_PROGRESS') return '#2196F3'; // Blue
-          if (s === 'CANCELLED') return '#F44336'; // Red
-          return '#9E9E9E'; // Gray for pending
+          if (s === 'COMPLETED') return '#006355'; // Dark teal
+          if (s === 'IN_PROGRESS') return '#276CB9'; // Dark blue
+          if (s === 'CANCELLED') return '#C62828'; // Dark red
+          return '#666666'; // Gray for pending
         };
         // Calculate overall progress based on completed orders vs total orders
-        const completedCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() === 'COMPLETED').length;
-        const totalCount = orders.length;
-        const overallProgress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+        // const completedCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() === 'COMPLETED').length;
+        // const totalCount = orders.length;
+        // const overallProgress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
         
         return orders.map((ord, idx) => {
           const st = statusStyle(ord?.orderStatus);
@@ -171,25 +196,24 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
               backgroundColor: idx === 0 ? '#F8F9FF' : 'white'
             }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Box
-                    sx={{
-                      width: 12,
-                      height: 12,
-                      borderRadius: '50%',
-                      backgroundColor: bulletColor,
-                      flexShrink: 0
-                    }}
-                  />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '70%' }}>
+                  
+                  <Box display={"flex"} flexDirection={"row"} gap={1}>
                   <Box>
                     <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{name}</Typography>
                     <Typography variant="caption" color="text.secondary">#{ord?.id}</Typography>
                   </Box>
+                  <Box>
                   <Chip label={st.label} size="small" sx={st.sx} />
+
+                  </Box>
+                  </Box>
+                 
                 </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary" align="right">Arrival time {arrival}</Typography>
-                  <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>Dispatched time {dispatched}</Typography>
+                <Box display={"flex"} flexDirection={"column"} >
+                <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>Dispatch {dispatched}</Typography>
+
+                  <Typography variant="caption" color="text.secondary" align="right">Arrival {arrival}</Typography>
                 </Box>
               </Box>
               {/* <Box sx={{ mt: 2 }}>
@@ -221,9 +245,57 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
                   <Typography variant="caption" color="text.secondary">{toLabel}</Typography>
                 </Box>
                 <Box sx={{ ml: 'auto' }}>
-                  <Button size="small" variant="contained" color="primary" sx={{ textTransform: 'none', px: 2 }}>Details</Button>
+                  <Button 
+                    size="small" 
+                    variant="contained" 
+                    color="primary" 
+                    sx={{ textTransform: 'none', px: 2 }}
+                    endIcon={expandedOrderId === ord?.id ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                    onClick={() => toggleOrderDetails(ord?.id)}
+                  >
+                    Details
+                  </Button>
                 </Box>
               </Box>
+
+              {/* Order Items Section - Collapsible */}
+              <Collapse in={expandedOrderId === ord?.id}>
+                <Box sx={{ mt: 2 }}>
+                  {/* <Typography variant="caption" color="#313131" fontSize={"14px"}>Order Items</Typography> */}
+                  <Box sx={{ p: 1.5, borderRadius: 1, backgroundColor: '#DDEDFF', border: "1px solid #276CB9", }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1,  }}>
+                      {(() => {
+                        const { flattenedItems } = getOrderItems(ord);
+                        return flattenedItems.length > 0 ? (
+                          flattenedItems.map((it, i) => (
+                            <Typography key={i} variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>
+                              {it.name}{it.qty != null ? ` - ${it.qty}` : ''}{it.unit ? ` ${it.unit}` : ''}
+                            </Typography>
+                          ))
+                        ) : (
+                          <Typography variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>
+                            No items
+                          </Typography>
+                        );
+                      })()}
+                    </Box>
+                    {/* <hr style={{ border: '1px solid #8BC1FD80' }} /> */}
+                    {/* <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                      {(() => {
+                        const { itemsTotal, itemsCount } = getOrderItems(ord);
+                        return (
+                          <>
+                            <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>Total</Typography>
+                            <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>
+                              {itemsTotal} ({itemsCount} items)
+                            </Typography>
+                          </>
+                        );
+                      })()}
+                    </Box> */}
+                  </Box>
+                </Box>
+              </Collapse>
             </Paper>
           );
         });

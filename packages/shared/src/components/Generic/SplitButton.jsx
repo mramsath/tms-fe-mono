@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, ButtonGroup, useMediaQuery, Menu, MenuItem, ListItemIcon, ListItemText, Divider } from '@mui/material';
+import { Button, ButtonGroup, useMediaQuery, Menu, MenuItem, ListItemIcon, ListItemText, Divider, Tooltip } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import AddIcon from '@mui/icons-material/Add';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
@@ -22,6 +22,12 @@ const SplitButton = ({
   exportLabel = "Export",
   importLabel = "Import",
   executeLabel = "Execute",
+  // Props for controlling menu item states
+  importDisabled = false,
+  executeDisabled = false,
+  // Props for tooltip messages
+  importDisabledTooltip = "Select items to enable this option",
+  executeDisabledTooltip = "Select items to enable this option",
 }) => {
   const isXs = useMediaQuery('(max-width:900px)');
   const [anchorEl, setAnchorEl] = useState(null);
@@ -193,33 +199,69 @@ const SplitButton = ({
           {onExport && onImport && <Divider />}
           
           {onImport && (
-            <MenuItem onClick={handleImportClick} sx={{ py: 1.5 }}>
-              <ListItemIcon>
-                <FileUploadIcon sx={{ color: '#2196F3' }} />
-              </ListItemIcon>
-              <ListItemText 
-                primary={importLabel}
-                primaryTypographyProps={{
-                  fontSize: 14,
-                  fontWeight: 500,
+            <Tooltip 
+              title={importDisabled ? importDisabledTooltip : ""} 
+              placement="left"
+              arrow
+              disableHoverListener={!importDisabled}
+            >
+              <MenuItem 
+                onClick={importDisabled ? undefined : handleImportClick} 
+                sx={{ 
+                  py: 1.5,
+                  opacity: importDisabled ? 0.5 : 1,
+                  cursor: importDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: importDisabled ? 'transparent' : 'rgba(0, 0, 0, 0.04)'
+                  }
                 }}
-              />
-            </MenuItem>
+              >
+                <ListItemIcon>
+                  <FileUploadIcon sx={{ color: importDisabled ? '#999' : '#2196F3' }} />
+                </ListItemIcon>
+                <ListItemText 
+                  primary={importLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: importDisabled ? '#999' : 'inherit'
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
           )}
           
           {onExecute && (
-            <MenuItem onClick={handleExecuteClick} sx={{ py: 1.5 }}>
-              <ListItemIcon>
-                <PlayArrowIcon sx={{ color: '#4CAF50' }} />
-              </ListItemIcon>
-              <ListItemText 
-                primary={executeLabel}
-                primaryTypographyProps={{
-                  fontSize: 14,
-                  fontWeight: 500,
+            <Tooltip 
+              title={executeDisabled ? executeDisabledTooltip : ""} 
+              placement="left"
+              arrow
+              disableHoverListener={!executeDisabled}
+            >
+              <MenuItem 
+                onClick={executeDisabled ? undefined : handleExecuteClick} 
+                sx={{ 
+                  py: 1.5,
+                  opacity: executeDisabled ? 0.5 : 1,
+                  cursor: executeDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: executeDisabled ? 'transparent' : 'rgba(0, 0, 0, 0.04)'
+                  }
                 }}
-              />
-            </MenuItem>
+              >
+                <ListItemIcon>
+                  <PlayArrowIcon sx={{ color: executeDisabled ? '#999' : '#4CAF50' }} />
+                </ListItemIcon>
+                <ListItemText 
+                  primary={executeLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: executeDisabled ? '#999' : 'inherit'
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
           )}
         </Menu>
       )}

@@ -146,31 +146,9 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
     const timeOptionsSheet = workbook.addWorksheet('TimeOptions');
     timeOptionsSheet.state = 'veryHidden';
     timeOptionsSheet.addRow(['Time']);
-    try {
-      const now = new Date();
-      const start = new Date(now.getTime());
-      const minutes = start.getMinutes();
-      const addMinutes = minutes % 30 === 0 ? 0 : 30 - (minutes % 30);
-      start.setMinutes(minutes + addMinutes, 0, 0);
-      const end = new Date(now.getTime() + 5 * 60 * 60 * 1000);
-      let cursor = new Date(start.getTime());
-      const slots = [];
-      while (cursor <= end) {
-        const hh = String(cursor.getHours()).padStart(2, '0');
-        const mm = String(cursor.getMinutes()).padStart(2, '0');
-        slots.push(`${hh}:${mm}`);
-        cursor = new Date(cursor.getTime() + 30 * 60 * 1000);
-      }
-      if (slots.length === 0) {
-        const hh = String(start.getHours()).padStart(2, '0');
-        const mm = String(start.getMinutes()).padStart(2, '0');
-        slots.push(`${hh}:${mm}`);
-      }
-      slots.forEach(t => timeOptionsSheet.addRow([t]));
-    } catch {
-      ;['00:00','00:30','01:00','01:30','02:00','02:30','03:00','03:30','04:00','04:30','05:00']
-        .forEach(t => timeOptionsSheet.addRow([t]));
-    }
+    // Fixed time options as per requirement
+    const fixedTimeSlots = ['04:00','04:30','05:00','05:30','06:00','06:30','07:00','16:00','16:30','17:00','19:00','19:30','20:00'];
+    fixedTimeSlots.forEach(t => timeOptionsSheet.addRow([t]));
     const timeLastRow = timeOptionsSheet.lastRow?.number || 2;
 
     // Data validation for first N rows
@@ -268,7 +246,7 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         showErrorMessage: true,
         errorStyle: 'warning',
         errorTitle: 'Invalid Delivery Time',
-        error: 'Select a time from now up to the next 5 hours (HH:mm)'
+        error: 'Select a valid delivery time (HH:mm)'
       };
 
       // Priority dropdown
@@ -299,8 +277,8 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
         showErrorMessage: true,
         errorStyle: 'warning',
-        errorTitle: 'Invalid Time',
-        error: 'Select a time from now up to the next 5 hours (HH:mm)'
+        errorTitle: 'Invalid Order Time',
+        error: 'Select a valid order time (HH:mm)'
       };
     }
 

@@ -41,6 +41,7 @@ const GoogleMapGeofenceDrawer = ({
   controlPanelWidth = '300px',
 }) => {
   const mapRef = useRef(null);
+  const searchInputRef = useRef(null);
   const [map, setMap] = useState(null);
   const [drawingManager, setDrawingManager] = useState(null);
   const [currentPolygon, setCurrentPolygon] = useState(null);
@@ -49,6 +50,8 @@ const GoogleMapGeofenceDrawer = ({
   const [geofenceDescription, setGeofenceDescription] = useState(''); // New state for description
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [searchMarker, setSearchMarker] = useState(null); // State for search location marker
 
   // Memoize polygon options to prevent recreating on every render
   const memoizedPolygonOptions = useMemo(() => ({
@@ -189,6 +192,61 @@ const GoogleMapGeofenceDrawer = ({
 
       drawingManagerInstance.setMap(mapInstance);
 
+      // Initialize Places SearchBox for location search
+      if (window.google?.maps?.places && searchInputRef.current) {
+        const searchBox = new window.google.maps.places.SearchBox(searchInputRef.current);
+        mapInstance.addListener('bounds_changed', () => {
+          const bounds = mapInstance.getBounds();
+          if (bounds) {
+            searchBox.setBounds(bounds);
+          }
+        });
+        searchBox.addListener('places_changed', () => {
+          const places = searchBox.getPlaces();
+          if (!places || places.length === 0) return;
+
+          // Clear previous search marker if exists
+          if (searchMarker) {
+            searchMarker.setMap(null);
+          }
+
+          const bounds = new window.google.maps.LatLngBounds();
+          let firstLocation = null;
+          
+          places.forEach((place) => {
+            if (!place.geometry || (!place.geometry.location && !place.geometry.viewport)) {
+              return;
+            }
+            
+            // Store the first location for marker placement
+            if (!firstLocation && place.geometry.location) {
+              firstLocation = place.geometry.location;
+            }
+            
+            if (place.geometry.viewport) {
+              bounds.union(place.geometry.viewport);
+            } else if (place.geometry.location) {
+              bounds.extend(place.geometry.location);
+            }
+          });
+          
+          // Add marker at the searched location
+          if (firstLocation) {
+            const marker = new window.google.maps.Marker({
+              position: firstLocation,
+              map: mapInstance,
+              title: places[0].name || 'Search Result',
+              animation: window.google.maps.Animation.DROP,
+            });
+            setSearchMarker(marker);
+          }
+          
+          if (!bounds.isEmpty()) {
+            mapInstance.fitBounds(bounds);
+          }
+        });
+      }
+
       // Handle polygon completion
       drawingManagerInstance.addListener('polygoncomplete', (polygon) => {
         // Clear previous polygon
@@ -242,6 +300,9 @@ const GoogleMapGeofenceDrawer = ({
       if (currentPolygon) {
         currentPolygon.setMap(null);
       }
+      if (searchMarker) {
+        searchMarker.setMap(null);
+      }
     };
   }, [
     map,
@@ -252,7 +313,8 @@ const GoogleMapGeofenceDrawer = ({
     getPolygonCoordinates,
     updatePolygonCoordinates,
     onGeofenceUpdate,
-    currentPolygon
+    currentPolygon,
+    searchMarker
   ]);
 
   // Load initial geofence effect - separate from map initialization
@@ -262,10 +324,33 @@ const GoogleMapGeofenceDrawer = ({
     }
   }, [initialGeofence, map, currentPolygon, loadGeofenceOnMap]);
 
+  // Validate geofence name when existingGeofences changes
+  useEffect(() => {
+    if (showNameField && validateName && geofenceName.trim()) {
+      if (existingGeofences.length > 0) {
+        const existingGeofence = existingGeofences.find(
+          geofence => geofence.name?.toLowerCase() === geofenceName.toLowerCase()
+        );
+        if (existingGeofence && existingGeofence.id !== initialGeofence?.id) {
+          setNameError('A geofence with this name already exists');
+        } else {
+          setNameError('');
+        }
+      } else {
+        setNameError('');
+      }
+    }
+  }, [existingGeofences, geofenceName, showNameField, validateName, initialGeofence]);
+
   const handleClearPolygon = useCallback(() => {
     if (currentPolygon) {
       currentPolygon.setMap(null);
       setCurrentPolygon(null);
+    }
+    // Clear search marker if exists
+    if (searchMarker) {
+      searchMarker.setMap(null);
+      setSearchMarker(null);
     }
     setDrawnPolygon([]);
     setGeofenceName('');
@@ -275,17 +360,21 @@ const GoogleMapGeofenceDrawer = ({
     }
     setSuccessMessage('');
     setErrorMessage('');
+    setNameError('');
 
     // Call clear callback if provided
     if (onGeofenceClear) {
       onGeofenceClear();
     }
-  }, [currentPolygon, drawingManager, onGeofenceClear]);
+  }, [currentPolygon, drawingManager, searchMarker, onGeofenceClear]);
 
   const validateGeofence = useCallback(() => {
+    // Clear previous name error
+    setNameError('');
+    
     // Basic validation
     if (showNameField && validateName && !geofenceName.trim()) {
-      setErrorMessage('Please enter a geofence name');
+      setNameError('Please enter a geofence name');
       return false;
     }
 
@@ -301,7 +390,7 @@ const GoogleMapGeofenceDrawer = ({
       );
 
       if (existingGeofence && existingGeofence.id !== initialGeofence?.id) {
-        setErrorMessage('A geofence with this name already exists');
+        setNameError('A geofence with this name already exists');
         return false;
       }
     }
@@ -430,6 +519,16 @@ const GoogleMapGeofenceDrawer = ({
           display: 'flex', 
           flexDirection: 'column' 
         }}>
+          {/* Location Search */}
+          <Box mb={2}>
+            <TextField
+              fullWidth
+              inputRef={searchInputRef}
+              label="Search location"
+              placeholder="Search by place or address"
+              size="small"
+            />
+          </Box>
           {/* Geofence Name Input */}
           {showNameField && (
             <Box mb={2}>
@@ -437,9 +536,51 @@ const GoogleMapGeofenceDrawer = ({
                 fullWidth
                 label="Geofence Name"
                 value={geofenceName}
-                onChange={(e) => setGeofenceName(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setGeofenceName(value);
+                  
+                  // Real-time validation
+                  if (showNameField && validateName) {
+                    console.log('Validating geofence name:', value, 'showNameField:', showNameField, 'validateName:', validateName);
+                    if (!value.trim()) {
+                      setNameError('Please enter a geofence name');
+                    } else {
+                      // Check for duplicate names
+                      if (existingGeofences.length > 0) {
+                        const existingGeofence = existingGeofences.find(
+                          geofence => geofence.name?.toLowerCase() === value.toLowerCase()
+                        );
+                        if (existingGeofence && existingGeofence.id !== initialGeofence?.id) {
+                          setNameError('A geofence with this name already exists');
+                        } else {
+                          setNameError('');
+                        }
+                      } else {
+                        setNameError('');
+                      }
+                    }
+                  } else {
+                    setNameError('');
+                  }
+                }}
+                onBlur={() => {
+                  // Trigger validation on blur as well
+                  if (showNameField && validateName && geofenceName.trim()) {
+                    if (existingGeofences.length > 0) {
+                      const existingGeofence = existingGeofences.find(
+                        geofence => geofence.name?.toLowerCase() === geofenceName.toLowerCase()
+                      );
+                      if (existingGeofence && existingGeofence.id !== initialGeofence?.id) {
+                        setNameError('A geofence with this name already exists');
+                      }
+                    }
+                  }
+                }}
                 placeholder="Enter geofence name"
                 size="small"
+                error={Boolean(nameError)}
+                helperText={nameError}
               />
             </Box>
           )}

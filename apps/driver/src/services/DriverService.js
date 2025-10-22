@@ -4,6 +4,21 @@ import {
   getPaginatedContent,
 } from '@tms/shared';
 
+
+const getPaginatedContentV2 = (response) => {
+  const data = response?.data.driverDTOS || {};
+  const statusCounts = response?.data.driverCountByStatusDTOS || [];
+  
+  return {
+      content: data.content || [],
+      totalElements: data.totalElements || 0,
+      currentPage: data.number || 0,
+      totalPages: data.totalPages || 0,
+      first: data.first || false,
+      last: data.last || false,
+      statusCounts: statusCounts
+  };
+}; 
 export const getDriver = async (id) => {
   try {
     const response = await adminApiClient.get(`/drivers/${id}`);
@@ -32,6 +47,25 @@ export const getAllDrivers = async (params = {}) => {
     return getPaginatedContent(response);
   } catch (error) {
     console.error('Error fetching all drivers:', error);
+    throw error;
+  }
+};
+
+export const filterDrivers = async (params = {}, payload = {}) => {
+  try {
+    const queryParams = createPaginationParams(params);
+
+    // Add status filter if provided
+    if (params.status && params.status !== 'All') {
+      queryParams.status = params.status;
+    }
+
+    const response = await adminApiClient.post('/drivers/filter', payload, {
+      params: queryParams,
+    });
+    return getPaginatedContentV2(response);
+  } catch (error) {
+    console.error('Error filtering drivers:', error);
     throw error;
   }
 };

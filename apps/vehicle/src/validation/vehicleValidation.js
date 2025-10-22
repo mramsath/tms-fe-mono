@@ -96,7 +96,8 @@ export const getOptionLabel = (options, value) => {
 
 // Base validation schema for vehicle form
 export const baseValidationSchema = Yup.object({
-  name: Yup.string().required('Vehicle name is required'),
+  name: Yup.string()
+    .required('Vehicle name is required'),
   phoneNumber: Yup.string()
 // Temporarily disabled phone validation - can enter any value
     // .test('is-valid-phone', 'Invalid phone number', (value) =>

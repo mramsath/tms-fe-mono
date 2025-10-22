@@ -68,7 +68,8 @@ export const baseValidationSchema = Yup.object({
       }
       return value;
     }),
-  geofenceName: Yup.string().nullable(),
+  geofenceName: Yup.string()
+    .nullable(),
   branchFirstName: Yup.string().nullable(),
   branchLastName: Yup.string().nullable(),
   branchEmail: Yup.string()
@@ -139,7 +140,8 @@ export const bulkUploadValidationSchema = Yup.object({
       }
       return value;
     }),
-  geofenceName: Yup.string().nullable(),
+  geofenceName: Yup.string()
+    .nullable(),
   branchFirstName: Yup.string().nullable(),
   branchLastName: Yup.string().nullable(),
   branchEmail: Yup.string()

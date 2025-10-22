@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -26,6 +26,16 @@ const Sidebar = ({
 
   // Track which parent is expanded (for children)
   const [expandedParent, setExpandedParent] = useState(null);
+
+  // Auto-expand parent if any child is active
+  useEffect(() => {
+    const activeParent = menuItems.find(item => 
+      item.children && item.children.some(child => activeMenuItem === child.text)
+    );
+    if (activeParent) {
+      setExpandedParent(activeParent.text);
+    }
+  }, [activeMenuItem, menuItems]);
 
   const handleParentClick = (item) => {
     // If item has children, drill down (expand/collapse) instead of navigating
@@ -83,14 +93,23 @@ const Sidebar = ({
 
       {/* Menu Items */}
       <List sx={{ flexGrow: 1 }}>
-        {menuItems.map((item) => (
+        {menuItems.map((item) => {
+          // Check if any child is active
+          const hasActiveChild = item.children && item.children.some(child => activeMenuItem === child.text);
+          const isParentActive = activeMenuItem === item.text;
+          const shouldHighlightParent = isParentActive || hasActiveChild;
+          
+          return (
           <React.Fragment key={item.text}>
             <ListItem
               button
               onClick={() => handleParentClick(item)}
               sx={{
-                backgroundColor:
-                  activeMenuItem === item.text ? (tenantColors.hover || theme.palette.action.hover) : 'transparent',
+                backgroundColor: shouldHighlightParent 
+                  ? (hasActiveChild && !isParentActive 
+                      ? (tenantColors.primary + '20' || theme.palette.primary.main + '20') // Lighter highlight for parent when child is active
+                      : (tenantColors.hover || theme.palette.action.hover)) // Normal highlight for direct parent selection
+                  : 'transparent',
                 color: tenantColors.textPrimary,
                 cursor: 'pointer',
                 '&:hover': {
@@ -100,6 +119,9 @@ const Sidebar = ({
                 margin: '0.25rem 0',
                 padding: collapsed ? '6px' : '6px 8px',
                 transition: 'background-color 0.3s ease, color 0.3s ease',
+                borderLeft: hasActiveChild && !isParentActive 
+                  ? `3px solid ${tenantColors.primary || theme.palette.primary.main}` 
+                  : '3px solid transparent',
               }}
             >
               <ListItemIcon
@@ -197,7 +219,8 @@ const Sidebar = ({
               </List>
             )}
           </React.Fragment>
-        ))}
+          );
+        })}
       </List>
     </Box>
   );

@@ -15,7 +15,8 @@ import {
   FormControlLabel,
   Switch,
   Autocomplete,
-  TextField
+  TextField,
+  Alert
 } from '@mui/material';
 import { LoadingSpinner } from '@tms/shared';
 import CloseIcon from '@mui/icons-material/Close';
@@ -24,6 +25,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { getAllVehicles, createRoute, getAllRoutes, createRouteSchedule, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
+import { hasTempRoutesForToday } from '../../../../utils/tempRouteStorage';
 
 const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   const { t } = useTranslation('transportOrder');
@@ -35,6 +37,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   const [loadingRoutes, setLoadingRoutes] = useState(false);
   const [creatingRoute, setCreatingRoute] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState(null); // Track selected route object
+  const [hasTempRoutes, setHasTempRoutes] = useState(false); // Track if temp routes exist for today
 
   const validationSchema = Yup.object({
     routeName: Yup.string()
@@ -114,6 +117,8 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   useEffect(() => {
     if (open) {
       fetchVehiclesAndRoutesWithSchedules();
+      // Check if temporary routes exist for today
+      setHasTempRoutes(hasTempRoutesForToday());
     }
   }, [open]);
 
@@ -260,6 +265,11 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
         </DialogTitle>
 
         <DialogContent sx={{ p: 3, pt: 1 }}>
+          {hasTempRoutes && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              {t('jobPlanner.assignRouteWarning')}
+            </Alert>
+          )}
           <Box display="flex" flexDirection="column" gap={3} pt={2}>
             <Autocomplete
               freeSolo
@@ -296,7 +306,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 }
               }}
               loading={loadingRoutes}
-              disabled={creatingRoute}
+              disabled={creatingRoute || hasTempRoutes}
               renderInput={(params) => (
                 <TextField
                   {...params}
@@ -321,7 +331,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                     ...params.InputProps,
                     endAdornment: (
                       <>
-                        {loadingRoutes ? <LoadingSpinner variant="dotted-circle" size={20} color="inherit" /> : null}
+                        {/* {loadingRoutes ? <LoadingSpinner variant="dotted-circle" size={20} color="inherit" /> : null} */}
                         {params.InputProps.endAdornment}
                       </>
                     ),
@@ -362,7 +372,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
                 label={t('jobPlanner.selectVehicle')}
-                disabled={loadingVehicles || creatingRoute}
+                disabled={loadingVehicles || creatingRoute || hasTempRoutes}
                 sx={{
                   '&:hover .MuiOutlinedInput-notchedOutline': {
                     borderColor: '#1976d2',
@@ -393,9 +403,16 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 ) : (
                   filteredVehicles.map((vehicle) => (
                     <MenuItem key={vehicle.id} value={vehicle.id}>
-                      {(vehicle.name && vehicle.name !== "null" ? `vehicle name: ${vehicle.name}` : null) ||
-                        (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `vehicle No:${vehicle.registrationPlate}` : null) ||
-                        (vehicle.id ? `Vehicle id: ${vehicle.id}` : "Unnamed Vehicle")}
+                      {(() => {
+                        const baseLabel =
+                          (vehicle.name && vehicle.name !== "null" ? vehicle.name : null) ||
+                          (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `vehicle No:${vehicle.registrationPlate}` : null) ||
+                          (vehicle.id ? `Vehicle id: ${vehicle.id}` : "Unnamed Vehicle");
+                        const capacity = vehicle.capacity ?? vehicle.vehicleCapacity;
+                        return capacity !== undefined && capacity !== null && capacity !== ''
+                          ? `${baseLabel}  (Capacity: ${capacity})`
+                          : baseLabel;
+                      })()}
                     </MenuItem>
                   ))
                 )}
@@ -413,7 +430,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                   name="active"
                   checked={formik.values.active}
                   onChange={formik.handleChange}
-                  disabled={creatingRoute}
+                  disabled={creatingRoute || hasTempRoutes}
                   color="primary"
                 />
               }
@@ -448,22 +465,28 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           <Button
             type="submit"
             variant="contained"
-            disabled={loadingVehicles || loadingRoutes || creatingRoute}
+            disabled={loadingVehicles || loadingRoutes || creatingRoute || hasTempRoutes}
             sx={{
               backgroundColor: '#1976d2',
               '&:hover': {
                 backgroundColor: '#1565c0',
               },
               ml: 1,
+              minWidth: '120px', // Ensure consistent button width
+              height: '36px', // Fixed height to prevent expansion
             }}
           >
             {creatingRoute ? (
-              <Box display="flex" alignItems="center" gap={1}>
-                <LoadingSpinner variant="dotted-circle" size={16} color="inherit" />
-                {t('jobPlanner.processing')}...
+              <Box display="flex" alignItems="center" justifyContent="center" gap={1} sx={{ width: '100%' }}>
+                {/* <LoadingSpinner variant="dotted-circle" size={16} color="inherit" /> */}
+                <Typography variant="button" sx={{ fontSize: '0.875rem', textTransform: 'none' }}>
+                  {t('jobPlanner.processing')}...
+                </Typography>
               </Box>
             ) : (
-              t('jobPlanner.createRoute')
+              <Typography variant="button" sx={{ fontSize: '0.875rem', textTransform: 'none' }}>
+                {t('jobPlanner.createRoute')}
+              </Typography>
             )}
           </Button>
         </DialogActions>

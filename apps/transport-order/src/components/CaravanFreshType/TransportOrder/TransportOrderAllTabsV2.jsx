@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
@@ -23,7 +23,7 @@ import {
 } from '../../../services/TransportJobService';
 import { getCategoryProductMasterData } from '../../../services/CategoryService';
 import { getAllPackages } from '../../../services/packageService';
-import { Box, Button, useMediaQuery } from '@mui/material';
+import { Box, Button, useMediaQuery, IconButton, Tooltip, Popover, Typography } from '@mui/material';
 import {
   ConfirmationDialog,
   GenericSearch,
@@ -35,6 +35,7 @@ import {
   StatusIndicators,
   LoadingSpinner,
 } from '@tms/shared';
+import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import dayjs from 'dayjs';
 import {
   Dialog,
@@ -178,7 +179,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [packageData, setPackageData] = useState([]); // Store package data from API
   
 
-  const calendarRef = useRef(null);
+  // Date navigation state
+  const [anchorEl, setAnchorEl] = useState(null);
+  const openCalendar = Boolean(anchorEl);
 
   // 🔹 Function: fetch customers and extract branches
   const fetchCustomers = async () => {
@@ -472,35 +475,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       const timeOptionsSheet = workbook.addWorksheet('TimeOptions');
       timeOptionsSheet.state = 'veryHidden';
       timeOptionsSheet.addRow(['Time']);
-      try {
-        const now = new Date();
-        // Round up to the next half-hour mark
-        const start = new Date(now.getTime());
-        const minutes = start.getMinutes();
-        const addMinutes = minutes % 30 === 0 ? 0 : 30 - (minutes % 30);
-        start.setMinutes(minutes + addMinutes, 0, 0);
-        const end = new Date(now.getTime() + 5 * 60 * 60 * 1000);
-
-        const slots = [];
-        let cursor = new Date(start.getTime());
-        while (cursor <= end) {
-          const hh = String(cursor.getHours()).padStart(2, '0');
-          const mm = String(cursor.getMinutes()).padStart(2, '0');
-          slots.push(`${hh}:${mm}`);
-          cursor = new Date(cursor.getTime() + 30 * 60 * 1000); // +30 minutes
-        }
-        if (slots.length === 0) {
-          // Guarantee at least one option (current rounded time)
-          const hh = String(start.getHours()).padStart(2, '0');
-          const mm = String(start.getMinutes()).padStart(2, '0');
-          slots.push(`${hh}:${mm}`);
-        }
-        slots.forEach((t) => timeOptionsSheet.addRow([t]));
-      } catch {
-        // Fallback to a minimal set of times
-        ;['00:00','00:30','01:00','01:30','02:00','02:30','03:00','03:30','04:00','04:30','05:00']
-          .forEach(t => timeOptionsSheet.addRow([t]));
-      }
+      // Fixed time options as per requirement
+      const fixedTimeSlots = ['04:00','04:30','05:00','05:30','06:00','06:30','07:00','16:00','16:30','17:00','19:00','19:30','20:00'];
+      fixedTimeSlots.forEach((t) => timeOptionsSheet.addRow([t]));
       const timeLastRow = timeOptionsSheet.lastRow?.number || 2;
 
       // Helpers
@@ -759,7 +736,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           error: 'Select a delivery date from the next 5 days (YYYY-MM-DD)'
         };
 
-        // deliveryTime dropdown (next 5 hours in 30-min steps)
+        // deliveryTime dropdown
         uploadSheet.getCell(`I${row}`).numFmt = '@';
         uploadSheet.getCell(`I${row}`).dataValidation = {
           type: 'list',
@@ -767,8 +744,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
           showErrorMessage: true,
           errorStyle: 'warning',
-          errorTitle: 'Invalid Time',
-          error: 'Select a time from now up to the next 5 hours (HH:mm)'
+          errorTitle: 'Invalid Delivery Time',
+          error: 'Select a valid delivery time (HH:mm)'
         };
 
         // Priority dropdown
@@ -799,8 +776,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
           showErrorMessage: true,
           errorStyle: 'warning',
-          errorTitle: 'Invalid Time',
-          error: 'Select a time from now up to the next 5 hours (HH:mm)'
+          errorTitle: 'Invalid Order Time',
+          error: 'Select a valid order time (HH:mm)'
         };
       }
 
@@ -1743,6 +1720,65 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     return date.toISOString().split('T')[0];
   };
 
+  // Date navigation functions
+  const navigateDate = (direction) => {
+    const newDate = new Date(dateRange);
+    
+    if (direction === 'left') {
+      newDate.setDate(newDate.getDate() - 1);
+    } else {
+      newDate.setDate(newDate.getDate() + 1);
+    }
+    
+    setDateRange(newDate);
+  };
+
+  const handleCalendarClick = (event) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleCalendarClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleDateSelect = (date) => {
+    setDateRange(date);
+    handleCalendarClose();
+  };
+
+  // Format date for display (similar to transport job page)
+  const formatDateDisplay = (date) => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    
+    // Reset time to compare only dates
+    const compareDate = new Date(date);
+    compareDate.setHours(0, 0, 0, 0);
+    const compareToday = new Date(today);
+    compareToday.setHours(0, 0, 0, 0);
+    const compareYesterday = new Date(yesterday);
+    compareYesterday.setHours(0, 0, 0, 0);
+    const compareTomorrow = new Date(tomorrow);
+    compareTomorrow.setHours(0, 0, 0, 0);
+    
+    if (compareDate.getTime() === compareToday.getTime()) {
+      return 'Today';
+    } else if (compareDate.getTime() === compareYesterday.getTime()) {
+      return 'Yesterday';
+    } else if (compareDate.getTime() === compareTomorrow.getTime()) {
+      return 'Tomorrow';
+    } else {
+      return date.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+  };
+
   // const fetchTransportOrders = async () => {
   //   try {
   //     setLoading(true); // Start loader
@@ -1899,6 +1935,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
     fetchTransportOrders(searchQuery);
   }, [currentPage, pageSize, selectedStatus, dateRange]);
+
+  // Keyboard navigation support
+  useEffect(() => {
+    const handleKeyPress = (event) => {
+      if (event.key === 'ArrowLeft') {
+        navigateDate('left');
+      } else if (event.key === 'ArrowRight') {
+        navigateDate('right');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [dateRange]);
 
   const fetchTransportJobs = async () => {
     try {
@@ -2107,12 +2157,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
-  const handleDateRangeChange = (e) => {
-    setDateRange(e.value);
-    if (e.value && calendarRef.current) {
-      calendarRef.current.hide();
-    }
-  };
 
   const clearAllFilters = () => {
     setSearchQuery('');
@@ -2158,6 +2202,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     const statusMapping = {
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING]]: ORDER_STATUSES.PENDING,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.IN_PROGRESS]]: ORDER_STATUSES.IN_PROGRESS,
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.DISPATCHED]]: ORDER_STATUSES.DISPATCHED,
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.DELIVERED]]: ORDER_STATUSES.DELIVERED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.COMPLETED]]: ORDER_STATUSES.COMPLETED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.CANCELLED]]: ORDER_STATUSES.CANCELLED,
       'All': 'All'
@@ -2312,22 +2358,70 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             }}
           >
             <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
-              <Calendar
-                ref={calendarRef}
-                value={dateRange}
-                onChange={handleDateRangeChange}
-                selectionMode="single"
-                placeholder="Select Date"
-                showIcon
-                dateFormat="yy-mm-dd"
-                style={{
-                  width: '100%',
-                  borderColor: '#0056b3',
-                  color: '#0056b3',
-                  backgroundColor: 'transparent',
-                }}
-                inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
-              />
+              {/* Date Navigation Component */}
+              <Box sx={{ 
+                display: 'flex',
+                alignItems: 'center',
+                bgcolor: 'white',
+                borderRadius: { xs: 1, sm: 1, md: 0.75 },
+                border: '1px solid',
+                borderColor: 'grey.300',
+                overflow: 'hidden',
+                height: { xs: 'auto', sm: 'auto', md: '40px' },
+                '&:hover': { borderColor: 'primary.main' }
+              }}>
+                <Tooltip title="Previous Day">
+                  <IconButton 
+                    onClick={() => navigateDate('left')}
+                    size="small" 
+                    sx={{ 
+                      color: 'primary.main',
+                      p: { xs: 0.5, sm: 0.375, md: 0.25 }
+                    }}
+                  >
+                    <ChevronLeft sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
+                  </IconButton>
+                </Tooltip>
+                
+                <Tooltip title="Select Date">
+                  <Box 
+                    onClick={handleCalendarClick}
+                    sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center',
+                      px: { xs: 1, sm: 0.75, md: 0.5 },
+                      cursor: 'pointer',
+                      '&:hover': { bgcolor: 'grey.100' }
+                    }}
+                  >
+                    <CalendarToday sx={{ 
+                      color: 'primary.main', 
+                      fontSize: { xs: 18, sm: 16, md: 14 }, 
+                      mr: { xs: 0.5, sm: 0.375, md: 0.25 }
+                    }} />
+                    <Typography 
+                      variant="body2" 
+                      color="primary"
+                      sx={{ fontSize: { xs: '0.875rem', sm: '0.8rem', md: '0.75rem' } }}
+                    >
+                      {formatDateDisplay(dateRange)}
+                    </Typography>
+                  </Box>
+                </Tooltip>
+                
+                <Tooltip title="Next Day">
+                  <IconButton 
+                    onClick={() => navigateDate('right')}
+                    size="small"
+                    sx={{ 
+                      color: 'primary.main',
+                      p: { xs: 0.5, sm: 0.375, md: 0.25 }
+                    }}
+                  >
+                    <ChevronRight sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
             </Box>
 
             <Box sx={{ width: { xs: '30%', md: 'auto' }, position: 'relative' }}>
@@ -2348,9 +2442,15 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                     right: '60px',
                     transform: 'translateY(-50%)',
                     zIndex: 1,
+                    pointerEvents: 'none',
                   }}
                 >
-                  <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" />
+                  <LoadingSpinner
+                    variant="dotted-circle"
+                    size={16}
+                    color="#053E7F"
+                    showMessage={false}
+                  />
                 </Box>
               )}
             </Box>
@@ -2551,6 +2651,30 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           />
         </OrderExcelModal>
       </ModalView>
+
+      {/* Calendar Popover */}
+      <Popover
+        open={openCalendar}
+        anchorEl={anchorEl}
+        onClose={handleCalendarClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'center',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'center',
+        }}
+      >
+        <Box sx={{ p: 2 }}>
+          <Calendar
+            value={dateRange}
+            onChange={(e) => handleDateSelect(e.value)}
+            inline
+            showButtonBar
+          />
+        </Box>
+      </Popover>
     </div>
   );
 };

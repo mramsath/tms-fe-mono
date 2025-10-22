@@ -223,8 +223,8 @@ const Dashboard = ({ userInfo }) => {
   };
 
   const transformedOrders = displayedOrders.map(order => ({
-    id: order.orderNumber || order.id,
-    customer: order.customer?.name || 'Unknown',
+    id: (order.orderNumber || order.id)?.replace(/^TO-/, '') || '',
+    customer: order.branchName || order.route?.delivery?.address || order.customer?.name || 'Unknown',
     status: formatStatusLabel(order.status),
     vehicle: order.vehicle?.registrationPlate || order.vehicle?.id || '-',
     driver: order.vehicle?.driver?.name || '-',
@@ -277,7 +277,7 @@ const Dashboard = ({ userInfo }) => {
               size="small" 
               variant="filled"
             />
-            <Chip 
+            {/* <Chip 
               label="Mixed Data" 
               sx={{ 
                 backgroundColor: tenantColors.info,
@@ -288,7 +288,7 @@ const Dashboard = ({ userInfo }) => {
               size="small" 
               variant="filled"
               title="Some metrics use real API data, others use sample data"
-            />
+            /> */}
           </Box>
           <Button
             variant="outlined"
@@ -316,13 +316,13 @@ const Dashboard = ({ userInfo }) => {
             xs: '1fr', // 1 column on mobile
             sm: 'repeat(2, 1fr)', // 2 columns on small screens
             md: isTabletLandscape ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)', // 2 columns on tablet landscape, 3 on tablet portrait
-            lg: 'repeat(4, 1fr)' // 4 columns on large screens
+            lg: 'repeat(3, 1fr)' // 4 columns on large screens
           },
           gap: { 
             xs: 1.5, 
             sm: 2, 
             md: 2.5,
-            lg: 2.5
+            lg: 5
           },
         }}>
           {/* Active Orders Card */}
@@ -356,14 +356,14 @@ const Dashboard = ({ userInfo }) => {
           />
           
           {/* On-time Delivery Card */}
-          <Card 
+          {/* <Card 
             title={t("onTimeDelivery")} 
             content={`${performance.onTimeDelivery}%`} 
             icon={<LocalShippingIcon sx={{ fontSize: isTabletLandscape ? 32 : 40 }} />}
             trend={performance.onTimeDelivery > 90 ? 'up' : 'down'}
             trendValue={`${Math.abs(performance.onTimeDelivery - 90)}%`}
             userEmail={userInfo?.email}
-          />
+          /> */}
         </Box>
       </Box>
 
@@ -447,7 +447,7 @@ const Dashboard = ({ userInfo }) => {
             <Table 
               columns={[
                 { field: 'id', headerName: t("orderId") },
-                { field: 'customer', headerName: t("customers") },
+                { field: 'customer', headerName: t("outlets") },
                 { field: 'status', headerName: t("status") },
                 { field: 'priority', headerName: t('priority') },
                 { field: 'branch', headerName: t('deliveryBranch') },

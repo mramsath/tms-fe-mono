@@ -16,7 +16,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     {
       text: t('menu.dashboard'),
       icon: <DashboardIcon />,
-      onClick: () => setActiveMenuItem('Dashboard'),
+      onClick: () => setActiveMenuItem(t('menu.dashboard')),
       route: 'dashboard',
     },
 
@@ -37,20 +37,20 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     {
       text: t('menu.customers'),
       icon: <SupervisorAccountOutlinedIcon />,
-      onClick: () => setActiveMenuItem('Customer Branches'),
+      onClick: () => setActiveMenuItem(t('menu.customers')),
       route: 'branches',
     },
 
     {
       text: t('menu.vehicles'),
       icon: <DirectionsCarIcon />,
-      onClick: () => setActiveMenuItem('Vehicles'),
+      onClick: () => setActiveMenuItem(t('menu.vehicles')),
       route: 'vehicles',
     },
     {
       text: t('menu.drivers'),
       icon: <PersonIcon />,
-      onClick: () => setActiveMenuItem('Drivers'),
+      onClick: () => setActiveMenuItem(t('menu.drivers')),
       route: 'drivers',
     },
     {
@@ -76,7 +76,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
           </defs>
         </svg>
       ),
-      onClick: () => setActiveMenuItem('Transport Orders'),
+      onClick: () => setActiveMenuItem(t('menu.transportOrders')),
       route: 'transport-orders',
     },{
     text: t('menu.transportJobPlanning'),
@@ -91,7 +91,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
         <path d="M19 3H5C3.89 3 3 3.89 3 5V19C3 20.11 3.89 21 5 21H19C20.11 21 21 20.11 21 19V5C21 3.89 20.11 3 19 3ZM19 19H5V8H19V19ZM7 10V12H9V10H7ZM11 10V12H13V10H11ZM15 10V12H17V10H15ZM7 14V16H9V14H7ZM11 14V16H13V14H11ZM15 14V16H17V14H15Z"/>
       </svg>
     ),
-    onClick: () => setActiveMenuItem('Transport Job Planning'),
+    onClick: () => setActiveMenuItem(t('menu.transportJobPlanning')),
     route: 'transport-jobs-planning',
   },
     // {
@@ -123,8 +123,24 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
           <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
         </svg>
       ),
-      onClick: () => setActiveMenuItem('Transport Job Status'),
+      onClick: () => setActiveMenuItem(t('menu.transportJobStatus')),
       route: 'transport-job-status',
+    },
+    {
+      text: 'Delivery Update',
+      icon: (
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM10.5 13.5L7.5 10.5L8.91 9.09L10.5 10.67L15.09 6.09L16.5 7.5L10.5 13.5Z"/>
+        </svg>
+      ),
+      onClick: () => setActiveMenuItem('Delivery Update'),
+      route: 'delivery-update',
     },
     // {
     //   text: t('menu.categories'),
@@ -154,19 +170,19 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     {
       text: t('menu.warehouses'),
       icon: <WarehouseIcon />,
-      onClick: () => setActiveMenuItem('Warehouses'),
+      onClick: () => setActiveMenuItem(t('menu.warehouses')),
       route: 'warehouses',
     },
     {
       text: t('menu.tenant'),
       icon: <Groups3Icon />,
-      onClick: () => setActiveMenuItem('Tenant'),
+      onClick: () => setActiveMenuItem(t('menu.tenant')),
       route: 'tenant',
     },
     {
       text: t('menu.users'),
       icon: <PersonIcon />,
-      onClick: () => setActiveMenuItem('Users'),
+      onClick: () => setActiveMenuItem(t('menu.users')),
       route: 'users',
     },
     {
@@ -196,13 +212,13 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     {
       text: t('menu.setup'),
       icon: <PeopleIcon />,
-      onClick: () => setActiveMenuItem('Categories'),
+      onClick: () => setActiveMenuItem(t('menu.setup')),
       route: 'categories',
       children: [
         {
           text: t('menu.categories'),
           icon: <CategoryIcon />,
-          onClick: () => setActiveMenuItem('Categories'),
+          onClick: () => setActiveMenuItem(t('menu.categories')),
           route: 'categories',
         },
         {
@@ -221,19 +237,19 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
               />
             </svg>
           ),
-          onClick: () => setActiveMenuItem('Items'),
+          onClick: () => setActiveMenuItem(t('menu.items')),
           route: 'items',
         },
         {
           text: t('menu.packages'),
           icon: <InventoryIcon />,
-          onClick: () => setActiveMenuItem('Packages'),
+          onClick: () => setActiveMenuItem(t('menu.packages')),
           route: 'packages',
         },
         {
-          text: 'Routes',
+          text: t('menu.routes'),
           icon: <AltRouteIcon />,
-          onClick: () => setActiveMenuItem('Routes'),
+          onClick: () => setActiveMenuItem(t('menu.routes')),
           route: 'routes',
         },
       ],

@@ -16,7 +16,7 @@ import PackageType from '../components/CaravanFreshType/PackageType/PackageType'
 import TransportJobStatusPage from '../components/CaravanFreshType/TransportJobStatus/TransportJobStatusPage';
 import LoadScreen from '../components/CaravanFreshType/TransportJobStatus/LoadScreen';
 import RoutePage from '../components/CaravanFreshType/Route/RoutePage';
-
+import DeliveryStatusPage from '../components/CaravanFreshType/TransportJobStatus/DeliveryUpdateScreen';
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
 //kc configs
@@ -30,7 +30,7 @@ const App = () => {
     kcRealm,
     kcClientId,
   });
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab, setActiveTab] = useState(7);
   const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
 
   // Simple and reliable navigation function
@@ -98,6 +98,7 @@ const App = () => {
         { label: 'Products', index: 4 },
         { label: 'Package Types', index: 5 },
         { label: 'Routes', index: 6 },
+        { label: 'Delivery Status', index: 7 },
       ],
       content: {
         0: null, // Will be overridden dynamically
@@ -107,6 +108,7 @@ const App = () => {
         4: <ProductPageV2 userEmail={userInfo?.email} />,
         5: <PackageType userEmail={userInfo?.email} />,
         6: <RoutePage userEmail={userInfo?.email} />,
+        7: <DeliveryStatusPage userEmail={userInfo?.email} />,
       },
     },
   };

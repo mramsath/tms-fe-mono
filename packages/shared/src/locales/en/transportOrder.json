@@ -224,10 +224,11 @@
     "confirmDeleteRoute": "Are you sure you want to delete this route?",
     "routeDeleted": "Route deleted successfully",
     "deleteRouteFailed": "Failed to delete route",
-    "routeCreatedSuccessfully": "Route \"{{routeName}}\" created successfully",
+    "routeCreatedSuccessfully": "Route created successfully",
     "updateAllRoutesSuccess": "All routes updated successfully!",
     "updateAllRoutesError": "Failed to update routes. Please try again.",
     "selectAllRoutes":"Select All",
+    "selectAllPermanentRoutes":"Select All",
     "saveRouteSchedule": "Update Plan",
     "apiFailureTitle": "Service Unavailable",
     "bothApisFailedMessage": "Both routes and outlets services are currently unavailable. Please try again later.",
@@ -286,7 +287,14 @@
     "clearTempRoutesFailed": "Failed to clear temporary routes",
     "routesDeleted": "Routes deleted successfully",
     "noOrdersToAssign": "No available orders to assign to this route",
-    "planUpdated": "Plan updated successfully"
+    "planUpdated": "Plan updated successfully",
+    "bulkDeleteTitle":"Delete Selected Jobs",
+    "bulkDeleteMessage":"Are you sure you want to delete the selected jobs? This action cannot be undone",
+    "bulkDeleteWarning":"Deleting these jobs will permanently remove them from the system",
+    "bulkDeleteConfirm": "Confirm",
+    "selectRoutesToExecute": "Select routes and execute",
+    "assignRouteWarning": "Please update the temporary routes to permanent before assigning new routes. Route and vehicle selection are disabled until temporary routes are resolved.",
+    "processing" : "processing"
 
   }
 }

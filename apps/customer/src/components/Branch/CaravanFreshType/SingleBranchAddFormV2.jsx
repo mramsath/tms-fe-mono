@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Box, Typography, Button, CircularProgress } from '@mui/material';
+import { Box, Button, CircularProgress } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import EditIcon from '@mui/icons-material/Edit';
 import { useFormik } from 'formik';
 import { useTranslation } from 'react-i18next';
 import {
   InputField,
   SnackbarComponentMUI,
   cleanPayload,
-  removeEmptyValues,
 } from '@tms/shared';
 import {
   createBranchLocation,
@@ -25,9 +25,16 @@ const SingleBranchAddFormV2 = ({
   onSaveComplete,
   branch = null,
   userEmail,
+  mode = 'edit',
 }) => {
   const { t } = useTranslation('entity');
   const themeColors = getTenantColors(userEmail);
+
+  // Local edit state: in 'view' mode start as not editing; otherwise editing
+  const [isEditing, setIsEditing] = useState(mode !== 'view');
+  useEffect(() => {
+    setIsEditing(mode !== 'view');
+  }, [mode]);
 
   // Add ref for timeout cleanup
   const timeoutRef = useRef(null);
@@ -296,7 +303,7 @@ const SingleBranchAddFormV2 = ({
       const geofenceId = selectedGeofence.id ? Number(selectedGeofence.id) : '';
       formik.setFieldValue('branchGeofence', geofenceId);
     }
-  }, [selectedGeofence]);
+  }, [selectedGeofence, formik]);
 
   // Add debugging to see what's happening
   useEffect(() => {
@@ -304,7 +311,7 @@ const SingleBranchAddFormV2 = ({
     // console.log('Selected geofence object:', selectedGeofence);
     // console.log('Formik errors:', formik.errors);
     // console.log('Formik touched:', formik.touched);
-  }, [formik.values.branchGeofence, selectedGeofence, formik.errors, formik.touched]);
+  }, [formik]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -314,6 +321,8 @@ const SingleBranchAddFormV2 = ({
       }
     };
   }, []);
+
+  // const isViewOnly = !isEditing;
 
   return (
     <Box bgcolor="#ffffff" borderRadius={2} flex={1}>
@@ -373,7 +382,18 @@ const SingleBranchAddFormV2 = ({
           </Box>
         </Box>
 
-        <Box height={'62vh'} overflow={'auto'} p={3}>
+        {/** Content area with optional view-mode overlay */}
+        <Box position="relative" height={'62vh'} overflow={'auto'} p={3}>
+          {!isEditing && (
+            <Box
+              position="absolute"
+              top={0}
+              left={0}
+              right={0}
+              bottom={0}
+              sx={{ zIndex: 1, background: 'transparent' }}
+            />
+          )}
           <Box bgcolor={themeColors.backgroundTertiary} p={2} borderRadius={2}>
             <Box
               mb={2}
@@ -386,6 +406,7 @@ const SingleBranchAddFormV2 = ({
                 value={formik.values.branchName}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
+                disabled={!isEditing}
                 error={
                   formik.touched.branchName && Boolean(formik.errors.branchName)
                 }
@@ -430,6 +451,7 @@ const SingleBranchAddFormV2 = ({
               branchId={branch ? branch.branchId || branch.id : null}
               setGeofences={setGeofences}
               initialGeofenceId={branch?.geofenceId} // Pass the branch's geofence ID
+              disabled={!isEditing}
             />
           </Box>
 
@@ -446,42 +468,59 @@ const SingleBranchAddFormV2 = ({
               onBlur={formik.handleBlur}
               errors={formik.errors}
               touched={formik.touched}
+              disabled={!isEditing}
             />
           </Box>
         </Box>
 
+        {/* Action buttons */}
         <Box p={3}>
           <Box display="flex" gap={2} p={2} bgcolor={themeColors.backgroundTertiary}>
+            {!isEditing ? (
+              <Box width={'100%'} display="flex" justifyContent="flex-end">
             <Button 
-              variant="outlined" 
-              color="error" 
-              onClick={() => confirmAndNavigate(onSaveComplete)}
-              disabled={formik.isSubmitting}
+              variant="contained" 
+              color="primary"
+              onClick={() => setIsEditing(true)}
+              startIcon={<EditIcon />}
             >
-              Cancel
+              Edit
             </Button>
-            <Box gap={2} display="flex" justifyContent="flex-end" width={'100%'}>
-              <Button
-                variant="contained"
-                style={{ backgroundColor: themeColors.primary, color: 'white' }}
-                onClick={handleClear}
-                disabled={formik.isSubmitting}
-              >
-                Clear
-              </Button>
-              <Button
-                onClick={formik.handleSubmit}
-                variant="contained"
-                color="primary"
-                disabled={formik.isSubmitting}
-                startIcon={formik.isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
-              >
-                {formik.isSubmitting 
-                  ? (branch ? t('updatingBranch') || 'Updating...' : t('creatingBranch') || 'Creating...')
-                  : (branch ? 'Update Branch' : 'Save Branch')
-                }
-              </Button>
-            </Box>
+              </Box>
+            ) : (
+              <>
+                <Button 
+                  variant="outlined" 
+                  color="error" 
+                  onClick={() => confirmAndNavigate(onSaveComplete)}
+                  disabled={formik.isSubmitting}
+                >
+                  Cancel
+                </Button>
+                <Box gap={2} display="flex" justifyContent="flex-end" width={'100%'}>
+                  <Button
+                    variant="contained"
+                    style={{ backgroundColor: themeColors.primary, color: 'white' }}
+                    onClick={handleClear}
+                    disabled={formik.isSubmitting}
+                  >
+                    Clear
+                  </Button>
+                  <Button
+                    onClick={formik.handleSubmit}
+                    variant="contained"
+                    color="primary"
+                    disabled={!formik.dirty || formik.isSubmitting}
+                    startIcon={formik.isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
+                  >
+                    {formik.isSubmitting 
+                      ? (branch ? t('updatingBranch') || 'Updating...' : t('creatingBranch') || 'Creating...')
+                      : (branch ? 'Update Branch' : 'Save Branch')
+                    }
+                  </Button>
+                </Box>
+              </>
+            )}
           </Box>
         </Box>
       </form>

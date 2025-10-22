@@ -58,6 +58,8 @@ export default defineConfig(() => ({
           './src/components/CaravanFreshType/TransportJobStatus/TransportJobStatusPage.jsx',
         './PackageType':
           './src/components/CaravanFreshType/PackageType/PackageType.jsx',
+        './DeliveryUpdateScreen':
+          './src/components/CaravanFreshType/TransportJobStatus/DeliveryUpdateScreen.jsx',
       },
       shared: [
         'react',
