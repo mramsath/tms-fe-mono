@@ -15,7 +15,8 @@ import {
   FormControlLabel,
   Switch,
   Autocomplete,
-  TextField
+  TextField,
+  Alert
 } from '@mui/material';
 import { LoadingSpinner } from '@tms/shared';
 import CloseIcon from '@mui/icons-material/Close';
@@ -24,6 +25,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { getAllVehicles, createRoute, getAllRoutes, createRouteSchedule, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
+import { hasTempRoutesForToday } from '../../../../utils/tempRouteStorage';
 
 const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   const { t } = useTranslation('transportOrder');
@@ -35,6 +37,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   const [loadingRoutes, setLoadingRoutes] = useState(false);
   const [creatingRoute, setCreatingRoute] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState(null); // Track selected route object
+  const [hasTempRoutes, setHasTempRoutes] = useState(false); // Track if temp routes exist for today
 
   const validationSchema = Yup.object({
     routeName: Yup.string()
@@ -114,6 +117,8 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   useEffect(() => {
     if (open) {
       fetchVehiclesAndRoutesWithSchedules();
+      // Check if temporary routes exist for today
+      setHasTempRoutes(hasTempRoutesForToday());
     }
   }, [open]);
 
@@ -260,6 +265,11 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
         </DialogTitle>
 
         <DialogContent sx={{ p: 3, pt: 1 }}>
+          {hasTempRoutes && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              {t('jobPlanner.assignRouteWarning')}
+            </Alert>
+          )}
           <Box display="flex" flexDirection="column" gap={3} pt={2}>
             <Autocomplete
               freeSolo
