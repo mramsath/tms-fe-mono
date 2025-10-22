@@ -306,7 +306,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 }
               }}
               loading={loadingRoutes}
-              disabled={creatingRoute}
+              disabled={creatingRoute || hasTempRoutes}
               renderInput={(params) => (
                 <TextField
                   {...params}
@@ -372,7 +372,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
                 label={t('jobPlanner.selectVehicle')}
-                disabled={loadingVehicles || creatingRoute}
+                disabled={loadingVehicles || creatingRoute || hasTempRoutes}
                 sx={{
                   '&:hover .MuiOutlinedInput-notchedOutline': {
                     borderColor: '#1976d2',
@@ -430,7 +430,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                   name="active"
                   checked={formik.values.active}
                   onChange={formik.handleChange}
-                  disabled={creatingRoute}
+                  disabled={creatingRoute || hasTempRoutes}
                   color="primary"
                 />
               }
@@ -465,7 +465,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           <Button
             type="submit"
             variant="contained"
-            disabled={loadingVehicles || loadingRoutes || creatingRoute}
+            disabled={loadingVehicles || loadingRoutes || creatingRoute || hasTempRoutes}
             sx={{
               backgroundColor: '#1976d2',
               '&:hover': {

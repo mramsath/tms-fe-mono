@@ -507,12 +507,7 @@ export default function RouteCard({
       return;
     }
     
-    // Prevent selection for executed routes
-    if (isExecuted) {
-      return;
-    }
-    
-    // Only allow selection for selectable routes
+    // Only allow selection for selectable routes (isSelectable already considers date context and execution status)
     if (isSelectable && onToggleSelection) {
       onToggleSelection(scheduleId);
     }
@@ -520,12 +515,12 @@ export default function RouteCard({
 
   return (
     <Tooltip
-      title={isExecuted ? "This route has been executed and cannot be selected for deletion" : ""}
-      arrow
-      placement="top"
-      disableHoverListener={!isExecuted}
-      disableFocusListener={!isExecuted}
-      disableTouchListener={!isExecuted}
+      // title={isExecuted ? "This route has been executed and cannot be selected for deletion" : ""}
+      // arrow
+      // placement="top"
+      // disableHoverListener={!isExecuted}
+      // disableFocusListener={!isExecuted}
+      // disableTouchListener={!isExecuted}
     >
       <Paper
           ref={setNodeRef}
@@ -533,8 +528,8 @@ export default function RouteCard({
           onClick={handleCardClick}
         sx={{
           border: 2,
-          borderColor: (isSelected && !isExecuted) ? 'primary.main' : (isOver ? 'primary.main' : 'grey.300'),
-          bgcolor: (isSelected && !isExecuted) ? 'primary.50' : getBackgroundColor(),
+          borderColor: isSelected ? 'primary.main' : (isOver ? 'primary.main' : 'grey.300'),
+          bgcolor: isSelected ? 'primary.50' : getBackgroundColor(),
           p: { xs: 1, sm: 1.25, md: 1.5 },
           width: width,
           height: { xs: 280, sm: 300, md: 320 }, // Responsive height
@@ -550,12 +545,12 @@ export default function RouteCard({
           MozUserSelect: 'none',
           msUserSelect: 'none',
           // Conditional styling based on editability, selectability, and execution status
-          opacity: isRouteEditable() ? 1 : (isSelectable && !isExecuted ? 0.9 : 0.8), // Keep more visible if selectable and not executed
-          pointerEvents: (isRouteEditable() || (isSelectable && !isExecuted)) ? 'auto' : 'none', // Allow interaction if selectable and not executed
-          filter: (isRouteEditable() || (isSelectable && !isExecuted)) ? 'none' : 'grayscale(20%)',
-          cursor: (isSelectable && !isExecuted) ? 'pointer' : (isRouteEditable() ? 'default' : 'not-allowed'),
-          // Add selection highlight (only for non-executed routes)
-          boxShadow: (isSelected && !isExecuted) ? '0 0 0 3px rgba(25, 118, 210, 0.3)' : undefined,
+          opacity: isRouteEditable() ? 1 : (isSelectable ? 0.9 : 0.8), // Keep more visible if selectable
+          pointerEvents: (isRouteEditable() || isSelectable) ? 'auto' : 'none', // Allow interaction if selectable
+          filter: (isRouteEditable() || isSelectable) ? 'none' : 'grayscale(20%)',
+          cursor: isSelectable ? 'pointer' : (isRouteEditable() ? 'default' : 'not-allowed'),
+          // Add selection highlight for selected routes
+          boxShadow: isSelected ? '0 0 0 3px rgba(25, 118, 210, 0.3)' : undefined,
         }}
       >
         {/* Route Name Section - Top */}
@@ -609,13 +604,13 @@ export default function RouteCard({
             )}
           </Box>
           {/* Selection indicator for selectable routes */}
-          {isSelectable && !isExecuted && (
+          {isSelectable && (
             <Checkbox
               checked={isSelected}
               onChange={(e) => {
                 // Stop propagation to prevent double toggling
                 e.stopPropagation();
-                if (onToggleSelection && !isExecuted) {
+                if (onToggleSelection) {
                   onToggleSelection(scheduleId);
                 }
               }}
