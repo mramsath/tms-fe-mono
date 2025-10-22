@@ -224,7 +224,7 @@
     "confirmDeleteRoute": "Are you sure you want to delete this route?",
     "routeDeleted": "Route deleted successfully",
     "deleteRouteFailed": "Failed to delete route",
-    "routeCreatedSuccessfully": "Route \"{{routeName}}\" created successfully",
+    "routeCreatedSuccessfully": "Route created successfully",
     "updateAllRoutesSuccess": "All routes updated successfully!",
     "updateAllRoutesError": "Failed to update routes. Please try again.",
     "selectAllRoutes":"Select All",
@@ -292,7 +292,9 @@
     "bulkDeleteMessage":"Are you sure you want to delete the selected jobs? This action cannot be undone",
     "bulkDeleteWarning":"Deleting these jobs will permanently remove them from the system",
     "bulkDeleteConfirm": "Confirm",
-    "selectRoutesToExecute": "Select routes and execute"
+    "selectRoutesToExecute": "Select routes and execute",
+    "assignRouteWarning": "Please update the temporary routes to permanent before assign to the new route, otherwise it lead to duplicate",
+    "processing" : "processing"
 
   }
 }
