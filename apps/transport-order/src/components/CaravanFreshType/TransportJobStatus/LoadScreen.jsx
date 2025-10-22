@@ -108,8 +108,16 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>{itemsTotal} ({itemsCount} items)</Typography>
         </Box>
       </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-        <Button size="small" variant="contained" onClick={() => { /* TODO: wire confirm action */ }}>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+        <Button
+          size="small"
+          variant="contained"
+          sx={{
+            backgroundColor: '#4CAF50',
+            '&:hover': { backgroundColor: '#45a049' }
+          }}
+          onClick={() => { /* TODO: wire confirm action */ }}
+        >
           Confirm
         </Button>
       </Box>
@@ -357,11 +365,11 @@ const LoadScreen = () => {
         </Box> */}
         {/* Confirm All Button - Only show on last job */}
         {currentIndex >= 0 && allowedIds.length > 0 && currentIndex === allowedIds.length - 1 && (
-          <Button 
-            variant="contained" 
-            sx={{ 
-              backgroundColor: '#276CB9',
-              '&:hover': { backgroundColor: '#1e5a9a' },
+          <Button
+            variant="contained"
+            sx={{
+              backgroundColor: '#4CAF50',
+              '&:hover': { backgroundColor: '#45a049' },
               minWidth: '120px',
               height: '36px',
               fontSize: '14px',
