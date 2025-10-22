@@ -250,121 +250,126 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
             </Typography>
           </Box>
 
-          {/* Job Selection Dropdown in Header - Only show when no preSelectedJob */}
-          {!preSelectedJob && (
-            <FormControl
-              size="small"
-              sx={{
-                minWidth: 250,
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: 2,
-                  height: "40px",
-                  "& fieldset": {
-                    border: "1px solid #E0E0E0",
-                  },
-                  "&:hover fieldset": {
-                    border: "1px solid #E0E0E0",
-                  },
-                  "&.Mui-focused fieldset": {
-                    border: "1px solid #1976D2",
-                  },
-                },
-                "& .MuiInputBase-input": {
-                  padding: "8px 12px",
-                  fontSize: "0.875rem",
-                },
-              }}
-            >
-              <Select
-                value={selectedJob?.id || ''}
-                onChange={handleJobChange}
-                displayEmpty
-                disabled={loading}
-                sx={{ backgroundColor: "white" }}
-              >
-                <MenuItem value="">
-                  <em>-- Select a transport job --</em>
-                </MenuItem>
-                {jobs.map((job) => (
-                  <MenuItem key={job.id} value={job.id}>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', py: 0.5 }}>
-                      <Typography variant="body2" fontWeight="medium">
-                        Job #{job.id} - {job.vehicle}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {job.route} • {job.driver.name} • {job.status}
-                      </Typography>
-                    </Box>
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          )}
-
-          {/* Show selected job chip when job is selected */}
-          {selectedJob && (
-            <Chip
-              icon={<LocalShippingIcon />}
-              label={`Job #${selectedJob.id} - ${selectedJob.vehicle}`}
-              color="primary"
-              variant="outlined"
-            />
-          )}
         </Box>
 
-        {/* Job Summary Card */}
-        <Card sx={{ 
+        {/* Job Summary Card - Split Layout */}
+        <Card sx={{
           backgroundColor: themeColors?.backgroundSecondary || '#f8f9fa',
           boxShadow: 'none',
           border: '1px solid #E6EEF6'
         }}>
           <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={3}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <LocalShippingIcon sx={{ color: themeColors?.primary || '#1976D2' }} />
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Vehicle</Typography>
-                    <Typography variant="body2" fontWeight="medium">
-                      {selectedJob?.vehicleRegistration || selectedJob?.vehicleName || 'N/A'}
-                    </Typography>
-                  </Box>
-                </Box>
-              </Grid>
-              <Grid item xs={12} md={3}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <RouteIcon sx={{ color: themeColors?.primary || '#1976D2' }} />
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Route</Typography>
-                    <Typography variant="body2" fontWeight="medium">
-                      {selectedJob?.routeName || 'N/A'}
-                    </Typography>
-                  </Box>
-                </Box>
-              </Grid>
-              <Grid item xs={12} md={3}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <LocationOnIcon sx={{ color: themeColors?.primary || '#1976D2' }} />
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Delivery Points</Typography>
-                    <Typography variant="body2" fontWeight="medium">
-                      {selectedJob?.transportOrders?.length || 0} locations
-                    </Typography>
-                  </Box>
-                </Box>
-              </Grid>
-              <Grid item xs={12} md={3}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <PersonIcon sx={{ color: themeColors?.primary || '#1976D2' }} />
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Driver</Typography>
-                    <Typography variant="body2" fontWeight="medium">
-                      {selectedJob?.driverName || 'Unassigned'}
-                    </Typography>
-                  </Box>
-                </Box>
-              </Grid>
-            </Grid>
+            <Box sx={{ display: 'flex', gap: 3 }}>
+              {/* Left Side - Job Dropdown */}
+              <Box sx={{ flex: 1, minWidth: 200 }}>
+               
+
+                {/* Job Selection Dropdown - Only show when no preSelectedJob */}
+                {!preSelectedJob && (
+                  <FormControl
+                    fullWidth
+                    size="small"
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                        borderRadius: 2,
+                        "& fieldset": {
+                          border: "1px solid #E0E0E0",
+                        },
+                        "&:hover fieldset": {
+                          border: "1px solid #E0E0E0",
+                        },
+                        "&.Mui-focused fieldset": {
+                          border: "1px solid #1976D2",
+                        },
+                      },
+                      "& .MuiInputBase-input": {
+                        fontSize: "0.875rem",
+                      },
+                    }}
+                  >
+                    <Select
+                      value={selectedJob?.id || ''}
+                      onChange={handleJobChange}
+                      displayEmpty
+                      disabled={loading}
+                      sx={{ backgroundColor: "white" }}
+                    >
+                      <MenuItem value="">
+                        <em>-- Select a transport job --</em>
+                      </MenuItem>
+                      {jobs.map((job) => (
+                        <MenuItem key={job.id} value={job.id}>
+                          <Box sx={{ display: 'flex', flexDirection: 'column', py: 0.5 }}>
+                            <Typography variant="body2" fontWeight="medium">
+                              Job #{job.id} - {job.vehicle}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {job.route} • {job.driver.name} • {job.status}
+                            </Typography>
+                          </Box>
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                )}
+
+                
+              </Box>
+
+              {/* Right Side - Job Information */}
+              <Box sx={{ flex: 1, minWidth: 300 }}>
+               
+
+                {selectedJob && (
+                  <Grid container spacing={2}>
+                    <Grid item xs={6}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <LocalShippingIcon sx={{ color: themeColors?.primary || '#1976D2', fontSize: 18 }} />
+                        <Box>
+                          <Typography variant="caption" color="text.secondary">Vehicle</Typography>
+                          <Typography variant="body2" fontWeight="medium">
+                            {selectedJob.vehicleRegistration || selectedJob.vehicleName || 'N/A'}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Grid>
+                    <Grid item xs={6}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PersonIcon sx={{ color: themeColors?.primary || '#1976D2', fontSize: 18 }} />
+                        <Box>
+                          <Typography variant="caption" color="text.secondary">Driver</Typography>
+                          <Typography variant="body2" fontWeight="medium">
+                            {selectedJob.driverName || 'Unassigned'}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Grid>
+                    <Grid item xs={6}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <RouteIcon sx={{ color: themeColors?.primary || '#1976D2', fontSize: 18 }} />
+                        <Box>
+                          <Typography variant="caption" color="text.secondary">Route</Typography>
+                          <Typography variant="body2" fontWeight="medium">
+                            {selectedJob.routeName || 'N/A'}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Grid>
+                    <Grid item xs={6}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <LocationOnIcon sx={{ color: themeColors?.primary || '#1976D2', fontSize: 18 }} />
+                        <Box>
+                          <Typography variant="caption" color="text.secondary">Delivery Points</Typography>
+                          <Typography variant="body2" fontWeight="medium">
+                            {selectedJob.transportOrders?.length || 0} locations
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Grid>
+                  </Grid>
+                )}
+              </Box>
+            </Box>
           </CardContent>
         </Card>
       </Box>
@@ -414,7 +419,7 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
             <Typography variant="body2" color="text.secondary">
               {selectedJob
                 ? "Select an order to update its delivery status and notify the tracking system."
-                : "Please select a transport job from the dropdown above to continue."
+                : "Please select a transport job from the card above to continue."
               }
             </Typography>
 
