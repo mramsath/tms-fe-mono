@@ -43,7 +43,6 @@ import {
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import InfoScreen from './InfoScreen';
-import WialonNotificationScreen from './DeliveryUpdateScreen';
 import { SnackbarComponentMUI, PageLoader, LoadingSpinner, getTenantColors } from '@tms/shared';
 import { getAllVehicles, getAllCustomers } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
@@ -76,9 +75,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
 
-  // Delivery status update state
-  const [deliveryStatusOpen, setDeliveryStatusOpen] = useState(false);
-  const [selectedDeliveryJob, setSelectedDeliveryJob] = useState(null);
 
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
@@ -253,15 +249,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     setDetailsOpen(false);
   };
 
-  const openDeliveryStatus = (job) => {
-    setSelectedDeliveryJob(job);
-    setDeliveryStatusOpen(true);
-  };
-
-  const closeDeliveryStatus = () => {
-    setDeliveryStatusOpen(false);
-    setSelectedDeliveryJob(null);
-  };
 
   const formatDrawerDate = (date) => {
     try {
@@ -505,16 +492,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     return <LoadScreenComponent />;
   }
 
-  if (deliveryStatusOpen && selectedDeliveryJob) {
-    return (
-      <WialonNotificationScreen
-        jobId={selectedDeliveryJob.id}
-        jobData={selectedDeliveryJob}
-        onBack={closeDeliveryStatus}
-        userEmail={userEmail}
-      />
-    );
-  }
 
   return (
     <Box sx={{ 
@@ -1161,15 +1138,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                         </IconButton>
                       </Tooltip>
 
-                      {/* Delivery Status Update Icon */}
-                      <Tooltip title="Update Delivery Status">
-                        <IconButton size="medium" onClick={() => openDeliveryStatus(job)}>
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM10.5 13.5L7.5 10.5L8.91 9.09L10.5 10.67L15.09 6.09L16.5 7.5L10.5 13.5Z" fill="#4CAF50"/>
-                          </svg>
-                        </IconButton>
-                      </Tooltip>
                       
+                     
+
                       {/* Load Icon */}
                       <Tooltip title="Load">
                         <IconButton size="medium" onClick={() => {
@@ -1402,15 +1373,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                      </IconButton>
                    </Tooltip>
 
-                   {/* Delivery Status Update Icon */}
-                   <Tooltip title="Update Delivery Status">
-                     <IconButton size="medium" onClick={() => openDeliveryStatus(job)}>
-                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                         <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM10.5 13.5L7.5 10.5L8.91 9.09L10.5 10.67L15.09 6.09L16.5 7.5L10.5 13.5Z" fill="#4CAF50"/>
-                       </svg>
-                     </IconButton>
-                   </Tooltip>
                    
+                 
+                  
+
                    {/* Load Icon */}
                    <Tooltip title="Load">
                      <IconButton size="medium" onClick={() => {
