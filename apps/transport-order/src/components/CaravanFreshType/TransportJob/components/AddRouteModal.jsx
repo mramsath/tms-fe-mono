@@ -331,7 +331,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                     ...params.InputProps,
                     endAdornment: (
                       <>
-                        {loadingRoutes ? <LoadingSpinner variant="dotted-circle" size={20} color="inherit" /> : null}
+                        {/* {loadingRoutes ? <LoadingSpinner variant="dotted-circle" size={20} color="inherit" /> : null} */}
                         {params.InputProps.endAdornment}
                       </>
                     ),
@@ -472,15 +472,21 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                 backgroundColor: '#1565c0',
               },
               ml: 1,
+              minWidth: '120px', // Ensure consistent button width
+              height: '36px', // Fixed height to prevent expansion
             }}
           >
             {creatingRoute ? (
-              <Box display="flex" alignItems="center" gap={1}>
-                <LoadingSpinner variant="dotted-circle" size={16} color="inherit" />
-                {t('jobPlanner.processing')}...
+              <Box display="flex" alignItems="center" justifyContent="center" gap={1} sx={{ width: '100%' }}>
+                {/* <LoadingSpinner variant="dotted-circle" size={16} color="inherit" /> */}
+                <Typography variant="button" sx={{ fontSize: '0.875rem', textTransform: 'none' }}>
+                  {t('jobPlanner.processing')}...
+                </Typography>
               </Box>
             ) : (
-              t('jobPlanner.createRoute')
+              <Typography variant="button" sx={{ fontSize: '0.875rem', textTransform: 'none' }}>
+                {t('jobPlanner.createRoute')}
+              </Typography>
             )}
           </Button>
         </DialogActions>

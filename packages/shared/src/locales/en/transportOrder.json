@@ -293,7 +293,8 @@
     "bulkDeleteWarning":"Deleting these jobs will permanently remove them from the system",
     "bulkDeleteConfirm": "Confirm",
     "selectRoutesToExecute": "Select routes and execute",
-    "assignRouteWarning": "Please update the temporary routes to permanent before assign to the new route, otherwise it lead to duplicate"
+    "assignRouteWarning": "Please update the temporary routes to permanent before assign to the new route, otherwise it lead to duplicate",
+    "processing" : "processing"
 
   }
 }
