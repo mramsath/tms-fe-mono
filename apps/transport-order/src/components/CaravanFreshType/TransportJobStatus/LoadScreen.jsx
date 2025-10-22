@@ -108,8 +108,16 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>{itemsTotal} ({itemsCount} items)</Typography>
         </Box>
       </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-        <Button size="small" variant="contained" onClick={() => { /* TODO: wire confirm action */ }}>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+        <Button
+          size="small"
+          variant="contained"
+          sx={{
+            backgroundColor: '#4CAF50',
+            '&:hover': { backgroundColor: '#45a049' }
+          }}
+          onClick={() => { /* TODO: wire confirm action */ }}
+        >
           Confirm
         </Button>
       </Box>
@@ -341,75 +349,94 @@ const LoadScreen = () => {
 
   // const totalProgress = getTransportJobProgress();
   return (
-    <Box sx={{ p: 3, backgroundColor: '#f7f7f7', minHeight: '100vh' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
-          <Typography variant="h6" sx={{ fontWeight: 600 ,fontSize:"18px"}}>
-            {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
-            {currentIndex >= 0 && allowedIds.length > 0 ? ` (Job ${currentIndex + 1} of ${allowedIds.length})` : ''}
-          </Typography>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: '#f7f7f7' }}>
+      {/* Fixed Header */}
+      <Box sx={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 100,
+        backgroundColor: '#f7f7f7',
+        p: 3,
+        pb: 2,
+        borderBottom: '1px solid #E6EEF6'
+      }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
+            <Typography variant="h6" sx={{ fontWeight: 600 ,fontSize:"18px"}}>
+              {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
+              {currentIndex >= 0 && allowedIds.length > 0 ? ` (Job ${currentIndex + 1} of ${allowedIds.length})` : ''}
+            </Typography>
+          </Box>
+          <Box display={"flex"} alignItems={"center"} gap={1.5}>
+          {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+
+            {getStatusChip(job?.transportJobStatus)}
+          </Box> */}
+          {/* Confirm All Button - Only show on last job */}
+          {currentIndex >= 0 && allowedIds.length > 0 && currentIndex === allowedIds.length - 1 && (
+            <Button
+              variant="contained"
+              sx={{
+                backgroundColor: '#4CAF50',
+                '&:hover': { backgroundColor: '#45a049' },
+                minWidth: '120px',
+                height: '36px',
+                fontSize: '14px',
+                fontWeight: 500
+              }}
+              onClick={() => { /* TODO: wire confirm all action */ }}
+            >
+              Confirm All
+            </Button>
+          )}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <IconButton
+              size="small"
+              onClick={() => navigateRelative(-1)}
+              title="Previous Job"
+              disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
+            >
+              <ArrowBackIosNewIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              size="small"
+              onClick={() => navigateRelative(1)}
+              title="Next Job"
+              disabled={!(Array.isArray(allowedIds) && currentIndex >= 0 && currentIndex < allowedIds.length - 1)}
+            >
+              <ArrowForwardIosIcon fontSize="small" />
+            </IconButton>
+          </Box>
+          </Box>
+
         </Box>
-        <Box display={"flex"} alignItems={"center"} gap={1.5}>
-        {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        
-          {getStatusChip(job?.transportJobStatus)}
-        </Box> */}
-        {/* Confirm All Button - Only show on last job */}
-        {currentIndex >= 0 && allowedIds.length > 0 && currentIndex === allowedIds.length - 1 && (
-          <Button 
-            variant="contained" 
-            sx={{ 
-              backgroundColor: '#276CB9',
-              '&:hover': { backgroundColor: '#1e5a9a' },
-              minWidth: '120px',
-              height: '36px',
-              fontSize: '14px',
-              fontWeight: 500
-            }}
-            onClick={() => { /* TODO: wire confirm all action */ }}
-          >
-            Confirm All
-          </Button>
-        )}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <IconButton
-            size="small"
-            onClick={() => navigateRelative(-1)}
-            title="Previous Job"
-            disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
-          >
-            <ArrowBackIosNewIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            onClick={() => navigateRelative(1)}
-            title="Next Job"
-            disabled={!(Array.isArray(allowedIds) && currentIndex >= 0 && currentIndex < allowedIds.length - 1)}
-          >
-            <ArrowForwardIosIcon fontSize="small" />
-          </IconButton>
-        </Box>
-        </Box>
-        
       </Box>
+
+      {/* Scrollable Content Area */}
+      <Box sx={{
+        flex: 1,
+        overflow: 'auto',
+        p: 3,
+        pt: 1
+      }}>
        {/* <Box sx={{ position: 'relative', flex: 1 ,mb:2, mt:4 }}>
-             <LinearProgress 
-               variant="determinate" 
-               value={totalProgress} 
-               sx={{ 
-                 height: 8, 
+             <LinearProgress
+               variant="determinate"
+               value={totalProgress}
+               sx={{
+                 height: 8,
                  borderRadius: 4,
                  backgroundColor: totalProgress === 0 ? '#E0E0E0' : '#E3F2FD',
                  '& .MuiLinearProgress-bar': {
                    backgroundColor: totalProgress === 100 ? '#4CAF50' : '#2979FF',
                  },
-               }} 
+               }}
              />
-             <Typography 
-               variant="caption" 
-               color="text.secondary" 
-               sx={{ 
+             <Typography
+               variant="caption"
+               color="text.secondary"
+               sx={{
                  position: 'absolute',
                  top: -20,
                  right: 0,
@@ -423,8 +450,8 @@ const LoadScreen = () => {
       <hr style={{ border: '1px solid #8BC1FD80' ,margin:"20px 0"}} />
 
       {loading ? (
-        <PageLoader 
-          message="Loading transport job details..." 
+        <PageLoader
+          message="Loading transport job details..."
           height="400px"
         />
       ) : segments.length > 0 ? (
@@ -438,6 +465,7 @@ const LoadScreen = () => {
       {/* <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
         <Button variant="contained">Print</Button>
       </Box> */}
+      </Box>
     </Box>
   );
 };

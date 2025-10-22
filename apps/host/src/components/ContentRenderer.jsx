@@ -173,6 +173,14 @@ const RemoteTransportJobStatusPageBt2 = React.lazy(() =>
   })
 );
 
+const RemoteDeliveryUpdateScreen = React.lazy(() =>
+  import('mfe_transport_order/DeliveryUpdateScreen').catch(() => {
+    return {
+      default: () => <div>Delivery Update Screen not found, please try again.</div>,
+    };
+  })
+);
+
 const RemoteTenantPage = React.lazy(() =>
   import('mfe_customer/TenantPage').catch(() => {
     return {
@@ -422,6 +430,13 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             )}
           </Suspense>
         );
+      case 'Delivery Update':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteDeliveryUpdateScreen userEmail={userInfo.email} />
+          </Suspense>
+        );
+     
       case 'Categories':
         return (
           <Suspense fallback={loadingFallback}>

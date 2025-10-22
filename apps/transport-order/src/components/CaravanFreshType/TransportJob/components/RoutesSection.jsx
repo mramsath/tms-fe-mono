@@ -150,37 +150,37 @@ export default function RoutesSection({
     return compareDate < today;
   };
   
-  // Helper function to check if a route is selectable for template creation (past dates only, not executed)
+  // Helper function to check if a route is selectable for template creation (past dates only, executed routes from today excluded)
   const isRouteSelectableForTemplate = useCallback((route) => {
-    // Only past date routes can be selected for template creation, and only if they haven't been executed
+    // Only past date routes can be selected for template creation
     if (!isPastDate(selectedDate)) {
       return false;
     }
     
-    // Check if route has been executed
-    const routeIdentifier = route.id || route.scheduleId || route.tempId;
-    if (executedRoutes.has(routeIdentifier)) {
-      return false;
-    }
-    
+    // For past dates: all routes are selectable for template creation, including executed ones
+    // Only TODAY's executed routes should be non-selectable (which won't apply here since this is for past dates)
     return true;
-  }, [selectedDate, executedRoutes]);
+  }, [selectedDate]);
 
-  // Helper function to check if a permanent route is selectable for execution/deletion (not temporary, not executed)
+  // Helper function to check if a permanent route is selectable (considers date context)
   const isPermanentRouteSelectable = useCallback((route) => {
     // Don't allow selection of temporary routes
     if (route.isTemporary || route.tempId) {
       return false;
     }
     
-    // Don't allow selection of executed routes
+    // Check if route has been executed
     const routeIdentifier = route.id || route.scheduleId || route.tempId;
-    if (executedRoutes.has(routeIdentifier)) {
+    const isExecuted = executedRoutes.has(routeIdentifier);
+    
+    // For TODAY: executed routes cannot be selected (for execution/deletion)
+    // For PAST dates: executed routes CAN be selected (for template use)
+    if (isExecuted && isToday(selectedDate)) {
       return false;
     }
     
     return true;
-  }, [executedRoutes]);
+  }, [executedRoutes, selectedDate, isToday]);
   
   // Handle route selection toggle
   const handleToggleRouteSelection = (scheduleId) => {
