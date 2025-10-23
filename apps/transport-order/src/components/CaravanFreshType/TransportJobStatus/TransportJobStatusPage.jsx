@@ -113,8 +113,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     // { label: 'All', color: '#666666' },
     { label: 'Pending', color: '#666666' },
     { label: 'In Progress', color: '#276CB9' },
-    { label: 'Dispatched', color: '#006355' },
-    { label: 'Delivered', color: '#4CAF50' },
+    { label: 'Completed', color: '#006355' },
     { label: 'Cancelled', color: '#C62828' },
   ];
 
@@ -828,8 +827,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 <SelectMenuItem value="ALL">All Status</SelectMenuItem>
                 <SelectMenuItem value="PENDING">Pending</SelectMenuItem>
                 <SelectMenuItem value="IN_PROGRESS">In Progress</SelectMenuItem>
-                <SelectMenuItem value="DISPATCHED">Dispatched</SelectMenuItem>
-                <SelectMenuItem value="DELIVERED">Delivered</SelectMenuItem>
+                <SelectMenuItem value="COMPLETED">Completed</SelectMenuItem>
                 <SelectMenuItem value="CANCELLED">Cancelled</SelectMenuItem>
               </Select>
             </FormControl>
