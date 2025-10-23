@@ -113,8 +113,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     // { label: 'All', color: '#666666' },
     { label: 'Pending', color: '#666666' },
     { label: 'In Progress', color: '#276CB9' },
-    { label: 'Dispatched', color: '#006355' },
-    { label: 'Delivered', color: '#4CAF50' },
+    { label: 'Completed', color: '#006355' },
     { label: 'Cancelled', color: '#C62828' },
   ];
 
@@ -828,8 +827,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 <SelectMenuItem value="ALL">All Status</SelectMenuItem>
                 <SelectMenuItem value="PENDING">Pending</SelectMenuItem>
                 <SelectMenuItem value="IN_PROGRESS">In Progress</SelectMenuItem>
-                <SelectMenuItem value="DISPATCHED">Dispatched</SelectMenuItem>
-                <SelectMenuItem value="DELIVERED">Delivered</SelectMenuItem>
+                <SelectMenuItem value="COMPLETED">Completed</SelectMenuItem>
                 <SelectMenuItem value="CANCELLED">Cancelled</SelectMenuItem>
               </Select>
             </FormControl>
@@ -1017,8 +1015,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                       return (
                         <Tooltip
                           title={
-                            <Box sx={{ p: 1 }}>
-                              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
+                            <Box sx={{ p: 1.5, backgroundColor: 'white', borderRadius: 1, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', minWidth: 200, maxWidth: 300 }}>
+                              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold', color: 'text.primary' }}>
                                 Delivery Points ({totalCount})
                               </Typography>
                               {orders.map((order, idx) => (
@@ -1029,9 +1027,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                                       height: 8,
                                       borderRadius: '50%',
                                       backgroundColor: getOrderStatusColor(order.orderStatus),
+                                      flexShrink: 0,
                                     }}
                                   />
-                                  <Typography variant="body2">
+                                  <Typography variant="body2" sx={{ color: 'text.primary' }}>
                                     {order?.branchName || order?.deliveryLocationName || 'Unknown'}
                                   </Typography>
                                 </Box>
@@ -1041,16 +1040,17 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                           placement="top"
                           arrow
                         >
-                          <Box sx={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
+                          <Box sx={{
+                            display: 'flex',
+                            alignItems: 'center',
                             gap: 1,
                             cursor: 'pointer',
+                            transition: 'all 0.2s ease-in-out',
                             '&:hover': {
                               backgroundColor: '#f5f5f5',
                               borderRadius: 1,
-                              px: 1,
-                              py: 0.5
+                              transform: 'translateY(-1px)',
+                              boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
                             }
                           }}>
                             <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
@@ -1253,8 +1253,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                    return (
                      <Tooltip
                        title={
-                        <Box sx={{ p: 1 }}>
-                          <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
+                        <Box sx={{ p: 1.5, backgroundColor: 'white', borderRadius: 1, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', minWidth: 200, maxWidth: 300 }}>
+                          <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold', color: 'text.primary' }}>
                             Delivery Points ({totalCount})
                           </Typography>
                           {orders.map((order, idx) => (
@@ -1265,9 +1265,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                                   height: 8,
                                   borderRadius: '50%',
                                   backgroundColor: getOrderStatusColor(order.orderStatus),
+                                  flexShrink: 0,
                                 }}
                               />
-                              <Typography variant="body2">
+                              <Typography variant="body2" sx={{ color: 'text.primary' }}>
                                 {order?.branchName || order?.deliveryLocationName || 'Unknown'}
                               </Typography>
                             </Box>
@@ -1277,15 +1278,18 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                        placement="top"
                        arrow
                      >
-                       <Box sx={{ 
-                         px: 2, 
-                         py: 1, 
-                         backgroundColor: '#f8f9fa', 
+                       <Box sx={{
+                         px: 2,
+                         py: 1,
+                         backgroundColor: '#f8f9fa',
                          borderRadius: 2,
                          border: '1px solid #e9ecef',
                          cursor: 'pointer',
+                         transition: 'all 0.2s ease-in-out',
                          '&:hover': {
-                           backgroundColor: '#e9ecef'
+                           backgroundColor: '#e9ecef',
+                           transform: 'translateY(-1px)',
+                           boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
                          }
                        }}>
                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
