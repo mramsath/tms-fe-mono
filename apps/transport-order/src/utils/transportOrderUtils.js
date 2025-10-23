@@ -324,17 +324,20 @@ export const getStatusesWithCounts = (orderCountByStatus) => {
 export const buildSearchPayload = (searchTerm, enabledFields, dateRange, selectedStatus, searchFields) => {
   const payload = { allTrue: false };
 
-  // Handle search term
+  // Handle search term - set allTrue to false whenever searching
   if (searchTerm) {
     if (enabledFields.length === searchFields.length) {
+      // Search across all fields but still set allTrue to false since it's a specific search
       payload.value = searchTerm;
-      payload.allTrue = true;
+      payload.allTrue = false;
     } else {
+      // Search in specific fields
       searchFields.forEach((field) => {
         if (enabledFields.includes(field.value)) {
           payload[field.value] = searchTerm;
         }
       });
+      payload.allTrue = false;
     }
   }
 
@@ -350,7 +353,7 @@ export const buildSearchPayload = (searchTerm, enabledFields, dateRange, selecte
   if (selectedStatus && selectedStatus !== 'All') {
     payload.orderStatus = selectedStatus;
   }
-  
+
   return payload;
 };
 
