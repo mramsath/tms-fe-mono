@@ -126,22 +126,22 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       onClick: () => setActiveMenuItem(t('menu.transportJobStatus')),
       route: 'transport-job-status',
     },
-    {
-      text: 'Delivery Update',
-      icon: (
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM10.5 13.5L7.5 10.5L8.91 9.09L10.5 10.67L15.09 6.09L16.5 7.5L10.5 13.5Z"/>
-        </svg>
-      ),
-      onClick: () => setActiveMenuItem('Delivery Update'),
-      route: 'delivery-update',
-    },
+    // {
+    //   text: 'Delivery Update',
+    //   icon: (
+    //     <svg
+    //       width="24"
+    //       height="24"
+    //       viewBox="0 0 24 24"
+    //       fill="currentColor"
+    //       xmlns="http://www.w3.org/2000/svg"
+    //     >
+    //       <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM10.5 13.5L7.5 10.5L8.91 9.09L10.5 10.67L15.09 6.09L16.5 7.5L10.5 13.5Z"/>
+    //     </svg>
+    //   ),
+    //   onClick: () => setActiveMenuItem('Delivery Update'),
+    //   route: 'delivery-update',
+    // },
     // {
     //   text: t('menu.categories'),
     //   icon: <CategoryIcon />,

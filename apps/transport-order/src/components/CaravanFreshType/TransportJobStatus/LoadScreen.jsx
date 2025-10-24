@@ -4,10 +4,11 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import { getTransportJob } from '../../../services/TransportJobService';
+import DirectionsIcon from '@mui/icons-material/Directions';
+import { getTransportJob, getDistanceToGeofence } from '../../../services/TransportJobService';
 import { PageLoader } from '@tms/shared';
 
-const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items }) => {
+const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items, distance, duration }) => {
   const getStatusIconBg = () => {
     const s = (status || '').toUpperCase();
     if (s === 'COMPLETED') return '#006355';
@@ -24,6 +25,23 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
     if (s === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
     if (s === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
     return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
+  };
+
+  const formatDistance = (distanceInMeters) => {
+    if (!distanceInMeters) return null;
+    const km = distanceInMeters / 1000;
+    return `${km.toFixed(1)} km away`;
+  };
+
+  const formatDuration = (durationInSeconds) => {
+    if (!durationInSeconds) return null;
+    const hours = Math.floor(durationInSeconds / 3600);
+    const minutes = Math.floor((durationInSeconds % 3600) / 60);
+
+    if (hours > 0) {
+      return `${hours}h ${minutes}m away`;
+    }
+    return `${minutes}m away`;
   };
 
   return (
@@ -51,12 +69,44 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
 
         {/* Right: schedule info and status chip grouped together */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
-            <AccessTimeIcon sx={{ fontSize: 16 }} />
-            <Typography variant="caption">Arrival {arrivalTime || '-'}</Typography>
-            <Typography variant="caption" sx={{ mx: 0.5 }}>|</Typography>
-            <Typography variant="caption">Dispatch {dispatchTime || '-'}</Typography>
-          </Box> */}
+          {/* Distance and duration badges */}
+          {(distance || duration) && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              {distance && (
+                <Box sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                  backgroundColor: '#E3F2FD',
+                  border: '1px solid #1976D2',
+                  borderRadius: 1,
+                  px: 1,
+                  py: 0.25
+                }}>
+                  <DirectionsIcon sx={{ fontSize: 12, color: '#1976D2' }} />
+                  <Typography variant="caption" sx={{ fontSize: '10px', fontWeight: 600, color: '#1976D2' }}>
+                    {formatDistance(distance)}
+                  </Typography>
+                </Box>
+              )}
+              {duration && (
+                <Box sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                  backgroundColor: '#FFF3E0',
+                  border: '1px solid #F57C00',
+                  borderRadius: 1,
+                  px: 1,
+                  py: 0.25
+                }}>
+                  <Typography variant="caption" sx={{ fontSize: '10px', fontWeight: 600, color: '#F57C00' }}>
+                    <span role="img" aria-label="clock">⏱️</span> {formatDuration(duration)}
+                  </Typography>
+                </Box>
+              )}
+            </Box>
+          )}
           {getStatusChip()}
         </Box>
       </Box>
@@ -132,6 +182,7 @@ const LoadScreen = () => {
   const [allowedIds, setAllowedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [currentJobId, setCurrentJobId] = useState(null);
+  const [segmentsDistance, setSegmentsDistance] = useState({});
 
   const parseJobIdFromUrl = () => {
     try {
@@ -281,6 +332,55 @@ const LoadScreen = () => {
 
     fetchJob();
   }, [currentJobId]);
+
+  // Fetch distance data for all segments
+  const fetchDistanceData = async (jobData, segmentsData) => {
+    if (!jobData || !segmentsData.length) return;
+
+    const vehicleName = jobData.vehicleName || jobData.vehicleRegistration;
+    if (!vehicleName) return;
+
+    try {
+      const distancePromises = segmentsData.map(async (segment, index) => {
+        const order = jobData.transportOrders?.find(o => o.id === segment.id);
+        if (!order?.geofencePointDTO?.geofenceId) return { index, distance: null, duration: null };
+
+        try {
+          const distanceData = await getDistanceToGeofence(vehicleName, order.geofencePointDTO.geofenceId);
+          return {
+            index,
+            distance: distanceData.distanceInMeters,
+            duration: distanceData.durationInSeconds
+          };
+        } catch (error) {
+          console.error(`Error fetching distance for segment ${index}:`, error);
+          return { index, distance: null, duration: null };
+        }
+      });
+
+      const distanceResults = await Promise.all(distancePromises);
+      const distanceMap = {};
+      distanceResults.forEach(result => {
+        if (result.distance !== null || result.duration !== null) {
+          distanceMap[result.index] = {
+            distance: result.distance,
+            duration: result.duration
+          };
+        }
+      });
+
+      setSegmentsDistance(distanceMap);
+    } catch (error) {
+      console.error('Error fetching distance data:', error);
+    }
+  };
+
+  // Fetch distance data when segments are updated
+  useEffect(() => {
+    if (job && segments.length > 0) {
+      fetchDistanceData(job, segments);
+    }
+  }, [job, segments]);
 
   const navigateRelative = (delta) => {
     try {
@@ -455,9 +555,17 @@ const LoadScreen = () => {
           height="400px"
         />
       ) : segments.length > 0 ? (
-        segments.map((seg, idx) => (
-          <LoadCard key={idx} {...seg} />
-        ))
+        segments.map((seg, idx) => {
+          const distanceData = segmentsDistance[idx] || {};
+          return (
+            <LoadCard
+              key={idx}
+              {...seg}
+              distance={distanceData.distance}
+              duration={distanceData.duration}
+            />
+          );
+        })
       ) : (
         <Typography color="text.secondary">No load data available for this job.</Typography>
       )}
