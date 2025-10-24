@@ -963,10 +963,9 @@ export default function RoutesSection({
         })
       );
       
-      // Step 4: Store enhanced routes as temporary routes for today's date
-      // Only copy route name and branch IDs, not past transport orders
+      // Step 4: Create permanent route schedules directly for today with auto-populated orders
       const today = new Date();
-      const tempRoutesData = routesWithDetails.map(route => {
+      const permanentRoutesData = routesWithDetails.map(route => {
         
         // Debug branch extraction
         debugBranchExtraction(route);
@@ -1005,70 +1004,82 @@ export default function RoutesSection({
 
         
         // Auto-populate with matching orders from available transport orders
-        const matchingOrders = routeBranches.length > 0 && availableTransportOrders 
-          ? getOrdersForRouteBranches(availableTransportOrders, routeBranches)
-          : [];
+        let matchingOrders = [];
+        
+        if (routeBranches.length > 0 && availableTransportOrders) {
+          // Use full branch objects if available
+          matchingOrders = getOrdersForRouteBranches(availableTransportOrders, routeBranches);
+        } else if (branchIds.length > 0 && availableTransportOrders) {
+          // Fallback: create branch objects from IDs and match orders
+          const branchObjects = branchIds.map(id => ({ id, branchId: id }));
+          routeBranches = branchObjects; // Update routeBranches for consistency
+          matchingOrders = getOrdersForRouteBranches(availableTransportOrders, branchObjects);
+        }
         
 
 
 
+        // Extract transport order IDs for the API
+        const transportIds = matchingOrders.map(order => order.id);
+        
+        console.log(`Auto-populating route ${route.routeId || route.id}:`, {
+          routeBranches: routeBranches.length,
+          availableOrders: availableTransportOrders?.length || 0,
+          matchingOrders: matchingOrders.length,
+          transportIds: transportIds,
+          branchIds: branchIds
+        });
+
         return {
-          // Basic route info
-          tempId: `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          isTemporary: true,
+          // Basic route info for permanent route schedule
+          routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
           routeDate: formatDateForAPI(today),
-          originalScheduleId: route.id || route.scheduleId,
-          
-          // Only copy route name and branch information - no past transport orders
-          routeName: route.routeName || route.name || route.transportJobDTO?.routeName,
-          branches: routeBranches, // Keep branch structure for compatibility
-          branchIds: branchIds, // Explicit branch IDs for order matching
-          
-          // Vehicle info if present (but no past orders)
           vehicleId: route.transportJobDTO?.vehicleId || route.vehicleId,
-          vehicleNo: route.transportJobDTO?.vehicleDTO?.vehicleNo || route.vehicleNo,
-          driverId: route.transportJobDTO?.driverId || route.driverId,
-          capacity: route.transportJobDTO?.vehicleDTO?.capacity || route.capacity,
-          
-          // Auto-populated transport orders from today's outlet data
-          transportOrderDTOS: matchingOrders,
-          
-          // Transport job structure for compatibility
-          transportJobDTO: {
-            ...route.transportJobDTO,
-            routeName: route.routeName || route.name || route.transportJobDTO?.routeName,
-            transportOrders: matchingOrders, // Auto-populated from today's outlets
-            branches: routeBranches,
-            branchIDs: branchIds, // Ensure branchIDs array is populated
-            branchNames: routeBranches.map(branch => branch.branchName || branch.name || `Branch ${branch.id || branch.branchId}`)
-          }
+          transportIds: transportIds,
+          branchIds: branchIds,
+          branches: routeBranches,
+          active: true
         };
       });
       
 
       
-      // Since duplicates have already been deleted, we can now safely append new routes
-      appendTempRoutes(tempRoutesData, today);
-      if (duplicateNamesToReplace.length > 0) {
-        // Successfully overrode existing routes with new templates
-      }
+      // Step 5: Process all routes in bulk with auto-populated orders using the temp API
+      const bulkPayload = permanentRoutesData.map((routeData) => {
+        return {
+          routeId: routeData.routeId,
+          routeDate: routeData.routeDate,
+          vehicleId: routeData.vehicleId,
+          transportIds: routeData.transportIds, // Include the calculated transport IDs
+          branchIds: routeData.branchIds,
+          branches: routeData.branches,
+          active: routeData.active
+        };
+      });
       
-      // Step 5: Update local state to show all temporary routes for today
-      const allTempRoutesToday = getTempRoutes(today);
-      setTempRoutes(allTempRoutesToday);
+      // Debug: Log the payload being sent to the API
+      console.log('=== BULK PAYLOAD FOR TEMP API ===');
+      console.log('Payload:', bulkPayload);
+      bulkPayload.forEach((route, index) => {
+        console.log(`Route ${index}:`, {
+          routeId: route.routeId,
+          branchIds: route.branchIds,
+          branches: route.branches,
+          transportIds: route.transportIds
+        });
+      });
       
-      // Step 6: Don't add temporary routes to parent's routes array - they should only exist in tempRoutes
-      // The temporary routes will be loaded properly when the page refreshes/reloads routes
-
+      // Use the bulk temp API to create and process all routes with auto-populated orders
+      await processJobInBulkForTemp(bulkPayload);
       
       if (onShowSnackbar) {
         const actionMessage = duplicateNamesToReplace.length > 0 
-          ? `Templates created and ${tempRoutesData.length} routes added to today's plan (${duplicateNamesToReplace.length} duplicates overridden)`
-          : `Templates created and ${tempRoutesData.length} routes added to today's plan`;
+          ? `Templates created and ${permanentRoutesData.length} permanent routes created for today (${duplicateNamesToReplace.length} duplicates overridden)`
+          : `Templates created and ${permanentRoutesData.length} permanent routes created for today`;
           
         onShowSnackbar({
           open: true,
-          message: t('jobPlanner.templatesCreatedAndRoutesAddedToToday') || actionMessage,
+          message: t('jobPlanner.templatesCreatedAndPermanentRoutesCreated') || actionMessage,
           severity: 'success'
         });
       }
@@ -1076,22 +1087,24 @@ export default function RoutesSection({
       // Clear selection
       setSelectedScheduleIds(new Set());
       
-      // Step 7: Automatically navigate to today's date
+      // Step 6: Automatically navigate to today's date and reload routes
       const todayDate = new Date();
       
       // First navigate to today (this will trigger route clearing in parent component)
       onDateChange(todayDate);
       
-      // Note: Removed onFetchRoutesByDate call to prevent race condition and duplication
-      // The parent component will automatically reload routes when the date changes
+      // Reload routes to show the newly created permanent routes
+      if (onFetchRoutesByDate) {
+        await onFetchRoutesByDate(todayDate);
+      }
       
     } catch (error) {
-      console.error('Error creating templates and storing temporary routes:', error);
+      console.error('Error creating templates and permanent routes:', error);
       
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
-          message: t('jobPlanner.createTemplatesFailed') || 'Failed to create templates and add routes to today',
+          message: t('jobPlanner.createTemplatesFailed') || 'Failed to create templates and permanent routes',
           severity: 'error'
         });
       }
