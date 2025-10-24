@@ -108,9 +108,9 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
   return (
     <Box sx={{ p: 2 }}>
       {/* Vehicle + Driver Row with Profile Images */}
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 4, mb: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 4, mb: 3 }}>
         {/* Vehicle Profile Image - Larger and more prominent */}
-        <Box sx={{ textAlign: 'center' }}>
+        <Box sx={{ display: 'flex',flexDirection: 'column', }}>
           <Box sx={{ 
             width: 60, 
             height: 60, 
@@ -125,16 +125,17 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
           }}>
             <LocalShippingIcon sx={{ color: '#053E7F', fontSize: 32 }} />
           </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium', mb: 0.5, textAlign: 'center' }}>
-            Heavy Truck
-          </Typography>
-          <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#212529', textAlign: 'center' }}>
+          <Typography variant="body2" sx={{ fontWeight: 'bold', color: '#212529', mb: 0.5, }}>
             {selectedJob.vehicle}
           </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium',   }}>
+            Heavy Truck
+          </Typography>
+          
         </Box>
         
         {/* Driver Profile Image - Larger and more prominent */}
-        <Box sx={{ textAlign: 'center' }}>
+        <Box sx={{ display: 'flex',flexDirection: 'column',alignItems: 'center'}}>
           <Box sx={{ 
             width: 60, 
             height: 60, 
@@ -190,7 +191,8 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
                 border: '1px solid #e9ecef'
               }}>
                 <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
-                  Pending delivery points: {pendingCount}
+                  
+                  In Progress delivery points: {pendingCount}
                 </Typography>
               </Box>
             </>
