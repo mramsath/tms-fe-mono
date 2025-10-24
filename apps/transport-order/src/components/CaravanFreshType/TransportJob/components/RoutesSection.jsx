@@ -98,32 +98,10 @@ export default function RoutesSection({
     open: false,
   });
   
-  // Track executed routes (routes that have been executed and are now read-only)
-  const [executedRoutes, setExecutedRoutes] = useState(() => {
-    // Initialize from localStorage
-    const today = formatDateForAPI(new Date());
-    const storedExecutedRoutes = localStorage.getItem(`executedRoutes_${today}`);
-    const executedSet = storedExecutedRoutes ? new Set(JSON.parse(storedExecutedRoutes)) : new Set();
-    return executedSet;
-  });
-
-  // Cleanup old executed routes from localStorage
-  useEffect(() => {
-    // Clean up localStorage entries older than 7 days
-    const keysToRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith('executedRoutes_')) {
-        const dateStr = key.replace('executedRoutes_', '');
-        const entryDate = new Date(dateStr);
-        const daysDiff = Math.floor((new Date().getTime() - entryDate.getTime()) / (1000 * 3600 * 24));
-        if (daysDiff > 7) {
-          keysToRemove.push(key);
-        }
-      }
-    }
-    keysToRemove.forEach(key => localStorage.removeItem(key));
-  }, []);
+  // Helper function to check if a route is executed (from API response)
+  const isRouteExecuted = (route) => {
+    return route.isExecuted === true || route.executed === true;
+  };
   
   // Helper function to get schedule ID from route
   const getScheduleId = (route) => {
@@ -169,9 +147,8 @@ export default function RoutesSection({
       return false;
     }
     
-    // Check if route has been executed
-    const routeIdentifier = route.id || route.scheduleId || route.tempId;
-    const isExecuted = executedRoutes.has(routeIdentifier);
+    // Check if route has been executed using API response
+    const isExecuted = isRouteExecuted(route);
     
     // For TODAY: executed routes cannot be selected (for execution/deletion)
     // For PAST dates: executed routes CAN be selected (for template use)
@@ -180,7 +157,7 @@ export default function RoutesSection({
     }
     
     return true;
-  }, [executedRoutes, selectedDate, isToday]);
+  }, [selectedDate, isToday]);
   
   // Handle route selection toggle
   const handleToggleRouteSelection = (scheduleId) => {
@@ -371,15 +348,7 @@ export default function RoutesSection({
       setTempRoutes([]);
     }
     
-    // Load executed routes for the selected date from localStorage
-    const dateStr = formatDateForAPI(selectedDate);
-    const storedExecutedRoutes = localStorage.getItem(`executedRoutes_${dateStr}`);
-    if (storedExecutedRoutes) {
-      const executedSet = new Set(JSON.parse(storedExecutedRoutes));
-      setExecutedRoutes(executedSet);
-    } else {
-      setExecutedRoutes(new Set());
-    }
+    // No need to load executed routes from localStorage - using API response directly
     
 
   }, [selectedDate, isToday, isPostUpdateReload]);
@@ -626,22 +595,8 @@ export default function RoutesSection({
       // Call the execute-today API with only selected routes
       const response = await executeTodayRouteSchedules(selectedScheduleIdsArray);
       
-      // Merge newly executed routes with previously executed routes
-      const newExecutedRoutes = new Set(selectedScheduleIdsArray);
-      const allExecutedRoutes = new Set([...executedRoutes, ...newExecutedRoutes]);
-      setExecutedRoutes(allExecutedRoutes);
-
-      // Clear selections for any executed routes
-      setSelectedScheduleIds(prevSelected => {
-        const newSelected = new Set(prevSelected);
-        newExecutedRoutes.forEach(id => newSelected.delete(id));
-        return newSelected;
-      });
-
-      // Persist all executed routes (existing + new) to localStorage
-      const today = formatDateForAPI(new Date());
-      const allExecutedRoutesArray = Array.from(allExecutedRoutes);
-      localStorage.setItem(`executedRoutes_${today}`, JSON.stringify(allExecutedRoutesArray));
+      // Clear selections for executed routes
+      setSelectedScheduleIds(new Set());
 
       // Navigate to job status page after execution
       if (onNavigateToJobStatus) {
@@ -2693,7 +2648,7 @@ export default function RoutesSection({
                 onToggleSelection={onToggleSelection}
                 availableTransportOrders={availableTransportOrders}
                 onAutoAssignOrders={onAutoAssignOrders}
-                isExecuted={executedRoutes.has(route.id || route.scheduleId || route.tempId)}
+                isExecuted={isRouteExecuted(route)}
               />
             );
           })}
