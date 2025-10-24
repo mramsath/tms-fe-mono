@@ -7,7 +7,7 @@ import { getTenantColors } from '@tms/shared';
 import AddRouteModal from './AddRouteModal';
 import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
-import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch } from '../../../../services/CaravanFreshType/RouteService';
+import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch, updateRouteSchedule } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute, appendTempRoutes } from '../../../../utils/tempRouteStorage';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
@@ -33,6 +33,8 @@ export default function RoutesSection({
   onNavigateToJobStatus, // Add callback to navigate to job status page
   showOutletsSection, // Add prop for outlets section visibility
   onToggleOutletsSection, // Add callback to toggle outlets section
+  manuallyModifiedRoutes, // Add prop for manually modified routes tracking
+  onManuallyModifiedRoutesChange, // Add callback to update manually modified routes
 }) {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -330,6 +332,12 @@ export default function RoutesSection({
     setSelectedScheduleIds(new Set());
     setSelectedTempRouteIds(new Set()); // Clear temporary route selection too
     
+    // Clear manually modified routes when date changes to prevent cross-date contamination
+    if (onManuallyModifiedRoutesChange) {
+      onManuallyModifiedRoutesChange(new Set());
+      console.log('Cleared manually modified routes due to date change');
+    }
+    
     // Don't reset success states if this is a post-update reload
     if (!isPostUpdateReload) {
       // Reset modifications tracking and pending changes when date changes
@@ -351,7 +359,7 @@ export default function RoutesSection({
     // No need to load executed routes from localStorage - using API response directly
     
 
-  }, [selectedDate, isToday, isPostUpdateReload]);
+  }, [selectedDate, isToday, isPostUpdateReload, onManuallyModifiedRoutesChange]);
 
   // Load temporary routes when component mounts or date changes
   useEffect(() => {
@@ -653,7 +661,7 @@ export default function RoutesSection({
     
     // Get all existing route names for today (both temp routes and permanent routes)
     let existingRouteNames = [];
-    let executedRouteNames = []; // Track executed routes separately
+    const executedRouteNames = []; // Track executed routes separately
     
     // 1. Check existing temporary routes stored in localStorage for today
     const existingTempRoutesFromStorage = getTempRoutes(today);
@@ -755,7 +763,14 @@ export default function RoutesSection({
   };
 
   // Handle transport order removal for both permanent and temporary routes
-  const handleRemoveTransportOrder = (route, transportOrderId) => {
+  const handleRemoveTransportOrder = async (route, transportOrderId) => {
+    // Mark this route as manually modified to prevent auto-population
+    const routeIdentifier = route.id || route.routeId || route.tempId;
+    if (routeIdentifier && onManuallyModifiedRoutesChange) {
+      onManuallyModifiedRoutesChange(prev => new Set([...prev, routeIdentifier]));
+      console.log(`Marking route ${routeIdentifier} as manually modified to prevent auto-population`);
+    }
+    
     if (route.isTemporary && route.tempId) {
       // Handle temporary route transport order removal
       
@@ -774,6 +789,41 @@ export default function RoutesSection({
       
       // Update in local storage
       updateTempRouteTransportIds(route.tempId, updatedTransportIds, selectedDate);
+      
+      // Also update via API for temporary routes to ensure backend consistency
+      try {
+        // Get route branches for the API call
+        const routeBranches = route.branches || [];
+        const branchIds = route.branchIds || routeBranches.map(b => b.id || b.branchId) || [];
+        
+        // Prepare the route schedule payload for the API
+        const routeSchedulePayload = {
+          routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+          routeDate: formatDateForAPI(selectedDate),
+          vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+          transportIds: updatedTransportIds,
+          branchIds: branchIds,
+          branches: routeBranches,
+          active: route.active !== undefined ? route.active : true
+        };
+        
+        console.log('Updating temporary route schedule via API:', routeSchedulePayload);
+        
+        // Call the API to update the temporary route schedule
+        await processJobInBulkForTemp([routeSchedulePayload]);
+        
+        console.log('Temporary route schedule updated successfully via API');
+      } catch (error) {
+        console.error('Error updating temporary route schedule via API:', error);
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: 'Failed to update temporary route. Please try again.',
+            severity: 'error',
+          });
+        }
+        return; // Don't update local state if API call failed
+      }
       
       // Update local state
       setTempRoutes(prevTempRoutes => 

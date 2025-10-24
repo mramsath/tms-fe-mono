@@ -23,7 +23,7 @@ import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { SnackbarComponentMUI, PageLoader } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, getAllVehicles } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, getAllVehicles, updateRouteSchedule } from '../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
 import { getOrdersForRouteBranches } from '../../../utils/routeOrderMatching';
 import { getTempRoutes, updateTempRouteTransportIds } from '../../../utils/tempRouteStorage';
@@ -456,6 +456,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     return outlets.flatMap(outlet => outlet.transportOrderDTOS || []);
   }, [outlets]);
 
+  // Track routes that have been manually modified by the user to prevent auto-population
+  const [manuallyModifiedRoutes, setManuallyModifiedRoutes] = useState(new Set());
+
   // Auto-populate routes with matching orders from outlets when outlets change
   const routesWithAutoOrders = useMemo(() => {
     // Load temporary routes and combine with permanent routes
@@ -506,6 +509,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     console.log('Temporary routes loaded:', tempRoutes.length);
     console.log('Total routes (permanent + temporary):', allRoutes.length);
     console.log('Available transport orders:', allTransportOrders.length);
+    console.log('Manually modified routes:', Array.from(manuallyModifiedRoutes));
     
     // Log temporary routes details
     if (tempRoutes.length > 0) {
@@ -532,6 +536,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         return routeDate === today;
       };
 
+      // Get route identifier for tracking manual modifications
+      const routeId = route.id || route.routeId || route.tempId;
+      const isManuallyModified = manuallyModifiedRoutes.has(routeId);
+
       // Check if route has existing orders
       const existingOrders = getRouteTransportOrders(route);
       const hasExistingOrders = existingOrders && existingOrders.length > 0;
@@ -541,11 +549,18 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       console.log(`  - Is temporary: ${route.isTemporary}`);
       console.log(`  - Is today: ${isToday()}`);
       console.log(`  - Has existing orders: ${hasExistingOrders} (${existingOrders?.length || 0} orders)`);
+      console.log(`  - Is manually modified: ${isManuallyModified}`);
 
       // Skip auto-population for past routes (unless temporary)
       if (!isToday() && !route.isTemporary) {
         console.log(`  - Skipping past route "${routeName}"`);
         return route; // Leave past routes unchanged
+      }
+
+      // Skip auto-population for routes that have been manually modified by the user
+      if (isManuallyModified) {
+        console.log(`  - Skipping route "${routeName}" - manually modified by user`);
+        return route; // Don't auto-populate routes that user has manually modified
       }
 
       // Skip auto-population for routes that already have orders
@@ -594,7 +609,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
       return updatedRoute;
     });
-  }, [routes, allTransportOrders, selectedDate, tempRouteRefreshCounter, getCurrentVehicleCapacity]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [routes, allTransportOrders, selectedDate, tempRouteRefreshCounter, getCurrentVehicleCapacity, manuallyModifiedRoutes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Calculate available transport orders (not assigned to any route) without date filtering
   const availableTransportOrders = useMemo(() => {
@@ -900,7 +915,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     }
   };
 
-  const removeTransportOrder = (routeId, transportOrderId) => {
+  const removeTransportOrder = async (routeId, transportOrderId) => {
     // Find route in both permanent routes and auto-populated routes (which include temporary routes)
     const route = routesWithAutoOrders.find((r) => {
       const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
@@ -909,6 +924,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     
     const routeTransportOrders = getRouteTransportOrders(route);
     const transportOrder = routeTransportOrders?.find((to) => to.id === transportOrderId);
+    
+    // Mark this route as manually modified to prevent auto-population
+    const routeIdentifier = routeId || route?.id || route?.tempId;
+    if (routeIdentifier) {
+      setManuallyModifiedRoutes(prev => new Set([...prev, routeIdentifier]));
+      console.log(`Marking route ${routeIdentifier} as manually modified to prevent auto-population`);
+    }
     
     // Handle temporary route updates in local storage
     if (route?.isTemporary || route?.tempId) {
@@ -925,6 +947,44 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       
       // Force a re-render to pick up temporary route changes immediately
       setTempRouteRefreshCounter(prev => prev + 1);
+    } else {
+      // For permanent routes, update via API immediately
+      try {
+        const currentTransportOrders = getRouteTransportOrders(route);
+        const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrderId);
+        const updatedTransportIds = updatedTransportOrders.map(to => to.id);
+        
+        // Get route branches for the API call
+        const routeBranches = route.branches || [];
+        const branchIds = route.branchIds || routeBranches.map(b => b.id || b.branchId) || [];
+        
+        // Prepare the route schedule payload for the API
+        const routeSchedulePayload = {
+          scheduleId: route.id || route.scheduleId,
+          routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+          routeDate: formatDateForAPI(selectedDate),
+          vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+          transportIds: updatedTransportIds,
+          branchIds: branchIds,
+          branches: routeBranches,
+          active: route.active !== undefined ? route.active : true
+        };
+        
+        console.log('Updating route schedule via API:', routeSchedulePayload);
+        
+        // Call the API to update the route schedule
+        await updateRouteSchedule(routeSchedulePayload);
+        
+        console.log('Route schedule updated successfully via API');
+      } catch (error) {
+        console.error('Error updating route schedule via API:', error);
+        setSnackbar({
+          open: true,
+          message: 'Failed to update route. Please try again.',
+          severity: 'error',
+        });
+        return; // Don't update local state if API call failed
+      }
     }
   
     setRoutes((prev) =>
@@ -1674,6 +1734,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 formatDate={formatDate}
                 availableTransportOrders={availableTransportOrders}
                 onDateChange={setSelectedDate}
+                manuallyModifiedRoutes={manuallyModifiedRoutes}
+                onManuallyModifiedRoutesChange={setManuallyModifiedRoutes}
                 routesLoading={routesDateLoading}
                 userEmail={userEmail}
                 onFetchRoutesByDate={handleFetchRoutesByDate}
