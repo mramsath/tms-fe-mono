@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Paper,
@@ -11,14 +11,80 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import Avatar from '@mui/material/Avatar';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import DirectionsIcon from '@mui/icons-material/Directions';
+import { getDistanceToGeofence } from '../../../services/TransportJobService';
 
 const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate }) => {
   const [expandedOrderId, setExpandedOrderId] = useState(null);
-  
+  const [ordersDistance, setOrdersDistance] = useState({});
+
   if (!selectedJob) return null;
 
   const toggleOrderDetails = (orderId) => {
     setExpandedOrderId(expandedOrderId === orderId ? null : orderId);
+  };
+
+  // Fetch distance data for all orders
+  const fetchDistanceData = async () => {
+    if (!selectedJob?.transportOrders?.length) return;
+
+    const vehicleName = selectedJob.vehicleName || selectedJob.vehicleRegistration;
+    if (!vehicleName) return;
+
+    try {
+      const distancePromises = selectedJob.transportOrders.map(async (order, index) => {
+        if (!order?.geofencePointDTO?.geofenceId) return { index, distance: null, duration: null };
+
+        try {
+          const distanceData = await getDistanceToGeofence(vehicleName, order.geofencePointDTO.geofenceId);
+          return {
+            index,
+            distance: distanceData.distanceInMeters,
+            duration: distanceData.durationInSeconds
+          };
+        } catch (error) {
+          console.error(`Error fetching distance for order ${order.id}:`, error);
+          return { index, distance: null, duration: null };
+        }
+      });
+
+      const distanceResults = await Promise.all(distancePromises);
+      const distanceMap = {};
+      distanceResults.forEach(result => {
+        if (result.distance !== null || result.duration !== null) {
+          distanceMap[result.index] = {
+            distance: result.distance,
+            duration: result.duration
+          };
+        }
+      });
+
+      setOrdersDistance(distanceMap);
+    } catch (error) {
+      console.error('Error fetching distance data:', error);
+    }
+  };
+
+  // Fetch distance data when component loads
+  useEffect(() => {
+    fetchDistanceData();
+  }, [selectedJob]);
+
+  const formatDistance = (distanceInMeters) => {
+    if (!distanceInMeters) return null;
+    const km = distanceInMeters / 1000;
+    return `${km.toFixed(1)} km`;
+  };
+
+  const formatDuration = (durationInSeconds) => {
+    if (!durationInSeconds) return null;
+    const hours = Math.floor(durationInSeconds / 3600);
+    const minutes = Math.floor((durationInSeconds % 3600) / 60);
+
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    }
+    return `${minutes}m`;
   };
 
   const getOrderItems = (order) => {
@@ -186,29 +252,70 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
           const toLabel = ord?.branchName || ord?.deliveryLocationName || 'Destination';
           const arrival = toTime(ord?.deliveryDateFrom || ord?.orderDate);
           const dispatched = toTime(ord?.orderDate);
+          const distanceData = ordersDistance[idx] || {};
+          const hasDistanceData = distanceData.distance || distanceData.duration;
+
           return (
-            <Paper key={ord?.id || idx} variant="outlined" sx={{ 
-              p: 2, 
-              mb: 2, 
-              borderRadius: 2, 
-              borderColor: idx === 0 ? '#2979FF' : '#E6EEF6', 
+            <Paper key={ord?.id || idx} variant="outlined" sx={{
+              p: 2,
+              mb: 2,
+              borderRadius: 2,
+              borderColor: idx === 0 ? '#2979FF' : '#E6EEF6',
               boxShadow: 'none',
               backgroundColor: idx === 0 ? '#F8F9FF' : 'white'
             }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '70%' }}>
-                  
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
+
                   <Box display={"flex"} flexDirection={"row"} gap={1}>
                   <Box>
                     <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{name}</Typography>
                     <Typography variant="caption" color="text.secondary">#{ord?.id}</Typography>
+                    {/* Distance and duration badges */}
+                    {hasDistanceData && (
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, flexWrap: 'wrap' }}>
+                        {distanceData.distance && (
+                          <Box sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 0.5,
+                            backgroundColor: '#E3F2FD',
+                            border: '1px solid #1976D2',
+                            borderRadius: 1,
+                            px: 0.75,
+                            py: 0.25
+                          }}>
+                            <DirectionsIcon sx={{ fontSize: 10, color: '#1976D2' }} />
+                            <Typography variant="caption" sx={{ fontSize: '9px', fontWeight: 600, color: '#1976D2' }}>
+                              {formatDistance(distanceData.distance)}
+                            </Typography>
+                          </Box>
+                        )}
+                        {distanceData.duration && (
+                          <Box sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 0.5,
+                            backgroundColor: '#FFF3E0',
+                            border: '1px solid #F57C00',
+                            borderRadius: 1,
+                            px: 0.75,
+                            py: 0.25
+                          }}>
+                            <Typography variant="caption" sx={{ fontSize: '9px', fontWeight: 600, color: '#F57C00' }}>
+                              ⏱️ {formatDuration(distanceData.duration)}
+                            </Typography>
+                          </Box>
+                        )}
+                      </Box>
+                    )}
                   </Box>
                   <Box>
                   <Chip label={st.label} size="small" sx={st.sx} />
 
                   </Box>
                   </Box>
-                 
+
                 </Box>
                 <Box display={"flex"} flexDirection={"column"} >
                 <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>Dispatch {dispatched}</Typography>

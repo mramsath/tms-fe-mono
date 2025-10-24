@@ -1,4 +1,5 @@
-import { createPaginationParams, getPaginatedContent, coreApiClient } from '@tms/shared';
+import { createPaginationParams, getPaginatedContent, coreApiClient, adminApiClient } from '@tms/shared';
+import axios from 'axios';
 
 export const getTransportJob = async (id) => {
     try {
@@ -115,6 +116,16 @@ export const confirmTransportJob = async (orderIds) => {
         return response.data;
     } catch (error) {
         console.error('Error confirming transport job:', error);
+        throw error;
+    }
+};
+
+export const getDistanceToGeofence = async (unitName, geofenceId) => {
+    try {
+        const response = await adminApiClient.post(`/wialon-tracking/distance-between-unit-and-geofence/${encodeURIComponent(unitName)}/${geofenceId}`);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching distance to geofence:', error);
         throw error;
     }
 };
