@@ -363,6 +363,18 @@ export const processJobInBulkForTemp = async (routeSchedules) => {
     }
 }
 
+// Update a single route when transport orders are removed
+export const updateRouteSchedule = async (routeSchedule) => {
+    try {
+        const response = await coreApiClient.post('/route-schedules/process-job-in-bulk', [routeSchedule]);
+        console.log('updateRouteSchedule - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error updating route schedule:', error);
+        throw error;
+    }
+}
+
 // Execute today's route schedules
 export const executeTodayRouteSchedules = async (scheduleIds) => {
     try {
