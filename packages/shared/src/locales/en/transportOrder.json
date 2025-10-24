@@ -294,7 +294,17 @@
     "bulkDeleteConfirm": "Confirm",
     "selectRoutesToExecute": "Select routes and execute",
     "assignRouteWarning": "Please update the temporary routes to permanent before assigning new routes. Route and vehicle selection are disabled until temporary routes are resolved.",
-    "processing" : "processing"
+    "processing" : "processing",
+    "templatesCreatedAndPermanentRoutesCreated":"Routes Created Successfully",
+    "executedRoutesConflict": "Executed Routes Conflict",
+    "executedRoutesMessage": "The following routes are already executed and cannot be overridden:",
+    "executedRoutes": "Executed Routes:",
+    "otherDuplicateRoutes": "Other Duplicate Routes:",
+    "duplicateRoutes": "Duplicate Routes:",
+    "executedRoutesConfirmation": "You cannot override executed routes. Please select different routes.",
+    "cannotOverride": "Cannot Override",
+    "override": "Override",
+    "cannotOverrideExecutedRoutes": "Cannot override executed routes. Please select different routes or execute the current plan first."
 
   }
 }
