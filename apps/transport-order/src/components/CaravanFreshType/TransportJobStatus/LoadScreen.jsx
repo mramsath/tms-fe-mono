@@ -30,7 +30,7 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
   const formatDistance = (distanceInMeters) => {
     if (!distanceInMeters) return null;
     const km = distanceInMeters / 1000;
-    return `${km.toFixed(1)} km`;
+    return `${km.toFixed(1)} km away`;
   };
 
   const formatDuration = (durationInSeconds) => {
@@ -39,9 +39,9 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
     const minutes = Math.floor((durationInSeconds % 3600) / 60);
 
     if (hours > 0) {
-      return `${hours}h ${minutes}m`;
+      return `${hours}h ${minutes}m away`;
     }
-    return `${minutes}m`;
+    return `${minutes}m away`;
   };
 
   return (
@@ -101,7 +101,7 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
                   py: 0.25
                 }}>
                   <Typography variant="caption" sx={{ fontSize: '10px', fontWeight: 600, color: '#F57C00' }}>
-                    ⏱️ {formatDuration(duration)}
+                    <span role="img" aria-label="clock">⏱️</span> {formatDuration(duration)}
                   </Typography>
                 </Box>
               )}
