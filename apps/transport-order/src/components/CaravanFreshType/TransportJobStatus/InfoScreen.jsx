@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Paper,
@@ -18,14 +18,8 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [ordersDistance, setOrdersDistance] = useState({});
 
-  if (!selectedJob) return null;
-
-  const toggleOrderDetails = (orderId) => {
-    setExpandedOrderId(expandedOrderId === orderId ? null : orderId);
-  };
-
   // Fetch distance data for all orders
-  const fetchDistanceData = async () => {
+  const fetchDistanceData = useCallback(async () => {
     if (!selectedJob?.transportOrders?.length) return;
 
     const vehicleName = selectedJob.vehicleName || selectedJob.vehicleRegistration;
@@ -63,17 +57,23 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
     } catch (error) {
       console.error('Error fetching distance data:', error);
     }
-  };
+  }, [selectedJob]);
 
   // Fetch distance data when component loads
   useEffect(() => {
     fetchDistanceData();
-  }, [selectedJob]);
+  }, [fetchDistanceData]);
+
+  if (!selectedJob) return null;
+
+  const toggleOrderDetails = (orderId) => {
+    setExpandedOrderId(expandedOrderId === orderId ? null : orderId);
+  };
 
   const formatDistance = (distanceInMeters) => {
     if (!distanceInMeters) return null;
     const km = distanceInMeters / 1000;
-    return `${km.toFixed(1)} km`;
+    return `${km.toFixed(1)} km away`;
   };
 
   const formatDuration = (durationInSeconds) => {
@@ -82,9 +82,9 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
     const minutes = Math.floor((durationInSeconds % 3600) / 60);
 
     if (hours > 0) {
-      return `${hours}h ${minutes}m`;
+      return `${hours}h ${minutes}m away`;
     }
-    return `${minutes}m`;
+    return `${minutes}m away`;
   };
 
   const getOrderItems = (order) => {
@@ -234,21 +234,13 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
           return { label: 'Pending', sx: { backgroundColor: '#666666', color: '#FFFFFF' } };
         };
         
-        const getStatusBulletColor = (status) => {
-          const s = (status || '').toUpperCase();
-          if (s === 'COMPLETED') return '#006355'; // Dark teal
-          if (s === 'IN_PROGRESS') return '#276CB9'; // Dark blue
-          if (s === 'CANCELLED') return '#C62828'; // Dark red
-          return '#666666'; // Gray for pending
-        };
         // Calculate overall progress based on completed orders vs total orders
         // const completedCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() === 'COMPLETED').length;
         // const totalCount = orders.length;
         // const overallProgress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-        
+
         return orders.map((ord, idx) => {
           const st = statusStyle(ord?.orderStatus);
-          const bulletColor = getStatusBulletColor(ord?.orderStatus);
           const name = ord?.branchName || ord?.deliveryLocationName || ord?.orderName || 'Delivery Point';
           const fromLabel = selectedJob?.currentLocation || selectedJob?.route || 'Origin';
           const toLabel = ord?.branchName || ord?.deliveryLocationName || 'Destination';
@@ -305,7 +297,7 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
                             py: 0.25
                           }}>
                             <Typography variant="caption" sx={{ fontSize: '9px', fontWeight: 600, color: '#F57C00' }}>
-                              ⏱️ {formatDuration(distanceData.duration)}
+                              <span role="img" aria-label="clock">⏱️</span> {formatDuration(distanceData.duration)}
                             </Typography>
                           </Box>
                         )}
@@ -348,7 +340,9 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
                 </Typography>
               </Box> */}
               <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box sx={{ transform: 'rotate(180deg)', fontSize: '16px' }}>↺</Box>
+                <Box sx={{ transform: 'rotate(180deg)', fontSize: '16px' }}>
+                  <span role="img" aria-label="refresh">↺</span>
+                </Box>
                 <Box>
                   <Typography variant="body2">{fromLabel}</Typography>
                   <Typography variant="caption" color="text.secondary">{toLabel}</Typography>
