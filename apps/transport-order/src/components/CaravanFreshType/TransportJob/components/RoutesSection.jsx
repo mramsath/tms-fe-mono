@@ -653,6 +653,7 @@ export default function RoutesSection({
     
     // Get all existing route names for today (both temp routes and permanent routes)
     let existingRouteNames = [];
+    let executedRouteNames = []; // Track executed routes separately
     
     // 1. Check existing temporary routes stored in localStorage for today
     const existingTempRoutesFromStorage = getTempRoutes(today);
@@ -683,11 +684,19 @@ export default function RoutesSection({
       todaysPermanentRoutes = todaysRoutes;
     }
     
-    // Extract route names from today's permanent routes
+    // Extract route names from today's permanent routes and check for executed routes
     if (todaysPermanentRoutes.length > 0) {
       permanentRouteNames = todaysPermanentRoutes.map((route, index) => {
         const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
         return routeName;
+      });
+      
+      // Check for executed routes among permanent routes
+      todaysPermanentRoutes.forEach((route) => {
+        if (isRouteExecuted(route)) {
+          const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
+          executedRouteNames.push(routeName);
+        }
       });
     }
     
@@ -701,12 +710,22 @@ export default function RoutesSection({
       selectedRouteNames.includes(existingName)
     );
     
-
+    // Check if any duplicates are executed routes
+    const executedDuplicates = duplicateNames.filter(duplicateName => 
+      executedRouteNames.includes(duplicateName)
+    );
+    
+    // Get non-executed duplicates (regular duplicates that can be overridden)
+    const nonExecutedDuplicates = duplicateNames.filter(duplicateName => 
+      !executedRouteNames.includes(duplicateName)
+    );
     
     return {
       hasDuplicates: duplicateNames.length > 0,
-      duplicateNames: duplicateNames,
-      duplicateCount: duplicateNames.length
+      duplicateNames: nonExecutedDuplicates, // Only show non-executed duplicates in regular section
+      duplicateCount: nonExecutedDuplicates.length,
+      hasExecutedDuplicates: executedDuplicates.length > 0,
+      executedDuplicates: executedDuplicates
     };
   };
 
@@ -807,13 +826,16 @@ export default function RoutesSection({
         todaysPermanentRoutes = todaysRoutes;
       }
       
-      // Find permanent routes to delete by matching route names
+      // Find permanent routes to delete by matching route names (but exclude executed routes)
       for (const route of todaysPermanentRoutes) {
         const routeName = route.routeDTO?.routeName || route.name || route.routeName || `Route ${route.id}`;
         if (duplicateRouteNames.includes(routeName)) {
-          const scheduleId = route.id || route.scheduleId;
-          if (scheduleId) {
-            permanentRoutesToDelete.push(scheduleId);
+          // Don't delete executed routes
+          if (!isRouteExecuted(route)) {
+            const scheduleId = route.id || route.scheduleId;
+            if (scheduleId) {
+              permanentRoutesToDelete.push(scheduleId);
+            }
           }
         }
       }
@@ -1094,27 +1116,23 @@ export default function RoutesSection({
 
 
     // Check for duplicates
-
     const duplicateCheck = checkForDuplicateRoutes(selectedRoutes);
     
-
-    
     if (duplicateCheck.hasDuplicates) {
-
-      // Show confirmation dialog if duplicates exist
+      // Show confirmation dialog for all duplicates (including executed routes)
       setConfirmDialog({
         open: true,
         duplicateRoutes: duplicateCheck.duplicateNames,
+        executedDuplicates: duplicateCheck.executedDuplicates,
+        hasExecutedDuplicates: duplicateCheck.hasExecutedDuplicates,
         selectedRoutes: selectedRoutes,
         onConfirm: () => {
-
           setConfirmDialog(prev => ({ ...prev, open: false }));
-          // Execute with duplicate replacement logic
+          // Execute with duplicate replacement logic (only non-executed routes will be replaced)
           executeTemplateCreation(selectedRoutes, duplicateCheck.duplicateNames);
         }
       });
     } else {
-
       // No duplicates, proceed directly
       await executeTemplateCreation(selectedRoutes, []);
     }
@@ -2722,35 +2740,80 @@ export default function RoutesSection({
         fullWidth
       >
         <DialogTitle>
-          {t('jobPlanner.duplicateRoutesFound') || 'Duplicate Routes Found'}
+          {confirmDialog.hasExecutedDuplicates 
+            ? (t('jobPlanner.executedRoutesConflict') || 'Executed Routes Conflict')
+            : (t('jobPlanner.duplicateRoutesFound') || 'Duplicate Routes Found')
+          }
         </DialogTitle>
         <DialogContent>
           <DialogContentText>
-            {t('jobPlanner.duplicateRoutesMessage') || 
-              `The following routes already exist in today's plan:`
+            {confirmDialog.hasExecutedDuplicates 
+              ? (t('jobPlanner.executedRoutesMessage') || 
+                  `The following routes are already executed and cannot be overridden:`)
+              : (t('jobPlanner.duplicateRoutesMessage') || 
+                  `The following routes already exist in today's plan:`)
             }
           </DialogContentText>
-          <Box sx={{ mt: 2, mb: 2 }}>
-            {confirmDialog.duplicateRoutes.map((routeName, index) => (
-              <Typography 
-                key={index} 
-                variant="body2" 
-                sx={{ 
-                  p: 1, 
-                  bgcolor: 'warning.light', 
-                  color: 'warning.contrastText',
-                  borderRadius: 1, 
-                  mb: 1,
-                  fontWeight: 'medium'
-                }}
-              >
-                • {routeName}
+          
+          {/* Show executed routes if any */}
+          {confirmDialog.hasExecutedDuplicates && confirmDialog.executedDuplicates && confirmDialog.executedDuplicates.length > 0 && (
+            <Box sx={{ mt: 2, mb: 2 }}>
+              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold', color: 'error.main' }}>
+                {t('jobPlanner.executedRoutes') || 'Executed Routes:'}
               </Typography>
-            ))}
-          </Box>
+              {confirmDialog.executedDuplicates.map((routeName, index) => (
+                <Typography 
+                  key={`executed-${index}`} 
+                  variant="body2" 
+                  sx={{ 
+                    p: 1, 
+                    bgcolor: 'error.light', 
+                    color: 'error.contrastText',
+                    borderRadius: 1, 
+                    mb: 1,
+                    fontWeight: 'medium'
+                  }}
+                >
+                  • {routeName}
+                </Typography>
+              ))}
+            </Box>
+          )}
+          
+          {/* Show regular duplicate routes (only if there are non-executed duplicates) */}
+          {confirmDialog.duplicateRoutes && confirmDialog.duplicateRoutes.length > 0 && (
+            <Box sx={{ mt: 2, mb: 2 }}>
+              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>
+                {confirmDialog.hasExecutedDuplicates 
+                  ? (t('jobPlanner.otherDuplicateRoutes') || 'Other Duplicate Routes:')
+                  : (t('jobPlanner.duplicateRoutes') || 'Duplicate Routes:')
+                }
+              </Typography>
+              {confirmDialog.duplicateRoutes.map((routeName, index) => (
+                <Typography 
+                  key={index} 
+                  variant="body2" 
+                  sx={{ 
+                    p: 1, 
+                    bgcolor: 'warning.light', 
+                    color: 'warning.contrastText',
+                    borderRadius: 1, 
+                    mb: 1,
+                    fontWeight: 'medium'
+                  }}
+                >
+                  • {routeName}
+                </Typography>
+              ))}
+            </Box>
+          )}
+          
           <DialogContentText>
-            {t('jobPlanner.duplicateRoutesConfirmation') || 
-              'Do you want to override these existing routes with the new ones?'
+            {confirmDialog.hasExecutedDuplicates 
+              ? (t('jobPlanner.executedRoutesConfirmation') || 
+                  'You cannot override executed routes. Please select different routes or execute the current plan first.')
+              : (t('jobPlanner.duplicateRoutesConfirmation') || 
+                  'Do you want to override these existing routes with the new ones?')
             }
           </DialogContentText>
         </DialogContent>
@@ -2765,8 +2828,15 @@ export default function RoutesSection({
             onClick={confirmDialog.onConfirm}
             color="primary" 
             variant="contained"
+            disabled={confirmDialog.hasExecutedDuplicates}
+            sx={{
+              opacity: confirmDialog.hasExecutedDuplicates ? 0.6 : 1
+            }}
           >
-            {'Override'}
+            {confirmDialog.hasExecutedDuplicates 
+              ? (t('jobPlanner.cannotOverride') || 'Cannot Override')
+              : (t('jobPlanner.override') || 'Override')
+            }
           </Button>
         </DialogActions>
       </Dialog>
