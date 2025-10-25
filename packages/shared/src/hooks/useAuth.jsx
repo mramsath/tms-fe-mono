@@ -68,6 +68,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
         window.keycloakInstance = kc;
 
         if (authenticated) {
+          console.log('✅ User authenticated successfully');
           setIsLoggedin(true);
           setToken(kc.token);
 
@@ -101,7 +102,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
 
           // Schedule token refresh every minute.
           const refreshInterval = setInterval(() => {
-            // console.log("Attempting token refresh...");
+            console.log('🔄 Attempting token refresh...');
             // Only refresh if token's remaining validity is less than 30 seconds
             kc.updateToken(30)
               .then(async (refreshed) => {
@@ -140,6 +141,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
               .catch((error) => {
                 console.error('Failed to refresh token:', error);
                 // Handle session timeout when token refresh fails
+                console.log('🔄 Session expired - redirecting to login...');
                 setIsLoggedin(false);
                 setToken(null);
                 setUserInfo({
@@ -148,12 +150,30 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                   roles: [],
                 });
                 clearAuthData();
-                handleSessionTimeout(kc);
+                
+                // Force redirect to login by calling keycloak logout
+                if (kc) {
+                  kc.logout({
+                    redirectUri: window.location.origin
+                  });
+                } else {
+                  // Fallback: reload page to trigger login flow
+                  window.location.reload();
+                }
               });
           }, 60000); // Run every 60 seconds
 
           // Clear the interval when component unmounts
           return () => clearInterval(refreshInterval);
+        } else {
+          console.log('❌ User not authenticated - showing login page');
+          setIsLoggedin(false);
+          setToken(null);
+          setUserInfo({
+            email: '',
+            username: '',
+            roles: [],
+          });
         }
       } catch (error) {
         console.error('Keycloak initialization error:', error);
