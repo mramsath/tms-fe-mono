@@ -543,6 +543,14 @@ const VehiclePageV2 = () => {
                     {vehicleToView.brand || 'N/A'}
                   </Typography>
                 </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    {t('assignedDriver')}
+                  </Typography>
+                  <Typography variant="body1" fontWeight={600}>
+                    {vehicleToView.driver?.firstName || t('notAssignedYet')}
+                  </Typography>
+                </Grid>
               </Grid>
 
               {/* Technical Info */}
