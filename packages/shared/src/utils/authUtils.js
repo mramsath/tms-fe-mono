@@ -18,18 +18,25 @@ export const clearAuthData = () => {
  * @param {Object} keycloak - Keycloak instance
  */
 export const handleSessionTimeout = (keycloak) => {
-  console.log('Session timeout detected, redirecting to login...');
+  console.log('🚨 Session timeout detected, redirecting to login...');
   
   // Clear local authentication data
   clearAuthData();
   
   // If keycloak instance is available, logout and redirect
   if (keycloak) {
-    keycloak.logout({
-      redirectUri: window.location.origin
-    });
+    try {
+      keycloak.logout({
+        redirectUri: window.location.origin
+      });
+    } catch (error) {
+      console.error('Error during keycloak logout:', error);
+      // Fallback: reload page to trigger login flow
+      window.location.reload();
+    }
   } else {
     // Fallback: redirect to current page to trigger login flow
+    console.log('No keycloak instance available, reloading page...');
     window.location.reload();
   }
 };
@@ -52,8 +59,26 @@ export const isAuthError = (error) => {
 export const createAuthErrorInterceptor = (keycloak) => {
   return (error) => {
     if (isAuthError(error)) {
-      console.error('Authentication error detected:', error);
-      handleSessionTimeout(keycloak);
+      console.error('🚨 Authentication error detected:', error);
+      console.log('Status:', error?.response?.status || error?.status);
+      console.log('URL:', error?.config?.url);
+      
+      // Clear auth data immediately
+      clearAuthData();
+      
+      // Force redirect to login
+      if (keycloak) {
+        try {
+          keycloak.logout({
+            redirectUri: window.location.origin
+          });
+        } catch (logoutError) {
+          console.error('Error during keycloak logout:', logoutError);
+          window.location.reload();
+        }
+      } else {
+        window.location.reload();
+      }
     }
     return Promise.reject(error);
   };

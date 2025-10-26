@@ -158,8 +158,30 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         // Calculate progress based on order status
         const orders = job.transportOrders || [];
         const totalOrders = orders.length;
-        const completedOrders = orders.filter(order => order.orderStatus === 'COMPLETED').length;
+        const completedOrders = orders.filter(order => {
+          const status = order.orderStatus?.toUpperCase();
+          return status === 'COMPLETED' || status === 'DELIVERED';
+        }).length;
         const progressPercentage = totalOrders > 0 ? Math.round((completedOrders / totalOrders) * 100) : 0;
+        
+        // Group orders by delivery point to get accurate delivery point count
+        const deliveryPointGroups = {};
+        orders.forEach(order => {
+          const deliveryPointName = order?.branchName || order?.deliveryLocationName || order?.orderName || 'Unknown Delivery Point';
+          const key = deliveryPointName.toLowerCase();
+          
+          if (!deliveryPointGroups[key]) {
+            deliveryPointGroups[key] = {
+              name: deliveryPointName,
+              orders: []
+            };
+          }
+          deliveryPointGroups[key].orders.push(order);
+        });
+        
+        const deliveryPoints = Object.values(deliveryPointGroups);
+        const totalDeliveryPoints = deliveryPoints.length;
+        
         
         return {
           id: job.id,
@@ -176,6 +198,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           status: job.transportJobStatus || 'PENDING',
           routeType: 'Standard',
           transportOrders: orders,
+          deliveryPoints: deliveryPoints, // Add delivery points for tooltip
+          totalDeliveryPoints: totalDeliveryPoints, // Add delivery point count
           // Preserve original properties for Wialon notification
           vehicleId: job.vehicleId,
           vehicleName: job.vehicleName,
@@ -1017,21 +1041,24 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                           title={
                             <Box sx={{ p: 1.5, backgroundColor: 'white', borderRadius: 1, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', minWidth: 200, maxWidth: 300 }}>
                               <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold', color: 'text.primary' }}>
-                                Delivery Points ({totalCount})
+                                Delivery Points ({job.totalDeliveryPoints})
                               </Typography>
-                              {orders.map((order, idx) => (
-                                <Box key={`${order.id}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                              {job.deliveryPoints.map((deliveryPoint, idx) => (
+                                <Box key={`${deliveryPoint.name}-${idx}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                                   <Box
                                     sx={{
                                       width: 8,
                                       height: 8,
                                       borderRadius: '50%',
-                                      backgroundColor: getOrderStatusColor(order.orderStatus),
+                                      backgroundColor: deliveryPoint.orders.every(order => {
+                                        const status = (order?.orderStatus || '').toUpperCase();
+                                        return status === 'COMPLETED' || status === 'DELIVERED';
+                                      }) ? '#006355' : '#666666',
                                       flexShrink: 0,
                                     }}
                                   />
                                   <Typography variant="body2" sx={{ color: 'text.primary' }}>
-                                    {order?.branchName || order?.deliveryLocationName || 'Unknown'}
+                                    {deliveryPoint.name} ({deliveryPoint.orders.length} order{deliveryPoint.orders.length !== 1 ? 's' : ''})
                                   </Typography>
                                 </Box>
                               ))}
@@ -1055,7 +1082,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                           }}>
                             <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
                             <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                              {totalCount} delivery points
+                              {job.totalDeliveryPoints} delivery points
                             </Typography>
                           </Box>
                         </Tooltip>
@@ -1229,16 +1256,23 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                
                <Box sx={{ mb: 2 }}>
                  {(() => {
-                   const orders = (job && Array.isArray(job.transportOrders)) ? job.transportOrders : [];
-                   const totalCount = orders.length;
-                   const completedCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() === 'COMPLETED').length;
-                   const pendingCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
+                   const deliveryPoints = job.deliveryPoints || [];
+                   const totalCount = deliveryPoints.length;
+                   const completedCount = deliveryPoints.filter(deliveryPoint => {
+                     return deliveryPoint.orders.every(order => {
+                       const status = (order?.orderStatus || '').toUpperCase();
+                       return status === 'COMPLETED' || status === 'DELIVERED';
+                     });
+                   }).length;
+                   const pendingCount = totalCount - completedCount;
 
                    // Helper function to get status color
                    const getOrderStatusColor = (status) => {
                      switch (status) {
                        case 'COMPLETED':
                          return '#006355'; // Dark teal
+                       case 'DELIVERED':
+                         return '#006355'; // Dark teal (same as completed)
                        case 'IN_PROGRESS':
                          return '#276CB9'; // Dark blue
                        case 'PENDING':

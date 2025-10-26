@@ -161,15 +161,33 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
         {(() => {
           const orders = (selectedJob && Array.isArray(selectedJob.transportOrders)) ? selectedJob.transportOrders : [];
-          const seen = new Set();
-          const uniqueOrders = [];
-          orders.forEach(o => {
-            const key = String(o?.branchName || o?.deliveryLocationName || '').toLowerCase();
-            if (!key) return;
-            if (!seen.has(key)) { seen.add(key); uniqueOrders.push(o); }
+          
+          // Group orders by delivery point to get accurate counts
+          const deliveryPointGroups = {};
+          orders.forEach(order => {
+            const deliveryPointName = order?.branchName || order?.deliveryLocationName || order?.orderName || 'Unknown Delivery Point';
+            const key = deliveryPointName.toLowerCase();
+            
+            if (!deliveryPointGroups[key]) {
+              deliveryPointGroups[key] = {
+                name: deliveryPointName,
+                orders: []
+              };
+            }
+            deliveryPointGroups[key].orders.push(order);
           });
-          const totalCount = uniqueOrders.length;
-          const pendingCount = uniqueOrders.filter(o => (o?.orderStatus || '').toUpperCase() !== 'COMPLETED').length;
+          
+          const deliveryPoints = Object.values(deliveryPointGroups);
+          const totalCount = deliveryPoints.length;
+          
+          // Count delivery points that are not fully completed
+          const pendingCount = deliveryPoints.filter(deliveryPoint => {
+            const allOrdersCompleted = deliveryPoint.orders.every(order => {
+              const status = (order?.orderStatus || '').toUpperCase();
+              return status === 'COMPLETED' || status === 'DELIVERED';
+            });
+            return !allOrdersCompleted;
+          }).length;
           return (
             <>
               <Box sx={{ 
@@ -204,14 +222,25 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
       {/* Route Cards driven by unique delivery points from selectedJob.transportOrders */}
       {(() => {
         const ordersRaw = (selectedJob && Array.isArray(selectedJob.transportOrders)) ? selectedJob.transportOrders : [];
-        const seen = new Set();
-        const orders = [];
-        ordersRaw.forEach(o => {
-          const key = String(o?.branchName || o?.deliveryLocationName || '').toLowerCase();
-          if (!key) return;
-          if (!seen.has(key)) { seen.add(key); orders.push(o); }
+        
+        // Group orders by delivery point
+        const deliveryPointGroups = {};
+        ordersRaw.forEach(order => {
+          const deliveryPointName = order?.branchName || order?.deliveryLocationName || order?.orderName || 'Unknown Delivery Point';
+          const key = deliveryPointName.toLowerCase();
+          
+          if (!deliveryPointGroups[key]) {
+            deliveryPointGroups[key] = {
+              name: deliveryPointName,
+              orders: []
+            };
+          }
+          deliveryPointGroups[key].orders.push(order);
         });
-        if (!orders.length) {
+        
+        const deliveryPoints = Object.values(deliveryPointGroups);
+        
+        if (!deliveryPoints.length) {
           return (
             <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2, borderColor: '#E6EEF6', boxShadow: 'none' }}>
               <Typography variant="body2" color="text.secondary">No delivery points found.</Typography>
@@ -227,7 +256,9 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
         };
         const statusStyle = (status) => {
           const s = (status || '').toUpperCase();
+          
           if (s === 'COMPLETED') return { label: 'Completed', sx: { backgroundColor: '#006355', color: '#FFFFFF' } };
+          if (s === 'DELIVERED') return { label: 'Delivered', sx: { backgroundColor: '#006355', color: '#FFFFFF' } };
           if (s === 'DISPATCHED') return { label: 'Dispatched', sx: { backgroundColor: '#006355', color: '#FFFFFF' } };
           if (s === 'IN_PROGRESS') return { label: 'In Progress', sx: { backgroundColor: '#276CB9', color: '#FFFFFF' } };
           if (s === 'CANCELLED') return { label: 'Cancelled', sx: { backgroundColor: '#C62828', color: '#FFFFFF' } };
@@ -235,22 +266,51 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
         };
         
         // Calculate overall progress based on completed orders vs total orders
-        // const completedCount = orders.filter(o => (o?.orderStatus || '').toUpperCase() === 'COMPLETED').length;
+        // const completedCount = orders.filter(o => {
+        //   const status = (o?.orderStatus || '').toUpperCase();
+        //   return status === 'COMPLETED' || status === 'DELIVERED';
+        // }).length;
         // const totalCount = orders.length;
         // const overallProgress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-        return orders.map((ord, idx) => {
-          const st = statusStyle(ord?.orderStatus);
-          const name = ord?.branchName || ord?.deliveryLocationName || ord?.orderName || 'Delivery Point';
+        return deliveryPoints.map((deliveryPoint, idx) => {
+          const { name, orders } = deliveryPoint;
+          
+          // Get the overall status for this delivery point (if all orders are completed/delivered, show completed)
+          const allOrdersCompleted = orders.every(order => {
+            const status = (order?.orderStatus || '').toUpperCase();
+            return status === 'COMPLETED' || status === 'DELIVERED';
+          });
+          const anyOrderCompleted = orders.some(order => {
+            const status = (order?.orderStatus || '').toUpperCase();
+            return status === 'COMPLETED' || status === 'DELIVERED';
+          });
+          
+          // Determine the overall status for this delivery point
+          let overallStatus = 'PENDING';
+          if (allOrdersCompleted) {
+            overallStatus = 'COMPLETED';
+          } else if (anyOrderCompleted) {
+            overallStatus = 'IN_PROGRESS';
+          }
+          
+          const st = statusStyle(overallStatus);
           const fromLabel = selectedJob?.currentLocation || selectedJob?.route || 'Origin';
-          const toLabel = ord?.branchName || ord?.deliveryLocationName || 'Destination';
-          const arrival = toTime(ord?.deliveryDateFrom || ord?.orderDate);
-          const dispatched = toTime(ord?.orderDate);
+          const toLabel = name;
+          
+          // Get the earliest and latest times for this delivery point
+          const allTimes = orders.map(order => order?.deliveryDateFrom || order?.orderDate).filter(Boolean);
+          const earliestTime = allTimes.length > 0 ? Math.min(...allTimes.map(t => new Date(t).getTime())) : null;
+          const latestTime = allTimes.length > 0 ? Math.max(...allTimes.map(t => new Date(t).getTime())) : null;
+          
+          const arrival = earliestTime ? toTime(new Date(earliestTime)) : '-';
+          const dispatched = latestTime ? toTime(new Date(latestTime)) : '-';
+          
           const distanceData = ordersDistance[idx] || {};
           const hasDistanceData = distanceData.distance || distanceData.duration;
 
           return (
-            <Paper key={ord?.id || idx} variant="outlined" sx={{
+            <Paper key={`${name}-${idx}`} variant="outlined" sx={{
               p: 2,
               mb: 2,
               borderRadius: 2,
@@ -259,62 +319,83 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
               backgroundColor: idx === 0 ? '#F8F9FF' : 'white'
             }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
-
-                  <Box display={"flex"} flexDirection={"row"} gap={1}>
-                  <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{name}</Typography>
-                    <Typography variant="caption" color="text.secondary">#{ord?.id}</Typography>
-                    {/* Distance and duration badges */}
-                    {hasDistanceData && (
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, flexWrap: 'wrap' }}>
-                        {distanceData.distance && (
-                          <Box sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 0.5,
-                            backgroundColor: '#E3F2FD',
-                            border: '1px solid #1976D2',
-                            borderRadius: 1,
-                            px: 0.75,
-                            py: 0.25
-                          }}>
-                            <DirectionsIcon sx={{ fontSize: 10, color: '#1976D2' }} />
-                            <Typography variant="caption" sx={{ fontSize: '9px', fontWeight: 600, color: '#1976D2' }}>
-                              {formatDistance(distanceData.distance)}
-                            </Typography>
-                          </Box>
-                        )}
-                        {distanceData.duration && (
-                          <Box sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 0.5,
-                            backgroundColor: '#FFF3E0',
-                            border: '1px solid #F57C00',
-                            borderRadius: 1,
-                            px: 0.75,
-                            py: 0.25
-                          }}>
-                            <Typography variant="caption" sx={{ fontSize: '9px', fontWeight: 600, color: '#F57C00' }}>
-                              <span role="img" aria-label="clock">⏱️</span> {formatDuration(distanceData.duration)}
-                            </Typography>
-                          </Box>
-                        )}
-                      </Box>
-                    )}
-                  </Box>
-                  <Box>
-                  <Chip label={st.label} size="small" sx={st.sx} />
-
-                  </Box>
-                  </Box>
-
+                {/* Left side - Delivery point info */}
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 'medium', mb: 1 }}>{name}</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                    Orders:
+                  </Typography>
+                  {orders.map((order, orderIdx) => (
+                    <Box key={order?.id || orderIdx} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ minWidth: '60px' }}>
+                        #{order?.id}
+                      </Typography>
+                      <Chip 
+                        label={statusStyle(order?.orderStatus).label} 
+                        size="small" 
+                        sx={{
+                          ...statusStyle(order?.orderStatus).sx,
+                          fontSize: '10px',
+                          height: '20px'
+                        }} 
+                      />
+                    </Box>
+                  ))}
                 </Box>
-                <Box display={"flex"} flexDirection={"column"} >
-                <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>Dispatch {dispatched}</Typography>
 
-                  <Typography variant="caption" color="text.secondary" align="right">Arrival {arrival}</Typography>
+                {/* Center - Status chip */}
+                <Box sx={{ display: 'flex', alignItems: 'center', mx: 2 }}>
+                  <Chip label={st.label} size="small" sx={st.sx} />
+                </Box>
+
+                {/* Right side - Distance, time info */}
+                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
+                  {/* Distance and duration badges */}
+                  {hasDistanceData && (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                      {distanceData.distance && (
+                        <Box sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 0.5,
+                          backgroundColor: '#E3F2FD',
+                          border: '1px solid #1976D2',
+                          borderRadius: 1,
+                          px: 0.75,
+                          py: 0.25
+                        }}>
+                          <DirectionsIcon sx={{ fontSize: 10, color: '#1976D2' }} />
+                          <Typography variant="caption" sx={{ fontSize: '9px', fontWeight: 600, color: '#1976D2' }}>
+                            {formatDistance(distanceData.distance)}
+                          </Typography>
+                        </Box>
+                      )}
+                      {distanceData.duration && (
+                        <Box sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 0.5,
+                          backgroundColor: '#FFF3E0',
+                          border: '1px solid #F57C00',
+                          borderRadius: 1,
+                          px: 0.75,
+                          py: 0.25
+                        }}>
+                          <Typography variant="caption" sx={{ fontSize: '9px', fontWeight: 600, color: '#F57C00' }}>
+                            <span role="img" aria-label="clock">⏱️</span> {formatDuration(distanceData.duration)}
+                          </Typography>
+                        </Box>
+                      )}
+                    </Box>
+                  )}
+                  
+                  {/* Dispatch and arrival times */}
+                  <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>
+                    Dispatch {dispatched}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" align="right">
+                    Arrival {arrival}
+                  </Typography>
                 </Box>
               </Box>
               {/* <Box sx={{ mt: 2 }}>
@@ -353,8 +434,8 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
                     variant="contained" 
                     color="primary" 
                     sx={{ textTransform: 'none', px: 2 }}
-                    endIcon={expandedOrderId === ord?.id ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                    onClick={() => toggleOrderDetails(ord?.id)}
+                    endIcon={expandedOrderId === `${name}-${idx}` ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                    onClick={() => toggleOrderDetails(`${name}-${idx}`)}
                   >
                     Details
                   </Button>
@@ -362,30 +443,39 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
               </Box>
 
               {/* Order Items Section - Collapsible */}
-              <Collapse in={expandedOrderId === ord?.id}>
+              <Collapse in={expandedOrderId === `${name}-${idx}`}>
                 <Box sx={{ mt: 2 }}>
-                  {/* <Typography variant="caption" color="#313131" fontSize={"14px"}>Order Items</Typography> */}
-                  <Box sx={{ p: 1.5, borderRadius: 1, backgroundColor: '#DDEDFF', border: "1px solid #276CB9", }}>
-                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1,  }}>
-                      {(() => {
-                        const { flattenedItems } = getOrderItems(ord);
-                        return flattenedItems.length > 0 ? (
-                          flattenedItems.map((it, i) => (
-                            <Typography key={i} variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>
-                              {it.name}{it.qty != null ? ` - ${it.qty}` : ''}{it.unit ? ` ${it.unit}` : ''}
+                  <Typography variant="caption" color="#313131" fontSize={"14px"} sx={{ mb: 1, display: 'block' }}>
+                    Orders for {name} ({orders.length} order{orders.length !== 1 ? 's' : ''})
+                  </Typography>
+                  
+                  {orders.map((order, orderIdx) => (
+                    <Box key={order?.id || orderIdx} sx={{ mb: 2, p: 1.5, borderRadius: 1, backgroundColor: '#DDEDFF', border: "1px solid #276CB9" }}>
+                      <Typography variant="caption" fontSize={"12px"} color='#0E4E97' fontWeight={600} sx={{ display: 'block', mb: 1 }}>
+                        Order #{order?.id} - Status: {statusStyle(order?.orderStatus).label}
+                      </Typography>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1 }}>
+                        {(() => {
+                          const { flattenedItems } = getOrderItems(order);
+                          return flattenedItems.length > 0 ? (
+                            flattenedItems.map((it, i) => (
+                              <Typography key={i} variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>
+                                {it.name}{it.qty != null ? ` - ${it.qty}` : ''}{it.unit ? ` ${it.unit}` : ''}
+                              </Typography>
+                            ))
+                          ) : (
+                            <Typography variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>
+                              No items
                             </Typography>
-                          ))
-                        ) : (
-                          <Typography variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>
-                            No items
-                          </Typography>
-                        );
-                      })()}
+                          );
+                        })()}
+                      </Box>
                     </Box>
+                  ))}
                     {/* <hr style={{ border: '1px solid #8BC1FD80' }} /> */}
                     {/* <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
                       {(() => {
-                        const { itemsTotal, itemsCount } = getOrderItems(ord);
+                        const { itemsTotal, itemsCount } = getOrderItems(order);
                         return (
                           <>
                             <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>Total</Typography>
@@ -396,7 +486,6 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
                         );
                       })()}
                     </Box> */}
-                  </Box>
                 </Box>
               </Collapse>
             </Paper>

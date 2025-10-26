@@ -31,6 +31,8 @@
   "update": "Update",
   "view": "View",
   "assignDriver": "Assign Driver",
+  "assignedDriver": "Assigned Driver",
+  "notAssignedYet": "Not assigned",
 
   "manufacturer": "Manufacturer",
   "model": "Model",

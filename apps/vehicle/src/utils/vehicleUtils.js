@@ -15,7 +15,7 @@ import { normalizeValue, getDisplayValue, getOptionLabel } from '../validation/v
 
 // Service status calculation
 export const getServiceStatus = (serviceDate) => {
-  if (!serviceDate) return 'N/A';
+  if (!serviceDate) return 'Not set';
   const now = new Date();
   const date = new Date(serviceDate);
 

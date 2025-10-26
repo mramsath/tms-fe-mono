@@ -43,7 +43,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
     <Box
       sx={{
         width: { xs: '100%', sm: '48%', md: '31.8%', lg: '23.8%' },
-        height: '205px', // Reduced height after removing driver assignment section
+        height: '240px', // Increased height to accommodate driver information
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
@@ -150,10 +150,10 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
             {t('vehicleCategory')}
           </Typography>
           <Chip
-            label={getOptionLabel(vehicleCategoryOptions, vehicleCategory)}
+            label={getOptionLabel(vehicleCategoryOptions, vehicleCategory) || 'Not set'}
             sx={{
-              backgroundColor: '#DDEDFF',
-              color: '#053E7F',
+              backgroundColor: vehicleCategory ? '#DDEDFF' : '#F5F5F5',
+              color: vehicleCategory ? '#053E7F' : '#666666',
               fontSize: '12px',
               height: '24px',
               borderRadius: '4px',
@@ -173,6 +173,8 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
                 ? '#DDEDFF'
                 : statusLabel === 'Expired'
                 ? '#8B322C'
+                : statusLabel === 'Not set'
+                ? '#F5F5F5'
                 : '#DDEDFF',
             color:
               statusLabel === 'Active'
@@ -183,6 +185,8 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
                 ? '#053E7F'
                 : statusLabel === 'Expired'
                 ? '#F7F7F7'
+                : statusLabel === 'Not set'
+                ? '#666666'
                 : '#053E7F',
             fontSize: '12px',
             height: '24px',
@@ -224,6 +228,30 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
 
         {/* Three Dots Menu */}
         <ThreeDotMenu options={menuOptions} />
+      </Box>
+
+      {/* Driver Information */}
+      <Box>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: '400',
+            color: '#4A4A4A',
+            fontSize: '12px',
+          }}
+        >
+          {t('assignedDriver')}
+        </Typography>
+        <Typography
+          variant="body1"
+          sx={{
+            fontWeight: '600',
+            color: '#1F1E1E',
+            fontSize: '12px',
+          }}
+        >
+          {vehicle.driver?.firstName || t('notAssignedYet')}
+        </Typography>
       </Box>
     </Box>
   );
