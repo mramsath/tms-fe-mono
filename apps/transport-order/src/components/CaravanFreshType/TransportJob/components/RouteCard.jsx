@@ -394,13 +394,27 @@ export default function RouteCard({
     // }
   ];
 
-  // Helper function to truncate driver name to max 10 characters
-  const getTruncatedDriverName = () => {
+  // Helper function to format driver name - show first 2 names, or first name only if second is too long
+  const getFormattedDriverName = () => {
     const driverName = getDriver();
     if (!driverName || driverName === 'Unassigned' || driverName === 'N/A') {
       return driverName;
     }
-    return driverName.length > 10 ? `${driverName.substring(0, 10)}...` : driverName;
+    
+    const nameParts = driverName.trim().split(/\s+/);
+    
+    // If only one name, return it
+    if (nameParts.length === 1) {
+      return nameParts[0];
+    }
+    
+    // If second name is very long (> 10 characters), show only first name
+    if (nameParts[1] && nameParts[1].length > 10) {
+      return nameParts[0];
+    }
+    
+    // Show first 2 names
+    return nameParts.slice(0, 2).join(' ');
   };
 
   // Handler for vehicle number click - navigates to Vehicle page with filtering
@@ -851,7 +865,7 @@ export default function RouteCard({
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
             |
           </Typography>
-          <Tooltip title={getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? (t('jobPlanner.clickToViewDriver') || 'Click to view driver details') + (getDriver().length > 10 ? ` (${getDriver()})` : '') : ''} arrow>
+          <Tooltip title={getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? (t('jobPlanner.clickToViewDriver') || 'Click to view driver details') + (getDriver() !== getFormattedDriverName() ? ` (${getDriver()})` : '') : ''} arrow>
             <Typography 
               variant="caption" 
               fontWeight="bold" 
@@ -867,7 +881,7 @@ export default function RouteCard({
                 } : {}
               }}
             >
-              {getTruncatedDriverName()}
+              {getFormattedDriverName()}
             </Typography>
           </Tooltip>
           {/* Show inactive status and past date status */}
