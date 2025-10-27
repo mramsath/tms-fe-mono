@@ -344,9 +344,9 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
                 </Box>
 
                 {/* Center - Status chip */}
-                <Box sx={{ display: 'flex', alignItems: 'center', mx: 2 }}>
+                {/* <Box sx={{ display: 'flex', alignItems: 'center', mx: 2 }}>
                   <Chip label={st.label} size="small" sx={st.sx} />
-                </Box>
+                </Box> */}
 
                 {/* Right side - Distance, time info */}
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
@@ -391,10 +391,10 @@ const InfoScreen = ({ selectedJob, globalFilters, closeDetails, formatDrawerDate
                   
                   {/* Dispatch and arrival times */}
                   <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>
-                    Dispatch {dispatched}
+                    Dispatched {dispatched}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" align="right">
-                    Arrival {arrival}
+                    Delivered {arrival}
                   </Typography>
                 </Box>
               </Box>
