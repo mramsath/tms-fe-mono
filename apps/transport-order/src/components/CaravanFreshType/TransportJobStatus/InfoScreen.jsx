@@ -6,6 +6,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import { getDistanceToGeofence } from '../../../services/TransportJobService';
+import { LoadingSpinner } from '@tms/shared';
 
 const InfoScreen = ({
   selectedJob,
@@ -15,6 +16,7 @@ const InfoScreen = ({
 }) => {
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [ordersDistance, setOrdersDistance] = useState({});
+  const [distanceLoading, setDistanceLoading] = useState({});
 
   // Fetch distance data for all orders
   const fetchDistanceData = useCallback(async () => {
@@ -24,17 +26,29 @@ const InfoScreen = ({
       selectedJob.vehicleName || selectedJob.vehicleRegistration;
     if (!vehicleName) return;
 
+    // Mark all orders as loading initially
+    const loadingState = {};
+    selectedJob.transportOrders.forEach((order, index) => {
+      if (order?.geofencePointDTO?.geofenceId) {
+        loadingState[index] = true;
+      }
+    });
+    setDistanceLoading(loadingState);
+
     try {
       const distancePromises = selectedJob.transportOrders.map(
         async (order, index) => {
-          if (!order?.geofencePointDTO?.geofenceId)
+          if (!order?.geofencePointDTO?.geofenceId) {
+            setDistanceLoading((prev) => ({ ...prev, [index]: false }));
             return { index, distance: null, duration: null };
+          }
 
           try {
             const distanceData = await getDistanceToGeofence(
               vehicleName,
               order.geofencePointDTO.geofenceId
             );
+            setDistanceLoading((prev) => ({ ...prev, [index]: false }));
             return {
               index,
               distance: distanceData.distanceInMeters,
@@ -45,6 +59,7 @@ const InfoScreen = ({
               `Error fetching distance for order ${order.id}:`,
               error
             );
+            setDistanceLoading((prev) => ({ ...prev, [index]: false }));
             return { index, distance: null, duration: null };
           }
         }
@@ -505,60 +520,83 @@ const InfoScreen = ({
                   }}
                 >
                   {/* Distance and duration badges */}
-                  {hasDistanceData && (
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.5,
+                      mb: 0.5,
+                    }}
+                  >
+                    {/* Distance */}
                     <Box
                       sx={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: 0.5,
-                        mb: 0.5,
+                        backgroundColor: '#E3F2FD',
+                        border: '1px solid #1976D2',
+                        borderRadius: 1,
+                        px: 0.75,
+                        py: 0.25,
+                        minWidth: 70,
+                        justifyContent: 'center',
                       }}
                     >
-                      {distanceData.distance && (
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 0.5,
-                            backgroundColor: '#E3F2FD',
-                            border: '1px solid #1976D2',
-                            borderRadius: 1,
-                            px: 0.75,
-                            py: 0.25,
-                          }}
-                        >
-                          <DirectionsIcon
-                            sx={{ fontSize: 10, color: '#1976D2' }}
-                          />
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              fontSize: '9px',
-                              fontWeight: 600,
-                              color: '#1976D2',
-                            }}
-                          >
-                            {formatDistance(distanceData.distance)}
-                          </Typography>
-                        </Box>
+                      {distanceLoading[idx] ? (
+                        <LoadingSpinner
+                          size={12}
+                          color="#1976D2"
+                          showMessage={false}
+                        />
+                      ) : (
+                        distanceData?.distance && (
+                          <>
+                            <DirectionsIcon
+                              sx={{ fontSize: 10, color: '#1976D2' }}
+                            />
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: '#1976D2',
+                              }}
+                            >
+                              {formatDistance(distanceData.distance)}
+                            </Typography>
+                          </>
+                        )
                       )}
-                      {distanceData.duration && (
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 0.5,
-                            backgroundColor: '#FFF3E0',
-                            border: '1px solid #F57C00',
-                            borderRadius: 1,
-                            px: 0.75,
-                            py: 0.25,
-                          }}
-                        >
+                    </Box>
+
+                    {/* Duration */}
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        backgroundColor: '#FFF3E0',
+                        border: '1px solid #F57C00',
+                        borderRadius: 1,
+                        px: 0.75,
+                        py: 0.25,
+                        minWidth: 70,
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {distanceLoading[idx] ? (
+                        <LoadingSpinner
+                          size={12}
+                          color="#F57C00"
+                          showMessage={false}
+                        />
+                      ) : (
+                        distanceData?.duration && (
                           <Typography
                             variant="caption"
                             sx={{
-                              fontSize: '9px',
+                              fontSize: '12px',
                               fontWeight: 600,
                               color: '#F57C00',
                             }}
@@ -568,10 +606,10 @@ const InfoScreen = ({
                             </span>{' '}
                             {formatDuration(distanceData.duration)}
                           </Typography>
-                        </Box>
+                        )
                       )}
                     </Box>
-                  )}
+                  </Box>
 
                   {/* Dispatch and arrival times */}
                   {dispatched && (
