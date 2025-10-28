@@ -553,7 +553,7 @@ const InfoScreen = ({
                         distanceData?.distance && (
                           <>
                             <DirectionsIcon
-                              sx={{ fontSize: 10, color: '#1976D2' }}
+                              sx={{ fontSize: 12, color: '#1976D2' }}
                             />
                             <Typography
                               variant="caption"
