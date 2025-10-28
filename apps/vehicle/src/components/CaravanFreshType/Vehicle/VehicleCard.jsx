@@ -11,9 +11,18 @@ import {
   vehicleCategoryOptions,
 } from '../../../constants/vehicleOptions';
 import { getOptionLabel } from '../../../validation/vehicleValidation';
-import { getServiceStatus, isVehicleExpired } from '../../../utils/vehicleUtils';
+import {
+  getServiceStatus,
+  isVehicleExpired,
+} from '../../../utils/vehicleUtils';
 
-const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) => {
+const VehicleCard = ({
+  vehicle,
+  onDelete,
+  onUpdate,
+  onView,
+  onAssignDriver,
+}) => {
   const {
     id,
     registrationPlate = 'N/A',
@@ -30,10 +39,26 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
   const { t } = useTranslation('vehicle');
 
   const menuOptions = [
-    { label: t('view'), action: () => onView(vehicle), icon: <VisibilityIcon fontSize="small" /> },
-    { label: t('update'), action: () => onUpdate(vehicle), icon: <EditIcon fontSize="small" /> },
-    { label: t('assignDriver'), action: () => onAssignDriver(vehicle), icon: <PersonAddAltIcon fontSize="small" /> },
-    { label: t('delete'), action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
+    {
+      label: t('view'),
+      action: () => onView(vehicle),
+      icon: <VisibilityIcon fontSize="small" />,
+    },
+    {
+      label: t('update'),
+      action: () => onUpdate(vehicle),
+      icon: <EditIcon fontSize="small" />,
+    },
+    {
+      label: t('assignDriver'),
+      action: () => onAssignDriver(vehicle),
+      icon: <PersonAddAltIcon fontSize="small" />,
+    },
+    {
+      label: t('delete'),
+      action: () => onDelete(id),
+      icon: <DeleteIcon fontSize="small" />,
+    },
   ];
 
   const statusLabel = getServiceStatus(serviceDate);
@@ -43,7 +68,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
     <Box
       sx={{
         width: { xs: '100%', sm: '48%', md: '31.8%', lg: '23.8%' },
-        height: '240px', // Increased height to accommodate driver information
+        // height: '240px', // Increased height to accommodate driver information
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
@@ -70,7 +95,7 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
           }}
         />
       )}
-      
+
       <Box display="flex" justifyContent="space-between" alignItems="center">
         <Box>
           <Typography
@@ -150,7 +175,10 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
             {t('vehicleCategory')}
           </Typography>
           <Chip
-            label={getOptionLabel(vehicleCategoryOptions, vehicleCategory) || 'Not set'}
+            label={
+              getOptionLabel(vehicleCategoryOptions, vehicleCategory) ||
+              'Not set'
+            }
             sx={{
               backgroundColor: vehicleCategory ? '#DDEDFF' : '#F5F5F5',
               color: vehicleCategory ? '#053E7F' : '#666666',
@@ -199,7 +227,6 @@ const VehicleCard = ({ vehicle, onDelete, onUpdate, onView, onAssignDriver }) =>
           }}
         />
       </Box>
-
 
       <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
         {/* Chassis Number */}
