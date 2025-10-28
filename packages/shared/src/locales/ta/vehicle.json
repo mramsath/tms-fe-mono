@@ -36,6 +36,8 @@
   "update": "புதுப்பி",
   "view": "பார்க்க",
   "assignDriver": "ஓட்டுநரை ஒதுக்க",
+  "assignedDriver": "ஒதுக்கப்பட்ட ஓட்டுநர்",
+  "notAssignedYet": "ஒதுக்கப்படவில்லை",
 
   "manufacturer": "உற்பத்தியாளர்",
   "searchVehicles": "வாகனங்களைத் தேடு...",

@@ -31,6 +31,8 @@
   "update": "යාවත්කාලීන කරන්න",
   "view": "දැක්ම",
   "assignDriver": "රියදුරාව පවරන්න",
+  "assignedDriver": "පවරන ලද රියදුරා",
+  "notAssignedYet": "පවරා නැත",
 
   "manufacturer": "නිෂ්පාදකයා",
   "model": "මාදිලිය",

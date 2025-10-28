@@ -1,4 +1,5 @@
 import { adminApiClient, coreApiClient } from '@tms/shared';
+import { getRecentTransportOrders } from './TransportOrderService';
 
 // Mock data imports - Remove these when real APIs are ready
 import dashboardStatsMock from './mockResponses/dashboardStats.json';
@@ -232,41 +233,7 @@ export const getDashboardData = async (params = {}) => {
         averageDeliveryTime: mockData.performance.averageDeliveryTime, // Keep mock data
         customerSatisfaction: mockData.performance.customerSatisfaction // Keep mock data
       },
-      recentOrders: realMetrics.recentOrders?.map(order => ({
-        id: order.id,
-        orderNumber: order.orderNo || `TO-${order.id}`,
-        customer: {
-          id: order.customerId,
-          name: order.customerName || 'Unknown Customer',
-          contact: null // Not available in API
-        },
-        status: order.orderStatus || 'PENDING',
-        statusCode: order.orderStatus || 'PENDING',
-        priority: order.priority || 'LOW',
-        vehicle: null, // Not available in API
-        route: {
-          pickup: {
-            address: order.pickupLocationId ? `Location ${order.pickupLocationId}` : 'Not specified',
-            coordinates: { 
-              lat: order.pickupLocationLat || 0, 
-              lng: order.pickupLocationLong || 0 
-            },
-            scheduledTime: order.orderDate
-          },
-          delivery: {
-            address: order.branchName || `Branch ${order.branchId}`,
-            coordinates: { 
-              lat: order.deliveryLocationLat || 0, 
-              lng: order.deliveryLocationLong || 0 
-            },
-            scheduledTime: order.deliveryDateFrom
-          }
-        },
-        eta: order.deliveryDateFrom ? new Date(order.deliveryDateFrom).toLocaleDateString() : 'Not specified',
-        progress: 0, // Not available in API
-        createdAt: order.createdAt,
-        updatedAt: order.createdAt
-      })) || [],
+      recentOrders: [], // Will be fetched separately by RecentOrdersTable component
       notifications: mockData.notifications, // Keep mock data
       trends: mockData.trends, // Keep mock data
       alerts: mockData.alerts, // Keep mock data

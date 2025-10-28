@@ -4,6 +4,7 @@ import MainContent from './main_content/MainContent';
 import Card from './main_content/Card';
 import Chart from './main_content/Chart';
 import Table from './main_content/Table';
+import RecentOrdersTable from './main_content/RecentOrdersTable';
 // import Notifications from './main_content/Notifications';
 // import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -14,8 +15,6 @@ import PersonIcon from '@mui/icons-material/Person';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { getDashboardData } from '../services/DashboardService';
 import { getTenantColors, PageLoader, LoadingOverlay } from '@tms/shared';
@@ -33,7 +32,6 @@ const Dashboard = ({ userInfo }) => {
   
   
   // State management
-  const [showAllOrders, setShowAllOrders] = useState(false);
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -137,7 +135,7 @@ const Dashboard = ({ userInfo }) => {
   }
 
   // Extract data from API response
-  const { summary, vehicles, drivers, performance, recentOrders, notifications } = dashboardData;
+  const { summary, vehicles, drivers, performance, notifications } = dashboardData;
 
   const deliveryPerformanceData = {
     labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
@@ -189,50 +187,6 @@ const Dashboard = ({ userInfo }) => {
   //   navigate('/transport-order/create');
   // };
 
-  // Handle view more orders
-  const handleViewMore = () => {
-    setShowAllOrders(!showAllOrders);
-  };
-
-  // Get orders to display (first 5 or all)
-  const displayedOrders = showAllOrders ? recentOrders : recentOrders.slice(0, 5);
-
-  // Transform recent orders data for table display
-  const formatStatusLabel = (value) => {
-    const v = (value || '').toString().toUpperCase();
-    switch (v) {
-      case 'PENDING':
-        return 'Pending';
-      case 'IN_PROGRESS':
-        return 'In Progress';
-      case 'COMPLETED':
-        return 'Completed';
-      case 'CANCELLED':
-        return 'Cancelled';
-      case 'DISPATCHED':
-        return 'Dispatched';
-      case 'ON_ROUTE':
-        return 'On Route';
-      case 'DELAYED':
-        return 'Delayed';
-      case 'CRITICAL':
-        return 'Critical';
-      default:
-        return value || 'Unknown';
-    }
-  };
-
-  const transformedOrders = displayedOrders.map(order => ({
-    id: (order.orderNumber || order.id)?.replace(/^TO-/, '') || '',
-    customer: order.branchName || order.route?.delivery?.address || order.customer?.name || 'Unknown',
-    status: formatStatusLabel(order.status),
-    vehicle: order.vehicle?.registrationPlate || order.vehicle?.id || '-',
-    driver: order.vehicle?.driver?.name || '-',
-    eta: order.eta,
-    priority: order.priority || 'LOW',
-    deliveryDate: order.route?.delivery?.scheduledTime || '-',
-    branch: order.route?.delivery?.address || '-'
-  }));
 
   return (
     <MainContent scrollable={false}>
@@ -386,111 +340,10 @@ const Dashboard = ({ userInfo }) => {
         display: 'flex',
         flexDirection: 'column'
       }}>
-        <Box sx={{
-          // Add a subtle background and border radius for better visual separation
-          backgroundColor: tenantColors.cardBackground,
-          borderRadius: '16px',
-          p: { 
-            xs: 1.5, 
-            sm: 2, 
-            md: isTabletLandscape ? 1.5 : 2, // Reduced padding on tablet landscape
-            lg: 2 
-          },
-          boxShadow: `0 4px 12px ${tenantColors.shadow}`,
-          border: `1px solid ${tenantColors.borderLight}`,
-          transition: 'all 0.3s ease',
-          // Make the container flex to control table height
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100%',
-          minHeight: 0 // Important for flex shrinking
-        }}>
-          <Typography 
-            variant="h6" 
-            sx={{ 
-              fontWeight: 600,
-              color: tenantColors.textPrimary,
-              mb: 1.5,
-              transition: 'color 0.3s ease'
-            }}
-          >
-            {t("recentOrders")}
-          </Typography>
-          
-          <Box sx={{
-            // Responsive height for the table container to prevent page scrolling
-            height: isTabletLandscape 
-              ? (showAllOrders ? '350px' : '280px') // Smaller heights for tablet landscape
-              : (showAllOrders ? '400px' : '300px'), // Standard heights for other devices
-            overflowY: 'auto', // Always allow internal scrolling
-            // Remove the extra border - let the table handle its own borders
-            borderRadius: 1,
-            // Make it flex to take remaining space
-            flex: 1,
-            minHeight: 0, // Important for flex shrinking
-            // Custom scrollbar styling
-            '&::-webkit-scrollbar': {
-              width: '8px',
-            },
-            '&::-webkit-scrollbar-track': {
-              backgroundColor: 'rgba(0,0,0,0.1)',
-              borderRadius: '4px',
-            },
-            '&::-webkit-scrollbar-thumb': {
-              backgroundColor: 'rgba(0,0,0,0.3)',
-              borderRadius: '4px',
-              '&:hover': {
-                backgroundColor: 'rgba(0,0,0,0.5)',
-              },
-            },
-          }}>
-            <Table 
-              columns={[
-                { field: 'id', headerName: t("orderId") },
-                { field: 'customer', headerName: t("outlets") },
-                { field: 'status', headerName: t("status") },
-                { field: 'priority', headerName: t('priority') },
-                { field: 'branch', headerName: t('deliveryBranch') },
-                { field: 'deliveryDate', headerName: t('deliveryDate') }
-              ]}
-              rows={transformedOrders}
-              userEmail={userInfo?.email}
-            />
-          </Box>
-          
-          {/* View More Button */}
-          {recentOrders.length > 5 && (
-            <Box sx={{ 
-              display: 'flex', 
-              justifyContent: 'center', 
-              mt: 1,
-              pt: 1,
-              borderTop: '1px solid',
-              borderColor: tenantColors.borderLight,
-              // Don't take flex space, just be at the bottom
-              flexShrink: 0
-            }}>
-              <Button 
-                variant="text" 
-                endIcon={showAllOrders ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                onClick={handleViewMore}
-                sx={{
-                  textTransform: 'none',
-                  fontWeight: 500,
-                  px: 2,
-                  py: 1,
-                  color: tenantColors.primary,
-                  '&:hover': {
-                    backgroundColor: tenantColors.hover,
-                  },
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                {showAllOrders ? 'Show Less' : `View More (${recentOrders.length - 5} more)`}
-              </Button>
-            </Box>
-          )}
-        </Box>
+        <RecentOrdersTable 
+          userEmail={userInfo?.email}
+          title={t("recentOrders")}
+        />
       </Box>
 
       {/* Performance Charts - 3 Column Layout */}
