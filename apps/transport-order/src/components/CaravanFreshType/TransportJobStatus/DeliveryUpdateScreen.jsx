@@ -531,7 +531,7 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
               fullWidth
               variant="contained"
               size="large"
-              startIcon={sending ? <LoadingSpinner variant="dotted-circle" size={20} color="white" /> : <SendIcon />}
+              startIcon={sending ? <LoadingSpinner variant="dotted-circle" size={20} color="white" showMessage={false} /> : <SendIcon />}
               onClick={handleSendNotification}
               disabled={sending || !selectedOrderId}
               sx={{ 

@@ -1,14 +1,37 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, Paper, Chip, Button, IconButton } from '@mui/material';
+import {
+  Box,
+  Typography,
+  Paper,
+  Chip,
+  Button,
+  IconButton,
+} from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import { getTransportJob, getDistanceToGeofence } from '../../../services/TransportJobService';
-import { PageLoader } from '@tms/shared';
+import {
+  getTransportJob,
+  getDistanceToGeofence,
+} from '../../../services/TransportJobService';
+import { PageLoader, LoadingSpinner } from '@tms/shared';
 
-const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items, distance, duration }) => {
+const LoadCard = ({
+  title,
+  id,
+  status,
+  progress,
+  itemsTotal,
+  itemsCount,
+  arrivalTime,
+  dispatchTime,
+  items,
+  distance,
+  duration,
+  distanceLoading,
+}) => {
   const getStatusIconBg = () => {
     const s = (status || '').toUpperCase();
     if (s === 'COMPLETED') return '#006355';
@@ -16,15 +39,80 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
     if (s === 'DISPATCHED') return '#006355';
     return '#666666';
   };
-  
+
   const getStatusChip = () => {
-    const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
+    const base = {
+      height: 40,
+      borderRadius: 1,
+      fontSize: '16px',
+      fontWeight: 500,
+      px: 1.25,
+    };
     const s = (status || '').toUpperCase();
-    if (s === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
-    if (s === 'IN_PROGRESS') return <Chip label="In Progress" size="small" sx={{ ...base, backgroundColor: '#276CB9', color: '#FFFFFF', fontSize: "14px" }} />;
-    if (s === 'DISPATCHED') return <Chip label="Dispatched" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
-    if (s === 'PENDING') return <Chip label="Pending" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
-    return <Chip label="Not Started" size="small" sx={{ ...base, backgroundColor: '#666666', color: '#FFFFFF', fontSize: "14px" }} />;
+    if (s === 'COMPLETED')
+      return (
+        <Chip
+          label="Completed"
+          size="small"
+          sx={{
+            ...base,
+            backgroundColor: '#006355',
+            color: '#FFFFFF',
+            fontSize: '14px',
+          }}
+        />
+      );
+    if (s === 'IN_PROGRESS')
+      return (
+        <Chip
+          label="In Progress"
+          size="small"
+          sx={{
+            ...base,
+            backgroundColor: '#276CB9',
+            color: '#FFFFFF',
+            fontSize: '14px',
+          }}
+        />
+      );
+    if (s === 'DISPATCHED')
+      return (
+        <Chip
+          label="Dispatched"
+          size="small"
+          sx={{
+            ...base,
+            backgroundColor: '#006355',
+            color: '#FFFFFF',
+            fontSize: '14px',
+          }}
+        />
+      );
+    if (s === 'PENDING')
+      return (
+        <Chip
+          label="Pending"
+          size="small"
+          sx={{
+            ...base,
+            backgroundColor: '#666666',
+            color: '#FFFFFF',
+            fontSize: '14px',
+          }}
+        />
+      );
+    return (
+      <Chip
+        label="Not Started"
+        size="small"
+        sx={{
+          ...base,
+          backgroundColor: '#666666',
+          color: '#FFFFFF',
+          fontSize: '14px',
+        }}
+      />
+    );
   };
 
   const formatDistance = (distanceInMeters) => {
@@ -45,35 +133,61 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
   };
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2, borderColor: '#E6EEF6' }}>
+    <Paper
+      variant="outlined"
+      sx={{ p: 2, mb: 2, borderRadius: 2, borderColor: '#E6EEF6' }}
+    >
       {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+        }}
+      >
         {/* Left: stop name and id */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-          <Box sx={{
-            backgroundColor: getStatusIconBg(),
-            width: 36,
-            height: 36,
-            borderRadius: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
+        <Box
+          sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}
+        >
+          <Box
+            sx={{
+              backgroundColor: getStatusIconBg(),
+              width: 36,
+              height: 36,
+              borderRadius: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             <LocalShippingIcon sx={{ color: '#FFFFFF' }} />
           </Box>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2,fontSize:"18px" }}>{title}</Typography>
-            <Typography variant="caption" color="text.secondary" fontSize={"12px"}>#{id}</Typography>
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 600, lineHeight: 1.2, fontSize: '18px' }}
+            >
+              {title}
+            </Typography>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              fontSize={'12px'}
+            >
+              #{id}
+            </Typography>
           </Box>
         </Box>
 
         {/* Right: schedule info and status chip grouped together */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           {/* Distance and duration badges */}
-          {(distance || duration) && (
+          {(distance || distanceLoading || duration || distanceLoading) && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              {distance && (
-                <Box sx={{
+              {/* Distance Badge */}
+              <Box
+                sx={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 0.5,
@@ -81,16 +195,37 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
                   border: '1px solid #1976D2',
                   borderRadius: 1,
                   px: 1,
-                  py: 0.25
-                }}>
-                  <DirectionsIcon sx={{ fontSize: 12, color: '#1976D2' }} />
-                  <Typography variant="caption" sx={{ fontSize: '10px', fontWeight: 600, color: '#1976D2' }}>
-                    {formatDistance(distance)}
-                  </Typography>
-                </Box>
-              )}
-              {duration && (
-                <Box sx={{
+                  py: 0.25,
+                  minWidth: 40, // keeps consistent width even when loading
+                  justifyContent: 'center',
+                }}
+              >
+                {distanceLoading ? (
+                  <LoadingSpinner
+                    size={10}
+                    color="#1976D2"
+                    showMessage={false}
+                  />
+                ) : (
+                  <>
+                    <DirectionsIcon sx={{ fontSize: 12, color: '#1976D2' }} />
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        color: '#1976D2',
+                      }}
+                    >
+                      {formatDistance(distance)}
+                    </Typography>
+                  </>
+                )}
+              </Box>
+
+              {/* Duration Badge */}
+              <Box
+                sx={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 0.5,
@@ -98,19 +233,35 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
                   border: '1px solid #F57C00',
                   borderRadius: 1,
                   px: 1,
-                  py: 0.25
-                }}>
-                  <Typography variant="caption" sx={{ fontSize: '10px', fontWeight: 600, color: '#F57C00' }}>
-                    <span role="img" aria-label="clock">⏱️</span> {formatDuration(duration)}
+                  py: 0.25,
+                  minWidth: 40,
+                  justifyContent: 'center',
+                }}
+              >
+                {distanceLoading ? (
+                  <LoadingSpinner
+                    size={10}
+                    color="#F57C00"
+                    showMessage={false}
+                  />
+                ) : (
+                  <Typography
+                    variant="caption"
+                    sx={{ fontSize: '12px', fontWeight: 600, color: '#F57C00' }}
+                  >
+                    <span role="img" aria-label="clock">
+                      ⏱️
+                    </span>{' '}
+                    {formatDuration(duration)}
                   </Typography>
-                </Box>
-              )}
+                )}
+              </Box>
             </Box>
           )}
           {getStatusChip()}
         </Box>
       </Box>
-      <hr style={{ border: '1px solid #8BC1FD80' ,margin:"20px 0"}} />
+      <hr style={{ border: '1px solid #8BC1FD80', margin: '20px 0' }} />
       {/* <Box sx={{ mb: 2, mt:4 }}>
         <Box sx={{ position: 'relative' }}>
           <LinearProgress 
@@ -140,22 +291,68 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           </Typography>
         </Box>
       </Box> */}
-      <Typography variant="caption" color="#313131" fontSize={"14px"}>Order Items</Typography>
-      <Box sx={{  p: 1.5, borderRadius: 1, backgroundColor: '#DDEDFF',border: "1px solid #276CB9" }}>
-       
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, mt: 1 }}>
+      <Typography variant="caption" color="#313131" fontSize={'14px'}>
+        Order Items
+      </Typography>
+      <Box
+        sx={{
+          p: 1.5,
+          borderRadius: 1,
+          backgroundColor: '#DDEDFF',
+          border: '1px solid #276CB9',
+        }}
+      >
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 1,
+            mt: 1,
+          }}
+        >
           {(items || []).map((it, i) => (
-            <Typography key={i} variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>{it.name}{it.qty != null ? ` - ${it.qty}` : ''}{it.unit ? ` ${it.unit}` : ''}</Typography>
+            <Typography
+              key={i}
+              variant="caption"
+              fontSize={'14px'}
+              color="#0E4E97"
+              fontWeight={600}
+            >
+              {it.name}
+              {it.qty != null ? ` - ${it.qty}` : ''}
+              {it.unit ? ` ${it.unit}` : ''}
+            </Typography>
           ))}
           {(!items || items.length === 0) && (
-            <Typography variant="caption" fontSize={"14px"} color='#0E4E97' fontWeight={600}>No items</Typography>
+            <Typography
+              variant="caption"
+              fontSize={'14px'}
+              color="#0E4E97"
+              fontWeight={600}
+            >
+              No items
+            </Typography>
           )}
         </Box>
         <hr style={{ border: '1px solid #8BC1FD80' }} />
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-        <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>Total</Typography>
+          <Typography
+            variant="caption"
+            fontSize={'18px'}
+            fontWeight={600}
+            color="#0E4E97"
+          >
+            Total
+          </Typography>
 
-          <Typography variant="caption" fontSize={"18px"} fontWeight={600} color='#0E4E97'>{itemsTotal} ({itemsCount} items)</Typography>
+          <Typography
+            variant="caption"
+            fontSize={'18px'}
+            fontWeight={600}
+            color="#0E4E97"
+          >
+            {itemsTotal} ({itemsCount} items)
+          </Typography>
         </Box>
       </Box>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
@@ -164,9 +361,11 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           variant="contained"
           sx={{
             backgroundColor: '#4CAF50',
-            '&:hover': { backgroundColor: '#45a049' }
+            '&:hover': { backgroundColor: '#45a049' },
           }}
-          onClick={() => { /* TODO: wire confirm action */ }}
+          onClick={() => {
+            /* TODO: wire confirm action */
+          }}
         >
           Confirm
         </Button>
@@ -183,6 +382,7 @@ const LoadScreen = () => {
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [currentJobId, setCurrentJobId] = useState(null);
   const [segmentsDistance, setSegmentsDistance] = useState({});
+  const [distanceLoading, setDistanceLoading] = useState(true);
 
   const parseJobIdFromUrl = () => {
     try {
@@ -195,7 +395,9 @@ const LoadScreen = () => {
       const tab = (params.get('tab') || '').toLowerCase();
       const tabMatch = tab.match(/transport job status\/load\/(\d+)/);
       if (tabMatch && tabMatch[1]) return tabMatch[1];
-    } catch { void 0; }
+    } catch {
+      void 0;
+    }
     return null;
   };
 
@@ -206,7 +408,9 @@ const LoadScreen = () => {
       if (hasTab) {
         return `/?tab=Transport%20Job%20Status/load/${id}`;
       }
-    } catch { void 0; }
+    } catch {
+      void 0;
+    }
     return `/load/${id}`;
   };
 
@@ -241,7 +445,8 @@ const LoadScreen = () => {
       const idsJson = sessionStorage.getItem('tms_job_ids');
       const ids = idsJson ? JSON.parse(idsJson) : [];
       const jobIdNum = Number(jobId);
-      const isAllowed = Array.isArray(ids) && ids.some((id) => Number(id) === jobIdNum);
+      const isAllowed =
+        Array.isArray(ids) && ids.some((id) => Number(id) === jobIdNum);
       if (!isAllowed) {
         setLoading(false);
         window.location.href = '/?tab=Transport%20Job%20Status';
@@ -253,7 +458,9 @@ const LoadScreen = () => {
       const idx = ids.findIndex((id) => Number(id) === jobIdNum);
       setCurrentIndex(idx);
       sessionStorage.setItem('tms_job_index', String(idx));
-    } catch { void 0; }
+    } catch {
+      void 0;
+    }
 
     const fetchJob = async () => {
       try {
@@ -266,7 +473,13 @@ const LoadScreen = () => {
         const uniqueOrders = [];
         const seenKeys = new Set();
         orders.forEach((o) => {
-          const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+          const key = String(
+            o.branchName ||
+              o.deliveryLocationName ||
+              o.customerName ||
+              o.id ||
+              ''
+          ).toLowerCase();
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
             uniqueOrders.push(o);
@@ -283,16 +496,27 @@ const LoadScreen = () => {
 
           // Derive items summary
           const packageList = o.packageDTOS || [];
-          const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
+          const items = packageList.flatMap((p) => p.transportItemDTOS || []);
           const itemsCount = items.length;
-          const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
+          const itemsTotal = items.reduce(
+            (sum, it) => sum + (Number(it.totalItemQty) || 0),
+            0
+          );
 
           // Flatten items with product names and units
           const flattenedItems = items.map((it) => {
-            const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
-            const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
-            const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
-            const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
+            const name =
+              (it.product && (it.product.name || it.product.itemCode)) ||
+              'Item';
+            const qty =
+              it.totalItemQty != null ? Number(it.totalItemQty) : null;
+            const unitRaw =
+              (it.product && (it.product.baseUom || it.product.uom)) ||
+              undefined;
+            const unit =
+              typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece'
+                ? 'pieces'
+                : unitRaw;
             return { name, qty, unit };
           });
 
@@ -302,10 +526,21 @@ const LoadScreen = () => {
             try {
               const d = new Date(value);
               if (isNaN(d.getTime())) return String(value);
-              return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
-            } catch { return String(value); }
+              return d
+                .toLocaleTimeString(undefined, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+                .toLowerCase();
+            } catch {
+              return String(value);
+            }
           };
-          const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
+          const arrivalTime = o.deliveryDateFrom
+            ? formatTime(o.deliveryDateFrom)
+            : o.orderDate
+            ? formatTime(o.orderDate)
+            : '';
           const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
 
           return {
@@ -341,16 +576,22 @@ const LoadScreen = () => {
     if (!vehicleName) return;
 
     try {
+      setDistanceLoading(true); // start loader
+
       const distancePromises = segmentsData.map(async (segment, index) => {
-        const order = jobData.transportOrders?.find(o => o.id === segment.id);
-        if (!order?.geofencePointDTO?.geofenceId) return { index, distance: null, duration: null };
+        const order = jobData.transportOrders?.find((o) => o.id === segment.id);
+        if (!order?.geofencePointDTO?.geofenceId)
+          return { index, distance: null, duration: null };
 
         try {
-          const distanceData = await getDistanceToGeofence(vehicleName, order.geofencePointDTO.geofenceId);
+          const distanceData = await getDistanceToGeofence(
+            vehicleName,
+            order.geofencePointDTO.geofenceId
+          );
           return {
             index,
             distance: distanceData.distanceInMeters,
-            duration: distanceData.durationInSeconds
+            duration: distanceData.durationInSeconds,
           };
         } catch (error) {
           console.error(`Error fetching distance for segment ${index}:`, error);
@@ -360,11 +601,11 @@ const LoadScreen = () => {
 
       const distanceResults = await Promise.all(distancePromises);
       const distanceMap = {};
-      distanceResults.forEach(result => {
+      distanceResults.forEach((result) => {
         if (result.distance !== null || result.duration !== null) {
           distanceMap[result.index] = {
             distance: result.distance,
-            duration: result.duration
+            duration: result.duration,
           };
         }
       });
@@ -372,6 +613,8 @@ const LoadScreen = () => {
       setSegmentsDistance(distanceMap);
     } catch (error) {
       console.error('Error fetching distance data:', error);
+    } finally {
+      setDistanceLoading(false); // stop loader
     }
   };
 
@@ -397,7 +640,9 @@ const LoadScreen = () => {
           return;
         }
       }
-    } catch { void 0; }
+    } catch {
+      void 0;
+    }
     // Fallback: numeric +/- if list not available
     const currentId = parseInt(parseJobIdFromUrl(), 10);
     if (!isNaN(currentId)) {
@@ -414,7 +659,9 @@ const LoadScreen = () => {
         window.location.href = '/?tab=Transport%20Job%20Status';
         return;
       }
-    } catch { void 0; }
+    } catch {
+      void 0;
+    }
     if (window.history.length > 1) {
       window.history.back();
     } else {
@@ -436,91 +683,125 @@ const LoadScreen = () => {
   //   if (!job || !job.transportOrders || !Array.isArray(job.transportOrders)) {
   //     return 0;
   //   }
-  //   
+  //
   //   const totalOrders = job.transportOrders.length;
   //   if (totalOrders === 0) return 0;
-  //   
-  //   const completedOrders = job.transportOrders.filter(order => 
+  //
+  //   const completedOrders = job.transportOrders.filter(order =>
   //     (order.orderStatus || '').toUpperCase() === 'COMPLETED'
   //   ).length;
-  //   
+  //
   //   return Math.round((completedOrders / totalOrders) * 100);
   // };
 
   // const totalProgress = getTransportJobProgress();
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: '#f7f7f7' }}>
-      {/* Fixed Header */}
-      <Box sx={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100vh',
         backgroundColor: '#f7f7f7',
-        p: 3,
-        pb: 2,
-        borderBottom: '1px solid #E6EEF6'
-      }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+      }}
+    >
+      {/* Fixed Header */}
+      <Box
+        sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 100,
+          backgroundColor: '#f7f7f7',
+          p: 3,
+          pb: 2,
+          borderBottom: '1px solid #E6EEF6',
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1,
+          }}
+        >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton size="small" onClick={handleBack}><ArrowBackIcon /></IconButton>
-            <Typography variant="h6" sx={{ fontWeight: 600 ,fontSize:"18px"}}>
-              {job?.vehicleRegistration || job?.vehicleName || job?.routeName || 'Load'}
-              {currentIndex >= 0 && allowedIds.length > 0 ? ` (Job ${currentIndex + 1} of ${allowedIds.length})` : ''}
+            <IconButton size="small" onClick={handleBack}>
+              <ArrowBackIcon />
+            </IconButton>
+            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '18px' }}>
+              {job?.vehicleRegistration ||
+                job?.vehicleName ||
+                job?.routeName ||
+                'Load'}
+              {currentIndex >= 0 && allowedIds.length > 0
+                ? ` (Job ${currentIndex + 1} of ${allowedIds.length})`
+                : ''}
             </Typography>
           </Box>
-          <Box display={"flex"} alignItems={"center"} gap={1.5}>
-          {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box display={'flex'} alignItems={'center'} gap={1.5}>
+            {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
 
             {getStatusChip(job?.transportJobStatus)}
           </Box> */}
-          {/* Confirm All Button - Only show on last job */}
-          {currentIndex >= 0 && allowedIds.length > 0 && currentIndex === allowedIds.length - 1 && (
-            <Button
-              variant="contained"
-              sx={{
-                backgroundColor: '#4CAF50',
-                '&:hover': { backgroundColor: '#45a049' },
-                minWidth: '120px',
-                height: '36px',
-                fontSize: '14px',
-                fontWeight: 500
-              }}
-              onClick={() => { /* TODO: wire confirm all action */ }}
-            >
-              Confirm All
-            </Button>
-          )}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton
-              size="small"
-              onClick={() => navigateRelative(-1)}
-              title="Previous Job"
-              disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
-            >
-              <ArrowBackIosNewIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              size="small"
-              onClick={() => navigateRelative(1)}
-              title="Next Job"
-              disabled={!(Array.isArray(allowedIds) && currentIndex >= 0 && currentIndex < allowedIds.length - 1)}
-            >
-              <ArrowForwardIosIcon fontSize="small" />
-            </IconButton>
+            {/* Confirm All Button - Only show on last job */}
+            {currentIndex >= 0 &&
+              allowedIds.length > 0 &&
+              currentIndex === allowedIds.length - 1 && (
+                <Button
+                  variant="contained"
+                  sx={{
+                    backgroundColor: '#4CAF50',
+                    '&:hover': { backgroundColor: '#45a049' },
+                    minWidth: '120px',
+                    height: '36px',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                  }}
+                  onClick={() => {
+                    /* TODO: wire confirm all action */
+                  }}
+                >
+                  Confirm All
+                </Button>
+              )}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <IconButton
+                size="small"
+                onClick={() => navigateRelative(-1)}
+                title="Previous Job"
+                disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
+              >
+                <ArrowBackIosNewIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                onClick={() => navigateRelative(1)}
+                title="Next Job"
+                disabled={
+                  !(
+                    Array.isArray(allowedIds) &&
+                    currentIndex >= 0 &&
+                    currentIndex < allowedIds.length - 1
+                  )
+                }
+              >
+                <ArrowForwardIosIcon fontSize="small" />
+              </IconButton>
+            </Box>
           </Box>
-          </Box>
-
         </Box>
       </Box>
 
       {/* Scrollable Content Area */}
-      <Box sx={{
-        flex: 1,
-        overflow: 'auto',
-        p: 3,
-        pt: 1
-      }}>
-       {/* <Box sx={{ position: 'relative', flex: 1 ,mb:2, mt:4 }}>
+      <Box
+        sx={{
+          flex: 1,
+          overflow: 'auto',
+          p: 3,
+          pt: 1,
+        }}
+      >
+        {/* <Box sx={{ position: 'relative', flex: 1 ,mb:2, mt:4 }}>
              <LinearProgress
                variant="determinate"
                value={totalProgress}
@@ -547,30 +828,33 @@ const LoadScreen = () => {
                {totalProgress}%
              </Typography>
            </Box> */}
-      <hr style={{ border: '1px solid #8BC1FD80' ,margin:"20px 0"}} />
+        <hr style={{ border: '1px solid #8BC1FD80', margin: '20px 0' }} />
 
-      {loading ? (
-        <PageLoader
-          message="Loading transport job details..."
-          height="400px"
-        />
-      ) : segments.length > 0 ? (
-        segments.map((seg, idx) => {
-          const distanceData = segmentsDistance[idx] || {};
-          return (
-            <LoadCard
-              key={idx}
-              {...seg}
-              distance={distanceData.distance}
-              duration={distanceData.duration}
-            />
-          );
-        })
-      ) : (
-        <Typography color="text.secondary">No load data available for this job.</Typography>
-      )}
+        {loading ? (
+          <PageLoader
+            message="Loading transport job details..."
+            height="400px"
+          />
+        ) : segments.length > 0 ? (
+          segments.map((seg, idx) => {
+            const distanceData = segmentsDistance[idx] || {};
+            return (
+              <LoadCard
+                key={idx}
+                {...seg}
+                distance={distanceData.distance}
+                duration={distanceData.duration}
+                distanceLoading={distanceLoading} // 👈 added
+              />
+            );
+          })
+        ) : (
+          <Typography color="text.secondary">
+            No load data available for this job.
+          </Typography>
+        )}
 
-      {/* <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+        {/* <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
         <Button variant="contained">Print</Button>
       </Box> */}
       </Box>
@@ -579,4 +863,3 @@ const LoadScreen = () => {
 };
 
 export default LoadScreen;
-
