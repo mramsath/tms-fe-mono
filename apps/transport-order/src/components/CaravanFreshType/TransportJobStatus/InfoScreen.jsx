@@ -112,26 +112,36 @@ const InfoScreen = ({
 
   const getOrderItems = (order) => {
     const packageList = order.packageDTOS || [];
-    const items = packageList.flatMap((p) => p.transportItemDTOS || []);
-    const itemsCount = items.length;
-    const itemsTotal = items.reduce(
-      (sum, it) => sum + (Number(it.totalItemQty) || 0),
+
+    const flattenedItems = packageList.flatMap((pkg) => {
+      const packageQty = Number(pkg.packageQty) || 0;
+      const transportItems = pkg.transportItemDTOS || [];
+
+      return transportItems.map((it) => {
+        const name =
+          it.product?.name || it.product?.itemCode || 'Unnamed Product';
+        const itemQty = Number(it.totalItemQty) || 0;
+        const unitRaw = it.product?.baseUom || it.product?.uom || '';
+        const unit =
+          typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece'
+            ? 'pieces'
+            : unitRaw;
+
+        return {
+          name,
+          packageQty,
+          itemQty,
+          unit,
+        };
+      });
+    });
+
+    // Optional: totals
+    const itemsCount = flattenedItems.length;
+    const itemsTotal = flattenedItems.reduce(
+      (sum, it) => sum + (it.itemQty || 0),
       0
     );
-
-    // Flatten items with product names and units
-    const flattenedItems = items.map((it) => {
-      const name =
-        (it.product && (it.product.name || it.product.itemCode)) || 'Item';
-      const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
-      const unitRaw =
-        (it.product && (it.product.baseUom || it.product.uom)) || undefined;
-      const unit =
-        typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece'
-          ? 'pieces'
-          : unitRaw;
-      return { name, qty, unit };
-    });
 
     return { flattenedItems, itemsCount, itemsTotal };
   };
@@ -141,7 +151,7 @@ const InfoScreen = ({
       {/* Vehicle + Driver Row with Profile Images */}
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 4, mb: 3 }}>
         {/* Vehicle Profile Image - Larger and more prominent */}
-        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Box
             sx={{
               width: 60,
@@ -153,32 +163,33 @@ const InfoScreen = ({
               justifyContent: 'center',
               border: '2px solid #e9ecef',
               boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-              mb: 1,
             }}
           >
             <LocalShippingIcon sx={{ color: '#053E7F', fontSize: 32 }} />
           </Box>
-          <Typography
-            variant="body2"
-            sx={{ fontWeight: 'bold', color: '#212529', mb: 0.5 }}
-          >
-            {selectedJob.vehicle}
-          </Typography>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ fontWeight: 'medium' }}
-          >
-            Heavy Truck
-          </Typography>
+          <Box>
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 'bold', color: '#212529', mb: 0.5 }}
+            >
+              {selectedJob.vehicle}
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ fontWeight: 'medium' }}
+            >
+              Heavy Truck
+            </Typography>
+          </Box>
         </Box>
 
         {/* Driver Profile Image - Larger and more prominent */}
         <Box
           sx={{
             display: 'flex',
-            flexDirection: 'column',
             alignItems: 'center',
+            gap: 2,
           }}
         >
           <Box
@@ -262,20 +273,24 @@ const InfoScreen = ({
                   sx={{
                     px: 2,
                     py: 1,
-                    backgroundColor: '#f8f9fa',
+                    backgroundColor: '#CACACA',
                     borderRadius: 2,
                     border: '1px solid #e9ecef',
                   }}
                 >
                   <Typography
                     variant="body2"
-                    color="text.secondary"
+                    color="#4A4A4A"
                     sx={{ fontWeight: 'medium' }}
                   >
-                    Total delivery points: {totalCount}
+                    Delivery Status :{' '}
+                    <span style={{ fontSize: '20px', fontWeight: 600 }}>
+                      {pendingCount}
+                    </span>{' '}
+                    / {totalCount}
                   </Typography>
                 </Box>
-                <Box
+                {/* <Box
                   sx={{
                     px: 2,
                     py: 1,
@@ -291,7 +306,7 @@ const InfoScreen = ({
                   >
                     In Progress delivery points: {pendingCount}
                   </Typography>
-                </Box>
+                </Box> */}
               </>
             );
           })()}
@@ -726,26 +741,76 @@ const InfoScreen = ({
                       </Typography>
                       <Box
                         sx={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(2, 1fr)',
-                          gap: 1,
+                          // display: 'grid',
+                          // gridTemplateColumns: 'repeat(2, 1fr)',
+                          // gap: 1,
+                          display: 'flex',
+                          flexDirection: 'row',
                         }}
                       >
                         {(() => {
                           const { flattenedItems } = getOrderItems(order);
                           return flattenedItems.length > 0 ? (
                             flattenedItems.map((it, i) => (
-                              <Typography
+                              <Box
                                 key={i}
-                                variant="caption"
-                                fontSize={'14px'}
-                                color="#0E4E97"
-                                fontWeight={600}
+                                sx={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between', // pins left and right
+                                  alignItems: 'center',
+                                  width: '100%',
+                                }}
                               >
-                                {it.name}
-                                {it.qty != null ? ` - ${it.qty}` : ''}
-                                {it.unit ? ` ${it.unit}` : ''}
-                              </Typography>
+                                {/* Left side — Item name */}
+                                <Typography
+                                  variant="caption"
+                                  fontSize="14px"
+                                  color="#0E4E97"
+                                  sx={{ fontWeight: 500 }}
+                                >
+                                  {it.name}
+                                </Typography>
+
+                                {/* Right side — packageQty → icon → itemQty */}
+                                <Box
+                                  sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.5,
+                                  }}
+                                >
+                                  <Typography
+                                    variant="caption"
+                                    fontSize="14px"
+                                    color="#0E4E97"
+                                    sx={{ fontWeight: 500 }}
+                                  >
+                                    {it.packageQty}
+                                  </Typography>
+
+                                  <svg
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 18 18"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                  >
+                                    <path
+                                      d="M15.7275 4.65176L9.54 1.26622C9.37468 1.17487 9.18888 1.12695 9 1.12695C8.81112 1.12695 8.62532 1.17487 8.46 1.26622L2.2725 4.65317C2.0958 4.74985 1.94829 4.89221 1.84539 5.06536C1.74248 5.23852 1.68796 5.43612 1.6875 5.63755V12.3622C1.68796 12.5637 1.74248 12.7613 1.84539 12.9344C1.94829 13.1076 2.0958 13.2499 2.2725 13.3466L8.46 16.7336C8.62532 16.8249 8.81112 16.8728 9 16.8728C9.18888 16.8728 9.37468 16.8249 9.54 16.7336L15.7275 13.3466C15.9042 13.2499 16.0517 13.1076 16.1546 12.9344C16.2575 12.7613 16.312 12.5637 16.3125 12.3622V5.63825C16.3124 5.43647 16.2581 5.23842 16.1551 5.06486C16.0522 4.8913 15.9045 4.74862 15.7275 4.65176ZM9 2.25059L14.6489 5.34434L12.5557 6.49044L6.90609 3.39669L9 2.25059ZM9 8.43809L3.35109 5.34434L5.73469 4.03934L11.3836 7.13309L9 8.43809ZM2.8125 6.32872L8.4375 9.407V15.4391L2.8125 12.3629V6.32872ZM15.1875 12.3601L9.5625 15.4391V9.40981L11.8125 8.17864V10.6881C11.8125 10.8373 11.8718 10.9804 11.9773 11.0858C12.0827 11.1913 12.2258 11.2506 12.375 11.2506C12.5242 11.2506 12.6673 11.1913 12.7727 11.0858C12.8782 10.9804 12.9375 10.8373 12.9375 10.6881V7.5627L15.1875 6.32872V12.3594V12.3601Z"
+                                      fill="#0E4E97"
+                                    />
+                                  </svg>
+
+                                  <Typography
+                                    variant="caption"
+                                    fontSize="14px"
+                                    color="#0E4E97"
+                                    sx={{ fontWeight: 500 }}
+                                  >
+                                    {it.itemQty}
+                                  </Typography>
+                                </Box>
+                              </Box>
                             ))
                           ) : (
                             <Typography
