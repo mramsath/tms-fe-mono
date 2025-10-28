@@ -96,7 +96,7 @@ const InfoScreen = ({
   const formatDistance = (distanceInMeters) => {
     if (!distanceInMeters) return null;
     const km = distanceInMeters / 1000;
-    return `${km.toFixed(1)} km away`;
+    return `${km.toFixed(1)} km`;
   };
 
   const formatDuration = (durationInSeconds) => {
@@ -105,9 +105,9 @@ const InfoScreen = ({
     const minutes = Math.floor((durationInSeconds % 3600) / 60);
 
     if (hours > 0) {
-      return `${hours}h ${minutes}m away`;
+      return `${hours}h ${minutes}m`;
     }
-    return `${minutes}m away`;
+    return `${minutes}m`;
   };
 
   const getOrderItems = (order) => {
@@ -149,7 +149,15 @@ const InfoScreen = ({
   return (
     <Box sx={{ p: 2 }}>
       {/* Vehicle + Driver Row with Profile Images */}
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 4, mb: 3 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 4,
+          mb: 1,
+        }}
+      >
         {/* Vehicle Profile Image - Larger and more prominent */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Box
@@ -228,91 +236,72 @@ const InfoScreen = ({
             {selectedJob.driver.name}
           </Typography>
         </Box>
-
-        {/* Delivery Points Summary - Near user profile (unique names) */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
-          {(() => {
-            const orders =
-              selectedJob && Array.isArray(selectedJob.transportOrders)
-                ? selectedJob.transportOrders
-                : [];
-
-            // Group orders by delivery point to get accurate counts
-            const deliveryPointGroups = {};
-            orders.forEach((order) => {
-              const deliveryPointName =
-                order?.branchName ||
-                order?.deliveryLocationName ||
-                order?.orderName ||
-                'Unknown Delivery Point';
-              const key = deliveryPointName.toLowerCase();
-
-              if (!deliveryPointGroups[key]) {
-                deliveryPointGroups[key] = {
-                  name: deliveryPointName,
-                  orders: [],
-                };
-              }
-              deliveryPointGroups[key].orders.push(order);
-            });
-
-            const deliveryPoints = Object.values(deliveryPointGroups);
-            const totalCount = deliveryPoints.length;
-
-            // Count delivery points that are not fully completed
-            const pendingCount = deliveryPoints.filter((deliveryPoint) => {
-              const allOrdersCompleted = deliveryPoint.orders.every((order) => {
-                const status = (order?.orderStatus || '').toUpperCase();
-                return status === 'COMPLETED' || status === 'DELIVERED';
-              });
-              return !allOrdersCompleted;
-            }).length;
-            return (
-              <>
-                <Box
-                  sx={{
-                    px: 2,
-                    py: 1,
-                    backgroundColor: '#CACACA',
-                    borderRadius: 2,
-                    border: '1px solid #e9ecef',
-                  }}
-                >
-                  <Typography
-                    variant="body2"
-                    color="#4A4A4A"
-                    sx={{ fontWeight: 'medium' }}
-                  >
-                    Delivery Status :{' '}
-                    <span style={{ fontSize: '20px', fontWeight: 600 }}>
-                      {pendingCount}
-                    </span>{' '}
-                    / {totalCount}
-                  </Typography>
-                </Box>
-                {/* <Box
-                  sx={{
-                    px: 2,
-                    py: 1,
-                    backgroundColor: '#f8f9fa',
-                    borderRadius: 2,
-                    border: '1px solid #e9ecef',
-                  }}
-                >
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ fontWeight: 'medium' }}
-                  >
-                    In Progress delivery points: {pendingCount}
-                  </Typography>
-                </Box> */}
-              </>
-            );
-          })()}
-        </Box>
       </Box>
+      {/* Delivery Points Summary - Near user profile (unique names) */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-start', my: 2 }}>
+        {(() => {
+          const orders =
+            selectedJob && Array.isArray(selectedJob.transportOrders)
+              ? selectedJob.transportOrders
+              : [];
 
+          // Group orders by delivery point to get accurate counts
+          const deliveryPointGroups = {};
+          orders.forEach((order) => {
+            const deliveryPointName =
+              order?.branchName ||
+              order?.deliveryLocationName ||
+              order?.orderName ||
+              'Unknown Delivery Point';
+            const key = deliveryPointName.toLowerCase();
+
+            if (!deliveryPointGroups[key]) {
+              deliveryPointGroups[key] = {
+                name: deliveryPointName,
+                orders: [],
+              };
+            }
+            deliveryPointGroups[key].orders.push(order);
+          });
+
+          const deliveryPoints = Object.values(deliveryPointGroups);
+          const totalCount = deliveryPoints.length;
+
+          // Count delivery points that are not fully completed
+          const pendingCount = deliveryPoints.filter((deliveryPoint) => {
+            const allOrdersCompleted = deliveryPoint.orders.every((order) => {
+              const status = (order?.orderStatus || '').toUpperCase();
+              return status === 'COMPLETED' || status === 'DELIVERED';
+            });
+            return !allOrdersCompleted;
+          }).length;
+          return (
+            <>
+              <Box
+                sx={{
+                  px: 2,
+                  py: 1,
+
+                  borderRadius: 2,
+                  border: '1px solid #e9ecef',
+                }}
+              >
+                <Typography
+                  variant="body2"
+                  color="#4A4A4A"
+                  sx={{ fontWeight: 'medium' }}
+                >
+                  Delivery Status :{' '}
+                  <span style={{ fontSize: '20px', fontWeight: 600 }}>
+                    {pendingCount}
+                  </span>{' '}
+                  / {totalCount}
+                </Typography>
+              </Box>
+            </>
+          );
+        })()}
+      </Box>
       {/* Route Cards driven by unique delivery points from selectedJob.transportOrders */}
       {(() => {
         const ordersRaw =
@@ -520,11 +509,6 @@ const InfoScreen = ({
                   ))}
                 </Box>
 
-                {/* Center - Status chip */}
-                {/* <Box sx={{ display: 'flex', alignItems: 'center', mx: 2 }}>
-                  <Chip label={st.label} size="small" sx={st.sx} />
-                </Box> */}
-
                 {/* Right side - Distance, time info */}
                 <Box
                   sx={{
@@ -623,6 +607,16 @@ const InfoScreen = ({
                           </Typography>
                         )
                       )}
+                    </Box>
+                    <Box>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        align="right"
+                        sx={{ display: 'block', mt: 0.5 }}
+                      >
+                        away
+                      </Typography>
                     </Box>
                   </Box>
 
