@@ -1860,6 +1860,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 onNavigateToJobStatus={onNavigateToJobStatus}
                 showOutletsSection={showOutletsSection}
                 onToggleOutletsSection={() => setShowOutletsSection(!showOutletsSection)}
+                vehicles={vehicles}
               />
             </Box>
           </Box>

@@ -11,14 +11,16 @@ import {
   Checkbox,
   Tooltip,
 } from '@mui/material';
-import { Close, Info, LocationOn, Delete } from '@mui/icons-material';
+import { Close, Info, LocationOn, Delete, LocalShipping } from '@mui/icons-material';
 import TransportOrderItem from './TransportOrderItem';
 import { useTranslation } from 'react-i18next';
 import { 
   processRouteScheduleJob, 
-  deleteRouteSchedule 
+  deleteRouteSchedule,
+  updateRouteScheduleVehicle 
 } from '../../../../services/CaravanFreshType/RouteService';
 import RouteInfoModal from './RouteInfoModal';
+import ChangeVehicleModal from './ChangeVehicleModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
@@ -39,6 +41,8 @@ export default function RouteCard({
   availableTransportOrders = [], // Available orders from outlets for branch order count calculation
   onAutoAssignOrders, // Callback to handle auto-assignment of orders to route
   isExecuted = false, // Whether this route has been executed (read-only)
+  vehicles = [], // Available vehicles list for vehicle change
+  onVehicleChanged, // Callback when vehicle is changed
 }) {
   // console.log('RouteCard - Rendering with route:', route);
   
@@ -98,6 +102,8 @@ export default function RouteCard({
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [lastSavedState, setLastSavedState] = useState(null);
+  const [isChangeVehicleModalOpen, setIsChangeVehicleModalOpen] = useState(false);
+  const [isUpdatingVehicle, setIsUpdatingVehicle] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true); // Start with true to show save button initially
 
   // Helper functions to handle transport orders and new route schedule data structure
@@ -380,8 +386,84 @@ export default function RouteCard({
     return route.isTemporary || Boolean(route.tempId);
   };
 
+  // Handle change vehicle modal
+  const handleOpenChangeVehicleModal = () => {
+    setIsChangeVehicleModalOpen(true);
+  };
+
+  const handleCloseChangeVehicleModal = () => {
+    setIsChangeVehicleModalOpen(false);
+  };
+
+  // Handle vehicle change
+  const handleVehicleChange = async (vehicleId, selectedVehicle) => {
+    try {
+      setIsUpdatingVehicle(true);
+
+      // Prepare the route schedule payload for the API
+      const routeSchedulePayload = {
+        id: route.id || route.scheduleId,
+        routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
+        routeDate: route.routeDate,
+        routeDTO: route.routeDTO,
+        branchIds: route.branchIds || [],
+        vehicleCapacity: selectedVehicle?.capacity || null,
+        transportJobDTO: {
+          ...route.transportJobDTO,
+          vehicleId: vehicleId,
+          vehicleCapacity: selectedVehicle?.capacity || null,
+          vehicleName: selectedVehicle?.registrationNo || selectedVehicle?.vehicleName,
+          vehicleRegistration: selectedVehicle?.registrationNo,
+        },
+        active: route.active !== undefined ? route.active : true,
+        isExecuted: route.isExecuted || false,
+      };
+
+      console.log('Updating vehicle for route schedule:', routeSchedulePayload);
+
+      // Call the API to update the vehicle
+      await updateRouteScheduleVehicle([routeSchedulePayload]);
+
+      // Close modal
+      handleCloseChangeVehicleModal();
+
+      // Show success message
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.vehicleUpdatedSuccessfully') || 
+                   `Vehicle updated successfully to ${selectedVehicle?.registrationNo || selectedVehicle?.vehicleName}`,
+          severity: 'success',
+        });
+      }
+
+      // Notify parent component to refresh the route data
+      if (onVehicleChanged) {
+        onVehicleChanged(route, vehicleId, selectedVehicle);
+      }
+
+    } catch (error) {
+      console.error('Error updating vehicle:', error);
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.vehicleUpdateFailed') || 'Failed to update vehicle. Please try again.',
+          severity: 'error',
+        });
+      }
+    } finally {
+      setIsUpdatingVehicle(false);
+    }
+  };
+
   // Define menu options for ThreeDotMenu
   const menuOptions = [
+    {
+      label: t('jobPlanner.changeVehicle') || 'Change Vehicle',
+      action: handleOpenChangeVehicleModal,
+      disabled: !isRouteEditable() || isTemporaryRoute(),
+      icon: <LocalShipping fontSize="small" color="primary" />
+    },
     {
       label: t('jobPlanner.deleteRoute') || 'Delete Route',
       action: handleDeleteRoute,
@@ -1059,6 +1141,16 @@ export default function RouteCard({
           open={isInfoModalOpen}
           onClose={() => setIsInfoModalOpen(false)}
           route={route}
+        />
+
+        {/* Change Vehicle Modal */}
+        <ChangeVehicleModal
+          open={isChangeVehicleModalOpen}
+          onClose={handleCloseChangeVehicleModal}
+          route={route}
+          vehicles={vehicles}
+          onVehicleChange={handleVehicleChange}
+          loading={isUpdatingVehicle}
         />
       </Paper>
 
