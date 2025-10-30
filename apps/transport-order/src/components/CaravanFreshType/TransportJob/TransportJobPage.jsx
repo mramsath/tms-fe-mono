@@ -459,6 +459,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   // Track routes that have been manually modified by the user to prevent auto-population
   const [manuallyModifiedRoutes, setManuallyModifiedRoutes] = useState(new Set());
 
+  // Track today's assigned transport order IDs (permanent + temporary)
+  // This ensures that when viewing past dates to use templates, we still subtract
+  // the orders already assigned to today's plan from the available orders list
+  const [todaysAssignedTransportOrderIds, setTodaysAssignedTransportOrderIds] = useState(new Set());
+
   // Auto-populate routes with matching orders from outlets when outlets change
   const routesWithAutoOrders = useMemo(() => {
     // Load temporary routes and combine with permanent routes
@@ -613,30 +618,75 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
   // Calculate available transport orders (not assigned to any route) without date filtering
   const availableTransportOrders = useMemo(() => {
-    console.log('=== AVAILABLE ORDERS CALCULATION ===');
-    console.log('Total routes with auto-orders:', routesWithAutoOrders?.length || 0);
-    
-    // Get all assigned transport order IDs from all routes (including temporary)
-    const assignedTransportOrderIds = routesWithAutoOrders.flatMap(route => {
-      const orders = getRouteTransportOrders(route);
-      const routeName = route.routeName || route.name || `Route ${route.id || route.tempId}`;
-      if (orders.length > 0) {
-        console.log(`  - Route "${routeName}" has ${orders.length} assigned orders`);
-      }
-      return orders.map(transportOrder => transportOrder.id);
-    });
-    
-    console.log('Total assigned order IDs:', assignedTransportOrderIds.length);
-    console.log('Assigned order IDs:', assignedTransportOrderIds);
-    
-    const availableOrders = allTransportOrders.filter(transportOrder => 
-      !assignedTransportOrderIds.includes(transportOrder.id)
+    console.log("=== AVAILABLE ORDERS CALCULATION (USING TODAY'S ASSIGNMENTS) ===");
+    const availableOrders = allTransportOrders.filter((transportOrder) =>
+      !todaysAssignedTransportOrderIds.has(transportOrder.id)
     );
-    
-    console.log(`Available orders: ${availableOrders.length} out of ${allTransportOrders.length} total`);
-    
+
+    console.log(
+      `Available orders: ${availableOrders.length} out of ${allTransportOrders.length} total (after subtracting today's assignments)`
+    );
+
     return availableOrders;
-  }, [routesWithAutoOrders, allTransportOrders]);
+  }, [allTransportOrders, todaysAssignedTransportOrderIds]);
+
+  // Keep today's assigned transport order IDs in sync
+  useEffect(() => {
+    const today = new Date();
+    const isSameDay = (d1, d2) => formatDateForAPI(d1) === formatDateForAPI(d2);
+
+    const updateFromRoutesInMemory = () => {
+      const ids = new Set(
+        (routesWithAutoOrders || [])
+          .flatMap((route) => getRouteTransportOrders(route))
+          .map((to) => to.id)
+          .filter(Boolean)
+      );
+      setTodaysAssignedTransportOrderIds(ids);
+    };
+
+    const fetchAndComputeTodayAssignments = async () => {
+      try {
+        const routeSchedulesData = await getRouteSchedulesByDate(today);
+        let routesArray = [];
+        if (Array.isArray(routeSchedulesData)) {
+          routesArray = routeSchedulesData;
+        } else if (routeSchedulesData && routeSchedulesData.content) {
+          routesArray = Array.isArray(routeSchedulesData.content)
+            ? routeSchedulesData.content
+            : [];
+        } else if (routeSchedulesData && Array.isArray(routeSchedulesData.data)) {
+          routesArray = routeSchedulesData.data;
+        } else {
+          routesArray = [];
+        }
+
+        // Merge with temporary routes stored for today
+        const todaysTempRoutes = getTempRoutes(today) || [];
+        const allTodayRoutes = [...routesArray, ...todaysTempRoutes];
+
+        const ids = new Set(
+          allTodayRoutes
+            .flatMap((route) => getRouteTransportOrders(route))
+            .map((to) => to.id)
+            .filter(Boolean)
+        );
+        setTodaysAssignedTransportOrderIds(ids);
+      } catch (e) {
+        console.error("Failed to compute today's assigned transport orders:", e);
+        setTodaysAssignedTransportOrderIds(new Set());
+      }
+    };
+
+    if (isSameDay(selectedDate, today)) {
+      // When viewing today, derive from the currently loaded routes (permanent + temp)
+      updateFromRoutesInMemory();
+    } else {
+      // When viewing a different date (e.g., past day for templates), fetch today\'s assignments
+      fetchAndComputeTodayAssignments();
+    }
+    // Recompute when temp routes change to keep assignments up-to-date
+  }, [selectedDate, routesWithAutoOrders, tempRouteRefreshCounter]);
 
   // Use routes with auto-populated orders
   const filteredRoutes = useMemo(() => {
@@ -664,10 +714,12 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       console.log('Dragging transport order:', transportOrder);
       const routeId = over.id;
   
-      // Find source route (if moving from another route) - use auto-populated routes
-      const sourceRoute = routesWithAutoOrders.find(route => 
+      // Find all routes currently containing this order (could be more than one due to prior issues)
+      const routesContainingOrder = routesWithAutoOrders.filter(route => 
         getRouteTransportOrders(route).some(to => to.id === transportOrder.id)
       );
+      // First match (if any) considered as original source for backwards compatibility
+      const sourceRoute = routesContainingOrder.length > 0 ? routesContainingOrder[0] : null;
   
       // Find target route - handle both route.id and route.routeId - use auto-populated routes
       const targetRoute = routesWithAutoOrders.find(route => {
@@ -705,13 +757,18 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       if (targetRoute?.isTemporary || targetRoute?.tempId) {
         const currentTransportOrders = getRouteTransportOrders(targetRoute);
         const updatedTransportOrders = [...currentTransportOrders, transportOrder];
-        const updatedTransportIds = updatedTransportOrders.map(to => to.id);
+        // Deduplicate by ID in case of any race conditions
+        const seen = new Set();
+        const dedupUpdatedTransportOrders = updatedTransportOrders.filter(to => {
+          if (seen.has(to.id)) return false; seen.add(to.id); return true;
+        });
+        const updatedTransportIds = dedupUpdatedTransportOrders.map(to => to.id);
         
         updateTempRouteTransportIds(
           targetRoute.tempId,
           updatedTransportIds,
           selectedDate,
-          updatedTransportOrders
+          dedupUpdatedTransportOrders
         );
         tempRouteUpdated = true;
       }
@@ -729,6 +786,25 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         );
         tempRouteUpdated = true;
       }
+
+      // Additionally sanitize ALL temporary routes for today to ensure this order ID exists only in the target (if temp)
+      try {
+        const today = new Date();
+        const tempRoutesToday = getTempRoutes(today) || [];
+        for (const tr of tempRoutesToday) {
+          if (!tr?.tempId) continue;
+          const isTargetTemp = targetRoute?.tempId && tr.tempId === targetRoute.tempId;
+          const containsOrder = getRouteTransportOrders(tr).some((to) => to.id === transportOrder.id);
+          if (containsOrder && !isTargetTemp) {
+            const remainingOrders = getRouteTransportOrders(tr).filter((to) => to.id !== transportOrder.id);
+            const remainingIds = remainingOrders.map((to) => to.id);
+            updateTempRouteTransportIds(tr.tempId, remainingIds, today, remainingOrders);
+            tempRouteUpdated = true;
+          }
+        }
+      } catch (e) {
+        console.warn('Temp routes sanitization skipped:', e);
+      }
       
       // Force a re-render to pick up temporary route changes immediately
       if (tempRouteUpdated) {
@@ -744,7 +820,12 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           if (currentRouteId === routeId) {
             // Add to target route
             const currentTransportOrders = getRouteTransportOrders(r);
-            const updatedTransportOrders = [...currentTransportOrders, transportOrder];
+            const combinedOrders = [...currentTransportOrders, transportOrder];
+            // Deduplicate by ID to enforce global uniqueness within route
+            const seen = new Set();
+            const updatedTransportOrders = combinedOrders.filter((to) => {
+              if (seen.has(to.id)) return false; seen.add(to.id); return true;
+            });
             const updatedTransportIds = updatedTransportOrders.map(to => to.id);
             
             // Handle both data structures
@@ -767,33 +848,26 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
               };
             }
           }
-          // Handle source route removal if moving from another route
-          else if (sourceRoute) {
-            const sourceRouteId = sourceRoute.routeId || sourceRoute.transportJobDTO?.routeId || sourceRoute.transportJobDTO?.id || sourceRoute.id;
-            if (sourceRouteId === currentRouteId) {
-              const currentTransportOrders = getRouteTransportOrders(r);
-              const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
-              const updatedTransportIds = updatedTransportOrders.map(to => to.id);
-              
-              // Handle both data structures
-              if (r.transportJobDTO) {
-                // For getAllRouteSchedules structure
-                return {
-                  ...r,
-                  transportJobDTO: {
-                    ...r.transportJobDTO,
-                    transportOrders: updatedTransportOrders,
-                  },
-                  transportIds: updatedTransportIds
-                };
-              } else {
-                // For regular route structure
-                return {
-                  ...r,
-                  transportOrderDTOS: updatedTransportOrders,
-                  transportIds: updatedTransportIds
-                };
-              }
+          // Remove from ANY other route that may contain it to prevent duplicates
+          const currentTransportOrders = getRouteTransportOrders(r);
+          if (currentTransportOrders.some((to) => to.id === transportOrder.id)) {
+            const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
+            const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
+            if (r.transportJobDTO) {
+              return {
+                ...r,
+                transportJobDTO: {
+                  ...r.transportJobDTO,
+                  transportOrders: updatedTransportOrders,
+                },
+                transportIds: updatedTransportIds,
+              };
+            } else {
+              return {
+                ...r,
+                transportOrderDTOS: updatedTransportOrders,
+                transportIds: updatedTransportIds,
+              };
             }
           }
           return r;
@@ -1113,14 +1187,18 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       return;
     }
 
-    // Update routes state to assign the orders
+    // Update routes state to assign the orders with deduplication and global uniqueness
     setRoutes((prev) =>
       prev.map((r) => {
         const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id || r.tempId;
         
         if (currentRouteId === routeId) {
           const currentTransportOrders = getRouteTransportOrders(r);
-          const updatedTransportOrders = [...currentTransportOrders, ...ordersToAssign];
+          const combined = [...currentTransportOrders, ...ordersToAssign];
+          const seen = new Set();
+          const updatedTransportOrders = combined.filter((to) => {
+            if (seen.has(to.id)) return false; seen.add(to.id); return true;
+          });
           const updatedTransportIds = updatedTransportOrders.map(to => to.id);
           
           console.log(`Assigning ${ordersToAssign.length} orders to route ${routeId}`);
@@ -1148,6 +1226,32 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         }
         
         return r;
+      })
+    );
+
+    // Also remove assigned orders from all other routes to enforce uniqueness across routes
+    setRoutes((prev) =>
+      prev.map((r) => {
+        const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id || r.tempId;
+        if (currentRouteId === routeId) return r; // already updated above
+        const currentTransportOrders = getRouteTransportOrders(r);
+        if (currentTransportOrders.length === 0) return r;
+        const ordersToAssignIds = new Set(ordersToAssign.map((o) => o.id));
+        const filtered = currentTransportOrders.filter((to) => !ordersToAssignIds.has(to.id));
+        if (filtered.length === currentTransportOrders.length) return r;
+        const updatedIds = filtered.map((to) => to.id);
+        if (r.transportJobDTO) {
+          return {
+            ...r,
+            transportJobDTO: {
+              ...r.transportJobDTO,
+              transportOrders: filtered,
+            },
+            transportIds: updatedIds,
+            transportOrderDTOS: filtered,
+          };
+        }
+        return { ...r, transportOrderDTOS: filtered, transportIds: updatedIds };
       })
     );
 
