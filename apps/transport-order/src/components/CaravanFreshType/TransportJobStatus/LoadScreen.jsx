@@ -1,14 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, Paper, Chip, Button, IconButton } from '@mui/material';
+import { Box, Typography, Paper, Chip, Button, IconButton, Snackbar, Alert } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import { getTransportJob, getDistanceToGeofence } from '../../../services/TransportJobService';
+import { getTransportJob, getDistanceToGeofence, confirmTransportJob } from '../../../services/TransportJobService';
 import { PageLoader } from '@tms/shared';
 
-const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items, distance, duration }) => {
+// Simple loading spinner component
+const LoadingSpinner = ({ size = 20, color = '#1976D2', showMessage = true }) => (
+  <Box 
+    sx={{ 
+      width: size, 
+      height: size, 
+      border: `2px solid ${color}20`,
+      borderTop: `2px solid ${color}`,
+      borderRadius: '50%',
+      animation: 'spin 1s linear infinite',
+      '@keyframes spin': {
+        '0%': { transform: 'rotate(0deg)' },
+        '100%': { transform: 'rotate(360deg)' }
+      }
+    }} 
+  />
+);
+
+const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items, distance, duration, onConfirm, confirming, distanceLoading }) => {
   const getStatusIconBg = () => {
     const s = (status || '').toUpperCase();
     if (s === 'COMPLETED') return '#006355';
@@ -340,10 +358,8 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
             backgroundColor: '#4CAF50',
             '&:hover': { backgroundColor: '#45a049' },
           }}
-          onClick={() => {
-            /* TODO: wire confirm action */
-          }}
-          onClick={() => { /* TODO: wire confirm action */ }}
+          onClick={() => onConfirm && onConfirm(id)}
+          disabled={confirming}
         >
           {confirming ? 'Confirming...' : 'Confirm'}
         </Button>
@@ -360,6 +376,9 @@ const LoadScreen = () => {
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [currentJobId, setCurrentJobId] = useState(null);
   const [segmentsDistance, setSegmentsDistance] = useState({});
+  const [confirming, setConfirming] = useState(false);
+  const [distanceLoading, setDistanceLoading] = useState(false);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'error' });
 
   const parseJobIdFromUrl = () => {
     try {
@@ -944,9 +963,10 @@ const LoadScreen = () => {
                 fontSize: '14px',
                 fontWeight: 500
               }}
-              onClick={() => { /* TODO: wire confirm all action */ }}
+              onClick={handleConfirmAll}
+              disabled={confirming}
             >
-              Confirm All
+              {confirming ? 'Confirming...' : 'Confirm All'}
             </Button>
           )}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -1023,6 +1043,9 @@ const LoadScreen = () => {
               {...seg}
               distance={distanceData.distance}
               duration={distanceData.duration}
+              onConfirm={handleConfirmJob}
+              confirming={confirming}
+              distanceLoading={distanceLoading}
             />
           );
         })
