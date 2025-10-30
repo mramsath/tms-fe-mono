@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Box, Button, useMediaQuery } from '@mui/material';
-import { Calendar } from 'primereact/calendar';
 import { useTranslation } from 'react-i18next';
 import {
   ConfirmationDialog,
@@ -9,6 +8,7 @@ import {
   PaginationComponent,
   SnackbarComponentMUI,
   PageLoader,
+  StatusIndicators,
 } from '@tms/shared';
 import {
   getAllRoutes,
@@ -34,6 +34,10 @@ const RoutePageV2 = ({ userEmail }) => {
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedStatus, setSelectedStatus] = useState('All');
+  const [routeStatuses, setRouteStatuses] = useState([
+    { status: 'All', displayName: 'All', count: 0 }
+  ]);
 
   const isMobile = useMediaQuery('(max-width: 885px)');
 
@@ -42,37 +46,55 @@ const RoutePageV2 = ({ userEmail }) => {
     return date.toISOString().split('T')[0];
   };
 
-  const fetchRoutes = async () => {
+  const fetchRoutes = useCallback(async () => {
     try {
       setLoading(true);
-      const params = { page: currentPage - 1, size: pageSize,sort:"id,desc" };
+      const params = { page: currentPage - 1, size: pageSize, sort: "id,desc" };
       if (searchQuery.trim()) params.search = searchQuery.trim();
       if (dateRange && dateRange.length === 2) {
         params.startDate = formatDate(dateRange[0]);
         params.endDate = formatDate(dateRange[1]);
       }
+      
+      // Add status filter if not 'All'
+      if (selectedStatus && selectedStatus !== 'All') {
+        params.status = selectedStatus === 'Active' ? 'true' : 'false';
+      }
+      
       const response = await getAllRoutes(params);
       setRoutes(response.content);
       setTotalItems(response.totalElements);
+      
+      // Calculate status counts from current data
+      const activeCount = response.content ? response.content.filter(route => route.active === true).length : 0;
+      const inactiveCount = response.content ? response.content.filter(route => route.active === false).length : 0;
+      const totalCount = activeCount + inactiveCount;
+      
+      setRouteStatuses([
+        { status: 'All', displayName: 'All', count: totalCount },
+        { status: 'Active', displayName: 'Active', count: activeCount },
+        { status: 'Inactive', displayName: 'Inactive', count: inactiveCount },
+      ]);
     } catch (error) {
       console.error('Error fetching routes:', error);
+      setSnackbar({ open: true, message: 'Error fetching routes', severity: 'error' });
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, pageSize, searchQuery, dateRange, selectedStatus]);
 
-  useEffect(() => { fetchRoutes(); }, [currentPage, pageSize]);
+  useEffect(() => { fetchRoutes(); }, [fetchRoutes]);
 
   useEffect(() => {
     const delayed = setTimeout(() => {
       if (currentPage !== 1) setCurrentPage(1); else fetchRoutes();
     }, 500);
     return () => clearTimeout(delayed);
-  }, [searchQuery]);
+  }, [searchQuery, currentPage, fetchRoutes]);
 
   useEffect(() => {
     if (currentPage !== 1) setCurrentPage(1); else fetchRoutes();
-  }, [dateRange]);
+  }, [dateRange, currentPage, fetchRoutes]);
 
   const handlePageChange = (newPage) => setCurrentPage(newPage);
   const handlePageSizeChange = (newSize) => { setPageSize(newSize); setCurrentPage(1); };
@@ -92,8 +114,16 @@ const RoutePageV2 = ({ userEmail }) => {
 
   const handleUpdate = (route) => { setSelectedRoute(route); setShowForm(true); };
   const handleSearch = (query) => setSearchQuery(query);
-  const handleDateRangeChange = (e) => setDateRange(e.value);
-  const clearAllFilters = () => { setSearchQuery(''); setDateRange(null); setCurrentPage(1); };
+  const handleStatusClick = (status) => { 
+    setSelectedStatus(status); 
+    setCurrentPage(1); 
+  };
+  const clearAllFilters = () => { 
+    setSearchQuery(''); 
+    setDateRange(null); 
+    setSelectedStatus('All'); 
+    setCurrentPage(1); 
+  };
 
   if (showForm) {
     return <RouteForm route={selectedRoute} onSaved={() => { setShowForm(false); fetchRoutes(); }} onCancel={() => setShowForm(false)} />;
@@ -115,7 +145,36 @@ const RoutePageV2 = ({ userEmail }) => {
           flexWrap: 'wrap',
         }}
       >
-        <Box></Box>
+        {/* Left Section: Status Filters */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
+        >
+          <StatusIndicators
+            statuses={routeStatuses.map((s) => ({
+              ...s,
+              status: s.displayName || s.status,
+            }))}
+            selectedStatus={
+              selectedStatus === 'All'
+                ? 'All'
+                : routeStatuses.find((s) => s.status === selectedStatus)
+                    ?.displayName || selectedStatus
+            }
+            handleStatusClick={(displayName) => {
+              const statusObj = routeStatuses.find(
+                (s) => s.displayName === displayName || s.status === displayName
+              );
+              handleStatusClick(statusObj?.status || displayName);
+            }}
+          />
+        </Box>
+
+        {/* Right Section: Action Buttons */}
         <Box
           sx={{
             display: 'flex',
@@ -134,7 +193,7 @@ const RoutePageV2 = ({ userEmail }) => {
             inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
           /> */}
           <GenericSearch onSearch={handleSearch} placeholder="Search Routes" isMobile={isMobile} value={searchQuery} />
-          {(searchQuery || dateRange) && (
+          {(searchQuery || dateRange || selectedStatus !== 'All') && (
             <Button 
               variant="outlined" 
               onClick={clearAllFilters} 
@@ -169,7 +228,7 @@ const RoutePageV2 = ({ userEmail }) => {
           <Box display="flex" flexWrap="wrap" gap={2}>
             {routes.length === 0 ? (
               <Box sx={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#666', fontSize: '1.1rem' }}>
-                {searchQuery || dateRange ? 'No routes found matching your criteria' : 'No routes found'}
+                {searchQuery || dateRange || selectedStatus !== 'All' ? 'No routes found matching your criteria' : 'No routes found'}
               </Box>
             ) : (
               routes.map((route) => (
