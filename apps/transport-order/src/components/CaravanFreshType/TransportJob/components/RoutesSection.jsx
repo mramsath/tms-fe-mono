@@ -1010,10 +1010,13 @@ export default function RoutesSection({
     }
   };
 
-  // Function to delete existing duplicate routes for today
+  // Function to delete existing duplicate routes for today and capture their transport orders
   const deleteDuplicateRoutesForToday = async (duplicateRouteNames) => {
     try {
       const today = new Date();
+      
+      // Object to store captured transport orders from deleted routes, keyed by route name
+      const capturedTransportOrders = {};
 
       // 1. Delete permanent route schedules that match the duplicate names for today
       const permanentRoutesToDelete = [];
@@ -1027,6 +1030,7 @@ export default function RoutesSection({
       }
 
       // Find permanent routes to delete by matching route names (but exclude executed routes)
+      // Also capture their transport orders before deletion
       for (const route of todaysPermanentRoutes) {
         const routeName =
           route.routeDTO?.routeName ||
@@ -1039,6 +1043,15 @@ export default function RoutesSection({
             const scheduleId = route.id || route.scheduleId;
             if (scheduleId) {
               permanentRoutesToDelete.push(scheduleId);
+              
+              // Capture transport orders from this route before deletion
+              const transportOrders = route.transportJobDTO?.transportOrders || 
+                                    route.transportOrderDTOS || 
+                                    route.transportOrders || 
+                                    [];
+              if (transportOrders.length > 0) {
+                capturedTransportOrders[routeName] = transportOrders;
+              }
             }
           }
         }
@@ -1070,6 +1083,7 @@ export default function RoutesSection({
       }
 
       // 2. Delete temporary routes from localStorage that match the duplicate names
+      // Also capture their transport orders before deletion
       const existingTempRoutes = getTempRoutes(today);
       const tempRoutesToKeep = existingTempRoutes.filter((tempRoute) => {
         const routeName =
@@ -1077,7 +1091,27 @@ export default function RoutesSection({
           tempRoute.name ||
           tempRoute.routeName ||
           `Route ${tempRoute.id}`;
-        return !duplicateRouteNames.includes(routeName);
+        
+        // Capture transport orders from temporary routes being deleted
+        if (duplicateRouteNames.includes(routeName)) {
+          const transportOrders = tempRoute.transportJobDTO?.transportOrders || 
+                                tempRoute.transportOrderDTOS || 
+                                tempRoute.transportOrders || 
+                                [];
+          if (transportOrders.length > 0) {
+            // If we already captured orders from a permanent route with same name, merge them
+            if (capturedTransportOrders[routeName]) {
+              // Merge and deduplicate by order ID
+              const existingIds = new Set(capturedTransportOrders[routeName].map(o => o.id));
+              const newOrders = transportOrders.filter(o => !existingIds.has(o.id));
+              capturedTransportOrders[routeName] = [...capturedTransportOrders[routeName], ...newOrders];
+            } else {
+              capturedTransportOrders[routeName] = transportOrders;
+            }
+          }
+          return false; // Exclude this temp route
+        }
+        return true; // Keep this temp route
       });
 
       if (existingTempRoutes.length > tempRoutesToKeep.length) {
@@ -1097,6 +1131,9 @@ export default function RoutesSection({
           setTempRoutes(tempRoutesToKeep);
         }
       }
+      
+      // Return the captured transport orders to be used by the calling function
+      return capturedTransportOrders;
     } catch (error) {
       console.error('Error deleting duplicate routes for today:', error);
       throw error; // Re-throw to be handled by the calling function
@@ -1114,9 +1151,10 @@ export default function RoutesSection({
       // Step 1: Create route schedule templates from selected schedules
       await createRouteScheduleTemplates(selectedScheduleIdsArray);
 
-      // Step 2: Delete existing duplicate routes for today if any duplicates were found
+      // Step 2: Delete existing duplicate routes for today and capture their transport orders
+      let capturedTransportOrders = {};
       if (duplicateNamesToReplace.length > 0) {
-        await deleteDuplicateRoutesForToday(duplicateNamesToReplace);
+        capturedTransportOrders = await deleteDuplicateRoutesForToday(duplicateNamesToReplace);
       }
 
       // Step 3: Enhance selected routes with detailed route information that includes branches
@@ -1178,6 +1216,12 @@ export default function RoutesSection({
         // Debug branch extraction
         debugBranchExtraction(route);
 
+        // Get route name for matching with captured orders
+        const routeName = route.routeDTO?.routeName || 
+                         route.name || 
+                         route.routeName || 
+                         `Route ${route.id}`;
+
         // Get route branches - now should be available from detailed route data
         let routeBranches = [];
         let branchIds = [];
@@ -1231,23 +1275,32 @@ export default function RoutesSection({
           branchIds = route.routeDetails.branchIds.filter(Boolean);
         }
 
-        // Auto-populate with matching orders from available transport orders
+        // Auto-populate with matching orders - prioritize captured orders from deleted routes
         let matchingOrders = [];
 
-        if (routeBranches.length > 0 && availableTransportOrders) {
-          // Use full branch objects if available
-          matchingOrders = getOrdersForRouteBranches(
-            availableTransportOrders,
-            routeBranches
-          );
-        } else if (branchIds.length > 0 && availableTransportOrders) {
-          // Fallback: create branch objects from IDs and match orders
-          const branchObjects = branchIds.map((id) => ({ id, branchId: id }));
-          routeBranches = branchObjects; // Update routeBranches for consistency
-          matchingOrders = getOrdersForRouteBranches(
-            availableTransportOrders,
-            branchObjects
-          );
+        // First, try to use captured orders from the deleted route with the same name
+        if (capturedTransportOrders[routeName] && capturedTransportOrders[routeName].length > 0) {
+          // Use captured orders - these are the same orders that were in the deleted duplicate route
+          matchingOrders = [...capturedTransportOrders[routeName]];
+          console.log(`Using ${matchingOrders.length} captured orders for route "${routeName}" from deleted duplicate`);
+        } else {
+          // No captured orders, auto-populate with matching orders from available transport orders
+          if (routeBranches.length > 0 && availableTransportOrders) {
+            // Use full branch objects if available
+            matchingOrders = getOrdersForRouteBranches(
+              availableTransportOrders,
+              routeBranches
+            );
+          } else if (branchIds.length > 0 && availableTransportOrders) {
+            // Fallback: create branch objects from IDs and match orders
+            const branchObjects = branchIds.map((id) => ({ id, branchId: id }));
+            routeBranches = branchObjects; // Update routeBranches for consistency
+            matchingOrders = getOrdersForRouteBranches(
+              availableTransportOrders,
+              branchObjects
+            );
+          }
+          console.log(`Auto-populated ${matchingOrders.length} orders for route "${routeName}" from available orders`);
         }
         // console.log({ matchingOrders });
 
@@ -1327,10 +1380,19 @@ export default function RoutesSection({
       await processJobInBulkForTemp(bulkPayload);
 
       if (onShowSnackbar) {
-        const actionMessage =
-          duplicateNamesToReplace.length > 0
-            ? `Templates created and ${permanentRoutesData.length} permanent routes created for today (${duplicateNamesToReplace.length} duplicates overridden)`
-            : `Templates created and ${permanentRoutesData.length} permanent routes created for today`;
+        // Check if we used any captured orders
+        const usedCapturedOrders = Object.keys(capturedTransportOrders).length > 0;
+        
+        let actionMessage;
+        if (duplicateNamesToReplace.length > 0) {
+          if (usedCapturedOrders) {
+            actionMessage = `Templates created and ${permanentRoutesData.length} permanent routes created for today (${duplicateNamesToReplace.length} duplicates overridden with their existing orders preserved)`;
+          } else {
+            actionMessage = `Templates created and ${permanentRoutesData.length} permanent routes created for today (${duplicateNamesToReplace.length} duplicates overridden)`;
+          }
+        } else {
+          actionMessage = `Templates created and ${permanentRoutesData.length} permanent routes created for today`;
+        }
 
         onShowSnackbar({
           open: true,
