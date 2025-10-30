@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, Paper, Chip, Button, IconButton } from '@mui/material';
+import { Box, Typography, Paper, Chip, Button, IconButton, Snackbar, Alert } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import { getTransportJob, getDistanceToGeofence } from '../../../services/TransportJobService';
+import { getTransportJob, getDistanceToGeofence, confirmTransportJob } from '../../../services/TransportJobService';
 import { PageLoader } from '@tms/shared';
 
-const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items, distance, duration }) => {
+const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items, distance, duration, onConfirm, confirming }) => {
   const getStatusIconBg = () => {
     const s = (status || '').toUpperCase();
     if (s === 'COMPLETED') return '#006355';
@@ -166,9 +166,10 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
             backgroundColor: '#4CAF50',
             '&:hover': { backgroundColor: '#45a049' }
           }}
-          onClick={() => { /* TODO: wire confirm action */ }}
+          onClick={() => onConfirm && onConfirm(id)}
+          disabled={confirming}
         >
-          Confirm
+          {confirming ? 'Confirming...' : 'Confirm'}
         </Button>
       </Box>
     </Paper>
@@ -183,6 +184,8 @@ const LoadScreen = () => {
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [currentJobId, setCurrentJobId] = useState(null);
   const [segmentsDistance, setSegmentsDistance] = useState({});
+  const [confirming, setConfirming] = useState(false);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'error' });
 
   const parseJobIdFromUrl = () => {
     try {
@@ -382,6 +385,218 @@ const LoadScreen = () => {
     }
   }, [job, segments]);
 
+  // Handle individual transport job confirmation
+  const handleConfirmJob = async (orderId) => {
+    try {
+      setConfirming(true);
+      await confirmTransportJob([orderId]);
+      
+      // Refetch the job data to update the UI with new status
+      if (currentJobId) {
+        const updatedJob = await getTransportJob(currentJobId);
+        setJob(updatedJob);
+        
+        // Rebuild segments with updated data
+        const orders = (updatedJob && updatedJob.transportOrders) || [];
+        const uniqueOrders = [];
+        const seenKeys = new Set();
+        orders.forEach((o) => {
+          const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            uniqueOrders.push(o);
+          }
+        });
+        
+        const mapped = uniqueOrders.map((o) => {
+          const status = String(o.orderStatus || 'PENDING');
+          let progress = 0;
+          if (status === 'COMPLETED') progress = 100;
+          else if (status === 'IN_PROGRESS') progress = 60;
+          else if (status === 'DISPATCHED') progress = 40;
+          else if (status === 'PENDING') progress = 0;
+          else progress = 0;
+
+          const packageList = o.packageDTOS || [];
+          const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
+          const itemsCount = items.length;
+          const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
+
+          const flattenedItems = items.map((it) => {
+            const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
+            const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
+            const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
+            const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
+            return { name, qty, unit };
+          });
+
+          const formatTime = (value) => {
+            if (!value) return '';
+            try {
+              const d = new Date(value);
+              if (isNaN(d.getTime())) return String(value);
+              return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
+            } catch { return String(value); }
+          };
+          const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
+          const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
+
+          return {
+            title: o.branchName || o.customerName || 'Location',
+            id: o.id,
+            status: status,
+            progress,
+            itemsTotal,
+            itemsCount,
+            arrivalTime,
+            dispatchTime,
+            items: flattenedItems,
+          };
+        });
+
+        setSegments(mapped);
+        
+        // Show success message
+        setSnackbar({
+          open: true,
+          message: 'Transport job confirmed successfully',
+          severity: 'success'
+        });
+      }
+    } catch (error) {
+      console.error('Error confirming transport job:', error);
+      
+      // Extract error message from API response
+      let errorMessage = 'Failed to confirm transport job';
+      if (error.response && error.response.data && error.response.data.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      setSnackbar({
+        open: true,
+        message: errorMessage,
+        severity: 'error'
+      });
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  // Handle confirming all transport jobs
+  const handleConfirmAll = async () => {
+    try {
+      setConfirming(true);
+      
+      // Get all order IDs from segments
+      const orderIds = segments.map(segment => segment.id);
+      
+      if (orderIds.length > 0) {
+        await confirmTransportJob(orderIds);
+        
+        // Refetch the job data to update the UI
+        if (currentJobId) {
+          const updatedJob = await getTransportJob(currentJobId);
+          setJob(updatedJob);
+          
+          // Rebuild segments with updated data
+          const orders = (updatedJob && updatedJob.transportOrders) || [];
+          const uniqueOrders = [];
+          const seenKeys = new Set();
+          orders.forEach((o) => {
+            const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+            if (!seenKeys.has(key)) {
+              seenKeys.add(key);
+              uniqueOrders.push(o);
+            }
+          });
+          
+          const mapped = uniqueOrders.map((o) => {
+            const status = String(o.orderStatus || 'PENDING');
+            let progress = 0;
+            if (status === 'COMPLETED') progress = 100;
+            else if (status === 'IN_PROGRESS') progress = 60;
+            else if (status === 'DISPATCHED') progress = 40;
+            else if (status === 'PENDING') progress = 0;
+            else progress = 0;
+
+            const packageList = o.packageDTOS || [];
+            const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
+            const itemsCount = items.length;
+            const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
+
+            const flattenedItems = items.map((it) => {
+              const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
+              const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
+              const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
+              const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
+              return { name, qty, unit };
+            });
+
+            const formatTime = (value) => {
+              if (!value) return '';
+              try {
+                const d = new Date(value);
+                if (isNaN(d.getTime())) return String(value);
+                return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
+              } catch { return String(value); }
+            };
+            const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
+            const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
+
+            return {
+              title: o.branchName || o.customerName || 'Location',
+              id: o.id,
+              status: status,
+              progress,
+              itemsTotal,
+              itemsCount,
+              arrivalTime,
+              dispatchTime,
+              items: flattenedItems,
+            };
+          });
+
+          setSegments(mapped);
+          
+          // Show success message
+          setSnackbar({
+            open: true,
+            message: 'All transport jobs confirmed successfully',
+            severity: 'success'
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error confirming all transport jobs:', error);
+      
+      // Extract error message from API response
+      let errorMessage = 'Failed to confirm all transport jobs';
+      if (error.response && error.response.data && error.response.data.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      setSnackbar({
+        open: true,
+        message: errorMessage,
+        severity: 'error'
+      });
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  // Handle closing the snackbar
+  const handleCloseSnackbar = (event, reason) => {
+    if (reason === 'clickaway') {
+      return;
+    }
+    setSnackbar({ ...snackbar, open: false });
+  };
+
   const navigateRelative = (delta) => {
     try {
       const idsJson = sessionStorage.getItem('tms_job_ids');
@@ -485,9 +700,10 @@ const LoadScreen = () => {
                 fontSize: '14px',
                 fontWeight: 500
               }}
-              onClick={() => { /* TODO: wire confirm all action */ }}
+              onClick={handleConfirmAll}
+              disabled={confirming}
             >
-              Confirm All
+              {confirming ? 'Confirming...' : 'Confirm All'}
             </Button>
           )}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -563,6 +779,8 @@ const LoadScreen = () => {
               {...seg}
               distance={distanceData.distance}
               duration={distanceData.duration}
+              onConfirm={handleConfirmJob}
+              confirming={confirming}
             />
           );
         })
@@ -574,6 +792,23 @@ const LoadScreen = () => {
         <Button variant="contained">Print</Button>
       </Box> */}
       </Box>
+
+      {/* Snackbar for error messages */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={handleCloseSnackbar}
+          severity={snackbar.severity}
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
