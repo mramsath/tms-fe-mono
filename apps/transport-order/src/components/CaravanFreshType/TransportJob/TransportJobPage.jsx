@@ -14,9 +14,8 @@ import {
   Select,
   MenuItem,
   FormControl,
-  Button,
 } from '@mui/material';
-import { ChevronLeft, ChevronRight, CalendarToday, AccessTime, Menu, Close } from '@mui/icons-material';
+import { ChevronLeft, ChevronRight, CalendarToday, AccessTime } from '@mui/icons-material';
 import { Calendar } from 'primereact/calendar';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
@@ -754,6 +753,26 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       // Handle temporary route updates in local storage
       let tempRouteUpdated = false;
       
+      // STEP 1: First, remove the order from ALL temporary routes (comprehensive cleanup)
+      // This ensures no duplicate orders across temporary routes
+      try {
+        const allTempRoutes = getTempRoutes(selectedDate) || [];
+        for (const tr of allTempRoutes) {
+          if (!tr?.tempId) continue;
+          const containsOrder = getRouteTransportOrders(tr).some((to) => to.id === transportOrder.id);
+          if (containsOrder) {
+            const remainingOrders = getRouteTransportOrders(tr).filter((to) => to.id !== transportOrder.id);
+            const remainingIds = remainingOrders.map((to) => to.id);
+            updateTempRouteTransportIds(tr.tempId, remainingIds, selectedDate, remainingOrders);
+            tempRouteUpdated = true;
+            console.log(`Removed order ${transportOrder.id} from temp route ${tr.tempId}`);
+          }
+        }
+      } catch (e) {
+        console.warn('Comprehensive temp routes cleanup failed:', e);
+      }
+      
+      // STEP 2: If target is temporary, add the order to target route (after cleanup above)
       if (targetRoute?.isTemporary || targetRoute?.tempId) {
         const currentTransportOrders = getRouteTransportOrders(targetRoute);
         const updatedTransportOrders = [...currentTransportOrders, transportOrder];
@@ -771,39 +790,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           dedupUpdatedTransportOrders
         );
         tempRouteUpdated = true;
-      }
-      
-      if (sourceRoute?.isTemporary || sourceRoute?.tempId) {
-        const currentTransportOrders = getRouteTransportOrders(sourceRoute);
-        const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
-        const updatedTransportIds = updatedTransportOrders.map(to => to.id);
-        
-        updateTempRouteTransportIds(
-          sourceRoute.tempId,
-          updatedTransportIds,
-          selectedDate,
-          updatedTransportOrders
-        );
-        tempRouteUpdated = true;
-      }
-
-      // Additionally sanitize ALL temporary routes for today to ensure this order ID exists only in the target (if temp)
-      try {
-        const today = new Date();
-        const tempRoutesToday = getTempRoutes(today) || [];
-        for (const tr of tempRoutesToday) {
-          if (!tr?.tempId) continue;
-          const isTargetTemp = targetRoute?.tempId && tr.tempId === targetRoute.tempId;
-          const containsOrder = getRouteTransportOrders(tr).some((to) => to.id === transportOrder.id);
-          if (containsOrder && !isTargetTemp) {
-            const remainingOrders = getRouteTransportOrders(tr).filter((to) => to.id !== transportOrder.id);
-            const remainingIds = remainingOrders.map((to) => to.id);
-            updateTempRouteTransportIds(tr.tempId, remainingIds, today, remainingOrders);
-            tempRouteUpdated = true;
-          }
-        }
-      } catch (e) {
-        console.warn('Temp routes sanitization skipped:', e);
+        console.log(`Added order ${transportOrder.id} to temp target route ${targetRoute.tempId}`);
       }
       
       // Force a re-render to pick up temporary route changes immediately
@@ -813,46 +800,18 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       }
   
       // Update routes - either move from source route or add from outlets
-      setRoutes((prev) =>
-        prev.map((r) => {
-          const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
-          
-          if (currentRouteId === routeId) {
-            // Add to target route
-            const currentTransportOrders = getRouteTransportOrders(r);
-            const combinedOrders = [...currentTransportOrders, transportOrder];
-            // Deduplicate by ID to enforce global uniqueness within route
-            const seen = new Set();
-            const updatedTransportOrders = combinedOrders.filter((to) => {
-              if (seen.has(to.id)) return false; seen.add(to.id); return true;
-            });
-            const updatedTransportIds = updatedTransportOrders.map(to => to.id);
-            
-            // Handle both data structures
-            if (r.transportJobDTO) {
-              // For getAllRouteSchedules structure
-              return {
-                ...r,
-                transportJobDTO: {
-                  ...r.transportJobDTO,
-                  transportOrders: updatedTransportOrders,
-                },
-                transportIds: updatedTransportIds
-              };
-            } else {
-              // For regular route structure
-              return {
-                ...r,
-                transportOrderDTOS: updatedTransportOrders,
-                transportIds: updatedTransportIds
-              };
-            }
-          }
-          // Remove from ANY other route that may contain it to prevent duplicates
+      // Use a two-pass approach: first remove from all routes, then add to target
+      setRoutes((prev) => {
+        // PASS 1: Remove the order from ALL routes first (comprehensive cleanup)
+        const cleanedRoutes = prev.map((r) => {
           const currentTransportOrders = getRouteTransportOrders(r);
-          if (currentTransportOrders.some((to) => to.id === transportOrder.id)) {
+          const hasOrder = currentTransportOrders.some((to) => to.id === transportOrder.id);
+          
+          if (hasOrder) {
             const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
             const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
+            console.log(`Removing order ${transportOrder.id} from permanent route ${r.id || r.routeId}`);
+            
             if (r.transportJobDTO) {
               return {
                 ...r,
@@ -871,9 +830,63 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             }
           }
           return r;
-        })
-      );
+        });
+        
+        // PASS 2: Add the order to the target route (if target is permanent)
+        return cleanedRoutes.map((r) => {
+          const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
+          
+          if (currentRouteId === routeId) {
+            const currentTransportOrders = getRouteTransportOrders(r);
+            const updatedTransportOrders = [...currentTransportOrders, transportOrder];
+            // Deduplicate by ID to enforce global uniqueness within route
+            const seen = new Set();
+            const dedupTransportOrders = updatedTransportOrders.filter((to) => {
+              if (seen.has(to.id)) return false; seen.add(to.id); return true;
+            });
+            const updatedTransportIds = dedupTransportOrders.map(to => to.id);
+            
+            console.log(`Adding order ${transportOrder.id} to permanent target route ${currentRouteId}`);
+            
+            // Handle both data structures
+            if (r.transportJobDTO) {
+              return {
+                ...r,
+                transportJobDTO: {
+                  ...r.transportJobDTO,
+                  transportOrders: dedupTransportOrders,
+                },
+                transportIds: updatedTransportIds
+              };
+            } else {
+              return {
+                ...r,
+                transportOrderDTOS: dedupTransportOrders,
+                transportIds: updatedTransportIds
+              };
+            }
+          }
+          return r;
+        });
+      });
   
+      // Mark both source and target routes as manually modified to prevent auto-population
+      if (sourceRoute) {
+        const sourceRouteIdentifier = sourceRoute.id || sourceRoute.routeId || sourceRoute.tempId;
+        if (sourceRouteIdentifier) {
+          setManuallyModifiedRoutes(prev => new Set([...prev, sourceRouteIdentifier]));
+          console.log(`Marking source route ${sourceRouteIdentifier} as manually modified`);
+        }
+      }
+      
+      if (targetRoute) {
+        const targetRouteIdentifier = targetRoute.id || targetRoute.routeId || targetRoute.tempId;
+        if (targetRouteIdentifier) {
+          setManuallyModifiedRoutes(prev => new Set([...prev, targetRouteIdentifier]));
+          console.log(`Marking target route ${targetRouteIdentifier} as manually modified`);
+        }
+      }
+
       setSnackbar({
         open: true,
         message: `Transport order "${transportOrder.branchName}" assigned to route successfully!`,
