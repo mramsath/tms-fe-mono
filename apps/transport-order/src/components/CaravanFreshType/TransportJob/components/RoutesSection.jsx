@@ -1677,8 +1677,16 @@ export default function RoutesSection({
 
       // Step 1: Process permanent route schedules if there are modifications
       if (hasModifications && routes.length > 0) {
+        // Filter out executed routes before processing
+        const nonExecutedRoutes = routes.filter((route) => !isRouteExecuted(route));
+        const executedRoutesCount = routes.length - nonExecutedRoutes.length;
+        
+        if (executedRoutesCount > 0) {
+          console.log(`Filtered out ${executedRoutesCount} executed route(s) from permanent routes`);
+        }
+        
         // Prepare bulk payload for permanent routes
-        const permanentPayload = routes
+        const permanentPayload = nonExecutedRoutes
           .map((route) => {
             const transportOrders =
               route.transportJobDTO?.transportOrders ||
@@ -1722,8 +1730,16 @@ export default function RoutesSection({
       const latestTempRoutes = getTempRoutes(selectedDate);
 
       if (latestTempRoutes.length > 0) {
+        // Filter out executed routes before processing
+        const nonExecutedTempRoutes = latestTempRoutes.filter((route) => !isRouteExecuted(route));
+        const executedTempRoutesCount = latestTempRoutes.length - nonExecutedTempRoutes.length;
+        
+        if (executedTempRoutesCount > 0) {
+          console.log(`Filtered out ${executedTempRoutesCount} executed route(s) from temporary routes`);
+        }
+        
         // Prepare bulk payload for temporary routes
-        const tempPayload = latestTempRoutes
+        const tempPayload = nonExecutedTempRoutes
           .map((route) => {
             // Get transport orders from different possible locations
             const transportOrders =
