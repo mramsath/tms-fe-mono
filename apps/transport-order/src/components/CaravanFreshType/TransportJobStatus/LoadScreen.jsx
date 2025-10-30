@@ -350,20 +350,23 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           </Typography>
         </Box>
       </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-        <Button
-          size="small"
-          variant="contained"
-          sx={{
-            backgroundColor: '#4CAF50',
-            '&:hover': { backgroundColor: '#45a049' },
-          }}
-          onClick={() => onConfirm && onConfirm(id)}
-          disabled={confirming}
-        >
-          {confirming ? 'Confirming...' : 'Confirm'}
-        </Button>
-      </Box>
+      {/* Only show Confirm button if status is not DISPATCHED or COMPLETED */}
+      {status && !['DISPATCHED', 'COMPLETED'].includes(status.toUpperCase()) && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+          <Button
+            size="small"
+            variant="contained"
+            sx={{
+              backgroundColor: '#4CAF50',
+              '&:hover': { backgroundColor: '#45a049' },
+            }}
+            onClick={() => onConfirm && onConfirm(id)}
+            disabled={confirming}
+          >
+            {confirming ? 'Confirming...' : 'Confirm'}
+          </Button>
+        </Box>
+      )}
     </Paper>
   );
 };
