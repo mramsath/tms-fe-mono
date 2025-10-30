@@ -76,6 +76,7 @@ export default function RoutesSection({
   onToggleOutletsSection, // Add callback to toggle outlets section
   manuallyModifiedRoutes, // Add prop for manually modified routes tracking
   onManuallyModifiedRoutesChange, // Add callback to update manually modified routes
+  vehicles = [], // Add vehicles list for vehicle change functionality
 }) {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -882,6 +883,16 @@ export default function RoutesSection({
     } else {
       // Call the parent component's delete handler for permanent routes
       onDeleteRoute?.(route);
+    }
+  };
+
+  // Handle vehicle change for a route
+  const handleVehicleChanged = (route, vehicleId, selectedVehicle) => {
+    console.log('Vehicle changed for route:', route, vehicleId, selectedVehicle);
+    
+    // Reload routes to reflect the vehicle change
+    if (onFetchRoutesByDate) {
+      onFetchRoutesByDate(selectedDate);
     }
   };
 
@@ -3230,6 +3241,8 @@ export default function RoutesSection({
                   availableTransportOrders={availableTransportOrders}
                   onAutoAssignOrders={onAutoAssignOrders}
                   isExecuted={isRouteExecuted(route)}
+                  vehicles={vehicles}
+                  onVehicleChanged={handleVehicleChanged}
                 />
               );
             })}

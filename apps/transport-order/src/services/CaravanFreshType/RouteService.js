@@ -375,6 +375,18 @@ export const updateRouteSchedule = async (routeSchedule) => {
     }
 }
 
+// Update vehicle for route schedules
+export const updateRouteScheduleVehicle = async (routeSchedules) => {
+    try {
+        const response = await coreApiClient.put('/route-schedules/update-branch-ids', routeSchedules);
+        console.log('updateRouteScheduleVehicle - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error updating route schedule vehicle:', error);
+        throw error;
+    }
+}
+
 // Execute today's route schedules
 export const executeTodayRouteSchedules = async (scheduleIds) => {
     try {
