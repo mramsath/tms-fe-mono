@@ -15,6 +15,8 @@ export default function OutletCard({ outlet, availableTransportOrders, userEmail
   const tenantColors = getTenantColors(userEmail);
   const [isExpanded, setIsExpanded] = useState(false);
 
+  console.log({availableTransportOrders});
+  
   const outletTransportOrders = outlet.transportOrderDTOS.filter(transportOrder => 
     availableTransportOrders.some(available => available.id === transportOrder.id)
   );

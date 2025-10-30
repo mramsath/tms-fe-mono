@@ -40,18 +40,26 @@ export default function RouteCard({
   onAutoAssignOrders, // Callback to handle auto-assignment of orders to route
   isExecuted = false, // Whether this route has been executed (read-only)
 }) {
-  console.log('RouteCard - Rendering with route:', route);
+  // console.log('RouteCard - Rendering with route:', route);
   
   const { t } = useTranslation('transportOrder');
   
   // Get route ID from either the schedule structure or regular route structure
   const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
-  console.log('RouteCard - Determined routeId:', routeId);
+  // console.log('RouteCard - Determined routeId:', routeId);
   
+  const getRouteDate = () => {
+    // Extract route date from the route data - be more specific about fallbacks
+    return route.routeDate || 
+           route.transportJobDTO?.routeDate || 
+           route.routeDTO?.routeDate || 
+           route.date || 
+           null; // Return null if no date found instead of current date
+  };
   // Helper function to check if route is active
   const isRouteActive = () => {
     const active = route.active ?? route.routeDTO?.active ?? true;
-    console.log('RouteCard - Route active status:', active);
+    // console.log('RouteCard - Route active status:', active);
     return active;
   };
 
@@ -102,6 +110,8 @@ export default function RouteCard({
            'N/A';
   };
 
+  
+
   const getVehicleId = () => {
     // From getAllRouteSchedules API response: transportJobDTO.vehicleId
     return route.transportJobDTO?.vehicleId || 
@@ -139,14 +149,7 @@ export default function RouteCard({
            [];
   };
 
-  const getRouteDate = () => {
-    // Extract route date from the route data - be more specific about fallbacks
-    return route.routeDate || 
-           route.transportJobDTO?.routeDate || 
-           route.routeDTO?.routeDate || 
-           route.date || 
-           null; // Return null if no date found instead of current date
-  };
+  
 
   const getCapacity = () => {
     // From getAllRouteSchedules API response: vehicleCapacity or transportJobDTO.vehicleCapacity
@@ -159,7 +162,7 @@ export default function RouteCard({
 
   // Get schedule ID for template creation (this is what the API needs)
   const scheduleId = getScheduleId();
-  console.log('RouteCard - Determined scheduleId:', scheduleId);
+  // console.log('RouteCard - Determined scheduleId:', scheduleId);
 
   const transportOrders = getTransportOrders();
   const totalItems = calculateTotalPackageQty(transportOrders);
@@ -188,18 +191,18 @@ export default function RouteCard({
 
   // Handle save route with console logging and API call
   const handleSaveRoute = async () => {
-    console.log('=== SAVE ROUTE ===');
-    console.log('Route ID:', routeId);
-    console.log('Route Object:', route);
-    console.log('Updated Transport Orders Array:', transportOrders);
+    // console.log('=== SAVE ROUTE ===');
+    // console.log('Route ID:', routeId);
+    // console.log('Route Object:', route);
+    // console.log('Updated Transport Orders Array:', transportOrders);
     
     const scheduleId = getScheduleId();
     const vehicleId = getVehicleId();
     const routeDate = getRouteDate();
     
-    console.log('Schedule ID:', scheduleId);
-    console.log('Vehicle ID:', vehicleId);
-    console.log('Route Date:', routeDate);
+    // console.log('Schedule ID:', scheduleId);
+    // console.log('Vehicle ID:', vehicleId);
+    // console.log('Route Date:', routeDate);
     
     if (!scheduleId) {
       console.error('Schedule ID is required but not found');
@@ -229,7 +232,7 @@ export default function RouteCard({
     try {
       // Prepare transportIds from transport orders
       const transportIds = transportOrders.map(transportOrder => transportOrder.id);
-      console.log('Transport IDs to save:', transportIds);
+      // console.log('Transport IDs to save:', transportIds);
       
       // Prepare request body for the new API
       const requestBody = {
@@ -240,11 +243,11 @@ export default function RouteCard({
         active: true
       };
       
-      console.log('Request Body:', requestBody);
+      // console.log('Request Body:', requestBody);
       
       // Call the new API to process route schedule job
       const result = await processRouteScheduleJob(scheduleId, requestBody);
-      console.log('Route schedule job processed successfully:', result);
+      // console.log('Route schedule job processed successfully:', result);
       
       // Update the saved state to reflect current state
       const currentState = JSON.stringify({
@@ -307,7 +310,7 @@ export default function RouteCard({
   const handleConfirmDelete = async () => {
     try {
       const scheduleId = getScheduleId();
-      console.log('Deleting route schedule with ID:', scheduleId);
+      // console.log('Deleting route schedule with ID:', scheduleId);
       
       if (scheduleId) {
         // Use the new delete route schedule API
@@ -388,7 +391,7 @@ export default function RouteCard({
     // Add more options here as needed
     // {
     //   label: 'Edit Route',
-    //   action: () => console.log('Edit route'),
+    //   action: () => // console.log('Edit route'),
     //   disabled: !isRouteEditable(),
     //   icon: <Edit fontSize="small" />
     // }

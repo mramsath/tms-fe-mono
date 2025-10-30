@@ -293,20 +293,20 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
     );
   }
 
-  if (error) {
-    return (
-      <Alert 
-        severity="error" 
-        sx={{ 
-          backgroundColor: tenantColors.cardBackground,
-          borderRadius: '12px',
-          border: `1px solid ${tenantColors.borderLight}`
-        }}
-      >
-        {error}
-      </Alert>
-    );
-  }
+  // if (error) {
+  //   return (
+  //     <Alert 
+  //       severity="error" 
+  //       sx={{ 
+  //         backgroundColor: tenantColors.cardBackground,
+  //         borderRadius: '12px',
+  //         border: `1px solid ${tenantColors.borderLight}`
+  //       }}
+  //     >
+  //       {error}
+  //     </Alert>
+  //   );
+  // }
 
   return (
     <Paper
