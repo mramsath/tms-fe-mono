@@ -393,10 +393,10 @@ export default function RoutesSection({
 
   // Clear selection when date changes and reset plan saved status
   useEffect(() => {
-    console.log('=== CHILD COMPONENT STATE CLEARING ===');
-    console.log(
-      'Date changed, clearing selections to prevent cross-date contamination'
-    );
+    // console.log('=== CHILD COMPONENT STATE CLEARING ===');
+    // console.log(
+    //   'Date changed, clearing selections to prevent cross-date contamination'
+    // );
 
     setSelectedScheduleIds(new Set());
     setSelectedTempRouteIds(new Set()); // Clear temporary route selection too
@@ -404,7 +404,7 @@ export default function RoutesSection({
     // Clear manually modified routes when date changes to prevent cross-date contamination
     if (onManuallyModifiedRoutesChange) {
       onManuallyModifiedRoutesChange(new Set());
-      console.log('Cleared manually modified routes due to date change');
+      // console.log('Cleared manually modified routes due to date change');
     }
 
     // Don't reset success states if this is a post-update reload
@@ -421,9 +421,9 @@ export default function RoutesSection({
 
     // AGGRESSIVE: Clear temp routes state if we're not on today to prevent cross-date contamination
     if (!isToday(selectedDate)) {
-      console.log(
-        'Not today, clearing temp routes state to prevent cross-date contamination'
-      );
+      // console.log(
+      //   'Not today, clearing temp routes state to prevent cross-date contamination'
+      // );
       setTempRoutes([]);
     }
 
@@ -443,13 +443,13 @@ export default function RoutesSection({
 
   // AGGRESSIVE: Clear all internal state when routes prop changes to prevent stale data
   useEffect(() => {
-    console.log('=== ROUTES PROP CHANGED - CLEARING INTERNAL STATE ===');
-    console.log('New routes count:', routes?.length || 0);
-    console.log('Selected date:', formatDateForAPI(selectedDate));
+    // console.log('=== ROUTES PROP CHANGED - CLEARING INTERNAL STATE ===');
+    // console.log('New routes count:', routes?.length || 0);
+    // console.log('Selected date:', formatDateForAPI(selectedDate));
 
     // Clear any cached route data that might be stale
     if (!routes || routes.length === 0) {
-      console.log('Routes are empty, clearing temp routes for non-today dates');
+      // console.log('Routes are empty, clearing temp routes for non-today dates');
       if (!isToday(selectedDate)) {
         setTempRoutes([]);
       }
@@ -893,9 +893,9 @@ export default function RoutesSection({
       onManuallyModifiedRoutesChange(
         (prev) => new Set([...prev, routeIdentifier])
       );
-      console.log(
-        `Marking route ${routeIdentifier} as manually modified to prevent auto-population`
-      );
+      // console.log(
+      //   `Marking route ${routeIdentifier} as manually modified to prevent auto-population`
+      // );
     }
 
     if (route.isTemporary && route.tempId) {
@@ -943,15 +943,15 @@ export default function RoutesSection({
           active: route.active !== undefined ? route.active : true,
         };
 
-        console.log(
-          'Updating temporary route schedule via API:',
-          routeSchedulePayload
-        );
+        // console.log(
+        //  
 
         // Call the API to update the temporary route schedule
-        await processJobInBulkForTemp([routeSchedulePayload]);
+        // awai 'Updating temporary route schedule via API:',
+        //   routeSchedulePayload
+        // );t processJobInBulkForTemp([routeSchedulePayload]);
 
-        console.log('Temporary route schedule updated successfully via API');
+        // console.log('Temporary route schedule updated successfully via API');
       } catch (error) {
         console.error(
           'Error updating temporary route schedule via API:',
@@ -1249,19 +1249,19 @@ export default function RoutesSection({
             branchObjects
           );
         }
-        console.log({ matchingOrders });
+        // console.log({ matchingOrders });
 
         // Extract transport order IDs for the API
         const transportIds = matchingOrders.map((order) => order.id);
-        console.log({ transportIds });
+        // console.log({ transportIds });
 
-        console.log(`Auto-populating route ${route.routeId || route.id}:`, {
-          routeBranches: routeBranches.length,
-          availableOrders: availableTransportOrders?.length || 0,
-          matchingOrders: matchingOrders.length,
-          transportIds: transportIds,
-          branchIds: branchIds,
-        });
+        // console.log(`Auto-populating route ${route.routeId || route.id}:`, {
+        //   routeBranches: routeBranches.length,
+        //   availableOrders: availableTransportOrders?.length || 0,
+        //   matchingOrders: matchingOrders.length,
+        //   transportIds: transportIds,
+        //   branchIds: branchIds,
+        // });
 
         return {
           // Basic route info for permanent route schedule
@@ -1312,15 +1312,15 @@ export default function RoutesSection({
       });
 
       // Debug: Log the payload being sent to the API
-      console.log('=== BULK PAYLOAD FOR TEMP API ===');
-      console.log('Payload:', bulkPayload);
+      // console.log('=== BULK PAYLOAD FOR TEMP API ===');
+      // console.log('Payload:', bulkPayload);
       bulkPayload.forEach((route, index) => {
-        console.log(`Route ${index}:`, {
-          routeId: route.routeId,
-          branchIds: route.branchIds,
-          branches: route.branches,
-          transportIds: route.transportIds,
-        });
+        // console.log(`Route ${index}:`, {
+        //   routeId: route.routeId,
+        //   branchIds: route.branchIds,
+        //   branches: route.branches,
+        //   transportIds: route.transportIds,
+        // });
       });
 
       // Use the bulk temp API to create and process all routes with auto-populated orders
@@ -1824,21 +1824,21 @@ export default function RoutesSection({
 
   // Filter routes by route name AND validate they belong to the selected date
   const filteredRoutes = React.useMemo(() => {
-    console.log(
-      '=== FILTERING ROUTES WITH DATE VALIDATION AND TEMP ROUTES ==='
-    );
-    console.log('Selected Date:', formatDate(selectedDate));
-    console.log('Selected Date ISO:', formatDateForAPI(selectedDate));
-    console.log(
-      'RoutesSection - Input routes from parent:',
-      routes?.length || 0
-    );
-    console.log('RoutesSection - Input routes data:', routes);
-    console.log('RoutesSection - Temporary routes:', tempRoutes);
+    // console.log(
+    //   '=== FILTERING ROUTES WITH DATE VALIDATION AND TEMP ROUTES ==='
+    // );
+    // console.log('Selected Date:', formatDate(selectedDate));
+    // console.log('Selected Date ISO:', formatDateForAPI(selectedDate));
+    // console.log(
+    //   'RoutesSection - Input routes from parent:',
+    //   routes?.length || 0
+    // );
+    // console.log('RoutesSection - Input routes data:', routes);
+    // console.log('RoutesSection - Temporary routes:', tempRoutes);
 
     // AGGRESSIVE: If routes is null, undefined, or empty, return empty array immediately
     if (!routes || !Array.isArray(routes) || routes.length === 0) {
-      console.log('⚠️  No routes from parent, returning empty array');
+      // console.log('⚠️  No routes from parent, returning empty array');
       return [];
     }
 
@@ -1870,9 +1870,9 @@ export default function RoutesSection({
         // STRICT DATE FILTERING: If no date found, EXCLUDE the route to prevent contamination
         // This prevents past routes without proper dates from appearing on today's view
         if (!routeDate) {
-          console.log(
-            `Excluding route ${route.id || route.routeId} - no date found`
-          );
+          // console.log(
+          //   `Excluding route ${route.id || route.routeId} - no date found`
+          // );
           return false;
         }
 
@@ -1880,23 +1880,23 @@ export default function RoutesSection({
         const routeDateString = routeDate.split('T')[0];
         const matches = routeDateString === selectedDateString;
 
-        console.log(
-          `Permanent Route ${route.id || route.routeId}: ${routeDateString} ${
-            matches ? '✓' : '✗'
-          } ${selectedDateString}`
-        );
+        // console.log(
+        //   `Permanent Route ${route.id || route.routeId}: ${routeDateString} ${
+        //     matches ? '✓' : '✗'
+        //   } ${selectedDateString}`
+        // );
 
         return matches;
       });
 
-      console.log(
-        'Permanent routes after date filtering:',
-        dateFilteredRoutes.length,
-        'out of',
-        routes.length
-      );
+      // console.log(
+      //   'Permanent routes after date filtering:',
+      //   dateFilteredRoutes.length,
+      //   'out of',
+      //   routes.length
+      // );
     } else {
-      console.log('Routes is not an array:', routes);
+      // console.log('Routes is not an array:', routes);
       dateFilteredRoutes = [];
     }
 
@@ -1926,16 +1926,16 @@ export default function RoutesSection({
     });
     const tempRoutesAlreadyIncluded = tempRoutesInProps.length > 0;
 
-    console.log('=== DEDUPLICATION CHECK ===');
-    console.log(
-      'Routes from props containing temporary routes:',
-      tempRoutesInProps.length
-    );
-    console.log('Temporary routes from localStorage:', tempRoutes.length);
-    console.log(
-      'Temporary routes already included in props?',
-      tempRoutesAlreadyIncluded
-    );
+    // console.log('=== DEDUPLICATION CHECK ===');
+    // console.log(
+    //   'Routes from props containing temporary routes:',
+    //   tempRoutesInProps.length
+    // );
+    // console.log('Temporary routes from localStorage:', tempRoutes.length);
+    // console.log(
+    //   'Temporary routes already included in props?',
+    //   tempRoutesAlreadyIncluded
+    // );
 
     if (
       isToday(selectedDate) &&
@@ -1961,67 +1961,67 @@ export default function RoutesSection({
         return isValidDate;
       });
 
-      console.log(
-        '✅ Adding validated temporary routes for today:',
-        validTempRoutes.length,
-        'out of',
-        tempRoutes.length
-      );
+      // console.log(
+      //   '✅ Adding validated temporary routes for today:',
+      //   validTempRoutes.length,
+      //   'out of',
+      //   tempRoutes.length
+      // );
       allRoutes = [...allRoutes, ...validTempRoutes];
     } else if (tempRoutesAlreadyIncluded) {
-      console.log(
-        '⚠️  Temporary routes already included in routes prop, preventing duplication'
-      );
-      console.log(
-        'Temp routes in props:',
-        tempRoutesInProps.map((r) => ({
-          tempId: r.tempId,
-          routeName: r.routeName,
-        }))
-      );
+      // console.log(
+      //   '⚠️  Temporary routes already included in routes prop, preventing duplication'
+      // );
+      // console.log(
+      //   'Temp routes in props:',
+      //   tempRoutesInProps.map((r) => ({
+      //     tempId: r.tempId,
+      //     routeName: r.routeName,
+      //   }))
+      // );
     }
 
-    console.log('All routes (permanent + temporary):', allRoutes.length);
+    // console.log('All routes (permanent + temporary):', allRoutes.length);
 
     // Then filter by search term
     const term = (routeSearch || '').toLowerCase().trim();
     if (!term) {
-      console.log(
-        'RoutesSection - No search term, returning all routes:',
-        allRoutes
-      );
+      // console.log(
+      //   'RoutesSection - No search term, returning all routes:',
+      //   allRoutes
+      // );
       return allRoutes;
     }
 
     const filtered = allRoutes.filter((r) =>
       getRouteName(r).toLowerCase().includes(term)
     );
-    console.log(
-      'RoutesSection - Final filtered routes (date + temp + search):',
-      filtered
-    );
+    // console.log(
+    //   'RoutesSection - Final filtered routes (date + temp + search):',
+    //   filtered
+    // );
     return filtered;
   }, [routes, tempRoutes, routeSearch, selectedDate, formatDate, isToday]);
 
   // Paginate filtered routes
   const visibleRoutes = React.useMemo(() => {
-    console.log(
-      'RoutesSection - Filtered routes for pagination:',
-      filteredRoutes
-    );
-    console.log(
-      'RoutesSection - Current page:',
-      currentPage,
-      'Page size:',
-      pageSize
-    );
+    // console.log(
+    //   'RoutesSection - Filtered routes for pagination:',
+    //   filteredRoutes
+    // );
+    // console.log(
+    //   'RoutesSection - Current page:',
+    //   currentPage,
+    //   'Page size:',
+    //   pageSize
+    // );
 
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     const visible = filteredRoutes.slice(startIndex, endIndex);
 
-    console.log('RoutesSection - Visible routes:', visible);
-    console.log('RoutesSection - Visible routes length:', visible.length);
+    // console.log('RoutesSection - Visible routes:', visible);
+    // console.log('RoutesSection - Visible routes length:', visible.length);
 
     return visible;
   }, [filteredRoutes, currentPage, pageSize]);
@@ -2043,11 +2043,11 @@ export default function RoutesSection({
 
   // Reset pagination when date changes to prevent cache contamination
   useEffect(() => {
-    console.log(
-      'Date changed to:',
-      formatDate(selectedDate),
-      '- resetting pagination'
-    );
+    // console.log(
+    //   'Date changed to:',
+    //   formatDate(selectedDate),
+    //   '- resetting pagination'
+    // );
     setCurrentPage(1);
   }, [selectedDate, formatDate]);
 
@@ -3232,11 +3232,11 @@ export default function RoutesSection({
       />
 
       {/* Duplication Confirmation Dialog */}
-      {console.log('Dialog render - confirmDialog state:', confirmDialog)}
+      {/* { console.log('Dialog render - confirmDialog state:', confirmDialog)} */}
       <Dialog
         open={confirmDialog.open}
         onClose={() => {
-          console.log('Dialog close clicked');
+          // console.log('Dialog close clicked');
           setConfirmDialog((prev) => ({ ...prev, open: false }));
         }}
         maxWidth="sm"
