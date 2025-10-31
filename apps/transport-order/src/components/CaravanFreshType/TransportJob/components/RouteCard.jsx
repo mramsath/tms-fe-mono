@@ -17,8 +17,8 @@ import { useTranslation } from 'react-i18next';
 import { 
   processRouteScheduleJob, 
   deleteRouteSchedule,
-  updateRouteScheduleVehicle 
 } from '../../../../services/CaravanFreshType/RouteService';
+import { updateTransportJob } from '../../../../services/TransportJobService';
 import RouteInfoModal from './RouteInfoModal';
 import ChangeVehicleModal from './ChangeVehicleModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
@@ -400,29 +400,41 @@ export default function RouteCard({
     try {
       setIsUpdatingVehicle(true);
 
-      // Prepare the route schedule payload for the API
-      const routeSchedulePayload = {
-        id: route.id || route.scheduleId,
-        routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
-        routeDate: route.routeDate,
-        routeDTO: route.routeDTO,
-        branchIds: route.branchIds || [],
-        vehicleCapacity: selectedVehicle?.capacity || null,
-        transportJobDTO: {
-          ...route.transportJobDTO,
-          vehicleId: vehicleId,
-          vehicleCapacity: selectedVehicle?.capacity || null,
-          vehicleName: selectedVehicle?.registrationNo || selectedVehicle?.vehicleName,
-          vehicleRegistration: selectedVehicle?.registrationNo,
-        },
-        active: route.active !== undefined ? route.active : true,
-        isExecuted: route.isExecuted || false,
+      // Prepare payload for transport job update
+      const transportJobId = route.transportJobDTO?.id;
+      const resolvedRouteId = route.routeId || route.transportJobDTO?.routeId || route.id;
+      const transportOrders = getTransportOrders();
+      const transportIds = transportOrders.map((order) => order.id).filter(Boolean);
+      const branches = route.branches || route.branchLocations || [];
+      const branchIDs = (route.branchIds && Array.isArray(route.branchIds))
+        ? route.branchIds
+        : branches.map((b) => b.id || b.branchId).filter(Boolean);
+
+      const payload = {
+        vehicleId: vehicleId,
+        routeId: resolvedRouteId,
+        transportJobStatus: route.transportJobDTO?.transportJobStatus || 'PENDING',
+        branchIDs: branchIDs,
+        transportIds: transportIds,
+        startLocation: route.transportJobDTO?.startLocation || null,
+        endLocation: route.transportJobDTO?.endLocation || null,
+        inspectionLocation: route.transportJobDTO?.inspectionLocation || null,
+        assignedAt: route.transportJobDTO?.assignedAt || null,
+        completedAt: route.transportJobDTO?.completedAt || null,
+        createdBy: route.transportJobDTO?.createdBy || undefined,
+        updatedBy: route.transportJobDTO?.updatedBy || undefined,
+        createdAt: route.transportJobDTO?.createdAt || undefined,
+        updatedAt: new Date().toISOString(),
       };
 
-      console.log('Updating vehicle for route schedule:', routeSchedulePayload);
+      console.log('Updating vehicle via transport job PUT:', { transportJobId, payload });
 
-      // Call the API to update the vehicle
-      await updateRouteScheduleVehicle([routeSchedulePayload]);
+      if (!transportJobId) {
+        throw new Error('Transport job id not found for this route');
+      }
+
+      // Call the API to update the transport job (vehicle change)
+      await updateTransportJob(transportJobId, payload);
 
       // Close modal
       handleCloseChangeVehicleModal();
