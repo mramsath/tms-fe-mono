@@ -6,19 +6,24 @@ export const getAllRoutes = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
 
-        // // Add search parameter
-        // if (params.search) {
-        //     queryParams.search = params.search;
-        // }
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
 
-        // // Add date range parameters
-        // if (params.startDate) {
-        //     queryParams.startDate = params.startDate;
-        // }
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
 
-        // if (params.endDate) {
-        //     queryParams.endDate = params.endDate;
-        // }
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+
+        // Add status parameter
+        if (params.status) {
+            queryParams.active = params.status;
+        }
 
         const response = await coreApiClient.get('/routes', { params: queryParams });
         return getPaginatedContent(response);
