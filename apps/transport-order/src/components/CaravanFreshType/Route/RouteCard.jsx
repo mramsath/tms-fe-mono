@@ -1,11 +1,13 @@
 import React from 'react';
-import { Box, Typography, useMediaQuery } from '@mui/material';
+import { Box, Typography, Chip, useMediaQuery } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
 import { ThreeDotMenu } from '@tms/shared';
 
 const RouteCard = ({ route, onDelete, onUpdate }) => {
-  const { id, routeName, name, active, createdAt } = route;
+  const { id, routeName, name, active, createdAt, description, stops, stopCount } = route;
 
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
   const isMediumScreen = useMediaQuery('(max-width: 1050px)');
@@ -20,16 +22,28 @@ const RouteCard = ({ route, onDelete, onUpdate }) => {
     return '19%';
   };
 
+  const formatDate = (date) => {
+    if (!date) return '-';
+    const d = new Date(date);
+    const day = d.getDate();
+    const month = d.toLocaleString('en-US', { month: 'short' });
+    const year = d.getFullYear();
+    return `${day} ${month} ${year}`;
+  };
+
   const menuOptions = [
     { label: 'Update', action: () => onUpdate(route), icon: <EditIcon fontSize="small" /> },
     { label: 'Delete', action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
   ];
 
+  const displayDescription = description || 'High-frequency route covering major downtown areas with optimized stops for maximum efficiency and customer satisfaction.';
+  const displayStops = stops || stopCount || 0;
+
   return (
     <Box
       sx={{
         width: getWidth(),
-        maxHeight: '200px',
+        minHeight: '200px',
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
@@ -39,46 +53,103 @@ const RouteCard = ({ route, onDelete, onUpdate }) => {
         justifyContent: 'space-between',
         position: 'relative',
         fontFamily: 'Lato, sans-serif',
-        gap: '8px',
+        gap: '12px',
+        transition: 'box-shadow 0.2s ease',
+        '&:hover': {
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+        },
       }}
     >
-      <Box sx={{ width: 'fit-content', height: 'fit-content' }}>
-        <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '12px' }}>
-          Route ID
-        </Typography>
-        <Typography variant="body1" sx={{ fontWeight: '600', color: '#276CB9', fontSize: '12px' }}>
-          {id}
-        </Typography>
-      </Box>
-
-      <Box sx={{ width: 'fit-content', height: 'fit-content' }}>
-        <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '12px' }}>
-          Name
-        </Typography>
-        <Typography variant="body1" sx={{ fontWeight: '600', color: '#1F1E1E', fontSize: '12px' }}>
-          {routeName || name}
-        </Typography>
-      </Box>
-
-      <Box sx={{ width: 'fit-content', height: '100%' }}>
-        <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '12px' }}>
-          Status
-        </Typography>
-        <Typography variant="body1" sx={{ fontWeight: '600', color: active ? '#059669' : '#991B1B', fontSize: '12px' }}>
-          {active ? 'Active' : 'Inactive'}
-        </Typography>
-      </Box>
-
-      <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
-        <Box sx={{ width: 'fit-content', height: 'fit-content' }}>
-          <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '12px' }}>
-            Created At
-          </Typography>
-          <Typography variant="body1" sx={{ fontWeight: '600', color: '#1F1E1E', fontSize: '12px' }}>
-            {createdAt ? new Date(createdAt).toLocaleString() : '-'}
-          </Typography>
+      {/* Top Row: Route ID, Status Badge, and Three Dot Menu */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Chip
+            label={`RT- ${id}`}
+            sx={{
+              backgroundColor: '#E5E7EB',
+              color: '#1F1E1E',
+              fontSize: '12px',
+              fontWeight: '600',
+              height: '24px',
+              borderRadius: '4px',
+              fontFamily: 'Lato, sans-serif',
+            }}
+          />
+          <Chip
+            label={active ? 'Active' : 'Inactive'}
+            sx={{
+              backgroundColor: active ? '#059669' : '#991B1B',
+              color: '#FFFFFF',
+              fontSize: '12px',
+              fontWeight: '600',
+              height: '24px',
+              borderRadius: '4px',
+              fontFamily: 'Lato, sans-serif',
+            }}
+          />
         </Box>
         <ThreeDotMenu options={menuOptions} />
+      </Box>
+
+      {/* Route Name */}
+      <Typography
+        variant="h6"
+        sx={{
+          fontWeight: '600',
+          color: '#1F1E1E',
+          fontSize: '16px',
+          fontFamily: 'Lato, sans-serif',
+          lineHeight: '1.5',
+        }}
+      >
+        {routeName || name}
+      </Typography>
+
+      {/* Description */}
+      <Typography
+        variant="body2"
+        sx={{
+          fontWeight: '400',
+          color: '#6B7280',
+          fontSize: '13px',
+          fontFamily: 'Lato, sans-serif',
+          lineHeight: '1.6',
+          flex: 1,
+        }}
+      >
+        {displayDescription}
+      </Typography>
+
+      {/* Bottom Row: Created Date and Stops Count */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 'auto' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <CalendarTodayIcon sx={{ fontSize: '16px', color: '#276CB9' }} />
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#276CB9',
+              fontSize: '12px',
+              fontFamily: 'Lato, sans-serif',
+            }}
+          >
+            Created : {formatDate(createdAt)}
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <LocationOnIcon sx={{ fontSize: '16px', color: '#6B7280' }} />
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#1F1E1E',
+              fontSize: '12px',
+              fontFamily: 'Lato, sans-serif',
+            }}
+          >
+            {displayStops} stops
+          </Typography>
+        </Box>
       </Box>
     </Box>
   );
