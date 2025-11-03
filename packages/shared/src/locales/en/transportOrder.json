@@ -304,7 +304,10 @@
     "executedRoutesConfirmation": "You cannot override executed routes. Please select different routes.",
     "cannotOverride": "Cannot Override",
     "override": "Override",
-    "cannotOverrideExecutedRoutes": "Cannot override executed routes. Please select different routes or execute the current plan first."
+    "cannotOverrideExecutedRoutes": "Cannot override executed routes. Please select different routes or execute the current plan first.",
+    "changeVehicle": "Change Vehicle",
+    "vehicleUpdatedSuccessfully": "Vehicle updated successfully",
+    "vehicleUpdateFailed": "Failed to update vehicle. Please try again."
 
   }
 }

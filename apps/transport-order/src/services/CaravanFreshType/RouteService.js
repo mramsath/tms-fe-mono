@@ -6,19 +6,24 @@ export const getAllRoutes = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
 
-        // // Add search parameter
-        // if (params.search) {
-        //     queryParams.search = params.search;
-        // }
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
 
-        // // Add date range parameters
-        // if (params.startDate) {
-        //     queryParams.startDate = params.startDate;
-        // }
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
 
-        // if (params.endDate) {
-        //     queryParams.endDate = params.endDate;
-        // }
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+
+        // Add status parameter
+        if (params.status) {
+            queryParams.active = params.status;
+        }
 
         const response = await coreApiClient.get('/routes', { params: queryParams });
         return getPaginatedContent(response);
@@ -371,6 +376,18 @@ export const updateRouteSchedule = async (routeSchedule) => {
         return response.data;
     } catch (error) {
         console.error('Error updating route schedule:', error);
+        throw error;
+    }
+}
+
+// Update vehicle for route schedules
+export const updateRouteScheduleVehicle = async (routeSchedules) => {
+    try {
+        const response = await coreApiClient.put('/route-schedules/update-branch-ids', routeSchedules);
+        console.log('updateRouteScheduleVehicle - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error updating route schedule vehicle:', error);
         throw error;
     }
 }

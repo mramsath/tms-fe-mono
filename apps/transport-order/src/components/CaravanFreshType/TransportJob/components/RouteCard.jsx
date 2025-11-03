@@ -11,14 +11,16 @@ import {
   Checkbox,
   Tooltip,
 } from '@mui/material';
-import { Close, Info, LocationOn, Delete } from '@mui/icons-material';
+import { Close, Info, LocationOn, Delete, LocalShipping } from '@mui/icons-material';
 import TransportOrderItem from './TransportOrderItem';
 import { useTranslation } from 'react-i18next';
 import { 
   processRouteScheduleJob, 
-  deleteRouteSchedule 
+  deleteRouteSchedule,
 } from '../../../../services/CaravanFreshType/RouteService';
+import { updateTransportJob } from '../../../../services/TransportJobService';
 import RouteInfoModal from './RouteInfoModal';
+import ChangeVehicleModal from './ChangeVehicleModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
@@ -39,19 +41,29 @@ export default function RouteCard({
   availableTransportOrders = [], // Available orders from outlets for branch order count calculation
   onAutoAssignOrders, // Callback to handle auto-assignment of orders to route
   isExecuted = false, // Whether this route has been executed (read-only)
+  vehicles = [], // Available vehicles list for vehicle change
+  onVehicleChanged, // Callback when vehicle is changed
 }) {
-  console.log('RouteCard - Rendering with route:', route);
+  // console.log('RouteCard - Rendering with route:', route);
   
   const { t } = useTranslation('transportOrder');
   
   // Get route ID from either the schedule structure or regular route structure
   const routeId = route.routeId || route.transportJobDTO?.routeId || route.transportJobDTO?.id || route.id;
-  console.log('RouteCard - Determined routeId:', routeId);
+  // console.log('RouteCard - Determined routeId:', routeId);
   
+  const getRouteDate = () => {
+    // Extract route date from the route data - be more specific about fallbacks
+    return route.routeDate || 
+           route.transportJobDTO?.routeDate || 
+           route.routeDTO?.routeDate || 
+           route.date || 
+           null; // Return null if no date found instead of current date
+  };
   // Helper function to check if route is active
   const isRouteActive = () => {
     const active = route.active ?? route.routeDTO?.active ?? true;
-    console.log('RouteCard - Route active status:', active);
+    // console.log('RouteCard - Route active status:', active);
     return active;
   };
 
@@ -90,6 +102,8 @@ export default function RouteCard({
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [lastSavedState, setLastSavedState] = useState(null);
+  const [isChangeVehicleModalOpen, setIsChangeVehicleModalOpen] = useState(false);
+  const [isUpdatingVehicle, setIsUpdatingVehicle] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true); // Start with true to show save button initially
 
   // Helper functions to handle transport orders and new route schedule data structure
@@ -101,6 +115,8 @@ export default function RouteCard({
            route.vehicle?.name || 
            'N/A';
   };
+
+  
 
   const getVehicleId = () => {
     // From getAllRouteSchedules API response: transportJobDTO.vehicleId
@@ -139,14 +155,7 @@ export default function RouteCard({
            [];
   };
 
-  const getRouteDate = () => {
-    // Extract route date from the route data - be more specific about fallbacks
-    return route.routeDate || 
-           route.transportJobDTO?.routeDate || 
-           route.routeDTO?.routeDate || 
-           route.date || 
-           null; // Return null if no date found instead of current date
-  };
+  
 
   const getCapacity = () => {
     // From getAllRouteSchedules API response: vehicleCapacity or transportJobDTO.vehicleCapacity
@@ -159,7 +168,7 @@ export default function RouteCard({
 
   // Get schedule ID for template creation (this is what the API needs)
   const scheduleId = getScheduleId();
-  console.log('RouteCard - Determined scheduleId:', scheduleId);
+  // console.log('RouteCard - Determined scheduleId:', scheduleId);
 
   const transportOrders = getTransportOrders();
   const totalItems = calculateTotalPackageQty(transportOrders);
@@ -188,18 +197,18 @@ export default function RouteCard({
 
   // Handle save route with console logging and API call
   const handleSaveRoute = async () => {
-    console.log('=== SAVE ROUTE ===');
-    console.log('Route ID:', routeId);
-    console.log('Route Object:', route);
-    console.log('Updated Transport Orders Array:', transportOrders);
+    // console.log('=== SAVE ROUTE ===');
+    // console.log('Route ID:', routeId);
+    // console.log('Route Object:', route);
+    // console.log('Updated Transport Orders Array:', transportOrders);
     
     const scheduleId = getScheduleId();
     const vehicleId = getVehicleId();
     const routeDate = getRouteDate();
     
-    console.log('Schedule ID:', scheduleId);
-    console.log('Vehicle ID:', vehicleId);
-    console.log('Route Date:', routeDate);
+    // console.log('Schedule ID:', scheduleId);
+    // console.log('Vehicle ID:', vehicleId);
+    // console.log('Route Date:', routeDate);
     
     if (!scheduleId) {
       console.error('Schedule ID is required but not found');
@@ -229,7 +238,7 @@ export default function RouteCard({
     try {
       // Prepare transportIds from transport orders
       const transportIds = transportOrders.map(transportOrder => transportOrder.id);
-      console.log('Transport IDs to save:', transportIds);
+      // console.log('Transport IDs to save:', transportIds);
       
       // Prepare request body for the new API
       const requestBody = {
@@ -240,11 +249,11 @@ export default function RouteCard({
         active: true
       };
       
-      console.log('Request Body:', requestBody);
+      // console.log('Request Body:', requestBody);
       
       // Call the new API to process route schedule job
       const result = await processRouteScheduleJob(scheduleId, requestBody);
-      console.log('Route schedule job processed successfully:', result);
+      // console.log('Route schedule job processed successfully:', result);
       
       // Update the saved state to reflect current state
       const currentState = JSON.stringify({
@@ -307,7 +316,7 @@ export default function RouteCard({
   const handleConfirmDelete = async () => {
     try {
       const scheduleId = getScheduleId();
-      console.log('Deleting route schedule with ID:', scheduleId);
+      // console.log('Deleting route schedule with ID:', scheduleId);
       
       if (scheduleId) {
         // Use the new delete route schedule API
@@ -377,8 +386,96 @@ export default function RouteCard({
     return route.isTemporary || Boolean(route.tempId);
   };
 
+  // Handle change vehicle modal
+  const handleOpenChangeVehicleModal = () => {
+    setIsChangeVehicleModalOpen(true);
+  };
+
+  const handleCloseChangeVehicleModal = () => {
+    setIsChangeVehicleModalOpen(false);
+  };
+
+  // Handle vehicle change
+  const handleVehicleChange = async (vehicleId, selectedVehicle) => {
+    try {
+      setIsUpdatingVehicle(true);
+
+      // Prepare payload for transport job update
+      const transportJobId = route.transportJobDTO?.id;
+      const resolvedRouteId = route.routeId || route.transportJobDTO?.routeId || route.id;
+      const transportOrders = getTransportOrders();
+      const transportIds = transportOrders.map((order) => order.id).filter(Boolean);
+      const branches = route.branches || route.branchLocations || [];
+      const branchIDs = (route.branchIds && Array.isArray(route.branchIds))
+        ? route.branchIds
+        : branches.map((b) => b.id || b.branchId).filter(Boolean);
+
+      const payload = {
+        vehicleId: vehicleId,
+        routeId: resolvedRouteId,
+        transportJobStatus: route.transportJobDTO?.transportJobStatus || 'PENDING',
+        branchIDs: branchIDs,
+        transportIds: transportIds,
+        startLocation: route.transportJobDTO?.startLocation || null,
+        endLocation: route.transportJobDTO?.endLocation || null,
+        inspectionLocation: route.transportJobDTO?.inspectionLocation || null,
+        assignedAt: route.transportJobDTO?.assignedAt || null,
+        completedAt: route.transportJobDTO?.completedAt || null,
+        createdBy: route.transportJobDTO?.createdBy || undefined,
+        updatedBy: route.transportJobDTO?.updatedBy || undefined,
+        createdAt: route.transportJobDTO?.createdAt || undefined,
+        updatedAt: new Date().toISOString(),
+      };
+
+      console.log('Updating vehicle via transport job PUT:', { transportJobId, payload });
+
+      if (!transportJobId) {
+        throw new Error('Transport job id not found for this route');
+      }
+
+      // Call the API to update the transport job (vehicle change)
+      await updateTransportJob(transportJobId, payload);
+
+      // Close modal
+      handleCloseChangeVehicleModal();
+
+      // Show success message
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.vehicleUpdatedSuccessfully') || 
+                   `Vehicle updated successfully to ${selectedVehicle?.registrationNo || selectedVehicle?.vehicleName}`,
+          severity: 'success',
+        });
+      }
+
+      // Notify parent component to refresh the route data
+      if (onVehicleChanged) {
+        onVehicleChanged(route, vehicleId, selectedVehicle);
+      }
+
+    } catch (error) {
+      console.error('Error updating vehicle:', error);
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.vehicleUpdateFailed') || 'Failed to update vehicle. Please try again.',
+          severity: 'error',
+        });
+      }
+    } finally {
+      setIsUpdatingVehicle(false);
+    }
+  };
+
   // Define menu options for ThreeDotMenu
   const menuOptions = [
+    {
+      label: t('jobPlanner.changeVehicle') || 'Change Vehicle',
+      action: handleOpenChangeVehicleModal,
+      disabled: !isRouteEditable() || isTemporaryRoute(),
+      icon: <LocalShipping fontSize="small" color="primary" />
+    },
     {
       label: t('jobPlanner.deleteRoute') || 'Delete Route',
       action: handleDeleteRoute,
@@ -388,19 +485,33 @@ export default function RouteCard({
     // Add more options here as needed
     // {
     //   label: 'Edit Route',
-    //   action: () => console.log('Edit route'),
+    //   action: () => // console.log('Edit route'),
     //   disabled: !isRouteEditable(),
     //   icon: <Edit fontSize="small" />
     // }
   ];
 
-  // Helper function to truncate driver name to max 10 characters
-  const getTruncatedDriverName = () => {
+  // Helper function to format driver name - show first 2 names, or first name only if second is too long
+  const getFormattedDriverName = () => {
     const driverName = getDriver();
     if (!driverName || driverName === 'Unassigned' || driverName === 'N/A') {
       return driverName;
     }
-    return driverName.length > 10 ? `${driverName.substring(0, 10)}...` : driverName;
+    
+    const nameParts = driverName.trim().split(/\s+/);
+    
+    // If only one name, return it
+    if (nameParts.length === 1) {
+      return nameParts[0];
+    }
+    
+    // If second name is very long (> 10 characters), show only first name
+    if (nameParts[1] && nameParts[1].length > 10) {
+      return nameParts[0];
+    }
+    
+    // Show first 2 names
+    return nameParts.slice(0, 2).join(' ');
   };
 
   // Handler for vehicle number click - navigates to Vehicle page with filtering
@@ -851,7 +962,7 @@ export default function RouteCard({
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
             |
           </Typography>
-          <Tooltip title={getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? (t('jobPlanner.clickToViewDriver') || 'Click to view driver details') + (getDriver().length > 10 ? ` (${getDriver()})` : '') : ''} arrow>
+          <Tooltip title={getDriver() !== 'Unassigned' && getDriver() !== 'N/A' ? (t('jobPlanner.clickToViewDriver') || 'Click to view driver details') + (getDriver() !== getFormattedDriverName() ? ` (${getDriver()})` : '') : ''} arrow>
             <Typography 
               variant="caption" 
               fontWeight="bold" 
@@ -867,7 +978,7 @@ export default function RouteCard({
                 } : {}
               }}
             >
-              {getTruncatedDriverName()}
+              {getFormattedDriverName()}
             </Typography>
           </Tooltip>
           {/* Show inactive status and past date status */}
@@ -1056,6 +1167,16 @@ export default function RouteCard({
           open={isInfoModalOpen}
           onClose={() => setIsInfoModalOpen(false)}
           route={route}
+        />
+
+        {/* Change Vehicle Modal */}
+        <ChangeVehicleModal
+          open={isChangeVehicleModalOpen}
+          onClose={handleCloseChangeVehicleModal}
+          route={route}
+          vehicles={vehicles}
+          onVehicleChange={handleVehicleChange}
+          loading={isUpdatingVehicle}
         />
       </Paper>
 
