@@ -526,6 +526,35 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         return u ? u.uomName : '';
       };
 
+      // Get today's date in YYYY-MM-DD format for pre-filling
+      const today = new Date();
+      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const defaultOrderTime = '04:00';
+      const defaultDeliveryTime = '06:30';
+
+      // If no orders, pre-fill with all branches and today's date
+      if (orders.length === 0 && currentBranchData.length > 0) {
+        currentBranchData.forEach((branch) => {
+          if (branch && branch.branchName && typeof branch.branchName === 'string') {
+            uploadSheet.addRow({
+              branchName: branch.branchName.trim(),
+              orderDate: todayStr,
+              orderTime: defaultOrderTime,
+              deliveryDate: todayStr,
+              deliveryTime: defaultDeliveryTime,
+              categoryName: '',
+              productName: '',
+              uomName: '',
+              packageType: '',
+              packageQty: '',
+              totalItemQty: '',
+              priority: '',
+              id: ''
+            });
+          }
+        });
+      }
+
       // Add data rows (before validations)
       orders.forEach((order) => {
         const branchName = getFirstNonEmpty(

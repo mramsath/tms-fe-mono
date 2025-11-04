@@ -160,6 +160,33 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       currentBranchData.map(branch => branch.branchName).filter(name => name && typeof name === 'string' && name.trim() !== '').map(name => name.trim()) : 
       [];
     
+    // Get today's date in YYYY-MM-DD format
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const defaultOrderTime = '04:00';
+    const defaultDeliveryTime = '06:30';
+
+    // Pre-fill rows with branches and today's date
+    if (branchNames.length > 0) {
+      for (let i = 0; i < branchNames.length; i++) {
+        const row = i + 2; // Start from row 2 (after header)
+        uploadSheet.addRow({
+          branchName: branchNames[i],
+          orderDate: todayStr,
+          orderTime: defaultOrderTime,
+          deliveryDate: todayStr,
+          deliveryTime: defaultDeliveryTime,
+          categoryName: '',
+          productName: '',
+          uomName: '',
+          packageType: '',
+          packageQty: '',
+          totalItemQty: '',
+          priority: ''
+        });
+      }
+    }
+
     for (let row = 2; row <= rowCount + 1; row++) {
       // Column A: branchName (required)
       if (branchNames.length > 0) {
