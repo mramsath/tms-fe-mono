@@ -13,21 +13,21 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
     const workbook = new ExcelJS.Workbook();
 
     // Main sheet with required columns only
+    // Required fields first: branchName, orderDate, orderTime, deliveryDate, deliveryTime
     const uploadSheet = workbook.addWorksheet('OrderUpload');
     uploadSheet.columns = [
       { header: 'branchName', key: 'branchName', width: 25 },
+      { header: 'orderDate', key: 'orderDate', width: 18 },
+      { header: 'orderTime', key: 'orderTime', width: 14 },
+      { header: 'deliveryDate', key: 'deliveryDate', width: 20 },
+      { header: 'deliveryTime', key: 'deliveryTime', width: 14 },
       { header: 'categoryName', key: 'categoryName', width: 20 },
       { header: 'productName', key: 'productName', width: 25 },
       { header: 'uomName', key: 'uomName', width: 22 },
       { header: 'packageType', key: 'packageType', width: 20 },
       { header: 'packageQty', key: 'packageQty', width: 15 },
       { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
-      { header: 'deliveryDate', key: 'deliveryDate', width: 20 },
-      { header: 'deliveryTime', key: 'deliveryTime', width: 14 },
-      { header: 'priority', key: 'priority', width: 14 },
-      // New fields appended to avoid shifting existing validations
-      { header: 'orderDate', key: 'orderDate', width: 18 },
-      { header: 'orderTime', key: 'orderTime', width: 14 }
+      { header: 'priority', key: 'priority', width: 14 }
     ];
 
     // Style header with required fields highlighted in red
@@ -160,8 +160,35 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       currentBranchData.map(branch => branch.branchName).filter(name => name && typeof name === 'string' && name.trim() !== '').map(name => name.trim()) : 
       [];
     
+    // Get today's date in YYYY-MM-DD format
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const defaultOrderTime = '04:00';
+    const defaultDeliveryTime = '06:30';
+
+    // Pre-fill rows with branches and today's date
+    if (branchNames.length > 0) {
+      for (let i = 0; i < branchNames.length; i++) {
+        const row = i + 2; // Start from row 2 (after header)
+        uploadSheet.addRow({
+          branchName: branchNames[i],
+          orderDate: todayStr,
+          orderTime: defaultOrderTime,
+          deliveryDate: todayStr,
+          deliveryTime: defaultDeliveryTime,
+          categoryName: '',
+          productName: '',
+          uomName: '',
+          packageType: '',
+          packageQty: '',
+          totalItemQty: '',
+          priority: ''
+        });
+      }
+    }
+
     for (let row = 2; row <= rowCount + 1; row++) {
-      // Branch dropdown (from backend) - dynamic reference to hidden sheet
+      // Column A: branchName (required)
       if (branchNames.length > 0) {
         uploadSheet.getCell(`A${row}`).dataValidation = {
           type: 'list',
@@ -174,60 +201,36 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
       } else {
         // If no branches available, show a warning in the cell
         uploadSheet.getCell(`A${row}`).value = 'No branches available';
-        uploadSheet.getCell(`A${row}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF00' } }; // Yellow background
+        uploadSheet.getCell(`A${row}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF00' } };
       }
 
-      // Category Name dropdown (static list)
-      if (categoryNames.length > 0) {
-        uploadSheet.getCell(`B${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [`"${categoryNames.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Category',
-          error: 'Please select a valid category',
-        };
-      }
+      // Column B: orderDate (required)
+      uploadSheet.getCell(`B${row}`).numFmt = '@';
+      uploadSheet.getCell(`B${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: [`=DateOptions!$A$2:$A$${dateLastRow}`],
+        showErrorMessage: true,
+        errorStyle: 'warning',
+        errorTitle: 'Invalid Order Date',
+        error: 'Select a date from the next 5 days list (YYYY-MM-DD)'
+      };
 
-      // Product Name dropdown, dependent on Category Name
-      const productFormula = `=OFFSET(Products!$D$2,MATCH(B${row},Products!$B$2:$B$1000,0)-1,0,COUNTIF(Products!$B$2:$B$1000,B${row}),1)`;
+      // Column C: orderTime (required)
+      uploadSheet.getCell(`C${row}`).numFmt = '@';
       uploadSheet.getCell(`C${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
-        formulae: [productFormula],
+        formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
         showErrorMessage: true,
-        errorTitle: 'Invalid Product',
-        error: 'Please select a valid product for the chosen category',
+        errorStyle: 'warning',
+        errorTitle: 'Invalid Order Time',
+        error: 'Select a valid order time (HH:mm)'
       };
 
-      // UOM Name dropdown, dependent on Product Name
-      const uomFormula = `=OFFSET(UOMs!$D$2,MATCH(C${row},UOMs!$B$2:$B$1000,0)-1,0,COUNTIF(UOMs!$B$2:$B$1000,C${row}),1)`;
+      // Column D: deliveryDate (required)
+      uploadSheet.getCell(`D${row}`).numFmt = '@';
       uploadSheet.getCell(`D${row}`).dataValidation = {
-        type: 'list',
-        allowBlank: false,
-        formulae: [uomFormula],
-        showErrorMessage: true,
-        errorTitle: 'Invalid UOM',
-        error: 'Please select a valid unit of measure for the chosen product',
-      };
-
-      // Package Type dropdown
-      uploadSheet.getCell(`E${row}`).dataValidation = {
-        type: 'list',
-        allowBlank: true,
-        formulae: ['=OFFSET(PackageTypes!$A$2,0,0,COUNTA(PackageTypes!$A:$A)-1,1)'],
-        showErrorMessage: true,
-        errorTitle: 'Invalid Package Type',
-        error: 'Please select a valid package type',
-      };
-
-      // Quantity fields - set as number format
-      uploadSheet.getCell(`F${row}`).numFmt = '0'; // packageQty
-      uploadSheet.getCell(`G${row}`).numFmt = '0'; // totalItemQty
-
-      // Delivery Date - required list
-      uploadSheet.getCell(`H${row}`).numFmt = '@'; // deliveryDate
-      uploadSheet.getCell(`H${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: [`=DateOptions!$A$2:$A$${dateLastRow}`],
@@ -237,9 +240,9 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         error: 'Select a delivery date from the next 5 days (YYYY-MM-DD)'
       };
 
-      // Delivery Time - required list
-      uploadSheet.getCell(`I${row}`).numFmt = '@';
-      uploadSheet.getCell(`I${row}`).dataValidation = {
+      // Column E: deliveryTime (required)
+      uploadSheet.getCell(`E${row}`).numFmt = '@';
+      uploadSheet.getCell(`E${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
@@ -249,36 +252,64 @@ export const generateExcelTemplate = async (masterData, branchData, packageData)
         error: 'Select a valid delivery time (HH:mm)'
       };
 
-      // Priority dropdown
-      uploadSheet.getCell(`J${row}`).dataValidation = {
+      // Column F: categoryName
+      if (categoryNames.length > 0) {
+        uploadSheet.getCell(`F${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${categoryNames.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Category',
+          error: 'Please select a valid category',
+        };
+      }
+
+      // Column G: productName (dependent on category)
+      const productFormula = `=OFFSET(Products!$D$2,MATCH(F${row},Products!$B$2:$B$1000,0)-1,0,COUNTIF(Products!$B$2:$B$1000,F${row}),1)`;
+      uploadSheet.getCell(`G${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: [productFormula],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Product',
+        error: 'Please select a valid product for the chosen category',
+      };
+
+      // Column H: uomName (dependent on product)
+      const uomFormula = `=OFFSET(UOMs!$D$2,MATCH(G${row},UOMs!$B$2:$B$1000,0)-1,0,COUNTIF(UOMs!$B$2:$B$1000,G${row}),1)`;
+      uploadSheet.getCell(`H${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: false,
+        formulae: [uomFormula],
+        showErrorMessage: true,
+        errorTitle: 'Invalid UOM',
+        error: 'Please select a valid unit of measure for the chosen product',
+      };
+
+      // Column I: packageType
+      uploadSheet.getCell(`I${row}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['=OFFSET(PackageTypes!$A$2,0,0,COUNTA(PackageTypes!$A:$A)-1,1)'],
+        showErrorMessage: true,
+        errorTitle: 'Invalid Package Type',
+        error: 'Please select a valid package type',
+      };
+
+      // Column J: packageQty (number format)
+      uploadSheet.getCell(`J${row}`).numFmt = '0';
+
+      // Column K: totalItemQty (number format)
+      uploadSheet.getCell(`K${row}`).numFmt = '0';
+
+      // Column L: priority
+      uploadSheet.getCell(`L${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: ['=OFFSET(Priorities!$A$2,0,0,COUNTA(Priorities!$A:$A)-1,1)'],
         showErrorMessage: true,
         errorTitle: 'Invalid Priority',
         error: 'Please select a valid priority',
-      };
-      
-      // Order Date - required
-      uploadSheet.getCell(`K${row}`).numFmt = '@'; // orderDate as text (YYYY-MM-DD)
-      uploadSheet.getCell(`K${row}`).dataValidation = {
-        type: 'list',
-        allowBlank: false,
-        formulae: [`=DateOptions!$A$2:$A$${dateLastRow}`],
-        showErrorMessage: true,
-        errorStyle: 'warning',
-        errorTitle: 'Invalid Date',
-        error: 'Select a date from the next 5 days list (YYYY-MM-DD)'
-      };
-      uploadSheet.getCell(`L${row}`).numFmt = '@'; // orderTime as text (HH:mm)
-      uploadSheet.getCell(`L${row}`).dataValidation = {
-        type: 'list',
-        allowBlank: false,
-        formulae: [`=TimeOptions!$A$2:$A$${timeLastRow}`],
-        showErrorMessage: true,
-        errorStyle: 'warning',
-        errorTitle: 'Invalid Order Time',
-        error: 'Select a valid order time (HH:mm)'
       };
     }
 

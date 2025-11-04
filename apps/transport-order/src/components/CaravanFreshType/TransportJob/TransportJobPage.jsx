@@ -340,6 +340,15 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     
     return () => clearTimeout(timer);
   }, [selectedDate, handleFetchRoutesByDate]); // Include all dependencies
+
+  // Keep outlets data aligned with the selected route date when outlets panel is hidden
+  useEffect(() => {
+    if (!showOutletsSection && selectedDate) {
+      // Sync left panel date to selected date and fetch outlets for that date
+      setLeftPanelDate(selectedDate);
+      handleFetchOutletsByDate(selectedDate);
+    }
+  }, [showOutletsSection, selectedDate, handleFetchOutletsByDate]);
   
   // Keyboard navigation support
   useEffect(() => {
