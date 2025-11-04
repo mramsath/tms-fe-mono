@@ -51,9 +51,9 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
                orderDateTime <= endDateTime;
       }
       
-      // Rule 2: If the selected date is tomorrow or in the future, don't show any orders
+      // Rule 2: If the selected date is tomorrow or in the future, show all orders for that date
       if (selectedDate > today) {
-        return false;
+        return orderDateString === selectedDateString;
       }
 
       // Rule 3: If the selected date is in the past, show all orders for that date
@@ -249,7 +249,7 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
             if (selectedDateString === todayString) {
               return `Showing orders for today from ${timeString} to 11:00 PM`;
             } else if (selectedDate > today) {
-              return `Future dates excluded - no orders shown`;
+              return `Showing all orders for ${selectedDate.toLocaleDateString()}`;
             } else {
               return `Showing all orders for ${selectedDate.toLocaleDateString()}`;
             }
