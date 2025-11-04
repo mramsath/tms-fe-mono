@@ -23,6 +23,7 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView, userEmail }) => {
     licenseNumber,
     displayName
   } = formattedDriver;
+  const isAssigned = (formattedDriver && (formattedDriver.assigned ?? formattedDriver.isAssigned)) ?? false;
 
   // Media queries using MUI's default breakpoints
   const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm")); // xs and below
@@ -194,32 +195,30 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView, userEmail }) => {
         />
       </Box>
 
-      {/* License Validity */}
-      <Box>
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: "400",
-            color: "#4A4A4A",
-            fontSize: "12px",
-          }}
-        >
-          {t("license.validity")}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: "600",
-            color: "#1F1E1E",
-            fontSize: "12px",
-          }}
-        >
-          {licenseValidity ? new Date(licenseValidity).toISOString().split("T")[0] : 'N/A'}
-        </Typography>
-      </Box>
-
-      <Box display={"flex"} justifyContent={"space-between"} alignItems={"end"}>
-        {/* License Number */}
+      {/* License Validity and License Number on same line */}
+      <Box display="flex" justifyContent="space-between" alignItems="flex-start" gap={2}>
+        <Box>
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: "400",
+              color: "#4A4A4A",
+              fontSize: "12px",
+            }}
+          >
+            {t("license.validity")}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: "600",
+              color: "#1F1E1E",
+              fontSize: "12px",
+            }}
+          >
+            {licenseValidity ? new Date(licenseValidity).toISOString().split("T")[0] : 'N/A'}
+          </Typography>
+        </Box>
         <Box>
           <Typography
             variant="body2"
@@ -242,6 +241,21 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView, userEmail }) => {
             {licenseNumber || 'N/A'}
           </Typography>
         </Box>
+      </Box>
+
+      <Box display={"flex"} justifyContent={"space-between"} alignItems={"end"}>
+        {/* Assigned Status */}
+        <Chip
+          label={isAssigned ? "Assign" : "Not Assign"}
+          sx={{
+            backgroundColor: isAssigned ? "#CBFFDE" : "#FFD4D1",
+            color: isAssigned ? "#00732A" : "#8B322C",
+            fontSize: "12px",
+            height: "24px",
+            fontWeight: "600",
+            textTransform: "capitalize",
+          }}
+        />
         {/* Three Dots Menu */}
         <ThreeDotMenu options={menuOptions} />
       </Box>
