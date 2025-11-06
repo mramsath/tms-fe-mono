@@ -353,7 +353,7 @@ const InfoScreen = ({
           if (s === 'DISPATCHED')
             return {
               label: 'Dispatched',
-              sx: { backgroundColor: '#006355', color: '#FFFFFF' },
+              sx: { backgroundColor: '#1976D2', color: '#FFFFFF' },
             };
           if (s === 'IN_PROGRESS')
             return {
@@ -419,7 +419,7 @@ const InfoScreen = ({
                   <Typography
                     variant="caption"
                     color="text.secondary"
-                    sx={{ display: 'block', mb: 0.5 }}
+                    sx={{ display: 'block', mb: 1 }}
                   >
                     Orders:
                   </Typography>
@@ -434,28 +434,37 @@ const InfoScreen = ({
                       ? toTime(new Date(orderDeliveredAt))
                       : null;
 
+                    const distData = ordersDistance[order?.id] || {};
+                    const isLoading = !!distanceLoading[order?.id];
+
                     return (
                       <Box
                         key={order?.id || orderIdx}
                         sx={{
                           display: 'flex',
-                          flexDirection: 'row',
                           justifyContent: 'space-between',
-                          gap: 0.5,
-                          mb: 1,
+                          alignItems: 'flex-start',
+                          mb: 1.5,
+                          p: 1.5,
+                          borderRadius: 1.5,
+                          backgroundColor: '#F8F9FA',
+                          border: '1px solid #E9ECEF',
+                          gap: 2,
                         }}
                       >
+                        {/* Left side - Order ID and Status */}
                         <Box
                           sx={{
                             display: 'flex',
                             alignItems: 'center',
                             gap: 1,
+                            flex: 1,
                           }}
                         >
                           <Typography
                             variant="caption"
                             color="text.secondary"
-                            sx={{ minWidth: '60px' }}
+                            sx={{ minWidth: '60px', fontWeight: 600 }}
                           >
                             #{order?.id}
                           </Typography>
@@ -469,22 +478,27 @@ const InfoScreen = ({
                             }}
                           />
                         </Box>
-                        <Box>
-                        {(() => {
-                          const distData = ordersDistance[order?.id] || {};
-                          const isLoading = !!distanceLoading[order?.id];
-                          const showAny = isLoading || distData?.distance || distData?.duration;
-                          if (!showAny) return null;
-                          return (
+
+                        {/* Right side - Distance/Time and Dispatch/Delivery */}
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'flex-end',
+                            gap: 0.75,
+                            minWidth: 150,
+                          }}
+                        >
+                          {/* Distance and Duration badges */}
+                          {(isLoading || distData?.distance || distData?.duration) && (
                             <Box
                               sx={{
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 0.5,
-                                // ml: '68px',
-                                mb: .5,
                               }}
                             >
+                              {/* Distance */}
                               <Box
                                 sx={{
                                   display: 'flex',
@@ -500,14 +514,24 @@ const InfoScreen = ({
                                 }}
                               >
                                 {isLoading ? (
-                                  <LoadingSpinner size={12} color="#1976D2" showMessage={false} />
+                                  <LoadingSpinner
+                                    size={12}
+                                    color="#1976D2"
+                                    showMessage={false}
+                                  />
                                 ) : (
                                   distData?.distance && (
                                     <>
-                                      <DirectionsIcon sx={{ fontSize: 12, color: '#1976D2' }} />
+                                      <DirectionsIcon
+                                        sx={{ fontSize: 12, color: '#1976D2' }}
+                                      />
                                       <Typography
                                         variant="caption"
-                                        sx={{ fontSize: '12px', fontWeight: 600, color: '#1976D2' }}
+                                        sx={{
+                                          fontSize: '12px',
+                                          fontWeight: 600,
+                                          color: '#1976D2',
+                                        }}
                                       >
                                         {formatDistance(distData.distance)}
                                       </Typography>
@@ -515,6 +539,7 @@ const InfoScreen = ({
                                   )
                                 )}
                               </Box>
+                              {/* Duration */}
                               <Box
                                 sx={{
                                   display: 'flex',
@@ -530,92 +555,97 @@ const InfoScreen = ({
                                 }}
                               >
                                 {isLoading ? (
-                                  <LoadingSpinner size={12} color="#F57C00" showMessage={false} />
+                                  <LoadingSpinner
+                                    size={12}
+                                    color="#F57C00"
+                                    showMessage={false}
+                                  />
                                 ) : (
                                   distData?.duration && (
                                     <Typography
                                       variant="caption"
-                                      sx={{ fontSize: '12px', fontWeight: 600, color: '#F57C00' }}
+                                      sx={{
+                                        fontSize: '12px',
+                                        fontWeight: 600,
+                                        color: '#F57C00',
+                                      }}
                                     >
-                                      <span role="img" aria-label="clock">⏱️</span>{' '}
+                                      <span role="img" aria-label="clock">
+                                        ⏱️
+                                      </span>{' '}
                                       {formatDuration(distData.duration)}
                                     </Typography>
                                   )
                                 )}
                               </Box>
                             </Box>
-                          );
-                        })()}
-                        {/* Order-level dispatch and delivery times */}
-                        {(orderDispatched || orderDelivered) && (
-                          <Box
-                            sx={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: 0.25,
-                              // ml: '68px', // Align with order ID
-                            }}
-                          >
-                            {orderDispatched && (
-                              <Typography
-                                variant="caption"
-                                fontSize={'11px'}
-                                color="#1976D2"
-                                sx={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 0.5,
-                                }}
-                              >
-                                <span
-                                  role="img"
-                                  aria-label="truck"
-                                  style={{
-                                    fontSize: '10px',
-                                    display: 'inline-block',
+                          )}
+
+                          {/* Dispatch and Delivery times */}
+                          {(orderDispatched || orderDelivered) && (
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'flex-end',
+                                gap: 0.25,
+                              }}
+                            >
+                              {orderDispatched && (
+                                <Typography
+                                  variant="caption"
+                                  fontSize={'11px'}
+                                  color="#1976D2"
+                                  sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.5,
                                   }}
                                 >
-                                  🚚
-                                </span>
-                                Dispatched {orderDispatched}
-                              </Typography>
-                            )}
-                            {orderDelivered && (
-                              <Typography
-                                variant="caption"
-                                fontSize={'11px'}
-                                color="#006355"
-                                sx={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 0.5,
-                                }}
-                              >
-                                <span
-                                  role="img"
-                                  aria-label="checkmark"
-                                  style={{
-                                    fontSize: '10px',
-                                    display: 'inline-block',
+                                  <span
+                                    role="img"
+                                    aria-label="truck"
+                                    style={{
+                                      fontSize: '10px',
+                                      display: 'inline-block',
+                                    }}
+                                  >
+                                    🚚
+                                  </span>
+                                  Dispatched {orderDispatched}
+                                </Typography>
+                              )}
+                              {orderDelivered && (
+                                <Typography
+                                  variant="caption"
+                                  fontSize={'11px'}
+                                  color="#006355"
+                                  sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.5,
                                   }}
                                 >
-                                  ✓
-                                </span>
-                                Delivered {orderDelivered}
-                              </Typography>
-                            )}
-                          </Box>
-                        )}
-                          </Box>
-                       
-                       
+                                  <span
+                                    role="img"
+                                    aria-label="checkmark"
+                                    style={{
+                                      fontSize: '10px',
+                                      display: 'inline-block',
+                                    }}
+                                  >
+                                    ✓
+                                  </span>
+                                  Delivered {orderDelivered}
+                                </Typography>
+                              )}
+                            </Box>
+                          )}
+                        </Box>
                       </Box>
                     );
                   })}
                 </Box>
-
-                {/* Right side removed (job-level distance/time) */}
-                <Box />
               </Box>
               {/* <Box sx={{ mt: 2 }}>
                 <LinearProgress 
