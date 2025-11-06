@@ -224,7 +224,7 @@ const GoogleMapComponent = ({
             lat: Number(center.latitude),
             lng: Number(center.longitude),
           },
-          radius: Number(selectedGeofence.radius *10), // Convert km to meters
+          radius: Number(selectedGeofence.radius *100), // Convert km to meters
           clickable: false,
         });
 
