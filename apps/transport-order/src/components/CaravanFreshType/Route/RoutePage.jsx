@@ -38,6 +38,7 @@ const RoutePageV2 = ({ userEmail }) => {
   const [routeStatuses, setRouteStatuses] = useState([
     { status: 'All', displayName: 'All', count: 0 }
   ]);
+  const [paginationInfo, setPaginationInfo] = useState({ first: true, last: false, empty: false });
 
   const isMobile = useMediaQuery('(max-width: 885px)');
 
@@ -65,9 +66,20 @@ const RoutePageV2 = ({ userEmail }) => {
       setRoutes(response.content);
       setTotalItems(response.totalElements);
       
-      // Calculate status counts from current data
-      const activeCount = response.content ? response.content.filter(route => route.active === true).length : 0;
-      const inactiveCount = response.content ? response.content.filter(route => route.active === false).length : 0;
+      // Update pagination info
+      setPaginationInfo({
+        first: response.first || false,
+        last: response.last || false,
+        empty: response.content?.length === 0 || false
+      });
+      
+      // Get status counts from routeCountByStatusDTOS
+      const routeCountByStatusDTOS = response.routeCountByStatusDTOS || [];
+      const activeStatusData = routeCountByStatusDTOS.find(status => status.active === true);
+      const inactiveStatusData = routeCountByStatusDTOS.find(status => status.active === false);
+      
+      const activeCount = activeStatusData?.count || 0;
+      const inactiveCount = inactiveStatusData?.count || 0;
       const totalCount = activeCount + inactiveCount;
       
       setRouteStatuses([
@@ -245,9 +257,9 @@ const RoutePageV2 = ({ userEmail }) => {
         currentPage={currentPage}
         onPageChange={handlePageChange}
         onPageSizeChange={handlePageSizeChange}
-        first={currentPage === 1}
-        last={currentPage >= Math.ceil(totalItems / pageSize)}
-        empty={totalItems === 0}
+        first={paginationInfo.first}
+        last={paginationInfo.last}
+        empty={paginationInfo.empty}
       />
 
       <SnackbarComponentMUI open={snackbar.open} handleClose={() => setSnackbar({ ...snackbar, open: false })} message={snackbar.message} severity={snackbar.severity} />
