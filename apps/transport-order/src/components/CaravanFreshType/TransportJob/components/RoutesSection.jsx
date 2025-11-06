@@ -353,6 +353,55 @@ export default function RoutesSection({
     });
   }, [routes, tempRoutes]);
 
+  // Helper function to check if any selected route is overloaded (capacity exceeded)
+  const hasSelectedOverloadedRoutes = useCallback(() => {
+    if (selectedScheduleIds.size === 0) {
+      return false;
+    }
+
+    // Check only selected permanent routes (not temporary routes)
+    const selectedRoutesToCheck = routes.filter((route) => {
+      const scheduleId = getScheduleId(route);
+      return scheduleId !== null && selectedScheduleIds.has(scheduleId);
+    });
+
+    return selectedRoutesToCheck.some((route) => {
+      // Get transport orders from the route
+      let transportOrders = [];
+      if (route.transportJobDTO?.transportOrders) {
+        transportOrders = route.transportJobDTO.transportOrders;
+      } else if (route.transportOrderDTOS) {
+        transportOrders = route.transportOrderDTOS;
+      } else if (route.transportOrders) {
+        transportOrders = route.transportOrders;
+      }
+
+      // Calculate total package quantity for this route
+      const totalItems = calculateTotalPackageQty(transportOrders);
+
+      // Get route capacity (same logic as RouteCard component)
+      const capacity =
+        route.vehicleCapacity ??
+        route.transportJobDTO?.vehicleCapacity ??
+        route.capacity ??
+        route.vehicle?.capacity;
+
+      // Check if route is overloaded (capacity exceeded)
+      // Only check if we have valid capacity data and it's not 'N/A'
+      if (
+        capacity !== undefined &&
+        capacity !== null &&
+        capacity !== 'N/A' &&
+        capacity > 0
+      ) {
+        const filledPercentage = (totalItems / capacity) * 100;
+        return filledPercentage > 100;
+      }
+
+      return false; // If no valid capacity data, assume not overloaded
+    });
+  }, [routes, selectedScheduleIds]);
+
   // Handle select all toggle for template creation (past dates)
   const handleTemplateSelectAllToggle = () => {
     const selectableIds = getSelectableRouteScheduleIdsForTemplate();
@@ -2665,10 +2714,15 @@ export default function RoutesSection({
                   ? `Execute Routes (${selectedScheduleIds.size})`
                   : 'Execute Routes'
               }
-              importDisabled={selectedScheduleIds.size === 0}
+              importDisabled={
+                selectedScheduleIds.size === 0 || hasSelectedOverloadedRoutes()
+              }
               importDisabledTooltip={
-                t('jobPlanner.selectRoutesToExecute') ||
-                'Select routes and execute'
+                hasSelectedOverloadedRoutes()
+                  ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
+                    'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
+                  : t('jobPlanner.selectRoutesToExecute') ||
+                    'Select routes and execute'
               }
               disabled={!isToday(selectedDate)}
               sx={{
@@ -3152,10 +3206,15 @@ export default function RoutesSection({
                   ? `Execute Routes (${selectedScheduleIds.size})`
                   : 'Execute Routes'
               }
-              importDisabled={selectedScheduleIds.size === 0}
+              importDisabled={
+                selectedScheduleIds.size === 0 || hasSelectedOverloadedRoutes()
+              }
               importDisabledTooltip={
-                t('jobPlanner.selectRoutesToExecute') ||
-                'Select routes and execute'
+                hasSelectedOverloadedRoutes()
+                  ?
+                    'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
+                  : t('jobPlanner.selectRoutesToExecute') ||
+                    'Select routes and execute'
               }
               disabled={!isToday(selectedDate)}
               sx={{
