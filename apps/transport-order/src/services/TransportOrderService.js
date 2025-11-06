@@ -331,3 +331,21 @@ export const updateBulkTransportOrders = async (transportOrderData) => {
     throw error;
   }
 };
+
+// Order-level distance and duration
+// Expects API to accept POST /transport-orders/distance-time with body:
+// { vehicleId: number, orders: [{ orderId: number, geofenceId?: number }] }
+// and return: [{ orderId, distanceInMeters, durationInSeconds }]
+export const getOrderDistancesTimes = async (vehicleId, orderIds = []) => {
+  try {
+    const response = await coreApiClient.post(
+      '/transport-orders/distance-time',
+      orderIds,
+      { params: { vehicleId } }
+    );
+    return response.data || [];
+  } catch (error) {
+    console.error('Error fetching order-level distance/time:', error);
+    throw error;
+  }
+};
