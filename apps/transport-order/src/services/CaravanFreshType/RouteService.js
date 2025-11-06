@@ -1,4 +1,4 @@
-import { createPaginationParams, getPaginatedContent, coreApiClient, adminApiClient } from "@tms/shared";
+import { createPaginationParams, coreApiClient, adminApiClient } from "@tms/shared";
 import { formatDateForAPI } from '../../utils/dateUtils';
 
 
@@ -26,7 +26,21 @@ export const getAllRoutes = async (params = {}) => {
         }
 
         const response = await coreApiClient.get('/routes', { params: queryParams });
-        return getPaginatedContent(response);
+        
+        // Handle new response structure with routeDTOS and routeCountByStatusDTOS
+        const data = response?.data || {};
+        const routeDTOS = data.routeDTOS || {};
+        const routeCountByStatusDTOS = data.routeCountByStatusDTOS || [];
+        
+        return {
+            content: routeDTOS.content || [],
+            totalElements: routeDTOS.totalElements || 0,
+            currentPage: routeDTOS.number || 0,
+            totalPages: routeDTOS.totalPages || 0,
+            first: routeDTOS.first || false,
+            last: routeDTOS.last || false,
+            routeCountByStatusDTOS: routeCountByStatusDTOS
+        };
     } catch (error) {
         console.error('Error fetching all routes:', error);
         throw error;
