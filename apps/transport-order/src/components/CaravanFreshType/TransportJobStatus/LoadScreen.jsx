@@ -728,84 +728,114 @@ const LoadScreen = () => {
     try {
       setConfirming(true);
       
-      // Get all order IDs from segments
-      const orderIds = segments.map(segment => segment.id);
+      // Collect only unconfirmed order IDs from all allowed jobs
+      const unconfirmedOrderIds = [];
       
-      if (orderIds.length > 0) {
-        await confirmTransportJob(orderIds);
+      if (Array.isArray(allowedIds) && allowedIds.length > 0) {
+        // Fetch all jobs and collect their unconfirmed order IDs
+        const jobPromises = allowedIds.map(jobId => getTransportJob(jobId));
+        const allJobs = await Promise.all(jobPromises);
         
-        // Refetch the job data to update the UI
-        if (currentJobId) {
-          const updatedJob = await getTransportJob(currentJobId);
-          setJob(updatedJob);
-          
-          // Rebuild segments with updated data
-          const orders = (updatedJob && updatedJob.transportOrders) || [];
-          const uniqueOrders = [];
-          const seenKeys = new Set();
-          orders.forEach((o) => {
-            const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
-            if (!seenKeys.has(key)) {
-              seenKeys.add(key);
-              uniqueOrders.push(o);
-            }
-          });
-          
-          const mapped = uniqueOrders.map((o) => {
-            const status = String(o.orderStatus || 'PENDING');
-            let progress = 0;
-            if (status === 'COMPLETED') progress = 100;
-            else if (status === 'IN_PROGRESS') progress = 60;
-            else if (status === 'DISPATCHED') progress = 40;
-            else if (status === 'PENDING') progress = 0;
-            else progress = 0;
-
-            const packageList = o.packageDTOS || [];
-            const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
-            const itemsCount = items.length;
-            const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
-
-            const flattenedItems = items.map((it) => {
-              const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
-              const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
-              const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
-              const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
-              return { name, qty, unit };
+        // Extract only unconfirmed order IDs from all jobs
+        allJobs.forEach(jobData => {
+          if (jobData && jobData.transportOrders && Array.isArray(jobData.transportOrders)) {
+            jobData.transportOrders.forEach(order => {
+              if (order.id) {
+                const status = String(order.orderStatus || 'PENDING').toUpperCase();
+                // Only include orders that are not DISPATCHED or COMPLETED
+                if (!['DISPATCHED', 'COMPLETED'].includes(status)) {
+                  unconfirmedOrderIds.push(order.id);
+                }
+              }
             });
+          }
+        });
+      }
+      
+      // Check if there are any unconfirmed jobs
+      if (unconfirmedOrderIds.length === 0) {
+        setSnackbar({
+          open: true,
+          message: 'All transport jobs are already confirmed',
+          severity: 'error'
+        });
+        return;
+      }
+      
+      // Confirm only the unconfirmed jobs
+      await confirmTransportJob(unconfirmedOrderIds);
+      
+      // Refetch the current job data to update the UI
+      if (currentJobId) {
+        const updatedJob = await getTransportJob(currentJobId);
+        setJob(updatedJob);
+        
+        // Rebuild segments with updated data
+        const orders = (updatedJob && updatedJob.transportOrders) || [];
+        const uniqueOrders = [];
+        const seenKeys = new Set();
+        orders.forEach((o) => {
+          const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            uniqueOrders.push(o);
+          }
+        });
+        
+        const mapped = uniqueOrders.map((o) => {
+          const status = String(o.orderStatus || 'PENDING');
+          let progress = 0;
+          if (status === 'COMPLETED') progress = 100;
+          else if (status === 'IN_PROGRESS') progress = 60;
+          else if (status === 'DISPATCHED') progress = 40;
+          else if (status === 'PENDING') progress = 0;
+          else progress = 0;
 
-            const formatTime = (value) => {
-              if (!value) return '';
-              try {
-                const d = new Date(value);
-                if (isNaN(d.getTime())) return String(value);
-                return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
-              } catch { return String(value); }
-            };
-            const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
-            const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
+          const packageList = o.packageDTOS || [];
+          const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
+          const itemsCount = items.length;
+          const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
 
-            return {
-              title: o.branchName || o.customerName || 'Location',
-              id: o.id,
-              status: status,
-              progress,
-              itemsTotal,
-              itemsCount,
-              arrivalTime,
-              dispatchTime,
-              items: flattenedItems,
-            };
+          const flattenedItems = items.map((it) => {
+            const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
+            const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
+            const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
+            const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
+            return { name, qty, unit };
           });
 
-          setSegments(mapped);
-          
-          // Show success message
-          setSnackbar({
-            open: true,
-            message: 'All transport jobs confirmed successfully',
-            severity: 'success'
-          });
-        }
+          const formatTime = (value) => {
+            if (!value) return '';
+            try {
+              const d = new Date(value);
+              if (isNaN(d.getTime())) return String(value);
+              return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
+            } catch { return String(value); }
+          };
+          const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
+          const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
+
+          return {
+            title: o.branchName || o.customerName || 'Location',
+            id: o.id,
+            status: status,
+            progress,
+            itemsTotal,
+            itemsCount,
+            arrivalTime,
+            dispatchTime,
+            items: flattenedItems,
+          };
+        });
+
+        setSegments(mapped);
+        
+        // Show success message
+        setSnackbar({
+          open: true,
+          message: 'All unconfirmed transport jobs confirmed successfully',
+          severity: 'success'
+        });
       }
     } catch (error) {
       console.error('Error confirming all transport jobs:', error);

@@ -23,7 +23,8 @@ import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { getAllVehicles, createRoute, getAllRoutes, createRouteSchedule, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
+import { createRoute, getAllRoutes, createRouteSchedule, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
+import { getAllVehicles } from '../../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { hasTempRoutesForToday } from '../../../../utils/tempRouteStorage';
 
@@ -133,8 +134,32 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
         getRouteSchedulesByDate(new Date())
       ]);
 
-      const allVehicles = vehiclesData.content || [];
-      const allRoutes = routesData.content || [];
+      console.log('=== API RESPONSE DEBUG ===');
+      console.log('Vehicles response:', vehiclesData);
+      console.log('Routes response:', routesData);
+      console.log('Today schedules response:', todaySchedules);
+      console.log('==========================');
+
+      // Extract vehicles - handle different response structures
+      const allVehicles = Array.isArray(vehiclesData) 
+        ? vehiclesData 
+        : (vehiclesData?.content || vehiclesData?.data?.content || []);
+      
+      // Extract routes - handle different response structures
+      const allRoutes = Array.isArray(routesData) 
+        ? routesData 
+        : (routesData?.content || routesData?.data?.content || []);
+      
+      console.log('Extracted vehicles count:', allVehicles.length);
+      console.log('Extracted routes count:', allRoutes.length);
+      
+      // Validate that we have arrays
+      if (!Array.isArray(allVehicles)) {
+        console.error('Vehicles data is not an array:', allVehicles);
+      }
+      if (!Array.isArray(allRoutes)) {
+        console.error('Routes data is not an array:', allRoutes);
+      }
       
       // Extract route IDs that already have schedules for today
       const routeIdsWithSchedules = new Set();
@@ -215,6 +240,12 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
       setFilteredRoutes(availableRoutes);
     } catch (error) {
       console.error('Failed to fetch vehicles, routes and schedules:', error);
+      console.error('Error details:', {
+        message: error?.message,
+        response: error?.response?.data,
+        status: error?.response?.status
+      });
+      // Set empty arrays on error
       setVehicles([]);
       setFilteredVehicles([]);
       setRoutes([]);
