@@ -87,6 +87,40 @@ const InfoScreen = ({
     return `${minutes}m`;
   };
 
+  const normalizeDateInput = (value) => {
+    if (!value) return null;
+
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      return value;
+    }
+
+    if (typeof value === 'string') {
+      const hasTimezone = /([zZ]|[+-]\d{2}:\d{2})$/.test(value);
+      const isoCandidate = hasTimezone ? value : `${value}Z`;
+      const parsed = new Date(isoCandidate);
+      if (!Number.isNaN(parsed.getTime())) {
+        return parsed;
+      }
+    }
+
+    return null;
+  };
+
+  const formatLocalTime = (value) => {
+    const date = normalizeDateInput(value);
+    if (!date) return null;
+
+    try {
+      return date.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch (error) {
+      console.error('Error formatting local time:', error);
+      return null;
+    }
+  };
+
   const getOrderItems = (order) => {
     const packageList = order.packageDTOS || [];
 
@@ -323,20 +357,6 @@ const InfoScreen = ({
             </Paper>
           );
         }
-        const toTime = (v) => {
-          try {
-            if (!v) return '-';
-            const d = new Date(v);
-            return isNaN(d.getTime())
-              ? '-'
-              : d.toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                });
-          } catch {
-            return '-';
-          }
-        };
         const statusStyle = (status) => {
           const s = (status || '').toUpperCase();
 
@@ -427,12 +447,8 @@ const InfoScreen = ({
                     // Get order-level dispatch and delivery times
                     const orderDispatchedAt = order?.dispatchedAt;
                     const orderDeliveredAt = order?.deliveredAt;
-                    const orderDispatched = orderDispatchedAt
-                      ? toTime(new Date(orderDispatchedAt))
-                      : null;
-                    const orderDelivered = orderDeliveredAt
-                      ? toTime(new Date(orderDeliveredAt))
-                      : null;
+                    const orderDispatched = formatLocalTime(orderDispatchedAt);
+                    const orderDelivered = formatLocalTime(orderDeliveredAt);
 
                     const distData = ordersDistance[order?.id] || {};
                     const isLoading = !!distanceLoading[order?.id];
