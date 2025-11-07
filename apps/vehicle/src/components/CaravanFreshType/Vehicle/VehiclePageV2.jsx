@@ -968,6 +968,20 @@ const VehiclePageV2 = ({ userEmail }) => {
     fetchVehicles();
   };
 
+  // Helper function to get the most recent Wialon sync time
+  const getLastWialonSync = () => {
+    if (!vehicles || vehicles.length === 0) return null;
+    
+    const syncTimes = vehicles
+      .filter(v => v.lastWialonSync)
+      .map(v => new Date(v.lastWialonSync))
+      .sort((a, b) => b - a); // Sort descending (most recent first)
+    
+    return syncTimes.length > 0 ? syncTimes[0] : null;
+  };
+
+  const lastSyncTime = getLastWialonSync();
+
   if (showVehicleForm) {
     return (
       <VehicleForm
@@ -1093,16 +1107,38 @@ const VehiclePageV2 = ({ userEmail }) => {
             sx={{
               whiteSpace: 'nowrap',
               minWidth: '120px',
+              padding: '20px 20px',
               height: '40px',
               borderRadius: '8px',
               fontWeight: 600,
-              fontSize: '13px',
-              padding: '0 16px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+             
+              position: 'relative',
             }}
-            endIcon={<SyncIcon />}
             onClick={handleSyncToggle}
           >
-            {isSynced ? 'Unsync Wialon' : 'Sync Wialon'}
+            <Box sx={{ display: 'flex', alignItems: 'center',  }}>
+              <Box sx={{ fontSize: '12px', fontWeight: 600 ,mr: 0.5}}>
+                {isSynced ? 'Unsync Wialon' : 'Sync Wialon'}
+              </Box>
+              <SyncIcon sx={{ fontSize: '14px' }} />
+            </Box>
+            {lastSyncTime && (
+              <Typography
+                variant="caption"
+                sx={{
+                  color: 'rgba(255, 255, 255, 0.9)',
+                  fontSize: '10px',
+                  fontWeight: 400,
+                  // lineHeight: 1,
+                }}
+              >
+                {lastSyncTime.toLocaleString()}
+              </Typography>
+            )}
           </Button>
 
           {/* Clear Filters Button */}
