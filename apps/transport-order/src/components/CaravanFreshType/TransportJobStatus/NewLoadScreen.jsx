@@ -1,0 +1,782 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Box,
+  Paper,
+  Typography,
+  Button,
+  IconButton,
+  Chip,
+} from '@mui/material';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
+import DirectionsIcon from '@mui/icons-material/Directions';
+import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
+import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import CloseIcon from '@mui/icons-material/Close';
+import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
+import { confirmTransportJob } from '../../../services/TransportJobService';
+
+// Simple loading spinner component
+const LoadingSpinner = ({ size = 20, color = '#1976D2' }) => (
+  <Box
+    sx={{
+      width: size,
+      height: size,
+      border: `2px solid ${color}20`,
+      borderTop: `2px solid ${color}`,
+      borderRadius: '50%',
+      animation: 'spin 1s linear infinite',
+      '@keyframes spin': {
+        '0%': { transform: 'rotate(0deg)' },
+        '100%': { transform: 'rotate(360deg)' },
+      },
+    }}
+  />
+);
+
+const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
+  const [currentPage, setCurrentPage] = useState(0);
+  const [ordersDistance, setOrdersDistance] = useState({});
+  const [distanceLoading, setDistanceLoading] = useState({});
+  const [confirming, setConfirming] = useState({});
+  const [fetchedJobIds, setFetchedJobIds] = useState(new Set());
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
+
+  const itemsPerPage = 4;
+  const totalPages = Math.ceil(transportJobs.length / itemsPerPage);
+  const startIndex = currentPage * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentJobs = transportJobs.slice(startIndex, endIndex);
+
+  // Fetch distance data for all visible jobs (order-level)
+  useEffect(() => {
+    const fetchDistanceData = async () => {
+      const visibleJobs = currentJobs;
+
+      for (const job of visibleJobs) {
+        // Skip if already fetched, loading, or missing required data
+        if (
+          !job?.transportOrders?.length ||
+          !job?.vehicleId ||
+          fetchedJobIds.has(job.id) ||
+          distanceLoading[job.id]
+        ) {
+          continue;
+        }
+
+        const orderIds = [];
+        job.transportOrders.forEach((order) => {
+          const geofenceId = order?.geofencePointDTO?.geofenceId;
+          if (geofenceId) {
+            orderIds.push({ orderId: order.id, geofenceId });
+          }
+        });
+
+        if (!orderIds.length) {
+          // Mark as fetched even if no valid orders to prevent retry
+          setFetchedJobIds((prev) => new Set([...prev, job.id]));
+          continue;
+        }
+
+        // Mark as loading
+        setDistanceLoading((prev) => ({ ...prev, [job.id]: true }));
+
+        try {
+          const results = await getOrderDistancesTimes(
+            job.vehicleId,
+            orderIds.map((o) => o.orderId)
+          );
+          const distanceMap = {};
+          (results || []).forEach((r) => {
+            if (r.orderId) {
+              distanceMap[r.orderId] = {
+                distance: r.distanceInMeters,
+                duration: r.durationInSeconds,
+              };
+            }
+          });
+
+          setOrdersDistance((prev) => ({
+            ...prev,
+            ...distanceMap,
+          }));
+
+          // Mark as successfully fetched
+          setFetchedJobIds((prev) => new Set([...prev, job.id]));
+        } catch (error) {
+          console.error(
+            `Error fetching distance/time for job ${job.id}:`,
+            error
+          );
+          // Mark as fetched to prevent infinite retries on error
+          setFetchedJobIds((prev) => new Set([...prev, job.id]));
+        } finally {
+          setDistanceLoading((prev) => ({ ...prev, [job.id]: false }));
+        }
+      }
+    };
+
+    fetchDistanceData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage]);
+
+  const handlePrevPage = () => {
+    setCurrentPage((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleNextPage = () => {
+    setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1));
+  };
+
+  const formatDistance = (distanceInMeters) => {
+    if (!distanceInMeters) return '0 km';
+    const km = distanceInMeters / 1000;
+    return `${km.toFixed(1)} km`;
+  };
+
+  const formatDuration = (durationInSeconds) => {
+    if (!durationInSeconds) return '0m';
+    const hours = Math.floor(durationInSeconds / 3600);
+    const minutes = Math.floor((durationInSeconds % 3600) / 60);
+
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    }
+    return `${minutes}m`;
+  };
+
+  const getStatusChip = (status) => {
+    const base = {
+      height: 40,
+      borderRadius: 1,
+      fontSize: '14px',
+      fontWeight: 500,
+      px: 1.25,
+    };
+    const statusUpper = (status || '').toUpperCase();
+
+    if (statusUpper === 'COMPLETED' || statusUpper === 'DELIVERED')
+      return (
+        <Chip
+          label="Dispatched"
+          size="small"
+          sx={{
+            ...base,
+            backgroundColor: '#006355',
+            color: '#FFFFFF',
+          }}
+        />
+      );
+    if (statusUpper === 'IN_PROGRESS' || statusUpper === 'DISPATCHED')
+      return (
+        <Chip
+          label="Dispatched"
+          size="small"
+          sx={{
+            ...base,
+            backgroundColor: '#006355',
+            color: '#FFFFFF',
+          }}
+        />
+      );
+    return (
+      <Chip
+        label="Not Started"
+        size="small"
+        sx={{
+          ...base,
+          backgroundColor: '#666666',
+          color: '#FFFFFF',
+        }}
+      />
+    );
+  };
+
+  const getStatusIconBg = (status) => {
+    const statusUpper = (status || '').toUpperCase();
+    if (statusUpper === 'COMPLETED' || statusUpper === 'DELIVERED')
+      return '#006355';
+    if (statusUpper === 'IN_PROGRESS' || statusUpper === 'DISPATCHED')
+      return '#276CB9';
+    return '#666666';
+  };
+
+  // Group orders by branch/delivery point
+  const getBranchGroups = (job) => {
+    const groups = {};
+    (job.transportOrders || []).forEach((order) => {
+      const branchName =
+        order?.branchName ||
+        order?.deliveryLocationName ||
+        order?.orderName ||
+        'Unknown Branch';
+      const key = branchName.toLowerCase();
+
+      if (!groups[key]) {
+        groups[key] = {
+          branchName,
+          orders: [],
+        };
+      }
+      groups[key].orders.push(order);
+    });
+    return Object.values(groups);
+  };
+
+  // Get order items for a specific branch group
+  const getBranchItems = (branchGroup) => {
+    const allItems = [];
+    let totalPackages = 0;
+    let totalItems = 0;
+
+    branchGroup.orders.forEach((order) => {
+      const packageList = order.packageDTOS || [];
+      packageList.forEach((pkg) => {
+        const packageQty = Number(pkg.packageQty) || 0;
+        totalPackages += packageQty;
+
+        const transportItems = pkg.transportItemDTOS || [];
+        transportItems.forEach((it) => {
+          const itemName =
+            it.product?.name || it.product?.itemCode || it.itemName || 'Unknown';
+          const itemQty = Number(it.totalItemQty) || Number(it.itemQty) || 0;
+          const pieces = packageQty * itemQty;
+          totalItems += pieces;
+
+          const existingItem = allItems.find((item) => item.name === itemName);
+          if (existingItem) {
+            existingItem.qty += packageQty;
+            existingItem.pieces += pieces;
+          } else {
+            allItems.push({
+              name: itemName,
+              qty: packageQty,
+              unit: '📦',
+              pieces: pieces,
+            });
+          }
+        });
+      });
+    });
+
+    return { items: allItems, totalPackages, totalItems };
+  };
+
+  // Get distance/duration for a branch group (sum of all orders in the group)
+  const getBranchDistance = (branchGroup, jobId) => {
+    let totalDistance = 0;
+    let totalDuration = 0;
+    let hasData = false;
+    let isLoading = false;
+
+    branchGroup.orders.forEach((order) => {
+      const distData = ordersDistance[order.id];
+      if (distData) {
+        totalDistance += distData.distance || 0;
+        totalDuration += distData.duration || 0;
+        hasData = true;
+      }
+      if (distanceLoading[jobId]) {
+        isLoading = true;
+      }
+    });
+
+    return {
+      distance: totalDistance,
+      duration: totalDuration,
+      hasData,
+      isLoading,
+    };
+  };
+
+  const handleConfirm = async (orderId) => {
+    setConfirming((prev) => ({ ...prev, [orderId]: true }));
+    try {
+      await confirmTransportJob([orderId]);
+      setSnackbar({
+        open: true,
+        message: 'Order confirmed successfully!',
+        severity: 'success',
+      });
+      // Refresh the data
+      if (onRefresh) {
+        setTimeout(() => {
+          onRefresh();
+          onClose();
+        }, 1000);
+      }
+    } catch (error) {
+      console.error('Error confirming order:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to confirm order. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setConfirming((prev) => ({ ...prev, [orderId]: false }));
+    }
+  };
+
+  return (
+    <Box
+      sx={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        zIndex: 1300,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Box
+        sx={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 2,
+          width: '95%',
+          maxWidth: '1400px',
+          maxHeight: '90vh',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        {/* Header */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            p: 2,
+            borderBottom: '1px solid #E0E0E0',
+          }}
+        >
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+            All Vehicle Jobs
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              Tuesday, 22nd of Sept 2025
+            </Typography>
+            <IconButton onClick={onClose} size="small">
+              <CloseIcon />
+            </IconButton>
+          </Box>
+        </Box>
+
+        {/* Content Area */}
+        <Box sx={{ flex: 1, overflow: 'auto', p: 3 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 2,
+            }}
+          >
+            {currentJobs.map((job) => {
+              const branchGroups = getBranchGroups(job);
+
+              return (
+                <Box
+                  key={job.id}
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                  }}
+                >
+                  {branchGroups.map((branchGroup, branchIdx) => {
+                    const { items, totalPackages, totalItems } =
+                      getBranchItems(branchGroup);
+                    const distanceData = getBranchDistance(branchGroup, job.id);
+
+                    return (
+                      <Paper
+                        key={`${job.id}-${branchIdx}`}
+                        variant="outlined"
+                        sx={{
+                          p: 2,
+                          borderRadius: 2,
+                          borderColor: '#E6EEF6',
+                          display: 'flex',
+                          flexDirection: 'column',
+                        }}
+                      >
+                        {/* Header Row */}
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            justifyContent: 'space-between',
+                            mb: 2,
+                          }}
+                        >
+                          {/* Vehicle Info */}
+                          <Box
+                            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+                          >
+                            <Box
+                              sx={{
+                                backgroundColor: getStatusIconBg(
+                                  branchGroup.orders[0]?.orderStatus
+                                ),
+                                width: 36,
+                                height: 36,
+                                borderRadius: 1,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <LocalShippingIcon sx={{ color: '#FFFFFF' }} />
+                            </Box>
+                            <Box>
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  fontWeight: 600,
+                                  lineHeight: 1.2,
+                                  fontSize: '16px',
+                                }}
+                              >
+                                {job.vehicle}
+                              </Typography>
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                fontSize={'12px'}
+                              >
+                                Job{' '}
+                                {startIndex +
+                                  currentJobs.indexOf(job) +
+                                  1} of {transportJobs.length}
+                              </Typography>
+                            </Box>
+                          </Box>
+
+                          {/* Status Chip */}
+                          {getStatusChip(branchGroup.orders[0]?.orderStatus)}
+                        </Box>
+
+                        {/* Branch Info */}
+                        <Box sx={{ mb: 2 }}>
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 1,
+                              mb: 1,
+                            }}
+                          >
+                            <Box
+                              sx={{
+                                width: 32,
+                                height: 32,
+                                backgroundColor: '#E3F2FD',
+                                borderRadius: 1,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <span role="img" aria-label="building">
+                                🏢
+                              </span>
+                            </Box>
+                            <Box>
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{ fontSize: '10px' }}
+                              >
+                                Branch
+                              </Typography>
+                              <Typography
+                                variant="body2"
+                                sx={{ fontWeight: 500, fontSize: '12px' }}
+                              >
+                                {branchGroup.branchName}
+                              </Typography>
+                            </Box>
+                          </Box>
+
+                          {/* Distance and Time */}
+                          <Box
+                            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+                          >
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 0.5,
+                                backgroundColor: '#FFF3E0',
+                                border: '1px solid #F57C00',
+                                borderRadius: 1,
+                                px: 1,
+                                py: 0.25,
+                                flex: 1,
+                                justifyContent: 'center',
+                              }}
+                            >
+                              {distanceData.isLoading ? (
+                                <LoadingSpinner size={10} color="#F57C00" />
+                              ) : (
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    color: '#F57C00',
+                                  }}
+                                >
+                                  <span role="img" aria-label="clock">
+                                    ⏱️
+                                  </span>{' '}
+                                  {formatDuration(distanceData.duration)}
+                                </Typography>
+                              )}
+                            </Box>
+
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 0.5,
+                                backgroundColor: '#E3F2FD',
+                                border: '1px solid #1976D2',
+                                borderRadius: 1,
+                                px: 1,
+                                py: 0.25,
+                                flex: 1,
+                                justifyContent: 'center',
+                              }}
+                            >
+                              {distanceData.isLoading ? (
+                                <LoadingSpinner size={10} color="#1976D2" />
+                              ) : (
+                                <>
+                                  <DirectionsIcon
+                                    sx={{ fontSize: 12, color: '#1976D2' }}
+                                  />
+                                  <Typography
+                                    variant="caption"
+                                    sx={{
+                                      fontSize: '12px',
+                                      fontWeight: 600,
+                                      color: '#1976D2',
+                                    }}
+                                  >
+                                    {formatDistance(distanceData.distance)}
+                                  </Typography>
+                                </>
+                              )}
+                            </Box>
+                          </Box>
+                        </Box>
+
+                        <hr
+                          style={{
+                            border: '1px solid #8BC1FD80',
+                            margin: '10px 0',
+                          }}
+                        />
+
+                        {/* Order Items */}
+                        <Box sx={{ flex: 1, overflow: 'auto' }}>
+                          <Typography
+                            variant="caption"
+                            color="#313131"
+                            fontSize={'14px'}
+                          >
+                            Order Items
+                          </Typography>
+                          <Box
+                            sx={{
+                              p: 1.5,
+                              borderRadius: 1,
+                              backgroundColor: '#DDEDFF',
+                              border: '1px solid #276CB9',
+                              mt: 1,
+                            }}
+                          >
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 0.5,
+                              }}
+                            >
+                              {items.map((item, idx) => (
+                                <Typography
+                                  key={idx}
+                                  variant="caption"
+                                  fontSize={'11px'}
+                                  color="#0E4E97"
+                                  fontWeight={600}
+                                >
+                                  {item.name}
+                                  {item.qty != null ? ` - ${item.qty}` : ''}
+                                  {item.unit ? ` ${item.unit}` : ''}
+                                  {item.pieces ? ` (${item.pieces} pieces)` : ''}
+                                </Typography>
+                              ))}
+                              {items.length === 0 && (
+                                <Typography
+                                  variant="caption"
+                                  fontSize={'12px'}
+                                  color="#0E4E97"
+                                  fontWeight={600}
+                                >
+                                  No items
+                                </Typography>
+                              )}
+                            </Box>
+                            <hr style={{ border: '1px solid #8BC1FD80' }} />
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                mt: 1,
+                              }}
+                            >
+                              <Typography
+                                variant="caption"
+                                fontSize={'16px'}
+                                fontWeight={600}
+                                color="#0E4E97"
+                              >
+                                Total
+                              </Typography>
+                              <Typography
+                                variant="caption"
+                                fontSize={'16px'}
+                                fontWeight={600}
+                                color="#0E4E97"
+                              >
+                                {totalPackages} 📦 ({totalItems} items)
+                              </Typography>
+                            </Box>
+                          </Box>
+                        </Box>
+
+                        {/* Confirm Button */}
+                        {branchGroup.orders.some(
+                          (order) =>
+                            !['DISPATCHED', 'COMPLETED', 'DELIVERED'].includes(
+                              (order?.orderStatus || '').toUpperCase()
+                            )
+                        ) && (
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              justifyContent: 'center',
+                              mt: 2,
+                            }}
+                          >
+                            <Button
+                              fullWidth
+                              size="small"
+                              variant="contained"
+                              sx={{
+                                backgroundColor: '#4CAF50',
+                                '&:hover': { backgroundColor: '#45a049' },
+                              }}
+                              onClick={() =>
+                                handleConfirm(branchGroup.orders[0].id)
+                              }
+                              disabled={
+                                confirming[branchGroup.orders[0].id] ||
+                                branchGroup.orders.length === 0
+                              }
+                            >
+                              {confirming[branchGroup.orders[0].id]
+                                ? 'Confirming...'
+                                : 'Confirm'}
+                            </Button>
+                          </Box>
+                        )}
+                      </Paper>
+                    );
+                  })}
+                </Box>
+              );
+            })}
+          </Box>
+        </Box>
+
+        {/* Navigation Footer */}
+        {totalPages > 1 && (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 2,
+              p: 2,
+              borderTop: '1px solid #E0E0E0',
+            }}
+          >
+            <IconButton
+              onClick={handlePrevPage}
+              disabled={currentPage === 0}
+              sx={{
+                backgroundColor: '#E3F2FD',
+                '&:hover': { backgroundColor: '#BBDEFB' },
+                '&:disabled': { backgroundColor: '#F5F5F5' },
+              }}
+            >
+              <ArrowBackIosNewIcon />
+            </IconButton>
+            <Typography
+              variant="body2"
+              sx={{ minWidth: 100, textAlign: 'center' }}
+            >
+              Page {currentPage + 1} of {totalPages}
+            </Typography>
+            <IconButton
+              onClick={handleNextPage}
+              disabled={currentPage === totalPages - 1}
+              sx={{
+                backgroundColor: '#E3F2FD',
+                '&:hover': { backgroundColor: '#BBDEFB' },
+                '&:disabled': { backgroundColor: '#F5F5F5' },
+              }}
+            >
+              <ArrowForwardIosIcon />
+            </IconButton>
+          </Box>
+        )}
+      </Box>
+
+      {/* Snackbar for feedback */}
+      {snackbar.open && (
+        <Box
+          sx={{
+            position: 'fixed',
+            bottom: 20,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            backgroundColor:
+              snackbar.severity === 'success' ? '#4CAF50' : '#F44336',
+            color: '#FFFFFF',
+            px: 3,
+            py: 1.5,
+            borderRadius: 1,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            zIndex: 1400,
+          }}
+        >
+          <Typography variant="body2">{snackbar.message}</Typography>
+        </Box>
+      )}
+    </Box>
+  );
+};
+
+export default NewLoadScreen;

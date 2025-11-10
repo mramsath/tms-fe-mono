@@ -43,6 +43,7 @@ import {
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import InfoScreen from './InfoScreen';
+import NewLoadScreen from './NewLoadScreen';
 import {
   SnackbarComponentMUI,
   PageLoader,
@@ -82,6 +83,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
   const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
+  const [showNewLoadScreen, setShowNewLoadScreen] = useState(false);
 
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
@@ -739,7 +741,24 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           </Box>
 
           {/* Global Filters - Right side */}
-          <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            {/* New Load Screen Button */}
+            <Button
+              variant="outlined"
+              startIcon={<LocalShippingIcon />}
+              onClick={() => setShowNewLoadScreen(true)}
+              sx={{
+                borderColor: '#1976D2',
+                color: '#1976D2',
+                '&:hover': {
+                  borderColor: '#1565C0',
+                  backgroundColor: '#E3F2FD',
+                },
+              }}
+            >
+              Track
+            </Button>
+
             <Stack
               direction="row"
               spacing={0.5}
@@ -1904,6 +1923,15 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         message={snackbar.message}
         severity={snackbar.severity}
       />
+
+      {/* New Load Screen Modal */}
+      {showNewLoadScreen && (
+        <NewLoadScreen
+          transportJobs={filteredJobs}
+          onClose={() => setShowNewLoadScreen(false)}
+          onRefresh={handleRefresh}
+        />
+      )}
     </Box>
   );
 };
