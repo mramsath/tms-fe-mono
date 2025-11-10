@@ -150,11 +150,11 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
 
   const getStatusChip = (status) => {
     const base = {
-      height: 40,
+      height: 28,
       borderRadius: 1,
-      fontSize: '14px',
-      fontWeight: 500,
-      px: 1.25,
+      fontSize: '12px',
+      fontWeight: 600,
+      px: 1.5,
     };
     const statusUpper = (status || '').toUpperCase();
 
@@ -193,15 +193,6 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
         }}
       />
     );
-  };
-
-  const getStatusIconBg = (status) => {
-    const statusUpper = (status || '').toUpperCase();
-    if (statusUpper === 'COMPLETED' || statusUpper === 'DELIVERED')
-      return '#006355';
-    if (statusUpper === 'IN_PROGRESS' || statusUpper === 'DISPATCHED')
-      return '#276CB9';
-    return '#666666';
   };
 
   // Group orders by branch/delivery point
@@ -391,6 +382,60 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                     gap: 2,
                   }}
                 >
+                  {/* Common Header for the Job (once per job) */}
+                  {branchGroups.length > 0 && (
+                    <Box
+                      sx={{
+                        backgroundColor: '#1976D2',
+                        borderRadius: '8px 8px 0 0',
+                        p: 1.5,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      {/* Vehicle Icon & Name */}
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box
+                          sx={{
+                            backgroundColor: '#FFFFFF',
+                            width: 36,
+                            height: 36,
+                            borderRadius: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <LocalShippingIcon sx={{ color: '#1976D2' }} />
+                        </Box>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            fontWeight: 600,
+                            fontSize: '18px',
+                            color: '#FFFFFF',
+                          }}
+                        >
+                          {job.vehicle}
+                        </Typography>
+                      </Box>
+
+                      {/* Job Number */}
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 500,
+                          fontSize: '14px',
+                          color: '#FFFFFF',
+                        }}
+                      >
+                        Job {startIndex + currentJobs.indexOf(job) + 1} of{' '}
+                        {transportJobs.length}
+                      </Typography>
+                    </Box>
+                  )}
+
                   {branchGroups.map((branchGroup, branchIdx) => {
                     const { items, totalPackages, totalItems } =
                       getBranchItems(branchGroup);
@@ -402,77 +447,25 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                         variant="outlined"
                         sx={{
                           p: 2,
-                          borderRadius: 2,
+                          borderRadius: branchIdx === 0 ? '0 0 8px 8px' : 2,
+                          borderTop: branchIdx === 0 ? 'none' : '1px solid #E6EEF6',
                           borderColor: '#E6EEF6',
                           display: 'flex',
                           flexDirection: 'column',
                         }}
                       >
-                        {/* Header Row */}
+                        {/* Branch Name & Status Row */}
                         <Box
                           sx={{
                             display: 'flex',
-                            alignItems: 'flex-start',
+                            alignItems: 'center',
                             justifyContent: 'space-between',
                             mb: 2,
                           }}
                         >
-                          {/* Vehicle Info */}
+                          {/* Branch Info */}
                           <Box
                             sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
-                          >
-                            <Box
-                              sx={{
-                                backgroundColor: getStatusIconBg(
-                                  branchGroup.orders[0]?.orderStatus
-                                ),
-                                width: 36,
-                                height: 36,
-                                borderRadius: 1,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                              }}
-                            >
-                              <LocalShippingIcon sx={{ color: '#FFFFFF' }} />
-                            </Box>
-                            <Box>
-                              <Typography
-                                variant="body2"
-                                sx={{
-                                  fontWeight: 600,
-                                  lineHeight: 1.2,
-                                  fontSize: '16px',
-                                }}
-                              >
-                                {job.vehicle}
-                              </Typography>
-                              <Typography
-                                variant="caption"
-                                color="text.secondary"
-                                fontSize={'12px'}
-                              >
-                                Job{' '}
-                                {startIndex +
-                                  currentJobs.indexOf(job) +
-                                  1} of {transportJobs.length}
-                              </Typography>
-                            </Box>
-                          </Box>
-
-                          {/* Status Chip */}
-                          {getStatusChip(branchGroup.orders[0]?.orderStatus)}
-                        </Box>
-
-                        {/* Branch Info */}
-                        <Box sx={{ mb: 2 }}>
-                          <Box
-                            sx={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 1,
-                              mb: 1,
-                            }}
                           >
                             <Box
                               sx={{
@@ -489,24 +482,20 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                                 🏢
                               </span>
                             </Box>
-                            <Box>
-                              <Typography
-                                variant="caption"
-                                color="text.secondary"
-                                sx={{ fontSize: '10px' }}
-                              >
-                                Branch
-                              </Typography>
-                              <Typography
-                                variant="body2"
-                                sx={{ fontWeight: 500, fontSize: '12px' }}
-                              >
-                                {branchGroup.branchName}
-                              </Typography>
-                            </Box>
+                            <Typography
+                              variant="body2"
+                              sx={{ fontWeight: 600, fontSize: '14px' }}
+                            >
+                              {branchGroup.branchName}
+                            </Typography>
                           </Box>
 
-                          {/* Distance and Time */}
+                          {/* Status Chip */}
+                          {getStatusChip(branchGroup.orders[0]?.orderStatus)}
+                        </Box>
+
+                        {/* Distance and Time */}
+                        <Box sx={{ mb: 2 }}>
                           <Box
                             sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
                           >
@@ -590,76 +579,95 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                         {/* Order Items */}
                         <Box sx={{ flex: 1, overflow: 'auto' }}>
                           <Typography
-                            variant="caption"
+                            variant="body2"
                             color="#313131"
                             fontSize={'14px'}
+                            sx={{ mb: 1 }}
                           >
                             Order Items
                           </Typography>
                           <Box
                             sx={{
-                              p: 1.5,
                               borderRadius: 1,
-                              backgroundColor: '#DDEDFF',
-                              border: '1px solid #276CB9',
-                              mt: 1,
+                              border: '1px solid #E0E0E0',
+                              overflow: 'hidden',
                             }}
                           >
-                            <Box
-                              sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: 0.5,
-                              }}
-                            >
+                            {/* Items List */}
+                            <Box sx={{ backgroundColor: '#FFFFFF' }}>
                               {items.map((item, idx) => (
-                                <Typography
+                                <Box
                                   key={idx}
-                                  variant="caption"
-                                  fontSize={'11px'}
-                                  color="#0E4E97"
-                                  fontWeight={600}
+                                  sx={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    px: 2,
+                                    py: 1,
+                                    borderBottom:
+                                      idx < items.length - 1
+                                        ? '1px solid #F0F0F0'
+                                        : 'none',
+                                  }}
                                 >
-                                  {item.name}
-                                  {item.qty != null ? ` - ${item.qty}` : ''}
-                                  {item.unit ? ` ${item.unit}` : ''}
-                                  {item.pieces ? ` (${item.pieces} pieces)` : ''}
-                                </Typography>
+                                  <Typography
+                                    variant="body2"
+                                    fontSize={'14px'}
+                                    color="#333333"
+                                  >
+                                    {item.name}
+                                  </Typography>
+                                  <Typography
+                                    variant="body2"
+                                    fontSize={'14px'}
+                                    color="#333333"
+                                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                                  >
+                                    {item.qty} <span role="img" aria-label="package">📦</span> ( {item.pieces} pieces )
+                                  </Typography>
+                                </Box>
                               ))}
                               {items.length === 0 && (
-                                <Typography
-                                  variant="caption"
-                                  fontSize={'12px'}
-                                  color="#0E4E97"
-                                  fontWeight={600}
-                                >
-                                  No items
-                                </Typography>
+                                <Box sx={{ px: 2, py: 1 }}>
+                                  <Typography
+                                    variant="body2"
+                                    fontSize={'14px'}
+                                    color="#999999"
+                                  >
+                                    No items
+                                  </Typography>
+                                </Box>
                               )}
                             </Box>
-                            <hr style={{ border: '1px solid #8BC1FD80' }} />
+
+                            {/* Total Section */}
                             <Box
                               sx={{
+                                backgroundColor: '#E3F2FD',
+                                borderTop: '1px solid #E0E0E0',
+                                px: 2,
+                                py: 1.5,
                                 display: 'flex',
                                 justifyContent: 'space-between',
-                                mt: 1,
+                                alignItems: 'center',
                               }}
                             >
                               <Typography
-                                variant="caption"
-                                fontSize={'16px'}
+                                variant="body2"
+                                fontSize={'18px'}
                                 fontWeight={600}
-                                color="#0E4E97"
+                                color="#1976D2"
                               >
                                 Total
                               </Typography>
                               <Typography
-                                variant="caption"
-                                fontSize={'16px'}
+                                variant="body2"
+                                fontSize={'18px'}
                                 fontWeight={600}
-                                color="#0E4E97"
+                                color="#1976D2"
+                                sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
                               >
-                                {totalPackages} 📦 ({totalItems} items)
+                                {totalPackages} <span role="img" aria-label="package">📦</span> ( {totalItems} items )
                               </Typography>
                             </Box>
                           </Box>
