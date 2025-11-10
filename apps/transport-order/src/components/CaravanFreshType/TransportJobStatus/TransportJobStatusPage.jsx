@@ -742,23 +742,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
           {/* Global Filters - Right side */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            {/* New Load Screen Button */}
-            <Button
-              variant="outlined"
-              startIcon={<LocalShippingIcon />}
-              onClick={() => setShowNewLoadScreen(true)}
-              sx={{
-                borderColor: '#1976D2',
-                color: '#1976D2',
-                '&:hover': {
-                  borderColor: '#1565C0',
-                  backgroundColor: '#E3F2FD',
-                },
-              }}
-            >
-              Track
-            </Button>
-
             <Stack
               direction="row"
               spacing={0.5}
@@ -976,6 +959,24 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   <SelectMenuItem value="CANCELLED">Cancelled</SelectMenuItem>
                 </Select>
               </FormControl>
+
+              {/* New Load Screen Button */}
+              <Button
+                variant="outlined"
+                startIcon={<LocalShippingIcon />}
+                onClick={() => setShowNewLoadScreen(true)}
+                sx={{
+                  borderColor: '#1976D2',
+                  color: '#1976D2',
+                  height: '40px',
+                  '&:hover': {
+                    borderColor: '#1565C0',
+                    backgroundColor: '#E3F2FD',
+                  },
+                }}
+              >
+                Load
+              </Button>
             </Stack>
           </Box>
         </Box>
