@@ -301,7 +301,7 @@ export const generateExcelTemplate = async (
           categoryName: '',
           productName: '',
           uomName: '',
-          packageType: '',
+          packageType: 'Crate',
           packageQty: '',
           totalItemQty: '',
           priority: '',
