@@ -70,34 +70,62 @@ const TransportOrderCard = ({
     return '19%';
   };
 
+  // const formatDateTime = (dateTime) => {
+  //   if (!dateTime) return 'N/A';
+    
+  //   try {
+  //     const fixedDate = dateTime.endsWith('Z') ? dateTime : `${dateTime}Z`;
+  //     const date = new Date(fixedDate);
+      
+  //     // Check if the date is valid
+  //     if (isNaN(date.getTime())) {
+  //       return 'Invalid Date';
+  //     }
+
+  //     const options = {
+  //       year: 'numeric',
+  //       month: '2-digit',
+  //       day: '2-digit',
+  //       hour: '2-digit',
+  //       minute: '2-digit',
+  //       hour12: true,
+  //     };
+  //     const formatted = new Intl.DateTimeFormat('en-US', options).format(date);
+  //     return formatted.replace(',', ' |');
+  //   } catch (error) {
+  //     console.error('Error formatting date:', error, 'Input:', dateTime);
+  //     return 'Invalid Date';
+  //   }
+  // };
+
   const formatDateTime = (dateTime) => {
     if (!dateTime) return 'N/A';
-    
+  
     try {
-      const fixedDate = dateTime.endsWith('Z') ? dateTime : `${dateTime}Z`;
-      const date = new Date(fixedDate);
-      
-      // Check if the date is valid
+      // Use the datetime string directly — no timezone conversion
+      const date = new Date(dateTime);
+  
       if (isNaN(date.getTime())) {
         return 'Invalid Date';
       }
-
-      const options = {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      };
-      const formatted = new Intl.DateTimeFormat('en-US', options).format(date);
-      return formatted.replace(',', ' |');
+  
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const year = date.getFullYear();
+  
+      let hours = date.getHours();
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12 || 12; // Convert to 12-hour format
+      const formattedTime = `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+  
+      return `${month}/${day}/${year} | ${formattedTime}`;
     } catch (error) {
       console.error('Error formatting date:', error, 'Input:', dateTime);
       return 'Invalid Date';
     }
   };
-
+  
   const formatDeliveryDate = (dateString) => {
     if (!dateString) return 'N/A';
     
@@ -443,7 +471,7 @@ const TransportOrderCard = ({
             fontSize: '12px',
           }}
         >
-          Target Delivery Date
+          Target Delivery Date & Time
         </Typography>
         <Typography
           variant="body1"
@@ -453,7 +481,8 @@ const TransportOrderCard = ({
             fontSize: '12px',
           }}
         >
-          {formatDeliveryDate(deliveryDateFrom)}
+          {/* {formatDeliveryDate(deliveryDateFrom)} */}
+          {formatDateTime(deliveryDateFrom)}
         </Typography>
       </Box>
 
