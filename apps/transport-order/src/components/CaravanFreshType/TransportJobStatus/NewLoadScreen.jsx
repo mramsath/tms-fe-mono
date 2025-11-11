@@ -363,14 +363,48 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
 
         {/* Content Area */}
         <Box sx={{ flex: 1, overflow: 'auto', p: 3 }}>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 2,
-            }}
-          >
-            {currentJobs.map((job) => {
+          {transportJobs.length === 0 ? (
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                height: '100%',
+                minHeight: '300px',
+              }}
+            >
+              <LocalShippingIcon
+                sx={{
+                  fontSize: 64,
+                  color: '#E0E0E0',
+                  mb: 2,
+                }}
+              />
+              <Typography
+                variant="h6"
+                color="text.secondary"
+                sx={{ mb: 1 }}
+              >
+                No transport job
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                textAlign="center"
+              >
+                There are currently no transport jobs available to display.
+              </Typography>
+            </Box>
+          ) : (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, 1fr)',
+                gap: 2,
+              }}
+            >
+              {currentJobs.map((job) => {
               const branchGroups = getBranchGroups(job);
 
               return (
@@ -716,6 +750,7 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
               );
             })}
           </Box>
+          )}
         </Box>
 
         {/* Navigation Footer */}
