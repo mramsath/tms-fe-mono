@@ -5,7 +5,7 @@ import Avatar from '@mui/material/Avatar';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import { getDistanceToGeofence } from '../../../services/TransportJobService';
+import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { LoadingSpinner } from '@tms/shared';
 
 const InfoScreen = ({
@@ -18,67 +18,44 @@ const InfoScreen = ({
   const [ordersDistance, setOrdersDistance] = useState({});
   const [distanceLoading, setDistanceLoading] = useState({});
 
-  // Fetch distance data for all orders
+  // Fetch order-level distance/time for all orders
   const fetchDistanceData = useCallback(async () => {
     if (!selectedJob?.transportOrders?.length) return;
+    if (!selectedJob?.vehicleId) return;
 
-    const vehicleName =
-      selectedJob.vehicleName || selectedJob.vehicleRegistration;
-    if (!vehicleName) return;
-
-    // Mark all orders as loading initially
     const loadingState = {};
-    selectedJob.transportOrders.forEach((order, index) => {
-      if (order?.geofencePointDTO?.geofenceId) {
-        loadingState[index] = true;
+    const orderIds = [];
+    selectedJob.transportOrders.forEach((order) => {
+      const geofenceId = order?.geofencePointDTO?.geofenceId;
+      if (geofenceId) {
+        loadingState[order.id] = true;
+        orderIds.push(order.id);
       }
     });
     setDistanceLoading(loadingState);
 
+    if (!orderIds.length) return;
+
     try {
-      const distancePromises = selectedJob.transportOrders.map(
-        async (order, index) => {
-          if (!order?.geofencePointDTO?.geofenceId) {
-            setDistanceLoading((prev) => ({ ...prev, [index]: false }));
-            return { index, distance: null, duration: null };
-          }
-
-          try {
-            const distanceData = await getDistanceToGeofence(
-              vehicleName,
-              order.geofencePointDTO.geofenceId
-            );
-            setDistanceLoading((prev) => ({ ...prev, [index]: false }));
-            return {
-              index,
-              distance: distanceData.distanceInMeters,
-              duration: distanceData.durationInSeconds,
-            };
-          } catch (error) {
-            console.error(
-              `Error fetching distance for order ${order.id}:`,
-              error
-            );
-            setDistanceLoading((prev) => ({ ...prev, [index]: false }));
-            return { index, distance: null, duration: null };
-          }
-        }
-      );
-
-      const distanceResults = await Promise.all(distancePromises);
+      const results = await getOrderDistancesTimes(selectedJob.vehicleId, orderIds);
       const distanceMap = {};
-      distanceResults.forEach((result) => {
-        if (result.distance !== null || result.duration !== null) {
-          distanceMap[result.index] = {
-            distance: result.distance,
-            duration: result.duration,
+      (results || []).forEach((r) => {
+        if (r && r.orderId != null) {
+          distanceMap[r.orderId] = {
+            distance: r.distanceInMeters ?? null,
+            duration: r.durationInSeconds ?? null,
           };
         }
       });
-
       setOrdersDistance(distanceMap);
     } catch (error) {
-      console.error('Error fetching distance data:', error);
+      console.error('Error fetching order-level distance/time:', error);
+    } finally {
+      setDistanceLoading((prev) => {
+        const cleared = { ...prev };
+        Object.keys(cleared).forEach((k) => (cleared[k] = false));
+        return cleared;
+      });
     }
   }, [selectedJob]);
 
@@ -108,6 +85,40 @@ const InfoScreen = ({
       return `${hours}h ${minutes}m`;
     }
     return `${minutes}m`;
+  };
+
+  const normalizeDateInput = (value) => {
+    if (!value) return null;
+
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      return value;
+    }
+
+    if (typeof value === 'string') {
+      const hasTimezone = /([zZ]|[+-]\d{2}:\d{2})$/.test(value);
+      const isoCandidate = hasTimezone ? value : `${value}Z`;
+      const parsed = new Date(isoCandidate);
+      if (!Number.isNaN(parsed.getTime())) {
+        return parsed;
+      }
+    }
+
+    return null;
+  };
+
+  const formatLocalTime = (value) => {
+    const date = normalizeDateInput(value);
+    if (!date) return null;
+
+    try {
+      return date.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch (error) {
+      console.error('Error formatting local time:', error);
+      return null;
+    }
   };
 
   const getOrderItems = (order) => {
@@ -276,29 +287,27 @@ const InfoScreen = ({
             return !allOrdersCompleted;
           }).length;
           return (
-            <>
-              <Box
-                sx={{
-                  px: 2,
-                  py: 1,
+            <Box
+              sx={{
+                px: 2,
+                py: 1,
 
-                  borderRadius: 2,
-                  border: '1px solid #e9ecef',
-                }}
+                borderRadius: 2,
+                border: '1px solid #e9ecef',
+              }}
+            >
+              <Typography
+                variant="body2"
+                color="#4A4A4A"
+                sx={{ fontWeight: 'medium' }}
               >
-                <Typography
-                  variant="body2"
-                  color="#4A4A4A"
-                  sx={{ fontWeight: 'medium' }}
-                >
-                  Delivery Status :{' '}
-                  <span style={{ fontSize: '20px', fontWeight: 600 }}>
-                    {pendingCount}
-                  </span>{' '}
-                  / {totalCount}
-                </Typography>
-              </Box>
-            </>
+                Delivery Status :{' '}
+                <span style={{ fontSize: '20px', fontWeight: 600 }}>
+                  {pendingCount}
+                </span>{' '}
+                / {totalCount}
+              </Typography>
+            </Box>
           );
         })()}
       </Box>
@@ -348,20 +357,6 @@ const InfoScreen = ({
             </Paper>
           );
         }
-        const toTime = (v) => {
-          try {
-            if (!v) return '-';
-            const d = new Date(v);
-            return isNaN(d.getTime())
-              ? '-'
-              : d.toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                });
-          } catch {
-            return '-';
-          }
-        };
         const statusStyle = (status) => {
           const s = (status || '').toUpperCase();
 
@@ -378,7 +373,7 @@ const InfoScreen = ({
           if (s === 'DISPATCHED')
             return {
               label: 'Dispatched',
-              sx: { backgroundColor: '#006355', color: '#FFFFFF' },
+              sx: { backgroundColor: '#1976D2', color: '#FFFFFF' },
             };
           if (s === 'IN_PROGRESS')
             return {
@@ -407,42 +402,11 @@ const InfoScreen = ({
         return deliveryPoints.map((deliveryPoint, idx) => {
           const { name, orders } = deliveryPoint;
 
-          // Get the overall status for this delivery point (if all orders are completed/delivered, show completed)
-          const allOrdersCompleted = orders.every((order) => {
-            const status = (order?.orderStatus || '').toUpperCase();
-            return status === 'COMPLETED' || status === 'DELIVERED';
-          });
-          const anyOrderCompleted = orders.some((order) => {
-            const status = (order?.orderStatus || '').toUpperCase();
-            return status === 'COMPLETED' || status === 'DELIVERED';
-          });
-
-          // Determine the overall status for this delivery point
-          let overallStatus = 'PENDING';
-          if (allOrdersCompleted) {
-            overallStatus = 'COMPLETED';
-          } else if (anyOrderCompleted) {
-            overallStatus = 'IN_PROGRESS';
-          }
-
-          const st = statusStyle(overallStatus);
           const fromLabel =
             selectedJob?.currentLocation || selectedJob?.route || 'Origin';
           const toLabel = name;
 
-          // Use only real timestamps
-          const dispatchedAt = selectedJob?.dispatchedAt;
-          const deliveredAt = selectedJob?.deliveredAt;
-          console.log({ selectedJob });
-
-          const dispatched = dispatchedAt
-            ? toTime(new Date(dispatchedAt))
-            : null;
-          const arrival = deliveredAt ? toTime(new Date(deliveredAt)) : null;
-
-          const distanceData = ordersDistance[idx] || {};
-          const hasDistanceData =
-            distanceData.distance || distanceData.duration;
+          // Job-level distance/time removed; using per-order badges instead
 
           return (
             <Paper
@@ -475,172 +439,228 @@ const InfoScreen = ({
                   <Typography
                     variant="caption"
                     color="text.secondary"
-                    sx={{ display: 'block', mb: 0.5 }}
+                    sx={{ display: 'block', mb: 1 }}
                   >
                     Orders:
                   </Typography>
-                  {orders.map((order, orderIdx) => (
-                    <Box
-                      key={order?.id || orderIdx}
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1,
-                        mb: 0.5,
-                      }}
-                    >
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ minWidth: '60px' }}
-                      >
-                        #{order?.id}
-                      </Typography>
-                      <Chip
-                        label={statusStyle(order?.orderStatus).label}
-                        size="small"
+                  {orders.map((order, orderIdx) => {
+                    // Get order-level dispatch and delivery times
+                    const orderDispatchedAt = order?.dispatchedAt;
+                    const orderDeliveredAt = order?.deliveredAt;
+                    const orderDispatched = formatLocalTime(orderDispatchedAt);
+                    const orderDelivered = formatLocalTime(orderDeliveredAt);
+
+                    const distData = ordersDistance[order?.id] || {};
+                    const isLoading = !!distanceLoading[order?.id];
+
+                    return (
+                      <Box
+                        key={order?.id || orderIdx}
                         sx={{
-                          ...statusStyle(order?.orderStatus).sx,
-                          fontSize: '10px',
-                          height: '20px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'flex-start',
+                          mb: 1.5,
+                          p: 1.5,
+                          borderRadius: 1.5,
+                          backgroundColor: '#F8F9FA',
+                          border: '1px solid #E9ECEF',
+                          gap: 2,
                         }}
-                      />
-                    </Box>
-                  ))}
-                </Box>
-
-                {/* Right side - Distance, time info */}
-                <Box
-                  sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'flex-end',
-                    gap: 0.5,
-                  }}
-                >
-                  {/* Distance and duration badges */}
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 0.5,
-                      mb: 0.5,
-                    }}
-                  >
-                    {/* Distance */}
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 0.5,
-                        backgroundColor: '#E3F2FD',
-                        border: '1px solid #1976D2',
-                        borderRadius: 1,
-                        px: 0.75,
-                        py: 0.25,
-                        minWidth: 70,
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {distanceLoading[idx] ? (
-                        <LoadingSpinner
-                          size={12}
-                          color="#1976D2"
-                          showMessage={false}
-                        />
-                      ) : (
-                        distanceData?.distance && (
-                          <>
-                            <DirectionsIcon
-                              sx={{ fontSize: 12, color: '#1976D2' }}
-                            />
-                            <Typography
-                              variant="caption"
-                              sx={{
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                color: '#1976D2',
-                              }}
-                            >
-                              {formatDistance(distanceData.distance)}
-                            </Typography>
-                          </>
-                        )
-                      )}
-                    </Box>
-
-                    {/* Duration */}
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 0.5,
-                        backgroundColor: '#FFF3E0',
-                        border: '1px solid #F57C00',
-                        borderRadius: 1,
-                        px: 0.75,
-                        py: 0.25,
-                        minWidth: 70,
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {distanceLoading[idx] ? (
-                        <LoadingSpinner
-                          size={12}
-                          color="#F57C00"
-                          showMessage={false}
-                        />
-                      ) : (
-                        distanceData?.duration && (
+                      >
+                        {/* Left side - Order ID and Status */}
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1,
+                            flex: 1,
+                          }}
+                        >
                           <Typography
                             variant="caption"
-                            sx={{
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              color: '#F57C00',
-                            }}
+                            color="text.secondary"
+                            sx={{ minWidth: '60px', fontWeight: 600 }}
                           >
-                            <span role="img" aria-label="clock">
-                              ⏱️
-                            </span>{' '}
-                            {formatDuration(distanceData.duration)}
+                            #{order?.id}
                           </Typography>
-                        )
-                      )}
-                    </Box>
-                    <Box>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        align="right"
-                        sx={{ display: 'block', mt: 0.5 }}
-                      >
-                        away
-                      </Typography>
-                    </Box>
-                  </Box>
+                          <Chip
+                            label={statusStyle(order?.orderStatus).label}
+                            size="small"
+                            sx={{
+                              ...statusStyle(order?.orderStatus).sx,
+                              fontSize: '10px',
+                              height: '20px',
+                            }}
+                          />
+                        </Box>
 
-                  {/* Dispatch and arrival times */}
-                  {dispatched && (
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      align="right"
-                      sx={{ display: 'block', mt: 0.5 }}
-                    >
-                      Dispatched {dispatched}
-                    </Typography>
-                  )}
+                        {/* Right side - Distance/Time and Dispatch/Delivery */}
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'flex-end',
+                            gap: 0.75,
+                            minWidth: 150,
+                          }}
+                        >
+                          {/* Distance and Duration badges */}
+                          {(isLoading || distData?.distance || distData?.duration) && (
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 0.5,
+                              }}
+                            >
+                              {/* Distance */}
+                              <Box
+                                sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 0.5,
+                                  backgroundColor: '#E3F2FD',
+                                  border: '1px solid #1976D2',
+                                  borderRadius: 1,
+                                  px: 0.75,
+                                  py: 0.25,
+                                  minWidth: 70,
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                {isLoading ? (
+                                  <LoadingSpinner
+                                    size={12}
+                                    color="#1976D2"
+                                    showMessage={false}
+                                  />
+                                ) : (
+                                  distData?.distance && (
+                                    <>
+                                      <DirectionsIcon
+                                        sx={{ fontSize: 12, color: '#1976D2' }}
+                                      />
+                                      <Typography
+                                        variant="caption"
+                                        sx={{
+                                          fontSize: '12px',
+                                          fontWeight: 600,
+                                          color: '#1976D2',
+                                        }}
+                                      >
+                                        {formatDistance(distData.distance)}
+                                      </Typography>
+                                    </>
+                                  )
+                                )}
+                              </Box>
+                              {/* Duration */}
+                              <Box
+                                sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 0.5,
+                                  backgroundColor: '#FFF3E0',
+                                  border: '1px solid #F57C00',
+                                  borderRadius: 1,
+                                  px: 0.75,
+                                  py: 0.25,
+                                  minWidth: 70,
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                {isLoading ? (
+                                  <LoadingSpinner
+                                    size={12}
+                                    color="#F57C00"
+                                    showMessage={false}
+                                  />
+                                ) : (
+                                  distData?.duration && (
+                                    <Typography
+                                      variant="caption"
+                                      sx={{
+                                        fontSize: '12px',
+                                        fontWeight: 600,
+                                        color: '#F57C00',
+                                      }}
+                                    >
+                                      <span role="img" aria-label="clock">
+                                        ⏱️
+                                      </span>{' '}
+                                      {formatDuration(distData.duration)}
+                                    </Typography>
+                                  )
+                                )}
+                              </Box>
+                            </Box>
+                          )}
 
-                  {arrival && (
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      align="right"
-                    >
-                      Delivered {arrival}
-                    </Typography>
-                  )}
+                          {/* Dispatch and Delivery times */}
+                          {(orderDispatched || orderDelivered) && (
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'flex-end',
+                                gap: 0.25,
+                              }}
+                            >
+                              {orderDispatched && (
+                                <Typography
+                                  variant="caption"
+                                  fontSize={'11px'}
+                                  color="#1976D2"
+                                  sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.5,
+                                  }}
+                                >
+                                  <span
+                                    role="img"
+                                    aria-label="truck"
+                                    style={{
+                                      fontSize: '10px',
+                                      display: 'inline-block',
+                                    }}
+                                  >
+                                    🚚
+                                  </span>
+                                  Dispatched {orderDispatched}
+                                </Typography>
+                              )}
+                              {orderDelivered && (
+                                <Typography
+                                  variant="caption"
+                                  fontSize={'11px'}
+                                  color="#006355"
+                                  sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.5,
+                                  }}
+                                >
+                                  <span
+                                    role="img"
+                                    aria-label="checkmark"
+                                    style={{
+                                      fontSize: '10px',
+                                      display: 'inline-block',
+                                    }}
+                                  >
+                                    ✓
+                                  </span>
+                                  Delivered {orderDelivered}
+                                </Typography>
+                              )}
+                            </Box>
+                          )}
+                        </Box>
+                      </Box>
+                    );
+                  })}
                 </Box>
               </Box>
               {/* <Box sx={{ mt: 2 }}>
@@ -712,114 +732,127 @@ const InfoScreen = ({
                     {orders.length !== 1 ? 's' : ''})
                   </Typography>
 
-                  {orders.map((order, orderIdx) => (
-                    <Box
-                      key={order?.id || orderIdx}
-                      sx={{
-                        mb: 2,
-                        p: 1.5,
-                        borderRadius: 1,
-                        backgroundColor: '#DDEDFF',
-                        border: '1px solid #276CB9',
-                      }}
-                    >
-                      <Typography
-                        variant="caption"
-                        fontSize={'12px'}
-                        color="#0E4E97"
-                        fontWeight={600}
-                        sx={{ display: 'block', mb: 1 }}
-                      >
-                        Order #{order?.id} - Status:{' '}
-                        {statusStyle(order?.orderStatus).label}
-                      </Typography>
+                  {orders.map((order, orderIdx) => {
+                    return (
                       <Box
+                        key={order?.id || orderIdx}
                         sx={{
-                          // display: 'grid',
-                          // gridTemplateColumns: 'repeat(2, 1fr)',
-                          // gap: 1,
-                          display: 'flex',
-                          flexDirection: 'row',
+                          mb: 2,
+                          p: 1.5,
+                          borderRadius: 1,
+                          backgroundColor: '#DDEDFF',
+                          border: '1px solid #276CB9',
                         }}
                       >
-                        {(() => {
-                          const { flattenedItems } = getOrderItems(order);
-                          return flattenedItems.length > 0 ? (
-                            flattenedItems.map((it, i) => (
-                              <Box
-                                key={i}
-                                sx={{
-                                  display: 'flex',
-                                  justifyContent: 'space-between', // pins left and right
-                                  alignItems: 'center',
-                                  width: '100%',
-                                }}
-                              >
-                                {/* Left side — Item name */}
-                                <Typography
-                                  variant="caption"
-                                  fontSize="14px"
-                                  color="#0E4E97"
-                                  sx={{ fontWeight: 500 }}
-                                >
-                                  {it.name}
-                                </Typography>
-
-                                {/* Right side — packageQty → icon → itemQty */}
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'flex-start',
+                            mb: 1,
+                            flexWrap: 'wrap',
+                            gap: 1,
+                          }}
+                        >
+                          <Typography
+                            variant="caption"
+                            fontSize={'12px'}
+                            color="#0E4E97"
+                            fontWeight={600}
+                            sx={{ display: 'block' }}
+                          >
+                            Order #{order?.id} - Status:{' '}
+                            {statusStyle(order?.orderStatus).label}
+                          </Typography>
+                        </Box>
+                        <Box
+                          sx={{
+                            // display: 'grid',
+                            // gridTemplateColumns: 'repeat(2, 1fr)',
+                            // gap: 1,
+                            display: 'flex',
+                            flexDirection: 'row',
+                          }}
+                        >
+                          {(() => {
+                            const { flattenedItems } = getOrderItems(order);
+                            return flattenedItems.length > 0 ? (
+                              flattenedItems.map((it, i) => (
                                 <Box
+                                  key={i}
                                   sx={{
                                     display: 'flex',
+                                    justifyContent: 'space-between', // pins left and right
                                     alignItems: 'center',
-                                    gap: 0.5,
+                                    width: '100%',
                                   }}
                                 >
+                                  {/* Left side — Item name */}
                                   <Typography
                                     variant="caption"
                                     fontSize="14px"
                                     color="#0E4E97"
                                     sx={{ fontWeight: 500 }}
                                   >
-                                    {it.packageQty}
+                                    {it.name}
                                   </Typography>
 
-                                  <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="0 0 18 18"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
+                                  {/* Right side — packageQty → icon → itemQty */}
+                                  <Box
+                                    sx={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: 0.5,
+                                    }}
                                   >
-                                    <path
-                                      d="M15.7275 4.65176L9.54 1.26622C9.37468 1.17487 9.18888 1.12695 9 1.12695C8.81112 1.12695 8.62532 1.17487 8.46 1.26622L2.2725 4.65317C2.0958 4.74985 1.94829 4.89221 1.84539 5.06536C1.74248 5.23852 1.68796 5.43612 1.6875 5.63755V12.3622C1.68796 12.5637 1.74248 12.7613 1.84539 12.9344C1.94829 13.1076 2.0958 13.2499 2.2725 13.3466L8.46 16.7336C8.62532 16.8249 8.81112 16.8728 9 16.8728C9.18888 16.8728 9.37468 16.8249 9.54 16.7336L15.7275 13.3466C15.9042 13.2499 16.0517 13.1076 16.1546 12.9344C16.2575 12.7613 16.312 12.5637 16.3125 12.3622V5.63825C16.3124 5.43647 16.2581 5.23842 16.1551 5.06486C16.0522 4.8913 15.9045 4.74862 15.7275 4.65176ZM9 2.25059L14.6489 5.34434L12.5557 6.49044L6.90609 3.39669L9 2.25059ZM9 8.43809L3.35109 5.34434L5.73469 4.03934L11.3836 7.13309L9 8.43809ZM2.8125 6.32872L8.4375 9.407V15.4391L2.8125 12.3629V6.32872ZM15.1875 12.3601L9.5625 15.4391V9.40981L11.8125 8.17864V10.6881C11.8125 10.8373 11.8718 10.9804 11.9773 11.0858C12.0827 11.1913 12.2258 11.2506 12.375 11.2506C12.5242 11.2506 12.6673 11.1913 12.7727 11.0858C12.8782 10.9804 12.9375 10.8373 12.9375 10.6881V7.5627L15.1875 6.32872V12.3594V12.3601Z"
-                                      fill="#0E4E97"
-                                    />
-                                  </svg>
+                                    <Typography
+                                      variant="caption"
+                                      fontSize="14px"
+                                      color="#0E4E97"
+                                      sx={{ fontWeight: 500 }}
+                                    >
+                                      {it.packageQty}
+                                    </Typography>
 
-                                  <Typography
-                                    variant="caption"
-                                    fontSize="14px"
-                                    color="#0E4E97"
-                                    sx={{ fontWeight: 500 }}
-                                  >
-                                    {it.itemQty}
-                                  </Typography>
+                                    <svg
+                                      width="16"
+                                      height="16"
+                                      viewBox="0 0 18 18"
+                                      fill="none"
+                                      xmlns="http://www.w3.org/2000/svg"
+                                    >
+                                      <path
+                                        d="M15.7275 4.65176L9.54 1.26622C9.37468 1.17487 9.18888 1.12695 9 1.12695C8.81112 1.12695 8.62532 1.17487 8.46 1.26622L2.2725 4.65317C2.0958 4.74985 1.94829 4.89221 1.84539 5.06536C1.74248 5.23852 1.68796 5.43612 1.6875 5.63755V12.3622C1.68796 12.5637 1.74248 12.7613 1.84539 12.9344C1.94829 13.1076 2.0958 13.2499 2.2725 13.3466L8.46 16.7336C8.62532 16.8249 8.81112 16.8728 9 16.8728C9.18888 16.8728 9.37468 16.8249 9.54 16.7336L15.7275 13.3466C15.9042 13.2499 16.0517 13.1076 16.1546 12.9344C16.2575 12.7613 16.312 12.5637 16.3125 12.3622V5.63825C16.3124 5.43647 16.2581 5.23842 16.1551 5.06486C16.0522 4.8913 15.9045 4.74862 15.7275 4.65176ZM9 2.25059L14.6489 5.34434L12.5557 6.49044L6.90609 3.39669L9 2.25059ZM9 8.43809L3.35109 5.34434L5.73469 4.03934L11.3836 7.13309L9 8.43809ZM2.8125 6.32872L8.4375 9.407V15.4391L2.8125 12.3629V6.32872ZM15.1875 12.3601L9.5625 15.4391V9.40981L11.8125 8.17864V10.6881C11.8125 10.8373 11.8718 10.9804 11.9773 11.0858C12.0827 11.1913 12.2258 11.2506 12.375 11.2506C12.5242 11.2506 12.6673 11.1913 12.7727 11.0858C12.8782 10.9804 12.9375 10.8373 12.9375 10.6881V7.5627L15.1875 6.32872V12.3594V12.3601Z"
+                                        fill="#0E4E97"
+                                      />
+                                    </svg>
+
+                                    <Typography
+                                      variant="caption"
+                                      fontSize="14px"
+                                      color="#0E4E97"
+                                      sx={{ fontWeight: 500 }}
+                                    >
+                                      {it.itemQty}
+                                    </Typography>
+                                  </Box>
                                 </Box>
-                              </Box>
-                            ))
-                          ) : (
-                            <Typography
-                              variant="caption"
-                              fontSize={'14px'}
-                              color="#0E4E97"
-                              fontWeight={600}
-                            >
-                              No items
-                            </Typography>
-                          );
-                        })()}
+                              ))
+                            ) : (
+                              <Typography
+                                variant="caption"
+                                fontSize={'14px'}
+                                color="#0E4E97"
+                                fontWeight={600}
+                              >
+                                No items
+                              </Typography>
+                            );
+                          })()}
+                        </Box>
                       </Box>
-                    </Box>
-                  ))}
+                    );
+                  })}
                   {/* <hr style={{ border: '1px solid #8BC1FD80' }} /> */}
                   {/* <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
                       {(() => {
