@@ -46,8 +46,8 @@ import {
   ModalView,
   PageLoader,
   LoadingOverlay,
+  SyncWialonButton,
 } from '@tms/shared';
-import SyncIcon from '@mui/icons-material/Sync';
 import {
   dutyOptions,
   vehicleCategoryOptions,
@@ -64,27 +64,29 @@ import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
 import DriverAssignmentModal from './DriverAssignmentModal';
 import ExcelJS from 'exceljs';
-import { validationSchemas, getOptionLabel } from '../../../validation/vehicleValidation';
-import { 
-  getStatusesWithCounts, 
+import {
+  validationSchemas,
+  getOptionLabel,
+} from '../../../validation/vehicleValidation';
+import {
+  getStatusesWithCounts,
   convertExcelDataToJson,
   getServiceStatus,
 } from '../../../utils/vehicleUtils';
 import { exportToCSV, formatDataForExport, LoadingSpinner } from '@tms/shared';
 import { saveAs } from 'file-saver';
-import { 
-  generateVehicleExcelTemplate, 
-  processExcelFile, 
-  excelConfig
+import {
+  generateVehicleExcelTemplate,
+  processExcelFile,
+  excelConfig,
 } from '../../../utils/excelUtils';
 import { getTenantColors } from '@tms/shared';
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
   DEFAULT_PAGE: 1,
-  SORT_ORDER: 'createdAt,desc'
+  SORT_ORDER: 'createdAt,desc',
 };
-
 
 const VehiclePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('vehicle');
@@ -105,7 +107,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     'color',
     'fuelType',
     'cargoType',
-    'active'
+    'active',
   ];
 
   const vehicleFieldMapping = {
@@ -122,7 +124,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     color: 'color',
     fuelType: 'fuelType',
     cargoType: 'cargoType',
-    active: 'active'
+    active: 'active',
   };
 
   const [vehicles, setVehicles] = useState([]);
@@ -131,7 +133,6 @@ const VehiclePageV2 = ({ userEmail }) => {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [statuses, setStatuses] = useState(orderStatuses);
   const [vehicleCountByDuty, setVehicleCountByDuty] = useState([]);
-  
 
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
@@ -164,9 +165,10 @@ const VehiclePageV2 = ({ userEmail }) => {
   // View modal state
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [vehicleToView, setVehicleToView] = useState(null);
-  
+
   // Driver assignment modal state
-  const [driverAssignmentModalOpen, setDriverAssignmentModalOpen] = useState(false);
+  const [driverAssignmentModalOpen, setDriverAssignmentModalOpen] =
+    useState(false);
   const [vehicleToAssignDriver, setVehicleToAssignDriver] = useState(null);
   const [uploadStatus, setUploadStatus] = useState(null);
   const [uploadMessage, setUploadMessage] = useState('');
@@ -232,16 +234,21 @@ const VehiclePageV2 = ({ userEmail }) => {
       // Export based on format
       if (format === 'csv') {
         // For CSV, use the shared function since CSV doesn't support styling
-        const formattedData = formatDataForExport(allVehiclesForExport, vehicleFieldMapping);
+        const formattedData = formatDataForExport(
+          allVehiclesForExport,
+          vehicleFieldMapping
+        );
         exportToCSV(formattedData, vehicleExportHeaders, 'Vehicles_Export');
       } else {
         // For Excel, export into the same upload template with predefined dropdowns
         await exportVehiclesIntoTemplate(allVehiclesForExport);
       }
-      
+
       setSnackbar({
         open: true,
-        message: `${allVehiclesForExport.length} vehicles exported successfully to ${format.toUpperCase()}!`,
+        message: `${
+          allVehiclesForExport.length
+        } vehicles exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -253,7 +260,6 @@ const VehiclePageV2 = ({ userEmail }) => {
       });
     }
   };
-
 
   // Export vehicles by filling the existing Vehicle Upload template with current data
   const exportVehiclesIntoTemplate = async (data) => {
@@ -283,8 +289,16 @@ const VehiclePageV2 = ({ userEmail }) => {
         { header: 'uniqueId', key: 'uniqueId', width: 20 },
         { header: 'capacity', key: 'capacity', width: 15 },
         { header: 'averageCO2Emission', key: 'averageCO2Emission', width: 25 },
-        { header: 'mileageCounterValue', key: 'mileageCounterValue', width: 25 },
-        { header: 'engineHoursCounterValue', key: 'engineHoursCounterValue', width: 25 },
+        {
+          header: 'mileageCounterValue',
+          key: 'mileageCounterValue',
+          width: 25,
+        },
+        {
+          header: 'engineHoursCounterValue',
+          key: 'engineHoursCounterValue',
+          width: 25,
+        },
         { header: 'gprsTrafficCounter', key: 'gprsTrafficCounter', width: 25 },
         { header: 'vnCode', key: 'vnCode', width: 20 },
         { header: 'vehicleType', key: 'vehicleType', width: 20 },
@@ -299,9 +313,17 @@ const VehiclePageV2 = ({ userEmail }) => {
       headerRow.eachCell((cell, colNumber) => {
         const columnKey = sheet.columns[colNumber - 1]?.key;
         if (excelConfig.requiredFields.includes(columnKey)) {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF0000' },
+          };
         } else {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: '4472C4' },
+          };
         }
       });
 
@@ -310,22 +332,33 @@ const VehiclePageV2 = ({ userEmail }) => {
         const ws = workbook.addWorksheet(title);
         ws.state = 'veryHidden';
         ws.addRow([title]);
-        values.forEach(v => ws.addRow([typeof v === 'string' ? v : v?.value]));
+        values.forEach((v) =>
+          ws.addRow([typeof v === 'string' ? v : v?.value])
+        );
         return ws;
       };
 
-      addHiddenList('Duty', dutyOptions.map(x => x.value));
-      addHiddenList('VehicleCategory', vehicleCategoryOptions.map(x => x.value));
-      addHiddenList('UnitType', unitTypeOptions?.map(x => x.value) || []);
-      addHiddenList('DeviceType', deviceTypeOptions?.map(x => x.value) || []);
-      addHiddenList('VehicleType', vehicleTypeOptions?.map(x => x.value) || []);
-      addHiddenList('Brands', brandOptions?.map(x => x.value) || []);
-      addHiddenList('Models', modelOptions?.map(x => x.value) || []);
-      addHiddenList('FuelType', fuelTypeOptions?.map(x => x.value) || []);
-      addHiddenList('CargoType', cargoTypeOptions?.map(x => x.value) || []);
+      addHiddenList(
+        'Duty',
+        dutyOptions.map((x) => x.value)
+      );
+      addHiddenList(
+        'VehicleCategory',
+        vehicleCategoryOptions.map((x) => x.value)
+      );
+      addHiddenList('UnitType', unitTypeOptions?.map((x) => x.value) || []);
+      addHiddenList('DeviceType', deviceTypeOptions?.map((x) => x.value) || []);
+      addHiddenList(
+        'VehicleType',
+        vehicleTypeOptions?.map((x) => x.value) || []
+      );
+      addHiddenList('Brands', brandOptions?.map((x) => x.value) || []);
+      addHiddenList('Models', modelOptions?.map((x) => x.value) || []);
+      addHiddenList('FuelType', fuelTypeOptions?.map((x) => x.value) || []);
+      addHiddenList('CargoType', cargoTypeOptions?.map((x) => x.value) || []);
 
       // Add vehicle rows first
-      (data || []).forEach(v => {
+      (data || []).forEach((v) => {
         sheet.addRow({
           id: v.id || '',
           name: v.name || '',
@@ -341,7 +374,12 @@ const VehiclePageV2 = ({ userEmail }) => {
           color: v.color || '',
           fuelType: v.fuelType || '',
           cargoType: v.cargoType || '',
-          active: typeof v.active === 'boolean' ? (v.active ? 'true' : 'false') : (v.active || ''),
+          active:
+            typeof v.active === 'boolean'
+              ? v.active
+                ? 'true'
+                : 'false'
+              : v.active || '',
           unitType: v.unitType || '',
           deviceType: v.deviceType || '',
           uniqueId: v.uniqueId || '',
@@ -368,7 +406,9 @@ const VehiclePageV2 = ({ userEmail }) => {
           sheet.getCell(`${colLetter}${row}`).dataValidation = {
             type: 'list',
             allowBlank: true,
-            formulae: [`=OFFSET(${listSheet}!$A$2,0,0,COUNTA(${listSheet}!$A:$A)-1,1)`],
+            formulae: [
+              `=OFFSET(${listSheet}!$A$2,0,0,COUNTA(${listSheet}!$A:$A)-1,1)`,
+            ],
             showErrorMessage: true,
             errorTitle: 'Invalid value',
             error: 'Please select a valid value from the list',
@@ -406,7 +446,12 @@ const VehiclePageV2 = ({ userEmail }) => {
       const blob = new Blob([buffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       });
-      saveAs(blob, `Vehicle_Upload_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
+      saveAs(
+        blob,
+        `Vehicle_Upload_Template_Filled_${
+          new Date().toISOString().split('T')[0]
+        }.xlsx`
+      );
     } catch (error) {
       console.error('Error exporting vehicles into template:', error);
       throw error;
@@ -424,7 +469,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    
+
     setUploading(true);
     setUploadStatus(null);
     setUploadMessage('');
@@ -433,28 +478,31 @@ const VehiclePageV2 = ({ userEmail }) => {
 
     try {
       const { headers, dataRows } = await processExcelFile(file);
-      
+
       let hasError = false;
       const failedRows = [];
 
       // Validate each row and attach errors
       const validatedRows = dataRows.map((row, rowIndex) => {
         const rowObj = {};
-        
+
         // Map all schema fields, ensuring all required fields are included
         Object.keys(validationSchemas.bulkUpload.fields).forEach((key) => {
           const idx = headers.findIndex(
-            schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+            (schemaKey) => schemaKey.toLowerCase() === key.toLowerCase()
           );
           // Always include the field in validation, even if empty
-          rowObj[key] = (idx !== -1 && row[idx] !== undefined && row[idx] !== null) 
-            ? row[idx] 
-            : '';
+          rowObj[key] =
+            idx !== -1 && row[idx] !== undefined && row[idx] !== null
+              ? row[idx]
+              : '';
         });
 
         const errors = {};
         try {
-          validationSchemas.bulkUpload.validateSync(rowObj, { abortEarly: false });
+          validationSchemas.bulkUpload.validateSync(rowObj, {
+            abortEarly: false,
+          });
         } catch (err) {
           hasError = true;
           if (err.inner) {
@@ -495,9 +543,10 @@ const VehiclePageV2 = ({ userEmail }) => {
       console.error('Unexpected file upload error:', err);
       setUploading(false);
       setUploadStatus('error');
-      
+
       // Provide more specific error messages
-      let errorMessage = 'Bulk upload failed. Please check your file and required fields.';
+      let errorMessage =
+        'Bulk upload failed. Please check your file and required fields.';
       if (err.message) {
         if (err.message.includes('Invalid file type')) {
           errorMessage = err.message;
@@ -509,7 +558,7 @@ const VehiclePageV2 = ({ userEmail }) => {
           errorMessage = err.message;
         }
       }
-      
+
       setUploadMessage(errorMessage);
       setPreviewData(null);
       setTableData(null);
@@ -528,16 +577,19 @@ const VehiclePageV2 = ({ userEmail }) => {
   const handleSaveRow = async (rowIdx) => {
     const headers = previewData[0];
     const rowObj = {};
-    
+
     // Map all schema fields, ensuring all required fields are included
     Object.keys(validationSchemas.bulkUpload.fields).forEach((key) => {
       const idx = headers.findIndex(
-        schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+        (schemaKey) => schemaKey.toLowerCase() === key.toLowerCase()
       );
       // Always include the field in validation, even if empty
-      rowObj[key] = (idx !== -1 && editRowData[idx] !== undefined && editRowData[idx] !== null) 
-        ? editRowData[idx] 
-        : '';
+      rowObj[key] =
+        idx !== -1 &&
+        editRowData[idx] !== undefined &&
+        editRowData[idx] !== null
+          ? editRowData[idx]
+          : '';
     });
 
     const errors = {};
@@ -633,24 +685,22 @@ const VehiclePageV2 = ({ userEmail }) => {
     }
   };
 
-
-
   // Send to backend as JSON
   const handleSendToBackend = async () => {
     console.log('tableData', tableData);
-    
+
     if (!tableData || tableData.length < 2) return;
     // Convert to array of objects using header row
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
       // Split payload into updates (with id) and creates (without id)
-      const updates = jsonData.filter(v => v.id);
-      const creates = jsonData.filter(v => !v.id);
+      const updates = jsonData.filter((v) => v.id);
+      const creates = jsonData.filter((v) => !v.id);
 
       console.log('Bulk operation breakdown:', {
         updates: updates.length,
-        creates: creates.length
+        creates: creates.length,
       });
 
       // Execute updates first if any
@@ -662,27 +712,26 @@ const VehiclePageV2 = ({ userEmail }) => {
       if (creates.length > 0) {
         await createBulkVehicles(creates);
       }
-      
+
       // Show success message
       setSnackbar({
         open: true,
         message: `Successfully processed ${jsonData.length} vehicle record(s)!`,
         severity: 'success',
       });
-      
+
       // Refresh the vehicles list
       fetchVehicles();
-      
+
       // Close modal and clear all state immediately
       handleModalClose();
-      
     } catch (error) {
       console.error('Error processing bulk vehicles:', error);
       setUploadStatus('error');
       setUploadMessage(
-        error.response?.data?.message || 
-        error.message ||
-        'Error saving vehicles. Please try again.'
+        error.response?.data?.message ||
+          error.message ||
+          'Error saving vehicles. Please try again.'
       );
     }
   };
@@ -720,59 +769,62 @@ const VehiclePageV2 = ({ userEmail }) => {
   // };
 
   // Fetch vehicles from the API
-  const fetchVehicles = useCallback(async (isSearch = false) => {
-    try {
-      if (isSearch) {
-        setSearchLoading(true);
-      } else {
-        setLoading(true);
-      }
+  const fetchVehicles = useCallback(
+    async (isSearch = false) => {
+      try {
+        if (isSearch) {
+          setSearchLoading(true);
+        } else {
+          setLoading(true);
+        }
 
-      const payload = {
-        page: currentPage - 1, // Convert to 0-based for API
-        size: pageSize,
-        sort: 'id,desc',
-      };
+        const payload = {
+          page: currentPage - 1, // Convert to 0-based for API
+          size: pageSize,
+          sort: 'id,desc',
+        };
 
-      // Add search query if present
-      if (searchQuery && searchQuery.trim()) {
-        payload.allSearchValue = searchQuery.toLowerCase().trim();
-      }
+        // Add search query if present
+        if (searchQuery && searchQuery.trim()) {
+          payload.allSearchValue = searchQuery.toLowerCase().trim();
+        }
 
-      // Add status filter if not "All"
-      if (selectedStatus && selectedStatus !== 'All') {
-        payload.filterFields = [
-          {
-            key: 'duty',
-            keyValue: selectedStatus ,
-          },
-        ];
-      }
+        // Add status filter if not "All"
+        if (selectedStatus && selectedStatus !== 'All') {
+          payload.filterFields = [
+            {
+              key: 'duty',
+              keyValue: selectedStatus,
+            },
+          ];
+        }
 
-      const response = await filterVehicles(payload);
-      setVehicles(response.vehicles.content);
-      setTotalItems(response.vehicles.totalElements);
-      
-      // Update vehicle count by duty if available
-      if (response.vehicleCountByDuty) {
-        setVehicleCountByDuty(response.vehicleCountByDuty);
+        const response = await filterVehicles(payload);
+        setVehicles(response.vehicles.content);
+        setTotalItems(response.vehicles.totalElements);
+
+        // Update vehicle count by duty if available
+        if (response.vehicleCountByDuty) {
+          setVehicleCountByDuty(response.vehicleCountByDuty);
+        }
+        // Don't update currentPage here to avoid loops
+      } catch (error) {
+        console.error('Error fetching vehicles: ', error);
+        // setSnackbar({
+        //     open: true,
+        //     message: 'Error fetching vehicles',
+        //     severity: 'error',
+        // });
+      } finally {
+        if (isSearch) {
+          setSearchLoading(false);
+        } else {
+          setLoading(false);
+        }
       }
-      // Don't update currentPage here to avoid loops
-    } catch (error) {
-      console.error('Error fetching vehicles: ', error);
-      // setSnackbar({
-      //     open: true,
-      //     message: 'Error fetching vehicles',
-      //     severity: 'error',
-      // });
-    } finally {
-      if (isSearch) {
-        setSearchLoading(false);
-      } else {
-        setLoading(false);
-      }
-    }
-  }, [currentPage, pageSize, searchQuery, selectedStatus]);
+    },
+    [currentPage, pageSize, searchQuery, selectedStatus]
+  );
 
   const fetchWialonVehicles = async () => {
     setLoading(true);
@@ -821,8 +873,6 @@ const VehiclePageV2 = ({ userEmail }) => {
     // setSearchQuery('');
     // setCurrentPage(1);
   };
-
-
 
   // Check for vehicle filter from navigation on component mount
   useEffect(() => {
@@ -971,12 +1021,12 @@ const VehiclePageV2 = ({ userEmail }) => {
   // Helper function to get the most recent Wialon sync time
   const getLastWialonSync = () => {
     if (!vehicles || vehicles.length === 0) return null;
-    
+
     const syncTimes = vehicles
-      .filter(v => v.lastWialonSync)
-      .map(v => new Date(v.lastWialonSync))
+      .filter((v) => v.lastWialonSync)
+      .map((v) => new Date(v.lastWialonSync))
       .sort((a, b) => b - a); // Sort descending (most recent first)
-    
+
     return syncTimes.length > 0 ? syncTimes[0] : null;
   };
 
@@ -1027,14 +1077,24 @@ const VehiclePageV2 = ({ userEmail }) => {
             minWidth: 'fit-content',
           }}
         >
-           <StatusIndicators
-                statuses={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-                selectedStatus={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
-                handleStatusClick={(displayName) => {
-                  const statusObj = statuses.find(s => s.displayName === displayName || s.status === displayName);
-                  handleStatusClick(statusObj?.status || displayName);
-                }}
-              />
+          <StatusIndicators
+            statuses={statuses.map((s) => ({
+              ...s,
+              status: s.displayName || s.status,
+            }))}
+            selectedStatus={
+              selectedStatus === 'All'
+                ? 'All'
+                : statuses.find((s) => s.status === selectedStatus)
+                    ?.displayName || selectedStatus
+            }
+            handleStatusClick={(displayName) => {
+              const statusObj = statuses.find(
+                (s) => s.displayName === displayName || s.status === displayName
+              );
+              handleStatusClick(statusObj?.status || displayName);
+            }}
+          />
           {/* <Box sx={{ minWidth: 120 }}>
             {isStatusDropdown ? (
               <StatusDropdown
@@ -1095,51 +1155,22 @@ const VehiclePageV2 = ({ userEmail }) => {
                     pointerEvents: 'none',
                   }}
                 >
-                  <LoadingSpinner variant="dotted-circle" size={16} showMessage={false} />
+                  <LoadingSpinner
+                    variant="dotted-circle"
+                    size={16}
+                    showMessage={false}
+                  />
                 </Box>
               )}
             </Box>
           </Box>
 
-          <Button
-            variant="contained"
-            color={'success'}
-            sx={{
-              whiteSpace: 'nowrap',
-              minWidth: '120px',
-              padding: '20px 20px',
-              height: '40px',
-              borderRadius: '8px',
-              fontWeight: 600,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-             
-              position: 'relative',
-            }}
-            onClick={handleSyncToggle}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center',  }}>
-              <Box sx={{ fontSize: '12px', fontWeight: 600 ,mr: 0.5}}>
-                {isSynced ? 'Unsync Wialon' : 'Sync Wialon'}
-              </Box>
-              <SyncIcon sx={{ fontSize: '14px' }} />
-            </Box>
-            {lastSyncTime && (
-              <Typography
-                variant="caption"
-                sx={{
-                  color: 'rgba(255, 255, 255, 0.9)',
-                  fontSize: '10px',
-                  fontWeight: 400,
-                  // lineHeight: 1,
-                }}
-              >
-                {lastSyncTime.toLocaleString()}
-              </Typography>
-            )}
-          </Button>
+          <SyncWialonButton
+            isSynced={isSynced}
+            lastSyncTime={lastSyncTime}
+            onSync={handleSyncToggle}
+            label="Wialon"
+          />
 
           {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
@@ -1173,9 +1204,18 @@ const VehiclePageV2 = ({ userEmail }) => {
       </Box>
 
       {/* Content Section */}
-      <Box sx={{ flex: 1, overflow: 'auto', backgroundColor: themeColors?.cardsContainerBackground || 'transparent', borderRadius: '12px', p: 1 }}>
+      <Box
+        sx={{
+          flex: 1,
+          overflow: 'auto',
+          backgroundColor:
+            themeColors?.cardsContainerBackground || 'transparent',
+          borderRadius: '12px',
+          p: 1,
+        }}
+      >
         {loading ? (
-          <PageLoader 
+          <PageLoader
             message={`${t('loading')}...`}
             height="400px"
             backgroundColor={themeColors?.cardBackground || '#fff'}
