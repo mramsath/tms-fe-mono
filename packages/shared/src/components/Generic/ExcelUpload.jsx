@@ -26,6 +26,7 @@ const ExcelUpload = ({
   uploadStatus,
   uploadMessage,
   uploading,
+  showPresetOptions = false,
 }) => {
   const fileInputRef = useRef(null);
   const [preset, setPreset] = useState('morning');
@@ -48,57 +49,59 @@ const ExcelUpload = ({
 
   return (
     <React.Fragment>
-      <Box mb={2}>
-        <FormControl component="fieldset" sx={{ mb: 1 }}>
-          <FormLabel component="legend">Template preset</FormLabel>
-          <RadioGroup
-            row
-            aria-label="template-preset"
-            name="template-preset"
-            value={preset}
-            onChange={(e) => setPreset(e.target.value)}
-          >
-            <FormControlLabel
-              value="morning"
-              control={<Radio />}
-              label="Morning"
-            />
-            <FormControlLabel
-              value="evening"
-              control={<Radio />}
-              label="Evening"
-            />
-            <FormControlLabel
-              value="custom"
-              control={<Radio />}
-              label="Custom"
-            />
-          </RadioGroup>
-
-          {preset === 'custom' && (
-            <Box display="flex" gap={1} alignItems="center" mt={1}>
-              <TextField
-                label="Order time"
-                type="time"
-                size="small"
-                value={orderTime}
-                onChange={(e) => setOrderTime(e.target.value)}
-                InputLabelProps={{ shrink: true }}
-                inputProps={{ step: 60 }}
+      <Box>
+        {showPresetOptions && (
+          <FormControl component="fieldset" sx={{ mb: 1, width: '100%' }}>
+            <FormLabel component="legend">Template preset</FormLabel>
+            <RadioGroup
+              row
+              aria-label="template-preset"
+              name="template-preset"
+              value={preset}
+              sx={{ display: 'flex', justifyContent: 'space-between' }}
+              onChange={(e) => setPreset(e.target.value)}
+            >
+              <FormControlLabel
+                value="morning"
+                control={<Radio />}
+                label="Morning"
               />
-              <TextField
-                label="Delivery time"
-                type="time"
-                size="small"
-                value={deliveryTime}
-                onChange={(e) => setDeliveryTime(e.target.value)}
-                InputLabelProps={{ shrink: true }}
-                inputProps={{ step: 60 }}
+              <FormControlLabel
+                value="evening"
+                control={<Radio />}
+                label="Evening"
               />
-            </Box>
-          )}
-        </FormControl>
+              <FormControlLabel
+                value="custom"
+                control={<Radio />}
+                label="Custom"
+              />
+            </RadioGroup>
 
+            {preset === 'custom' && (
+              <Box display="flex" gap={1} alignItems="center" mt={1}>
+                <TextField
+                  label="Order time"
+                  type="time"
+                  size="small"
+                  value={orderTime}
+                  onChange={(e) => setOrderTime(e.target.value)}
+                  InputLabelProps={{ shrink: true }}
+                  inputProps={{ step: 60 }}
+                />
+                <TextField
+                  label="Delivery time"
+                  type="time"
+                  size="small"
+                  value={deliveryTime}
+                  onChange={(e) => setDeliveryTime(e.target.value)}
+                  InputLabelProps={{ shrink: true }}
+                  inputProps={{ step: 60 }}
+                />
+              </Box>
+            )}
+          </FormControl>
+        )}
         <Box display="flex" gap={1} mb={1}>
           <Button
             variant="outlined"
