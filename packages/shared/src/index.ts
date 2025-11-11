@@ -82,6 +82,8 @@ export { default as CustomTabs } from './components/Generic/CustomTabs.jsx';
 
 export { default as SnackbarComponentMUI } from './components/Generic/Snackbars/SnackbarComponentMUI.jsx';
 
+export { default as SyncWialonButton } from './components/Generic/SyncWialonButton.jsx';
+
 // export { default as ImageField } from './components/Generic/ImageField.jsx';
 
 export * from './services/locationService.js';
@@ -130,4 +132,9 @@ export * from './services/UserService.js';
 export * from './services/BusinessTypeServices.js';
 export * from './services/TenentService.js';
 export * from './utils/tenantTheme.js';
-export { getTenantColors, getTenantBackgroundColor, getTenantCardBackgroundColor, getTenantPrimaryColor } from './utils/tenantTheme.js';
+export {
+  getTenantColors,
+  getTenantBackgroundColor,
+  getTenantCardBackgroundColor,
+  getTenantPrimaryColor,
+} from './utils/tenantTheme.js';

@@ -29,8 +29,8 @@ import {
   StatusIndicators,
   PageLoader,
   LoadingSpinner,
+  SyncWialonButton,
 } from '@tms/shared';
-import SyncIcon from '@mui/icons-material/Sync';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -42,31 +42,37 @@ import DriverExcelModal from './DriverExcelModal';
 import DriverExcelTable from './DriverExcelTable';
 import ExcelJS from 'exceljs';
 import { bulkUploadValidationSchema } from '../../validation/driverValidation';
-import { 
-  generateDriverExcelTemplate, 
-  processExcelFile 
+import {
+  generateDriverExcelTemplate,
+  processExcelFile,
 } from '../../utils/excelUtils';
-import { 
-  convertExcelDataToJson 
-} from '../../utils/driverUtils';
+import { convertExcelDataToJson } from '../../utils/driverUtils';
 import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
-import { excelConfig as driverExcelConfig, drivingLicenseTypes, genderList, statusList, eligibleVehicles, healthConditions, bloodGroups } from '../../constants/driverOptions';
+import {
+  excelConfig as driverExcelConfig,
+  drivingLicenseTypes,
+  genderList,
+  statusList,
+  eligibleVehicles,
+  healthConditions,
+  bloodGroups,
+} from '../../constants/driverOptions';
 import { getTenantColors } from '@tms/shared';
 
 // Helper function to format dates to YYYY-MM-DD format for Excel export
 const formatDateForExport = (dateValue) => {
   if (!dateValue) return '';
-  
+
   try {
     const date = new Date(dateValue);
     if (isNaN(date.getTime())) return '';
-    
+
     // Format as YYYY-MM-DD
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
-    
+
     return `${year}-${month}-${day}`;
   } catch (error) {
     console.error('Error formatting date:', error);
@@ -78,17 +84,17 @@ const formatDateForExport = (dateValue) => {
 const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
   DEFAULT_PAGE: 1,
-  SORT_ORDER: 'createdAt,desc'
+  SORT_ORDER: 'createdAt,desc',
 };
 
 const DriverPageV2 = ({ userEmail }) => {
   const { t } = useTranslation('driver');
   const themeColors = getTenantColors(userEmail);
-  
+
   // Driver export configuration
   const driverExportHeaders = [
     'firstName',
-    'lastName', 
+    'lastName',
     'dateOfBirth',
     'nationalId',
     'gender',
@@ -103,10 +109,8 @@ const DriverPageV2 = ({ userEmail }) => {
     'vehicleCategories',
     'hireDate',
     'healthCondition',
-    'active'
+    'active',
   ];
-
-  
 
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [drivers, setDrivers] = useState([]);
@@ -142,7 +146,7 @@ const DriverPageV2 = ({ userEmail }) => {
   });
 
   const [isSynced] = useState(false);
-  
+
   // Status filter options with counts
   const [statuses, setStatuses] = useState([
     { status: 'All', count: 0 },
@@ -156,10 +160,6 @@ const DriverPageV2 = ({ userEmail }) => {
     return date.toISOString().split('T')[0];
   };
 
-  
-
-  
-
   const handleUpdate = (driver) => {
     setSelectedDriver(driver);
     setShowNewDriverPage(true);
@@ -169,85 +169,90 @@ const DriverPageV2 = ({ userEmail }) => {
     setSelectedStatus(status);
   };
 
-  const fetchDrivers = useCallback(async (isSearch = false) => {
-    if (isSearch) {
-      setSearchLoading(true);
-    } else {
-      setLoading(true);
-    }
-    try {
-      const params = {
-        page: currentPage - 1,
-        size: pageSize,
-        sort: 'id,desc',
-      };
-
-      // if (selectedStatus && selectedStatus !== 'All') {
-      //   params.status = selectedStatus;
-      // }
-
-      const trimmed = (searchQuery || '').trim();
-      
-      // Build payload based on selected status
-      let payload = {};
-      
-      if (selectedStatus === 'Active') {
-        // Active status payload
-        payload = {
-          value: trimmed,
-          allTrue: false,
-          active: true,
-          deleted: false
-        };
-      } else if (selectedStatus === 'Inactive') {
-        // Inactive status payload
-        payload = {
-          value: trimmed,
-          allTrue: false,
-          active: false,
-          deleted: false
-        };
-      } else {
-        // All status payload
-        payload = {
-          value: trimmed,
-          allTrue: true,
-          deleted: false
-        };
-      }
-
-      const response = await filterDrivers(params, payload);
-      setDrivers(response.content);
-      setTotalItems(response.totalElements);
-      
-      // Extract and update status counts
-      if (response.statusCounts && response.statusCounts.length > 0) {
-        const activeCount = response.statusCounts.find(s => s.active === true)?.count || 0;
-        const inactiveCount = response.statusCounts.find(s => s.active === false)?.count || 0;
-        const totalCount = activeCount + inactiveCount;
-        
-        // Update statuses with counts
-        setStatuses([
-          { status: 'All', count: totalCount },
-          { status: 'Active', count: activeCount },
-          { status: 'Inactive', count: inactiveCount },
-        ]);
-      }
-    } catch (error) {
-      console.error('Error fetching drivers:', error);
-      setSnackbar({
-        open: true,
-        message: 'Error fetching drivers',
-        severity: 'error',
-      });
-    } finally {
+  const fetchDrivers = useCallback(
+    async (isSearch = false) => {
       if (isSearch) {
-        setSearchLoading(false);
+        setSearchLoading(true);
       } else {
-        setLoading(false);
+        setLoading(true);
       }
-    }
-  }, [currentPage, pageSize, selectedStatus, searchQuery]);
+      try {
+        const params = {
+          page: currentPage - 1,
+          size: pageSize,
+          sort: 'id,desc',
+        };
+
+        // if (selectedStatus && selectedStatus !== 'All') {
+        //   params.status = selectedStatus;
+        // }
+
+        const trimmed = (searchQuery || '').trim();
+
+        // Build payload based on selected status
+        let payload = {};
+
+        if (selectedStatus === 'Active') {
+          // Active status payload
+          payload = {
+            value: trimmed,
+            allTrue: false,
+            active: true,
+            deleted: false,
+          };
+        } else if (selectedStatus === 'Inactive') {
+          // Inactive status payload
+          payload = {
+            value: trimmed,
+            allTrue: false,
+            active: false,
+            deleted: false,
+          };
+        } else {
+          // All status payload
+          payload = {
+            value: trimmed,
+            allTrue: true,
+            deleted: false,
+          };
+        }
+
+        const response = await filterDrivers(params, payload);
+        setDrivers(response.content);
+        setTotalItems(response.totalElements);
+
+        // Extract and update status counts
+        if (response.statusCounts && response.statusCounts.length > 0) {
+          const activeCount =
+            response.statusCounts.find((s) => s.active === true)?.count || 0;
+          const inactiveCount =
+            response.statusCounts.find((s) => s.active === false)?.count || 0;
+          const totalCount = activeCount + inactiveCount;
+
+          // Update statuses with counts
+          setStatuses([
+            { status: 'All', count: totalCount },
+            { status: 'Active', count: activeCount },
+            { status: 'Inactive', count: inactiveCount },
+          ]);
+        }
+      } catch (error) {
+        console.error('Error fetching drivers:', error);
+        setSnackbar({
+          open: true,
+          message: 'Error fetching drivers',
+          severity: 'error',
+        });
+      } finally {
+        if (isSearch) {
+          setSearchLoading(false);
+        } else {
+          setLoading(false);
+        }
+      }
+    },
+    [currentPage, pageSize, selectedStatus, searchQuery]
+  );
 
   const fetchWialonDrivers = async () => {
     setLoading(true);
@@ -255,7 +260,6 @@ const DriverPageV2 = ({ userEmail }) => {
       const params = {
         page: currentPage - 1,
         size: pageSize,
-
       };
 
       if (searchQuery.trim()) {
@@ -386,8 +390,6 @@ const DriverPageV2 = ({ userEmail }) => {
     setCurrentPage(1);
   };
 
-  
-
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
   };
@@ -436,17 +438,17 @@ const DriverPageV2 = ({ userEmail }) => {
       };
 
       const exportTrimmed = (searchQuery || '').trim();
-      
+
       // Build export payload based on selected status (same logic as fetchDrivers)
       let exportPayload = {};
-      
+
       if (selectedStatus === 'Active') {
         // Active status payload
         exportPayload = {
           value: exportTrimmed,
           allTrue: false,
           active: true,
-          deleted: false
+          deleted: false,
         };
       } else if (selectedStatus === 'Inactive') {
         // Inactive status payload
@@ -454,14 +456,14 @@ const DriverPageV2 = ({ userEmail }) => {
           value: exportTrimmed,
           allTrue: false,
           active: false,
-          deleted: false
+          deleted: false,
         };
       } else {
         // All status payload
         exportPayload = {
           value: exportTrimmed,
           allTrue: true,
-          deleted: false
+          deleted: false,
         };
       }
 
@@ -481,7 +483,7 @@ const DriverPageV2 = ({ userEmail }) => {
       // Export based on format
       if (format === 'csv') {
         // For CSV, format data with proper date formatting
-        const formattedData = allDriversForExport.map(driver => ({
+        const formattedData = allDriversForExport.map((driver) => ({
           firstName: driver.firstName || '',
           lastName: driver.lastName || '',
           dateOfBirth: formatDateForExport(driver.dateOfBirth),
@@ -495,20 +497,29 @@ const DriverPageV2 = ({ userEmail }) => {
           secondaryPhoneNumber: driver.secondaryPhoneNumber || '',
           email: driver.email || '',
           address: driver.address || '',
-          vehicleCategories: Array.isArray(driver.vehicleCategories) ? driver.vehicleCategories.join(',') : (driver.vehicleCategories || ''),
+          vehicleCategories: Array.isArray(driver.vehicleCategories)
+            ? driver.vehicleCategories.join(',')
+            : driver.vehicleCategories || '',
           hireDate: formatDateForExport(driver.hireDate),
           healthCondition: driver.healthCondition || '',
-          active: typeof driver.active === 'boolean' ? (driver.active ? 'true' : 'false') : (driver.active || ''),
+          active:
+            typeof driver.active === 'boolean'
+              ? driver.active
+                ? 'true'
+                : 'false'
+              : driver.active || '',
         }));
         exportToCSV(formattedData, driverExportHeaders, 'Drivers_Export');
       } else {
         // For Excel, export into the same upload template with predefined validations
         await exportDriversIntoTemplate(allDriversForExport);
       }
-      
+
       setSnackbar({
         open: true,
-        message: `${allDriversForExport.length} drivers exported successfully to ${format.toUpperCase()}!`,
+        message: `${
+          allDriversForExport.length
+        } drivers exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -521,15 +532,15 @@ const DriverPageV2 = ({ userEmail }) => {
     }
   };
 
-  
-
   // Export drivers by filling the existing Driver upload template with current data
   const exportDriversIntoTemplate = async (data) => {
     try {
       const workbook = new ExcelJS.Workbook();
 
       // Main sheet matching upload template
-      const uploadSheet = workbook.addWorksheet(driverExcelConfig.sheetName || 'Driver Upload');
+      const uploadSheet = workbook.addWorksheet(
+        driverExcelConfig.sheetName || 'Driver Upload'
+      );
       uploadSheet.columns = [
         { header: 'id', key: 'id', width: 15 },
         { header: 'firstName', key: 'firstName', width: 20 },
@@ -542,7 +553,11 @@ const DriverPageV2 = ({ userEmail }) => {
         { header: 'licenseValidity', key: 'licenseValidity', width: 15 },
         { header: 'licenseType', key: 'licenseType', width: 25 },
         { header: 'primaryPhoneNumber', key: 'primaryPhoneNumber', width: 20 },
-        { header: 'secondaryPhoneNumber', key: 'secondaryPhoneNumber', width: 20 },
+        {
+          header: 'secondaryPhoneNumber',
+          key: 'secondaryPhoneNumber',
+          width: 20,
+        },
         { header: 'email', key: 'email', width: 25 },
         { header: 'address', key: 'address', width: 30 },
         { header: 'vehicleCategories', key: 'vehicleCategories', width: 30 },
@@ -557,9 +572,17 @@ const DriverPageV2 = ({ userEmail }) => {
       headerRow.eachCell((cell, colNumber) => {
         const columnKey = uploadSheet.columns[colNumber - 1]?.key;
         if ((driverExcelConfig.requiredFields || []).includes(columnKey)) {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF0000' },
+          };
         } else {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: '4472C4' },
+          };
         }
       });
 
@@ -568,17 +591,37 @@ const DriverPageV2 = ({ userEmail }) => {
         const ws = workbook.addWorksheet(title);
         ws.state = 'veryHidden';
         ws.addRow([title]);
-        values.forEach(v => ws.addRow([String(typeof v === 'string' ? v : v?.value)]));
+        values.forEach((v) =>
+          ws.addRow([String(typeof v === 'string' ? v : v?.value)])
+        );
       };
-      addHiddenList('Gender', (genderList || []).map(g => g.value));
-      addHiddenList('BloodGroups', (bloodGroups || []).map(bg => bg.value));
-      addHiddenList('LicenseTypes', (drivingLicenseTypes || []).map(lt => lt.value));
-      addHiddenList('VehicleCategories', (eligibleVehicles || []).map(vc => vc.value));
-      addHiddenList('Status', (statusList || []).map(s => String(s.value)));
-      addHiddenList('HealthConditions', (healthConditions || []).map(hc => hc.value));
+      addHiddenList(
+        'Gender',
+        (genderList || []).map((g) => g.value)
+      );
+      addHiddenList(
+        'BloodGroups',
+        (bloodGroups || []).map((bg) => bg.value)
+      );
+      addHiddenList(
+        'LicenseTypes',
+        (drivingLicenseTypes || []).map((lt) => lt.value)
+      );
+      addHiddenList(
+        'VehicleCategories',
+        (eligibleVehicles || []).map((vc) => vc.value)
+      );
+      addHiddenList(
+        'Status',
+        (statusList || []).map((s) => String(s.value))
+      );
+      addHiddenList(
+        'HealthConditions',
+        (healthConditions || []).map((hc) => hc.value)
+      );
 
       // Add driver rows first
-      (data || []).forEach(d => {
+      (data || []).forEach((d) => {
         uploadSheet.addRow({
           id: d.id || '',
           firstName: d.firstName || '',
@@ -594,10 +637,17 @@ const DriverPageV2 = ({ userEmail }) => {
           secondaryPhoneNumber: d.secondaryPhoneNumber || '',
           email: d.email || '',
           address: d.address || '',
-          vehicleCategories: Array.isArray(d.vehicleCategories) ? d.vehicleCategories.join(',') : (d.vehicleCategories || ''),
+          vehicleCategories: Array.isArray(d.vehicleCategories)
+            ? d.vehicleCategories.join(',')
+            : d.vehicleCategories || '',
           hireDate: formatDateForExport(d.hireDate),
           healthCondition: d.healthCondition || '',
-          active: typeof d.active === 'boolean' ? (d.active ? 'true' : 'false') : (d.active || ''),
+          active:
+            typeof d.active === 'boolean'
+              ? d.active
+                ? 'true'
+                : 'false'
+              : d.active || '',
         });
       });
 
@@ -606,43 +656,73 @@ const DriverPageV2 = ({ userEmail }) => {
       const validationBuffer = 50;
       const applyUntil = Math.max(lastRow + validationBuffer, 2);
 
-      const genderValues = (genderList || []).map(g => g.value);
-      const bloodGroupValues = (bloodGroups || []).map(bg => bg.value);
-      const licenseTypeValues = (drivingLicenseTypes || []).map(lt => lt.value);
-      const vehicleCategoryValues = (eligibleVehicles || []).map(vc => vc.value);
-      const statusValues = (statusList || []).map(s => String(s.value));
-      const healthConditionValues = (healthConditions || []).map(hc => hc.value);
+      const genderValues = (genderList || []).map((g) => g.value);
+      const bloodGroupValues = (bloodGroups || []).map((bg) => bg.value);
+      const licenseTypeValues = (drivingLicenseTypes || []).map(
+        (lt) => lt.value
+      );
+      const vehicleCategoryValues = (eligibleVehicles || []).map(
+        (vc) => vc.value
+      );
+      const statusValues = (statusList || []).map((s) => String(s.value));
+      const healthConditionValues = (healthConditions || []).map(
+        (hc) => hc.value
+      );
 
       for (let row = 2; row <= applyUntil; row++) {
         // Gender (F)
         uploadSheet.getCell(`F${row}`).dataValidation = {
-          type: 'list', allowBlank: true, formulae: [`"${genderValues.join(',')}"`], showErrorMessage: true,
-          errorTitle: 'Invalid Gender', error: 'Please select a valid gender',
+          type: 'list',
+          allowBlank: true,
+          formulae: [`"${genderValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Gender',
+          error: 'Please select a valid gender',
         };
         // Blood Group (G)
         uploadSheet.getCell(`G${row}`).dataValidation = {
-          type: 'list', allowBlank: true, formulae: [`"${bloodGroupValues.join(',')}"`], showErrorMessage: true,
-          errorTitle: 'Invalid Blood Group', error: 'Please select a valid blood group',
+          type: 'list',
+          allowBlank: true,
+          formulae: [`"${bloodGroupValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Blood Group',
+          error: 'Please select a valid blood group',
         };
         // License Type (J)
         uploadSheet.getCell(`J${row}`).dataValidation = {
-          type: 'list', allowBlank: false, formulae: [`"${licenseTypeValues.join(',')}"`], showErrorMessage: true,
-          errorTitle: 'Invalid License Type', error: 'Please select a valid license type',
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${licenseTypeValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid License Type',
+          error: 'Please select a valid license type',
         };
         // Vehicle Categories (O)
         uploadSheet.getCell(`O${row}`).dataValidation = {
-          type: 'list', allowBlank: false, formulae: [`"${vehicleCategoryValues.join(',')}"`], showErrorMessage: true,
-          errorTitle: 'Invalid Vehicle Category', error: 'Please select a valid vehicle category',
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${vehicleCategoryValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Vehicle Category',
+          error: 'Please select a valid vehicle category',
         };
         // Health Condition (Q)
         uploadSheet.getCell(`Q${row}`).dataValidation = {
-          type: 'list', allowBlank: false, formulae: [`"${healthConditionValues.join(',')}"`], showErrorMessage: true,
-          errorTitle: 'Invalid Health Condition', error: 'Please select a valid health condition',
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${healthConditionValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Health Condition',
+          error: 'Please select a valid health condition',
         };
         // Active (R)
         uploadSheet.getCell(`R${row}`).dataValidation = {
-          type: 'list', allowBlank: false, formulae: [`"${statusValues.join(',')}"`], showErrorMessage: true,
-          errorTitle: 'Invalid Status', error: 'Please select a valid status',
+          type: 'list',
+          allowBlank: false,
+          formulae: [`"${statusValues.join(',')}"`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Status',
+          error: 'Please select a valid status',
         };
 
         // Formats: dates as text, phones as text
@@ -657,7 +737,12 @@ const DriverPageV2 = ({ userEmail }) => {
 
       // Download
       const buffer = await workbook.xlsx.writeBuffer();
-      saveAs(new Blob([buffer]), `Driver_Upload_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
+      saveAs(
+        new Blob([buffer]),
+        `Driver_Upload_Template_Filled_${
+          new Date().toISOString().split('T')[0]
+        }.xlsx`
+      );
     } catch (error) {
       console.error('Error exporting drivers into template:', error);
       throw error;
@@ -676,7 +761,7 @@ const DriverPageV2 = ({ userEmail }) => {
   const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    
+
     setUploading(true);
     setUploadStatus(null);
     setUploadMessage('');
@@ -685,28 +770,31 @@ const DriverPageV2 = ({ userEmail }) => {
 
     try {
       const { headers, dataRows } = await processExcelFile(file);
-      
+
       let hasError = false;
       const failedRows = [];
 
       // Validate each row and attach errors
       const validatedRows = dataRows.map((row, rowIndex) => {
         const rowObj = {};
-        
+
         // Map all schema fields, ensuring all required fields are included
         Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
           const idx = headers.findIndex(
-            schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+            (schemaKey) => schemaKey.toLowerCase() === key.toLowerCase()
           );
           // Always include the field in validation, even if empty
-          rowObj[key] = (idx !== -1 && row[idx] !== undefined && row[idx] !== null) 
-            ? row[idx] 
-            : '';
+          rowObj[key] =
+            idx !== -1 && row[idx] !== undefined && row[idx] !== null
+              ? row[idx]
+              : '';
         });
 
         const errors = {};
         try {
-          bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
+          bulkUploadValidationSchema.validateSync(rowObj, {
+            abortEarly: false,
+          });
         } catch (err) {
           hasError = true;
           if (err.inner) {
@@ -765,16 +853,19 @@ const DriverPageV2 = ({ userEmail }) => {
   const handleSaveRow = async (rowIdx) => {
     const headers = previewData[0];
     const rowObj = {};
-    
+
     // Map all schema fields, ensuring all required fields are included
     Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
       const idx = headers.findIndex(
-        schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+        (schemaKey) => schemaKey.toLowerCase() === key.toLowerCase()
       );
       // Always include the field in validation, even if empty
-      rowObj[key] = (idx !== -1 && editRowData[idx] !== undefined && editRowData[idx] !== null) 
-        ? editRowData[idx] 
-        : '';
+      rowObj[key] =
+        idx !== -1 &&
+        editRowData[idx] !== undefined &&
+        editRowData[idx] !== null
+          ? editRowData[idx]
+          : '';
     });
 
     const errors = {};
@@ -870,7 +961,7 @@ const DriverPageV2 = ({ userEmail }) => {
 
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
-    
+
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
@@ -942,7 +1033,6 @@ const DriverPageV2 = ({ userEmail }) => {
           justifyContent: 'space-between',
           gap: '12px',
           flexWrap: 'wrap',
-          
         }}
       >
         {/* Left Section: Status Filters */}
@@ -999,34 +1089,23 @@ const DriverPageV2 = ({ userEmail }) => {
                     pointerEvents: 'none',
                   }}
                 >
-                  <LoadingSpinner 
-                    variant="dotted-circle" 
-                    size={16} 
-                    color="#053E7F" 
-                    showMessage={false} 
+                  <LoadingSpinner
+                    variant="dotted-circle"
+                    size={16}
+                    color="#053E7F"
+                    showMessage={false}
                   />
                 </Box>
               )}
             </Box>
           </Box>
 
-          <Button
-            variant="contained"
-            color={isSynced ? 'error' : 'success'}
-            sx={{
-              whiteSpace: 'nowrap',
-              minWidth: '120px',
-              height: '40px',
-              borderRadius: '8px',
-              fontWeight: 600,
-              fontSize: '13px',
-              padding: '0 16px',
-            }}
-            endIcon={<SyncIcon />}
-            onClick={handleSyncToggle}
-          >
-            {isSynced ? 'Unsync Wialon' : 'Sync Wialon'}
-          </Button>
+          <SyncWialonButton
+            isSynced={isSynced}
+            lastSyncTime={null}
+            onSync={handleSyncToggle}
+            label="Wialon"
+          />
 
           {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
@@ -1062,7 +1141,7 @@ const DriverPageV2 = ({ userEmail }) => {
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
-          <PageLoader 
+          <PageLoader
             message={`${t('loading')}...`}
             height="400px"
             backgroundColor={themeColors.cardBackground || '#fff'}
