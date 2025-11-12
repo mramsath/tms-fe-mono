@@ -3789,8 +3789,11 @@ export default function RoutesSection({
         </DialogTitle>
         <DialogContent>
           <DialogContentText>
-            {t('jobPlanner.previousWeekConfirmMessage') ||
-              `Are you sure you want to load the schedule from ${formatDateForDisplay(getPreviousWeekDate())}? This will create new routes for today based on the previous week.`}
+            {t('jobPlanner.previousWeekConfirmMessage', {
+              date: formatDateForDisplay(getPreviousWeekDate()),
+              dayOfWeek: getPreviousWeekDate().toLocaleDateString('en-US', { weekday: 'long' })
+            }) ||
+              `Are you sure you want to load the schedule from ${formatDateForDisplay(getPreviousWeekDate())} (${getPreviousWeekDate().toLocaleDateString('en-US', { weekday: 'long' })})? This will create new routes for today based on the previous week's schedule.`}
           </DialogContentText>
         </DialogContent>
         <DialogActions>

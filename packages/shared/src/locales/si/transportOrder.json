@@ -164,6 +164,10 @@
     "changeVehicle": "වාහනය වෙනස් කරන්න",
     "vehicleUpdatedSuccessfully": "වාහනය සාර්ථකව යාවත්කාලීන කරන ලදී",
     "vehicleUpdateFailed": "වාහනය යාවත්කාලීන කිරීම අසාර්ථක විය. කරුණාකර නැවත උත්සාහ කරන්න.",
-    "selectVehicle": "වාහනය තෝරන්න"
+    "selectVehicle": "වාහනය තෝරන්න",
+    "getPreviousWeekMessageEnhanced": "ඔබට අවශ්‍ය නම් මෙම බොත්තම ක්ලික් කිරීමෙන් ඔබට එම මාර්ග සැලැස්ම් ලබා ගත හැකිය, නැතහොත් ඔබට පසුගිය දිනවලින් ලබා ගත හැකිය...",
+    "previousWeekConfirmMessage": "ඔබට {{date}} ({{dayOfWeek}}) සිට සැලැස්ම් ලොඩ් කිරීමට අවශ්‍ය බව ඔබට විශ්වාසද?",
+    "getPreviousWeekSchedule": "පසුගිය සතියේ සැලැස්ම් ලබා ගන්න",
+    "nothingScheduledToday": "අද අතිරේක කුමක්වත් නියම කර නැත"
   }
 }

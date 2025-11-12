@@ -314,8 +314,8 @@
     "loading": "Loading...",
     "getSchedule":"Get",
     "previousWeekConfirmTitle":"Get Previous Week Schedule",
-  "previousWeekConfirmMessage":"Are you sure you want to load the schedule from",
-  "confirm":"Confirm",
+    "previousWeekConfirmMessage":"Are you sure you want to load the schedule from {{date}} ({{dayOfWeek}})? This will create new routes for today based on the previous week's schedule.",
+    "confirm":"Confirm",
     "previousWeekScheduleSuccess": "Successfully loaded previous week schedule",
     "previousWeekScheduleError": "Failed to load previous week schedule. Please try again."
 
