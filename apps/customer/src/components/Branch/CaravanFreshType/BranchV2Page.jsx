@@ -3,7 +3,7 @@ import EntityPage from '../../Entity/CaravanFreshType/EntityPage';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import BranchCard from '../BranchCard';
-import { getTenantColors, LoadingSpinner } from '@tms/shared';
+import { getTenantColors, LoadingSpinner, PageLoader } from '@tms/shared';
 // Remove BranchSearch import
 // import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
@@ -107,7 +107,7 @@ const Branches = ({
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     propSelectedCustomerId || null
   );
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchLoading, setSearchLoading] = useState(false);
   const [allBranches, setAllBranches] = useState([]);
   const [filteredBranches, setFilteredBranches] = useState([]);
@@ -184,9 +184,10 @@ const Branches = ({
       console.log('All customers fetched successfully:', allCustomers.length);
     } catch (error) {
       console.error('Error fetching customers:', error);
+      setLoading(false);
       // Handle error - you might want to show a snackbar or error message
     } finally {
-      setLoading(false);
+      // setLoading(false);
     }
   };
 
@@ -1392,7 +1393,19 @@ const Branches = ({
           minHeight: 0, // Important for flex child to shrink
         }}
       >
-        {customers.length === 0 && !loading ? (
+        {loading ? (
+          <PageLoader
+            message={`${t('loading')}...`}
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: `0 1px 3px ${
+                themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+              }`,
+            }}
+          />
+        ) : customers.length === 0 ? (
           <Box
             sx={{
               display: 'flex',
