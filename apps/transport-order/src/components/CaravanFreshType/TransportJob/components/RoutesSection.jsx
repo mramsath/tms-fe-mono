@@ -42,6 +42,7 @@ import {
   executeTodayRouteSchedules,
   deleteRouteSchedulesInBatch,
   updateRouteSchedule,
+  createFromPreviousWeek,
 } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import {
@@ -144,6 +145,14 @@ export default function RoutesSection({
 
   // Loading state for Use Template functionality
   const [isUsingTemplate, setIsUsingTemplate] = useState(false);
+
+  // Previous week schedule confirmation dialog state
+  const [previousWeekDialog, setPreviousWeekDialog] = useState({
+    open: false,
+  });
+
+  // Loading state for fetching previous week schedule
+  const [isLoadingPreviousWeek, setIsLoadingPreviousWeek] = useState(false);
 
   // Helper function to check if a route is executed (from API response)
   const isRouteExecuted = (route) => {
@@ -798,6 +807,83 @@ export default function RoutesSection({
   // Handle cancel execution confirmation
   const handleCancelExecuteConfirmation = () => {
     setExecuteConfirmDialog({ open: false });
+  };
+
+  // Helper function to get previous week's date (same day of week, 7 days ago)
+  const getPreviousWeekDate = () => {
+    const previousWeek = new Date(selectedDate);
+    previousWeek.setDate(previousWeek.getDate() - 7);
+    return previousWeek;
+  };
+
+  // Helper function to format date for display (e.g., "Nov 5th")
+  const formatDateForDisplay = (date) => {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = monthNames[date.getMonth()];
+    const day = date.getDate();
+    
+    // Add ordinal suffix (st, nd, rd, th)
+    const getOrdinalSuffix = (day) => {
+      if (day > 3 && day < 21) return 'th';
+      switch (day % 10) {
+        case 1: return 'st';
+        case 2: return 'nd';
+        case 3: return 'rd';
+        default: return 'th';
+      }
+    };
+    
+    return `${month} ${day}${getOrdinalSuffix(day)}`;
+  };
+
+  // Handle opening previous week schedule confirmation dialog
+  const handleGetPreviousWeekSchedule = () => {
+    setPreviousWeekDialog({ open: true });
+  };
+
+  // Handle cancel previous week dialog
+  const handleCancelPreviousWeekDialog = () => {
+    setPreviousWeekDialog({ open: false });
+  };
+
+  // Handle confirmed previous week schedule fetch
+  const handleConfirmedPreviousWeekSchedule = async () => {
+    try {
+      // Close the dialog
+      setPreviousWeekDialog({ open: false });
+      
+      // Set loading state
+      setIsLoadingPreviousWeek(true);
+
+      // Call the API to create routes from previous week
+      await createFromPreviousWeek();
+
+      // Show success message
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.previousWeekScheduleSuccess') || 'Successfully loaded previous week schedule',
+          severity: 'success',
+        });
+      }
+
+      // Refresh the routes to show the newly created routes
+      if (onFetchRoutesByDate) {
+        await onFetchRoutesByDate(selectedDate);
+      }
+    } catch (error) {
+      console.error('Error fetching previous week schedule:', error);
+
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.previousWeekScheduleError') || 'Failed to load previous week schedule. Please try again.',
+          severity: 'error',
+        });
+      }
+    } finally {
+      setIsLoadingPreviousWeek(false);
+    }
   };
 
   // Helper function to check for duplicate routes for today
@@ -3300,6 +3386,59 @@ export default function RoutesSection({
               minHeight: 0,
             }}
           >
+            {/* Empty state for today's routes */}
+            {isToday(selectedDate) && visibleRoutes.length === 0 && !routesLoading && (
+              <Box
+                sx={{
+                  gridColumn: '1 / -1',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: '400px',
+                  p: 4,
+                  textAlign: 'center',
+                }}
+              >
+                <Typography
+                  variant="h6"
+                  sx={{
+                    mb: 2,
+                    color: 'text.secondary',
+                    fontWeight: 500,
+                  }}
+                >
+                  {t('jobPlanner.noRoutesForToday') || 'No routes scheduled for today'}
+                </Typography>
+                <Typography
+                  variant="body1"
+                  sx={{
+                    mb: 3,
+                    color: 'text.secondary',
+                  }}
+                >
+                  {t('jobPlanner.getPreviousWeekMessage') || 
+                    `If you want to get previous week schedule "${formatDateForDisplay(getPreviousWeekDate())}"`}
+                </Typography>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  onClick={handleGetPreviousWeekSchedule}
+                  disabled={isLoadingPreviousWeek}
+                  sx={{
+                    textTransform: 'none',
+                    px: 4,
+                    py: 1.5,
+                    fontSize: '1rem',
+                  }}
+                >
+                  {isLoadingPreviousWeek 
+                    ? (t('jobPlanner.loading') || 'Loading...')
+                    : (t('jobPlanner.getSchedule') || 'Get')}
+                </Button>
+              </Box>
+            )}
+
             {visibleRoutes.map((route) => {
               const routeId =
                 route.routeId ||
@@ -3634,6 +3773,36 @@ export default function RoutesSection({
             variant="contained"
           >
             {t('jobPlanner.executeConfirmYes') || 'Yes, Execute'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Previous Week Schedule Confirmation Dialog */}
+      <Dialog
+        open={previousWeekDialog.open}
+        onClose={handleCancelPreviousWeekDialog}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          {t('jobPlanner.previousWeekConfirmTitle') || 'Get Previous Week Schedule'}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {t('jobPlanner.previousWeekConfirmMessage') ||
+              `Are you sure you want to load the schedule from ${formatDateForDisplay(getPreviousWeekDate())}? This will create new routes for today based on the previous week.`}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelPreviousWeekDialog} color="inherit">
+            {t('jobPlanner.cancel') || 'Cancel'}
+          </Button>
+          <Button
+            onClick={handleConfirmedPreviousWeekSchedule}
+            color="primary"
+            variant="contained"
+          >
+            {t('jobPlanner.confirm') || 'Confirm'}
           </Button>
         </DialogActions>
       </Dialog>

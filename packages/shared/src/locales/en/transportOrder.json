@@ -307,7 +307,15 @@
     "cannotOverrideExecutedRoutes": "Cannot override executed routes. Please select different routes or execute the current plan first.",
     "changeVehicle": "Change Vehicle",
     "vehicleUpdatedSuccessfully": "Vehicle updated successfully",
-    "vehicleUpdateFailed": "Failed to update vehicle. Please try again."
+    "vehicleUpdateFailed": "Failed to update vehicle. Please try again.",
+    "noRoutesForToday":"No routes scheduled for today",
+    "getPreviousWeekMessage":"If you want to get previous week schedule",
+    "loading": "Loading...",
+    "getSchedule":"Get",
+    "previousWeekConfirmTitle":"Get Previous Week Schedule",
+    "previousWeekConfirmMessage":"Are you sure you want to load the schedule from",
+    "cancel":"Cancel",
+    "confirm":"Confirm"
 
   }
 }
