@@ -37,6 +37,7 @@ const OrderExcelModal = ({
         uploadStatus={uploadStatus}
         uploadMessage={uploadMessage}
         uploading={uploading}
+        showPresetOptions={true}
       />
       {/* Editable Preview Table */}
       {tableData && tableData.length > 0 && <Box mt={2}>{children}</Box>}

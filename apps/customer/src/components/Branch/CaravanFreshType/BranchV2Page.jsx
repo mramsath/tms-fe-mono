@@ -2,9 +2,8 @@ import React, { useState, useEffect } from 'react';
 import EntityPage from '../../Entity/CaravanFreshType/EntityPage';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
-import SyncIcon from '@mui/icons-material/Sync'; // Add this import
 import BranchCard from '../BranchCard';
-import { getTenantColors ,LoadingSpinner} from '@tms/shared';
+import { getTenantColors, LoadingSpinner, PageLoader } from '@tms/shared';
 // Remove BranchSearch import
 // import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +19,7 @@ import {
   ModalView,
   ExcelUpload,
   InputTextField,
+  SyncWialonButton,
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddFormV2';
@@ -33,9 +33,9 @@ import {
 import { useTheme, useMediaQuery } from '@mui/material';
 
 import { bulkUploadValidationSchema } from '../../../validation/branchValidation';
-import { 
-  generateBranchExcelTemplate, 
-  processExcelFile 
+import {
+  generateBranchExcelTemplate,
+  processExcelFile,
 } from '../../../utils/excelUtils';
 import { convertExcelDataToJson } from '../../../utils/branchUtils';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
@@ -48,9 +48,8 @@ import ExcelJS from 'exceljs';
 const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
   DEFAULT_PAGE: 1,
-  SORT_ORDER: 'createdAt,desc'
+  SORT_ORDER: 'createdAt,desc',
 };
-
 
 const Branches = ({
   selectedCustomerId: propSelectedCustomerId,
@@ -102,13 +101,13 @@ const Branches = ({
     branchEmail: 'branchEmail',
     branchPhone: 'branchPhone',
     branchAltPhone: 'branchAltPhone',
-    active: 'active'
+    active: 'active',
   };
   const [customers, setCustomers] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     propSelectedCustomerId || null
   );
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchLoading, setSearchLoading] = useState(false);
   const [allBranches, setAllBranches] = useState([]);
   const [filteredBranches, setFilteredBranches] = useState([]);
@@ -140,6 +139,8 @@ const Branches = ({
 
   // Sync state
   const [isSyncing, setIsSyncing] = useState(false);
+  const [lastWialonSyncTime, setLastWialonSyncTime] = useState(null);
+  const [isSynced] = useState(false);
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -183,9 +184,10 @@ const Branches = ({
       console.log('All customers fetched successfully:', allCustomers.length);
     } catch (error) {
       console.error('Error fetching customers:', error);
+      setLoading(false);
       // Handle error - you might want to show a snackbar or error message
     } finally {
-      setLoading(false);
+      // setLoading(false);
     }
   };
 
@@ -218,16 +220,40 @@ const Branches = ({
       setAllBranches(response.content || []);
       setFilteredBranches(response.content || []);
 
+      // Extract lastWialonSync from the first branch (if available)
+      if (
+        response.content &&
+        response.content.length > 0 &&
+        response.content[0].lastWialonSync
+      ) {
+        try {
+          const syncDate = new Date(response.content[0].lastWialonSync);
+          setLastWialonSyncTime(syncDate);
+        } catch (e) {
+          setLastWialonSyncTime(null);
+        }
+      } else {
+        setLastWialonSyncTime(null);
+      }
+
       // Calculate consistent total count
       let totalCount = response.totalElements || 0;
       if (response.statusCounts && response.statusCounts.length > 0) {
-        const activeCount = response.statusCounts.find(s => s.status === 'Active')?.count ||
-                           response.statusCounts.find(s => s.active === true)?.count || 0;
-        const inactiveCount = response.statusCounts.find(s => s.status === 'Inactive')?.count ||
-                             response.statusCounts.find(s => s.active === false)?.count || 0;
+        const activeCount =
+          response.statusCounts.find((s) => s.status === 'Active')?.count ||
+          response.statusCounts.find((s) => s.active === true)?.count ||
+          0;
+        const inactiveCount =
+          response.statusCounts.find((s) => s.status === 'Inactive')?.count ||
+          response.statusCounts.find((s) => s.active === false)?.count ||
+          0;
         totalCount = activeCount + inactiveCount;
-      } else if (response.activeCount !== undefined || response.inactiveCount !== undefined) {
-        totalCount = (response.activeCount || 0) + (response.inactiveCount || 0);
+      } else if (
+        response.activeCount !== undefined ||
+        response.inactiveCount !== undefined
+      ) {
+        totalCount =
+          (response.activeCount || 0) + (response.inactiveCount || 0);
       }
 
       setTotalItems(totalCount);
@@ -235,10 +261,14 @@ const Branches = ({
       // Extract and update status counts - ensure All = Active + Inactive
       if (response.statusCounts && response.statusCounts.length > 0) {
         // Use API-provided status counts if available
-        const activeCount = response.statusCounts.find(s => s.status === 'Active')?.count ||
-                           response.statusCounts.find(s => s.active === true)?.count || 0;
-        const inactiveCount = response.statusCounts.find(s => s.status === 'Inactive')?.count ||
-                             response.statusCounts.find(s => s.active === false)?.count || 0;
+        const activeCount =
+          response.statusCounts.find((s) => s.status === 'Active')?.count ||
+          response.statusCounts.find((s) => s.active === true)?.count ||
+          0;
+        const inactiveCount =
+          response.statusCounts.find((s) => s.status === 'Inactive')?.count ||
+          response.statusCounts.find((s) => s.active === false)?.count ||
+          0;
         const totalCount = activeCount + inactiveCount;
 
         // Update statuses with consistent counts
@@ -468,7 +498,9 @@ const Branches = ({
 
       // Add status filter if set
       if (selectedStatus && selectedStatus !== 'All') {
-        exportParams.statusSearch = `status,${String(selectedStatus).toUpperCase()}`;
+        exportParams.statusSearch = `status,${String(
+          selectedStatus
+        ).toUpperCase()}`;
       }
 
       // Fetch all branches for export using the selected customer
@@ -480,8 +512,11 @@ const Branches = ({
         });
         return;
       }
-      
-      const exportResponse = await getBranchesByCustomerId(selectedCustomerId, exportParams);
+
+      const exportResponse = await getBranchesByCustomerId(
+        selectedCustomerId,
+        exportParams
+      );
       const allBranchesForExport = exportResponse.content || [];
 
       if (allBranchesForExport.length === 0) {
@@ -500,22 +535,52 @@ const Branches = ({
           id: b.id || b.branchId || '',
           branchName: b.branchName || b.name || '',
           addressId: b.addressDTO?.id || '',
-          branchAddressLine1: b.branchAddressLine1 || b.addressDTO?.street || b.addressLine1 || b.address || '',
+          branchAddressLine1:
+            b.branchAddressLine1 ||
+            b.addressDTO?.street ||
+            b.addressLine1 ||
+            b.address ||
+            '',
           branchAddressLine2: b.branchAddressLine2 || b.addressLine2 || '',
           branchCity: b.branchCity || b.addressDTO?.city || b.city || '',
-          branchProvince: b.branchProvince || b.addressDTO?.state || b.province || b.state || '',
-          branchCountry: b.branchCountry || b.addressDTO?.country || b.country || '',
-          branchZipCode: b.branchZipCode || b.addressDTO?.postalCode || b.zip || b.postalCode || '',
+          branchProvince:
+            b.branchProvince ||
+            b.addressDTO?.state ||
+            b.province ||
+            b.state ||
+            '',
+          branchCountry:
+            b.branchCountry || b.addressDTO?.country || b.country || '',
+          branchZipCode:
+            b.branchZipCode ||
+            b.addressDTO?.postalCode ||
+            b.zip ||
+            b.postalCode ||
+            '',
           branchLatitude: b.branchLatitude ?? b.addressDTO?.latitude ?? '',
           branchLongitude: b.branchLongitude ?? b.addressDTO?.longitude ?? '',
           geofenceId: b.geofenceId || '',
           geofenceName: b.geofenceName || '',
           contactId: b.primaryContactDTO?.id || '',
-          branchFirstName: b.branchFirstName || b.primaryContactDTO?.firstName || b.contactFirstName || '',
-          branchLastName: b.branchLastName || b.primaryContactDTO?.lastName || b.contactLastName || '',
-          branchEmail: b.branchEmail || b.primaryContactDTO?.email || b.email || '',
-          branchPhone: b.branchPhone || b.primaryContactDTO?.phoneNumber || b.phone || '',
-          branchAltPhone: b.branchAltPhone || b.primaryContactDTO?.altPhoneNumber || b.altPhone || '',
+          branchFirstName:
+            b.branchFirstName ||
+            b.primaryContactDTO?.firstName ||
+            b.contactFirstName ||
+            '',
+          branchLastName:
+            b.branchLastName ||
+            b.primaryContactDTO?.lastName ||
+            b.contactLastName ||
+            '',
+          branchEmail:
+            b.branchEmail || b.primaryContactDTO?.email || b.email || '',
+          branchPhone:
+            b.branchPhone || b.primaryContactDTO?.phoneNumber || b.phone || '',
+          branchAltPhone:
+            b.branchAltPhone ||
+            b.primaryContactDTO?.altPhoneNumber ||
+            b.altPhone ||
+            '',
           // active: typeof b.active === 'boolean' ? (b.active ? 'true' : 'false') : (b.status ? (String(b.status).toUpperCase() === 'ACTIVE' ? 'true' : 'false') : (b.active || '')),
         }));
         exportToCSV(flattened, branchExportHeaders, 'Branches_Export');
@@ -523,10 +588,12 @@ const Branches = ({
         // For Excel, export into the same upload template with predefined columns
         await exportBranchesIntoTemplate(allBranchesForExport);
       }
-      
+
       setSnackbar({
         open: true,
-        message: `${allBranchesForExport.length} branches exported successfully to ${format.toUpperCase()}!`,
+        message: `${
+          allBranchesForExport.length
+        } branches exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -576,35 +643,74 @@ const Branches = ({
       headerRow.eachCell((cell, colNumber) => {
         const key = sheet.columns[colNumber - 1]?.key;
         if (required.includes(key)) {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF0000' },
+          };
         } else {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: '4472C4' },
+          };
         }
       });
 
       // Write branch rows first
-      (data || []).forEach(b => {
+      (data || []).forEach((b) => {
         sheet.addRow({
           id: b.id || b.branchId || '',
           branchName: b.branchName || b.name || '',
           addressId: b.addressDTO?.id || '',
-          branchAddressLine1: b.branchAddressLine1 || b.addressLine1 || b.address || '',
+          branchAddressLine1:
+            b.branchAddressLine1 || b.addressLine1 || b.address || '',
           branchAddressLine2: b.branchAddressLine2 || b.addressLine2 || '',
           branchCity: b.branchCity || b.addressDTO?.city || b.city || '',
-          branchProvince: b.branchProvince || b.addressDTO?.state || b.province || b.state || '',
-          branchCountry: b.branchCountry || b.addressDTO?.country || b.country || '',
-          branchZipCode: b.branchZipCode || b.addressDTO?.postalCode || b.zip || b.postalCode || '',
+          branchProvince:
+            b.branchProvince ||
+            b.addressDTO?.state ||
+            b.province ||
+            b.state ||
+            '',
+          branchCountry:
+            b.branchCountry || b.addressDTO?.country || b.country || '',
+          branchZipCode:
+            b.branchZipCode ||
+            b.addressDTO?.postalCode ||
+            b.zip ||
+            b.postalCode ||
+            '',
           branchLatitude: b.branchLatitude ?? b.addressDTO?.latitude ?? '',
           branchLongitude: b.branchLongitude ?? b.addressDTO?.longitude ?? '',
           geofenceId: b.geofenceId || '',
           geofenceName: b.geofenceName || '',
           contactId: b.primaryContactDTO?.id || '',
-          branchFirstName: b.branchFirstName || b.primaryContactDTO?.firstName || b.contactFirstName || '',
-          branchLastName: b.branchLastName || b.primaryContactDTO?.lastName || b.contactLastName || '',
-          branchEmail: b.branchEmail || b.primaryContactDTO?.email || b.email || '',
-          branchPhone: b.branchPhone || b.primaryContactDTO?.phoneNumber || b.phone || '',
-          branchAltPhone: b.branchAltPhone || b.primaryContactDTO?.altPhoneNumber || b.altPhone || '',
-          active: typeof b.active === 'boolean' ? (b.active ? 'true' : 'false') : (b.active || ''),
+          branchFirstName:
+            b.branchFirstName ||
+            b.primaryContactDTO?.firstName ||
+            b.contactFirstName ||
+            '',
+          branchLastName:
+            b.branchLastName ||
+            b.primaryContactDTO?.lastName ||
+            b.contactLastName ||
+            '',
+          branchEmail:
+            b.branchEmail || b.primaryContactDTO?.email || b.email || '',
+          branchPhone:
+            b.branchPhone || b.primaryContactDTO?.phoneNumber || b.phone || '',
+          branchAltPhone:
+            b.branchAltPhone ||
+            b.primaryContactDTO?.altPhoneNumber ||
+            b.altPhone ||
+            '',
+          active:
+            typeof b.active === 'boolean'
+              ? b.active
+                ? 'true'
+                : 'false'
+              : b.active || '',
         });
       });
 
@@ -613,11 +719,15 @@ const Branches = ({
       for (let r = 2; r <= Math.max(lastRow, 2) + 50; r++) {
         sheet.getCell(`G${r}`).numFmt = '@'; // Zip as text
       }
-      
 
       // Download
       const buffer = await workbook.xlsx.writeBuffer();
-      saveAs(new Blob([buffer]), `Branch_Upload_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
+      saveAs(
+        new Blob([buffer]),
+        `Branch_Upload_Template_Filled_${
+          new Date().toISOString().split('T')[0]
+        }.xlsx`
+      );
     } catch (error) {
       console.error('Error exporting branches into template:', error);
       throw error;
@@ -658,47 +768,53 @@ const Branches = ({
 
     try {
       setUploading(true);
-      
+
       // Validate payload structure before sending
       if (!validatedBranchData || validatedBranchData.length === 0) {
         throw new Error('No validated data to send');
       }
-      
+
       // Ensure all branches have at least a branchName
-      const invalidBranches = validatedBranchData.filter(branch => !branch.branchName);
+      const invalidBranches = validatedBranchData.filter(
+        (branch) => !branch.branchName
+      );
       if (invalidBranches.length > 0) {
-        throw new Error(`${invalidBranches.length} branches are missing required branch names`);
+        throw new Error(
+          `${invalidBranches.length} branches are missing required branch names`
+        );
       }
-      
+
       console.log('Sending bulk branches to API:', {
         customerId: selectedCustomerId,
         branchCount: validatedBranchData.length,
-        data: validatedBranchData
+        data: validatedBranchData,
       });
-      
+
       // Call the actual bulk API
-      const response = await createBulkBranches(selectedCustomerId, validatedBranchData);
-      
+      const response = await createBulkBranches(
+        selectedCustomerId,
+        validatedBranchData
+      );
+
       // Show success message
       setSnackbar({
         open: true,
         message: `Successfully saved ${validatedBranchData.length} branches!`,
         severity: 'success',
       });
-      
+
       // Refresh the branches list
       fetchBranches(selectedCustomerId);
-      
+
       // Close modal and clear all state immediately
       handleModalClose();
-      
     } catch (error) {
       console.error('Error creating bulk branches:', error);
       setUploadStatus('error');
       setUploadMessage(
-        error.response?.data?.message || 
-        error.message ||
-        'Error saving branches. Please try again.'
+        error.response?.data?.message ||
+          error.message ||
+          'Error saving branches. Please try again.'
       );
     } finally {
       setUploading(false);
@@ -708,7 +824,7 @@ const Branches = ({
   const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    
+
     setUploading(true);
     setUploadStatus(null);
     setUploadMessage('');
@@ -717,14 +833,18 @@ const Branches = ({
 
     try {
       const { headers, dataRows } = await processExcelFile(file);
-      
-      console.log('Processed Excel data:', { headers, dataRows, totalRows: dataRows.length });
-      
+
+      console.log('Processed Excel data:', {
+        headers,
+        dataRows,
+        totalRows: dataRows.length,
+      });
+
       let hasError = false;
       const failedRows = [];
 
       // Normalize rows to ensure they have the correct number of columns
-      const normalizedDataRows = dataRows.map(row => {
+      const normalizedDataRows = dataRows.map((row) => {
         // Ensure row has the same number of columns as headers
         const normalizedRow = new Array(headers.length).fill('');
         row.forEach((cell, index) => {
@@ -738,21 +858,24 @@ const Branches = ({
       // Validate each row and attach errors
       const validatedRows = normalizedDataRows.map((row, rowIndex) => {
         const rowObj = {};
-        
+
         // Map all schema fields, ensuring all required fields are included
         Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
           const idx = headers.findIndex(
-            schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+            (schemaKey) => schemaKey.toLowerCase() === key.toLowerCase()
           );
           // Always include the field in validation, even if empty
-          rowObj[key] = (idx !== -1 && row[idx] !== undefined && row[idx] !== null) 
-            ? row[idx] 
-            : '';
+          rowObj[key] =
+            idx !== -1 && row[idx] !== undefined && row[idx] !== null
+              ? row[idx]
+              : '';
         });
 
         const errors = {};
         try {
-          bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
+          bulkUploadValidationSchema.validateSync(rowObj, {
+            abortEarly: false,
+          });
         } catch (err) {
           hasError = true;
           if (err.inner) {
@@ -772,12 +895,12 @@ const Branches = ({
 
       const previewWithErrors = [headers, ...validatedRows];
 
-      console.log('Final preview data:', { 
-        previewWithErrors, 
+      console.log('Final preview data:', {
+        previewWithErrors,
         totalPreviewRows: previewWithErrors.length,
         failedRowsCount: failedRows.length,
         headersLength: headers.length,
-        validatedRowsLength: validatedRows.length
+        validatedRowsLength: validatedRows.length,
       });
 
       // Log any rows with unexpected structure
@@ -796,19 +919,22 @@ const Branches = ({
       setUploading(false);
 
       // Always store validated data for backend submission using utility function
-      const validatedData = convertExcelDataToJson([headers, ...normalizedDataRows]);
-      
+      const validatedData = convertExcelDataToJson([
+        headers,
+        ...normalizedDataRows,
+      ]);
+
       console.log('Converted Excel data to JSON:', validatedData);
-      
+
       // Additional validation: ensure we have at least one valid branch
       if (validatedData.length === 0) {
         setUploadStatus('error');
         setUploadMessage('No valid branches found in the uploaded file.');
         return;
       }
-      
+
       setValidatedBranchData(validatedData);
-      
+
       if (hasError) {
         setUploadStatus('error');
         setUploadMessage(
@@ -841,16 +967,19 @@ const Branches = ({
   const handleSaveRow = async (rowIdx) => {
     const headers = previewData[0];
     const rowObj = {};
-    
+
     // Map all schema fields, ensuring all required fields are included
     Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
       const idx = headers.findIndex(
-        schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+        (schemaKey) => schemaKey.toLowerCase() === key.toLowerCase()
       );
       // Always include the field in validation, even if empty
-      rowObj[key] = (idx !== -1 && editRowData[idx] !== undefined && editRowData[idx] !== null) 
-        ? editRowData[idx] 
-        : '';
+      rowObj[key] =
+        idx !== -1 &&
+        editRowData[idx] !== undefined &&
+        editRowData[idx] !== null
+          ? editRowData[idx]
+          : '';
     });
 
     const errors = {};
@@ -881,7 +1010,10 @@ const Branches = ({
     setTableData(updatedTableData);
 
     // Update validatedBranchData with the edited data
-    const updatedValidatedData = convertExcelDataToJson([headers, ...updatedTableData.slice(1)]);
+    const updatedValidatedData = convertExcelDataToJson([
+      headers,
+      ...updatedTableData.slice(1),
+    ]);
     setValidatedBranchData(updatedValidatedData);
 
     const newFailedRows = updatedPreviewData
@@ -923,7 +1055,8 @@ const Branches = ({
     setTableData(updatedTableData);
 
     // Update validatedBranchData with the remaining data
-    if (updatedTableData.length > 1) { // More than just headers
+    if (updatedTableData.length > 1) {
+      // More than just headers
       const updatedValidatedData = convertExcelDataToJson(updatedTableData);
       setValidatedBranchData(updatedValidatedData);
     } else {
@@ -959,27 +1092,34 @@ const Branches = ({
   const handleSendToBackend = async () => {
     try {
       setUploading(true);
-      
-      console.log('handleSendToBackend called with validatedBranchData:', validatedBranchData);
-      
+
+      console.log(
+        'handleSendToBackend called with validatedBranchData:',
+        validatedBranchData
+      );
+
       // Validate payload structure before sending
       if (!validatedBranchData || validatedBranchData.length === 0) {
         throw new Error('No validated data to send');
       }
-      
+
       // Ensure all branches have at least a branchName
-      const invalidBranches = validatedBranchData.filter(branch => !branch.branchName);
+      const invalidBranches = validatedBranchData.filter(
+        (branch) => !branch.branchName
+      );
       if (invalidBranches.length > 0) {
-        throw new Error(`${invalidBranches.length} branches are missing required branch names`);
+        throw new Error(
+          `${invalidBranches.length} branches are missing required branch names`
+        );
       }
-      
+
       // Split payload into updates (with id) and creates (without id)
-      const updates = validatedBranchData.filter(b => b.id);
-      const creates = validatedBranchData.filter(b => !b.id);
+      const updates = validatedBranchData.filter((b) => b.id);
+      const creates = validatedBranchData.filter((b) => !b.id);
 
       console.log('Bulk operation breakdown:', {
         updates: updates.length,
-        creates: creates.length
+        creates: creates.length,
       });
 
       // Execute updates first if any
@@ -991,27 +1131,26 @@ const Branches = ({
       if (creates.length > 0) {
         await createBulkBranches(selectedCustomerId, creates);
       }
-      
+
       // Show success message
       setSnackbar({
         open: true,
         message: `Successfully processed ${validatedBranchData.length} branch record(s)!`,
         severity: 'success',
       });
-      
+
       // Refresh the branches list
       fetchBranches(selectedCustomerId);
-      
+
       // Close modal and clear all state immediately
       handleModalClose();
-      
     } catch (error) {
       console.error('Error creating bulk branches:', error);
       setUploadStatus('error');
       setUploadMessage(
-        error.response?.data?.message || 
-        error.message ||
-        'Error saving branches. Please try again.'
+        error.response?.data?.message ||
+          error.message ||
+          'Error saving branches. Please try again.'
       );
     } finally {
       setUploading(false);
@@ -1095,7 +1234,7 @@ const Branches = ({
     <Box
       sx={{
         height: '87vh',
-        backgroundColor:  '#F7F7F7',
+        backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         paddingRight: '10px',
@@ -1109,7 +1248,9 @@ const Branches = ({
           padding: '16px',
           marginTop: '8px',
           borderRadius: '12px',
-          boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'}`,
+          boxShadow: `0 1px 3px ${
+            themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+          }`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -1169,18 +1310,6 @@ const Branches = ({
           </Box>
         </Box>
 
-       
-
-        {/* Right Section: Action Buttons */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            minWidth: 'fit-content',
-          }}
-        >
-           {/* Center Section: Status and Search */}
         <Box
           sx={{
             display: 'flex',
@@ -1190,69 +1319,47 @@ const Branches = ({
             minWidth: 300,
             justifyContent: 'center',
           }}
+        ></Box>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            minWidth: 'fit-content',
+          }}
         >
-         
-
-          <Box>
-            <Box sx={{ position: 'relative' }}>
-              <GenericSearch
-                onSearch={handleSearchResults}
-                placeholder="Search branches..."
-                value={searchQuery}
-                isMobile={isMobile}
-              />
-              {searchLoading && (
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    top: '50%',
-                    right: '48px',
-                    transform: 'translateY(-50%)',
-                    zIndex: 1,
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <LoadingSpinner
-                    variant="dotted-circle"
-                    size={16}
-                    showMessage={false}
-                  />
-                </Box>
-              )}
-            </Box>
+          <Box sx={{ position: 'relative' }}>
+            <GenericSearch
+              onSearch={handleSearchResults}
+              placeholder="Search branches..."
+              value={searchQuery}
+              isMobile={isMobile}
+            />
+            {searchLoading && (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  right: '48px',
+                  transform: 'translateY(-50%)',
+                  zIndex: 1,
+                  pointerEvents: 'none',
+                }}
+              >
+                <LoadingSpinner
+                  variant="dotted-circle"
+                  size={16}
+                  showMessage={false}
+                />
+              </Box>
+            )}
           </Box>
-        </Box>
-          <Button
-            variant="contained"
-            color={'success'}
-            sx={{
-              whiteSpace: 'nowrap',
-              minWidth: '120px',
-              height: '40px',
-              borderRadius: '8px',
-              fontWeight: 600,
-              fontSize: '13px',
-              // textTransform: 'none',
-              padding: '0 16px',
-              // boxShadow: '0 2px 8px rgba(34, 197, 94, 0.25)',
-              // '&:hover': {
-              //     backgroundColor: '#15803d',
-              //     boxShadow: '0 4px 16px rgba(34, 197, 94, 0.35)',
-              //     transform: 'translateY(-2px)'
-              // },
-              // '&:disabled': {
-              //     backgroundColor: '#9CA3AF',
-              //     color: '#FFFFFF',
-              //     boxShadow: 'none'
-              // },
-              // transition: 'all 0.2s ease-in-out'
-            }}
-            endIcon={<SyncIcon />}
-            onClick={handleSyncToggle}
-            disabled={isSyncing || !selectedCustomerId}
-          >
-            {isSyncing ? 'Syncing...' : 'Sync Wialon'}
-          </Button>
+          <SyncWialonButton
+            isSynced={isSynced}
+            lastSyncTime={lastWialonSyncTime}
+            onSync={handleSyncToggle}
+            label="Wialon"
+          />
 
           <SplitButton
             label={t('addNewOutlet')}
@@ -1270,18 +1377,35 @@ const Branches = ({
       </Box>
 
       {/* Content Section */}
-      <Box 
-        sx={{ 
-          flex: 1, 
+      <Box
+        sx={{
+          flex: 1,
           overflow: 'auto',
-          backgroundColor: themeColors.cardsContainerBackground || themeColors.cardBackground || '#fff',
+          backgroundColor:
+            themeColors.cardsContainerBackground ||
+            themeColors.cardBackground ||
+            '#fff',
           borderRadius: '12px',
-          boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'}`,
+          boxShadow: `0 1px 3px ${
+            themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+          }`,
           padding: '16px',
           minHeight: 0, // Important for flex child to shrink
         }}
       >
-        {customers.length === 0 && !loading ? (
+        {loading ? (
+          <PageLoader
+            message={`${t('loading')}...`}
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: `0 1px 3px ${
+                themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+              }`,
+            }}
+          />
+        ) : customers.length === 0 ? (
           <Box
             sx={{
               display: 'flex',
@@ -1292,7 +1416,10 @@ const Branches = ({
               minHeight: '300px',
             }}
           >
-            <Typography variant="h6" sx={{ color: themeColors.textMuted, mb: 1 }}>
+            <Typography
+              variant="h6"
+              sx={{ color: themeColors.textMuted, mb: 1 }}
+            >
               No customers found
             </Typography>
             <Typography variant="body2" sx={{ color: themeColors.textMuted }}>
@@ -1309,7 +1436,7 @@ const Branches = ({
               alignContent: 'start',
               overflow: 'auto',
               width: '100%',
-              pt:'5px',
+              pt: '5px',
               // More robust responsive grid adjustments
               '@media (max-width: 600px)': {
                 gridTemplateColumns: '1fr',
@@ -1355,7 +1482,10 @@ const Branches = ({
               minHeight: '300px',
             }}
           >
-            <Typography variant="h6" sx={{ color: themeColors.textMuted, mb: 1 }}>
+            <Typography
+              variant="h6"
+              sx={{ color: themeColors.textMuted, mb: 1 }}
+            >
               No branches found
             </Typography>
             <Typography variant="body2" sx={{ color: themeColors.textMuted }}>
@@ -1415,20 +1545,22 @@ const Branches = ({
           uploading={uploading}
         />
         {/* Editable Preview Table - Show when there's data */}
-        {previewData && previewData.length > 0 && (uploadStatus === 'error' || uploadStatus === 'success') && (
-          <BranchExcelTable
-            previewData={previewData}
-            editRowIdx={editRowIdx}
-            setEditRowData={setEditRowData}
-            editRowData={editRowData}
-            onCancelEdit={handleCancelEdit}
-            onDeleteRow={handleDeleteRow}
-            onEditRow={handleEditRow}
-            onSaveRow={handleSaveRow}
-            onSendToBackend={handleSendToBackend}
-            uploading={uploading}
-          />
-        )}
+        {previewData &&
+          previewData.length > 0 &&
+          (uploadStatus === 'error' || uploadStatus === 'success') && (
+            <BranchExcelTable
+              previewData={previewData}
+              editRowIdx={editRowIdx}
+              setEditRowData={setEditRowData}
+              editRowData={editRowData}
+              onCancelEdit={handleCancelEdit}
+              onDeleteRow={handleDeleteRow}
+              onEditRow={handleEditRow}
+              onSaveRow={handleSaveRow}
+              onSendToBackend={handleSendToBackend}
+              uploading={uploading}
+            />
+          )}
       </ModalView>
     </Box>
   );
