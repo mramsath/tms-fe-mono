@@ -142,6 +142,9 @@ export default function RoutesSection({
     open: false,
   });
 
+  // Loading state for Use Template functionality
+  const [isUsingTemplate, setIsUsingTemplate] = useState(false);
+
   // Helper function to check if a route is executed (from API response)
   const isRouteExecuted = (route) => {
     return route.isExecuted === true || route.executed === true;
@@ -1488,6 +1491,9 @@ export default function RoutesSection({
           severity: 'error',
         });
       }
+    } finally {
+      // Always clear loading state
+      setIsUsingTemplate(false);
     }
   };
 
@@ -1506,37 +1512,54 @@ export default function RoutesSection({
       return;
     }
 
-    // Get the selected routes data
-    const selectedRoutes = routes.filter((route) => {
-      const scheduleId = route.id || route.scheduleId;
-      return selectedScheduleIds.has(scheduleId);
-    });
+    // Set loading state to prevent multiple clicks
+    setIsUsingTemplate(true);
 
-    // Log route IDs to verify we can fetch detailed route info
-
-    // Check for duplicates
-    const duplicateCheck = checkForDuplicateRoutes(selectedRoutes);
-
-    if (duplicateCheck.hasDuplicates) {
-      // Show confirmation dialog for all duplicates (including executed routes)
-      setConfirmDialog({
-        open: true,
-        duplicateRoutes: duplicateCheck.duplicateNames,
-        executedDuplicates: duplicateCheck.executedDuplicates,
-        hasExecutedDuplicates: duplicateCheck.hasExecutedDuplicates,
-        selectedRoutes: selectedRoutes,
-        onConfirm: () => {
-          setConfirmDialog((prev) => ({ ...prev, open: false }));
-          // Execute with duplicate replacement logic (only non-executed routes will be replaced)
-          executeTemplateCreation(
-            selectedRoutes,
-            duplicateCheck.duplicateNames
-          );
-        },
+    try {
+      // Get the selected routes data
+      const selectedRoutes = routes.filter((route) => {
+        const scheduleId = route.id || route.scheduleId;
+        return selectedScheduleIds.has(scheduleId);
       });
-    } else {
-      // No duplicates, proceed directly
-      await executeTemplateCreation(selectedRoutes, []);
+
+      // Log route IDs to verify we can fetch detailed route info
+
+      // Check for duplicates
+      const duplicateCheck = checkForDuplicateRoutes(selectedRoutes);
+
+      if (duplicateCheck.hasDuplicates) {
+        // Show confirmation dialog for all duplicates (including executed routes)
+        setConfirmDialog({
+          open: true,
+          duplicateRoutes: duplicateCheck.duplicateNames,
+          executedDuplicates: duplicateCheck.executedDuplicates,
+          hasExecutedDuplicates: duplicateCheck.hasExecutedDuplicates,
+          selectedRoutes: selectedRoutes,
+          onConfirm: () => {
+            setConfirmDialog((prev) => ({ ...prev, open: false }));
+            // Execute with duplicate replacement logic (only non-executed routes will be replaced)
+            executeTemplateCreation(
+              selectedRoutes,
+              duplicateCheck.duplicateNames
+            );
+          },
+        });
+      } else {
+        // No duplicates, proceed directly
+        await executeTemplateCreation(selectedRoutes, []);
+      }
+    } catch (error) {
+      console.error('Error in handleUseTemplate:', error);
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'Failed to use template. Please try again.',
+          severity: 'error',
+        });
+      }
+    } finally {
+      // Always clear loading state
+      setIsUsingTemplate(false);
     }
   };
 
@@ -2689,16 +2712,16 @@ export default function RoutesSection({
                 variant="contained"
                 color="secondary"
                 onClick={handleUseTemplate}
-                disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
+                disabled={selectedScheduleIds.size === 0 || isUsingTemplate} // Disable if no routes selected or loading
                 sx={{
                   minWidth: { xs: '140px', sm: '130px', md: '120px' },
                   height: { xs: '40px', sm: '38px', md: '36px' },
                   fontSize: { xs: '9px', sm: '10px', md: '11px' },
                   px: { xs: 2, sm: 1.5, md: 1.25 },
-                  opacity: selectedScheduleIds.size === 0 ? 0.6 : 1,
+                  opacity: selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
                 }}
               >
-                {t('jobPlanner.useTemplates') || 'Use Template'}
+                {isUsingTemplate ? (t('jobPlanner.usingTemplate') || 'Using Template...') : (t('jobPlanner.useTemplates') || 'Use Template')}
               </Button>
             )}
 
@@ -3181,16 +3204,16 @@ export default function RoutesSection({
                 variant="contained"
                 color="secondary"
                 onClick={handleUseTemplate}
-                disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
+                disabled={selectedScheduleIds.size === 0 || isUsingTemplate} // Disable if no routes selected or loading
                 sx={{
                   minWidth: { xs: '140px', sm: '130px', md: '120px' },
                   height: { xs: '40px', sm: '38px', md: '36px' },
                   fontSize: { xs: '9px', sm: '10px', md: '11px' },
                   px: { xs: 2, sm: 1.5, md: 1.25 },
-                  opacity: selectedScheduleIds.size === 0 ? 0.6 : 1,
+                  opacity: selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
                 }}
               >
-                {t('jobPlanner.useTemplates') || 'Use Template'}
+                {isUsingTemplate ? ( 'Using Template...') : ( 'Use Template')}
               </Button>
             )}
 
@@ -3347,6 +3370,30 @@ export default function RoutesSection({
             />
           </Backdrop>
         )}
+
+        {/* Loading overlay for Use Template functionality */}
+        {isUsingTemplate && (
+          <Backdrop
+            open={isUsingTemplate}
+            sx={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: (theme) => theme.zIndex.drawer + 2, // Higher z-index than routes loading
+              backgroundColor: 'rgba(255, 255, 255, 0.9)',
+              borderRadius: 1,
+            }}
+          >
+            <LoadingSpinner
+              variant="dotted-circle"
+              size={60}
+              color="#053E7F"
+              message={'Using template...'}
+            />
+          </Backdrop>
+        )}
       </Box>
 
       {/* Pagination Section - Fixed to bottom */}
@@ -3388,6 +3435,8 @@ export default function RoutesSection({
         onClose={() => {
           // console.log('Dialog close clicked');
           setConfirmDialog((prev) => ({ ...prev, open: false }));
+          // Clear loading state when dialog is closed via backdrop or ESC
+          setIsUsingTemplate(false);
         }}
         maxWidth="sm"
         fullWidth
@@ -3479,9 +3528,11 @@ export default function RoutesSection({
         </DialogContent>
         <DialogActions>
           <Button
-            onClick={() =>
-              setConfirmDialog((prev) => ({ ...prev, open: false }))
-            }
+            onClick={() => {
+              setConfirmDialog((prev) => ({ ...prev, open: false }));
+              // Clear loading state when dialog is cancelled
+              setIsUsingTemplate(false);
+            }}
             color="secondary"
           >
             {'Cancel'}
