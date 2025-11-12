@@ -3405,24 +3405,24 @@ export default function RoutesSection({
                   sx={{
                     mb: 2,
                     color: 'text.secondary',
-                    fontWeight: 500,
+                    fontWeight: 600,
                   }}
                 >
-                  {t('jobPlanner.noRoutesForToday') || 'No routes scheduled for today'}
+                  {t('jobPlanner.noRoutesForToday') || 'No route plans found for today'}
                 </Typography>
                 <Typography
                   variant="body1"
                   sx={{
                     mb: 3,
                     color: 'text.secondary',
+                    maxWidth: 520,
                   }}
                 >
-                  {t('jobPlanner.getPreviousWeekMessage') || 
-                    `If you want to get previous week schedule "${formatDateForDisplay(getPreviousWeekDate())}"`}
+                  {t('jobPlanner.getPreviousWeekMessageEnhanced') ||
+                    `If you wish, you can quickly retrieve today’s route plans based on last week’s schedule by clicking the button below. Otherwise, you can always view and copy plans from any past date using the calendar.`}
                 </Typography>
                 <Button
                   variant="contained"
-                  color="primary"
                   onClick={handleGetPreviousWeekSchedule}
                   disabled={isLoadingPreviousWeek}
                   sx={{
@@ -3432,9 +3432,9 @@ export default function RoutesSection({
                     fontSize: '1rem',
                   }}
                 >
-                  {isLoadingPreviousWeek 
+                  {isLoadingPreviousWeek
                     ? (t('jobPlanner.loading') || 'Loading...')
-                    : (t('jobPlanner.getSchedule') || 'Get')}
+                    : (t('jobPlanner.getSchedule') || 'Get Today’s Plan from Last Week')}
                 </Button>
               </Box>
             )}
