@@ -5,7 +5,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 
 const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
-  const { id, type, description, createdAt } = packageType;
+  const { packageTypeId, name, description, createdAt } = packageType;
 
   // Responsive width logic (reuse from CategoryCard)
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -22,8 +22,16 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
   };
 
   const menuOptions = [
-    { label: 'Update', action: () => onUpdate(packageType), icon: <EditIcon fontSize="small" /> },
-    { label: 'Delete', action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
+    {
+      label: 'Update',
+      action: () => onUpdate(packageType),
+      icon: <EditIcon fontSize="small" />,
+    },
+    {
+      label: 'Delete',
+      action: () => onDelete(packageTypeId),
+      icon: <DeleteIcon fontSize="small" />,
+    },
   ];
 
   return (
@@ -55,7 +63,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
           variant="body1"
           sx={{ fontWeight: 600, color: '#276CB9', fontSize: '12px' }}
         >
-          {id}
+          {packageTypeId}
         </Typography>
       </Box>
       {/* Name */}
@@ -70,7 +78,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
           variant="body1"
           sx={{ fontWeight: 600, color: '#1F1E1E', fontSize: '12px' }}
         >
-          {type}
+          {name}
         </Typography>
       </Box>
       {/* Description */}
