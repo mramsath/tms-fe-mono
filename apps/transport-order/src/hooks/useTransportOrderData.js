@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { getAllCustomers } from '../services/TransportOrderService';
 import { getCategoryProductMasterData } from '../services/CategoryService';
-import { getAllPackages } from '../services/packageService';
-import { 
-  extractCategoriesFromMasterData, 
+// import { getAllPackages } from '../services/packageService';
+import {
+  extractCategoriesFromMasterData,
   extractAllProductsFromMasterData,
   extractBranchesFromCustomers,
-  extractPackageTypesFromPackageData
+  extractPackageTypesFromPackageData,
 } from '../utils/transportOrderUtils';
 
 export const useTransportOrderData = () => {
@@ -43,12 +43,12 @@ export const useTransportOrderData = () => {
       const response = await getAllCustomers({ page: 0, size: 1000 });
       const customersList = response.content || [];
       setCustomers(customersList);
-      
+
       // Set the first customer as default
       if (customersList.length > 0) {
         setDefaultCustomerId(customersList[0].id);
       }
-      
+
       // Extract branch data
       const branches = extractBranchesFromCustomers(customersList);
       setBranchData(branches);
@@ -63,27 +63,27 @@ export const useTransportOrderData = () => {
   };
 
   // Fetch package data
-  const fetchPackageData = async () => {
-    try {
-      setLoading(true);
-      const response = await getAllPackages({ page: 0, size: 1000 });
-      const packages = response.content || [];
-      setPackageData(packages);
-    } catch (error) {
-      console.error('Error fetching package data:', error);
-      setError('Failed to fetch package data');
-      setPackageData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // const fetchPackageData = async () => {
+  //   try {
+  //     setLoading(true);
+  //     const response = await getAllPackages({ page: 0, size: 1000 });
+  //     const packages = response.content || [];
+  //     setPackageData(packages);
+  //   } catch (error) {
+  //     console.error('Error fetching package data:', error);
+  //     setError('Failed to fetch package data');
+  //     setPackageData([]);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
   // Update derived data when master data changes
   useEffect(() => {
     if (masterData.length > 0) {
       const categoriesData = extractCategoriesFromMasterData(masterData);
       const allProductsData = extractAllProductsFromMasterData(masterData);
-      
+
       setCategories(categoriesData);
       setAllProducts(allProductsData);
     }
@@ -105,7 +105,7 @@ export const useTransportOrderData = () => {
         await Promise.all([
           fetchMasterData(),
           fetchCustomers(),
-          fetchPackageData()
+          // fetchPackageData(),
         ]);
       } catch (error) {
         console.error('Error fetching initial data:', error);
@@ -121,32 +121,34 @@ export const useTransportOrderData = () => {
   // Get products by category
   const getProductsByCategory = (categoryId) => {
     if (!categoryId || !masterData.length) return [];
-    
-    const category = masterData.find(cat => cat.categoryId === categoryId);
+
+    const category = masterData.find((cat) => cat.categoryId === categoryId);
     if (!category) return [];
-    
-    return category.productLiteDTOS.map(prod => ({
+
+    return category.productLiteDTOS.map((prod) => ({
       id: prod.id,
       name: prod.name,
       categoryId: category.categoryId,
-      uomData: prod.uomData.map(uom => ({
+      uomData: prod.uomData.map((uom) => ({
         id: uom.id,
         uomCode: uom.uomCode,
-        uomName: uom.uomName
-      }))
+        uomName: uom.uomName,
+      })),
     }));
   };
 
   // Get product by ID
   const getProductById = (productId) => {
     if (!productId || !masterData.length) return null;
-    
+
     for (const category of masterData) {
-      const product = category.productLiteDTOS.find(prod => prod.id === productId);
+      const product = category.productLiteDTOS.find(
+        (prod) => prod.id === productId
+      );
       if (product) {
         return {
           ...product,
-          categoryId: category.categoryId
+          categoryId: category.categoryId,
         };
       }
     }
@@ -156,19 +158,19 @@ export const useTransportOrderData = () => {
   // Get category by ID
   const getCategoryById = (categoryId) => {
     if (!categoryId || !masterData.length) return null;
-    return masterData.find(cat => cat.categoryId === categoryId) || null;
+    return masterData.find((cat) => cat.categoryId === categoryId) || null;
   };
 
   // Get branch by ID
   const getBranchById = (branchId) => {
     if (!branchId || !branchData.length) return null;
-    return branchData.find(branch => branch.id === branchId) || null;
+    return branchData.find((branch) => branch.id === branchId) || null;
   };
 
   // Get customer by ID
   const getCustomerById = (customerId) => {
     if (!customerId || !customers.length) return null;
-    return customers.find(customer => customer.id === customerId) || null;
+    return customers.find((customer) => customer.id === customerId) || null;
   };
 
   // Refresh all data
@@ -177,7 +179,7 @@ export const useTransportOrderData = () => {
     await Promise.all([
       fetchMasterData(),
       fetchCustomers(),
-      fetchPackageData()
+      // fetchPackageData(),
     ]);
   };
 
@@ -191,11 +193,11 @@ export const useTransportOrderData = () => {
     packageData,
     packageTypeOptions,
     defaultCustomerId,
-    
+
     // State
     loading,
     error,
-    
+
     // Functions
     getProductsByCategory,
     getProductById,
@@ -203,10 +205,10 @@ export const useTransportOrderData = () => {
     getBranchById,
     getCustomerById,
     refreshData,
-    
+
     // Individual fetch functions for manual refresh
     fetchMasterData,
     fetchCustomers,
-    fetchPackageData
+    // fetchPackageData,
   };
 };

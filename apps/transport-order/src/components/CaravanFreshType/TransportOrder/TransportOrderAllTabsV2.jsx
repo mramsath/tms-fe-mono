@@ -22,7 +22,7 @@ import {
   getAllTransportJobs,
 } from '../../../services/TransportJobService';
 import { getCategoryProductMasterData } from '../../../services/CategoryService';
-import { getAllPackages } from '../../../services/packageService';
+import { getAllPackageTypes } from '../../../services/packageTypeService';
 import {
   Box,
   Button,
@@ -266,9 +266,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   // 🔹 Function: fetch package data
   const fetchPackageData = async () => {
     try {
-      const response = await getAllPackages({ page: 0, size: 1000 });
-      const packages = response.content || [];
-      setPackageData(packages);
+      const response = await getAllPackageTypes({ page: 0, size: 1000 });
+      const packageTypes = response.content || [];
+      // Transform API response to include id field for easier access
+      const transformedPackageTypes = packageTypes.map((pkg) => ({
+        ...pkg,
+        id: pkg.packageTypeId, // Add id field for consistency
+      }));
+      setPackageData(transformedPackageTypes);
     } catch (error) {
       console.error('Error fetching package data:', error);
       // Fallback to empty array if API fails
@@ -2771,7 +2776,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   //   );
   // }
   if (showForm) {
-    return <OrderForm order={selectedItem} />;
+    return <OrderForm order={selectedItem} packageData={packageData} />;
   }
 
   const themeColors = getTenantColors(userEmail);

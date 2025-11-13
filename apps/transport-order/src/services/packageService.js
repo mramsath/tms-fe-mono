@@ -28,7 +28,7 @@ export const getAllPackages = async (params = {}) => {
       queryParams.endDate = params.endDate;
     }
 
-    const response = await coreApiClient.get('/packages', { params: queryParams });
+    const response = await coreApiClient.get('/packages/package-type', { params: queryParams });
     return getPaginatedContent(response);
   } catch (error) {
     console.error('Error fetching all packages:', error);
