@@ -431,3 +431,15 @@ export const deleteRouteSchedulesInBatch = async (scheduleIds) => {
         throw error;
     }
 }
+
+// Create route schedules from previous week
+export const createFromPreviousWeek = async () => {
+    try {
+        const response = await coreApiClient.get('/route-schedules/create-from-previous-week');
+        console.log('createFromPreviousWeek - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating route schedules from previous week:', error);
+        throw error;
+    }
+}
