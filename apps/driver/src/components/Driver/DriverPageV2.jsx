@@ -137,7 +137,7 @@ const DriverPageV2 = ({ userEmail }) => {
   const [editRowData, setEditRowData] = useState([]);
   const [tableData, setTableData] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
-
+  const [isSyncing, setIsSyncing] = useState(false);
   const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -257,6 +257,7 @@ const DriverPageV2 = ({ userEmail }) => {
   const fetchWialonDrivers = async () => {
     setLoading(true);
     try {
+      setIsSyncing(true);
       const params = {
         page: currentPage - 1,
         size: pageSize,
@@ -288,6 +289,7 @@ const DriverPageV2 = ({ userEmail }) => {
       });
     } finally {
       setLoading(false);
+      setIsSyncing(false);
     }
   };
 
@@ -1105,6 +1107,7 @@ const DriverPageV2 = ({ userEmail }) => {
             lastSyncTime={null}
             onSync={handleSyncToggle}
             label="Wialon"
+            isLoading={isSyncing}
           />
 
           {/* Clear Filters Button */}
