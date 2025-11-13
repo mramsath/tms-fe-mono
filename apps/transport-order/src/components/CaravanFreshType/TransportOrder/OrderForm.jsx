@@ -30,11 +30,11 @@ import AddPackage from './AddPackage';
 import {
   orderFormValidationSchema,
   getFormInitialValues,
-  useTransportOrderData
+  useTransportOrderData,
 } from '../../../index';
 import { processTransportOrderPayload } from '../../../utils/transportOrderUtils';
 
-const OrderForm = ({ order }) => {
+const OrderForm = ({ order, packageData = [] }) => {
   const [isEditingOrderName, setIsEditingOrderName] = useState(false);
   const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
   const [editingProductIndex, setEditingProductIndex] = useState(null);
@@ -65,9 +65,8 @@ const OrderForm = ({ order }) => {
     categories,
     allProducts,
     customers,
-    packageData,
     getProductsByCategory,
-    getProductById
+    getProductById,
   } = useTransportOrderData();
 
   // Update products when category changes
@@ -105,10 +104,19 @@ const OrderForm = ({ order }) => {
       if (values.orderDate && values.deliveryDateFrom) {
         const orderDateOnly = new Date(values.orderDate);
         const deliveryDateOnly = new Date(values.deliveryDateFrom);
-        const o = new Date(orderDateOnly.getFullYear(), orderDateOnly.getMonth(), orderDateOnly.getDate());
-        const d = new Date(deliveryDateOnly.getFullYear(), deliveryDateOnly.getMonth(), deliveryDateOnly.getDate());
+        const o = new Date(
+          orderDateOnly.getFullYear(),
+          orderDateOnly.getMonth(),
+          orderDateOnly.getDate()
+        );
+        const d = new Date(
+          deliveryDateOnly.getFullYear(),
+          deliveryDateOnly.getMonth(),
+          deliveryDateOnly.getDate()
+        );
         if (o > d) {
-          deliveryErrors.orderDate = 'Order date cannot be later than delivery date';
+          deliveryErrors.orderDate =
+            'Order date cannot be later than delivery date';
         } else if (o.getTime() === d.getTime()) {
           // Same day – compare times HH:mm
           const parseHhMm = (hhmm) => {
@@ -122,12 +130,18 @@ const OrderForm = ({ order }) => {
           const dt = parseHhMm(values.deliveryTime);
           const orderLater = ot.h > dt.h || (ot.h === dt.h && ot.m > dt.m);
           if (orderLater) {
-            deliveryErrors.orderDate = 'Order time cannot be later than delivery time on the same day';
+            deliveryErrors.orderDate =
+              'Order time cannot be later than delivery time on the same day';
           }
         }
       }
       if (Object.keys(deliveryErrors).length > 0) {
-        formik.setTouched({ ...formik.touched, orderDate: true, deliveryDateFrom: true, deliveryTime: true });
+        formik.setTouched({
+          ...formik.touched,
+          orderDate: true,
+          deliveryDateFrom: true,
+          deliveryTime: true,
+        });
         formik.setErrors({ ...formik.errors, ...deliveryErrors });
         return;
       }
@@ -153,7 +167,7 @@ const OrderForm = ({ order }) => {
           console.log('Processed values for creation:', processedValues);
           const response = await createTransportOrder(processedValues);
           console.log('response', response);
-          
+
           // Check if response is valid (not null/undefined and has expected structure)
           if (response) {
             setSnackbar({
@@ -177,7 +191,9 @@ const OrderForm = ({ order }) => {
         console.error('Form submission error:', error);
         setSnackbar({
           open: true,
-          message: error.message || 'Error creating transport order. Please try again.',
+          message:
+            error.message ||
+            'Error creating transport order. Please try again.',
           severity: 'error',
         });
       } finally {
@@ -188,9 +204,14 @@ const OrderForm = ({ order }) => {
 
   // Cross-field derived validation: orderDate must not be later than deliveryDateFrom
   const isOrderAfterDelivery = (() => {
-    const o = formik.values.orderDate ? new Date(formik.values.orderDate) : null;
-    const d = formik.values.deliveryDateFrom ? new Date(formik.values.deliveryDateFrom) : null;
-    if (!o || !d || Number.isNaN(o.getTime()) || Number.isNaN(d.getTime())) return false;
+    const o = formik.values.orderDate
+      ? new Date(formik.values.orderDate)
+      : null;
+    const d = formik.values.deliveryDateFrom
+      ? new Date(formik.values.deliveryDateFrom)
+      : null;
+    if (!o || !d || Number.isNaN(o.getTime()) || Number.isNaN(d.getTime()))
+      return false;
     const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
     const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
     if (oDay > dDay) return true;
@@ -223,7 +244,9 @@ const OrderForm = ({ order }) => {
   }, [formik.dirty]);
 
   const confirmAndNavigate = (navigateFn) => {
-    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    const canLeave =
+      !formik.dirty ||
+      window.confirm('You have unsaved changes. Discard them?');
     if (canLeave && typeof navigateFn === 'function') navigateFn();
   };
 
@@ -238,7 +261,9 @@ const OrderForm = ({ order }) => {
 
   // Initialize single date once from initial Formik values (avoid loops)
   useEffect(() => {
-    const from = formik.values.deliveryDateFrom ? new Date(formik.values.deliveryDateFrom) : null;
+    const from = formik.values.deliveryDateFrom
+      ? new Date(formik.values.deliveryDateFrom)
+      : null;
     if (from) setOrderDate(from);
     // run once on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -265,7 +290,9 @@ const OrderForm = ({ order }) => {
         formik={formik}
         fieldName="orderName"
         placeholder="Click to add order name"
-        onBackClick={() => confirmAndNavigate(() => setShowTransportOrderTabs(true))}
+        onBackClick={() =>
+          confirmAndNavigate(() => setShowTransportOrderTabs(true))
+        }
       />
       <Box display="flex" gap={4} flexDirection={isMobile ? 'column' : 'row'}>
         <SelectCustomer formik={formik} customers={customers} />
@@ -274,7 +301,9 @@ const OrderForm = ({ order }) => {
           <Box display="flex" gap={2} alignItems={'flex-start'} mb={2}>
             {/* Order Date */}
             <Box flex={1} display={'flex'} flexDirection={'column'}>
-              <Typography variant="body2" sx={{ mb: 0.5,  }}>Order Date</Typography>
+              <Typography variant="body2" sx={{ mb: 0.5 }}>
+                Order Date
+              </Typography>
               <Calendar
                 value={uiOrderDate ?? formik.values.orderDate}
                 onChange={(e) => {
@@ -291,16 +320,20 @@ const OrderForm = ({ order }) => {
                 minDate={new Date()}
                 readOnlyInput
               />
-              {formik.touched.orderDate && (formik.errors.orderDate || isOrderAfterDelivery) && (
-                <Typography color="error" variant="body2" sx={{ mt: 0.5 }}>
-                  {formik.errors.orderDate || 'Order date cannot be later than delivery date'}
-                </Typography>
-              )}
+              {formik.touched.orderDate &&
+                (formik.errors.orderDate || isOrderAfterDelivery) && (
+                  <Typography color="error" variant="body2" sx={{ mt: 0.5 }}>
+                    {formik.errors.orderDate ||
+                      'Order date cannot be later than delivery date'}
+                  </Typography>
+                )}
             </Box>
 
             {/* Order Time */}
             <Box flex={1} display={'flex'} flexDirection={'column'}>
-              <Typography variant="body2" sx={{ mb: 0.5,  }}>Order Time</Typography>
+              <Typography variant="body2" sx={{ mb: 0.5 }}>
+                Order Time
+              </Typography>
               <input
                 type="time"
                 value={uiOrderTime || formik.values.orderTime}
@@ -308,7 +341,13 @@ const OrderForm = ({ order }) => {
                   setUiOrderTime(e.target.value);
                   formik.setFieldValue('orderTime', e.target.value || '');
                 }}
-                style={{ width: '100%', height: 40, padding: '0 8px', border: '1px solid #ccc', borderRadius: 4 }}
+                style={{
+                  width: '100%',
+                  height: 40,
+                  padding: '0 8px',
+                  border: '1px solid #ccc',
+                  borderRadius: 4,
+                }}
               />
               {formik.touched.orderTime && formik.errors.orderTime && (
                 <Typography color="error" variant="body2" sx={{ mt: 0.5 }}>
@@ -321,7 +360,9 @@ const OrderForm = ({ order }) => {
           <Box display="flex" gap={2} alignItems={'flex-start'} mb={2}>
             {/* Delivery Date (required) */}
             <Box flex={1} display={'flex'} flexDirection={'column'}>
-              <Typography variant="body2" sx={{ mb: 0.5,  }}>Delivery Date <span style={{ color: '#d32f2f' }}>*</span></Typography>
+              <Typography variant="body2" sx={{ mb: 0.5 }}>
+                Delivery Date <span style={{ color: '#d32f2f' }}>*</span>
+              </Typography>
               <Calendar
                 ref={calendarRef}
                 value={orderDate}
@@ -337,15 +378,18 @@ const OrderForm = ({ order }) => {
                 readOnlyInput
                 minDate={new Date()}
               />
-              {formik.touched.deliveryDateFrom && formik.errors.deliveryDateFrom && (
-                <Typography color="error" variant="body2" sx={{ mt: 0.5 }}>
-                  {formik.errors.deliveryDateFrom}
-                </Typography>
-              )}
+              {formik.touched.deliveryDateFrom &&
+                formik.errors.deliveryDateFrom && (
+                  <Typography color="error" variant="body2" sx={{ mt: 0.5 }}>
+                    {formik.errors.deliveryDateFrom}
+                  </Typography>
+                )}
             </Box>
             {/* Delivery Time (required) */}
             <Box flex={1} display={'flex'} flexDirection={'column'}>
-              <Typography variant="body2" sx={{ mb: 0.5,  }}>Delivery Time <span style={{ color: '#d32f2f' }}>*</span></Typography>
+              <Typography variant="body2" sx={{ mb: 0.5 }}>
+                Delivery Time <span style={{ color: '#d32f2f' }}>*</span>
+              </Typography>
               <input
                 type="time"
                 value={deliveryTime || formik.values.deliveryTime}
@@ -353,7 +397,13 @@ const OrderForm = ({ order }) => {
                   setDeliveryTime(e.target.value);
                   formik.setFieldValue('deliveryTime', e.target.value || '');
                 }}
-                style={{ width: '100%', height: 40, padding: '0 8px', border: '1px solid #ccc', borderRadius: 4 }}
+                style={{
+                  width: '100%',
+                  height: 40,
+                  padding: '0 8px',
+                  border: '1px solid #ccc',
+                  borderRadius: 4,
+                }}
               />
               {formik.touched.deliveryTime && formik.errors.deliveryTime && (
                 <Typography color="error" variant="body2" sx={{ mt: 0.5 }}>
@@ -404,15 +454,22 @@ const OrderForm = ({ order }) => {
           />
 
           <Box display="flex" gap={2} p={2} bgcolor={'#F7F7F7'}>
-            <Button 
-              variant="outlined" 
-              color="error" 
-              onClick={() => confirmAndNavigate(() => setShowTransportOrderTabs(true))}
+            <Button
+              variant="outlined"
+              color="error"
+              onClick={() =>
+                confirmAndNavigate(() => setShowTransportOrderTabs(true))
+              }
               disabled={isSubmitting}
             >
               Cancel
             </Button>
-            <Box gap={2} display="flex" justifyContent="flex-end" width={'100%'}>
+            <Box
+              gap={2}
+              display="flex"
+              justifyContent="flex-end"
+              width={'100%'}
+            >
               <Button
                 variant="contained"
                 style={{ backgroundColor: 'black', color: 'white' }}
@@ -431,11 +488,21 @@ const OrderForm = ({ order }) => {
                 onClick={formik.handleSubmit}
                 variant="contained"
                 color="primary"
-                disabled={isSubmitting || !formik.isValid || isOrderAfterDelivery}
-                startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
+                disabled={
+                  isSubmitting || !formik.isValid || isOrderAfterDelivery
+                }
+                startIcon={
+                  isSubmitting ? (
+                    <CircularProgress size={16} color="inherit" />
+                  ) : null
+                }
                 // disabled={!formik.isValid}
                 loading={isSubmitting}
-                loadingText={order ? t('actions.updatingOrder') : t('actions.creatingOrder')}
+                loadingText={
+                  order
+                    ? t('actions.updatingOrder')
+                    : t('actions.creatingOrder')
+                }
               >
                 {t('actions.save')}
               </LoadingButton>

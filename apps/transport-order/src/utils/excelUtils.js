@@ -137,25 +137,29 @@ export const generateExcelTemplate = async (
     // Package Types sheet
     const packageTypesSheet = workbook.addWorksheet('PackageTypes');
     packageTypesSheet.state = 'veryHidden';
-    packageTypesSheet.addRow(['PackageType']);
+    packageTypesSheet.addRow(['PackageType', 'PackageTypeId']);
 
     // Use package data from backend, ensuring proper formatting
     const currentPackageData = packageData || [];
-    const packageTypes =
-      currentPackageData.length > 0
-        ? [
-            ...new Set(
-              currentPackageData
-                .map((pkg) => pkg.type)
-                .filter(
-                  (type) =>
-                    type && typeof type === 'string' && type.trim() !== ''
-                )
-            ),
-          ]
-        : DEFAULT_PACKAGE_TYPES;
-
-    packageTypes.forEach((type) => packageTypesSheet.addRow([type]));
+    if (currentPackageData.length > 0) {
+      // If packageData comes from API with name and packageTypeId fields
+      currentPackageData.forEach((pkg) => {
+        const packageName = pkg.type || pkg.name;
+        const packageId = pkg.id || pkg.packageTypeId;
+        if (
+          packageName &&
+          typeof packageName === 'string' &&
+          packageName.trim() !== ''
+        ) {
+          packageTypesSheet.addRow([packageName.trim(), packageId || '']);
+        }
+      });
+    } else {
+      // Fallback to default types if no data available
+      DEFAULT_PACKAGE_TYPES.forEach((type) =>
+        packageTypesSheet.addRow([type, ''])
+      );
+    }
 
     // Hidden sheets for Order Statuses and Priorities
     const statusesSheet = workbook.addWorksheet('OrderStatuses');

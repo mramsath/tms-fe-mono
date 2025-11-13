@@ -22,33 +22,33 @@ const AddPackage = ({
   // Generate package type options from packageData or use defaults
   useEffect(() => {
     setLoading(true);
-    
+
     let packageTypes = [];
-    
+
     // If packageData is provided, use it
     if (packageData && packageData.length > 0) {
       // Extract unique package types from backend data with their IDs
-      const uniqueTypes = [...new Set(packageData.map(pkg => pkg.type).filter(type => type && typeof type === 'string' && type.trim() !== ''))];
-      packageTypes = uniqueTypes.map(type => {
-        // Find the first package with this type to get the ID
-        const packageWithType = packageData.find(pkg => pkg.type === type);
+      // Handle both old structure (pkg.type) and new structure (pkg.name with pkg.packageTypeId)
+      packageTypes = packageData.map((pkg) => {
+        const typeValue = pkg.type || pkg.name; // Use type if available, otherwise name
+        const typeId = pkg.id || pkg.packageTypeId; // Use id if available, otherwise packageTypeId
         return {
-          label: type,
-          value: type,
-          id: packageWithType?.id || null
+          label: typeValue,
+          value: typeValue,
+          id: typeId || null,
         };
       });
     }
-    
+
     // If still no package types, use fallback
     if (packageTypes.length === 0) {
-      packageTypes = DEFAULT_PACKAGE_TYPES.map(type => ({
+      packageTypes = DEFAULT_PACKAGE_TYPES.map((type) => ({
         label: type,
         value: type,
-        id: null // No ID for default types
+        id: null, // No ID for default types
       }));
     }
-    
+
     setPackageTypeOptions(packageTypes);
     setLoading(false);
   }, [packageData]); // Re-fetch when packageData changes
@@ -96,22 +96,30 @@ const AddPackage = ({
             onChange={(_, value) => {
               setPackageType(value);
               // Find the selected package option to get the ID
-              const selectedOption = packageTypeOptions.find(option => option.value === value);
+              const selectedOption = packageTypeOptions.find(
+                (option) => option.value === value
+              );
               const packageId = selectedOption?.id || null;
               setSelectedPackageId(packageId);
               // Notify parent component of the package ID change
               if (onPackageIdChange) {
                 onPackageIdChange(packageId);
               }
-              
+
               // Always update formik values for package type
               const updatedPackages = [...formik.values.packageCreateDTOS];
-              if (editingProductIndex && typeof editingProductIndex.packageIndex === 'number') {
+              if (
+                editingProductIndex &&
+                typeof editingProductIndex.packageIndex === 'number'
+              ) {
                 // Update existing package
                 if (updatedPackages[editingProductIndex.packageIndex]) {
-                  updatedPackages[editingProductIndex.packageIndex].type = value;
+                  updatedPackages[editingProductIndex.packageIndex].type =
+                    value;
                   if (packageId) {
-                    updatedPackages[editingProductIndex.packageIndex].productPackageId = packageId;
+                    updatedPackages[
+                      editingProductIndex.packageIndex
+                    ].productPackageId = packageId;
                   }
                 }
               } else {
@@ -120,7 +128,7 @@ const AddPackage = ({
                   updatedPackages.push({
                     type: value,
                     packageQty: Number(packageQuantity) || 0,
-                    transportItemCreateDTOS: []
+                    transportItemCreateDTOS: [],
                   });
                 } else {
                   // Update the first package
@@ -150,13 +158,17 @@ const AddPackage = ({
             onChange={(e) => {
               const newQuantity = e.target.value;
               setPackageQuantity(newQuantity);
-              
+
               // Always update formik values for package quantity
               const updatedPackages = [...formik.values.packageCreateDTOS];
-              if (editingProductIndex && typeof editingProductIndex.packageIndex === 'number') {
+              if (
+                editingProductIndex &&
+                typeof editingProductIndex.packageIndex === 'number'
+              ) {
                 // Update existing package
                 if (updatedPackages[editingProductIndex.packageIndex]) {
-                  updatedPackages[editingProductIndex.packageIndex].packageQty = Number(newQuantity) || 0;
+                  updatedPackages[editingProductIndex.packageIndex].packageQty =
+                    Number(newQuantity) || 0;
                 }
               } else {
                 // Ensure at least one package exists for new entries
@@ -164,7 +176,7 @@ const AddPackage = ({
                   updatedPackages.push({
                     type: packageType || '',
                     packageQty: Number(newQuantity) || 0,
-                    transportItemCreateDTOS: []
+                    transportItemCreateDTOS: [],
                   });
                 } else {
                   // Update the first package
