@@ -42,6 +42,7 @@ import {
   executeTodayRouteSchedules,
   deleteRouteSchedulesInBatch,
   updateRouteSchedule,
+  createFromPreviousWeek,
 } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import {
@@ -141,6 +142,17 @@ export default function RoutesSection({
   const [executeConfirmDialog, setExecuteConfirmDialog] = useState({
     open: false,
   });
+
+  // Loading state for Use Template functionality
+  const [isUsingTemplate, setIsUsingTemplate] = useState(false);
+
+  // Previous week schedule confirmation dialog state
+  const [previousWeekDialog, setPreviousWeekDialog] = useState({
+    open: false,
+  });
+
+  // Loading state for fetching previous week schedule
+  const [isLoadingPreviousWeek, setIsLoadingPreviousWeek] = useState(false);
 
   // Helper function to check if a route is executed (from API response)
   const isRouteExecuted = (route) => {
@@ -795,6 +807,83 @@ export default function RoutesSection({
   // Handle cancel execution confirmation
   const handleCancelExecuteConfirmation = () => {
     setExecuteConfirmDialog({ open: false });
+  };
+
+  // Helper function to get previous week's date (same day of week, 7 days ago)
+  const getPreviousWeekDate = () => {
+    const previousWeek = new Date(selectedDate);
+    previousWeek.setDate(previousWeek.getDate() - 7);
+    return previousWeek;
+  };
+
+  // Helper function to format date for display (e.g., "Nov 5th")
+  const formatDateForDisplay = (date) => {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = monthNames[date.getMonth()];
+    const day = date.getDate();
+    
+    // Add ordinal suffix (st, nd, rd, th)
+    const getOrdinalSuffix = (day) => {
+      if (day > 3 && day < 21) return 'th';
+      switch (day % 10) {
+        case 1: return 'st';
+        case 2: return 'nd';
+        case 3: return 'rd';
+        default: return 'th';
+      }
+    };
+    
+    return `${month} ${day}${getOrdinalSuffix(day)}`;
+  };
+
+  // Handle opening previous week schedule confirmation dialog
+  const handleGetPreviousWeekSchedule = () => {
+    setPreviousWeekDialog({ open: true });
+  };
+
+  // Handle cancel previous week dialog
+  const handleCancelPreviousWeekDialog = () => {
+    setPreviousWeekDialog({ open: false });
+  };
+
+  // Handle confirmed previous week schedule fetch
+  const handleConfirmedPreviousWeekSchedule = async () => {
+    try {
+      // Close the dialog
+      setPreviousWeekDialog({ open: false });
+      
+      // Set loading state
+      setIsLoadingPreviousWeek(true);
+
+      // Call the API to create routes from previous week
+      await createFromPreviousWeek();
+
+      // Show success message
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.previousWeekScheduleSuccess') || 'Successfully loaded previous week schedule',
+          severity: 'success',
+        });
+      }
+
+      // Refresh the routes to show the newly created routes
+      if (onFetchRoutesByDate) {
+        await onFetchRoutesByDate(selectedDate);
+      }
+    } catch (error) {
+      console.error('Error fetching previous week schedule:', error);
+
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.previousWeekScheduleError') || 'Failed to load previous week schedule. Please try again.',
+          severity: 'error',
+        });
+      }
+    } finally {
+      setIsLoadingPreviousWeek(false);
+    }
   };
 
   // Helper function to check for duplicate routes for today
@@ -1488,6 +1577,9 @@ export default function RoutesSection({
           severity: 'error',
         });
       }
+    } finally {
+      // Always clear loading state
+      setIsUsingTemplate(false);
     }
   };
 
@@ -1506,37 +1598,54 @@ export default function RoutesSection({
       return;
     }
 
-    // Get the selected routes data
-    const selectedRoutes = routes.filter((route) => {
-      const scheduleId = route.id || route.scheduleId;
-      return selectedScheduleIds.has(scheduleId);
-    });
+    // Set loading state to prevent multiple clicks
+    setIsUsingTemplate(true);
 
-    // Log route IDs to verify we can fetch detailed route info
-
-    // Check for duplicates
-    const duplicateCheck = checkForDuplicateRoutes(selectedRoutes);
-
-    if (duplicateCheck.hasDuplicates) {
-      // Show confirmation dialog for all duplicates (including executed routes)
-      setConfirmDialog({
-        open: true,
-        duplicateRoutes: duplicateCheck.duplicateNames,
-        executedDuplicates: duplicateCheck.executedDuplicates,
-        hasExecutedDuplicates: duplicateCheck.hasExecutedDuplicates,
-        selectedRoutes: selectedRoutes,
-        onConfirm: () => {
-          setConfirmDialog((prev) => ({ ...prev, open: false }));
-          // Execute with duplicate replacement logic (only non-executed routes will be replaced)
-          executeTemplateCreation(
-            selectedRoutes,
-            duplicateCheck.duplicateNames
-          );
-        },
+    try {
+      // Get the selected routes data
+      const selectedRoutes = routes.filter((route) => {
+        const scheduleId = route.id || route.scheduleId;
+        return selectedScheduleIds.has(scheduleId);
       });
-    } else {
-      // No duplicates, proceed directly
-      await executeTemplateCreation(selectedRoutes, []);
+
+      // Log route IDs to verify we can fetch detailed route info
+
+      // Check for duplicates
+      const duplicateCheck = checkForDuplicateRoutes(selectedRoutes);
+
+      if (duplicateCheck.hasDuplicates) {
+        // Show confirmation dialog for all duplicates (including executed routes)
+        setConfirmDialog({
+          open: true,
+          duplicateRoutes: duplicateCheck.duplicateNames,
+          executedDuplicates: duplicateCheck.executedDuplicates,
+          hasExecutedDuplicates: duplicateCheck.hasExecutedDuplicates,
+          selectedRoutes: selectedRoutes,
+          onConfirm: () => {
+            setConfirmDialog((prev) => ({ ...prev, open: false }));
+            // Execute with duplicate replacement logic (only non-executed routes will be replaced)
+            executeTemplateCreation(
+              selectedRoutes,
+              duplicateCheck.duplicateNames
+            );
+          },
+        });
+      } else {
+        // No duplicates, proceed directly
+        await executeTemplateCreation(selectedRoutes, []);
+      }
+    } catch (error) {
+      console.error('Error in handleUseTemplate:', error);
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'Failed to use template. Please try again.',
+          severity: 'error',
+        });
+      }
+    } finally {
+      // Always clear loading state
+      setIsUsingTemplate(false);
     }
   };
 
@@ -2689,16 +2798,16 @@ export default function RoutesSection({
                 variant="contained"
                 color="secondary"
                 onClick={handleUseTemplate}
-                disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
+                disabled={selectedScheduleIds.size === 0 || isUsingTemplate} // Disable if no routes selected or loading
                 sx={{
                   minWidth: { xs: '140px', sm: '130px', md: '120px' },
                   height: { xs: '40px', sm: '38px', md: '36px' },
                   fontSize: { xs: '9px', sm: '10px', md: '11px' },
                   px: { xs: 2, sm: 1.5, md: 1.25 },
-                  opacity: selectedScheduleIds.size === 0 ? 0.6 : 1,
+                  opacity: selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
                 }}
               >
-                {t('jobPlanner.useTemplates') || 'Use Template'}
+                {isUsingTemplate ? (t('jobPlanner.usingTemplate') || 'Using Template...') : (t('jobPlanner.useTemplates') || 'Use Template')}
               </Button>
             )}
 
@@ -3181,16 +3290,16 @@ export default function RoutesSection({
                 variant="contained"
                 color="secondary"
                 onClick={handleUseTemplate}
-                disabled={selectedScheduleIds.size === 0} // Only enable if routes are selected
+                disabled={selectedScheduleIds.size === 0 || isUsingTemplate} // Disable if no routes selected or loading
                 sx={{
                   minWidth: { xs: '140px', sm: '130px', md: '120px' },
                   height: { xs: '40px', sm: '38px', md: '36px' },
                   fontSize: { xs: '9px', sm: '10px', md: '11px' },
                   px: { xs: 2, sm: 1.5, md: 1.25 },
-                  opacity: selectedScheduleIds.size === 0 ? 0.6 : 1,
+                  opacity: selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
                 }}
               >
-                {t('jobPlanner.useTemplates') || 'Use Template'}
+                {isUsingTemplate ? ( 'Using Template...') : ( 'Use Template')}
               </Button>
             )}
 
@@ -3277,6 +3386,59 @@ export default function RoutesSection({
               minHeight: 0,
             }}
           >
+            {/* Empty state for today's routes */}
+            {isToday(selectedDate) && visibleRoutes.length === 0 && !routesLoading && (
+              <Box
+                sx={{
+                  gridColumn: '1 / -1',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: '400px',
+                  p: 4,
+                  textAlign: 'center',
+                }}
+              >
+                <Typography
+                  variant="h6"
+                  sx={{
+                    mb: 2,
+                    color: 'text.secondary',
+                    fontWeight: 600,
+                  }}
+                >
+                  {t('jobPlanner.noRoutesForToday') || 'No route plans found for today'}
+                </Typography>
+                <Typography
+                  variant="body1"
+                  sx={{
+                    mb: 3,
+                    color: 'text.secondary',
+                    maxWidth: 520,
+                  }}
+                >
+                  {t('jobPlanner.getPreviousWeekMessageEnhanced') ||
+                    `If you wish, you can quickly retrieve today’s route plans based on last week’s schedule by clicking the button below. Otherwise, you can always view and copy plans from any past date using the calendar.`}
+                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={handleGetPreviousWeekSchedule}
+                  disabled={isLoadingPreviousWeek}
+                  sx={{
+                    textTransform: 'none',
+                    px: 4,
+                    py: 1.5,
+                    fontSize: '1rem',
+                  }}
+                >
+                  {isLoadingPreviousWeek
+                    ? (t('jobPlanner.loading') || 'Loading...')
+                    : (t('jobPlanner.getSchedule') || 'Get Today’s Plan from Last Week')}
+                </Button>
+              </Box>
+            )}
+
             {visibleRoutes.map((route) => {
               const routeId =
                 route.routeId ||
@@ -3347,6 +3509,30 @@ export default function RoutesSection({
             />
           </Backdrop>
         )}
+
+        {/* Loading overlay for Use Template functionality */}
+        {isUsingTemplate && (
+          <Backdrop
+            open={isUsingTemplate}
+            sx={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: (theme) => theme.zIndex.drawer + 2, // Higher z-index than routes loading
+              backgroundColor: 'rgba(255, 255, 255, 0.9)',
+              borderRadius: 1,
+            }}
+          >
+            <LoadingSpinner
+              variant="dotted-circle"
+              size={60}
+              color="#053E7F"
+              message={'Using template...'}
+            />
+          </Backdrop>
+        )}
       </Box>
 
       {/* Pagination Section - Fixed to bottom */}
@@ -3388,6 +3574,8 @@ export default function RoutesSection({
         onClose={() => {
           // console.log('Dialog close clicked');
           setConfirmDialog((prev) => ({ ...prev, open: false }));
+          // Clear loading state when dialog is closed via backdrop or ESC
+          setIsUsingTemplate(false);
         }}
         maxWidth="sm"
         fullWidth
@@ -3479,9 +3667,11 @@ export default function RoutesSection({
         </DialogContent>
         <DialogActions>
           <Button
-            onClick={() =>
-              setConfirmDialog((prev) => ({ ...prev, open: false }))
-            }
+            onClick={() => {
+              setConfirmDialog((prev) => ({ ...prev, open: false }));
+              // Clear loading state when dialog is cancelled
+              setIsUsingTemplate(false);
+            }}
             color="secondary"
           >
             {'Cancel'}
@@ -3583,6 +3773,39 @@ export default function RoutesSection({
             variant="contained"
           >
             {t('jobPlanner.executeConfirmYes') || 'Yes, Execute'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Previous Week Schedule Confirmation Dialog */}
+      <Dialog
+        open={previousWeekDialog.open}
+        onClose={handleCancelPreviousWeekDialog}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          {t('jobPlanner.previousWeekConfirmTitle') || 'Get Previous Week Schedule'}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {t('jobPlanner.previousWeekConfirmMessage', {
+              date: formatDateForDisplay(getPreviousWeekDate()),
+              dayOfWeek: getPreviousWeekDate().toLocaleDateString('en-US', { weekday: 'long' })
+            }) ||
+              `Are you sure you want to load the schedule from ${formatDateForDisplay(getPreviousWeekDate())} (${getPreviousWeekDate().toLocaleDateString('en-US', { weekday: 'long' })})? This will create new routes for today based on the previous week's schedule.`}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelPreviousWeekDialog} color="inherit">
+            {t('jobPlanner.cancel') || 'Cancel'}
+          </Button>
+          <Button
+            onClick={handleConfirmedPreviousWeekSchedule}
+            color="primary"
+            variant="contained"
+          >
+            {t('jobPlanner.confirm') || 'Confirm'}
           </Button>
         </DialogActions>
       </Dialog>
