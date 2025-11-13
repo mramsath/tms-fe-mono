@@ -1359,6 +1359,7 @@ const Branches = ({
             lastSyncTime={lastWialonSyncTime}
             onSync={handleSyncToggle}
             label="Wialon"
+            isLoading={isSyncing}
           />
 
           <SplitButton

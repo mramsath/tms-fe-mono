@@ -81,6 +81,7 @@ import {
   excelConfig,
 } from '../../../utils/excelUtils';
 import { getTenantColors } from '@tms/shared';
+import { se } from 'date-fns/locale';
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
@@ -153,7 +154,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
-
+  const [isSyncing, setIsSyncing] = useState(false);
   const [isSynced] = useState(false);
 
   // Helper function to format dates
@@ -829,6 +830,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   const fetchWialonVehicles = async () => {
     setLoading(true);
     try {
+      setIsSyncing(true);
       const params = {
         page: currentPage - 1,
         size: pageSize,
@@ -863,6 +865,7 @@ const VehiclePageV2 = ({ userEmail }) => {
       });
     } finally {
       setLoading(false);
+      setIsSyncing(false);
     }
   };
 
@@ -1170,6 +1173,7 @@ const VehiclePageV2 = ({ userEmail }) => {
             lastSyncTime={lastSyncTime}
             onSync={handleSyncToggle}
             label="Wialon"
+            isLoading={isSyncing}
           />
 
           {/* Clear Filters Button */}
