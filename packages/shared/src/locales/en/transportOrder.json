@@ -310,7 +310,7 @@
     "vehicleUpdateFailed": "Failed to update vehicle. Please try again.",
     "noRoutesForToday":"No routes Plans for today",
     "getPreviousWeekMessage":"If you want to get previous week schedule",
-    "getPreviousWeekMessageEnhanced": "If you wish, you can quickly retrieve today’s route plans based on last week’s plan by clicking the button below. Otherwise, you can always get plans from any past date using the calendar.",
+    "getPreviousWeekMessageEnhanced": "you can quickly retrieve today’s route plans based on last week’s plan by clicking the button below.",
     "loading": "Loading...",
     "getSchedule":"Get",
     "previousWeekConfirmTitle":"Get Previous Week Schedule",
