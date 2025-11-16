@@ -22,7 +22,8 @@ import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { SnackbarComponentMUI, PageLoader } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, getAllVehicles, updateRouteSchedule } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, updateRouteSchedule } from '../../../services/CaravanFreshType/RouteService';
+import { getAllVehicles } from '../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
 import { getOrdersForRouteBranches } from '../../../utils/routeOrderMatching';
 import { getTempRoutes, updateTempRouteTransportIds } from '../../../utils/tempRouteStorage';
@@ -1403,7 +1404,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       try {
         setVehiclesLoading(true);
         
-        const response = await getAllVehicles({ size: 1000 }); // Load a large number to get all vehicles
+        const response = await getAllVehicles({ size: 1000 }); // Load all vehicles
         console.log('Vehicles API response (initial load):', response);
         
         if (response && Array.isArray(response.content)) {

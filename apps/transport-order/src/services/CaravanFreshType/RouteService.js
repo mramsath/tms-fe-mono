@@ -157,6 +157,29 @@ export const getAllVehicles = async (params = {}) => {
     }
 };
 
+// Get all vehicles including assigned ones (for vehicle change functionality)
+export const getAllVehiclesIncludingAssigned = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+
+        // Add status filter
+        if (params.status && params.status !== 'All') {
+            queryParams.status = params.status;
+        }
+
+        const response = await adminApiClient.get('/vehicles', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all vehicles including assigned:', error);
+        throw error;
+    }
+};
+
 export const createRoute = async (routeData) => {
     try {
         const response = await coreApiClient.post('/routes', routeData);
@@ -440,6 +463,20 @@ export const createFromPreviousWeek = async () => {
         return response.data;
     } catch (error) {
         console.error('Error creating route schedules from previous week:', error);
+        throw error;
+    }
+}
+
+// Update vehicle for a route schedule
+export const updateVehicle = async (routeScheduleId, vehicleId) => {
+    try {
+        const response = await coreApiClient.put('/route-schedules/update-vehicle', {
+            routeScheduleId: routeScheduleId,
+            vehicleId: vehicleId
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error updating vehicle for route schedule:', error);
         throw error;
     }
 }
