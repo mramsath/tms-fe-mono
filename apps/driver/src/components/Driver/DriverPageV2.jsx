@@ -417,6 +417,20 @@ const DriverPageV2 = ({ userEmail }) => {
     setViewModalOpen(false);
   };
 
+  // Helper function to get the most recent Wialon sync time
+  const getLastWialonSync = () => {
+    if (!drivers || drivers.length === 0) return null;
+
+    const syncTimes = drivers
+      .filter((d) => d.lastWialonSync)
+      .map((d) => new Date(d.lastWialonSync))
+      .sort((a, b) => b - a); // Sort descending (most recent first)
+
+    return syncTimes.length > 0 ? syncTimes[0] : null;
+  };
+
+  const lastSyncTime = getLastWialonSync();
+
   const handleDownloadTemplate = () => {
     try {
       generateDriverExcelTemplate();
@@ -1104,7 +1118,7 @@ const DriverPageV2 = ({ userEmail }) => {
 
           <SyncWialonButton
             isSynced={isSynced}
-            lastSyncTime={null}
+            lastSyncTime={lastSyncTime}
             onSync={handleSyncToggle}
             label="Wialon"
             isLoading={isSyncing}
