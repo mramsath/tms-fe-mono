@@ -445,8 +445,7 @@ const Dashboard = ({ userInfo }) => {
         </Box>
       </Box>
 
-      {/* Order Status Breakdown Chart */}
-      {orderStatusChartData && (
+      {(orderStatusChartData || priorityChartData || timeBasedStatsData) && (
         <Box sx={{ 
           width: '100%',
           maxWidth: '100%',
@@ -456,62 +455,46 @@ const Dashboard = ({ userInfo }) => {
           position: 'relative',
           zIndex: 1
         }}>
-          <Chart 
-            title="Order Status Breakdown" 
-            data={orderStatusChartData} 
-            type="pie"
-            userEmail={userInfo?.email}
-          />
+          <Box sx={{ 
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: { xs: 0.75, sm: 1 },
+            width: '100%',
+            boxSizing: 'border-box'
+          }}>
+            {orderStatusChartData && (
+              <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
+                <Chart 
+                  title="Order Status Breakdown" 
+                  data={orderStatusChartData} 
+                  type="pie"
+                  userEmail={userInfo?.email}
+                />
+              </Box>
+            )}
+            {priorityChartData && (
+              <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
+                <Chart 
+                  title="Priority Distribution" 
+                  data={priorityChartData} 
+                  type="doughnut"
+                  userEmail={userInfo?.email}
+                />
+              </Box>
+            )}
+            {timeBasedStatsData && (
+              <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
+                <Chart 
+                  title="Orders Created Over Time" 
+                  data={timeBasedStatsData} 
+                  type="bar"
+                  userEmail={userInfo?.email}
+                />
+              </Box>
+            )}
+          </Box>
         </Box>
       )}
-
-      {/* Priority Distribution and Orders Created Over Time - Side by Side */}
-      <Box sx={{ 
-        width: '100%',
-        maxWidth: '100%',
-        boxSizing: 'border-box',
-        mt: 0.75,
-        px: { xs: 0.75, sm: 1, md: 1 },
-        position: 'relative',
-        zIndex: 1
-      }}>
-        <Box sx={{ 
-          display: 'grid',
-          gridTemplateColumns: {
-            xs: '1fr',
-            sm: '1fr',
-            md: 'repeat(2, 1fr)',
-            lg: 'repeat(2, 1fr)'
-          },
-          gap: { xs: 0.75, sm: 1 },
-          width: '100%',
-          boxSizing: 'border-box'
-        }}>
-          {/* Priority Distribution */}
-          {priorityChartData && (
-            <Box>
-              <Chart 
-                title="Priority Distribution" 
-                data={priorityChartData} 
-                type="doughnut"
-                userEmail={userInfo?.email}
-              />
-            </Box>
-          )}
-          
-          {/* Time-Based Stats Chart */}
-          {timeBasedStatsData && (
-            <Box>
-              <Chart 
-                title="Orders Created Over Time" 
-                data={timeBasedStatsData} 
-                type="bar"
-                userEmail={userInfo?.email}
-              />
-            </Box>
-          )}
-        </Box>
-      </Box>
 
       {/* Delivery Metrics and Transport Job Metrics - Same Row */}
       <Box sx={{ 
@@ -605,62 +588,14 @@ const Dashboard = ({ userInfo }) => {
                 title="In Progress"
                 content={(transportJobMetrics.inProgressJobs || 0).toString()}
                 icon={<WorkIcon sx={{ fontSize: 14 }} />}
-                userEmail={userInfo?.email}
+            userEmail={userInfo?.email}
               />
             </Box>
           )}
         </Box>
       </Box>
 
-      {/* Customer Metrics and Performance Metrics */}
-      <Box sx={{ 
-        width: '100%',
-        maxWidth: '100%',
-        boxSizing: 'border-box',
-        mt: 0.75,
-        px: { xs: 0.75, sm: 1, md: 1 },
-        position: 'relative',
-        zIndex: 1
-      }}>
-        <Box sx={{ 
-          display: 'grid',
-          gridTemplateColumns: {
-            xs: 'repeat(2, 1fr)',
-            sm: 'repeat(3, 1fr)',
-            md: 'repeat(3, 1fr)',
-            lg: 'repeat(3, 1fr)'
-          },
-          gap: { xs: 0.5, sm: 0.75, md: 1 },
-          width: '100%',
-          boxSizing: 'border-box'
-        }}>
-          {customerMetrics && (
-            <>
-              <Card
-                title="Total Customers"
-                content={(customerMetrics.totalUniqueCustomers || 0).toString()}
-                icon={<PeopleIcon sx={{ fontSize: 18 }} />}
-                userEmail={userInfo?.email}
-              />
-              <Card
-                title="Customers with Active Orders"
-                content={(customerMetrics.customersWithActiveOrders || 0).toString()}
-                icon={<PeopleIcon sx={{ fontSize: 18 }} />}
-                userEmail={userInfo?.email}
-              />
-            </>
-          )}
-          {performanceMetrics && (
-            <PerformanceMetricsCard
-              metrics={performanceMetrics}
-              userEmail={userInfo?.email}
-            />
-          )}
-        </Box>
-      </Box>
-
-      {/* Branch Distribution Table */}
-      {branchDistribution && branchDistribution.length > 0 && (
+      {(customerMetrics || performanceMetrics || (branchDistribution && branchDistribution.length > 0)) && (
         <Box sx={{ 
           width: '100%',
           maxWidth: '100%',
@@ -670,16 +605,64 @@ const Dashboard = ({ userInfo }) => {
           position: 'relative',
           zIndex: 1
         }}>
-          <BranchDistributionTable
-            data={branchDistribution}
-            userEmail={userInfo?.email}
-          />
+          <Box sx={{ 
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            gap: { xs: 0.75, md: 1 },
+            width: '100%',
+            boxSizing: 'border-box',
+            alignItems: 'stretch'
+          }}>
+            <Box sx={{ 
+              flex: { md: '1 1 55%' },
+              width: '100%',
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: 'repeat(2, 1fr)',
+                sm: 'repeat(3, 1fr)',
+                md: 'repeat(3, 1fr)'
+              },
+              gap: { xs: 0.5, sm: 0.75, md: 0.75 }
+            }}>
+              {customerMetrics && (
+                <>
+                  <Card
+                    title="Total Customers"
+                    content={(customerMetrics.totalUniqueCustomers || 0).toString()}
+                    icon={<PeopleIcon sx={{ fontSize: 18 }} />}
+                    userEmail={userInfo?.email}
+                  />
+                  <Card
+                    title="Customers with Active Orders"
+                    content={(customerMetrics.customersWithActiveOrders || 0).toString()}
+                    icon={<PeopleIcon sx={{ fontSize: 18 }} />}
+                    userEmail={userInfo?.email}
+                  />
+                </>
+              )}
+              {performanceMetrics && (
+                <PerformanceMetricsCard
+                  metrics={performanceMetrics}
+                  userEmail={userInfo?.email}
+                />
+              )}
+            </Box>
+
+            {branchDistribution && branchDistribution.length > 0 && (
+              <Box sx={{ flex: { md: '1 1 45%' }, width: '100%' }}>
+                <BranchDistributionTable
+                  data={branchDistribution}
+                  userEmail={userInfo?.email}
+                />
+              </Box>
+            )}
+          </Box>
         </Box>
       )}
 
       {/* Recent Orders Table - Full Width */}
       <Box sx={{ 
-        width: '100%',
+        width: '100%', 
         maxWidth: '100%',
         boxSizing: 'border-box',
         mt: 0.75,
