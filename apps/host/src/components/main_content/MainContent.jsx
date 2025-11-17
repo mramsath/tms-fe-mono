@@ -10,9 +10,15 @@ const MainContent = ({ children, scrollable = true }) => {
         flexDirection: 'column',
         width: '100%',
         maxWidth: '100%',
-        overflow: scrollable ? 'auto' : 'hidden', // Allow scrolling for content
+        boxSizing: 'border-box',
+        overflowX: 'hidden', // Prevent horizontal scroll
+        overflowY: scrollable ? 'auto' : 'hidden', // Allow vertical scrolling
         minHeight: 0, // Allow flex shrinking
         height: '100%', // Take full height of parent
+        position: 'relative',
+        '& > *': {
+          flexShrink: 0, // Prevent children from shrinking
+        }
       }}
       className="custom-scrollbar"
     >

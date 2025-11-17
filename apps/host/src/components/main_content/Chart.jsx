@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Typography, Paper } from '@mui/material';
-import { Line, Bar } from 'react-chartjs-2';
+import { Line, Bar, Pie, Doughnut } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -8,6 +8,7 @@ import {
   PointElement,
   LineElement,
   BarElement,
+  ArcElement,
   Title,
   Tooltip,
   Legend,
@@ -21,38 +22,56 @@ ChartJS.register(
   PointElement,
   LineElement,
   BarElement,
+  ArcElement,
   Title,
   Tooltip,
   Legend,
   Filler
 );
 
-const Chart = ({ title, data, type = 'line' }) => {
+const Chart = ({ title, data, type = 'line', userEmail }) => {
   // Default options for charts
-  const options = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'top',
+  const getOptions = () => {
+    const baseOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'top',
+        },
+        title: {
+          display: false,
+        },
       },
-      title: {
-        display: false,
+    };
+
+    // Pie/Doughnut charts don't need scales
+    if (type === 'pie' || type === 'doughnut') {
+      return baseOptions;
+    }
+
+    return {
+      ...baseOptions,
+      scales: {
+        y: {
+          beginAtZero: true,
+        },
       },
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-      },
-    },
+    };
   };
 
   // Render the appropriate chart based on type
   const renderChart = () => {
+    const options = getOptions();
+    
     if (type === 'line') {
       return <Line data={data} options={options} />;
     } else if (type === 'bar') {
       return <Bar data={data} options={options} />;
+    } else if (type === 'pie') {
+      return <Pie data={data} options={options} />;
+    } else if (type === 'doughnut') {
+      return <Doughnut data={data} options={options} />;
     }
     return null;
   };
@@ -61,16 +80,20 @@ const Chart = ({ title, data, type = 'line' }) => {
     <Paper 
       elevation={1} 
       sx={{ 
-        p: 2, 
+        p: { xs: 0.75, sm: 1 },
         height: '100%',
-        borderRadius: '8px',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+        width: '100%',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        borderRadius: '6px',
+        boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
+        overflow: 'hidden'
       }}
     >
-      <Typography variant="h6" sx={{ mb: 2, fontWeight: 500 }}>
+      <Typography variant="subtitle2" sx={{ mb: 0.75, fontWeight: 500, fontSize: '0.75rem' }}>
         {title}
       </Typography>
-      <Box sx={{ height: 300 }}>
+      <Box sx={{ height: { xs: 150, sm: 180 }, width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
         {renderChart()}
       </Box>
     </Paper>
