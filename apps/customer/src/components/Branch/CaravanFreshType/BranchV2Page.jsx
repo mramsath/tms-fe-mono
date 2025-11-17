@@ -43,6 +43,7 @@ import { saveAs } from 'file-saver';
 import { excelConfig as branchExcelConfig } from '../../../constants/branchOptions';
 import BranchExcelTable from '../BranchExcelTable';
 import ExcelJS from 'exceljs';
+import { tr } from 'date-fns/locale';
 
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
@@ -420,6 +421,7 @@ const Branches = ({
     }
 
     setIsSyncing(true);
+    setLoading(true);
     // Wait for 2 seconds before proceeding
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
@@ -445,6 +447,7 @@ const Branches = ({
       });
     } finally {
       setIsSyncing(false);
+      setLoading(false);
     }
   };
 
