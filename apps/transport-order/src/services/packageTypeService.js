@@ -2,13 +2,15 @@ import { createPaginationParams, coreApiClient } from '@tms/shared';
 
 const getPaginatedContent = (response) => {
   const data = response?.data || {};
+  const paginationData = data.packageTypeDTOs || {};
+
   return {
-    content: data.packageTypeDTOs.content || [],
-    totalElements: data.totalElements || 0,
-    currentPage: data.number || 0,
-    totalPages: data.totalPages || 0,
-    first: data.first || false,
-    last: data.last || false,
+    content: paginationData.content || [],
+    totalElements: paginationData.totalElements || 0,
+    currentPage: paginationData.number || 0,
+    totalPages: paginationData.totalPages || 0,
+    first: paginationData.first || false,
+    last: paginationData.last || false,
   };
 };
 
