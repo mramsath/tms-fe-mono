@@ -17,6 +17,7 @@ import {
   ModalView,
   ExcelUpload,
   PageLoader,
+  StatusIndicators,
 } from '@tms/shared';
 import PackageExcelTable from './PackageExcelTable';
 import {
@@ -72,6 +73,10 @@ const PackageTypePageV2 = ({ userEmail }) => {
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedStatus, setSelectedStatus] = useState('All');
+  const [packageTypeStatuses, setPackageTypeStatuses] = useState([
+    { status: 'All', displayName: 'All', count: 0 },
+  ]);
   const isMobile = useMediaQuery('(max-width: 885px)');
   const { t } = useTranslation('transportOrder');
 
@@ -89,10 +94,16 @@ const PackageTypePageV2 = ({ userEmail }) => {
         //   params.endDate = dateRange[1]?.toISOString().split('T')[0];
         // }
         const response = await getAllPackageTypes(params);
-        // console.log({ response });
 
         setPackageTypes(response.content);
         setTotalItems(response.totalElements);
+        setPackageTypeStatuses((prev) =>
+          prev.map((item) =>
+            item.status === 'All'
+              ? { ...item, count: response.totalElements }
+              : item
+          )
+        );
       } catch (error) {
         setPackageTypes([]);
       } finally {
@@ -144,9 +155,13 @@ const PackageTypePageV2 = ({ userEmail }) => {
     setShowForm(true);
   };
   const handleSearch = (query) => setSearchQuery(query);
-  // const handleDateRangeChange = (e) => setDateRange(e.value);
+  const handleStatusClick = (status) => {
+    setSelectedStatus(status);
+    setCurrentPage(1);
+  };
   const clearAllFilters = () => {
     setSearchQuery('');
+    setSelectedStatus('All');
     setCurrentPage(1);
   };
 
@@ -594,10 +609,36 @@ const PackageTypePageV2 = ({ userEmail }) => {
           flexWrap: 'wrap',
         }}
       >
-        {/* Left side - empty for now */}
-        <Box></Box>
+        {/* Left Section: Status Filters */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
+        >
+          <StatusIndicators
+            statuses={packageTypeStatuses.map((s) => ({
+              ...s,
+              status: s.displayName || s.status,
+            }))}
+            selectedStatus={
+              selectedStatus === 'All'
+                ? 'All'
+                : packageTypeStatuses.find((s) => s.status === selectedStatus)
+                    ?.displayName || selectedStatus
+            }
+            handleStatusClick={(displayName) => {
+              const statusObj = packageTypeStatuses.find(
+                (s) => s.displayName === displayName || s.status === displayName
+              );
+              handleStatusClick(statusObj?.status || displayName);
+            }}
+          />
+        </Box>
 
-        {/* Right side - Controls Section */}
+        {/* Right Section: Action Buttons */}
         <Box
           sx={{
             display: 'flex',
@@ -626,7 +667,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
             isMobile={isMobile}
             value={searchQuery}
           />
-          {searchQuery && (
+          {searchQuery || selectedStatus !== 'All' ? (
             <Button
               variant="outlined"
               onClick={clearAllFilters}
@@ -642,7 +683,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
             >
               Clear Filters
             </Button>
-          )}
+          ) : null}
           <SplitButton
             label="Package"
             onLabelClick={() => setShowForm(true)}
@@ -678,7 +719,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
                   fontSize: '1.1rem',
                 }}
               >
-                {searchQuery || dateRange
+                {searchQuery || selectedStatus !== 'All'
                   ? 'No package types found matching your criteria'
                   : 'No package types found'}
               </Box>
@@ -695,6 +736,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
           </Box>
         )}
       </Box>
+
       <PaginationComponent
         totalItems={totalItems}
         pageSize={pageSize}
@@ -718,7 +760,6 @@ const PackageTypePageV2 = ({ userEmail }) => {
         message="Do you really want to delete this package type?"
         header="Delete Confirmation"
       />
-
       {/* Excel Upload Modal */}
       <ModalView
         open={modalOpen}

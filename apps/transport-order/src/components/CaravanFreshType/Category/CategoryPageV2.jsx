@@ -23,6 +23,7 @@ import {
   ModalView,
   ExcelUpload,
   PageLoader,
+  StatusIndicators,
 } from '@tms/shared';
 import CategoryExcelTable from './CategoryExcelTable';
 import {
@@ -55,6 +56,10 @@ const CategoryPageV2 = ({ userEmail }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState('All');
+  const [categoryStatuses, setCategoryStatuses] = useState([
+    { status: 'All', displayName: 'All', count: 0 },
+  ]);
   const [dateRange, setDateRange] = useState(null);
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -112,6 +117,14 @@ const CategoryPageV2 = ({ userEmail }) => {
         const response = await getAllCategories(params);
         setCategories(response.content);
         setTotalItems(response.totalElements);
+        setCategoryStatuses((prev) =>
+          prev.map((item) =>
+            item.status === 'All'
+              ? { ...item, count: response.totalElements }
+              : item
+          )
+        );
+
         // Don't update currentPage here to avoid loops
       } catch (error) {
         console.error('Error fetching categories:', error);
@@ -205,6 +218,11 @@ const CategoryPageV2 = ({ userEmail }) => {
     setSearchQuery(query);
   };
 
+  const handleStatusClick = (status) => {
+    setSelectedStatus(status);
+    setCurrentPage(1);
+  };
+
   const handleDateRangeChange = (e) => {
     setDateRange(e.value);
   };
@@ -212,6 +230,7 @@ const CategoryPageV2 = ({ userEmail }) => {
   const clearAllFilters = () => {
     setSearchQuery('');
     // setDateRange(null);
+    setSelectedStatus('All');
     setCurrentPage(1);
   };
 
@@ -641,7 +660,33 @@ const CategoryPageV2 = ({ userEmail }) => {
         }}
       >
         {/* Left side - empty for now */}
-        <Box></Box>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
+        >
+          <StatusIndicators
+            statuses={categoryStatuses.map((s) => ({
+              ...s,
+              status: s.displayName || s.status,
+            }))}
+            selectedStatus={
+              selectedStatus === 'All'
+                ? 'All'
+                : categoryStatuses.find((s) => s.status === selectedStatus)
+                    ?.displayName || selectedStatus
+            }
+            handleStatusClick={(displayName) => {
+              const statusObj = categoryStatuses.find(
+                (s) => s.displayName === displayName || s.status === displayName
+              );
+              handleStatusClick(statusObj?.status || displayName);
+            }}
+          />
+        </Box>
 
         {/* Right side - Controls Section */}
         <Box
@@ -666,16 +711,14 @@ const CategoryPageV2 = ({ userEmail }) => {
                         }}
                         inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
                     /> */}
-
           <GenericSearch
             onSearch={handleSearch}
             placeholder="Search Categories"
             isMobile={isMobile}
             value={searchQuery}
           />
-
           {/* Clear Filters Button */}
-          {searchQuery && (
+          {(searchQuery || selectedStatus !== 'All') && (
             <Button
               variant="outlined"
               onClick={clearAllFilters}
@@ -691,8 +734,7 @@ const CategoryPageV2 = ({ userEmail }) => {
             >
               Clear Filters
             </Button>
-          )}
-
+          )}{' '}
           <SplitButton
             label={t('categories.newCategory')}
             onLabelClick={() => setShowCategoryForm(true)}
@@ -722,7 +764,7 @@ const CategoryPageV2 = ({ userEmail }) => {
                   fontSize: '1.1rem',
                 }}
               >
-                {searchQuery
+                {searchQuery || selectedStatus !== 'All'
                   ? 'No categories found matching your criteria'
                   : 'No categories found'}
               </Box>

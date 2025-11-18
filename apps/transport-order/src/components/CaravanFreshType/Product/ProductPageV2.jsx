@@ -20,6 +20,7 @@ import {
   ModalView,
   ExcelUpload,
   PageLoader,
+  StatusIndicators,
 } from '@tms/shared';
 import ProductExcelTable from './ProductExcelTable';
 import {
@@ -61,6 +62,10 @@ const ProductPageV2 = ({ userEmail }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState('All');
+  const [productStatuses, setProductStatuses] = useState([
+    { status: 'All', displayName: 'All', count: 0 },
+  ]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [dateRange, setDateRange] = useState(null);
   const [showProductForm, setShowProductForm] = useState(false);
@@ -122,6 +127,13 @@ const ProductPageV2 = ({ userEmail }) => {
       setProducts(activeProducts);
       setTotalItems(activeProducts.length);
       setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
+      setProductStatuses((prev) =>
+        prev.map((item) =>
+          item.status === 'All'
+            ? { ...item, count: activeProducts.length }
+            : item
+        )
+      );
     } catch (error) {
       console.error('Error fetching products:', error);
       // setSnackbar({
@@ -212,6 +224,10 @@ const ProductPageV2 = ({ userEmail }) => {
     setSearchQuery(query);
   };
 
+  const handleStatusClick = (status) => {
+    setSelectedStatus(status);
+    setCurrentPage(1);
+  };
   const handleDateRangeChange = (e) => {
     setDateRange(e.value);
   };
@@ -219,10 +235,9 @@ const ProductPageV2 = ({ userEmail }) => {
   const clearAllFilters = () => {
     setSearchQuery('');
     // setDateRange(null);
+    setSelectedStatus('All');
     setCurrentPage(1);
-  };
-
-  // Excel upload handlers
+  }; // Excel upload handlers
   const handleDownloadTemplate = () => {
     try {
       generateProductExcelTemplate(categories);
@@ -851,7 +866,33 @@ const ProductPageV2 = ({ userEmail }) => {
         }}
       >
         {/* Left side - empty for now */}
-        <Box></Box>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
+        >
+          <StatusIndicators
+            statuses={productStatuses.map((s) => ({
+              ...s,
+              status: s.displayName || s.status,
+            }))}
+            selectedStatus={
+              selectedStatus === 'All'
+                ? 'All'
+                : productStatuses.find((s) => s.status === selectedStatus)
+                    ?.displayName || selectedStatus
+            }
+            handleStatusClick={(displayName) => {
+              const statusObj = productStatuses.find(
+                (s) => s.displayName === displayName || s.status === displayName
+              );
+              handleStatusClick(statusObj?.status || displayName);
+            }}
+          />
+        </Box>
 
         {/* Right side - Controls Section */}
         <Box
@@ -885,7 +926,7 @@ const ProductPageV2 = ({ userEmail }) => {
           />
 
           {/* Clear Filters Button */}
-          {searchQuery && (
+          {(searchQuery || selectedStatus !== 'All') && (
             <Button
               variant="outlined"
               onClick={clearAllFilters}
