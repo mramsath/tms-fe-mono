@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   Paper,
@@ -60,6 +60,19 @@ const LoadingSpinner = ({ size = 20, color = '#1976D2' }) => (
 );
 
 const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
+  const formattedCurrentDate = useMemo(() => {
+    try {
+      return new Date().toLocaleDateString(undefined, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    } catch {
+      return '';
+    }
+  }, []);
+
   const [currentPage, setCurrentPage] = useState(0);
   const [ordersDistance, setOrdersDistance] = useState({});
   const [distanceLoading, setDistanceLoading] = useState({});
@@ -516,7 +529,7 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Typography variant="body2" color="text.secondary">
-              Tuesday, 22nd of Sept 2025
+              {formattedCurrentDate}
             </Typography>
             {anyPendingOrders && (
               <Button
