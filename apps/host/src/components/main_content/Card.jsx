@@ -15,39 +15,46 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
   return (
     <MuiCard
       sx={{
-        minWidth: 0, // Let grid handle the sizing
-        mb: 2,
+        minWidth: 0,
+        width: '100%',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        mb: 0.5,
         height: '100%',
         backgroundColor: tenantColors.cardBackground,
-        boxShadow: `0 2px 8px ${tenantColors.shadow}`,
-        borderRadius: '12px',
+        boxShadow: `0 1px 4px ${tenantColors.shadow}`,
+        borderRadius: '6px',
         border: `1px solid ${tenantColors.borderLight}`,
         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        overflow: 'hidden',
         '&:hover': {
-          transform: 'translateY(-6px)',
-          boxShadow: `0 8px 24px ${tenantColors.shadow}`,
+          transform: 'translateY(-2px)',
+          boxShadow: `0 2px 8px ${tenantColors.shadow}`,
           borderColor: tenantColors.primary,
           cursor: 'pointer',
         },
       }}
     >
       <CardContent sx={{ 
-        p: { xs: 2, sm: 2, md: 1.5, lg: 2 } // Reduced padding on tablet
+        p: { xs: 0.75, sm: 1, md: 1 },
+        width: '100%',
+        boxSizing: 'border-box'
       }}>
         <Box
           sx={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
-            mb: 1,
+            mb: 0.5,
           }}
         >
           <Typography
-            variant="subtitle2"
+            variant="caption"
             sx={{ 
               fontWeight: 500,
               color: tenantColors.textMuted,
-              transition: 'color 0.3s ease'
+              transition: 'color 0.3s ease',
+              fontSize: '0.65rem'
             }}
           >
             {title}
@@ -57,7 +64,7 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
               sx={{
                 backgroundColor: tenantColors.hover,
                 borderRadius: '50%',
-                p: { xs: 1.5, sm: 1.5, md: 1, lg: 1.5 }, // Smaller padding on tablet
+                p: 0.5,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -69,7 +76,6 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
                 '& svg': {
                   color: tenantColors.primary,
                   transition: 'color 0.3s ease',
-                  fontSize: { xs: '40px', sm: '40px', md: '32px', lg: '40px' } // Smaller icon on tablet
                 }
               }}
             >
@@ -79,43 +85,46 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
         </Box>
 
         <Typography
-          variant="h4"
+          variant="h6"
           component="div"
           sx={{ 
             fontWeight: 600, 
-            mb: 1,
+            mb: 0.5,
             color: tenantColors.textPrimary,
             transition: 'color 0.3s ease',
-            fontSize: { xs: '2rem', sm: '2rem', md: '1.75rem', lg: '2rem' } // Smaller font on tablet
+            fontSize: { xs: '1rem', sm: '1.25rem' }
           }}
         >
           {content}
         </Typography>
 
         {trend && trendValue && (
-          <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
             {trend === 'up' ? (
               <TrendingUpIcon sx={{ 
                 color: tenantColors.success, 
-                mr: 0.5,
+                mr: 0.25,
+                fontSize: 14,
                 transition: 'color 0.3s ease'
               }} />
             ) : (
               <TrendingDownIcon sx={{ 
                 color: tenantColors.error, 
-                mr: 0.5,
+                mr: 0.25,
+                fontSize: 14,
                 transition: 'color 0.3s ease'
               }} />
             )}
             <Typography
-              variant="body2"
+              variant="caption"
               sx={{ 
                 fontWeight: 500,
                 color: trend === 'up' ? tenantColors.success : tenantColors.error,
-                transition: 'color 0.3s ease'
+                transition: 'color 0.3s ease',
+                fontSize: '0.65rem'
               }}
             >
-              {trendValue} {trend === 'up' ? 'increase' : 'decrease'}
+              {trendValue} {trend === 'up' ? '↑' : '↓'}
             </Typography>
           </Box>
         )}

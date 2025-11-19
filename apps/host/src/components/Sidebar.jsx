@@ -92,7 +92,25 @@ const Sidebar = ({
         )}
 
       {/* Menu Items */}
-      <List sx={{ flexGrow: 1 }}>
+      <List sx={{ 
+        flexGrow: 1,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        scrollBehavior: 'smooth',
+        '&::-webkit-scrollbar': {
+          width: '6px',
+        },
+        '&::-webkit-scrollbar-track': {
+          backgroundColor: 'transparent',
+        },
+        '&::-webkit-scrollbar-thumb': {
+          backgroundColor: theme.palette.action.disabled,
+          borderRadius: '3px',
+          '&:hover': {
+            backgroundColor: theme.palette.action.disabledBackground,
+          },
+        },
+      }}>
         {menuItems.map((item) => {
           // Check if any child is active
           const hasActiveChild = item.children && item.children.some(child => activeMenuItem === child.text);

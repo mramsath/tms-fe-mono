@@ -1952,14 +1952,34 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
-  // Helper functions to convert names to IDs
+  // Convert local date + time into real UTC ISO (same as processTransportOrderPayload)
+  const toLocalUtcIso = (dateStr, timeStr = '00:00') => {
+    if (!dateStr) return null;
 
-  // Send to backend as JSON
+    const date = new Date(dateStr);
+    const [hh, mm] = (timeStr || '00:00').split(':').map(Number);
+
+    // Construct LOCAL datetime (your timezone)
+    const localDateTime = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      hh,
+      mm,
+      0,
+      0
+    );
+
+    return localDateTime.toISOString(); // Converts to real UTC
+  };
+
+  // Main send-to-backend handler
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
 
-    // Convert to array of objects using header row
     const headers = tableData[0];
+
+    // Convert table to raw object list
     const rawData = tableData
       .slice(1)
       .map((row) => {
@@ -1975,56 +1995,29 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         )
       );
 
-    // Merge orderDate and orderTime into orderDateTime (ISO) if present
+    // Merge date & time using a single reliable converter
     const mergedRawData = rawData.map((row) => {
-      const dateStr = (row.orderDate || '').toString().trim();
-      const timeStr = (row.orderTime || '').toString().trim();
-      if (dateStr) {
-        // Normalize time to HH:mm
-        let hhmm = '00:00';
-        if (timeStr) {
-          const parts = timeStr.split(':');
-          const hh = String(parseInt(parts[0], 10)).padStart(2, '0');
-          const mm = String(parts[1] ? parseInt(parts[1], 10) : 0).padStart(
-            2,
-            '0'
-          );
-          hhmm = `${hh}:${mm}`;
-        }
-        // Construct ISO in UTC (Z)
-        const isoCandidate = `${dateStr}T${hhmm}:00.000Z`;
-        const d = new Date(isoCandidate);
-        if (!Number.isNaN(d.getTime())) {
-          row.orderDateTime = d.toISOString();
-        }
+      // Order DateTime
+      if (row.orderDate) {
+        row.orderDateTime = toLocalUtcIso(
+          row.orderDate.toString().trim(),
+          row.orderTime?.toString().trim() || '00:00'
+        );
       }
 
-      // Merge deliveryDateFrom (date) and deliveryTime into ISO for backend as deliveryDateFrom
-      const delDateStr = (row.deliveryDate || row.deliveryDateFrom || '')
-        .toString()
-        .trim();
-      const delTimeStr = (row.deliveryTime || '').toString().trim();
-      if (delDateStr) {
-        let delHhmm = '00:00';
-        if (delTimeStr) {
-          const parts = delTimeStr.split(':');
-          const hh = String(parseInt(parts[0], 10)).padStart(2, '0');
-          const mm = String(parts[1] ? parseInt(parts[1], 10) : 0).padStart(
-            2,
-            '0'
-          );
-          delHhmm = `${hh}:${mm}`;
-        }
-        const delIsoCandidate = `${delDateStr}T${delHhmm}:00.000Z`;
-        const dd = new Date(delIsoCandidate);
-        if (!Number.isNaN(dd.getTime())) {
-          row.deliveryDateFrom = dd.toISOString();
-        }
+      // Delivery DateTime (deliveryDate or deliveryDateFrom)
+      const delDate = row.deliveryDate || row.deliveryDateFrom;
+      if (delDate) {
+        row.deliveryDateFrom = toLocalUtcIso(
+          delDate.toString().trim(),
+          row.deliveryTime?.toString().trim() || '00:00'
+        );
       }
+
       return row;
     });
 
-    // Validate that names can be converted to valid IDs
+    // Validate names before processing
     const nameValidationErrors = [];
     mergedRawData.forEach((row, index) => {
       if (row.branchName && !getBranchIdByName(row.branchName, branchData)) {
@@ -2035,6 +2028,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }". Valid branches: ${validBranches || 'None available'}`
         );
       }
+
       if (
         row.categoryName &&
         !getCategoryIdByName(row.categoryName, masterData)
@@ -2043,11 +2037,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           `Row ${index + 2}: Invalid category name "${row.categoryName}"`
         );
       }
+
       if (row.productName && !getProductIdByName(row.productName, masterData)) {
         nameValidationErrors.push(
           `Row ${index + 2}: Invalid product name "${row.productName}"`
         );
       }
+
       if (
         row.uomName &&
         !getUomIdByName(row.uomName, row.productName, masterData)
@@ -2068,7 +2064,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       });
     }
 
-    // Organize data into proper structure
+    // Organize data
     const jsonData = organizeBulkUploadData(
       mergedRawData,
       masterData,
@@ -2076,7 +2072,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       defaultCustomerId
     );
 
-    // Validate the organized data
+    // Validate organized data (unchanged)
     const validationErrors = [];
     jsonData.forEach((order, index) => {
       if (!order.customerId || order.customerId <= 0) {
@@ -2112,30 +2108,30 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           validationErrors.push(
             `Order ${index + 1}, Package ${
               pkgIndex + 1
-            }: Package quantity is required and must be greater than 0`
+            }: Package quantity must be greater than 0`
           );
         }
-        // Removed strict requirement for at least one transport item to allow product-less orders
+
         pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
           if (!item.productId || item.productId <= 0) {
             validationErrors.push(
               `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
                 itemIndex + 1
-              }: Product ID is required and must be greater than 0`
+              }: Product ID must be greater than 0`
             );
           }
           if (!item.totalItemQty || item.totalItemQty <= 0) {
             validationErrors.push(
               `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
                 itemIndex + 1
-              }: Total item quantity is required and must be greater than 0`
+              }: Total quantity must be greater than 0`
             );
           }
           if (!item.uomId || item.uomId <= 0) {
             validationErrors.push(
               `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
                 itemIndex + 1
-              }: UOM ID is required and must be greater than 0`
+              }: UOM ID must be greater than 0`
             );
           }
         });
@@ -2152,13 +2148,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
 
     try {
-      // If any order has orderId, treat as bulk update, else create
       const hasUpdates = jsonData.some(
         (o) => o.orderId && Number(o.orderId) > 0
       );
+
       const res = hasUpdates
         ? await updateBulkTransportOrders(jsonData)
         : await createBulkTransportOrders(jsonData);
+
       if (res && !res.error) {
         setSnackbar({
           open: true,
@@ -2170,7 +2167,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         fetchTransportOrders();
         handleModalClose();
       } else {
-        // Backend responded with an error object
         setSnackbar({
           open: true,
           message:
@@ -2182,22 +2178,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         });
       }
     } catch (error) {
-      // Network or server error
       let message = 'Bulk transport order creation failed.';
-      if (
-        error.response &&
-        error.response.data &&
-        error.response.data.message
-      ) {
+      if (error.response?.data?.message) {
         message = error.response.data.message;
       } else if (error.message) {
         message = error.message;
       }
-      setSnackbar({
-        open: true,
-        message,
-        severity: 'error',
-      });
+      setSnackbar({ open: true, message, severity: 'error' });
     }
   };
 
