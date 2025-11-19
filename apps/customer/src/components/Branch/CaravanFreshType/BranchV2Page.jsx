@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import EntityPage from '../../Entity/CaravanFreshType/EntityPage';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
@@ -104,6 +104,7 @@ const Branches = ({
     branchAltPhone: 'branchAltPhone',
     active: 'active',
   };
+  const AUTO_REFRESH_INTERVAL = 30 * 1000; // 30 seconds
   const [customers, setCustomers] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     propSelectedCustomerId || null
@@ -142,6 +143,10 @@ const Branches = ({
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastWialonSyncTime, setLastWialonSyncTime] = useState(null);
   const [isSynced] = useState(false);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
+  const hasActivatedSearchClearRef = useRef(false);
+  const hasActivatedPaginationRef = useRef(false);
+  const handleSyncToggleRef = useRef(null);
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -193,7 +198,7 @@ const Branches = ({
   };
 
   // Function to fetch all branches for the selected customer
-  const fetchBranches = async (customerId, isSearch = false) => {
+  const fetchBranches = useCallback(async (customerId, isSearch = false) => {
     if (!customerId) return;
 
     if (isSearch) {
@@ -302,12 +307,13 @@ const Branches = ({
         setLoading(false);
       }
     }
-  };
+  }, [currentPage, pageSize, searchQuery, selectedStatus]);
 
   // Initial fetch of all customers on mount
   useEffect(() => {
     fetchCustomers();
     // fetchBranches(propSelectedCustomerId || selectedCustomerId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Update selectedCustomerId when prop changes
@@ -330,38 +336,6 @@ const Branches = ({
   //     }
   // }, [customers, selectedCustomerId]);
 
-  // Update branches when selectedCustomerId or pagination/filter parameters change (excluding search for debounce)
-  useEffect(() => {
-    if (selectedCustomerId) {
-      fetchBranches(selectedCustomerId);
-    } else {
-      setAllBranches([]);
-      setFilteredBranches([]);
-      setTotalItems(0);
-    }
-  }, [selectedCustomerId, currentPage, pageSize, selectedStatus]);
-
-  // Clear search loading when search query is empty
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchLoading(false);
-    }
-  }, [searchQuery]);
-
-  // Debounced search similar to Driver page
-  useEffect(() => {
-    if (!selectedCustomerId) return;
-
-    const delayed = setTimeout(() => {
-      if (currentPage !== 1) {
-        setCurrentPage(1);
-      } else {
-        fetchBranches(selectedCustomerId, true);
-      }
-    }, 500);
-
-    return () => clearTimeout(delayed);
-  }, [searchQuery, selectedCustomerId]);
 
   // Branch operations
   const openConfirmation = (branchId) => {
@@ -410,7 +384,7 @@ const Branches = ({
   };
 
   // Sync handler
-  const handleSyncToggle = async () => {
+  const handleSyncToggle = useCallback(async () => {
     if (!selectedCustomerId) {
       setSnackbar({
         open: true,
@@ -426,8 +400,6 @@ const Branches = ({
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
     try {
-      // Add your Wialon sync logic here
-      // Example API call:
       await syncBranchesWithWialon(selectedCustomerId);
 
       setSnackbar({
@@ -436,8 +408,7 @@ const Branches = ({
         severity: 'success',
       });
 
-      // Refresh branches after sync
-      fetchBranches(selectedCustomerId);
+      await fetchBranches(selectedCustomerId);
     } catch (error) {
       console.error('Error syncing with Wialon:', error);
       setSnackbar({
@@ -449,7 +420,125 @@ const Branches = ({
       setIsSyncing(false);
       setLoading(false);
     }
-  };
+  }, [selectedCustomerId, fetchBranches]);
+
+  useEffect(() => {
+    handleSyncToggleRef.current = handleSyncToggle;
+  }, [handleSyncToggle]);
+
+  useEffect(() => {
+    if (!selectedCustomerId) {
+      setAllBranches([]);
+      setFilteredBranches([]);
+      setTotalItems(0);
+      setInitialLoadComplete(false);
+      return;
+    }
+
+    hasActivatedSearchClearRef.current = false;
+    hasActivatedPaginationRef.current = false;
+    setInitialLoadComplete(false);
+
+    let isMounted = true;
+
+    const runInitialSync = async () => {
+      try {
+        if (handleSyncToggleRef.current) {
+          await handleSyncToggleRef.current();
+        }
+      } finally {
+        if (isMounted) {
+          setInitialLoadComplete(true);
+        }
+      }
+    };
+
+    runInitialSync();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedCustomerId]);
+
+  useEffect(() => {
+    if (!selectedCustomerId || !initialLoadComplete) return;
+
+    const trimmed = (searchQuery || '').trim();
+    if (!trimmed) {
+      setSearchLoading(false);
+      return;
+    }
+
+    setSearchLoading(true);
+    const delayed = setTimeout(() => {
+      if (currentPage !== 1) {
+        setCurrentPage(1);
+        setSearchLoading(false);
+      } else {
+        const fetchPromise = fetchBranches(selectedCustomerId, true);
+        if (fetchPromise?.finally) {
+          fetchPromise.finally(() => setSearchLoading(false));
+        } else {
+          setSearchLoading(false);
+        }
+      }
+    }, 500);
+
+    return () => clearTimeout(delayed);
+  }, [
+    searchQuery,
+    selectedCustomerId,
+    currentPage,
+    fetchBranches,
+    initialLoadComplete,
+  ]);
+
+  useEffect(() => {
+    if (!selectedCustomerId || !initialLoadComplete) return;
+
+    if ((searchQuery || '').trim()) return;
+
+    if (!hasActivatedPaginationRef.current) {
+      hasActivatedPaginationRef.current = true;
+      return;
+    }
+
+    fetchBranches(selectedCustomerId);
+  }, [
+    selectedCustomerId,
+    currentPage,
+    pageSize,
+    selectedStatus,
+    searchQuery,
+    fetchBranches,
+    initialLoadComplete,
+  ]);
+
+  useEffect(() => {
+    if (!selectedCustomerId || !initialLoadComplete) return;
+
+    if (!hasActivatedSearchClearRef.current) {
+      hasActivatedSearchClearRef.current = true;
+      return;
+    }
+
+    if (!searchQuery.trim()) {
+      fetchBranches(selectedCustomerId);
+    }
+  }, [searchQuery, selectedCustomerId, fetchBranches, initialLoadComplete]);
+
+  useEffect(() => {
+    if (!selectedCustomerId || !initialLoadComplete) return;
+    if (isSyncing) return;
+
+    const autoRefreshInterval = setInterval(() => {
+      if (!isSyncing && handleSyncToggleRef.current) {
+        handleSyncToggleRef.current();
+      }
+    }, AUTO_REFRESH_INTERVAL);
+
+    return () => clearInterval(autoRefreshInterval);
+  }, [selectedCustomerId, initialLoadComplete, isSyncing, AUTO_REFRESH_INTERVAL]);
 
   // Pagination handlers
   const handlePageChange = (newPage) => {

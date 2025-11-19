@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Box,
   Button,
@@ -156,6 +156,13 @@ const VehiclePageV2 = ({ userEmail }) => {
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSynced] = useState(false);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
+  const hasActivatedSearchClearRef = useRef(false);
+  const hasActivatedPaginationRef = useRef(false);
+  const handleSyncToggleRef = useRef(null);
+
+  // Auto-refresh configuration (5 minutes in milliseconds)
+  const AUTO_REFRESH_INTERVAL = 30 * 1000; // 30 seconds
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -827,7 +834,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     [currentPage, pageSize, searchQuery, selectedStatus]
   );
 
-  const fetchWialonVehicles = async () => {
+  const fetchWialonVehicles = useCallback(async () => {
     setLoading(true);
     try {
       setIsSyncing(true);
@@ -836,25 +843,19 @@ const VehiclePageV2 = ({ userEmail }) => {
         size: pageSize,
       };
 
-      // Add search query for Wialon vehicles too
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
+      const trimmedSearch = (searchQuery || '').trim();
+      if (trimmedSearch) {
+        params.search = trimmedSearch.toLowerCase();
       }
 
       const response = await getAllWialonVehicles(params);
-      // setWialonVehicles(response.content);
-      // setTotalItems(response.totalElements);
       if (response) {
         setSnackbar({
           open: true,
           message: t('vehicleWialoanFetched'),
           severity: 'success',
         });
-        if (currentPage === 1) {
-          fetchVehicles();
-        }
-        setSearchQuery('');
-        setCurrentPage(1);
+        await fetchVehicles(Boolean(trimmedSearch));
       }
     } catch (error) {
       console.error('Error fetching wialon vehicles: ', error);
@@ -867,15 +868,11 @@ const VehiclePageV2 = ({ userEmail }) => {
       setLoading(false);
       setIsSyncing(false);
     }
-  };
+  }, [currentPage, pageSize, searchQuery, fetchVehicles, t]);
 
-  const handleSyncToggle = () => {
-    fetchWialonVehicles();
-    // setIsSynced((prev) => !prev);
-    // Clear search when switching sync modes
-    // setSearchQuery('');
-    // setCurrentPage(1);
-  };
+  const handleSyncToggle = useCallback(async () => {
+    await fetchWialonVehicles();
+  }, [fetchWialonVehicles]);
 
   // Check for vehicle filter from navigation on component mount
   useEffect(() => {
@@ -887,6 +884,34 @@ const VehiclePageV2 = ({ userEmail }) => {
     }
   }, []);
 
+  useEffect(() => {
+    handleSyncToggleRef.current = handleSyncToggle;
+  }, [handleSyncToggle]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const runInitialSync = async () => {
+      try {
+        if (handleSyncToggleRef.current) {
+          await handleSyncToggleRef.current();
+        }
+      } finally {
+        if (isMounted) {
+          hasActivatedSearchClearRef.current = false;
+          hasActivatedPaginationRef.current = false;
+          setInitialLoadComplete(true);
+        }
+      }
+    };
+
+    runInitialSync();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   // Update statuses when vehicle count data changes
   useEffect(() => {
     setStatuses(getStatusesWithCounts(orderStatuses, vehicleCountByDuty));
@@ -894,41 +919,80 @@ const VehiclePageV2 = ({ userEmail }) => {
 
   // Debounced search effect - only trigger API call after user stops typing
   useEffect(() => {
+    if (!initialLoadComplete) return;
+
+    const trimmed = (searchQuery || '').trim();
+    if (!trimmed) {
+      setSearchLoading(false);
+      return;
+    }
+
+    setSearchLoading(true);
     const delayedSearch = setTimeout(() => {
-      if (searchQuery.trim()) {
-        // Only reset to page 1 when there's a search query
-        if (currentPage !== 1) {
-          setCurrentPage(1);
+      if (currentPage !== 1) {
+        setCurrentPage(1);
+        setSearchLoading(false);
+      } else {
+        const fetchPromise = fetchVehicles(true); // Pass true to indicate this is a search
+        if (fetchPromise?.finally) {
+          fetchPromise.finally(() => setSearchLoading(false));
         } else {
-          fetchVehicles(true); // Pass true to indicate this is a search
+          setSearchLoading(false);
         }
       }
     }, 800); // Increased debounce time to 800ms
 
     return () => clearTimeout(delayedSearch);
-  }, [searchQuery, currentPage, fetchVehicles]);
-
-  // Clear search loading when search query is empty
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchLoading(false);
-    }
-  }, [searchQuery]);
-
-  // Handle search clearing - fetch data when search is cleared
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      fetchVehicles();
-    }
-  }, [searchQuery, currentPage, fetchVehicles]);
+  }, [searchQuery, currentPage, fetchVehicles, initialLoadComplete]);
 
   // Main effect for pagination and status changes (without search)
   useEffect(() => {
-    // Only fetch if there's no active search query to avoid conflicts
+    if (!initialLoadComplete) return;
+
+    if ((searchQuery || '').trim()) return;
+
+    if (!hasActivatedPaginationRef.current) {
+      hasActivatedPaginationRef.current = true;
+      return;
+    }
+
+    fetchVehicles();
+  }, [
+    currentPage,
+    pageSize,
+    selectedStatus,
+    searchQuery,
+    fetchVehicles,
+    initialLoadComplete,
+  ]);
+
+  // Handle search clearing - fetch data when search is cleared
+  useEffect(() => {
+    if (!initialLoadComplete) return;
+
+    if (!hasActivatedSearchClearRef.current) {
+      hasActivatedSearchClearRef.current = true;
+      return;
+    }
+
     if (!searchQuery.trim()) {
       fetchVehicles();
     }
-  }, [currentPage, pageSize, selectedStatus, searchQuery, fetchVehicles]);
+  }, [searchQuery, fetchVehicles, initialLoadComplete]);
+
+  // Auto-refresh Wialon sync
+  useEffect(() => {
+    if (!initialLoadComplete) return;
+    if (isSyncing) return;
+
+    const autoRefreshInterval = setInterval(() => {
+      if (!isSyncing && handleSyncToggleRef.current) {
+        handleSyncToggleRef.current();
+      }
+    }, AUTO_REFRESH_INTERVAL);
+
+    return () => clearInterval(autoRefreshInterval);
+  }, [initialLoadComplete, isSyncing, AUTO_REFRESH_INTERVAL]);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
