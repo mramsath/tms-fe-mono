@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import {
   getAllDrivers,
   deleteDriver,
@@ -146,6 +146,13 @@ const DriverPageV2 = ({ userEmail }) => {
   });
 
   const [isSynced] = useState(false);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
+  const hasActivatedSearchClearRef = useRef(false);
+  const hasActivatedPaginationRef = useRef(false);
+  const handleSyncToggleRef = useRef(null);
+
+  // Auto-refresh configuration (5 minutes in milliseconds)
+  const AUTO_REFRESH_INTERVAL = 30 * 1000; // 30 seconds
 
   // Status filter options with counts
   const [statuses, setStatuses] = useState([
@@ -188,6 +195,7 @@ const DriverPageV2 = ({ userEmail }) => {
         // }
 
         const trimmed = (searchQuery || '').trim();
+        const normalizedSearch = trimmed.toLowerCase();
 
         // Build payload based on selected status
         let payload = {};
@@ -195,7 +203,7 @@ const DriverPageV2 = ({ userEmail }) => {
         if (selectedStatus === 'Active') {
           // Active status payload
           payload = {
-            value: trimmed,
+            value: normalizedSearch,
             allTrue: false,
             active: true,
             deleted: false,
@@ -203,7 +211,7 @@ const DriverPageV2 = ({ userEmail }) => {
         } else if (selectedStatus === 'Inactive') {
           // Inactive status payload
           payload = {
-            value: trimmed,
+            value: normalizedSearch,
             allTrue: false,
             active: false,
             deleted: false,
@@ -211,7 +219,7 @@ const DriverPageV2 = ({ userEmail }) => {
         } else {
           // All status payload
           payload = {
-            value: trimmed,
+            value: normalizedSearch,
             allTrue: true,
             deleted: false,
           };
@@ -254,7 +262,7 @@ const DriverPageV2 = ({ userEmail }) => {
     [currentPage, pageSize, selectedStatus, searchQuery]
   );
 
-  const fetchWialonDrivers = async () => {
+  const fetchWialonDrivers = useCallback(async () => {
     setLoading(true);
     try {
       setIsSyncing(true);
@@ -263,8 +271,9 @@ const DriverPageV2 = ({ userEmail }) => {
         size: pageSize,
       };
 
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
+      const trimmedSearch = (searchQuery || '').trim();
+      if (trimmedSearch) {
+        params.search = trimmedSearch.toLowerCase();
       }
 
       const response = await getAllWialonDrivers(params);
@@ -274,11 +283,7 @@ const DriverPageV2 = ({ userEmail }) => {
           message: t('messages.driverWialoanFetched'),
           severity: 'success',
         });
-        if (currentPage === 1) {
-          fetchDrivers(searchQuery);
-        }
-        setSearchQuery('');
-        setCurrentPage(1);
+        await fetchDrivers(Boolean(trimmedSearch));
       }
     } catch (error) {
       console.error('Error fetching wialon drivers:', error);
@@ -291,11 +296,11 @@ const DriverPageV2 = ({ userEmail }) => {
       setLoading(false);
       setIsSyncing(false);
     }
-  };
+  }, [currentPage, pageSize, searchQuery, fetchDrivers, t]);
 
-  const handleSyncToggle = () => {
-    fetchWialonDrivers();
-  };
+  const handleSyncToggle = useCallback(async () => {
+    await fetchWialonDrivers();
+  }, [fetchWialonDrivers]);
 
   // Check for driver filter from navigation on component mount
   useEffect(() => {
@@ -308,55 +313,114 @@ const DriverPageV2 = ({ userEmail }) => {
   }, []);
 
   useEffect(() => {
-    fetchDrivers();
-    // run only on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    handleSyncToggleRef.current = handleSyncToggle;
+  }, [handleSyncToggle]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const runInitialSync = async () => {
+      try {
+        if (handleSyncToggleRef.current) {
+          await handleSyncToggleRef.current();
+        }
+      } finally {
+        if (isMounted) {
+          hasActivatedSearchClearRef.current = false;
+          hasActivatedPaginationRef.current = false;
+          setInitialLoadComplete(true);
+        }
+      }
+    };
+
+    runInitialSync();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   useEffect(() => {
+    if (!initialLoadComplete) return;
+
     const trimmed = (searchQuery || '').trim();
     if (!trimmed) {
-      // No debounce when empty; handled by clear effect
       setSearchLoading(false);
       return;
     }
+
     setSearchLoading(true);
     const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) {
         setCurrentPage(1);
+        setSearchLoading(false);
       } else {
-        fetchDrivers(true);
-        return;
+        const fetchPromise = fetchDrivers(true);
+        if (fetchPromise?.finally) {
+          fetchPromise.finally(() => setSearchLoading(false));
+        } else {
+          setSearchLoading(false);
+        }
       }
-      setSearchLoading(false);
     }, 600);
 
     return () => {
       clearTimeout(delayedSearch);
     };
-  }, [searchQuery, fetchDrivers, currentPage]);
+  }, [searchQuery, fetchDrivers, currentPage, initialLoadComplete]);
 
   useEffect(() => {
+    if (!initialLoadComplete) return;
+
     // Avoid immediate fetch during active search typing
     const trimmed = (searchQuery || '').trim();
     if (trimmed) return;
+
+    if (!hasActivatedPaginationRef.current) {
+      hasActivatedPaginationRef.current = true;
+      return;
+    }
+
     if (currentPage !== 1) {
       setCurrentPage(1);
     } else {
       fetchDrivers();
     }
-  }, [selectedStatus, currentPage, fetchDrivers, searchQuery]);
+  }, [
+    selectedStatus,
+    currentPage,
+    fetchDrivers,
+    searchQuery,
+    initialLoadComplete,
+  ]);
 
   // When search is cleared, fetch immediately without debounce
   useEffect(() => {
-    const trimmed = (searchQuery || '').trim();
-    if (trimmed) return;
-    if (currentPage !== 1) {
-      setCurrentPage(1);
-    } else {
+    if (!initialLoadComplete) return;
+
+    if (!hasActivatedSearchClearRef.current) {
+      hasActivatedSearchClearRef.current = true;
+      return;
+    }
+
+    if (!searchQuery.trim()) {
       fetchDrivers();
     }
-  }, [searchQuery, currentPage, fetchDrivers]);
+  }, [searchQuery, fetchDrivers, initialLoadComplete]);
+
+  // Auto-refresh Wialon sync
+  useEffect(() => {
+    if (!initialLoadComplete) return;
+    if (isSyncing) return;
+
+    const autoRefreshInterval = setInterval(() => {
+      if (!isSyncing && handleSyncToggleRef.current) {
+        handleSyncToggleRef.current();
+      }
+    }, AUTO_REFRESH_INTERVAL);
+
+    return () => clearInterval(autoRefreshInterval);
+  }, [initialLoadComplete, isSyncing, AUTO_REFRESH_INTERVAL]);
 
   const openConfirmation = (id) => {
     setSelectedId(id);
