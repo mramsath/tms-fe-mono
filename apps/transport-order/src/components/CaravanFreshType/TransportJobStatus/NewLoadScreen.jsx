@@ -817,18 +817,26 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                                     display: 'flex',
                                     justifyContent: 'space-between',
                                     alignItems: 'center',
+                                    gap: 1,
                                     px: 2,
                                     py: 1,
                                     borderBottom:
                                       idx < items.length - 1
                                         ? '1px solid #F0F0F0'
                                         : 'none',
+                                    flexWrap: 'nowrap',
                                   }}
                                 >
                                   <Typography
                                     variant="body2"
                                     fontSize={'14px'}
                                     color="#333333"
+                                    sx={{
+                                      whiteSpace: 'nowrap',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      minWidth: 0,
+                                    }}
                                   >
                                     {item.name}
                                   </Typography>
@@ -836,7 +844,12 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                                     variant="body2"
                                     fontSize={'14px'}
                                     color="#333333"
-                                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                                    sx={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: 0.5,
+                                      whiteSpace: 'nowrap',
+                                    }}
                                   >
                                     {item.qty} <span role="img" aria-label="package">📦</span> ( {item.pieces} pieces )
                                   </Typography>
@@ -872,6 +885,7 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                                 fontSize={'18px'}
                                 fontWeight={600}
                                 color="#1976D2"
+                                sx={{ whiteSpace: 'nowrap' }}
                               >
                                 Total
                               </Typography>
@@ -880,7 +894,12 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                                 fontSize={'18px'}
                                 fontWeight={600}
                                 color="#1976D2"
-                                sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                                sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 0.5,
+                                  whiteSpace: 'nowrap',
+                                }}
                               >
                                 {totalPackages} <span role="img" aria-label="package">📦</span> ( {totalItems} items )
                               </Typography>
