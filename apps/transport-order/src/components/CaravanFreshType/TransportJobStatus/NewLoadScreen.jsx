@@ -15,21 +15,25 @@ import CloseIcon from '@mui/icons-material/Close';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { confirmTransportJob } from '../../../services/TransportJobService';
 
-const CONFIRMABLE_ORDER_STATUSES = new Set([
-  'PENDING',
-  'NOT_STARTED',
-  'CREATED',
-  'READY_FOR_DISPATCH',
-  'READY_FOR_PICKUP',
-  'SCHEDULED',
+const NON_CONFIRMABLE_ORDER_STATUSES = new Set([
+  'COMPLETED',
+  'DELIVERED',
+  'DISPATCHED',
+  'CANCELLED',
 ]);
-
 const COMPLETED_ORDER_STATUSES = new Set(['COMPLETED', 'DELIVERED']);
 
 const normalizeStatus = (status) => (status || '').toUpperCase();
 
-const isConfirmableStatus = (status) =>
-  CONFIRMABLE_ORDER_STATUSES.has(normalizeStatus(status));
+const isConfirmableStatus = (status) => {
+  const normalized = normalizeStatus(status);
+
+  if (!normalized) {
+    return true;
+  }
+
+  return !NON_CONFIRMABLE_ORDER_STATUSES.has(normalized);
+};
 
 const getConfirmableOrderIds = (orders = []) =>
   (orders || [])
@@ -60,6 +64,7 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
   const [ordersDistance, setOrdersDistance] = useState({});
   const [distanceLoading, setDistanceLoading] = useState({});
   const [confirming, setConfirming] = useState({});
+  const [confirmAllLoading, setConfirmAllLoading] = useState(false);
   const [fetchedJobIds, setFetchedJobIds] = useState(new Set());
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -424,6 +429,51 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     }
   };
 
+  const handleConfirmAll = async () => {
+    const pendingOrderIds = Array.from(
+      new Set(
+        transportJobs.flatMap((job) =>
+          getConfirmableOrderIds(job?.transportOrders)
+        )
+      )
+    ).filter(Boolean);
+
+    if (!pendingOrderIds.length) {
+      setSnackbar({
+        open: true,
+        message: 'No unconfirmed transport jobs found.',
+        severity: 'info',
+      });
+      return;
+    }
+
+    setConfirmAllLoading(true);
+    try {
+      await confirmTransportJob(pendingOrderIds);
+      setSnackbar({
+        open: true,
+        message: 'All pending transport jobs confirmed successfully!',
+        severity: 'success',
+      });
+      if (onRefresh) {
+        await onRefresh();
+      }
+    } catch (error) {
+      console.error('Error confirming all jobs:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to confirm all transport jobs. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setConfirmAllLoading(false);
+    }
+  };
+
+  const anyPendingOrders = transportJobs.some(
+    (job) => getConfirmableOrderIds(job?.transportOrders).length > 0
+  );
+
   return (
     <Box
       sx={{
@@ -468,6 +518,21 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
             <Typography variant="body2" color="text.secondary">
               Tuesday, 22nd of Sept 2025
             </Typography>
+            {anyPendingOrders && (
+              <Button
+                size="small"
+                variant="contained"
+                sx={{
+                  backgroundColor: '#4CAF50',
+                  textTransform: 'none',
+                  '&:hover': { backgroundColor: '#45a049' },
+                }}
+                onClick={handleConfirmAll}
+                disabled={confirmAllLoading}
+              >
+                {confirmAllLoading ? 'Confirming...' : 'Confirm All'}
+              </Button>
+            )}
             <IconButton onClick={onClose} size="small">
               <CloseIcon />
             </IconButton>
@@ -519,7 +584,6 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
             >
               {currentJobs.map((job) => {
               const branchGroups = getBranchGroups(job);
-
               return (
                 <Box
                   key={job.id}
