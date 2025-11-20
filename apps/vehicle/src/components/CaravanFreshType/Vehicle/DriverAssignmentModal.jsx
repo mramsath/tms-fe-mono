@@ -37,11 +37,13 @@ const DriverAssignmentModal = ({
   const [assigning, setAssigning] = useState(false);
   const [error, setError] = useState('');
 
+  // Check if vehicle has an assigned driver
+  const assignedDriverId = vehicle?.driverDTO?.id || vehicle?.driverId || '';
+
   // Reset state when modal opens/closes
   useEffect(() => {
     if (open) {
-      // Check if vehicle has an assigned driver
-      const assignedDriverId = vehicle?.driver?.id || vehicle?.assignedDriverId || '';
+      
       setSelectedDriverId(assignedDriverId);
       setError('');
       fetchDrivers();
@@ -58,8 +60,8 @@ const DriverAssignmentModal = ({
         page: 0, 
         size: 1000 // Get all drivers for selection
       });
-      console.log('Raw driver response:', response);
-      console.log('Driver content:', response.content);
+      // console.log('Raw driver response:', response);
+      // console.log('Driver content:', response.content);
       
       // Transform driver data to include a 'name' field for display
       const transformedDrivers = (response.content || []).map(driver => ({
@@ -117,9 +119,14 @@ const DriverAssignmentModal = ({
 
     setAssigning(true);
     setError('');
-
+let isAssigned = false;
     try {
-      await assignDriverToVehicle(vehicle.id, selectedDriverId);
+      if (assignedDriverId  === selectedDriverId){
+        isAssigned = false;
+      } else {
+        isAssigned = true;
+      }
+      await assignDriverToVehicle(vehicle.id, selectedDriverId, isAssigned);
       
       // Call success callback to refresh vehicle data
       if (onSuccess) {
@@ -143,6 +150,18 @@ const DriverAssignmentModal = ({
   };
 
   const selectedDriver = drivers.find(driver => driver.id === selectedDriverId);
+
+  const isSameDriver = assignedDriverId === selectedDriverId;
+const isAssigned = Boolean(assignedDriverId);
+
+// Determine the button label
+let buttonLabel = "Assign Driver";
+
+if (assigning) {
+  buttonLabel = isSameDriver ? "Unassigning..." : "Assigning...";
+} else {
+  buttonLabel = isSameDriver && isAssigned ? "Unassign Driver" : "Assign Driver";
+}
 
   return (
     <Dialog
@@ -221,7 +240,7 @@ const DriverAssignmentModal = ({
         </Box>
 
         {/* Current Driver Assignment */}
-        {vehicle?.driver && (
+        {vehicle?.driverDTO && (
           <Box sx={{ mb: 3, p: 2, bgcolor: '#e8f5e8', borderRadius: 1 }}>
             <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
               Currently Assigned Driver
@@ -233,7 +252,7 @@ const DriverAssignmentModal = ({
                   Driver Name
                 </Typography>
                 <Typography variant="body1" fontWeight={600}>
-                  {vehicle.driver.firstName} {vehicle.driver.lastName || ''}
+                  {vehicle.driverDTO.firstName} {vehicle.driverDTO.lastName || ''}
                 </Typography>
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -241,7 +260,7 @@ const DriverAssignmentModal = ({
                   Phone Number
                 </Typography>
                 <Typography variant="body1" fontWeight={600}>
-                  {vehicle.driver.primaryPhoneNumber || 'N/A'}
+                  {vehicle.driverDTO.primaryPhoneNumber || 'N/A'}
                 </Typography>
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -249,7 +268,7 @@ const DriverAssignmentModal = ({
                   License Number
                 </Typography>
                 <Typography variant="body1" fontWeight={600}>
-                  {vehicle.driver.licenseNumber || 'N/A'}
+                  {vehicle.driverDTO.licenseNumber || 'N/A'}
                 </Typography>
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -257,8 +276,8 @@ const DriverAssignmentModal = ({
                   Status
                 </Typography>
                 <Chip
-                  label={vehicle.driver.active ? 'Active' : 'Inactive'}
-                  color={vehicle.driver.active ? 'success' : 'default'}
+                  label={vehicle.driverDTO.active ? 'Active' : 'Inactive'}
+                  color={vehicle.driverDTO.active ? 'success' : 'default'}
                   size="small"
                 />
               </Grid>
@@ -275,7 +294,7 @@ const DriverAssignmentModal = ({
           
           {loading ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2 }}>
-              <LoadingSpinner variant="dotted-circle" size={20} />
+              <LoadingSpinner variant="dotted-circle" size={20} showMessage={false}/>
               <Typography>Loading drivers...</Typography>
             </Box>
           ) : drivers.length === 0 ? (
@@ -321,7 +340,7 @@ const DriverAssignmentModal = ({
                 }}
               >
                 
-                {drivers.map((driver) => (
+                {drivers.filter(driver => driver.vehicleDTO == null).map((driver) => (
                   <MenuItem key={driver.id} value={driver.id}>
                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', width: '100%' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -357,7 +376,7 @@ const DriverAssignmentModal = ({
                         )}
                         {driver.vehicleCategories && driver.vehicleCategories.length > 0 && (
                           <Chip
-                            label={`Vehicles: ${driver.vehicleCategories.join(', ')}`}
+                            label={`Vehicle Categories: ${driver.vehicleCategories.join(', ')}`}
                             size="small"
                             variant="outlined"
                             color="primary"
@@ -422,7 +441,7 @@ const DriverAssignmentModal = ({
               {selectedDriver.vehicleCategories && selectedDriver.vehicleCategories.length > 0 && (
                 <Grid item xs={12}>
                   <Typography variant="body2" color="text.secondary">
-                    Eligible Vehicles: <strong>{selectedDriver.vehicleCategories.join(', ')}</strong>
+                    Vehicle Categories: <strong>{selectedDriver.vehicleCategories.join(', ')}</strong>
                   </Typography>
                 </Grid>
               )}
@@ -449,13 +468,18 @@ const DriverAssignmentModal = ({
           Cancel
         </Button>
         <Button
-          onClick={handleAssignDriver}
-          variant="contained"
-          disabled={assigning || !selectedDriverId}
-          startIcon={assigning ? <LoadingSpinner variant="dotted-circle" size={16} /> : <PersonIcon />}
-        >
-          {assigning ? 'Assigning...' : 'Assign Driver'}
-        </Button>
+  onClick={handleAssignDriver}
+  variant="contained"
+  disabled={assigning || !selectedDriverId}
+  startIcon={
+    assigning
+      ? <LoadingSpinner variant="dotted-circle" size={16} showMessage={false} />
+      : <PersonIcon />
+  }
+>
+  {buttonLabel}
+</Button>
+
       </DialogActions>
     </Dialog>
   );

@@ -159,9 +159,9 @@ export const filterVehicles = async (vehiclesData) => {
   }
 };
 
-export const assignDriverToVehicle = async (vehicleId, driverId) => {
+export const assignDriverToVehicle = async (vehicleId, driverId, isAssigned) => {
   try {
-    const response = await adminApiClient.put(`/vehicles/${vehicleId}/assign-driver/${driverId}`);
+    const response = await adminApiClient.put(`/vehicles/${vehicleId}/assign-driver/${driverId}/assign/${isAssigned}`);
     return response.data;
   } catch (error) {
     console.error('Error assigning driver to vehicle:', error);
