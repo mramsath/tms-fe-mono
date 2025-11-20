@@ -340,7 +340,7 @@ if (assigning) {
                 }}
               >
                 
-                {drivers.map((driver) => (
+                {drivers.filter(driver => driver.id !== assignedDriverId).map((driver) => (
                   <MenuItem key={driver.id} value={driver.id}>
                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', width: '100%' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
