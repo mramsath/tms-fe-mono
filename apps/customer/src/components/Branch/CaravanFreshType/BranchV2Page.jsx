@@ -104,7 +104,8 @@ const Branches = ({
     branchAltPhone: 'branchAltPhone',
     active: 'active',
   };
-  const AUTO_REFRESH_INTERVAL = 30 * 1000; // 30 seconds
+  // Auto-refresh configuration 
+  const AUTO_REFRESH_INTERVAL = import.meta.env.VITE_AUTO_REFRESH_INTERVAL;
   const [customers, setCustomers] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     propSelectedCustomerId || null
