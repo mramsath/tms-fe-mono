@@ -1,4 +1,4 @@
-import { createPaginationParams, coreApiClient, adminApiClient } from "@tms/shared";
+import { createPaginationParams, coreApiClient, adminApiClient, getPaginatedContent } from "@tms/shared";
 import { formatDateForAPI } from '../../utils/dateUtils';
 
 
@@ -134,6 +134,23 @@ export const getAllOutlets = async (params = {}) => {
 }
 
 
+
+export const getAllBranches = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+
+        const response = await adminApiClient.get('/branch-location', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all branches:', error);
+        throw error;
+    }
+};
 
 export const getAllVehicles = async (params = {}) => {
     try {
