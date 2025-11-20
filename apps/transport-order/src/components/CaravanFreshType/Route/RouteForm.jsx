@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useFormik } from 'formik';
 import { formValidationSchema as routeFormValidation } from '../../../validation/routeValidation';
-import { Box, Typography, useMediaQuery, useTheme, FormControlLabel, Checkbox, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
+import { Box, Typography, useMediaQuery, useTheme, FormControlLabel, Checkbox, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Select, MenuItem, Button, ListItemText } from '@mui/material';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { useTranslation } from 'react-i18next';
 import {
   ActionButtons,
@@ -10,22 +11,17 @@ import {
   SnackbarComponentMUI,
   ConfirmationDialog,
 } from '@tms/shared';
-import { createRoute, updateRoute, getRoute } from '../../../services/CaravanFreshType/RouteService';
-
-// Dummy data to show while fetching from backend
-const dummyBranches = [
-  { id: 10600, branchId: 10600, name: 'Wellampitiya', branchName: 'Wellampitiya' },
-  { id: 10107, branchId: 10107, name: 'Kotikawatta', branchName: 'Kotikawatta' },
-  { id: 10300, branchId: 10300, name: 'Wattala', branchName: 'Wattala' },
-];
+import { createRoute, updateRoute, getRoute, getAllBranches } from '../../../services/CaravanFreshType/RouteService';
 
 const RouteForm = ({ route, onSaved, onCancel }) => {
   const { t } = useTranslation('transportOrder');
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const [showConfirm, setShowConfirm] = useState(false);
   const [pendingActiveValue, setPendingActiveValue] = useState(null);
-  const [branches, setBranches] = useState(dummyBranches);
+  const [selectedBranches, setSelectedBranches] = useState([]);
+  const [availableBranches, setAvailableBranches] = useState([]);
   const [loadingBranches, setLoadingBranches] = useState(false);
+  const [selectedBranchesToAdd, setSelectedBranchesToAdd] = useState([]);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -38,13 +34,20 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
     enableReinitialize: true,
     onSubmit: async (values) => {
       try {
+        const payload = {
+          routeName: values.routeName,
+          active: values.active,
+          defaultBranchesIds: selectedBranches.map(branch => branch.id || branch.branchId)
+        };
+        
         if (route?.id) {
-          await updateRoute(route.id, { routeName: values.routeName, active: values.active });
+          await updateRoute(route.id, payload);
           setSnackbar({ open: true, message: 'Route updated successfully!', severity: 'success' });
         } else {
-          await createRoute({ routeName: values.routeName, active: values.active });
+          await createRoute(payload);
           setSnackbar({ open: true, message: 'Route created successfully!', severity: 'success' });
           formik.resetForm();
+          setSelectedBranches([]);
         }
         if (onSaved) setTimeout(() => onSaved(), 800);
       } catch (error) {
@@ -62,30 +65,44 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [formik.dirty]);
 
-  // Fetch branches when route ID is available
+  // Fetch all available branches and route-specific branches
   useEffect(() => {
-    const fetchBranches = async () => {
-      if (route?.id) {
-        setLoadingBranches(true);
-        try {
+    const fetchData = async () => {
+      setLoadingBranches(true);
+      try {
+        // Fetch all available branches
+        const branchesData = await getAllBranches({ size: 1000 });
+        console.log('Fetched branches data:', branchesData);
+        console.log('Available branches content:', branchesData?.content);
+        setAvailableBranches(branchesData?.content || []);
+
+        // If editing existing route, fetch its associated branches
+        if (route?.id) {
           const routeData = await getRoute(route.id);
-          const associatedBranches = routeData?.branches || routeData?.branchLocations || [];
-          // If no real data from backend, show dummy data
-          setBranches(associatedBranches.length > 0 ? associatedBranches : dummyBranches);
-        } catch (error) {
-          console.error('Error fetching route branches:', error);
-          // Show dummy data on error
-          setBranches(dummyBranches);
-        } finally {
-          setLoadingBranches(false);
+          console.log('Route data:', routeData);
+          console.log('Route data keys:', Object.keys(routeData || {}));
+          
+          // Try multiple possible field names for branches
+          const associatedBranches = routeData?.defaultBranchLocationDTOS ||
+                                    routeData?.branches || 
+                                    routeData?.branchLocations || 
+                                    routeData?.defaultBranches ||
+                                    routeData?.branchLocationDTOList ||
+                                    routeData?.branchLocationDTOS ||
+                                    [];
+          console.log('Associated branches:', associatedBranches);
+          console.log('Associated branches length:', associatedBranches.length);
+          setSelectedBranches(associatedBranches);
         }
-      } else {
-        // For new routes (no ID), show dummy data
-        setBranches(dummyBranches);
+      } catch (error) {
+        console.error('Error fetching branches:', error);
+        setSnackbar({ open: true, message: 'Error loading branches', severity: 'error' });
+      } finally {
+        setLoadingBranches(false);
       }
     };
 
-    fetchBranches();
+    fetchData();
   }, [route?.id]);
 
   const confirmAndNavigate = (navigateFn) => {
@@ -157,48 +174,111 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
           </Box>
         </Box>
 
-        {/* Associated Branches Table */}
+        {/* Associated Branches Section */}
         <Box mt={2}>
-          <Typography variant="subtitle1" gutterBottom>
-            { 'Associated Branches'}
-          </Typography>
+          <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+            <Typography variant="subtitle1">
+              {'Associated Branches'}
+            </Typography>
             
-            <TableContainer component={Paper} sx={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}>
-              <Table size="small">
-                <TableHead>
+            {/* Add Branch Controls */}
+            <Box display="flex" gap={1} alignItems="center">
+              <Select
+                multiple
+                value={selectedBranchesToAdd}
+                onChange={(e) => setSelectedBranchesToAdd(e.target.value)}
+                displayEmpty
+                size="small"
+                sx={{ minWidth: 250 }}
+                disabled={loadingBranches}
+                renderValue={(selected) => {
+                  if (selected.length === 0) {
+                    return 'Select branches to add';
+                  }
+                  return `${selected.length} branch(es) selected`;
+                }}
+              >
+                {availableBranches
+                  .filter(branch => !selectedBranches.some(sb => (sb.id || sb.branchId) === (branch.id || branch.branchId)))
+                  .map((branch) => (
+                    <MenuItem key={branch.id || branch.branchId} value={branch.id || branch.branchId}>
+                      <Checkbox 
+                        checked={selectedBranchesToAdd.indexOf(branch.id || branch.branchId) > -1}
+                        sx={{ padding: '4px' }}
+                      />
+                      <ListItemText primary={`${branch.name || branch.branchName} (${branch.id || branch.branchId})`} />
+                    </MenuItem>
+                  ))
+                }
+              </Select>
+              <Button
+                variant="contained"
+                size="small"
+                onClick={() => {
+                  if (selectedBranchesToAdd.length > 0) {
+                    const branchesToAdd = availableBranches.filter(b => 
+                      selectedBranchesToAdd.includes(b.id || b.branchId)
+                    );
+                    setSelectedBranches([...selectedBranches, ...branchesToAdd]);
+                    setSelectedBranchesToAdd([]);
+                  }
+                }}
+                disabled={selectedBranchesToAdd.length === 0 || loadingBranches}
+              >
+                Add ({selectedBranchesToAdd.length})
+              </Button>
+            </Box>
+          </Box>
+            
+          <TableContainer component={Paper} sx={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell><strong>Branch ID</strong></TableCell>
+                  <TableCell><strong>Branch Name</strong></TableCell>
+                  <TableCell align="center"><strong>Actions</strong></TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {loadingBranches ? (
                   <TableRow>
-                    <TableCell><strong>Branch ID</strong></TableCell>
-                    <TableCell><strong>Branch Name</strong></TableCell>
+                    <TableCell colSpan={3} align="center">
+                      <Typography variant="body2" color="text.secondary">
+                        Loading branches...
+                      </Typography>
+                    </TableCell>
                   </TableRow>
-                </TableHead>
-                <TableBody>
-                  {loadingBranches ? (
-                    <TableRow>
-                      <TableCell colSpan={2} align="center">
-                        <Typography variant="body2" color="text.secondary">
-                          Loading branches...
-                        </Typography>
+                ) : selectedBranches.length > 0 ? (
+                  selectedBranches.map((branch, index) => (
+                    <TableRow key={branch.id || branch.branchId || index}>
+                      <TableCell>{branch.id || branch.branchId || 'N/A'}</TableCell>
+                      <TableCell>{branch.name || branch.branchName || 'N/A'}</TableCell>
+                      <TableCell align="center">
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() => {
+                            setSelectedBranches(selectedBranches.filter((_, i) => i !== index));
+                          }}
+                          title="Remove branch"
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
                       </TableCell>
                     </TableRow>
-                  ) : branches.length > 0 ? (
-                    branches.map((branch, index) => (
-                      <TableRow key={branch.id || branch.branchId || index}>
-                        <TableCell>{branch.id || branch.branchId || 'N/A'}</TableCell>
-                        <TableCell>{branch.name || branch.branchName || 'N/A'}</TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={2} align="center">
-                        <Typography variant="body2" color="text.secondary">
-                          No branches associated with this route
-                        </Typography>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={3} align="center">
+                      <Typography variant="body2" color="text.secondary">
+                        No branches associated with this route
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Box>
       </Box>
 
