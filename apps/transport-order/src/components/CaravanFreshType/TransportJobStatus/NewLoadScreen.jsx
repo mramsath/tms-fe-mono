@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   Paper,
@@ -14,6 +14,32 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import CloseIcon from '@mui/icons-material/Close';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { confirmTransportJob } from '../../../services/TransportJobService';
+
+const NON_CONFIRMABLE_ORDER_STATUSES = new Set([
+  'COMPLETED',
+  'DELIVERED',
+  'DISPATCHED',
+  'CANCELLED',
+]);
+const COMPLETED_ORDER_STATUSES = new Set(['COMPLETED', 'DELIVERED']);
+
+const normalizeStatus = (status) => (status || '').toUpperCase();
+
+const isConfirmableStatus = (status) => {
+  const normalized = normalizeStatus(status);
+
+  if (!normalized) {
+    return true;
+  }
+
+  return !NON_CONFIRMABLE_ORDER_STATUSES.has(normalized);
+};
+
+const getConfirmableOrderIds = (orders = []) =>
+  (orders || [])
+    .filter((order) => isConfirmableStatus(order?.orderStatus))
+    .map((order) => order?.id)
+    .filter((id) => id != null);
 
 // Simple loading spinner component
 const LoadingSpinner = ({ size = 20, color = '#1976D2' }) => (
@@ -34,10 +60,24 @@ const LoadingSpinner = ({ size = 20, color = '#1976D2' }) => (
 );
 
 const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
+  const formattedCurrentDate = useMemo(() => {
+    try {
+      return new Date().toLocaleDateString(undefined, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    } catch {
+      return '';
+    }
+  }, []);
+
   const [currentPage, setCurrentPage] = useState(0);
   const [ordersDistance, setOrdersDistance] = useState({});
   const [distanceLoading, setDistanceLoading] = useState({});
   const [confirming, setConfirming] = useState({});
+  const [confirmAllLoading, setConfirmAllLoading] = useState(false);
   const [fetchedJobIds, setFetchedJobIds] = useState(new Set());
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -148,6 +188,55 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     return `${minutes}m`;
   };
 
+  const deriveStatusFromOrders = (orders = []) => {
+    if (!orders.length) return 'PENDING';
+
+    const normalized = orders.map((order) =>
+      normalizeStatus(order?.orderStatus || 'PENDING')
+    );
+
+    const hasPending = normalized.some((status) => isConfirmableStatus(status));
+    const hasDispatched = normalized.includes('DISPATCHED');
+    const hasInProgress = normalized.includes('IN_PROGRESS');
+    const hasCancelled = normalized.includes('CANCELLED');
+    const hasCompleted = normalized.some((status) =>
+      COMPLETED_ORDER_STATUSES.has(status)
+    );
+
+    if (normalized.every((status) => COMPLETED_ORDER_STATUSES.has(status))) {
+      return 'COMPLETED';
+    }
+
+    if (normalized.every((status) => status === 'CANCELLED')) {
+      return 'CANCELLED';
+    }
+
+    if (!hasPending && !hasInProgress && hasDispatched) {
+      return 'DISPATCHED';
+    }
+
+    if (
+      hasInProgress ||
+      (hasPending && (hasDispatched || hasCompleted || hasCancelled))
+    ) {
+      return 'IN_PROGRESS';
+    }
+
+    if (hasPending) {
+      return 'PENDING';
+    }
+
+    if (hasCompleted) {
+      return 'COMPLETED';
+    }
+
+    if (hasCancelled) {
+      return 'CANCELLED';
+    }
+
+    return normalized[0] || 'PENDING';
+  };
+
   const getStatusChip = (status) => {
     const base = {
       height: 28,
@@ -158,41 +247,69 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     };
     const statusUpper = (status || '').toUpperCase();
 
-    if (statusUpper === 'COMPLETED' || statusUpper === 'DELIVERED')
-      return (
-        <Chip
-          label="Dispatched"
-          size="small"
-          sx={{
-            ...base,
-            backgroundColor: '#006355',
-            color: '#FFFFFF',
-          }}
-        />
-      );
-    if (statusUpper === 'IN_PROGRESS' || statusUpper === 'DISPATCHED')
-      return (
-        <Chip
-          label="Dispatched"
-          size="small"
-          sx={{
-            ...base,
-            backgroundColor: '#006355',
-            color: '#FFFFFF',
-          }}
-        />
-      );
-    return (
-      <Chip
-        label="Not Started"
-        size="small"
-        sx={{
-          ...base,
-          backgroundColor: '#666666',
-          color: '#FFFFFF',
-        }}
-      />
-    );
+    switch (statusUpper) {
+      case 'COMPLETED':
+      case 'DELIVERED':
+        return (
+          <Chip
+            label="Completed"
+            size="small"
+            sx={{
+              ...base,
+              backgroundColor: '#006355',
+              color: '#FFFFFF',
+            }}
+          />
+        );
+      case 'DISPATCHED':
+        return (
+          <Chip
+            label="Dispatched"
+            size="small"
+            sx={{
+              ...base,
+              backgroundColor: '#006355',
+              color: '#FFFFFF',
+            }}
+          />
+        );
+      case 'IN_PROGRESS':
+        return (
+          <Chip
+            label="In Progress"
+            size="small"
+            sx={{
+              ...base,
+              backgroundColor: '#276CB9',
+              color: '#FFFFFF',
+            }}
+          />
+        );
+      case 'CANCELLED':
+        return (
+          <Chip
+            label="Cancelled"
+            size="small"
+            sx={{
+              ...base,
+              backgroundColor: '#C62828',
+              color: '#FFFFFF',
+            }}
+          />
+        );
+      default:
+        return (
+          <Chip
+            label="Pending"
+            size="small"
+            sx={{
+              ...base,
+              backgroundColor: '#666666',
+              color: '#FFFFFF',
+            }}
+          />
+        );
+    }
   };
 
   // Group orders by branch/delivery point
@@ -219,41 +336,47 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
 
   // Get order items for a specific branch group
   const getBranchItems = (branchGroup) => {
-    const allItems = [];
+    const itemsMap = {};
     let totalPackages = 0;
     let totalItems = 0;
 
-    branchGroup.orders.forEach((order) => {
-      const packageList = order.packageDTOS || [];
-      packageList.forEach((pkg) => {
-        const packageQty = Number(pkg.packageQty) || 0;
+    (branchGroup?.orders || []).forEach((order) => {
+      (order?.packageDTOS || []).forEach((pkg) => {
+        const packageQty = Number(pkg?.packageQty) || 0;
         totalPackages += packageQty;
 
-        const transportItems = pkg.transportItemDTOS || [];
-        transportItems.forEach((it) => {
+        (pkg?.transportItemDTOS || []).forEach((it) => {
           const itemName =
-            it.product?.name || it.product?.itemCode || it.itemName || 'Unknown';
-          const itemQty = Number(it.totalItemQty) || Number(it.itemQty) || 0;
-          const pieces = packageQty * itemQty;
-          totalItems += pieces;
+            it?.product?.name ||
+            it?.product?.itemCode ||
+            it?.itemName ||
+            'Unknown';
+          const itemQty =
+            Number(
+              it?.totalItemQty != null ? it?.totalItemQty : it?.itemQty
+            ) || 0;
+          totalItems += itemQty;
 
-          const existingItem = allItems.find((item) => item.name === itemName);
-          if (existingItem) {
-            existingItem.qty += packageQty;
-            existingItem.pieces += pieces;
-          } else {
-            allItems.push({
+          if (!itemsMap[itemName]) {
+            itemsMap[itemName] = {
               name: itemName,
-              qty: packageQty,
+              qty: 0,
               unit: '📦',
-              pieces: pieces,
-            });
+              pieces: 0,
+            };
           }
+
+          itemsMap[itemName].qty += packageQty;
+          itemsMap[itemName].pieces += itemQty;
         });
       });
     });
 
-    return { items: allItems, totalPackages, totalItems };
+    return {
+      items: Object.values(itemsMap),
+      totalPackages,
+      totalItems,
+    };
   };
 
   // Get distance/duration for a branch group (sum of all orders in the group)
@@ -283,21 +406,29 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     };
   };
 
-  const handleConfirm = async (orderId) => {
-    setConfirming((prev) => ({ ...prev, [orderId]: true }));
+  const handleConfirm = async (orderIds = [], groupKey) => {
+    const pendingOrderIds = (orderIds || []).filter(Boolean);
+
+    if (!pendingOrderIds.length) {
+      setSnackbar({
+        open: true,
+        message: 'All orders in this branch are already confirmed.',
+        severity: 'info',
+      });
+      return;
+    }
+
+    setConfirming((prev) => ({ ...prev, [groupKey]: true }));
     try {
-      await confirmTransportJob([orderId]);
+      await confirmTransportJob(pendingOrderIds);
       setSnackbar({
         open: true,
         message: 'Order confirmed successfully!',
         severity: 'success',
       });
-      // Refresh the data
+
       if (onRefresh) {
-        setTimeout(() => {
-          onRefresh();
-          onClose();
-        }, 1000);
+        await onRefresh();
       }
     } catch (error) {
       console.error('Error confirming order:', error);
@@ -307,9 +438,54 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
         severity: 'error',
       });
     } finally {
-      setConfirming((prev) => ({ ...prev, [orderId]: false }));
+      setConfirming((prev) => ({ ...prev, [groupKey]: false }));
     }
   };
+
+  const handleConfirmAll = async () => {
+    const pendingOrderIds = Array.from(
+      new Set(
+        transportJobs.flatMap((job) =>
+          getConfirmableOrderIds(job?.transportOrders)
+        )
+      )
+    ).filter(Boolean);
+
+    if (!pendingOrderIds.length) {
+      setSnackbar({
+        open: true,
+        message: 'No unconfirmed transport jobs found.',
+        severity: 'info',
+      });
+      return;
+    }
+
+    setConfirmAllLoading(true);
+    try {
+      await confirmTransportJob(pendingOrderIds);
+      setSnackbar({
+        open: true,
+        message: 'All pending transport jobs confirmed successfully!',
+        severity: 'success',
+      });
+      if (onRefresh) {
+        await onRefresh();
+      }
+    } catch (error) {
+      console.error('Error confirming all jobs:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to confirm all transport jobs. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setConfirmAllLoading(false);
+    }
+  };
+
+  const anyPendingOrders = transportJobs.some(
+    (job) => getConfirmableOrderIds(job?.transportOrders).length > 0
+  );
 
   return (
     <Box
@@ -353,8 +529,23 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Typography variant="body2" color="text.secondary">
-              Tuesday, 22nd of Sept 2025
+              {formattedCurrentDate}
             </Typography>
+            {anyPendingOrders && (
+              <Button
+                size="small"
+                variant="contained"
+                sx={{
+                  backgroundColor: '#4CAF50',
+                  textTransform: 'none',
+                  '&:hover': { backgroundColor: '#45a049' },
+                }}
+                onClick={handleConfirmAll}
+                disabled={confirmAllLoading}
+              >
+                {confirmAllLoading ? 'Confirming...' : 'Confirm All'}
+              </Button>
+            )}
             <IconButton onClick={onClose} size="small">
               <CloseIcon />
             </IconButton>
@@ -406,7 +597,6 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
             >
               {currentJobs.map((job) => {
               const branchGroups = getBranchGroups(job);
-
               return (
                 <Box
                   key={job.id}
@@ -471,9 +661,13 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                   )}
 
                   {branchGroups.map((branchGroup, branchIdx) => {
-                    const { items, totalPackages, totalItems } =
-                      getBranchItems(branchGroup);
+                    const { items, totalPackages, totalItems } = getBranchItems(branchGroup);
                     const distanceData = getBranchDistance(branchGroup, job.id);
+                    const groupKey = `${job.id}-${branchIdx}`;
+                    const branchStatus = deriveStatusFromOrders(branchGroup.orders);
+                    const pendingOrderIds = getConfirmableOrderIds(
+                      branchGroup.orders
+                    );
 
                     return (
                       <Paper
@@ -525,7 +719,7 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                           </Box>
 
                           {/* Status Chip */}
-                          {getStatusChip(branchGroup.orders[0]?.orderStatus)}
+                          {getStatusChip(branchStatus)}
                         </Box>
 
                         {/* Distance and Time */}
@@ -636,18 +830,26 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                                     display: 'flex',
                                     justifyContent: 'space-between',
                                     alignItems: 'center',
+                                    gap: 1,
                                     px: 2,
                                     py: 1,
                                     borderBottom:
                                       idx < items.length - 1
                                         ? '1px solid #F0F0F0'
                                         : 'none',
+                                    flexWrap: 'nowrap',
                                   }}
                                 >
                                   <Typography
                                     variant="body2"
                                     fontSize={'14px'}
                                     color="#333333"
+                                    sx={{
+                                      whiteSpace: 'nowrap',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      minWidth: 0,
+                                    }}
                                   >
                                     {item.name}
                                   </Typography>
@@ -655,7 +857,12 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                                     variant="body2"
                                     fontSize={'14px'}
                                     color="#333333"
-                                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                                    sx={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: 0.5,
+                                      whiteSpace: 'nowrap',
+                                    }}
                                   >
                                     {item.qty} <span role="img" aria-label="package">📦</span> ( {item.pieces} pieces )
                                   </Typography>
@@ -691,6 +898,7 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                                 fontSize={'18px'}
                                 fontWeight={600}
                                 color="#1976D2"
+                                sx={{ whiteSpace: 'nowrap' }}
                               >
                                 Total
                               </Typography>
@@ -699,7 +907,12 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                                 fontSize={'18px'}
                                 fontWeight={600}
                                 color="#1976D2"
-                                sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                                sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 0.5,
+                                  whiteSpace: 'nowrap',
+                                }}
                               >
                                 {totalPackages} <span role="img" aria-label="package">📦</span> ( {totalItems} items )
                               </Typography>
@@ -708,12 +921,7 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                         </Box>
 
                         {/* Confirm Button */}
-                        {branchGroup.orders.some(
-                          (order) =>
-                            !['DISPATCHED', 'COMPLETED', 'DELIVERED'].includes(
-                              (order?.orderStatus || '').toUpperCase()
-                            )
-                        ) && (
+                        {pendingOrderIds.length > 0 && (
                           <Box
                             sx={{
                               display: 'flex',
@@ -729,17 +937,10 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                                 backgroundColor: '#4CAF50',
                                 '&:hover': { backgroundColor: '#45a049' },
                               }}
-                              onClick={() =>
-                                handleConfirm(branchGroup.orders[0].id)
-                              }
-                              disabled={
-                                confirming[branchGroup.orders[0].id] ||
-                                branchGroup.orders.length === 0
-                              }
+                              onClick={() => handleConfirm(pendingOrderIds, groupKey)}
+                              disabled={confirming[groupKey]}
                             >
-                              {confirming[branchGroup.orders[0].id]
-                                ? 'Confirming...'
-                                : 'Confirm'}
+                              {confirming[groupKey] ? 'Confirming...' : 'Confirm'}
                             </Button>
                           </Box>
                         )}

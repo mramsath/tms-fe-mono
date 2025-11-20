@@ -161,8 +161,8 @@ const VehiclePageV2 = ({ userEmail }) => {
   const hasActivatedPaginationRef = useRef(false);
   const handleSyncToggleRef = useRef(null);
 
-  // Auto-refresh configuration (5 minutes in milliseconds)
-  const AUTO_REFRESH_INTERVAL = 30 * 1000; // 30 seconds
+  // Auto-refresh configuration 
+  const AUTO_REFRESH_INTERVAL = import.meta.env.VITE_AUTO_REFRESH_INTERVAL;
 
   // Helper function to format dates
   const formatDate = (date) => {
