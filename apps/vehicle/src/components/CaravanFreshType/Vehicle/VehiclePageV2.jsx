@@ -808,6 +808,7 @@ const VehiclePageV2 = ({ userEmail }) => {
         }
 
         const response = await filterVehicles(payload);
+        
         setVehicles(response.vehicles.content);
         setTotalItems(response.vehicles.totalElements);
 
@@ -850,12 +851,14 @@ const VehiclePageV2 = ({ userEmail }) => {
 
       const response = await getAllWialonVehicles(params);
       if (response) {
+        await fetchVehicles(Boolean(trimmedSearch));
+        
         setSnackbar({
           open: true,
           message: t('vehicleWialoanFetched'),
           severity: 'success',
         });
-        await fetchVehicles(Boolean(trimmedSearch));
+        
       }
     } catch (error) {
       console.error('Error fetching wialon vehicles: ', error);

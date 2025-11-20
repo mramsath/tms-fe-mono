@@ -402,14 +402,15 @@ const Branches = ({
 
     try {
       await syncBranchesWithWialon(selectedCustomerId);
-
+      await fetchBranches(selectedCustomerId);
+      
       setSnackbar({
         open: true,
         message: 'Wialon sync completed successfully',
         severity: 'success',
       });
 
-      await fetchBranches(selectedCustomerId);
+      
     } catch (error) {
       console.error('Error syncing with Wialon:', error);
       setSnackbar({
