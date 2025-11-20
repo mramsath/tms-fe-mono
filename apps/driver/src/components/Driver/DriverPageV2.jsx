@@ -278,12 +278,13 @@ const DriverPageV2 = ({ userEmail }) => {
 
       const response = await getAllWialonDrivers(params);
       if (response) {
+        await fetchDrivers(Boolean(trimmedSearch));
         setSnackbar({
           open: true,
           message: t('messages.driverWialoanFetched'),
           severity: 'success',
         });
-        await fetchDrivers(Boolean(trimmedSearch));
+        
       }
     } catch (error) {
       console.error('Error fetching wialon drivers:', error);

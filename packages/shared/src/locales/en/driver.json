@@ -74,7 +74,7 @@
     "updateSuccess": "Driver updated successfully",
     "addSuccess": "Driver added successfully",
     "error": "An error occurred",
-    "driverWialoanFetched": "Sync completed. Wialoan data is now up to date",
+    "driverWialoanFetched": "Sync completed. Wialon data is now up to date",
     "errorFetchingWialondrivers": "Error fetching Wialon drivers data"
   },
 

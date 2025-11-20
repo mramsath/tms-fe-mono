@@ -31,7 +31,7 @@
   "update": "Update",
   "view": "View",
   "assignDriver": "Assign Driver",
-  "assignedDriver": "Assigned Driver",
+  "assignedDriver": "Assign Driver",
   "notAssignedYet": "Not assigned",
 
   "manufacturer": "Manufacturer",
@@ -46,7 +46,7 @@
   "vehicleDeleted": "Vehicle deleted successfully",
   "errorFetchingVehicles": "Error fetching vehicles",
   "errorDeletingVehicle": "Error deleting vehicle: {{message}}",
-  "vehicleWialoanFetched": "Sync completed. Wialoan data is now up to date",
+  "vehicleWialoanFetched": "Sync completed. Wialon data is now up to date",
   "errorFetchingWialonVehicles": "Error fetching Wialon vehicles data",
 
   "trailer": "Trailer",
