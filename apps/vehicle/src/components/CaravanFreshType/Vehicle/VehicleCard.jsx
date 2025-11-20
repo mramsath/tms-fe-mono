@@ -228,7 +228,7 @@ const VehicleCard = ({
         />
       </Box>
 
-      <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
+     
         {/* Chassis Number */}
         <Box>
           <Typography
@@ -253,10 +253,8 @@ const VehicleCard = ({
           </Typography>
         </Box>
 
-        {/* Three Dots Menu */}
-        <ThreeDotMenu options={menuOptions} />
-      </Box>
-
+       
+ <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
       {/* Driver Information */}
       <Box>
         <Typography
@@ -277,8 +275,11 @@ const VehicleCard = ({
             fontSize: '12px',
           }}
         >
-          {vehicle.driver?.firstName || t('notAssignedYet')}
+          {vehicle.driverDTO?.firstName || t('notAssignedYet')}
         </Typography>
+      </Box>
+       {/* Three Dots Menu */}
+       <ThreeDotMenu options={menuOptions} />
       </Box>
     </Box>
   );
