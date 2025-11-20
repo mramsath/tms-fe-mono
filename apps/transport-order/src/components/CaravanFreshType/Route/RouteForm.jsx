@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useFormik } from 'formik';
 import { formValidationSchema as routeFormValidation } from '../../../validation/routeValidation';
-import { Box, Typography, useMediaQuery, useTheme, FormControlLabel, Checkbox, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Select, MenuItem, Button } from '@mui/material';
+import { Box, Typography, useMediaQuery, useTheme, FormControlLabel, Checkbox, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Select, MenuItem, Button, ListItemText } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,7 +21,7 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
   const [selectedBranches, setSelectedBranches] = useState([]);
   const [availableBranches, setAvailableBranches] = useState([]);
   const [loadingBranches, setLoadingBranches] = useState(false);
-  const [selectedBranchToAdd, setSelectedBranchToAdd] = useState('');
+  const [selectedBranchesToAdd, setSelectedBranchesToAdd] = useState([]);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -184,21 +184,29 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
             {/* Add Branch Controls */}
             <Box display="flex" gap={1} alignItems="center">
               <Select
-                value={selectedBranchToAdd}
-                onChange={(e) => setSelectedBranchToAdd(e.target.value)}
+                multiple
+                value={selectedBranchesToAdd}
+                onChange={(e) => setSelectedBranchesToAdd(e.target.value)}
                 displayEmpty
                 size="small"
-                sx={{ minWidth: 200 }}
+                sx={{ minWidth: 250 }}
                 disabled={loadingBranches}
+                renderValue={(selected) => {
+                  if (selected.length === 0) {
+                    return 'Select branches to add';
+                  }
+                  return `${selected.length} branch(es) selected`;
+                }}
               >
-                <MenuItem value="" disabled>
-                  Select branch to add
-                </MenuItem>
                 {availableBranches
                   .filter(branch => !selectedBranches.some(sb => (sb.id || sb.branchId) === (branch.id || branch.branchId)))
                   .map((branch) => (
                     <MenuItem key={branch.id || branch.branchId} value={branch.id || branch.branchId}>
-                      {branch.name || branch.branchName} ({branch.id || branch.branchId})
+                      <Checkbox 
+                        checked={selectedBranchesToAdd.indexOf(branch.id || branch.branchId) > -1}
+                        sx={{ padding: '4px' }}
+                      />
+                      <ListItemText primary={`${branch.name || branch.branchName} (${branch.id || branch.branchId})`} />
                     </MenuItem>
                   ))
                 }
@@ -207,17 +215,17 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
                 variant="contained"
                 size="small"
                 onClick={() => {
-                  if (selectedBranchToAdd) {
-                    const branchToAdd = availableBranches.find(b => (b.id || b.branchId) === selectedBranchToAdd);
-                    if (branchToAdd) {
-                      setSelectedBranches([...selectedBranches, branchToAdd]);
-                      setSelectedBranchToAdd('');
-                    }
+                  if (selectedBranchesToAdd.length > 0) {
+                    const branchesToAdd = availableBranches.filter(b => 
+                      selectedBranchesToAdd.includes(b.id || b.branchId)
+                    );
+                    setSelectedBranches([...selectedBranches, ...branchesToAdd]);
+                    setSelectedBranchesToAdd([]);
                   }
                 }}
-                disabled={!selectedBranchToAdd || loadingBranches}
+                disabled={selectedBranchesToAdd.length === 0 || loadingBranches}
               >
-                Add
+                Add ({selectedBranchesToAdd.length})
               </Button>
             </Box>
           </Box>
