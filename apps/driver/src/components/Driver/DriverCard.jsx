@@ -13,6 +13,7 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView, userEmail }) => {
   const theme = useTheme();
   const themeColors = getTenantColors(userEmail);
   const formattedDriver = formatDriverForDisplay(driver);
+  
   const { 
     id, 
     active, 
@@ -23,7 +24,7 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView, userEmail }) => {
     licenseNumber,
     displayName
   } = formattedDriver;
-  const isAssigned = (formattedDriver && (formattedDriver.assigned ?? formattedDriver.isAssigned)) ?? false;
+  const isAssigned = formattedDriver && formattedDriver.vehicleDTO != null ? true: false
 
   // Media queries using MUI's default breakpoints
   const isSmallScreen = useMediaQuery(theme.breakpoints.down("sm")); // xs and below
@@ -244,6 +245,17 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView, userEmail }) => {
       </Box>
 
       <Box display={"flex"} justifyContent={"space-between"} alignItems={"end"}>
+      <Box display={"flex"} flexDirection={"column"} >
+      <Typography
+            variant="body2"
+            sx={{
+              fontWeight: "400",
+              color: "#4A4A4A",
+              fontSize: "12px",
+            }}
+          >
+            {t("assignVehicle")}
+          </Typography>
         {/* Assigned Status */}
         <Chip
           label={isAssigned ? "Assign" : "Not Assign"}
@@ -256,6 +268,8 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView, userEmail }) => {
             textTransform: "capitalize",
           }}
         />
+      </Box>
+     
         {/* Three Dots Menu */}
         <ThreeDotMenu options={menuOptions} />
       </Box>

@@ -29,6 +29,7 @@
   "hireDate": "Hire Date",
   "healthCondition": "Health Condition",
   "activeOrInactive": "Active/Inactive",
+  "assignVehicle":"Vehicle Assignment",
 
   "personalInfo": {
     "firstName": "First Name",
