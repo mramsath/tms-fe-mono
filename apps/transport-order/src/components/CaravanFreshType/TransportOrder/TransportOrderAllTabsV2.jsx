@@ -67,6 +67,7 @@ import {
   ORDER_STATUSES,
   ORDER_STATUS_DISPLAY_NAMES,
   STATUS_COLORS,
+  STATUS_DISPLAY_ORDER,
   PAGINATION_DEFAULTS,
   VALIDATION_MESSAGES,
   formatDateTime,
@@ -111,15 +112,21 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     notes: 'notes',
   };
 
+  const getDefaultStatuses = () =>
+    STATUS_DISPLAY_ORDER.map((statusKey) => ({
+      status: statusKey,
+      displayName:
+        ORDER_STATUS_DISPLAY_NAMES[statusKey] || statusKey,
+      count: 0,
+    }));
+
   const [selectedTab, setSelectedTab] = useState(0);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedOrders, setSelectedOrders] = useState([]);
 
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
-  const [orderStatuses, setOrderStatuses] = useState([
-    { status: 'All', displayName: 'All', count: 0 },
-  ]);
+  const [orderStatuses, setOrderStatuses] = useState(getDefaultStatuses);
   const [jobStatuses, setJobStatuses] = useState([]);
   const [orderCountByStatus, setOrderCountByStatus] = useState([]);
 
@@ -2680,6 +2687,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const handleStatusClick = (status) => {
     // Map display names back to API status values using organized constants
     const statusMapping = {
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PLANNED]]:
+        ORDER_STATUSES.PLANNED,
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.LOADED]]:
+        ORDER_STATUSES.LOADED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING]]:
         ORDER_STATUSES.PENDING,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.IN_PROGRESS]]:
@@ -2692,7 +2703,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         ORDER_STATUSES.COMPLETED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.CANCELLED]]:
         ORDER_STATUSES.CANCELLED,
-      All: 'All',
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.ALL]]: ORDER_STATUSES.ALL,
     };
 
     const apiStatus = statusMapping[status] || status;
