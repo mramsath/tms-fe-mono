@@ -227,14 +227,14 @@ const Branches = ({
       setAllBranches(response.content || []);
       setFilteredBranches(response.content || []);
 
-      // Extract lastWialonSync from the first branch (if available)
-      if (
-        response.content &&
-        response.content.length > 0 &&
-        response.content[0].lastWialonSync
-      ) {
+      // Extract lastWialonSync from the API response (fallback to first branch if needed)
+      const syncTimestamp =
+        response.lastWialonSync ||
+        response.content?.[0]?.lastWialonSync ||
+        null;
+      if (syncTimestamp) {
         try {
-          const syncDate = new Date(response.content[0].lastWialonSync);
+          const syncDate = new Date(syncTimestamp);
           setLastWialonSyncTime(syncDate);
         } catch (e) {
           setLastWialonSyncTime(null);
