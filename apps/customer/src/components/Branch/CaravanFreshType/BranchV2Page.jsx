@@ -105,7 +105,8 @@ const Branches = ({
     active: 'active',
   };
   // Auto-refresh configuration 
-  const AUTO_REFRESH_INTERVAL = import.meta.env.VITE_AUTO_REFRESH_INTERVAL;
+  const AUTO_REFRESH_INTERVAL =
+    Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
   const [customers, setCustomers] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     propSelectedCustomerId || null
@@ -529,6 +530,7 @@ const Branches = ({
   useEffect(() => {
     if (!selectedCustomerId || !initialLoadComplete) return;
     if (isSyncing) return;
+    if (!AUTO_REFRESH_INTERVAL || AUTO_REFRESH_INTERVAL < 1000) return;
 
     const autoRefreshInterval = setInterval(() => {
       if (!isSyncing && handleSyncToggleRef.current) {

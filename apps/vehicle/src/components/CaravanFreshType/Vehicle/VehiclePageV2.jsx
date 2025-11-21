@@ -163,7 +163,8 @@ const VehiclePageV2 = ({ userEmail }) => {
   const handleSyncToggleRef = useRef(null);
 
   // Auto-refresh configuration 
-  const AUTO_REFRESH_INTERVAL = import.meta.env.VITE_AUTO_REFRESH_INTERVAL;
+  const AUTO_REFRESH_INTERVAL =
+    Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -999,6 +1000,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   useEffect(() => {
     if (!initialLoadComplete) return;
     if (isSyncing) return;
+    if (!AUTO_REFRESH_INTERVAL || AUTO_REFRESH_INTERVAL < 1000) return;
 
     const autoRefreshInterval = setInterval(() => {
       if (!isSyncing && handleSyncToggleRef.current) {
