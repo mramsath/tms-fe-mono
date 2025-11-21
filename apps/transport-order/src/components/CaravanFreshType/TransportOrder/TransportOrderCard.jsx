@@ -149,9 +149,27 @@ const TransportOrderCard = ({
   const resolvedPriority = (order?.priority || 'LOW').toUpperCase();
   const priorityDisplay = PRIORITY_COLORS[resolvedPriority] || { backgroundColor: '#E3F2FD', color: '#1976D2' };
 
+  const formatPriorityLabel = (value) => {
+    const v = (value || '').toString().toUpperCase();
+    switch (v) {
+      case 'HIGH':
+        return 'High';
+      case 'MEDIUM':
+        return 'Medium';
+      case 'LOW':
+        return 'Low';
+      default:
+        return value || 'Unknown';
+    }
+  };
+
   const formatStatusLabel = (value) => {
     const v = (value || '').toString().toUpperCase();
     switch (v) {
+      case 'PLANNED':
+        return 'Planned';
+      case 'LOADED':
+        return 'Loaded';
       case 'PENDING':
         return 'Pending';
       case 'IN_PROGRESS':
@@ -352,44 +370,6 @@ const TransportOrderCard = ({
         height={'fit-content'}
         justifyContent={'space-between'}
       >
-        {/* Product Count */}
-        {/* <Box
-                    sx={{
-                        width: '138px',
-                        height: 'fit-content',
-                        display: 'flex',
-                        flexDirection: 'column',
-                    }}
-                >
-                    <Typography
-                        variant="body2"
-                        sx={{
-                            fontWeight: '400',
-                            color: '#4A4A4A',
-                            fontSize: '12px',
-                        }}
-                    >
-                        {t('orders.productQuantity')}
-                    </Typography>
-                    <Box
-                        sx={{
-                            backgroundColor: '#DDEDFF',
-                            color: '#053E7F',
-                            padding: '4px 8px',
-                            borderRadius: '4px',
-                            fontSize: '12px',
-                            fontWeight: '500',
-                            textAlign: 'center',
-                            width: '36px',
-                            height: '27px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                        }}
-                    >
-                        {productCount}
-                    </Box>
-                </Box> */}
 
         <Box display={'flex'} gap={2} justifyContent={'flex-end'}>
           {/* Priority */}
@@ -406,7 +386,7 @@ const TransportOrderCard = ({
               height: 'fit-content',
             }}
           >
-            {resolvedPriority}
+            {formatPriorityLabel(resolvedPriority)}
           </Typography>
           {/* Status */}
           <Typography
