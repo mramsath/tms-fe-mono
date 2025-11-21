@@ -149,6 +149,20 @@ const TransportOrderCard = ({
   const resolvedPriority = (order?.priority || 'LOW').toUpperCase();
   const priorityDisplay = PRIORITY_COLORS[resolvedPriority] || { backgroundColor: '#E3F2FD', color: '#1976D2' };
 
+  const formatPriorityLabel = (value) => {
+    const v = (value || '').toString().toUpperCase();
+    switch (v) {
+      case 'HIGH':
+        return 'High';
+      case 'MEDIUM':
+        return 'Medium';
+      case 'LOW':
+        return 'Low';
+      default:
+        return value || 'Unknown';
+    }
+  };
+
   const formatStatusLabel = (value) => {
     const v = (value || '').toString().toUpperCase();
     switch (v) {
@@ -372,7 +386,7 @@ const TransportOrderCard = ({
               height: 'fit-content',
             }}
           >
-            {resolvedPriority}
+            {formatPriorityLabel(resolvedPriority)}
           </Typography>
           {/* Status */}
           <Typography
