@@ -7,6 +7,10 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { LoadingSpinner } from '@tms/shared';
+import {
+  ORDER_STATUS_DISPLAY_NAMES,
+  STATUS_COLORS,
+} from '../../../constants/transportOrderConstants';
 
 const InfoScreen = ({
   selectedJob,
@@ -384,39 +388,16 @@ const getBranchDistanceInfo = (
             </Paper>
           );
         }
-        const statusStyle = (status) => {
-          const s = (status || '').toUpperCase();
-
-          if (s === 'COMPLETED')
-            return {
-              label: 'Completed',
-              sx: { backgroundColor: '#006355', color: '#FFFFFF' },
-            };
-          if (s === 'DELIVERED')
-            return {
-              label: 'Delivered',
-              sx: { backgroundColor: '#006355', color: '#FFFFFF' },
-            };
-          if (s === 'DISPATCHED')
-            return {
-              label: 'Dispatched',
-              sx: { backgroundColor: '#1976D2', color: '#FFFFFF' },
-            };
-          if (s === 'IN_PROGRESS')
-            return {
-              label: 'In Progress',
-              sx: { backgroundColor: '#276CB9', color: '#FFFFFF' },
-            };
-          if (s === 'CANCELLED')
-            return {
-              label: 'Cancelled',
-              sx: { backgroundColor: '#C62828', color: '#FFFFFF' },
-            };
-          return {
-            label: 'Pending',
-            sx: { backgroundColor: '#666666', color: '#FFFFFF' },
-          };
-        };
+  const statusStyle = (status) => {
+    const s = (status || '').toUpperCase();
+    const label =
+      ORDER_STATUS_DISPLAY_NAMES[s] || status || ORDER_STATUS_DISPLAY_NAMES.All;
+    const colorConfig = STATUS_COLORS[s] || {
+      backgroundColor: '#666666',
+      color: '#FFFFFF',
+    };
+    return { label, sx: colorConfig };
+  };
 
         // Calculate overall progress based on completed orders vs total orders
         // const completedCount = orders.filter(o => {
