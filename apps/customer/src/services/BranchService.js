@@ -53,6 +53,7 @@ export const getBranchesByCustomerId = async (customerId, params = {}) => {
                 ],
                 activeCount,
                 inactiveCount,
+                lastWialonSync: raw.lastWialonSync ?? null,
             };
         }
 

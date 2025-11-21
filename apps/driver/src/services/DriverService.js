@@ -8,17 +8,19 @@ import {
 const getPaginatedContentV2 = (response) => {
   const data = response?.data.driverDTOS || {};
   const statusCounts = response?.data.driverCountByStatusDTOS || [];
-  
+  const lastWialonSync = response?.data?.lastWialonSync ?? null;
+
   return {
-      content: data.content || [],
-      totalElements: data.totalElements || 0,
-      currentPage: data.number || 0,
-      totalPages: data.totalPages || 0,
-      first: data.first || false,
-      last: data.last || false,
-      statusCounts: statusCounts
+    content: data.content || [],
+    totalElements: data.totalElements || 0,
+    currentPage: data.number || 0,
+    totalPages: data.totalPages || 0,
+    first: data.first || false,
+    last: data.last || false,
+    statusCounts,
+    lastWialonSync,
   };
-}; 
+};
 export const getDriver = async (id) => {
   try {
     const response = await adminApiClient.get(`/drivers/${id}`);
