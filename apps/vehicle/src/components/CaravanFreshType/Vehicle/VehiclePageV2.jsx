@@ -156,13 +156,15 @@ const VehiclePageV2 = ({ userEmail }) => {
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSynced] = useState(false);
+  const [lastWialonSyncTime, setLastWialonSyncTime] = useState(null);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const hasActivatedSearchClearRef = useRef(false);
   const hasActivatedPaginationRef = useRef(false);
   const handleSyncToggleRef = useRef(null);
 
   // Auto-refresh configuration 
-  const AUTO_REFRESH_INTERVAL = import.meta.env.VITE_AUTO_REFRESH_INTERVAL;
+  const AUTO_REFRESH_INTERVAL =
+    Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -812,6 +814,17 @@ const VehiclePageV2 = ({ userEmail }) => {
         setVehicles(response.vehicles.content);
         setTotalItems(response.vehicles.totalElements);
 
+        const syncTimestamp = response.lastWialonSync || null;
+        if (syncTimestamp) {
+          try {
+            setLastWialonSyncTime(new Date(syncTimestamp));
+          } catch (e) {
+            setLastWialonSyncTime(null);
+          }
+        } else {
+          setLastWialonSyncTime(null);
+        }
+
         // Update vehicle count by duty if available
         if (response.vehicleCountByDuty) {
           setVehicleCountByDuty(response.vehicleCountByDuty);
@@ -987,6 +1000,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   useEffect(() => {
     if (!initialLoadComplete) return;
     if (isSyncing) return;
+    if (!AUTO_REFRESH_INTERVAL || AUTO_REFRESH_INTERVAL < 1000) return;
 
     const autoRefreshInterval = setInterval(() => {
       if (!isSyncing && handleSyncToggleRef.current) {
@@ -1088,19 +1102,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     fetchVehicles();
   };
 
-  // Helper function to get the most recent Wialon sync time
-  const getLastWialonSync = () => {
-    if (!vehicles || vehicles.length === 0) return null;
-
-    const syncTimes = vehicles
-      .filter((v) => v.lastWialonSync)
-      .map((v) => new Date(v.lastWialonSync))
-      .sort((a, b) => b - a); // Sort descending (most recent first)
-
-    return syncTimes.length > 0 ? syncTimes[0] : null;
-  };
-
-  const lastSyncTime = getLastWialonSync();
+  const lastSyncTime = lastWialonSyncTime;
 
   if (showVehicleForm) {
     return (

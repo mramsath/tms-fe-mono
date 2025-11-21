@@ -105,7 +105,8 @@ const Branches = ({
     active: 'active',
   };
   // Auto-refresh configuration 
-  const AUTO_REFRESH_INTERVAL = import.meta.env.VITE_AUTO_REFRESH_INTERVAL;
+  const AUTO_REFRESH_INTERVAL =
+    Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
   const [customers, setCustomers] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     propSelectedCustomerId || null
@@ -227,14 +228,11 @@ const Branches = ({
       setAllBranches(response.content || []);
       setFilteredBranches(response.content || []);
 
-      // Extract lastWialonSync from the first branch (if available)
-      if (
-        response.content &&
-        response.content.length > 0 &&
-        response.content[0].lastWialonSync
-      ) {
+      // Extract lastWialonSync directly from the API response
+      const syncTimestamp = response.lastWialonSync || null;
+      if (syncTimestamp) {
         try {
-          const syncDate = new Date(response.content[0].lastWialonSync);
+          const syncDate = new Date(syncTimestamp);
           setLastWialonSyncTime(syncDate);
         } catch (e) {
           setLastWialonSyncTime(null);
@@ -532,6 +530,7 @@ const Branches = ({
   useEffect(() => {
     if (!selectedCustomerId || !initialLoadComplete) return;
     if (isSyncing) return;
+    if (!AUTO_REFRESH_INTERVAL || AUTO_REFRESH_INTERVAL < 1000) return;
 
     const autoRefreshInterval = setInterval(() => {
       if (!isSyncing && handleSyncToggleRef.current) {

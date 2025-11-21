@@ -146,13 +146,15 @@ const DriverPageV2 = ({ userEmail }) => {
   });
 
   const [isSynced] = useState(false);
+  const [lastWialonSyncTime, setLastWialonSyncTime] = useState(null);
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const hasActivatedSearchClearRef = useRef(false);
   const hasActivatedPaginationRef = useRef(false);
   const handleSyncToggleRef = useRef(null);
 
   // Auto-refresh configuration
-  const AUTO_REFRESH_INTERVAL = import.meta.env.VITE_AUTO_REFRESH_INTERVAL;
+  const AUTO_REFRESH_INTERVAL =
+    Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
 
   // Status filter options with counts
   const [statuses, setStatuses] = useState([
@@ -228,6 +230,17 @@ const DriverPageV2 = ({ userEmail }) => {
         const response = await filterDrivers(params, payload);
         setDrivers(response.content);
         setTotalItems(response.totalElements);
+
+        const syncTimestamp = response.lastWialonSync || null;
+        if (syncTimestamp) {
+          try {
+            setLastWialonSyncTime(new Date(syncTimestamp));
+          } catch (e) {
+            setLastWialonSyncTime(null);
+          }
+        } else {
+          setLastWialonSyncTime(null);
+        }
 
         // Extract and update status counts
         if (response.statusCounts && response.statusCounts.length > 0) {
@@ -413,6 +426,7 @@ const DriverPageV2 = ({ userEmail }) => {
   useEffect(() => {
     if (!initialLoadComplete) return;
     if (isSyncing) return;
+    if (!AUTO_REFRESH_INTERVAL || AUTO_REFRESH_INTERVAL < 1000) return;
 
     const autoRefreshInterval = setInterval(() => {
       if (!isSyncing && handleSyncToggleRef.current) {
@@ -482,19 +496,7 @@ const DriverPageV2 = ({ userEmail }) => {
     setViewModalOpen(false);
   };
 
-  // Helper function to get the most recent Wialon sync time
-  const getLastWialonSync = () => {
-    if (!drivers || drivers.length === 0) return null;
-
-    const syncTimes = drivers
-      .filter((d) => d.lastWialonSync)
-      .map((d) => new Date(d.lastWialonSync))
-      .sort((a, b) => b - a); // Sort descending (most recent first)
-
-    return syncTimes.length > 0 ? syncTimes[0] : null;
-  };
-
-  const lastSyncTime = getLastWialonSync();
+  const lastSyncTime = lastWialonSyncTime;
 
   const handleDownloadTemplate = () => {
     try {
