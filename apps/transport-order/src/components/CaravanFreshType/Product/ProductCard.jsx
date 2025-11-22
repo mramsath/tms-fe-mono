@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
 
 const ProductCard = ({ product, onDelete, onUpdate }) => {
-    const { id, name, itemCode, categoryId, createdAt } = product;
+    const { id, name, itemCode, categoryId, categoryName, createdAt } = product;
 
     const { t } = useTranslation('transportOrder');
 
@@ -158,7 +158,7 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                         fontSize: '12px',
                     }}
                 >
-                    {categoryId}
+                    {categoryName || categoryId || '-'}
                 </Typography>
             </Box>
 
