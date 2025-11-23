@@ -28,7 +28,7 @@ const TransportOrderPage = ({
       client: 'Maliban Ceylon Pvt LTD',
       productCount: 3,
       createdDateTime: '2025-04-02 10:15',
-      status: 'Completed',
+      status: 'Delivered',
     },
     {
       id: '12345',
@@ -42,7 +42,7 @@ const TransportOrderPage = ({
       client: 'Jane Smith',
       productCount: 3,
       createdDateTime: '2025-04-02 10:15',
-      status: 'Completed',
+      status: 'Delivered',
     },
   ];
 
@@ -198,8 +198,8 @@ const TransportOrderPage = ({
                   <Chip
                     label={orderToView.orderStatus}
                     color={
-                      orderToView.orderStatus === 'COMPLETED'
-                        ? 'success'
+                      orderToView.orderStatus === 'PENDING'
+                        ? 'warning'
                         : orderToView.orderStatus === 'PENDING'
                         ? 'warning'
                         : orderToView.orderStatus === 'CANCELLED'

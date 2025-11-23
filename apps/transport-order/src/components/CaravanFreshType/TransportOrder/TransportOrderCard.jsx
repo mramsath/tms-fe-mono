@@ -172,10 +172,6 @@ const TransportOrderCard = ({
         return 'Loaded';
       case 'PENDING':
         return 'Pending';
-      case 'IN_PROGRESS':
-        return 'In Progress';
-      case 'COMPLETED':
-        return 'Completed';
       case 'CANCELLED':
         return 'Cancelled';
       case 'DISPATCHED':

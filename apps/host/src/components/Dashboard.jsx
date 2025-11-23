@@ -673,13 +673,13 @@ const Dashboard = ({ userInfo }) => {
           lg: 1 
         },
         py: 0.75,
-        maxHeight: '300px',
-        overflowX: 'hidden',
-        overflowY: 'auto',
         display: 'flex',
         flexDirection: 'column',
         position: 'relative',
-        zIndex: 1
+        zIndex: 1,
+        height: '300px',
+        minHeight: '300px',
+        maxHeight: '300px'
       }}>
         <RecentOrdersTable 
           userEmail={userInfo?.email}
