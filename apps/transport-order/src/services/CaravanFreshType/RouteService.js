@@ -78,7 +78,7 @@ export const getAllOutlets = async (params = {}) => {
             queryParams.search = params.search;
         }
 
-        // Add status parameter (PENDING, IN_PROGRESS, COMPLETED, CANCELLED) - optional
+        // Add status parameter (PENDING, CANCELLED) - optional
         if (params.status) {
             queryParams.status = params.status;
         }

@@ -538,7 +538,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       const statusesSheet = workbook.addWorksheet('OrderStatuses');
       statusesSheet.state = 'veryHidden';
       statusesSheet.addRow(['OrderStatus']);
-      ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].forEach((s) =>
+      ['PENDING', 'CANCELLED'].forEach((s) =>
         statusesSheet.addRow([s])
       );
 
@@ -2693,14 +2693,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         ORDER_STATUSES.LOADED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING]]:
         ORDER_STATUSES.PENDING,
-      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.IN_PROGRESS]]:
-        ORDER_STATUSES.IN_PROGRESS,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.DISPATCHED]]:
         ORDER_STATUSES.DISPATCHED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.DELIVERED]]:
         ORDER_STATUSES.DELIVERED,
-      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.COMPLETED]]:
-        ORDER_STATUSES.COMPLETED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.CANCELLED]]:
         ORDER_STATUSES.CANCELLED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.ALL]]: ORDER_STATUSES.ALL,

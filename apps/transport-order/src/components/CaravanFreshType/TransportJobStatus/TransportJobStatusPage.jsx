@@ -81,7 +81,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
-  const [selectedJobStatus, setSelectedJobStatus] = useState('IN_PROGRESS'); // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
+  const [selectedJobStatus, setSelectedJobStatus] = useState('PENDING'); // PENDING, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
   const [showNewLoadScreen, setShowNewLoadScreen] = useState(false);
 
@@ -121,8 +121,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const statusLegend = [
     // { label: 'All', color: '#666666' },
     { label: 'Pending', color: '#666666' },
-    { label: 'In Progress', color: '#276CB9' },
-    { label: 'Completed', color: '#006355' },
     { label: 'Cancelled', color: '#C62828' },
   ];
 
@@ -182,7 +180,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           const totalOrders = orders.length;
           const completedOrders = orders.filter((order) => {
             const status = order.orderStatus?.toUpperCase();
-            return status === 'COMPLETED' || status === 'DELIVERED';
+            return status === 'DELIVERED';
           }).length;
           const progressPercentage =
             totalOrders > 0
@@ -491,14 +489,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     switch (status?.toUpperCase()) {
       case 'PENDING':
         return 'Pending';
-      case 'IN_PROGRESS':
-        return 'In Progress';
       case 'DISPATCHED':
         return 'Dispatched';
       case 'DELIVERED':
         return 'Delivered';
-      case 'COMPLETED':
-        return 'Completed';
       case 'CANCELLED':
         return 'Cancelled';
       case 'ON_ROUTE':
@@ -516,14 +510,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     switch (status?.toUpperCase()) {
       case 'PENDING':
         return { backgroundColor: '#666666', color: '#FFFFFF' };
-      case 'IN_PROGRESS':
-        return { backgroundColor: '#276CB9', color: '#FFFFFF' };
       case 'DISPATCHED':
         return { backgroundColor: '#006355', color: '#FFFFFF' };
       case 'DELIVERED':
         return { backgroundColor: '#4CAF50', color: '#FFFFFF' };
-      case 'COMPLETED':
-        return { backgroundColor: '#006355', color: '#FFFFFF' };
       case 'CANCELLED':
         return { backgroundColor: '#C62828', color: '#FFFFFF' };
       case 'ON_ROUTE':
@@ -952,10 +942,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 >
                   <SelectMenuItem value="ALL">All Status</SelectMenuItem>
                   <SelectMenuItem value="PENDING">Pending</SelectMenuItem>
-                  <SelectMenuItem value="IN_PROGRESS">
-                    In Progress
-                  </SelectMenuItem>
-                  <SelectMenuItem value="COMPLETED">Completed</SelectMenuItem>
                   <SelectMenuItem value="CANCELLED">Cancelled</SelectMenuItem>
                 </Select>
               </FormControl>
@@ -1170,10 +1156,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                         // Helper function to get status color
                         const getOrderStatusColor = (status) => {
                           switch (status) {
-                            case 'COMPLETED':
-                              return '#006355'; // Dark teal
-                            case 'IN_PROGRESS':
-                              return '#276CB9'; // Dark blue
                             case 'PENDING':
                               return '#666666'; // Gray
                             case 'CANCELLED':
@@ -1229,7 +1211,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                                                   order?.orderStatus || ''
                                                 ).toUpperCase();
                                                 return (
-                                                  status === 'COMPLETED' ||
                                                   status === 'DELIVERED'
                                                 );
                                               }
@@ -1543,7 +1524,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                             order?.orderStatus || ''
                           ).toUpperCase();
                           return (
-                            status === 'COMPLETED' || status === 'DELIVERED'
+                            status === 'DELIVERED'
                           );
                         });
                       }
@@ -1553,12 +1534,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                     // Helper function to get status color
                     const getOrderStatusColor = (status) => {
                       switch (status) {
-                        case 'COMPLETED':
-                          return '#006355'; // Dark teal
                         case 'DELIVERED':
-                          return '#006355'; // Dark teal (same as completed)
-                        case 'IN_PROGRESS':
-                          return '#276CB9'; // Dark blue
+                          return '#006355'; // Dark teal
                         case 'PENDING':
                           return '#666666'; // Gray
                         case 'CANCELLED':

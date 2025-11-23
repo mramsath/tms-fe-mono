@@ -282,7 +282,7 @@ const InfoScreen = ({
           const pendingCount = deliveryPoints.filter((deliveryPoint) => {
             const allOrdersCompleted = deliveryPoint.orders.every((order) => {
               const status = (order?.orderStatus || '').toUpperCase();
-              return status === 'COMPLETED' || status === 'DELIVERED';
+              return status === 'DELIVERED';
             });
             return !allOrdersCompleted;
           }).length;
@@ -360,11 +360,6 @@ const InfoScreen = ({
         const statusStyle = (status) => {
           const s = (status || '').toUpperCase();
 
-          if (s === 'COMPLETED')
-            return {
-              label: 'Completed',
-              sx: { backgroundColor: '#006355', color: '#FFFFFF' },
-            };
           if (s === 'DELIVERED')
             return {
               label: 'Delivered',
@@ -375,10 +370,10 @@ const InfoScreen = ({
               label: 'Dispatched',
               sx: { backgroundColor: '#1976D2', color: '#FFFFFF' },
             };
-          if (s === 'IN_PROGRESS')
+          if (s === 'DISPATCHED')
             return {
-              label: 'In Progress',
-              sx: { backgroundColor: '#276CB9', color: '#FFFFFF' },
+              label: 'Dispatched',
+              sx: { backgroundColor: '#006355', color: '#FFFFFF' },
             };
           if (s === 'CANCELLED')
             return {
