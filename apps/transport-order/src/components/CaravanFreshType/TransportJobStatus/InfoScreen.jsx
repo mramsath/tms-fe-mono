@@ -7,6 +7,10 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { LoadingSpinner } from '@tms/shared';
+import {
+  ORDER_STATUS_DISPLAY_NAMES,
+  STATUS_COLORS,
+} from '../../../constants/transportOrderConstants';
 
 const InfoScreen = ({
   selectedJob,
@@ -37,7 +41,10 @@ const InfoScreen = ({
     if (!orderIds.length) return;
 
     try {
-      const results = await getOrderDistancesTimes(selectedJob.vehicleId, orderIds);
+      const results = await getOrderDistancesTimes(
+        selectedJob.vehicleId,
+        orderIds
+      );
       const distanceMap = {};
       (results || []).forEach((r) => {
         if (r && r.orderId != null) {
@@ -156,6 +163,30 @@ const InfoScreen = ({
 
     return { flattenedItems, itemsCount, itemsTotal };
   };
+
+const getBranchDistanceInfo = (
+  orders,
+  ordersDistanceMap,
+  distanceLoadingMap
+) => {
+  let info = null;
+  let loading = false;
+
+  orders.forEach((order) => {
+    if (!order) return;
+    if (distanceLoadingMap[order.id]) {
+      loading = true;
+    }
+    if (!info) {
+      const data = ordersDistanceMap[order.id];
+      if (data && (data.distance || data.duration)) {
+        info = data;
+      }
+    }
+  });
+
+  return { info, loading };
+};
 
   return (
     <Box sx={{ p: 2 }}>
@@ -396,6 +427,11 @@ const InfoScreen = ({
 
         return deliveryPoints.map((deliveryPoint, idx) => {
           const { name, orders } = deliveryPoint;
+          const branchDistance = getBranchDistanceInfo(
+            orders,
+            ordersDistance,
+            distanceLoading
+          );
 
           const fromLabel =
             selectedJob?.currentLocation || selectedJob?.route || 'Origin';
@@ -425,12 +461,120 @@ const InfoScreen = ({
               >
                 {/* Left side - Delivery point info */}
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography
-                    variant="body2"
-                    sx={{ fontWeight: 'medium', mb: 1 }}
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 1,
+                      flexWrap: 'wrap',
+                      mb: 1,
+                    }}
                   >
-                    {name}
-                  </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{ fontWeight: 'medium' }}
+                    >
+                      {name}
+                    </Typography>
+                    {(branchDistance.loading ||
+                      branchDistance.info?.distance ||
+                      branchDistance.info?.duration) && (
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 1,
+                          flexWrap: 'wrap',
+                          justifyContent: 'flex-end',
+                          ml: { xs: 0, sm: 'auto' },
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 0.5,
+                            backgroundColor: '#E3F2FD',
+                            border: '1px solid #1976D2',
+                            borderRadius: 1,
+                            px: 0.75,
+                            py: 0.25,
+                            minWidth: 80,
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {branchDistance.loading ? (
+                            <LoadingSpinner
+                              size={12}
+                              color="#1976D2"
+                              showMessage={false}
+                            />
+                          ) : (
+                            branchDistance.info?.distance && (
+                              <>
+                                <DirectionsIcon
+                                  sx={{ fontSize: 12, color: '#1976D2' }}
+                                />
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    color: '#1976D2',
+                                  }}
+                                >
+                                  {formatDistance(branchDistance.info.distance)}
+                                </Typography>
+                              </>
+                            )
+                          )}
+                        </Box>
+
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 0.5,
+                            backgroundColor: '#FFF3E0',
+                            border: '1px solid #F57C00',
+                            borderRadius: 1,
+                            px: 0.75,
+                            py: 0.25,
+                            minWidth: 80,
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {branchDistance.loading ? (
+                            <LoadingSpinner
+                              size={12}
+                              color="#F57C00"
+                              showMessage={false}
+                            />
+                          ) : (
+                            branchDistance.info?.duration && (
+                              <Typography
+                                variant="caption"
+                                sx={{
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  color: '#F57C00',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 0.25,
+                                }}
+                              >
+                                <span role="img" aria-label="clock">
+                                  ⏱️
+                                </span>
+                                {formatDuration(branchDistance.info.duration)}
+                              </Typography>
+                            )
+                          )}
+                        </Box>
+                      </Box>
+                    )}
+                  </Box>
                   <Typography
                     variant="caption"
                     color="text.secondary"
@@ -444,9 +588,6 @@ const InfoScreen = ({
                     const orderDeliveredAt = order?.deliveredAt;
                     const orderDispatched = formatLocalTime(orderDispatchedAt);
                     const orderDelivered = formatLocalTime(orderDeliveredAt);
-
-                    const distData = ordersDistance[order?.id] || {};
-                    const isLoading = !!distanceLoading[order?.id];
 
                     return (
                       <Box
@@ -500,98 +641,6 @@ const InfoScreen = ({
                             minWidth: 150,
                           }}
                         >
-                          {/* Distance and Duration badges */}
-                          {(isLoading || distData?.distance || distData?.duration) && (
-                            <Box
-                              sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 0.5,
-                              }}
-                            >
-                              {/* Distance */}
-                              <Box
-                                sx={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 0.5,
-                                  backgroundColor: '#E3F2FD',
-                                  border: '1px solid #1976D2',
-                                  borderRadius: 1,
-                                  px: 0.75,
-                                  py: 0.25,
-                                  minWidth: 70,
-                                  justifyContent: 'center',
-                                }}
-                              >
-                                {isLoading ? (
-                                  <LoadingSpinner
-                                    size={12}
-                                    color="#1976D2"
-                                    showMessage={false}
-                                  />
-                                ) : (
-                                  distData?.distance && (
-                                    <>
-                                      <DirectionsIcon
-                                        sx={{ fontSize: 12, color: '#1976D2' }}
-                                      />
-                                      <Typography
-                                        variant="caption"
-                                        sx={{
-                                          fontSize: '12px',
-                                          fontWeight: 600,
-                                          color: '#1976D2',
-                                        }}
-                                      >
-                                        {formatDistance(distData.distance)}
-                                      </Typography>
-                                    </>
-                                  )
-                                )}
-                              </Box>
-                              {/* Duration */}
-                              <Box
-                                sx={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 0.5,
-                                  backgroundColor: '#FFF3E0',
-                                  border: '1px solid #F57C00',
-                                  borderRadius: 1,
-                                  px: 0.75,
-                                  py: 0.25,
-                                  minWidth: 70,
-                                  justifyContent: 'center',
-                                }}
-                              >
-                                {isLoading ? (
-                                  <LoadingSpinner
-                                    size={12}
-                                    color="#F57C00"
-                                    showMessage={false}
-                                  />
-                                ) : (
-                                  distData?.duration && (
-                                    <Typography
-                                      variant="caption"
-                                      sx={{
-                                        fontSize: '12px',
-                                        fontWeight: 600,
-                                        color: '#F57C00',
-                                      }}
-                                    >
-                                      <span role="img" aria-label="clock">
-                                        ⏱️
-                                      </span>{' '}
-                                      {formatDuration(distData.duration)}
-                                    </Typography>
-                                  )
-                                )}
-                              </Box>
-                            </Box>
-                          )}
-
                           {/* Dispatch and Delivery times */}
                           {(orderDispatched || orderDelivered) && (
                             <Box
