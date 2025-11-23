@@ -313,7 +313,7 @@ const getBranchDistanceInfo = (
           const pendingCount = deliveryPoints.filter((deliveryPoint) => {
             const allOrdersCompleted = deliveryPoint.orders.every((order) => {
               const status = (order?.orderStatus || '').toUpperCase();
-              return status === 'COMPLETED' || status === 'DELIVERED';
+              return status === 'DELIVERED';
             });
             return !allOrdersCompleted;
           }).length;
@@ -388,16 +388,34 @@ const getBranchDistanceInfo = (
             </Paper>
           );
         }
-  const statusStyle = (status) => {
-    const s = (status || '').toUpperCase();
-    const label =
-      ORDER_STATUS_DISPLAY_NAMES[s] || status || ORDER_STATUS_DISPLAY_NAMES.All;
-    const colorConfig = STATUS_COLORS[s] || {
-      backgroundColor: '#666666',
-      color: '#FFFFFF',
-    };
-    return { label, sx: colorConfig };
-  };
+        const statusStyle = (status) => {
+          const s = (status || '').toUpperCase();
+
+          if (s === 'DELIVERED')
+            return {
+              label: 'Delivered',
+              sx: { backgroundColor: '#006355', color: '#FFFFFF' },
+            };
+          if (s === 'DISPATCHED')
+            return {
+              label: 'Dispatched',
+              sx: { backgroundColor: '#1976D2', color: '#FFFFFF' },
+            };
+          if (s === 'DISPATCHED')
+            return {
+              label: 'Dispatched',
+              sx: { backgroundColor: '#006355', color: '#FFFFFF' },
+            };
+          if (s === 'CANCELLED')
+            return {
+              label: 'Cancelled',
+              sx: { backgroundColor: '#C62828', color: '#FFFFFF' },
+            };
+          return {
+            label: 'Pending',
+            sx: { backgroundColor: '#666666', color: '#FFFFFF' },
+          };
+        };
 
         // Calculate overall progress based on completed orders vs total orders
         // const completedCount = orders.filter(o => {

@@ -265,6 +265,7 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
               outlet={outlet}
               availableTransportOrders={filteredAvailableOrders}
               userEmail={userEmail}
+              selectedDate={selectedDate}
             />
           ))
         ) : (

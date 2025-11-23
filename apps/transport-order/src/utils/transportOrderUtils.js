@@ -205,8 +205,6 @@ export const organizeBulkUploadData = (
       const allowedPriorities = ['LOW', 'MEDIUM', 'HIGH'];
       const allowedStatuses = [
         'PENDING',
-        'IN_PROGRESS',
-        'COMPLETED',
         'CANCELLED',
       ];
 

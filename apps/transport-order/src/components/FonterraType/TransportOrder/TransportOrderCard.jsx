@@ -215,15 +215,11 @@ const TransportOrderCard = ({
               backgroundColor:
                 normalizedStatus === 'pending'
                   ? '#8B322C'
-                  : normalizedStatus === 'completed'
-                  ? '#8B322C'
                   : normalizedStatus === 'cancelled'
                   ? '#8B322C'
                   : '#E3F2FD',
               color:
                 normalizedStatus === 'pending'
-                  ? '#FFEBEA'
-                  : normalizedStatus === 'completed'
                   ? '#FFEBEA'
                   : normalizedStatus === 'cancelled'
                   ? '#FFEBEA'
@@ -248,16 +244,12 @@ const TransportOrderCard = ({
               backgroundColor:
                 normalizedStatus === 'pending'
                   ? '#FFD041'
-                  : normalizedStatus === 'completed'
-                  ? '#006355'
                   : normalizedStatus === 'cancelled'
                   ? '#8B322C'
                   : '#E3F2FD',
               color:
                 normalizedStatus === 'pending'
                   ? '#573300'
-                  : normalizedStatus === 'completed'
-                  ? '#EBFFF8'
                   : normalizedStatus === 'cancelled'
                   ? '#FFEBEA'
                   : '#1976D2',
