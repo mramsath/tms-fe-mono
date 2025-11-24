@@ -2686,6 +2686,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   const handleStatusClick = (status) => {
     // Map display names back to API status values using organized constants
+    // IN_PROGRESS and COMPLETED are hidden from frontend display
     const statusMapping = {
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PLANNED]]:
         ORDER_STATUSES.PLANNED,

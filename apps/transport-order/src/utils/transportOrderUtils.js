@@ -1,6 +1,7 @@
 import {
   DEFAULT_VALUES,
   ORDER_STATUS_DISPLAY_NAMES,
+  ORDER_STATUSES,
   STATUS_DISPLAY_ORDER,
 } from '../constants/transportOrderConstants';
 import { formatDateForAPI } from './dateUtils';
@@ -342,10 +343,13 @@ export const getStatusesWithCounts = (orderCountByStatus = []) => {
   });
 
   // Add any additional statuses from the backend that aren't in our predefined order
+  // Exclude IN_PROGRESS and COMPLETED as they are hidden from frontend display
+  const hiddenStatuses = [ORDER_STATUSES.IN_PROGRESS, ORDER_STATUSES.COMPLETED];
   safeCounts.forEach((countItem) => {
     if (
       countItem?.status &&
-      !STATUS_DISPLAY_ORDER.includes(countItem.status)
+      !STATUS_DISPLAY_ORDER.includes(countItem.status) &&
+      !hiddenStatuses.includes(countItem.status)
     ) {
       statusesWithCounts.push({
         status: countItem.status,
