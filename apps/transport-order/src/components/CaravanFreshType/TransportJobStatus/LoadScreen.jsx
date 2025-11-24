@@ -29,8 +29,6 @@ const LoadingSpinner = ({ size = 20, color = '#1976D2', showMessage = true }) =>
 const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items, distance, duration, onConfirm, confirming, distanceLoading }) => {
   const getStatusIconBg = () => {
     const s = (status || '').toUpperCase();
-    if (s === 'COMPLETED') return '#006355';
-    if (s === 'IN_PROGRESS') return '#276CB9';
     if (s === 'DISPATCHED') return '#006355';
     return '#666666';
   };
@@ -44,20 +42,7 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
       px: 1.25,
     };
     const s = (status || '').toUpperCase();
-    if (s === 'COMPLETED')
-      return (
-        <Chip
-          label="Completed"
-          size="small"
-          sx={{
-            ...base,
-            backgroundColor: '#006355',
-            color: '#FFFFFF',
-            fontSize: '14px',
-          }}
-        />
-      );
-    if (s === 'IN_PROGRESS')
+    if (s === 'DISPATCHED')
       return (
         <Chip
           label="In Progress"
@@ -350,8 +335,8 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
           </Typography>
         </Box>
       </Box>
-      {/* Only show Confirm button if status is not DISPATCHED or COMPLETED */}
-      {status && !['DISPATCHED', 'COMPLETED'].includes(status.toUpperCase()) && (
+      {/* Only show Confirm button if status is not DISPATCHED */}
+      {status && !['DISPATCHED'].includes(status.toUpperCase()) && (
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
           <Button
             size="small"
@@ -487,8 +472,7 @@ const LoadScreen = () => {
         const mapped = uniqueOrders.map((o) => {
           const status = String(o.orderStatus || 'PENDING');
           let progress = 0;
-          if (status === 'COMPLETED') progress = 100;
-          else if (status === 'IN_PROGRESS') progress = 60;
+          if (status === 'DELIVERED') progress = 100;
           else if (status === 'DISPATCHED') progress = 40;
           else if (status === 'PENDING') progress = 0;
           else progress = 0;
@@ -650,8 +634,7 @@ const LoadScreen = () => {
         const mapped = uniqueOrders.map((o) => {
           const status = String(o.orderStatus || 'PENDING');
           let progress = 0;
-          if (status === 'COMPLETED') progress = 100;
-          else if (status === 'IN_PROGRESS') progress = 60;
+          if (status === 'DELIVERED') progress = 100;
           else if (status === 'DISPATCHED') progress = 40;
           else if (status === 'PENDING') progress = 0;
           else progress = 0;
@@ -742,8 +725,8 @@ const LoadScreen = () => {
             jobData.transportOrders.forEach(order => {
               if (order.id) {
                 const status = String(order.orderStatus || 'PENDING').toUpperCase();
-                // Only include orders that are not DISPATCHED or COMPLETED
-                if (!['DISPATCHED', 'COMPLETED'].includes(status)) {
+                // Only include orders that are not DISPATCHED
+                if (!['DISPATCHED'].includes(status)) {
                   unconfirmedOrderIds.push(order.id);
                 }
               }
@@ -785,8 +768,7 @@ const LoadScreen = () => {
         const mapped = uniqueOrders.map((o) => {
           const status = String(o.orderStatus || 'PENDING');
           let progress = 0;
-          if (status === 'COMPLETED') progress = 100;
-          else if (status === 'IN_PROGRESS') progress = 60;
+          if (status === 'DELIVERED') progress = 100;
           else if (status === 'DISPATCHED') progress = 40;
           else if (status === 'PENDING') progress = 0;
           else progress = 0;

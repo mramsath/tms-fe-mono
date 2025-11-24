@@ -75,8 +75,8 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
         const body = {
           filterFields: [
-            // Only fetch IN_PROGRESS jobs for today
-            { key: 'transportJobStatus', keyValue: 'IN_PROGRESS' },
+            // Only fetch PENDING jobs for today
+            { key: 'transportJobStatus', keyValue: 'PENDING' },
             ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
           ],
           page: 0,
@@ -485,8 +485,8 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
                         mt: 0.5,
                         height: 24,
                         fontSize: '0.7rem',
-                        backgroundColor: selectedOrder.orderStatus === 'COMPLETED' ? '#E8F5E9' : '#E3F2FD',
-                        color: selectedOrder.orderStatus === 'COMPLETED' ? '#2E7D32' : '#1565C0'
+                        backgroundColor: '#E3F2FD',
+                        color: '#1565C0'
                       }} 
                     />
                   </Grid>

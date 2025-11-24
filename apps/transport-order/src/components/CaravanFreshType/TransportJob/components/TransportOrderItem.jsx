@@ -5,10 +5,24 @@ import { Paper, Typography, Box, Chip, Tooltip } from '@mui/material';
 import { Business, DragIndicator } from '@mui/icons-material';
 import { getPackageQty } from '../../../../utils/transportOrderUtils';
 
-export default function TransportOrderItem({ transportOrder }) {
+export default function TransportOrderItem({ transportOrder, selectedDate }) {
+  // Check if the order's delivery date is in the past (compared to today)
+  const isPastDate = React.useMemo(() => {
+    if (!transportOrder.deliveryDateFrom) return false;
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
+    
+    const deliveryDate = new Date(transportOrder.deliveryDateFrom);
+    deliveryDate.setHours(0, 0, 0, 0); // Reset time to start of day
+    
+    return deliveryDate < today;
+  }, [transportOrder.deliveryDateFrom]);
+
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `transportOrder-${transportOrder.id}`,
     data: { type: 'transportOrder', transportOrder },
+    disabled: isPastDate, // Disable dragging for past dates
   });
 
   // Format delivery date for tooltip
@@ -23,7 +37,9 @@ const formatDeliveryDate = (dateString) => {
 };
 
 
-  const deliveryDateTooltip = formatDeliveryDate(transportOrder.deliveryDateFrom);
+  const deliveryDateTooltip = isPastDate 
+    ? `${formatDeliveryDate(transportOrder.deliveryDateFrom)} - Past date (cannot be dragged)`
+    : formatDeliveryDate(transportOrder.deliveryDateFrom);
 
   return (
     <Tooltip 
@@ -35,34 +51,38 @@ const formatDeliveryDate = (dateString) => {
       <Paper
         ref={setNodeRef}
         {...attributes}
-        {...listeners}
+        {...(!isPastDate ? listeners : {})} // Only apply listeners if not a past date
         elevation={0} // Remove default elevation
         sx={{
           width: 180, // Fixed width
           height: 32, // Fixed height
-          bgcolor: '#488DDA',
+          bgcolor: isPastDate ? '#9E9E9E' : '#488DDA', // Gray background for past dates
           color: 'primary.contrastText',
           px: 1, // Reduced horizontal padding
           py: 0.25, // Reduced vertical padding
           my: 0.5,
           borderRadius: '6px',
-          cursor: 'grab',
+          cursor: isPastDate ? 'not-allowed' : 'grab', // Show not-allowed cursor for past dates
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          opacity: isDragging ? 0.5 : 1,
+          opacity: isDragging ? 0.5 : (isPastDate ? 0.6 : 1), // Reduced opacity for past dates
           transform: isDragging ? 'scale(1.05)' : 'scale(1)',
           transition: 'all 0.2s ease',
           border: '1px solid rgb(255, 255, 255)',
-          boxShadow: (theme) => `1px 1px 1.8px 0px ${theme.palette.primary.main}`,
+          boxShadow: (theme) => isPastDate 
+            ? `1px 1px 1.8px 0px ${theme.palette.grey[400]}`
+            : `1px 1px 1.8px 0px ${theme.palette.primary.main}`,
           // Prevent text selection
           userSelect: 'none',
           WebkitUserSelect: 'none',
           MozUserSelect: 'none',
           msUserSelect: 'none',
           '&:hover': {
-            borderColor: 'secondary.main',
-            boxShadow: (theme) => `2px 2px 3px 0px ${theme.palette.primary.main}`, // Enhanced shadow on hover
+            borderColor: isPastDate ? 'grey.400' : 'secondary.main',
+            boxShadow: (theme) => isPastDate
+              ? `1px 1px 1.8px 0px ${theme.palette.grey[400]}`
+              : `2px 2px 3px 0px ${theme.palette.primary.main}`, // Enhanced shadow on hover
           },
         }}
       >
@@ -99,7 +119,7 @@ const formatDeliveryDate = (dateString) => {
               }
             }}
           />
-          <DragIndicator sx={{ fontSize: 14, opacity: 0.8 }} />
+          <DragIndicator sx={{ fontSize: 14, opacity: isPastDate ? 0.3 : 0.8 }} />
         </Box>
       </Paper>
     </Tooltip>

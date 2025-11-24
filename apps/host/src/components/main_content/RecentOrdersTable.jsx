@@ -84,9 +84,9 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
     }
   };
 
-  // Initial load
+  // Initial load - load more items to ensure scrolling is needed
   useEffect(() => {
-    fetchOrders(0, 5);
+    fetchOrders(0, 10);
   }, []);
 
   // Infinite scroll effect
@@ -114,7 +114,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
   // Handle load more (for infinite scroll)
   const handleLoadMore = () => {
     if (hasMore && !loadingMore) {
-      fetchOrders(currentPage + 1, 5, false, true);
+      fetchOrders(currentPage + 1, 10, false, true);
     }
   };
 
@@ -123,7 +123,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
     setCurrentPage(0);
     setHasMore(true);
     setOrders([]); // Clear existing orders
-    fetchOrders(0, 5, true);
+    fetchOrders(0, 10, true);
     
     // Scroll to top of table
     if (tableContainerRef.current) {
@@ -368,17 +368,40 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
       </Box>
 
       {/* Table */}
-      <TableContainer 
-        ref={tableContainerRef}
-        className="recent-orders-table-container"
-        sx={{ 
-          flexGrow: 1,
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          maxHeight: isMobile ? '200px' : '250px', // Smaller height to ensure scrolling
-          height: isMobile ? '200px' : '250px' // Ensure it has a defined height
+      <Box
+        sx={{
+          flex: '1 1 0',
+          minHeight: 0,
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          position: 'relative'
         }}
       >
+        <TableContainer 
+          ref={tableContainerRef}
+          className="recent-orders-table-container"
+          sx={{ 
+            flex: '1 1 auto',
+            overflowY: 'scroll',
+            overflowX: 'hidden',
+            minHeight: 0,
+            WebkitOverflowScrolling: 'touch',
+            '&::-webkit-scrollbar': {
+              width: '6px'
+            },
+            '&::-webkit-scrollbar-track': {
+              background: 'transparent'
+            },
+            '&::-webkit-scrollbar-thumb': {
+              background: 'rgba(0, 0, 0, 0.3)',
+              borderRadius: '3px',
+              '&:hover': {
+                background: 'rgba(0, 0, 0, 0.5)'
+              }
+            }
+          }}
+        >
         <Table sx={{ width: '100%', tableLayout: 'fixed' }}>
           <TableHead sx={{ 
             position: 'sticky', 
@@ -438,6 +461,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
           </TableBody>
         </Table>
       </TableContainer>
+      </Box>
 
       {/* Loading and Status Indicators */}
       {orders.length > 0 && (

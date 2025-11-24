@@ -16,12 +16,11 @@ import { getOrderDistancesTimes } from '../../../services/TransportOrderService'
 import { confirmTransportJob } from '../../../services/TransportJobService';
 
 const NON_CONFIRMABLE_ORDER_STATUSES = new Set([
-  'COMPLETED',
   'DELIVERED',
   'DISPATCHED',
   'CANCELLED',
 ]);
-const COMPLETED_ORDER_STATUSES = new Set(['COMPLETED', 'DELIVERED']);
+const COMPLETED_ORDER_STATUSES = new Set(['DELIVERED']);
 
 const normalizeStatus = (status) => (status || '').toUpperCase();
 
@@ -197,29 +196,25 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
 
     const hasPending = normalized.some((status) => isConfirmableStatus(status));
     const hasDispatched = normalized.includes('DISPATCHED');
-    const hasInProgress = normalized.includes('IN_PROGRESS');
     const hasCancelled = normalized.includes('CANCELLED');
     const hasCompleted = normalized.some((status) =>
       COMPLETED_ORDER_STATUSES.has(status)
     );
 
     if (normalized.every((status) => COMPLETED_ORDER_STATUSES.has(status))) {
-      return 'COMPLETED';
+      return 'DELIVERED';
     }
 
     if (normalized.every((status) => status === 'CANCELLED')) {
       return 'CANCELLED';
     }
 
-    if (!hasPending && !hasInProgress && hasDispatched) {
+    if (!hasPending && hasDispatched) {
       return 'DISPATCHED';
     }
 
-    if (
-      hasInProgress ||
-      (hasPending && (hasDispatched || hasCompleted || hasCancelled))
-    ) {
-      return 'IN_PROGRESS';
+    if (hasPending && (hasDispatched || hasCompleted || hasCancelled)) {
+      return 'DISPATCHED';
     }
 
     if (hasPending) {
@@ -227,7 +222,7 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     }
 
     if (hasCompleted) {
-      return 'COMPLETED';
+      return 'DELIVERED';
     }
 
     if (hasCancelled) {
@@ -248,11 +243,10 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     const statusUpper = (status || '').toUpperCase();
 
     switch (statusUpper) {
-      case 'COMPLETED':
       case 'DELIVERED':
         return (
           <Chip
-            label="Completed"
+            label="Delivered"
             size="small"
             sx={{
               ...base,
@@ -269,18 +263,6 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
             sx={{
               ...base,
               backgroundColor: '#006355',
-              color: '#FFFFFF',
-            }}
-          />
-        );
-      case 'IN_PROGRESS':
-        return (
-          <Chip
-            label="In Progress"
-            size="small"
-            sx={{
-              ...base,
-              backgroundColor: '#276CB9',
               color: '#FFFFFF',
             }}
           />
