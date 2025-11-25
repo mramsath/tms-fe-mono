@@ -3413,29 +3413,13 @@ export default function RoutesSection({
                 <Typography
                   variant="body1"
                   sx={{
-                    mb: 3,
                     color: 'text.secondary',
                     maxWidth: 520,
                   }}
                 >
-                  {t('jobPlanner.getPreviousWeekMessageEnhanced') ||
-                    `If you wish, you can quickly retrieve today’s route plans based on last week’s schedule by clicking the button below. Otherwise, you can always view and copy plans from any past date using the calendar.`}
+                  {t('jobPlanner.noRoutesMessage') ||
+                    `Transport jobs are fetched automatically. You can view and copy plans from any past date using the calendar.`}
                 </Typography>
-                <Button
-                  variant="contained"
-                  onClick={handleGetPreviousWeekSchedule}
-                  disabled={isLoadingPreviousWeek}
-                  sx={{
-                    textTransform: 'none',
-                    px: 4,
-                    py: 1.5,
-                    fontSize: '1rem',
-                  }}
-                >
-                  {isLoadingPreviousWeek
-                    ? (t('jobPlanner.loading') || 'Loading...')
-                    : (t('jobPlanner.getSchedule') || 'Get Today’s Plan from Last Week')}
-                </Button>
               </Box>
             )}
 

@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect, useCallback } from 'react';
+﻿import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
   Box,
@@ -22,7 +22,7 @@ import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { SnackbarComponentMUI, PageLoader } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, updateRouteSchedule } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, updateRouteSchedule, createFromPreviousWeek } from '../../../services/CaravanFreshType/RouteService';
 import { getAllVehicles } from '../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
 import { getOrdersForRouteBranches } from '../../../utils/routeOrderMatching';
@@ -108,6 +108,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   
   // Force refresh counter for temporary routes
   const [tempRouteRefreshCounter, setTempRouteRefreshCounter] = useState(0);
+  
+  // Track if we've already attempted to auto-fetch from previous week (to prevent infinite loops)
+  const hasAttemptedAutoFetch = useRef(false);
+  const autoFetchDateRef = useRef(null);
   
   // Add this function to handle snackbar from child components
   const handleShowSnackbar = useCallback((snackbarData) => {
@@ -330,6 +334,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     console.log('Selected date changed to:', formatDateForAPI(selectedDate));
     console.log('Clearing routes immediately to prevent cache contamination');
     
+    // Reset auto-fetch tracking when date changes
+    const currentDateStr = formatDateForAPI(selectedDate);
+    if (autoFetchDateRef.current !== currentDateStr) {
+      hasAttemptedAutoFetch.current = false;
+      autoFetchDateRef.current = currentDateStr;
+    }
+    
     // Force immediate route clearing to prevent any stale data
     setRoutes([]);
     setRoutesDateLoading(true); // Use date loading instead of main loading
@@ -341,6 +352,73 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     
     return () => clearTimeout(timer);
   }, [selectedDate, handleFetchRoutesByDate]); // Include all dependencies
+
+  // Automatically fetch from previous week if there are no routes for today
+  useEffect(() => {
+    const isToday = () => {
+      const today = formatDateForAPI(new Date());
+      const selectedDateStr = formatDateForAPI(selectedDate);
+      return today === selectedDateStr;
+    };
+
+    const shouldAutoFetch = () => {
+      // Only auto-fetch if:
+      // 1. It's today's date
+      // 2. Routes have finished loading (both initial and date-specific loading)
+      // 3. There are no routes
+      // 4. We haven't already attempted to auto-fetch for today
+      // 5. No temporary routes exist for today
+      const today = new Date();
+      const todaysTempRoutes = getTempRoutes(today) || [];
+      
+      return (
+        isToday() &&
+        !routesLoading &&
+        !routesDateLoading &&
+        routes.length === 0 &&
+        todaysTempRoutes.length === 0 &&
+        !hasAttemptedAutoFetch.current
+      );
+    };
+
+    if (shouldAutoFetch()) {
+      console.log('=== AUTO-FETCHING FROM PREVIOUS WEEK ===');
+      console.log('No routes found for today, automatically fetching from previous week...');
+      
+      hasAttemptedAutoFetch.current = true;
+      
+      const autoFetchFromPreviousWeek = async () => {
+        try {
+          // Call the API to create routes from previous week
+          await createFromPreviousWeek();
+          
+          console.log('Successfully created routes from previous week');
+          
+          // Show success message
+          setSnackbar({
+            open: true,
+            message: 'Successfully loaded previous week schedule automatically',
+            severity: 'success',
+          });
+          
+          // Refresh the routes to show the newly created routes
+          await handleFetchRoutesByDate(selectedDate);
+        } catch (error) {
+          console.error('Error auto-fetching previous week schedule:', error);
+          
+          // Show error message (but don't block the UI)
+          setSnackbar({
+            open: true,
+            message:'Failed to automatically load previous week schedule. You can manually create routes.',
+            severity: 'warning',
+          });
+        }
+      };
+      
+      // Call the auto-fetch function
+      autoFetchFromPreviousWeek();
+    }
+  }, [selectedDate, routes, routesLoading, routesDateLoading, handleFetchRoutesByDate, t]);
 
   // Keep outlets data aligned with the selected route date when outlets panel is hidden
   useEffect(() => {
@@ -709,6 +787,27 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     setActiveId(active.id);
   };
 
+  const normalizeDateOnly = (value) => {
+    if (!value) return null;
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return null;
+    date.setHours(0, 0, 0, 0);
+    return date;
+  };
+
+  const formatFriendlyDate = (value) => {
+    if (!value) return 'unknown date';
+    try {
+      return value.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+    } catch {
+      return 'unknown date';
+    }
+  };
+
   const onDragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) {
       setActiveId(null);
@@ -736,6 +835,35 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         return currentRouteId === routeId;
       });
   
+      if (!targetRoute) {
+        setSnackbar({
+          open: true,
+          message: 'Unable to identify target route for this assignment.',
+          severity: 'error',
+        });
+        setActiveId(null);
+        return;
+      }
+
+      const orderDate = normalizeDateOnly(transportOrder.deliveryDateFrom);
+      const routeDate =
+        normalizeDateOnly(
+          targetRoute.routeDate ||
+          targetRoute.transportJobDTO?.routeDate ||
+          targetRoute.routeDTO?.routeDate ||
+          selectedDate
+        );
+
+      if (orderDate && routeDate && orderDate.getTime() !== routeDate.getTime()) {
+        setSnackbar({
+          open: true,
+          message: `Order dated ${formatFriendlyDate(orderDate)} can only be assigned to routes scheduled for the same day (route date is ${formatFriendlyDate(routeDate)}).`,
+          severity: 'warning',
+        });
+        setActiveId(null);
+        return;
+      }
+
       // If source and target are the same route, don't do anything
       if (sourceRoute && targetRoute) {
         const sourceRouteId = sourceRoute.routeId || sourceRoute.transportJobDTO?.routeId || sourceRoute.transportJobDTO?.id || sourceRoute.id;
@@ -1836,6 +1964,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 outletsLoading={outletsDateLoading}
                 selectedDate={leftPanelDate}
                 selectedTime={leftPanelTime}
+                jobDate={selectedDate}
                 userEmail={userEmail}
                 sx={{ flex: 1, minHeight: 0 }}
               />

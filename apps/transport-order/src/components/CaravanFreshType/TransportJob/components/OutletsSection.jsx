@@ -4,7 +4,7 @@ import OutletCard from './OutletCard';
 import { useTranslation } from 'react-i18next';
 import { getTenantColors, LoadingSpinner } from '@tms/shared';
 
-export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading, selectedDate, selectedTime, userEmail, sx }) {
+export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading, selectedDate, selectedTime, jobDate, userEmail, sx }) {
   const { t } = useTranslation('transportOrder');
   const tenantColors = getTenantColors(userEmail);
 
@@ -14,13 +14,31 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
   
   // Helper function to filter transport orders based on date and time
   const filterTransportOrdersByDateTime = (transportOrders) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const normalizedSelectedDate = selectedDate ? new Date(selectedDate) : null;
+    if (normalizedSelectedDate) {
+      normalizedSelectedDate.setHours(0, 0, 0, 0);
+    }
+    const isTodayView = !normalizedSelectedDate || normalizedSelectedDate.getTime() === today.getTime();
+
+    // When planning today's job (or no date selected), hide future-dated orders outright
+    const transportOrdersForContext = transportOrders.filter((transportOrder) => {
+      if (!transportOrder.deliveryDateFrom) return false;
+      const deliveryDate = new Date(transportOrder.deliveryDateFrom);
+      deliveryDate.setHours(0, 0, 0, 0);
+      if (isTodayView && deliveryDate.getTime() > today.getTime()) {
+        return false;
+      }
+      return true;
+    });
+
     if (!selectedDate || !selectedTime) {
-      return transportOrders;
+      return transportOrdersForContext;
     }
 
-    const today = new Date();
     const selectedDateString = selectedDate.toISOString().split('T')[0]; // YYYY-MM-DD
-    const todayString = today.toISOString().split('T')[0]; // YYYY-MM-DD
+    const todayString = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
     
     // Create start time (selected time)
     const startDateTime = new Date(selectedDate);
@@ -36,7 +54,7 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
     endDateTime.setSeconds(0);
     endDateTime.setMilliseconds(0);
 
-    return transportOrders.filter(transportOrder => {
+    return transportOrdersForContext.filter(transportOrder => {
       if (!transportOrder.deliveryDateFrom) {
         return false;
       }
@@ -265,7 +283,7 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
               outlet={outlet}
               availableTransportOrders={filteredAvailableOrders}
               userEmail={userEmail}
-              selectedDate={selectedDate}
+              jobDate={jobDate}
             />
           ))
         ) : (
