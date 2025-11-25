@@ -9,7 +9,7 @@ const StatusIndicators = ({ statuses, selectedStatus, handleStatusClick }) => {
     <Box
       display="flex"
       flexDirection={isSmallScreen ? 'column' : 'row'}
-      gap="16px"
+      gap="8px"
       width={isSmallScreen ? '50%' : 'auto'}
     >
       {statuses.map(({ status, count }, index) => (

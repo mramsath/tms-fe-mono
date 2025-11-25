@@ -115,8 +115,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const getDefaultStatuses = () =>
     STATUS_DISPLAY_ORDER.map((statusKey) => ({
       status: statusKey,
-      displayName:
-        ORDER_STATUS_DISPLAY_NAMES[statusKey] || statusKey,
+      displayName: ORDER_STATUS_DISPLAY_NAMES[statusKey] || statusKey,
       count: 0,
     }));
 
@@ -134,6 +133,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [formType, setFormType] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
 
+
+  console.log({orderStatuses,getDefaultStatuses:getDefaultStatuses()});
+  
   const [dateRange, setDateRange] = useState(new Date());
   // Format a Date to YYYY-MM-DD using local time (avoid UTC off-by-one)
   const formatLocalYyyyMmDd = (date) => {
@@ -538,9 +540,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       const statusesSheet = workbook.addWorksheet('OrderStatuses');
       statusesSheet.state = 'veryHidden';
       statusesSheet.addRow(['OrderStatus']);
-      ['PENDING', 'CANCELLED'].forEach((s) =>
-        statusesSheet.addRow([s])
-      );
+      ['PENDING', 'CANCELLED'].forEach((s) => statusesSheet.addRow([s]));
 
       const prioritiesSheet = workbook.addWorksheet('Priorities');
       prioritiesSheet.state = 'veryHidden';
@@ -2686,6 +2686,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   const handleStatusClick = (status) => {
     // Map display names back to API status values using organized constants
+    // IN_PROGRESS and COMPLETED are hidden from frontend display
     const statusMapping = {
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PLANNED]]:
         ORDER_STATUSES.PLANNED,
@@ -2804,174 +2805,155 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         }}
       >
         {/* Left Section: Status Filters */}
-        <Box
+        {/* <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
             minWidth: 'fit-content',
           }}
-        >
-          <StatusIndicators
-            statuses={orderStatuses.map((s) => ({
-              ...s,
-              status: s.displayName || s.status,
-            }))}
-            selectedStatus={
-              selectedStatus === 'All'
-                ? 'All'
-                : orderStatuses.find((s) => s.status === selectedStatus)
-                    ?.displayName || selectedStatus
-            }
-            handleStatusClick={(displayName) => {
-              const statusObj = orderStatuses.find(
-                (s) => s.displayName === displayName || s.status === displayName
-              );
-              handleStatusClick(statusObj?.status || displayName);
-            }}
-          />
-        </Box>
+        > */}
+        <StatusIndicators
+          statuses={orderStatuses.map((s) => ({
+            ...s,
+            status: s.displayName || s.status,
+          }))}
+          selectedStatus={
+            selectedStatus === 'All'
+              ? 'All'
+              : orderStatuses.find((s) => s.status === selectedStatus)
+                  ?.displayName || selectedStatus
+          }
+          handleStatusClick={(displayName) => {
+            const statusObj = orderStatuses.find(
+              (s) => s.displayName === displayName || s.status === displayName
+            );
+            handleStatusClick(statusObj?.status || displayName);
+          }}
+        />
+        {/* </Box> */}
 
         {/* Right Section: Action Buttons */}
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'flex-end',
             gap: '8px',
             minWidth: 'fit-content',
           }}
         >
-          {/* Center Section: Search and Date */}
+          {/* Date Navigation Component */}
           <Box
             sx={{
               display: 'flex',
               alignItems: 'center',
-              gap: '12px',
-              flex: 1,
-              minWidth: 300,
-              justifyContent: 'center',
+              bgcolor: 'white',
+              borderRadius: { xs: 1, sm: 1, md: 0.75 },
+              border: '1px solid',
+              borderColor: 'grey.300',
+              overflow: 'hidden',
+              height: { xs: 'auto', sm: 'auto', md: '40px' },
+              '&:hover': { borderColor: 'primary.main' },
             }}
           >
-            <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
-              {/* Date Navigation Component */}
+            <Tooltip title="Previous Day">
+              <IconButton
+                onClick={() => navigateDate('left')}
+                size="small"
+                sx={{
+                  color: 'primary.main',
+                  p: { xs: 0.5, sm: 0.375, md: 0.25 },
+                }}
+              >
+                <ChevronLeft sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
+              </IconButton>
+            </Tooltip>
+
+            <Tooltip title="Select Date">
               <Box
+                onClick={handleCalendarClick}
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
-                  bgcolor: 'white',
-                  borderRadius: { xs: 1, sm: 1, md: 0.75 },
-                  border: '1px solid',
-                  borderColor: 'grey.300',
-                  overflow: 'hidden',
-                  height: { xs: 'auto', sm: 'auto', md: '40px' },
-                  '&:hover': { borderColor: 'primary.main' },
+                  px: { xs: 1, sm: 0.75, md: 0.5 },
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: 'grey.100' },
                 }}
               >
-                <Tooltip title="Previous Day">
-                  <IconButton
-                    onClick={() => navigateDate('left')}
-                    size="small"
-                    sx={{
-                      color: 'primary.main',
-                      p: { xs: 0.5, sm: 0.375, md: 0.25 },
-                    }}
-                  >
-                    <ChevronLeft
-                      sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }}
-                    />
-                  </IconButton>
-                </Tooltip>
-
-                <Tooltip title="Select Date">
-                  <Box
-                    onClick={handleCalendarClick}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      px: { xs: 1, sm: 0.75, md: 0.5 },
-                      cursor: 'pointer',
-                      '&:hover': { bgcolor: 'grey.100' },
-                    }}
-                  >
-                    <CalendarToday
-                      sx={{
-                        color: 'primary.main',
-                        fontSize: { xs: 18, sm: 16, md: 14 },
-                        mr: { xs: 0.5, sm: 0.375, md: 0.25 },
-                      }}
-                    />
-                    <Typography
-                      variant="body2"
-                      color="primary"
-                      sx={{
-                        fontSize: {
-                          xs: '0.875rem',
-                          sm: '0.8rem',
-                          md: '0.75rem',
-                        },
-                      }}
-                    >
-                      {formatDateDisplay(dateRange)}
-                    </Typography>
-                  </Box>
-                </Tooltip>
-
-                <Tooltip title="Next Day">
-                  <IconButton
-                    onClick={() => navigateDate('right')}
-                    size="small"
-                    sx={{
-                      color: 'primary.main',
-                      p: { xs: 0.5, sm: 0.375, md: 0.25 },
-                    }}
-                  >
-                    <ChevronRight
-                      sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }}
-                    />
-                  </IconButton>
-                </Tooltip>
-              </Box>
-            </Box>
-
-            <Box
-              sx={{ width: { xs: '30%', md: 'auto' }, position: 'relative' }}
-            >
-              <GenericSearch
-                placeholder={`${
-                  selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
-                }`}
-                onSearch={handleSearch}
-                value={searchQuery}
-                isMobile={isMobile}
-                onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
-              />
-              {searchLoading && (
-                <Box
+                <CalendarToday
                   sx={{
-                    position: 'absolute',
-                    top: '50%',
-                    right: '60px',
-                    transform: 'translateY(-50%)',
-                    zIndex: 1,
-                    pointerEvents: 'none',
+                    color: 'primary.main',
+                    fontSize: { xs: 18, sm: 16, md: 14 },
+                    mr: { xs: 0.5, sm: 0.375, md: 0.25 },
+                  }}
+                />
+                <Typography
+                  variant="body2"
+                  color="primary"
+                  sx={{
+                    fontSize: {
+                      xs: '0.875rem',
+                      sm: '0.8rem',
+                      md: '0.75rem',
+                    },
                   }}
                 >
-                  <LoadingSpinner
-                    variant="dotted-circle"
-                    size={16}
-                    color="#053E7F"
-                    showMessage={false}
-                  />
-                </Box>
-              )}
-            </Box>
+                  {formatDateDisplay(dateRange)}
+                </Typography>
+              </Box>
+            </Tooltip>
+
+            <Tooltip title="Next Day">
+              <IconButton
+                onClick={() => navigateDate('right')}
+                size="small"
+                sx={{
+                  color: 'primary.main',
+                  p: { xs: 0.5, sm: 0.375, md: 0.25 },
+                }}
+              >
+                <ChevronRight sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* Search Section*/}
+          <Box sx={{ position: 'relative',width:"240px" }}>
+            <GenericSearch
+              placeholder={`${
+                selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+              }`}
+              onSearch={handleSearch}
+              value={searchQuery}
+              isMobile={isMobile}
+              onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
+            />
+            {searchLoading && (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  right: '60px',
+                  transform: 'translateY(-50%)',
+                  zIndex: 1,
+                  pointerEvents: 'none',
+                }}
+              >
+                <LoadingSpinner
+                  variant="dotted-circle"
+                  size={16}
+                  color="#053E7F"
+                  showMessage={false}
+                />
+              </Box>
+            )}
           </Box>
 
           {/* New Job/New Order Buttons */}
           <Box
             display="flex"
             gap={1}
-            width={isMobile ? '50%' : 'auto'}
             justifyContent={isMobile ? 'space-between' : 'flex-end'}
           >
             <SplitButton

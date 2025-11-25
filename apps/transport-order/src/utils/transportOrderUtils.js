@@ -1,5 +1,6 @@
 import {
   DEFAULT_VALUES,
+  HIDDEN_FRONTEND_STATUSES,
   ORDER_STATUS_DISPLAY_NAMES,
   STATUS_DISPLAY_ORDER,
 } from '../constants/transportOrderConstants';
@@ -197,16 +198,7 @@ export const organizeBulkUploadData = (
         typeof row.priority === 'string'
           ? row.priority.trim().toUpperCase()
           : undefined;
-      const normalizedStatus =
-        typeof row.orderStatus === 'string'
-          ? row.orderStatus.trim().toUpperCase()
-          : undefined;
-
       const allowedPriorities = ['LOW', 'MEDIUM', 'HIGH'];
-      const allowedStatuses = [
-        'PENDING',
-        'CANCELLED',
-      ];
 
       orderGroups[orderKey] = {
         customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
@@ -342,10 +334,12 @@ export const getStatusesWithCounts = (orderCountByStatus = []) => {
   });
 
   // Add any additional statuses from the backend that aren't in our predefined order
+  // Exclude statuses hidden on the frontend (e.g. IN_PROGRESS, COMPLETED)
   safeCounts.forEach((countItem) => {
     if (
       countItem?.status &&
-      !STATUS_DISPLAY_ORDER.includes(countItem.status)
+      !STATUS_DISPLAY_ORDER.includes(countItem.status) &&
+      !HIDDEN_FRONTEND_STATUSES.includes(countItem.status)
     ) {
       statusesWithCounts.push({
         status: countItem.status,
