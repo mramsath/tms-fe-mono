@@ -709,6 +709,27 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     setActiveId(active.id);
   };
 
+  const normalizeDateOnly = (value) => {
+    if (!value) return null;
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return null;
+    date.setHours(0, 0, 0, 0);
+    return date;
+  };
+
+  const formatFriendlyDate = (value) => {
+    if (!value) return 'unknown date';
+    try {
+      return value.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+    } catch {
+      return 'unknown date';
+    }
+  };
+
   const onDragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) {
       setActiveId(null);
@@ -736,6 +757,35 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         return currentRouteId === routeId;
       });
   
+      if (!targetRoute) {
+        setSnackbar({
+          open: true,
+          message: 'Unable to identify target route for this assignment.',
+          severity: 'error',
+        });
+        setActiveId(null);
+        return;
+      }
+
+      const orderDate = normalizeDateOnly(transportOrder.deliveryDateFrom);
+      const routeDate =
+        normalizeDateOnly(
+          targetRoute.routeDate ||
+          targetRoute.transportJobDTO?.routeDate ||
+          targetRoute.routeDTO?.routeDate ||
+          selectedDate
+        );
+
+      if (orderDate && routeDate && orderDate.getTime() !== routeDate.getTime()) {
+        setSnackbar({
+          open: true,
+          message: `Order dated ${formatFriendlyDate(orderDate)} can only be assigned to routes scheduled for the same day (route date is ${formatFriendlyDate(routeDate)}).`,
+          severity: 'warning',
+        });
+        setActiveId(null);
+        return;
+      }
+
       // If source and target are the same route, don't do anything
       if (sourceRoute && targetRoute) {
         const sourceRouteId = sourceRoute.routeId || sourceRoute.transportJobDTO?.routeId || sourceRoute.transportJobDTO?.id || sourceRoute.id;
@@ -1836,6 +1886,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 outletsLoading={outletsDateLoading}
                 selectedDate={leftPanelDate}
                 selectedTime={leftPanelTime}
+                jobDate={selectedDate}
                 userEmail={userEmail}
                 sx={{ flex: 1, minHeight: 0 }}
               />
