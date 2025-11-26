@@ -2331,19 +2331,17 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   const fetchTransportOrders = async (searchTerm, isSearch = false) => {
     try {
-      if (isSearch) {
-        setSearchLoading(true);
-      } else {
-        setLoading(true);
-      }
-
+      if (isSearch) setSearchLoading(true);
+      else setLoading(true);
+  
       const params = {
         page: currentPage - 1,
         size: pageSize,
         sort: PAGINATION_DEFAULTS.SORT_ORDER,
         search: searchTerm?.trim() || undefined,
       };
-
+  
+      // Single source of truth
       const payload = buildSearchPayload(
         searchTerm,
         enabledFields,
@@ -2351,37 +2349,23 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         selectedStatus,
         SEARCH_FIELDS
       );
-      // Ensure deliveryDateFrom is sent; default to today if not selected
-      try {
-        const selectedDate = Array.isArray(dateRange)
-          ? dateRange?.[0]
-          : dateRange;
-        const today = new Date();
-        const effectiveDate =
-          selectedDate instanceof Date ? selectedDate : today;
-        payload.deliveryDateFrom = formatLocalYyyyMmDd(effectiveDate);
-      } catch {
-        payload.deliveryDateFrom = formatLocalYyyyMmDd(new Date());
-      }
+  
       const response = await searchTransportOrder(params, payload);
-
+  
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
-
-      // Update order count by status if available
+  
       if (response.orderCountByStatusDTOS) {
         setOrderCountByStatus(response.orderCountByStatusDTOS);
       }
     } catch (error) {
-      console.error('Error fetching transport orders:', error);
+      console.error("Error fetching transport orders:", error);
     } finally {
-      if (isSearch) {
-        setSearchLoading(false);
-      } else {
-        setLoading(false);
-      }
+      if (isSearch) setSearchLoading(false);
+      else setLoading(false);
     }
   };
+  
 
   // Fetch customers on component mount
   useEffect(() => {
