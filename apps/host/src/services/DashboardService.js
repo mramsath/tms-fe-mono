@@ -211,9 +211,9 @@ export const getDashboardData = async (params = {}) => {
       },
       vehicles: {
         totalVehicles: realMetrics.vehicleMetrics?.totalVehicles || 0,
-        availableVehicles: realMetrics.vehicleMetrics?.activeVehicles || 0,
-        inUseVehicles: mockData.vehicles.inUseVehicles, // Keep mock data
-        maintenanceVehicles: mockData.vehicles.maintenanceVehicles, // Keep mock data
+        availableVehicles: realMetrics.vehicleMetrics?.availableVehicles || realMetrics.vehicleMetrics?.activeVehicles || 0,
+        activeVehicles: realMetrics.vehicleMetrics?.activeVehicles || 0,
+        vehiclesInUse: realMetrics.vehicleMetrics?.vehiclesInUse || 0,
         utilizationRate: realMetrics.vehicleMetrics?.totalVehicles > 0 
           ? ((realMetrics.vehicleMetrics.activeVehicles / realMetrics.vehicleMetrics.totalVehicles) * 100)
           : 0
@@ -221,8 +221,8 @@ export const getDashboardData = async (params = {}) => {
       drivers: {
         totalDrivers: realMetrics.driverMetrics?.totalDrivers || 0,
         availableDrivers: realMetrics.driverMetrics?.activeDrivers || 0,
-        busyDrivers: mockData.drivers.busyDrivers, // Keep mock data
-        offlineDrivers: mockData.drivers.offlineDrivers, // Keep mock data
+        activeDrivers: realMetrics.driverMetrics?.activeDrivers || 0,
+        driversOnDuty: realMetrics.driverMetrics?.driversOnDuty || 0,
         utilizationRate: realMetrics.driverMetrics?.totalDrivers > 0 
           ? ((realMetrics.driverMetrics.activeDrivers / realMetrics.driverMetrics.totalDrivers) * 100)
           : 0
@@ -233,7 +233,48 @@ export const getDashboardData = async (params = {}) => {
         averageDeliveryTime: mockData.performance.averageDeliveryTime, // Keep mock data
         customerSatisfaction: mockData.performance.customerSatisfaction // Keep mock data
       },
-      recentOrders: [], // Will be fetched separately by RecentOrdersTable component
+      // New metrics from API
+      orderStatusBreakdown: realMetrics.orderStatusBreakdown || [],
+      timeBasedStats: realMetrics.timeBasedStats || {
+        ordersCreatedToday: 0,
+        ordersCreatedThisWeek: 0,
+        ordersCreatedThisMonth: 0
+      },
+      priorityDistribution: realMetrics.priorityDistribution || {
+        highPriorityCount: 0,
+        mediumPriorityCount: 0,
+        lowPriorityCount: 0
+      },
+      deliveryMetrics: realMetrics.deliveryMetrics || {
+        upcomingDeliveries24h: 0,
+        upcomingDeliveries7Days: 0,
+        overdueOrders: 0,
+        scheduledForToday: 0,
+        scheduledForThisWeek: 0
+      },
+      transportJobMetrics: realMetrics.transportJobMetrics || {
+        totalJobs: 0,
+        activeJobs: 0,
+        completedJobsToday: 0,
+        pendingJobs: 0,
+        inProgressJobs: 0
+      },
+      branchDistribution: realMetrics.branchDistribution || [],
+      customerMetrics: realMetrics.customerMetrics || {
+        totalUniqueCustomers: 0,
+        customersWithActiveOrders: 0
+      },
+      performanceMetrics: realMetrics.performanceMetrics || {
+        ordersCompletedToday: 0,
+        totalOrders: 0,
+        completionRate: 0
+      },
+      alertIndicators: realMetrics.alertIndicators || {
+        overdueOrdersCount: 0,
+        highPriorityPendingCount: 0,
+        ordersRequiringAttention: 0
+      },
+      recentOrders: realMetrics.recentOrders || [], // Use real data if available
       notifications: mockData.notifications, // Keep mock data
       trends: mockData.trends, // Keep mock data
       alerts: mockData.alerts, // Keep mock data
@@ -242,7 +283,7 @@ export const getDashboardData = async (params = {}) => {
     };
 
     // Apply limit to recent orders if specified
-    if (params.recentOrdersLimit) {
+    if (params.recentOrdersLimit && transformedData.recentOrders.length > 0) {
       transformedData.recentOrders = transformedData.recentOrders.slice(0, params.recentOrdersLimit);
     }
 

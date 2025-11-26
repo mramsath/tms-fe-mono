@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import EntityPage from '../../Entity/CaravanFreshType/EntityPage';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import BranchCard from '../BranchCard';
-import { getTenantColors, LoadingSpinner } from '@tms/shared';
+import { getTenantColors, LoadingSpinner, PageLoader } from '@tms/shared';
 // Remove BranchSearch import
 // import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +43,7 @@ import { saveAs } from 'file-saver';
 import { excelConfig as branchExcelConfig } from '../../../constants/branchOptions';
 import BranchExcelTable from '../BranchExcelTable';
 import ExcelJS from 'exceljs';
+import { tr } from 'date-fns/locale';
 
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
@@ -103,11 +104,14 @@ const Branches = ({
     branchAltPhone: 'branchAltPhone',
     active: 'active',
   };
+  // Auto-refresh configuration 
+  const AUTO_REFRESH_INTERVAL =
+    Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
   const [customers, setCustomers] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     propSelectedCustomerId || null
   );
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchLoading, setSearchLoading] = useState(false);
   const [allBranches, setAllBranches] = useState([]);
   const [filteredBranches, setFilteredBranches] = useState([]);
@@ -141,6 +145,10 @@ const Branches = ({
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastWialonSyncTime, setLastWialonSyncTime] = useState(null);
   const [isSynced] = useState(false);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
+  const hasActivatedSearchClearRef = useRef(false);
+  const hasActivatedPaginationRef = useRef(false);
+  const handleSyncToggleRef = useRef(null);
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -184,14 +192,15 @@ const Branches = ({
       console.log('All customers fetched successfully:', allCustomers.length);
     } catch (error) {
       console.error('Error fetching customers:', error);
+      setLoading(false);
       // Handle error - you might want to show a snackbar or error message
     } finally {
-      setLoading(false);
+      // setLoading(false);
     }
   };
 
   // Function to fetch all branches for the selected customer
-  const fetchBranches = async (customerId, isSearch = false) => {
+  const fetchBranches = useCallback(async (customerId, isSearch = false) => {
     if (!customerId) return;
 
     if (isSearch) {
@@ -219,14 +228,11 @@ const Branches = ({
       setAllBranches(response.content || []);
       setFilteredBranches(response.content || []);
 
-      // Extract lastWialonSync from the first branch (if available)
-      if (
-        response.content &&
-        response.content.length > 0 &&
-        response.content[0].lastWialonSync
-      ) {
+      // Extract lastWialonSync directly from the API response
+      const syncTimestamp = response.lastWialonSync || null;
+      if (syncTimestamp) {
         try {
-          const syncDate = new Date(response.content[0].lastWialonSync);
+          const syncDate = new Date(syncTimestamp);
           setLastWialonSyncTime(syncDate);
         } catch (e) {
           setLastWialonSyncTime(null);
@@ -300,12 +306,13 @@ const Branches = ({
         setLoading(false);
       }
     }
-  };
+  }, [currentPage, pageSize, searchQuery, selectedStatus]);
 
   // Initial fetch of all customers on mount
   useEffect(() => {
     fetchCustomers();
     // fetchBranches(propSelectedCustomerId || selectedCustomerId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Update selectedCustomerId when prop changes
@@ -328,38 +335,6 @@ const Branches = ({
   //     }
   // }, [customers, selectedCustomerId]);
 
-  // Update branches when selectedCustomerId or pagination/filter parameters change (excluding search for debounce)
-  useEffect(() => {
-    if (selectedCustomerId) {
-      fetchBranches(selectedCustomerId);
-    } else {
-      setAllBranches([]);
-      setFilteredBranches([]);
-      setTotalItems(0);
-    }
-  }, [selectedCustomerId, currentPage, pageSize, selectedStatus]);
-
-  // Clear search loading when search query is empty
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchLoading(false);
-    }
-  }, [searchQuery]);
-
-  // Debounced search similar to Driver page
-  useEffect(() => {
-    if (!selectedCustomerId) return;
-
-    const delayed = setTimeout(() => {
-      if (currentPage !== 1) {
-        setCurrentPage(1);
-      } else {
-        fetchBranches(selectedCustomerId, true);
-      }
-    }, 500);
-
-    return () => clearTimeout(delayed);
-  }, [searchQuery, selectedCustomerId]);
 
   // Branch operations
   const openConfirmation = (branchId) => {
@@ -408,7 +383,7 @@ const Branches = ({
   };
 
   // Sync handler
-  const handleSyncToggle = async () => {
+  const handleSyncToggle = useCallback(async () => {
     if (!selectedCustomerId) {
       setSnackbar({
         open: true,
@@ -419,22 +394,21 @@ const Branches = ({
     }
 
     setIsSyncing(true);
+    setLoading(true);
     // Wait for 2 seconds before proceeding
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
     try {
-      // Add your Wialon sync logic here
-      // Example API call:
       await syncBranchesWithWialon(selectedCustomerId);
-
+      await fetchBranches(selectedCustomerId);
+      
       setSnackbar({
         open: true,
         message: 'Wialon sync completed successfully',
         severity: 'success',
       });
 
-      // Refresh branches after sync
-      fetchBranches(selectedCustomerId);
+      
     } catch (error) {
       console.error('Error syncing with Wialon:', error);
       setSnackbar({
@@ -444,8 +418,128 @@ const Branches = ({
       });
     } finally {
       setIsSyncing(false);
+      setLoading(false);
     }
-  };
+  }, [selectedCustomerId, fetchBranches]);
+
+  useEffect(() => {
+    handleSyncToggleRef.current = handleSyncToggle;
+  }, [handleSyncToggle]);
+
+  useEffect(() => {
+    if (!selectedCustomerId) {
+      setAllBranches([]);
+      setFilteredBranches([]);
+      setTotalItems(0);
+      setInitialLoadComplete(false);
+      return;
+    }
+
+    hasActivatedSearchClearRef.current = false;
+    hasActivatedPaginationRef.current = false;
+    setInitialLoadComplete(false);
+
+    let isMounted = true;
+
+    const runInitialSync = async () => {
+      try {
+        if (handleSyncToggleRef.current) {
+          await handleSyncToggleRef.current();
+        }
+      } finally {
+        if (isMounted) {
+          setInitialLoadComplete(true);
+        }
+      }
+    };
+
+    runInitialSync();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedCustomerId]);
+
+  useEffect(() => {
+    if (!selectedCustomerId || !initialLoadComplete) return;
+
+    const trimmed = (searchQuery || '').trim();
+    if (!trimmed) {
+      setSearchLoading(false);
+      return;
+    }
+
+    setSearchLoading(true);
+    const delayed = setTimeout(() => {
+      if (currentPage !== 1) {
+        setCurrentPage(1);
+        setSearchLoading(false);
+      } else {
+        const fetchPromise = fetchBranches(selectedCustomerId, true);
+        if (fetchPromise?.finally) {
+          fetchPromise.finally(() => setSearchLoading(false));
+        } else {
+          setSearchLoading(false);
+        }
+      }
+    }, 500);
+
+    return () => clearTimeout(delayed);
+  }, [
+    searchQuery,
+    selectedCustomerId,
+    currentPage,
+    fetchBranches,
+    initialLoadComplete,
+  ]);
+
+  useEffect(() => {
+    if (!selectedCustomerId || !initialLoadComplete) return;
+
+    if ((searchQuery || '').trim()) return;
+
+    if (!hasActivatedPaginationRef.current) {
+      hasActivatedPaginationRef.current = true;
+      return;
+    }
+
+    fetchBranches(selectedCustomerId);
+  }, [
+    selectedCustomerId,
+    currentPage,
+    pageSize,
+    selectedStatus,
+    searchQuery,
+    fetchBranches,
+    initialLoadComplete,
+  ]);
+
+  useEffect(() => {
+    if (!selectedCustomerId || !initialLoadComplete) return;
+
+    if (!hasActivatedSearchClearRef.current) {
+      hasActivatedSearchClearRef.current = true;
+      return;
+    }
+
+    if (!searchQuery.trim()) {
+      fetchBranches(selectedCustomerId);
+    }
+  }, [searchQuery, selectedCustomerId, fetchBranches, initialLoadComplete]);
+
+  useEffect(() => {
+    if (!selectedCustomerId || !initialLoadComplete) return;
+    if (isSyncing) return;
+    if (!AUTO_REFRESH_INTERVAL || AUTO_REFRESH_INTERVAL < 1000) return;
+
+    const autoRefreshInterval = setInterval(() => {
+      if (!isSyncing && handleSyncToggleRef.current) {
+        handleSyncToggleRef.current();
+      }
+    }, AUTO_REFRESH_INTERVAL);
+
+    return () => clearInterval(autoRefreshInterval);
+  }, [selectedCustomerId, initialLoadComplete, isSyncing, AUTO_REFRESH_INTERVAL]);
 
   // Pagination handlers
   const handlePageChange = (newPage) => {
@@ -1358,6 +1452,7 @@ const Branches = ({
             lastSyncTime={lastWialonSyncTime}
             onSync={handleSyncToggle}
             label="Wialon"
+            isLoading={isSyncing}
           />
 
           <SplitButton
@@ -1392,7 +1487,19 @@ const Branches = ({
           minHeight: 0, // Important for flex child to shrink
         }}
       >
-        {customers.length === 0 && !loading ? (
+        {loading ? (
+          <PageLoader
+            message={`${t('loading')}...`}
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: `0 1px 3px ${
+                themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+              }`,
+            }}
+          />
+        ) : customers.length === 0 ? (
           <Box
             sx={{
               display: 'flex',

@@ -84,9 +84,9 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
     }
   };
 
-  // Initial load
+  // Initial load - load more items to ensure scrolling is needed
   useEffect(() => {
-    fetchOrders(0, 5);
+    fetchOrders(0, 10);
   }, []);
 
   // Infinite scroll effect
@@ -114,7 +114,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
   // Handle load more (for infinite scroll)
   const handleLoadMore = () => {
     if (hasMore && !loadingMore) {
-      fetchOrders(currentPage + 1, 5, false, true);
+      fetchOrders(currentPage + 1, 10, false, true);
     }
   };
 
@@ -123,7 +123,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
     setCurrentPage(0);
     setHasMore(true);
     setOrders([]); // Clear existing orders
-    fetchOrders(0, 5, true);
+    fetchOrders(0, 10, true);
     
     // Scroll to top of table
     if (tableContainerRef.current) {
@@ -213,6 +213,8 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
           size="small"
           sx={{ 
             fontWeight: 500,
+            fontSize: '0.65rem',
+            height: 22,
             color: chipProps.color,
             backgroundColor: chipProps.bgColor,
             border: `1px solid ${chipProps.color}30`,
@@ -230,6 +232,8 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
           size="small"
           sx={{ 
             fontWeight: 500,
+            fontSize: '0.65rem',
+            height: 22,
             color: chipProps.color,
             backgroundColor: chipProps.bgColor,
             border: `1px solid ${chipProps.color}30`,
@@ -242,10 +246,10 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
     if (column.field === 'createdAt') {
       return (
         <Typography
-          variant="body2"
+          variant="caption"
           sx={{
             color: tenantColors.textPrimary,
-            fontSize: '0.875rem',
+            fontSize: '0.7rem',
             fontWeight: 500,
             whiteSpace: 'nowrap',
             overflow: 'hidden',
@@ -262,10 +266,10 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
     
     return (
       <Typography
-        variant="body2"
+        variant="caption"
         sx={{
           color: isBlackField ? '#000000' : tenantColors.textPrimary,
-          fontSize: '0.875rem',
+          fontSize: '0.7rem',
           fontWeight: 500,
           whiteSpace: 'nowrap',
           overflow: 'hidden',
@@ -312,8 +316,8 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
     <Paper
       elevation={1}
       sx={{
-        borderRadius: '12px',
-        boxShadow: `0 2px 8px ${tenantColors.shadow}`,
+        borderRadius: '8px',
+        boxShadow: `0 1px 4px ${tenantColors.shadow}`,
         border: `1px solid ${tenantColors.borderLight}`,
         overflow: 'hidden',
         backgroundColor: tenantColors.cardBackground,
@@ -325,7 +329,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
     >
       {/* Header */}
       <Box sx={{
-        p: 1.5,
+        p: 1,
         borderBottom: `1px solid ${tenantColors.borderLight}`,
         backgroundColor: tenantColors.backgroundTertiary,
         display: 'flex',
@@ -333,7 +337,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
         alignItems: 'center'
       }}>
         <Typography
-          variant="h6"
+          variant="subtitle2"
           sx={{ 
             fontWeight: 600,
             color: tenantColors.textPrimary,
@@ -364,17 +368,40 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
       </Box>
 
       {/* Table */}
-      <TableContainer 
-        ref={tableContainerRef}
-        className="recent-orders-table-container"
-        sx={{ 
-          flexGrow: 1,
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          maxHeight: isMobile ? '200px' : '250px', // Smaller height to ensure scrolling
-          height: isMobile ? '200px' : '250px' // Ensure it has a defined height
+      <Box
+        sx={{
+          flex: '1 1 0',
+          minHeight: 0,
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          position: 'relative'
         }}
       >
+        <TableContainer 
+          ref={tableContainerRef}
+          className="recent-orders-table-container"
+          sx={{ 
+            flex: '1 1 auto',
+            overflowY: 'scroll',
+            overflowX: 'hidden',
+            minHeight: 0,
+            WebkitOverflowScrolling: 'touch',
+            '&::-webkit-scrollbar': {
+              width: '6px'
+            },
+            '&::-webkit-scrollbar-track': {
+              background: 'transparent'
+            },
+            '&::-webkit-scrollbar-thumb': {
+              background: 'rgba(0, 0, 0, 0.3)',
+              borderRadius: '3px',
+              '&:hover': {
+                background: 'rgba(0, 0, 0, 0.5)'
+              }
+            }
+          }}
+        >
         <Table sx={{ width: '100%', tableLayout: 'fixed' }}>
           <TableHead sx={{ 
             position: 'sticky', 
@@ -389,10 +416,11 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
                   sx={{
                     fontWeight: 600,
                     color: tenantColors.textMuted,
+                    fontSize: '0.7rem',
                     borderBottom: `2px solid ${tenantColors.borderLight}`,
                     transition: 'color 0.3s ease',
                     backgroundColor: tenantColors.backgroundTertiary,
-                    py: 1,
+                    py: 0.5,
                     width: column.width,
                     position: 'sticky',
                     top: 0,
@@ -413,10 +441,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
                   transition: 'all 0.3s ease',
                   '&:hover': { 
                     backgroundColor: 'rgba(33, 150, 243, 0.08)',
-                    cursor: 'pointer',
-                    transform: 'scale(1.01)',
-                    boxShadow: '0 2px 8px rgba(33, 150, 243, 0.15)',
-                    borderLeft: `3px solid ${tenantColors.primary || '#2196F3'}`
+                    cursor: 'pointer'
                   },
                 }}
               >
@@ -424,7 +449,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
                   <TableCell
                     key={`${row.id || index}-${column.field}`}
                     sx={{ 
-                      py: 1,
+                      py: 0.5,
                       width: column.width
                     }}
                   >
@@ -436,6 +461,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
           </TableBody>
         </Table>
       </TableContainer>
+      </Box>
 
       {/* Loading and Status Indicators */}
       {orders.length > 0 && (

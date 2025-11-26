@@ -1,11 +1,18 @@
-import { DEFAULT_VALUES } from '../constants/transportOrderConstants';
+import {
+  DEFAULT_VALUES,
+  HIDDEN_FRONTEND_STATUSES,
+  ORDER_STATUS_DISPLAY_NAMES,
+  STATUS_DISPLAY_ORDER,
+} from '../constants/transportOrderConstants';
 import { formatDateForAPI } from './dateUtils';
 
 // Data conversion utilities
 export const getCategoryIdByName = (categoryName, masterData) => {
   if (!categoryName || !masterData) return null;
-  const category = masterData.find(cat => 
-    cat.categoryName.toLowerCase().trim() === categoryName.toLowerCase().trim()
+  const category = masterData.find(
+    (cat) =>
+      cat.categoryName.toLowerCase().trim() ===
+      categoryName.toLowerCase().trim()
   );
   return category ? category.categoryId : null;
 };
@@ -13,8 +20,9 @@ export const getCategoryIdByName = (categoryName, masterData) => {
 export const getProductIdByName = (productName, masterData) => {
   if (!productName || !masterData) return null;
   for (const category of masterData) {
-    const product = category.productLiteDTOS.find(prod => 
-      prod.name.toLowerCase().trim() === productName.toLowerCase().trim()
+    const product = category.productLiteDTOS.find(
+      (prod) =>
+        prod.name.toLowerCase().trim() === productName.toLowerCase().trim()
     );
     if (product) return product.id;
   }
@@ -30,11 +38,11 @@ export const getUomIdByName = (uomName, productName, masterData) => {
     const targetProductName = String(productName).trim().toLowerCase();
     for (const category of masterData) {
       const product = category.productLiteDTOS.find(
-        p => String(p.name).trim().toLowerCase() === targetProductName
+        (p) => String(p.name).trim().toLowerCase() === targetProductName
       );
       if (product) {
         const uom = product.uomData.find(
-          u => String(u.uomName).trim().toLowerCase() === targetName
+          (u) => String(u.uomName).trim().toLowerCase() === targetName
         );
         return uom ? uom.id : null;
       }
@@ -46,7 +54,7 @@ export const getUomIdByName = (uomName, productName, masterData) => {
   for (const category of masterData) {
     for (const product of category.productLiteDTOS) {
       const uom = product.uomData.find(
-        u => String(u.uomName).trim().toLowerCase() === targetName
+        (u) => String(u.uomName).trim().toLowerCase() === targetName
       );
       if (uom) return uom.id;
     }
@@ -56,8 +64,9 @@ export const getUomIdByName = (uomName, productName, masterData) => {
 
 export const getBranchIdByName = (branchName, branchData) => {
   if (!branchName || !branchData) return null;
-  const branch = branchData.find(branch => 
-    branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
+  const branch = branchData.find(
+    (branch) =>
+      branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
   );
   return branch ? branch.id : null;
 };
@@ -65,118 +74,131 @@ export const getBranchIdByName = (branchName, branchData) => {
 // Data extraction utilities
 export const extractCategoriesFromMasterData = (masterData) => {
   if (!masterData || !Array.isArray(masterData)) return [];
-  return masterData.map(cat => ({
+  return masterData.map((cat) => ({
     id: cat.categoryId,
-    name: cat.categoryName
+    name: cat.categoryName,
   }));
 };
 
 export const extractAllProductsFromMasterData = (masterData) => {
   if (!masterData || !Array.isArray(masterData)) return [];
-  return masterData.flatMap(cat => 
-    cat.productLiteDTOS.map(prod => ({
+  return masterData.flatMap((cat) =>
+    cat.productLiteDTOS.map((prod) => ({
       id: prod.id,
       name: prod.name,
       categoryId: cat.categoryId,
-      uomData: prod.uomData.map(uom => ({
+      uomData: prod.uomData.map((uom) => ({
         id: uom.id,
         uomCode: uom.uomCode,
-        uomName: uom.uomName
-      }))
+        uomName: uom.uomName,
+      })),
     }))
   );
 };
 
 export const extractProductsByCategory = (categoryId, masterData) => {
   if (!categoryId || !masterData) return [];
-  const category = masterData.find(cat => cat.categoryId === categoryId);
+  const category = masterData.find((cat) => cat.categoryId === categoryId);
   if (!category) return [];
-  
-  return category.productLiteDTOS.map(prod => ({
+
+  return category.productLiteDTOS.map((prod) => ({
     id: prod.id,
     name: prod.name,
     categoryId: category.categoryId,
-    uomData: prod.uomData.map(uom => ({
+    uomData: prod.uomData.map((uom) => ({
       id: uom.id,
       uomCode: uom.uomCode,
-      uomName: uom.uomName
-    }))
+      uomName: uom.uomName,
+    })),
   }));
 };
 
 export const extractPackageTypesFromPackageData = (packageData) => {
   if (!packageData || !Array.isArray(packageData)) return [];
-  const uniqueTypes = [...new Set(
-    packageData
-      .map(pkg => pkg.type)
-      .filter(type => type && typeof type === 'string' && type.trim() !== '')
-  )];
-  return uniqueTypes.map(type => {
+  const uniqueTypes = [
+    ...new Set(
+      packageData
+        .map((pkg) => pkg.type)
+        .filter(
+          (type) => type && typeof type === 'string' && type.trim() !== ''
+        )
+    ),
+  ];
+  return uniqueTypes.map((type) => {
     // Find the first package with this type to get the ID
-    const packageWithType = packageData.find(pkg => pkg.type === type);
+    const packageWithType = packageData.find((pkg) => pkg.type === type);
     return {
       label: type,
       value: type,
-      id: packageWithType?.id || null
+      id: packageWithType?.id || null,
     };
   });
 };
 
 export const extractBranchesFromCustomers = (customers) => {
   if (!customers || !Array.isArray(customers)) return [];
-  
+
   const allBranches = [];
-  customers.forEach(customer => {
+  customers.forEach((customer) => {
     if (customer.branchLocations && Array.isArray(customer.branchLocations)) {
-      customer.branchLocations.forEach(branch => {
-        if (branch && branch.id && branch.branchName && 
-            typeof branch.id === 'number' && 
-            typeof branch.branchName === 'string' && 
-            branch.branchName.trim() !== '') {
+      customer.branchLocations.forEach((branch) => {
+        if (
+          branch &&
+          branch.id &&
+          branch.branchName &&
+          typeof branch.id === 'number' &&
+          typeof branch.branchName === 'string' &&
+          branch.branchName.trim() !== ''
+        ) {
           allBranches.push({
             id: branch.id,
-            branchName: branch.branchName.trim()
+            branchName: branch.branchName.trim(),
           });
         }
       });
     }
   });
-  
+
   // Remove duplicates based on branch ID
-  return allBranches.filter((branch, index, self) => 
-    index === self.findIndex(b => b.id === branch.id)
+  return allBranches.filter(
+    (branch, index, self) => index === self.findIndex((b) => b.id === branch.id)
   );
 };
 
-
-
 // Data organization utilities
-export const organizeBulkUploadData = (rawData, masterData, branchData, defaultCustomerId) => {
+export const organizeBulkUploadData = (
+  rawData,
+  masterData,
+  branchData,
+  defaultCustomerId
+) => {
   const orderGroups = {};
-  
+
   // Filter out rows with invalid branch IDs first
   const validRows = rawData.filter((row) => {
     const branchId = getBranchIdByName(row.branchName, branchData);
     if (!branchId) {
-      console.error(`No valid branch ID found for branch name: ${row.branchName}`);
+      console.error(
+        `No valid branch ID found for branch name: ${row.branchName}`
+      );
       return false;
     }
     return true;
   });
-  
+
   validRows.forEach((row) => {
     // Create a unique key for each order based on branch and delivery date (single)
     const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}`;
-    
+
     if (!orderGroups[orderKey]) {
       const branchId = getBranchIdByName(row.branchName, branchData);
 
       // Normalize and validate optional fields from Excel
-      const normalizedPriority = typeof row.priority === 'string' ? row.priority.trim().toUpperCase() : undefined;
-      const normalizedStatus = typeof row.orderStatus === 'string' ? row.orderStatus.trim().toUpperCase() : undefined;
-
-      const allowedPriorities = ['LOW','MEDIUM','HIGH'];
-      const allowedStatuses = ['PENDING','IN_PROGRESS','COMPLETED','CANCELLED'];
+      const normalizedPriority =
+        typeof row.priority === 'string'
+          ? row.priority.trim().toUpperCase()
+          : undefined;
+      const allowedPriorities = ['LOW', 'MEDIUM', 'HIGH'];
 
       orderGroups[orderKey] = {
         customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
@@ -186,34 +208,37 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
         orderDateTime: row.orderDateTime || new Date().toISOString(),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
-        priority: allowedPriorities.includes(normalizedPriority) ? normalizedPriority : DEFAULT_VALUES.PRIORITY,
+        priority: allowedPriorities.includes(normalizedPriority)
+          ? normalizedPriority
+          : DEFAULT_VALUES.PRIORITY,
         orderStatus: 'PENDING', // Set orderStatus at code level
         deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
-        packageCreateDTOS: []
+        packageCreateDTOS: [],
       };
     }
-    
+
     // Create a package for each transport item with quantities from Excel
     const packageData = {
       // Don't include productPackageId for bulk upload creation
       type: row.packageType || DEFAULT_VALUES.PACKAGE_TYPE,
       packageQty: Number(row.packageQty) || DEFAULT_VALUES.PACKAGE_QUANTITY,
-      transportItemCreateDTOS: []
+      transportItemCreateDTOS: [],
     };
-    
+
     // Convert names to IDs and add transport item data
     const productId = getProductIdByName(row.productName, masterData);
     const uomId = getUomIdByName(row.uomName, row.productName, masterData);
-    
+
     if (productId && uomId) {
       const transportItem = {
         productId: productId,
-        totalItemQty: Number(row.totalItemQty) || DEFAULT_VALUES.TOTAL_ITEM_QUANTITY,
-        uomId: uomId
+        totalItemQty:
+          Number(row.totalItemQty) || DEFAULT_VALUES.TOTAL_ITEM_QUANTITY,
+        uomId: uomId,
       };
       packageData.transportItemCreateDTOS.push(transportItem);
     }
-    
+
     // Add new package for each row
     orderGroups[orderKey].packageCreateDTOS.push(packageData);
 
@@ -232,7 +257,7 @@ export const organizeBulkUploadData = (rawData, masterData, branchData, defaultC
 // Date utilities
 export const formatDateTime = (dateTime) => {
   if (!dateTime) return 'Invalid Date';
-  
+
   const fixedDate = dateTime.endsWith('Z') ? dateTime : `${dateTime}Z`;
   const options = {
     year: 'numeric',
@@ -255,14 +280,9 @@ export const formatDate = (date) => {
 
 // Status display name mapping
 export const STATUS_DISPLAY_NAME_MAP = {
-  'PENDING': 'Pending',
-  'IN_PROGRESS': 'In Progress',
-  'COMPLETED': 'Completed',
-  'CANCELLED': 'Cancelled',
-  'DISPATCHED': 'Dispatched',
-  'DELIVERED': 'Delivered',
-  'ON_ROUTE': 'On Route',
-  'DELAYED': 'Delayed'
+  ...ORDER_STATUS_DISPLAY_NAMES,
+  ON_ROUTE: 'On Route',
+  DELAYED: 'Delayed',
 };
 
 // Helper function to get display name for a status
@@ -271,57 +291,76 @@ export const getStatusDisplayName = (status) => {
 };
 
 // Status utilities
-export const getStatusesWithCounts = (orderCountByStatus) => {
-  // Recommended status order: All, Pending, In Progress, Dispatched, Delivered, Cancelled
-  const statusOrder = ['All', 'PENDING', 'IN_PROGRESS', 'DISPATCHED', 'DELIVERED', 'CANCELLED'];
-  
+export const getStatusesWithCounts = (orderCountByStatus = []) => {
+  const safeCounts = Array.isArray(orderCountByStatus)
+    ? orderCountByStatus
+    : [];
+
   // Create a map of status counts for quick lookup
-  const countMap = {};
-  orderCountByStatus.forEach(countItem => {
-    countMap[countItem.status] = countItem.count;
-  });
-  
+  const countMap = safeCounts.reduce((acc, countItem) => {
+    if (countItem?.status) {
+      acc[countItem.status] = countItem.count ?? 0;
+    }
+    return acc;
+  }, {});
+
   // Calculate total count for "All" status
-  const totalCount = orderCountByStatus.reduce((sum, item) => sum + item.count, 0);
-  
-  // Build status array in the recommended order
-  const statusesWithCounts = statusOrder.map(status => {
-    if (status === 'All') {
+  const totalCount = safeCounts.reduce(
+    (sum, item) => sum + (item?.count ?? 0),
+    0
+  );
+
+  // Build status array in the recommended order, defaulting missing counts to 0
+  const statusesWithCounts = STATUS_DISPLAY_ORDER.map((statusKey) => {
+    if (statusKey === 'All') {
       return {
         status: 'All',
-        displayName: 'All',
-        count: totalCount
+        displayName:
+          ORDER_STATUS_DISPLAY_NAMES['All'] ||
+          STATUS_DISPLAY_NAME_MAP['All'] ||
+          'All',
+        count: totalCount,
       };
     }
-    
-    // Only include statuses that have a count (exist in the data)
-    const count = countMap[status];
-    if (count !== undefined) {
-      return {
-        status: status,
-        displayName: STATUS_DISPLAY_NAME_MAP[status] || status,
-        count: count
-      };
-    }
-    return null;
-  }).filter(Boolean); // Remove null entries
-  
+
+    return {
+      status: statusKey,
+      displayName:
+        ORDER_STATUS_DISPLAY_NAMES[statusKey] ||
+        STATUS_DISPLAY_NAME_MAP[statusKey] ||
+        statusKey,
+      count: countMap[statusKey] ?? 0,
+    };
+  });
+
   // Add any additional statuses from the backend that aren't in our predefined order
-  orderCountByStatus.forEach(countItem => {
-    if (!statusOrder.includes(countItem.status)) {
+  // Exclude statuses hidden on the frontend (e.g. IN_PROGRESS, COMPLETED)
+  safeCounts.forEach((countItem) => {
+    if (
+      countItem?.status &&
+      !STATUS_DISPLAY_ORDER.includes(countItem.status) &&
+      !HIDDEN_FRONTEND_STATUSES.includes(countItem.status)
+    ) {
       statusesWithCounts.push({
         status: countItem.status,
-        displayName: STATUS_DISPLAY_NAME_MAP[countItem.status] || countItem.status,
-        count: countItem.count
+        displayName:
+          STATUS_DISPLAY_NAME_MAP[countItem.status] || countItem.status,
+        count: countItem.count ?? 0,
       });
     }
   });
-  
+
   return statusesWithCounts;
 };
 
 // Search utilities
-export const buildSearchPayload = (searchTerm, enabledFields, dateRange, selectedStatus, searchFields) => {
+export const buildSearchPayload = (
+  searchTerm,
+  enabledFields,
+  dateRange,
+  selectedStatus,
+  searchFields
+) => {
   const payload = { allTrue: false };
 
   // Handle search term - set allTrue to false whenever searching
@@ -392,133 +431,72 @@ export const getFormInitialValues = (order) => {
     pickupLocationId: order?.pickupLocationId || 0,
     deliveryLocationId: order?.branchId || 0,
     priority: order?.priority || DEFAULT_VALUES.PRIORITY,
-    packageCreateDTOS: order?.packageDTOS?.map((pkg) => ({
-      productPackageId: pkg.id || 0, // Use the package ID from packageDTOS
-      type: pkg.type,
-      packageQty: pkg.packageQty,
-      transportItemCreateDTOS: pkg?.transportItemDTOS?.map((item) => ({
-        transportItemId: item.id, // Use the transport item ID from transportItemDTOS
-        productId: item.product?.id,
-        name: item.product?.name,
-        categoryId: item.product?.categoryId,
-        uomId: item?.uomId,
-        totalItemQty: item?.totalItemQty,
+    packageCreateDTOS:
+      order?.packageDTOS?.map((pkg) => ({
+        productPackageId: pkg.id || 0, // Use the package ID from packageDTOS
+        type: pkg.type,
+        packageQty: pkg.packageQty,
+        transportItemCreateDTOS:
+          pkg?.transportItemDTOS?.map((item) => ({
+            transportItemId: item.id, // Use the transport item ID from transportItemDTOS
+            productId: item.product?.id,
+            name: item.product?.name,
+            categoryId: item.product?.categoryId,
+            uomId: item?.uomId,
+            totalItemQty: item?.totalItemQty,
+          })) || [],
       })) || [],
-    })) || [],
-    deliveryDateFrom: order?.deliveryDateFrom ? new Date(order.deliveryDateFrom) : null,
+    deliveryDateFrom: order?.deliveryDateFrom
+      ? new Date(order.deliveryDateFrom)
+      : null,
     deliveryTime: derivedDeliveryTime,
-    deliveryDateTo: order?.deliveryDateTo ? new Date(order.deliveryDateTo) : null,
+    deliveryDateTo: order?.deliveryDateTo
+      ? new Date(order.deliveryDateTo)
+      : null,
   };
 };
 
 // Process payload before sending to API
 export const processTransportOrderPayload = (values, isUpdate = false) => {
   const processedValues = { ...values };
-  // Build orderDateTime from orderDate and orderTime (UI fields)
+
+  const convertToUTC = (dateStr, timeStr = '00:00') => {
+    const date = new Date(dateStr);
+    const [hh, mm] = (timeStr || '00:00').split(':').map(Number);
+
+    const localDateTime = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      hh,
+      mm,
+      0,
+      0
+    );
+
+    return localDateTime.toISOString(); // REAL UTC
+  };
+
+  // Order date + time
   if (processedValues.orderDate) {
-    const dateObj = processedValues.orderDate instanceof Date
-      ? processedValues.orderDate
-      : new Date(processedValues.orderDate);
-    if (!Number.isNaN(dateObj.getTime())) {
-      let hh = '00';
-      let mm = '00';
-      if (processedValues.orderTime && typeof processedValues.orderTime === 'string') {
-        const parts = processedValues.orderTime.split(':');
-        if (parts.length > 0 && !Number.isNaN(parseInt(parts[0], 10))) hh = String(parseInt(parts[0], 10)).padStart(2, '0');
-        if (parts.length > 1 && !Number.isNaN(parseInt(parts[1], 10))) mm = String(parseInt(parts[1], 10)).padStart(2, '0');
-      }
-      const y = dateObj.getUTCFullYear();
-      const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getUTCDate()).padStart(2, '0');
-      processedValues.orderDateTime = `${y}-${m}-${d}T${hh}:${mm}:00.000Z`;
-    }
+    processedValues.orderDateTime = convertToUTC(
+      processedValues.orderDate,
+      processedValues.orderTime
+    );
   }
 
-  // Build deliveryDateFrom from deliveryDateFrom (date) and deliveryTime (HH:mm)
+  // Delivery date + time
   if (processedValues.deliveryDateFrom) {
-    const dateObj = processedValues.deliveryDateFrom instanceof Date
-      ? processedValues.deliveryDateFrom
-      : new Date(processedValues.deliveryDateFrom);
-    if (!Number.isNaN(dateObj.getTime())) {
-      let hh = '00';
-      let mm = '00';
-      if (processedValues.deliveryTime && typeof processedValues.deliveryTime === 'string') {
-        const parts = processedValues.deliveryTime.split(':');
-        if (parts.length > 0 && !Number.isNaN(parseInt(parts[0], 10))) hh = String(parseInt(parts[0], 10)).padStart(2, '0');
-        if (parts.length > 1 && !Number.isNaN(parseInt(parts[1], 10))) mm = String(parseInt(parts[1], 10)).padStart(2, '0');
-      }
-      const y = dateObj.getUTCFullYear();
-      const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getUTCDate()).padStart(2, '0');
-      processedValues.deliveryDateFrom = `${y}-${m}-${d}T${hh}:${mm}:00.000Z`;
-    }
+    processedValues.deliveryDateFrom = convertToUTC(
+      processedValues.deliveryDateFrom,
+      processedValues.deliveryTime
+    );
   }
-  // Remove UI-only deliveryTime
-  delete processedValues.deliveryTime;
-  // Remove UI-only fields
+
   delete processedValues.orderDate;
   delete processedValues.orderTime;
-  
-  // Process packageCreateDTOS
-  if (processedValues.packageCreateDTOS && Array.isArray(processedValues.packageCreateDTOS)) {
-    processedValues.packageCreateDTOS = processedValues.packageCreateDTOS.map(pkg => {
-      const processedPkg = { ...pkg };
-      
-      // For creation, remove productPackageId (should not be sent)
-      if (!isUpdate) {
-        delete processedPkg.productPackageId;
-      }
-      
-      // Ensure packageQty is properly set for updates
-      if (isUpdate && processedPkg.packageQty !== undefined) {
-        processedPkg.packageQty = Number(processedPkg.packageQty);
-      }
-      
-      // Process transport items
-      if (processedPkg.transportItemCreateDTOS && Array.isArray(processedPkg.transportItemCreateDTOS)) {
-        processedPkg.transportItemCreateDTOS = processedPkg.transportItemCreateDTOS.map(item => {
-          const processedItem = { ...item };
-          
-          // For creation, remove transportItemId (should not be sent)
-          if (!isUpdate) {
-            delete processedItem.transportItemId;
-          }
-          
-          // Ensure numeric fields are properly converted
-          if (processedItem.productId) {
-            processedItem.productId = Number(processedItem.productId);
-          }
-          if (processedItem.uomId) {
-            processedItem.uomId = Number(processedItem.uomId);
-          }
-          if (processedItem.totalItemQty) {
-            processedItem.totalItemQty = Number(processedItem.totalItemQty);
-          }
-          
-          return processedItem;
-        });
-      }
-      
-      return processedPkg;
-    });
-  }
-  
-  // Ensure other numeric fields are properly converted
-  if (processedValues.customerId) {
-    processedValues.customerId = Number(processedValues.customerId);
-  }
-  if (processedValues.branchId) {
-    processedValues.branchId = Number(processedValues.branchId);
-  }
-  if (processedValues.pickupLocationId) {
-    processedValues.pickupLocationId = Number(processedValues.pickupLocationId);
-  }
-  if (processedValues.deliveryLocationId) {
-    processedValues.deliveryLocationId = Number(processedValues.deliveryLocationId);
-  }
-  // Priority should remain as string (LOW, MEDIUM, HIGH)
-  // No conversion needed for priority field
-  
+  delete processedValues.deliveryTime;
+
   return processedValues;
 };
 
@@ -527,7 +505,7 @@ export const calculateTotalPackageQty = (transportOrders) => {
   if (!transportOrders || !Array.isArray(transportOrders)) {
     return 0;
   }
-  
+
   return transportOrders.reduce((total, order) => {
     // Handle different package quantity data structures
     if (order.packageQty) {
@@ -540,7 +518,7 @@ export const calculateTotalPackageQty = (transportOrders) => {
         return total + order.packageQty.parsedValue;
       }
     }
-    
+
     // Calculate from packageDTOS array if available
     if (order.packageDTOS && Array.isArray(order.packageDTOS)) {
       const packageTotal = order.packageDTOS.reduce((pkgTotal, pkg) => {
@@ -556,31 +534,31 @@ export const calculateTotalPackageQty = (transportOrders) => {
       }, 0);
       return total + packageTotal;
     }
-    
+
     return total;
   }, 0);
 };
 
 export const formatPackageQty = (packageQty) => {
   if (packageQty === null || packageQty === undefined) {
-    return "N/A";
+    return 'N/A';
   }
-  
+
   // Handle different data structures
   if (typeof packageQty === 'number') {
     return packageQty.toString();
   }
-  
+
   if (packageQty && packageQty.parsedValue) {
     return packageQty.parsedValue.toString();
   }
-  
-  return "N/A";
+
+  return 'N/A';
 };
 
 export const getPackageQty = (order) => {
   if (!order) return 0;
-  
+
   // Handle direct packageQty property
   if (order.packageQty) {
     if (typeof order.packageQty === 'number') {
@@ -590,7 +568,7 @@ export const getPackageQty = (order) => {
       return order.packageQty.parsedValue;
     }
   }
-  
+
   // Calculate from packageDTOS array
   if (order.packageDTOS && Array.isArray(order.packageDTOS)) {
     return order.packageDTOS.reduce((total, pkg) => {
@@ -605,6 +583,6 @@ export const getPackageQty = (order) => {
       return total;
     }, 0);
   }
-  
+
   return 0;
 };

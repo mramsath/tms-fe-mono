@@ -1,4 +1,4 @@
-import { createPaginationParams, coreApiClient, adminApiClient } from "@tms/shared";
+import { createPaginationParams, coreApiClient, adminApiClient, getPaginatedContent } from "@tms/shared";
 import { formatDateForAPI } from '../../utils/dateUtils';
 
 
@@ -78,7 +78,7 @@ export const getAllOutlets = async (params = {}) => {
             queryParams.search = params.search;
         }
 
-        // Add status parameter (PENDING, IN_PROGRESS, COMPLETED, CANCELLED) - optional
+        // Add status parameter (PENDING, CANCELLED) - optional
         if (params.status) {
             queryParams.status = params.status;
         }
@@ -135,6 +135,23 @@ export const getAllOutlets = async (params = {}) => {
 
 
 
+export const getAllBranches = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+
+        const response = await adminApiClient.get('/branch-location', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all branches:', error);
+        throw error;
+    }
+};
+
 export const getAllVehicles = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
@@ -153,6 +170,29 @@ export const getAllVehicles = async (params = {}) => {
         return getPaginatedContent(response);
     } catch (error) {
         console.error('Error fetching all vehicles:', error);
+        throw error;
+    }
+};
+
+// Get all vehicles including assigned ones (for vehicle change functionality)
+export const getAllVehiclesIncludingAssigned = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+
+        // Add status filter
+        if (params.status && params.status !== 'All') {
+            queryParams.status = params.status;
+        }
+
+        const response = await adminApiClient.get('/vehicles', { params: queryParams });
+        return getPaginatedContent(response);
+    } catch (error) {
+        console.error('Error fetching all vehicles including assigned:', error);
         throw error;
     }
 };
@@ -428,6 +468,32 @@ export const deleteRouteSchedulesInBatch = async (scheduleIds) => {
         return response.data;
     } catch (error) {
         console.error('Error deleting route schedules in batch:', error);
+        throw error;
+    }
+}
+
+// Create route schedules from previous week
+export const createFromPreviousWeek = async () => {
+    try {
+        const response = await coreApiClient.get('/route-schedules/create-from-previous-week');
+        console.log('createFromPreviousWeek - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating route schedules from previous week:', error);
+        throw error;
+    }
+}
+
+// Update vehicle for a route schedule
+export const updateVehicle = async (routeScheduleId, vehicleId) => {
+    try {
+        const response = await coreApiClient.put('/route-schedules/update-vehicle', {
+            routeScheduleId: routeScheduleId,
+            vehicleId: vehicleId
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error updating vehicle for route schedule:', error);
         throw error;
     }
 }

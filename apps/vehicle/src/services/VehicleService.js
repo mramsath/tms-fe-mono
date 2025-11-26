@@ -152,16 +152,21 @@ export const searchVehicles = async (query) => {
 export const filterVehicles = async (vehiclesData) => {
   try {
     const response = await adminApiClient.post('/vehicles/filter', vehiclesData);
-    return response.data;
+    const data = response?.data ?? {};
+
+    return {
+      ...data,
+      lastWialonSync: data.lastWialonSync ?? null,
+    };
   } catch (error) {
     console.error('Error creating vehicles in bulk:', error);
     throw error;
   }
 };
 
-export const assignDriverToVehicle = async (vehicleId, driverId) => {
+export const assignDriverToVehicle = async (vehicleId, driverId, isAssigned) => {
   try {
-    const response = await adminApiClient.put(`/vehicles/${vehicleId}/assign-driver/${driverId}`);
+    const response = await adminApiClient.put(`/vehicles/${vehicleId}/assign-driver/${driverId}/assign/${isAssigned}`);
     return response.data;
   } catch (error) {
     console.error('Error assigning driver to vehicle:', error);

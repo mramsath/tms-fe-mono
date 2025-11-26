@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import PackageTypeCard from './PackageCard';
 import {
-  getAllPackages,
-  deletePackage,
-} from '../../../services/packageService';
+  getAllPackageTypes,
+  deletePackageType,
+} from '../../../services/packageTypeService';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
 import PackageTypeForm from './PackageForm';
@@ -16,37 +16,42 @@ import {
   SnackbarComponentMUI,
   ModalView,
   ExcelUpload,
+  PageLoader,
+  StatusIndicators,
 } from '@tms/shared';
 import PackageExcelTable from './PackageExcelTable';
-import { generatePackageExcelTemplate, processExcelFile } from '../../../utils/excelUtils';
-import { convertExcelDataToJson, normalizePackageData } from '../../../utils/packageUtils';
+import {
+  generatePackageExcelTemplate,
+  processExcelFile,
+} from '../../../utils/excelUtils';
+import {
+  convertExcelDataToJson,
+  normalizePackageData,
+} from '../../../utils/packageUtils';
 import { bulkUploadValidationSchema } from '../../../validation/packageValidation';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 import { getTenantColors } from '@tms/shared';
 import { createBulkPackages } from '../../../services/packageService';
+import { useTranslation } from 'react-i18next';
 
 const PackageTypePageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
   // Package export configuration
-  const packageExportHeaders = [
-    'name',
-    'description',
-    'active'
-  ];
+  const packageExportHeaders = ['name', 'description', 'active'];
 
   const packageFieldMapping = {
     name: 'name',
     description: 'description',
-    active: 'active'
+    active: 'active',
   };
 
   const [packageTypes, setPackageTypes] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [dateRange, setDateRange] = useState(null);
+  // const [dateRange, setDateRange] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [selectedPackageType, setSelectedPackageType] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -67,36 +72,51 @@ const PackageTypePageV2 = ({ userEmail }) => {
   const [previewData, setPreviewData] = useState(null);
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
-
+  const [loading, setLoading] = useState(true);
+  const [selectedStatus, setSelectedStatus] = useState('All');
+  const [packageTypeStatuses, setPackageTypeStatuses] = useState([
+    { status: 'All', displayName: 'All', count: 0 },
+  ]);
   const isMobile = useMediaQuery('(max-width: 885px)');
-
-  const fetchPackageTypes = async () => {
-    try {
-      const params = {
-        page: currentPage - 1,
-        size: pageSize,
-      };
-      if (searchQuery.trim()) params.search = searchQuery.trim();
-      if (dateRange && dateRange.length === 2) {
-        params.startDate = dateRange[0]?.toISOString().split('T')[0];
-        params.endDate = dateRange[1]?.toISOString().split('T')[0];
-      }
-      const response = await getAllPackages(params);
-      setPackageTypes(response.content);
-      setTotalItems(response.totalElements);
-    } catch (error) {
-      setPackageTypes([]);
-    }
-  };
+  const { t } = useTranslation('transportOrder');
 
   useEffect(() => {
+    const fetchPackageTypes = async () => {
+      try {
+        setLoading(true);
+        const params = {
+          page: currentPage - 1,
+          size: pageSize,
+        };
+        if (searchQuery.trim()) params.search = searchQuery.trim();
+        // if (dateRange && dateRange.length === 2) {
+        //   params.startDate = dateRange[0]?.toISOString().split('T')[0];
+        //   params.endDate = dateRange[1]?.toISOString().split('T')[0];
+        // }
+        const response = await getAllPackageTypes(params);
+
+        setPackageTypes(response.content);
+        setTotalItems(response.totalElements);
+        setPackageTypeStatuses((prev) =>
+          prev.map((item) =>
+            item.status === 'All'
+              ? { ...item, count: response.totalElements }
+              : item
+          )
+        );
+      } catch (error) {
+        setPackageTypes([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchPackageTypes();
-  }, [currentPage, pageSize, dateRange]);
-  
+  }, [currentPage, pageSize, searchQuery]);
+
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) setCurrentPage(1);
-      else fetchPackageTypes();
     }, 500);
     return () => clearTimeout(delayedSearch);
   }, [searchQuery]);
@@ -112,7 +132,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
   };
   const handleDelete = async (id) => {
     try {
-      await deletePackage(id);
+      await deletePackageType(id);
       setSnackbar({
         open: true,
         message: 'Package type deleted successfully',
@@ -126,16 +146,22 @@ const PackageTypePageV2 = ({ userEmail }) => {
         severity: 'error',
       });
     }
+    // Refetch after delete - reset to page 1 to trigger useEffect
+    setCurrentPage(1);
+    setSearchQuery('');
   };
   const handleUpdate = (packageType) => {
     setSelectedPackageType(packageType);
     setShowForm(true);
   };
   const handleSearch = (query) => setSearchQuery(query);
-  const handleDateRangeChange = (e) => setDateRange(e.value);
+  const handleStatusClick = (status) => {
+    setSelectedStatus(status);
+    setCurrentPage(1);
+  };
   const clearAllFilters = () => {
     setSearchQuery('');
-    setDateRange(null);
+    setSelectedStatus('All');
     setCurrentPage(1);
   };
 
@@ -164,17 +190,17 @@ const PackageTypePageV2 = ({ userEmail }) => {
       };
 
       // Add date range if set
-      if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
-        const fromDate = dateRange[0]?.toISOString().split('T')[0];
-        const toDate = dateRange[1]?.toISOString().split('T')[0];
-        if (fromDate && toDate) {
-          exportParams.startDate = fromDate;
-          exportParams.endDate = toDate;
-        }
-      }
+      // if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
+      //   const fromDate = dateRange[0]?.toISOString().split('T')[0];
+      //   const toDate = dateRange[1]?.toISOString().split('T')[0];
+      //   if (fromDate && toDate) {
+      //     exportParams.startDate = fromDate;
+      //     exportParams.endDate = toDate;
+      //   }
+      // }
 
       // Fetch all packages for export
-      const exportResponse = await getAllPackages(exportParams);
+      const exportResponse = await getAllPackageTypes(exportParams);
       const allPackagesForExport = exportResponse.content || [];
 
       if (allPackagesForExport.length === 0) {
@@ -192,17 +218,24 @@ const PackageTypePageV2 = ({ userEmail }) => {
         const flattened = (allPackagesForExport || []).map((p) => ({
           name: p.name || '',
           description: p.description || '',
-          active: typeof p.active === 'boolean' ? (p.active ? 'true' : 'false') : (p.active || ''),
+          active:
+            typeof p.active === 'boolean'
+              ? p.active
+                ? 'true'
+                : 'false'
+              : p.active || '',
         }));
         exportToCSV(flattened, packageExportHeaders, 'Packages_Export');
       } else {
         // For Excel, export into the same upload template with predefined columns
         await exportPackagesIntoTemplate(allPackagesForExport);
       }
-      
+
       setSnackbar({
         open: true,
-        message: `${allPackagesForExport.length} packages exported successfully to ${format.toUpperCase()}!`,
+        message: `${
+          allPackagesForExport.length
+        } packages exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -235,9 +268,17 @@ const PackageTypePageV2 = ({ userEmail }) => {
       headerRow.eachCell((cell, colNumber) => {
         const key = sheet.columns[colNumber - 1]?.key;
         if (required.includes(key)) {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0000' } };
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF0000' },
+          };
         } else {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4472C4' } };
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: '4472C4' },
+          };
         }
       });
 
@@ -246,7 +287,12 @@ const PackageTypePageV2 = ({ userEmail }) => {
         sheet.addRow({
           name: p.name || '',
           description: p.description || '',
-          active: typeof p.active === 'boolean' ? (p.active ? 'true' : 'false') : (p.active || ''),
+          active:
+            typeof p.active === 'boolean'
+              ? p.active
+                ? 'true'
+                : 'false'
+              : p.active || '',
         });
       });
 
@@ -254,260 +300,272 @@ const PackageTypePageV2 = ({ userEmail }) => {
 
       // Download
       const buffer = await workbook.xlsx.writeBuffer();
-      saveAs(new Blob([buffer]), `Package_Upload_Template_Filled_${new Date().toISOString().split('T')[0]}.xlsx`);
-            } catch (error) {
-          console.error('Error exporting packages into template:', error);
-          throw error;
-        }
-      };
+      saveAs(
+        new Blob([buffer]),
+        `Package_Upload_Template_Filled_${
+          new Date().toISOString().split('T')[0]
+        }.xlsx`
+      );
+    } catch (error) {
+      console.error('Error exporting packages into template:', error);
+      throw error;
+    }
+  };
 
-      const handleModalClose = () => {
-        setModalOpen(false);
-        setUploading(false);
-        setUploadStatus(null);
-        setUploadMessage('');
-        setTableData(null);
-        setPreviewData(null);
-        setEditRowIdx(null);
-        setEditRowData([]);
-      };
+  const handleModalClose = () => {
+    setModalOpen(false);
+    setUploading(false);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setTableData(null);
+    setPreviewData(null);
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
 
-      const handleFileUpload = async (event) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-        
-        setUploading(true);
-        setUploadStatus(null);
-        setUploadMessage('');
-        setPreviewData(null);
-        setTableData(null);
+  const handleFileUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-        try {
-          const { headers, dataRows } = await processExcelFile(file);
-          
-          let hasError = false;
-          const failedRows = [];
+    setUploading(true);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
 
-          // Validate each row and attach errors
-          const validatedRows = dataRows.map((row, rowIndex) => {
-            const rowObj = {};
-            
-            // Map all schema fields, ensuring all required fields are included
-            Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
-              const idx = headers.findIndex(
-                schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
-              );
-              // Always include the field in validation, even if empty
-              rowObj[key] = (idx !== -1 && row[idx] !== undefined && row[idx] !== null) 
-                ? row[idx] 
-                : '';
-            });
+    try {
+      const { headers, dataRows } = await processExcelFile(file);
 
-            const errors = {};
-            try {
-              bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
-            } catch (err) {
-              hasError = true;
-              if (err.inner) {
-                err.inner.forEach((e) => {
-                  errors[e.path] = e.message;
-                });
-              }
-              failedRows.push({
-                rowNumber: rowIndex + 2,
-                data: rowObj,
-                errors: { ...errors },
-              });
-            }
+      let hasError = false;
+      const failedRows = [];
 
-            return [...row, JSON.parse(JSON.stringify(errors))];
-          });
-
-          const previewWithErrors = [headers, ...validatedRows];
-
-          if (failedRows.length > 0) {
-            console.error('Validation failed for rows:', failedRows);
-          }
-
-          setPreviewData(previewWithErrors);
-          setTableData([headers, ...dataRows]);
-          setUploading(false);
-
-          if (hasError) {
-            setUploadStatus('error');
-            setUploadMessage(
-              `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
-            );
-          } else {
-            setUploadStatus('success');
-            setUploadMessage('Bulk upload successful! All fields are correct.');
-          }
-        } catch (err) {
-          console.error('Unexpected file upload error:', err);
-          setUploading(false);
-          setUploadStatus('error');
-          setUploadMessage(
-            'Bulk upload failed. Please check your file and required fields.'
-          );
-          setPreviewData(null);
-          setTableData(null);
-        }
-      };
-
-      // Table editing functions
-      const handleEditRow = (rowIdx) => {
-        setEditRowIdx(rowIdx);
-        setEditRowData([
-          ...previewData[rowIdx + 1].slice(0, previewData[0].length),
-        ]);
-      };
-
-      const handleSaveRow = async (rowIdx) => {
-        const headers = previewData[0];
+      // Validate each row and attach errors
+      const validatedRows = dataRows.map((row, rowIndex) => {
         const rowObj = {};
-        
+
         // Map all schema fields, ensuring all required fields are included
         Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
           const idx = headers.findIndex(
-            schemaKey => schemaKey.toLowerCase() === key.toLowerCase()
+            (schemaKey) => schemaKey.toLowerCase() === key.toLowerCase()
           );
           // Always include the field in validation, even if empty
-          rowObj[key] = (idx !== -1 && editRowData[idx] !== undefined && editRowData[idx] !== null) 
-            ? editRowData[idx] 
-            : '';
+          rowObj[key] =
+            idx !== -1 && row[idx] !== undefined && row[idx] !== null
+              ? row[idx]
+              : '';
         });
 
         const errors = {};
         try {
-          bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
+          bulkUploadValidationSchema.validateSync(rowObj, {
+            abortEarly: false,
+          });
         } catch (err) {
+          hasError = true;
           if (err.inner) {
             err.inner.forEach((e) => {
               errors[e.path] = e.message;
             });
           }
-        }
-
-        const serializableErrors = JSON.parse(JSON.stringify(errors));
-
-        const updatedPreviewData = previewData.map((row, idx) => {
-          if (idx === rowIdx + 1) {
-            return [...editRowData, serializableErrors];
-          }
-          return row;
-        });
-
-        setPreviewData(updatedPreviewData);
-
-        const updatedTableData = tableData.map((row, idx) =>
-          idx === rowIdx + 1 ? editRowData : row
-        );
-        setTableData(updatedTableData);
-
-        const newFailedRows = updatedPreviewData
-          .slice(1)
-          .reduce((acc, row, index) => {
-            const rowErrors = row[row.length - 1];
-            if (rowErrors && Object.keys(rowErrors).length > 0) {
-              acc.push(index + 2);
-            }
-            return acc;
-          }, []);
-
-        if (newFailedRows.length > 0) {
-          setUploadStatus('error');
-          setUploadMessage(
-            `Validation errors found in ${newFailedRows.length} data row(s). Please review the highlighted errors below.`
-          );
-        } else {
-          setUploadStatus('success');
-          setUploadMessage('Bulk upload successful! All fields are correct.');
-        }
-
-        setEditRowIdx(null);
-        setEditRowData([]);
-      };
-
-      const handleCancelEdit = () => {
-        setEditRowIdx(null);
-        setEditRowData([]);
-      };
-
-      const handleDeleteRow = (rowIdx) => {
-        const updatedPreviewData = previewData.filter(
-          (_, idx) => idx !== rowIdx + 1
-        );
-        setPreviewData(updatedPreviewData);
-
-        const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
-        setTableData(updatedTableData);
-
-        // Re-validate remaining rows to update upload status
-        const remainingRows = updatedPreviewData.slice(1); // Skip header row
-        const failedRows = remainingRows.reduce((acc, row, index) => {
-          const rowErrors = row[row.length - 1]; // Errors are in the last column
-          if (rowErrors && Object.keys(rowErrors).length > 0) {
-            acc.push(index + 2); // +2 because we skip header and use 1-based indexing
-          }
-          return acc;
-        }, []);
-
-        // Update upload status based on remaining validation errors
-        if (failedRows.length > 0) {
-          setUploadStatus('error');
-          setUploadMessage(
-            `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
-          );
-        } else if (remainingRows.length > 0) {
-          setUploadStatus('success');
-          setUploadMessage('Bulk upload successful! All fields are correct.');
-        } else {
-          // No rows left
-          setUploadStatus(null);
-          setUploadMessage('');
-        }
-      };
-
-      const handleSendToBackend = async () => {
-        if (!tableData || tableData.length < 2) return;
-        
-        const jsonData = convertExcelDataToJson(tableData);
-
-        try {
-          const res = await createBulkPackages(jsonData);
-          if (res && !res.error) {
-            setSnackbar({
-              open: true,
-              message: 'Packages created successfully!',
-              severity: 'success',
-            });
-            fetchPackageTypes();
-            handleModalClose();
-          } else {
-            setSnackbar({
-              open: true,
-              message: res?.message || 'Bulk package creation failed.',
-              severity: 'error',
-            });
-          }
-        } catch (error) {
-          let message = 'Bulk package creation failed.';
-          if (
-            error.response &&
-            error.response.data &&
-            error.response.data.message
-          ) {
-            message = error.response.data.message;
-          } else if (error.message) {
-            message = error.message;
-          }
-          setSnackbar({
-            open: true,
-            message,
-            severity: 'error',
+          failedRows.push({
+            rowNumber: rowIndex + 2,
+            data: rowObj,
+            errors: { ...errors },
           });
         }
-      };
+
+        return [...row, JSON.parse(JSON.stringify(errors))];
+      });
+
+      const previewWithErrors = [headers, ...validatedRows];
+
+      if (failedRows.length > 0) {
+        console.error('Validation failed for rows:', failedRows);
+      }
+
+      setPreviewData(previewWithErrors);
+      setTableData([headers, ...dataRows]);
+      setUploading(false);
+
+      if (hasError) {
+        setUploadStatus('error');
+        setUploadMessage(
+          `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+        );
+      } else {
+        setUploadStatus('success');
+        setUploadMessage('Bulk upload successful! All fields are correct.');
+      }
+    } catch (err) {
+      console.error('Unexpected file upload error:', err);
+      setUploading(false);
+      setUploadStatus('error');
+      setUploadMessage(
+        'Bulk upload failed. Please check your file and required fields.'
+      );
+      setPreviewData(null);
+      setTableData(null);
+    }
+  };
+
+  // Table editing functions
+  const handleEditRow = (rowIdx) => {
+    setEditRowIdx(rowIdx);
+    setEditRowData([
+      ...previewData[rowIdx + 1].slice(0, previewData[0].length),
+    ]);
+  };
+
+  const handleSaveRow = async (rowIdx) => {
+    const headers = previewData[0];
+    const rowObj = {};
+
+    // Map all schema fields, ensuring all required fields are included
+    Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
+      const idx = headers.findIndex(
+        (schemaKey) => schemaKey.toLowerCase() === key.toLowerCase()
+      );
+      // Always include the field in validation, even if empty
+      rowObj[key] =
+        idx !== -1 &&
+        editRowData[idx] !== undefined &&
+        editRowData[idx] !== null
+          ? editRowData[idx]
+          : '';
+    });
+
+    const errors = {};
+    try {
+      bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
+    } catch (err) {
+      if (err.inner) {
+        err.inner.forEach((e) => {
+          errors[e.path] = e.message;
+        });
+      }
+    }
+
+    const serializableErrors = JSON.parse(JSON.stringify(errors));
+
+    const updatedPreviewData = previewData.map((row, idx) => {
+      if (idx === rowIdx + 1) {
+        return [...editRowData, serializableErrors];
+      }
+      return row;
+    });
+
+    setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.map((row, idx) =>
+      idx === rowIdx + 1 ? editRowData : row
+    );
+    setTableData(updatedTableData);
+
+    const newFailedRows = updatedPreviewData
+      .slice(1)
+      .reduce((acc, row, index) => {
+        const rowErrors = row[row.length - 1];
+        if (rowErrors && Object.keys(rowErrors).length > 0) {
+          acc.push(index + 2);
+        }
+        return acc;
+      }, []);
+
+    if (newFailedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${newFailedRows.length} data row(s). Please review the highlighted errors below.`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage('Bulk upload successful! All fields are correct.');
+    }
+
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const handleCancelEdit = () => {
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const handleDeleteRow = (rowIdx) => {
+    const updatedPreviewData = previewData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
+    setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+    setTableData(updatedTableData);
+
+    // Re-validate remaining rows to update upload status
+    const remainingRows = updatedPreviewData.slice(1); // Skip header row
+    const failedRows = remainingRows.reduce((acc, row, index) => {
+      const rowErrors = row[row.length - 1]; // Errors are in the last column
+      if (rowErrors && Object.keys(rowErrors).length > 0) {
+        acc.push(index + 2); // +2 because we skip header and use 1-based indexing
+      }
+      return acc;
+    }, []);
+
+    // Update upload status based on remaining validation errors
+    if (failedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+      );
+    } else if (remainingRows.length > 0) {
+      setUploadStatus('success');
+      setUploadMessage('Bulk upload successful! All fields are correct.');
+    } else {
+      // No rows left
+      setUploadStatus(null);
+      setUploadMessage('');
+    }
+  };
+
+  const handleSendToBackend = async () => {
+    if (!tableData || tableData.length < 2) return;
+
+    const jsonData = convertExcelDataToJson(tableData);
+
+    try {
+      const res = await createBulkPackages(jsonData);
+      if (res && !res.error) {
+        setSnackbar({
+          open: true,
+          message: 'Packages created successfully!',
+          severity: 'success',
+        });
+        setCurrentPage(1);
+        setSearchQuery('');
+        handleModalClose();
+      } else {
+        setSnackbar({
+          open: true,
+          message: res?.message || 'Bulk package creation failed.',
+          severity: 'error',
+        });
+      }
+    } catch (error) {
+      let message = 'Bulk package creation failed.';
+      if (
+        error.response &&
+        error.response.data &&
+        error.response.data.message
+      ) {
+        message = error.response.data.message;
+      } else if (error.message) {
+        message = error.message;
+      }
+      setSnackbar({
+        open: true,
+        message,
+        severity: 'error',
+      });
+    }
+  };
 
   if (showForm) {
     return (
@@ -520,7 +578,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
         onSuccess={() => {
           setShowForm(false);
           setSelectedPackageType(null);
-          fetchPackageTypes();
+          setCurrentPage(1);
+          setSearchQuery('');
         }}
       />
     );
@@ -550,10 +609,36 @@ const PackageTypePageV2 = ({ userEmail }) => {
           flexWrap: 'wrap',
         }}
       >
-        {/* Left side - empty for now */}
-        <Box></Box>
+        {/* Left Section: Status Filters */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
+        >
+          <StatusIndicators
+            statuses={packageTypeStatuses.map((s) => ({
+              ...s,
+              status: s.displayName || s.status,
+            }))}
+            selectedStatus={
+              selectedStatus === 'All'
+                ? 'All'
+                : packageTypeStatuses.find((s) => s.status === selectedStatus)
+                    ?.displayName || selectedStatus
+            }
+            handleStatusClick={(displayName) => {
+              const statusObj = packageTypeStatuses.find(
+                (s) => s.displayName === displayName || s.status === displayName
+              );
+              handleStatusClick(statusObj?.status || displayName);
+            }}
+          />
+        </Box>
 
-        {/* Right side - Controls Section */}
+        {/* Right Section: Action Buttons */}
         <Box
           sx={{
             display: 'flex',
@@ -562,7 +647,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
             minWidth: 'fit-content',
           }}
         >
-          <Calendar
+          {/* <Calendar
             value={dateRange}
             onChange={handleDateRangeChange}
             selectionMode="range"
@@ -575,18 +660,18 @@ const PackageTypePageV2 = ({ userEmail }) => {
               backgroundColor: 'transparent',
             }}
             inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
-          />
+          /> */}
           <GenericSearch
             onSearch={handleSearch}
             placeholder="Search Package Types"
             isMobile={isMobile}
             value={searchQuery}
           />
-          {(searchQuery || dateRange) && (
+          {searchQuery || selectedStatus !== 'All' ? (
             <Button
               variant="outlined"
               onClick={clearAllFilters}
-              sx={{ 
+              sx={{
                 whiteSpace: 'nowrap',
                 minWidth: '120px',
                 height: '40px',
@@ -598,7 +683,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
             >
               Clear Filters
             </Button>
-          )}
+          ) : null}
           <SplitButton
             label="Package"
             onLabelClick={() => setShowForm(true)}
@@ -611,34 +696,47 @@ const PackageTypePageV2 = ({ userEmail }) => {
         </Box>
       </Box>
       <Box sx={{ flex: 1, overflow: 'auto' }}>
-        <Box display="flex" flexWrap="wrap" gap={2} >
-          {packageTypes.length === 0 ? (
-            <Box
-              sx={{
-                width: '100%',
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                color: '#666',
-                fontSize: '1.1rem',
-              }}
-            >
-              {searchQuery || dateRange
-                ? 'No package types found matching your criteria'
-                : 'No package types found'}
-            </Box>
-          ) : (
-            packageTypes.map((packageType) => (
-              <PackageTypeCard
-                key={packageType.id}
-                packageType={packageType}
-                onDelete={openConfirmation}
-                onUpdate={handleUpdate}
-              />
-            ))
-          )}
-        </Box>
+        {loading ? (
+          <PageLoader
+            message={`${t('packageTypes.loading')}`}
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+            }}
+          />
+        ) : (
+          <Box display="flex" flexWrap="wrap" gap={2}>
+            {packageTypes.length === 0 ? (
+              <Box
+                sx={{
+                  width: '100%',
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  color: '#666',
+                  fontSize: '1.1rem',
+                }}
+              >
+                {searchQuery || selectedStatus !== 'All'
+                  ? 'No package types found matching your criteria'
+                  : 'No package types found'}
+              </Box>
+            ) : (
+              packageTypes.map((packageType) => (
+                <PackageTypeCard
+                  key={packageType.packageTypeId}
+                  packageType={packageType}
+                  onDelete={openConfirmation}
+                  onUpdate={handleUpdate}
+                />
+              ))
+            )}
+          </Box>
+        )}
       </Box>
+
       <PaginationComponent
         totalItems={totalItems}
         pageSize={pageSize}
@@ -662,7 +760,6 @@ const PackageTypePageV2 = ({ userEmail }) => {
         message="Do you really want to delete this package type?"
         header="Delete Confirmation"
       />
-
       {/* Excel Upload Modal */}
       <ModalView
         open={modalOpen}
@@ -677,19 +774,21 @@ const PackageTypePageV2 = ({ userEmail }) => {
           uploading={uploading}
         />
         {/* Editable Preview Table - Show when there's data */}
-        {previewData && previewData.length > 0 && (uploadStatus === 'error' || uploadStatus === 'success') && (
-          <PackageExcelTable
-            previewData={previewData}
-            editRowIdx={editRowIdx}
-            setEditRowData={setEditRowData}
-            editRowData={editRowData}
-            onCancelEdit={handleCancelEdit}
-            onDeleteRow={handleDeleteRow}
-            onEditRow={handleEditRow}
-            onSaveRow={handleSaveRow}
-            onSendToBackend={handleSendToBackend}
-          />
-        )}
+        {previewData &&
+          previewData.length > 0 &&
+          (uploadStatus === 'error' || uploadStatus === 'success') && (
+            <PackageExcelTable
+              previewData={previewData}
+              editRowIdx={editRowIdx}
+              setEditRowData={setEditRowData}
+              editRowData={editRowData}
+              onCancelEdit={handleCancelEdit}
+              onDeleteRow={handleDeleteRow}
+              onEditRow={handleEditRow}
+              onSaveRow={handleSaveRow}
+              onSendToBackend={handleSendToBackend}
+            />
+          )}
       </ModalView>
     </Box>
   );

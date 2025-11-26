@@ -1,15 +1,19 @@
 // Transport Order Constants
 export const ORDER_STATUSES = {
+  PLANNED: 'PLANNED',
+  LOADED: 'LOADED',
   PENDING: 'PENDING',
   IN_PROGRESS: 'IN_PROGRESS',
   DISPATCHED: 'DISPATCHED',
   DELIVERED: 'DELIVERED',
   COMPLETED: 'COMPLETED',
   CANCELLED: 'CANCELLED',
-  ALL: 'All'
+  ALL: 'All',
 };
 
 export const ORDER_STATUS_DISPLAY_NAMES = {
+  [ORDER_STATUSES.PLANNED]: 'Planned',
+  [ORDER_STATUSES.LOADED]: 'Loaded',
   [ORDER_STATUSES.PENDING]: 'Pending',
   [ORDER_STATUSES.IN_PROGRESS]: 'In Progress',
   [ORDER_STATUSES.DISPATCHED]: 'Dispatched',
@@ -20,13 +24,20 @@ export const ORDER_STATUS_DISPLAY_NAMES = {
 };
 
 // Recommended status order for display
+// IN_PROGRESS and COMPLETED are hidden from frontend display
 export const STATUS_DISPLAY_ORDER = [
-  'All',
-  'PENDING',
-  'IN_PROGRESS',
-  'DISPATCHED',
-  'DELIVERED',
-  'CANCELLED'
+  ORDER_STATUSES.ALL,
+  ORDER_STATUSES.PENDING,
+  ORDER_STATUSES.PLANNED,
+  ORDER_STATUSES.LOADED,
+  ORDER_STATUSES.DISPATCHED,
+  ORDER_STATUSES.DELIVERED,
+  ORDER_STATUSES.CANCELLED
+];
+
+export const HIDDEN_FRONTEND_STATUSES = [
+  ORDER_STATUSES.IN_PROGRESS,
+  ORDER_STATUSES.COMPLETED,
 ];
 
 export const ORDER_PRIORITIES = {
@@ -129,6 +140,14 @@ export const VALIDATION_MESSAGES = {
 
 // Status color mapping
 export const STATUS_COLORS = {
+  [ORDER_STATUSES.PLANNED]: {
+    backgroundColor: '#E0ECFF',
+    color: '#0B3B89'
+  },
+  [ORDER_STATUSES.LOADED]: {
+    backgroundColor: '#FFF1D6',
+    color: '#7A3E06'
+  },
   [ORDER_STATUSES.PENDING]: {
     backgroundColor: '#FFD041',
     color: '#573300'
@@ -146,8 +165,8 @@ export const STATUS_COLORS = {
     color: '#FFFFFF'
   },
   [ORDER_STATUSES.COMPLETED]: {
-    backgroundColor: '#006355',
-    color: '#EBFFF8'
+    backgroundColor: '#0B3B89',
+    color: '#FFFFFF'
   },
   [ORDER_STATUSES.CANCELLED]: {
     backgroundColor: '#8B322C',

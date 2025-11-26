@@ -9,6 +9,7 @@ const GenericSearch = ({
   value = '',
   isMobile,
   onFilterClick, // <-- Add this prop
+  width="100%"
 }) => {
   const [searchTerm, setSearchTerm] = useState(value);
 
@@ -27,7 +28,7 @@ const GenericSearch = ({
     <Box
       display="flex"
       alignItems="center"
-      width="100%"
+      width={width}
       gap="0"
       sx={{ flex: 1 }}
     >

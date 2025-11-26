@@ -22,7 +22,7 @@ import {
   getAllTransportJobs,
 } from '../../../services/TransportJobService';
 import { getCategoryProductMasterData } from '../../../services/CategoryService';
-import { getAllPackages } from '../../../services/packageService';
+import { getAllPackageTypes } from '../../../services/packageTypeService';
 import {
   Box,
   Button,
@@ -67,6 +67,7 @@ import {
   ORDER_STATUSES,
   ORDER_STATUS_DISPLAY_NAMES,
   STATUS_COLORS,
+  STATUS_DISPLAY_ORDER,
   PAGINATION_DEFAULTS,
   VALIDATION_MESSAGES,
   formatDateTime,
@@ -111,15 +112,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     notes: 'notes',
   };
 
+  const getDefaultStatuses = () =>
+    STATUS_DISPLAY_ORDER.map((statusKey) => ({
+      status: statusKey,
+      displayName: ORDER_STATUS_DISPLAY_NAMES[statusKey] || statusKey,
+      count: 0,
+    }));
+
   const [selectedTab, setSelectedTab] = useState(0);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedOrders, setSelectedOrders] = useState([]);
 
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
-  const [orderStatuses, setOrderStatuses] = useState([
-    { status: 'All', displayName: 'All', count: 0 },
-  ]);
+  const [orderStatuses, setOrderStatuses] = useState(getDefaultStatuses);
   const [jobStatuses, setJobStatuses] = useState([]);
   const [orderCountByStatus, setOrderCountByStatus] = useState([]);
 
@@ -127,6 +133,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [formType, setFormType] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
 
+
+  console.log({orderStatuses,getDefaultStatuses:getDefaultStatuses()});
+  
   const [dateRange, setDateRange] = useState(new Date());
   // Format a Date to YYYY-MM-DD using local time (avoid UTC off-by-one)
   const formatLocalYyyyMmDd = (date) => {
@@ -266,9 +275,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   // 🔹 Function: fetch package data
   const fetchPackageData = async () => {
     try {
-      const response = await getAllPackages({ page: 0, size: 1000 });
-      const packages = response.content || [];
-      setPackageData(packages);
+      const response = await getAllPackageTypes({ page: 0, size: 1000 });
+      const packageTypes = response.content || [];
+      // Transform API response to include id field for easier access
+      const transformedPackageTypes = packageTypes.map((pkg) => ({
+        ...pkg,
+        id: pkg.packageTypeId, // Add id field for consistency
+      }));
+      setPackageData(transformedPackageTypes);
     } catch (error) {
       console.error('Error fetching package data:', error);
       // Fallback to empty array if API fails
@@ -526,9 +540,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       const statusesSheet = workbook.addWorksheet('OrderStatuses');
       statusesSheet.state = 'veryHidden';
       statusesSheet.addRow(['OrderStatus']);
-      ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].forEach((s) =>
-        statusesSheet.addRow([s])
-      );
+      ['PENDING', 'CANCELLED'].forEach((s) => statusesSheet.addRow([s]));
 
       const prioritiesSheet = workbook.addWorksheet('Priorities');
       prioritiesSheet.state = 'veryHidden';
@@ -1947,14 +1959,34 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
-  // Helper functions to convert names to IDs
+  // Convert local date + time into real UTC ISO (same as processTransportOrderPayload)
+  const toLocalUtcIso = (dateStr, timeStr = '00:00') => {
+    if (!dateStr) return null;
 
-  // Send to backend as JSON
+    const date = new Date(dateStr);
+    const [hh, mm] = (timeStr || '00:00').split(':').map(Number);
+
+    // Construct LOCAL datetime (your timezone)
+    const localDateTime = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      hh,
+      mm,
+      0,
+      0
+    );
+
+    return localDateTime.toISOString(); // Converts to real UTC
+  };
+
+  // Main send-to-backend handler
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
 
-    // Convert to array of objects using header row
     const headers = tableData[0];
+
+    // Convert table to raw object list
     const rawData = tableData
       .slice(1)
       .map((row) => {
@@ -1970,56 +2002,29 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         )
       );
 
-    // Merge orderDate and orderTime into orderDateTime (ISO) if present
+    // Merge date & time using a single reliable converter
     const mergedRawData = rawData.map((row) => {
-      const dateStr = (row.orderDate || '').toString().trim();
-      const timeStr = (row.orderTime || '').toString().trim();
-      if (dateStr) {
-        // Normalize time to HH:mm
-        let hhmm = '00:00';
-        if (timeStr) {
-          const parts = timeStr.split(':');
-          const hh = String(parseInt(parts[0], 10)).padStart(2, '0');
-          const mm = String(parts[1] ? parseInt(parts[1], 10) : 0).padStart(
-            2,
-            '0'
-          );
-          hhmm = `${hh}:${mm}`;
-        }
-        // Construct ISO in UTC (Z)
-        const isoCandidate = `${dateStr}T${hhmm}:00.000Z`;
-        const d = new Date(isoCandidate);
-        if (!Number.isNaN(d.getTime())) {
-          row.orderDateTime = d.toISOString();
-        }
+      // Order DateTime
+      if (row.orderDate) {
+        row.orderDateTime = toLocalUtcIso(
+          row.orderDate.toString().trim(),
+          row.orderTime?.toString().trim() || '00:00'
+        );
       }
 
-      // Merge deliveryDateFrom (date) and deliveryTime into ISO for backend as deliveryDateFrom
-      const delDateStr = (row.deliveryDate || row.deliveryDateFrom || '')
-        .toString()
-        .trim();
-      const delTimeStr = (row.deliveryTime || '').toString().trim();
-      if (delDateStr) {
-        let delHhmm = '00:00';
-        if (delTimeStr) {
-          const parts = delTimeStr.split(':');
-          const hh = String(parseInt(parts[0], 10)).padStart(2, '0');
-          const mm = String(parts[1] ? parseInt(parts[1], 10) : 0).padStart(
-            2,
-            '0'
-          );
-          delHhmm = `${hh}:${mm}`;
-        }
-        const delIsoCandidate = `${delDateStr}T${delHhmm}:00.000Z`;
-        const dd = new Date(delIsoCandidate);
-        if (!Number.isNaN(dd.getTime())) {
-          row.deliveryDateFrom = dd.toISOString();
-        }
+      // Delivery DateTime (deliveryDate or deliveryDateFrom)
+      const delDate = row.deliveryDate || row.deliveryDateFrom;
+      if (delDate) {
+        row.deliveryDateFrom = toLocalUtcIso(
+          delDate.toString().trim(),
+          row.deliveryTime?.toString().trim() || '00:00'
+        );
       }
+
       return row;
     });
 
-    // Validate that names can be converted to valid IDs
+    // Validate names before processing
     const nameValidationErrors = [];
     mergedRawData.forEach((row, index) => {
       if (row.branchName && !getBranchIdByName(row.branchName, branchData)) {
@@ -2030,6 +2035,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }". Valid branches: ${validBranches || 'None available'}`
         );
       }
+
       if (
         row.categoryName &&
         !getCategoryIdByName(row.categoryName, masterData)
@@ -2038,11 +2044,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           `Row ${index + 2}: Invalid category name "${row.categoryName}"`
         );
       }
+
       if (row.productName && !getProductIdByName(row.productName, masterData)) {
         nameValidationErrors.push(
           `Row ${index + 2}: Invalid product name "${row.productName}"`
         );
       }
+
       if (
         row.uomName &&
         !getUomIdByName(row.uomName, row.productName, masterData)
@@ -2063,7 +2071,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       });
     }
 
-    // Organize data into proper structure
+    // Organize data
     const jsonData = organizeBulkUploadData(
       mergedRawData,
       masterData,
@@ -2071,7 +2079,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       defaultCustomerId
     );
 
-    // Validate the organized data
+    // Validate organized data (unchanged)
     const validationErrors = [];
     jsonData.forEach((order, index) => {
       if (!order.customerId || order.customerId <= 0) {
@@ -2107,30 +2115,30 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           validationErrors.push(
             `Order ${index + 1}, Package ${
               pkgIndex + 1
-            }: Package quantity is required and must be greater than 0`
+            }: Package quantity must be greater than 0`
           );
         }
-        // Removed strict requirement for at least one transport item to allow product-less orders
+
         pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
           if (!item.productId || item.productId <= 0) {
             validationErrors.push(
               `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
                 itemIndex + 1
-              }: Product ID is required and must be greater than 0`
+              }: Product ID must be greater than 0`
             );
           }
           if (!item.totalItemQty || item.totalItemQty <= 0) {
             validationErrors.push(
               `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
                 itemIndex + 1
-              }: Total item quantity is required and must be greater than 0`
+              }: Total quantity must be greater than 0`
             );
           }
           if (!item.uomId || item.uomId <= 0) {
             validationErrors.push(
               `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
                 itemIndex + 1
-              }: UOM ID is required and must be greater than 0`
+              }: UOM ID must be greater than 0`
             );
           }
         });
@@ -2147,13 +2155,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
 
     try {
-      // If any order has orderId, treat as bulk update, else create
       const hasUpdates = jsonData.some(
         (o) => o.orderId && Number(o.orderId) > 0
       );
+
       const res = hasUpdates
         ? await updateBulkTransportOrders(jsonData)
         : await createBulkTransportOrders(jsonData);
+
       if (res && !res.error) {
         setSnackbar({
           open: true,
@@ -2165,7 +2174,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         fetchTransportOrders();
         handleModalClose();
       } else {
-        // Backend responded with an error object
         setSnackbar({
           open: true,
           message:
@@ -2177,22 +2185,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         });
       }
     } catch (error) {
-      // Network or server error
       let message = 'Bulk transport order creation failed.';
-      if (
-        error.response &&
-        error.response.data &&
-        error.response.data.message
-      ) {
+      if (error.response?.data?.message) {
         message = error.response.data.message;
       } else if (error.message) {
         message = error.message;
       }
-      setSnackbar({
-        open: true,
-        message,
-        severity: 'error',
-      });
+      setSnackbar({ open: true, message, severity: 'error' });
     }
   };
 
@@ -2687,20 +2686,21 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   const handleStatusClick = (status) => {
     // Map display names back to API status values using organized constants
+    // IN_PROGRESS and COMPLETED are hidden from frontend display
     const statusMapping = {
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PLANNED]]:
+        ORDER_STATUSES.PLANNED,
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.LOADED]]:
+        ORDER_STATUSES.LOADED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING]]:
         ORDER_STATUSES.PENDING,
-      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.IN_PROGRESS]]:
-        ORDER_STATUSES.IN_PROGRESS,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.DISPATCHED]]:
         ORDER_STATUSES.DISPATCHED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.DELIVERED]]:
         ORDER_STATUSES.DELIVERED,
-      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.COMPLETED]]:
-        ORDER_STATUSES.COMPLETED,
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.CANCELLED]]:
         ORDER_STATUSES.CANCELLED,
-      All: 'All',
+      [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.ALL]]: ORDER_STATUSES.ALL,
     };
 
     const apiStatus = statusMapping[status] || status;
@@ -2771,7 +2771,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   //   );
   // }
   if (showForm) {
-    return <OrderForm order={selectedItem} />;
+    return <OrderForm order={selectedItem} packageData={packageData} />;
   }
 
   const themeColors = getTenantColors(userEmail);
@@ -2805,174 +2805,155 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         }}
       >
         {/* Left Section: Status Filters */}
-        <Box
+        {/* <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
             minWidth: 'fit-content',
           }}
-        >
-          <StatusIndicators
-            statuses={orderStatuses.map((s) => ({
-              ...s,
-              status: s.displayName || s.status,
-            }))}
-            selectedStatus={
-              selectedStatus === 'All'
-                ? 'All'
-                : orderStatuses.find((s) => s.status === selectedStatus)
-                    ?.displayName || selectedStatus
-            }
-            handleStatusClick={(displayName) => {
-              const statusObj = orderStatuses.find(
-                (s) => s.displayName === displayName || s.status === displayName
-              );
-              handleStatusClick(statusObj?.status || displayName);
-            }}
-          />
-        </Box>
+        > */}
+        <StatusIndicators
+          statuses={orderStatuses.map((s) => ({
+            ...s,
+            status: s.displayName || s.status,
+          }))}
+          selectedStatus={
+            selectedStatus === 'All'
+              ? 'All'
+              : orderStatuses.find((s) => s.status === selectedStatus)
+                  ?.displayName || selectedStatus
+          }
+          handleStatusClick={(displayName) => {
+            const statusObj = orderStatuses.find(
+              (s) => s.displayName === displayName || s.status === displayName
+            );
+            handleStatusClick(statusObj?.status || displayName);
+          }}
+        />
+        {/* </Box> */}
 
         {/* Right Section: Action Buttons */}
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'flex-end',
             gap: '8px',
             minWidth: 'fit-content',
           }}
         >
-          {/* Center Section: Search and Date */}
+          {/* Date Navigation Component */}
           <Box
             sx={{
               display: 'flex',
               alignItems: 'center',
-              gap: '12px',
-              flex: 1,
-              minWidth: 300,
-              justifyContent: 'center',
+              bgcolor: 'white',
+              borderRadius: { xs: 1, sm: 1, md: 0.75 },
+              border: '1px solid',
+              borderColor: 'grey.300',
+              overflow: 'hidden',
+              height: { xs: 'auto', sm: 'auto', md: '40px' },
+              '&:hover': { borderColor: 'primary.main' },
             }}
           >
-            <Box sx={{ width: { xs: '30%', md: 'auto' } }}>
-              {/* Date Navigation Component */}
+            <Tooltip title="Previous Day">
+              <IconButton
+                onClick={() => navigateDate('left')}
+                size="small"
+                sx={{
+                  color: 'primary.main',
+                  p: { xs: 0.5, sm: 0.375, md: 0.25 },
+                }}
+              >
+                <ChevronLeft sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
+              </IconButton>
+            </Tooltip>
+
+            <Tooltip title="Select Date">
               <Box
+                onClick={handleCalendarClick}
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
-                  bgcolor: 'white',
-                  borderRadius: { xs: 1, sm: 1, md: 0.75 },
-                  border: '1px solid',
-                  borderColor: 'grey.300',
-                  overflow: 'hidden',
-                  height: { xs: 'auto', sm: 'auto', md: '40px' },
-                  '&:hover': { borderColor: 'primary.main' },
+                  px: { xs: 1, sm: 0.75, md: 0.5 },
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: 'grey.100' },
                 }}
               >
-                <Tooltip title="Previous Day">
-                  <IconButton
-                    onClick={() => navigateDate('left')}
-                    size="small"
-                    sx={{
-                      color: 'primary.main',
-                      p: { xs: 0.5, sm: 0.375, md: 0.25 },
-                    }}
-                  >
-                    <ChevronLeft
-                      sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }}
-                    />
-                  </IconButton>
-                </Tooltip>
-
-                <Tooltip title="Select Date">
-                  <Box
-                    onClick={handleCalendarClick}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      px: { xs: 1, sm: 0.75, md: 0.5 },
-                      cursor: 'pointer',
-                      '&:hover': { bgcolor: 'grey.100' },
-                    }}
-                  >
-                    <CalendarToday
-                      sx={{
-                        color: 'primary.main',
-                        fontSize: { xs: 18, sm: 16, md: 14 },
-                        mr: { xs: 0.5, sm: 0.375, md: 0.25 },
-                      }}
-                    />
-                    <Typography
-                      variant="body2"
-                      color="primary"
-                      sx={{
-                        fontSize: {
-                          xs: '0.875rem',
-                          sm: '0.8rem',
-                          md: '0.75rem',
-                        },
-                      }}
-                    >
-                      {formatDateDisplay(dateRange)}
-                    </Typography>
-                  </Box>
-                </Tooltip>
-
-                <Tooltip title="Next Day">
-                  <IconButton
-                    onClick={() => navigateDate('right')}
-                    size="small"
-                    sx={{
-                      color: 'primary.main',
-                      p: { xs: 0.5, sm: 0.375, md: 0.25 },
-                    }}
-                  >
-                    <ChevronRight
-                      sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }}
-                    />
-                  </IconButton>
-                </Tooltip>
-              </Box>
-            </Box>
-
-            <Box
-              sx={{ width: { xs: '30%', md: 'auto' }, position: 'relative' }}
-            >
-              <GenericSearch
-                placeholder={`${
-                  selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
-                }`}
-                onSearch={handleSearch}
-                value={searchQuery}
-                isMobile={isMobile}
-                onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
-              />
-              {searchLoading && (
-                <Box
+                <CalendarToday
                   sx={{
-                    position: 'absolute',
-                    top: '50%',
-                    right: '60px',
-                    transform: 'translateY(-50%)',
-                    zIndex: 1,
-                    pointerEvents: 'none',
+                    color: 'primary.main',
+                    fontSize: { xs: 18, sm: 16, md: 14 },
+                    mr: { xs: 0.5, sm: 0.375, md: 0.25 },
+                  }}
+                />
+                <Typography
+                  variant="body2"
+                  color="primary"
+                  sx={{
+                    fontSize: {
+                      xs: '0.875rem',
+                      sm: '0.8rem',
+                      md: '0.75rem',
+                    },
                   }}
                 >
-                  <LoadingSpinner
-                    variant="dotted-circle"
-                    size={16}
-                    color="#053E7F"
-                    showMessage={false}
-                  />
-                </Box>
-              )}
-            </Box>
+                  {formatDateDisplay(dateRange)}
+                </Typography>
+              </Box>
+            </Tooltip>
+
+            <Tooltip title="Next Day">
+              <IconButton
+                onClick={() => navigateDate('right')}
+                size="small"
+                sx={{
+                  color: 'primary.main',
+                  p: { xs: 0.5, sm: 0.375, md: 0.25 },
+                }}
+              >
+                <ChevronRight sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* Search Section*/}
+          <Box sx={{ position: 'relative',width:"240px" }}>
+            <GenericSearch
+              placeholder={`${
+                selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+              }`}
+              onSearch={handleSearch}
+              value={searchQuery}
+              isMobile={isMobile}
+              onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
+            />
+            {searchLoading && (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  right: '60px',
+                  transform: 'translateY(-50%)',
+                  zIndex: 1,
+                  pointerEvents: 'none',
+                }}
+              >
+                <LoadingSpinner
+                  variant="dotted-circle"
+                  size={16}
+                  color="#053E7F"
+                  showMessage={false}
+                />
+              </Box>
+            )}
           </Box>
 
           {/* New Job/New Order Buttons */}
           <Box
             display="flex"
             gap={1}
-            width={isMobile ? '50%' : 'auto'}
             justifyContent={isMobile ? 'space-between' : 'flex-end'}
           >
             <SplitButton

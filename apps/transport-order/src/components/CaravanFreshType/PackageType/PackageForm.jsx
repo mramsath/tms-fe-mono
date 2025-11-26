@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
-import { createPackage, updatePackage } from '../../../services/packageService';
+import {
+  createPackageType,
+  updatePackageType,
+} from '../../../services/packageTypeService';
 import { formValidationSchema as packageFormValidation } from '../../../validation/packageValidation';
 import {
   ActionButtons,
@@ -29,15 +32,15 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     onSubmit: async (values) => {
       try {
         if (packageType) {
-          await updatePackage(packageType.id, values);
+          await updatePackageType(packageType.packageTypeId, values);
           setSnackbar({
             open: true,
             message: 'Package type updated successfully!',
             severity: 'success',
           });
         } else {
-          await createPackage({
-            type: values.name,
+          await createPackageType({
+            name: values.name,
             description: values.description,
           });
           setSnackbar({
@@ -71,7 +74,9 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   }, [formik.dirty]);
 
   const confirmAndNavigate = (navigateFn) => {
-    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    const canLeave =
+      !formik.dirty ||
+      window.confirm('You have unsaved changes. Discard them?');
     if (canLeave && typeof navigateFn === 'function') navigateFn();
   };
 

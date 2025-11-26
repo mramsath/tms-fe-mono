@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Box, useMediaQuery } from '@mui/material';
 import { getTenantColors } from '@tms/shared';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -18,6 +18,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const queryParams = new URLSearchParams(location.search);
   const initialMenuItem = queryParams.get('tab') || 'Dashboard';
   const [activeMenuItem, setActiveMenuItem] = useState(initialMenuItem);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -30,11 +31,20 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     setSidebarOpen((prev) => !prev);
   };
 
+  // Enhanced setActiveMenuItem that triggers refresh if same item is clicked
+  const handleSetActiveMenuItem = useCallback((menuItem) => {
+    if (activeMenuItem === menuItem) {
+      // Same menu item clicked - trigger refresh
+      setRefreshKey((prev) => prev + 1);
+    }
+    setActiveMenuItem(menuItem);
+  }, [activeMenuItem]);
+
   useEffect(() => {
     navigate(`?tab=${activeMenuItem}`, { replace: true });
   }, [activeMenuItem, navigate]);
 
-  const menuItems = getMenuItems(t, setActiveMenuItem, userInfo);
+  const menuItems = getMenuItems(t, handleSetActiveMenuItem, userInfo);
 
   const logoutItem = {
     text: t('menu.logout'),
@@ -53,12 +63,12 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
 
   // Expose setActiveMenuItem globally
   useEffect(() => {
-    window.setActiveTab = setActiveMenuItem;
+    window.setActiveTab = handleSetActiveMenuItem;
 
     return () => {
       delete window.setActiveTab;
     };
-  }, []);
+  }, [handleSetActiveMenuItem]);
 
   const isLoadView = initialMenuItem.toLowerCase().startsWith('transport job status/load');
 
@@ -147,6 +157,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
           }}
         >
           <ContentRenderer
+            key={`${activeMenuItem}-${refreshKey}`}
             activeMenuItem={activeMenuItem}
             token={token}
             keycloak={keycloak}
@@ -159,7 +170,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       {isMobile && (
         <BottomBar
           activeMenuItem={activeMenuItem}
-          setActiveMenuItem={setActiveMenuItem}
+          setActiveMenuItem={handleSetActiveMenuItem}
           toggleSidebar={toggleSidebar}
           menuItems={menuItems}
         />

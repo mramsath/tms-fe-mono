@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Box,
   Button,
@@ -81,6 +81,7 @@ import {
   excelConfig,
 } from '../../../utils/excelUtils';
 import { getTenantColors } from '@tms/shared';
+import { se } from 'date-fns/locale';
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
@@ -153,8 +154,17 @@ const VehiclePageV2 = ({ userEmail }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
-
+  const [isSyncing, setIsSyncing] = useState(false);
   const [isSynced] = useState(false);
+  const [lastWialonSyncTime, setLastWialonSyncTime] = useState(null);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
+  const hasActivatedSearchClearRef = useRef(false);
+  const hasActivatedPaginationRef = useRef(false);
+  const handleSyncToggleRef = useRef(null);
+
+  // Auto-refresh configuration 
+  const AUTO_REFRESH_INTERVAL =
+    Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -800,8 +810,20 @@ const VehiclePageV2 = ({ userEmail }) => {
         }
 
         const response = await filterVehicles(payload);
+        
         setVehicles(response.vehicles.content);
         setTotalItems(response.vehicles.totalElements);
+
+        const syncTimestamp = response.lastWialonSync || null;
+        if (syncTimestamp) {
+          try {
+            setLastWialonSyncTime(new Date(syncTimestamp));
+          } catch (e) {
+            setLastWialonSyncTime(null);
+          }
+        } else {
+          setLastWialonSyncTime(null);
+        }
 
         // Update vehicle count by duty if available
         if (response.vehicleCountByDuty) {
@@ -826,33 +848,30 @@ const VehiclePageV2 = ({ userEmail }) => {
     [currentPage, pageSize, searchQuery, selectedStatus]
   );
 
-  const fetchWialonVehicles = async () => {
+  const fetchWialonVehicles = useCallback(async () => {
     setLoading(true);
     try {
+      setIsSyncing(true);
       const params = {
         page: currentPage - 1,
         size: pageSize,
       };
 
-      // Add search query for Wialon vehicles too
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
+      const trimmedSearch = (searchQuery || '').trim();
+      if (trimmedSearch) {
+        params.search = trimmedSearch.toLowerCase();
       }
 
       const response = await getAllWialonVehicles(params);
-      // setWialonVehicles(response.content);
-      // setTotalItems(response.totalElements);
       if (response) {
+        await fetchVehicles(Boolean(trimmedSearch));
+        
         setSnackbar({
           open: true,
           message: t('vehicleWialoanFetched'),
           severity: 'success',
         });
-        if (currentPage === 1) {
-          fetchVehicles();
-        }
-        setSearchQuery('');
-        setCurrentPage(1);
+        
       }
     } catch (error) {
       console.error('Error fetching wialon vehicles: ', error);
@@ -863,16 +882,13 @@ const VehiclePageV2 = ({ userEmail }) => {
       });
     } finally {
       setLoading(false);
+      setIsSyncing(false);
     }
-  };
+  }, [currentPage, pageSize, searchQuery, fetchVehicles, t]);
 
-  const handleSyncToggle = () => {
-    fetchWialonVehicles();
-    // setIsSynced((prev) => !prev);
-    // Clear search when switching sync modes
-    // setSearchQuery('');
-    // setCurrentPage(1);
-  };
+  const handleSyncToggle = useCallback(async () => {
+    await fetchWialonVehicles();
+  }, [fetchWialonVehicles]);
 
   // Check for vehicle filter from navigation on component mount
   useEffect(() => {
@@ -884,6 +900,34 @@ const VehiclePageV2 = ({ userEmail }) => {
     }
   }, []);
 
+  useEffect(() => {
+    handleSyncToggleRef.current = handleSyncToggle;
+  }, [handleSyncToggle]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const runInitialSync = async () => {
+      try {
+        if (handleSyncToggleRef.current) {
+          await handleSyncToggleRef.current();
+        }
+      } finally {
+        if (isMounted) {
+          hasActivatedSearchClearRef.current = false;
+          hasActivatedPaginationRef.current = false;
+          setInitialLoadComplete(true);
+        }
+      }
+    };
+
+    runInitialSync();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   // Update statuses when vehicle count data changes
   useEffect(() => {
     setStatuses(getStatusesWithCounts(orderStatuses, vehicleCountByDuty));
@@ -891,41 +935,81 @@ const VehiclePageV2 = ({ userEmail }) => {
 
   // Debounced search effect - only trigger API call after user stops typing
   useEffect(() => {
+    if (!initialLoadComplete) return;
+
+    const trimmed = (searchQuery || '').trim();
+    if (!trimmed) {
+      setSearchLoading(false);
+      return;
+    }
+
+    setSearchLoading(true);
     const delayedSearch = setTimeout(() => {
-      if (searchQuery.trim()) {
-        // Only reset to page 1 when there's a search query
-        if (currentPage !== 1) {
-          setCurrentPage(1);
+      if (currentPage !== 1) {
+        setCurrentPage(1);
+        setSearchLoading(false);
+      } else {
+        const fetchPromise = fetchVehicles(true); // Pass true to indicate this is a search
+        if (fetchPromise?.finally) {
+          fetchPromise.finally(() => setSearchLoading(false));
         } else {
-          fetchVehicles(true); // Pass true to indicate this is a search
+          setSearchLoading(false);
         }
       }
     }, 800); // Increased debounce time to 800ms
 
     return () => clearTimeout(delayedSearch);
-  }, [searchQuery, currentPage, fetchVehicles]);
-
-  // Clear search loading when search query is empty
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchLoading(false);
-    }
-  }, [searchQuery]);
-
-  // Handle search clearing - fetch data when search is cleared
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      fetchVehicles();
-    }
-  }, [searchQuery, currentPage, fetchVehicles]);
+  }, [searchQuery, currentPage, fetchVehicles, initialLoadComplete]);
 
   // Main effect for pagination and status changes (without search)
   useEffect(() => {
-    // Only fetch if there's no active search query to avoid conflicts
+    if (!initialLoadComplete) return;
+
+    if ((searchQuery || '').trim()) return;
+
+    if (!hasActivatedPaginationRef.current) {
+      hasActivatedPaginationRef.current = true;
+      return;
+    }
+
+    fetchVehicles();
+  }, [
+    currentPage,
+    pageSize,
+    selectedStatus,
+    searchQuery,
+    fetchVehicles,
+    initialLoadComplete,
+  ]);
+
+  // Handle search clearing - fetch data when search is cleared
+  useEffect(() => {
+    if (!initialLoadComplete) return;
+
+    if (!hasActivatedSearchClearRef.current) {
+      hasActivatedSearchClearRef.current = true;
+      return;
+    }
+
     if (!searchQuery.trim()) {
       fetchVehicles();
     }
-  }, [currentPage, pageSize, selectedStatus, searchQuery, fetchVehicles]);
+  }, [searchQuery, fetchVehicles, initialLoadComplete]);
+
+  // Auto-refresh Wialon sync
+  useEffect(() => {
+    if (!initialLoadComplete) return;
+    if (isSyncing) return;
+    if (!AUTO_REFRESH_INTERVAL || AUTO_REFRESH_INTERVAL < 1000) return;
+
+    const autoRefreshInterval = setInterval(() => {
+      if (!isSyncing && handleSyncToggleRef.current) {
+        handleSyncToggleRef.current();
+      }
+    }, AUTO_REFRESH_INTERVAL);
+
+    return () => clearInterval(autoRefreshInterval);
+  }, [initialLoadComplete, isSyncing, AUTO_REFRESH_INTERVAL]);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -1018,19 +1102,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     fetchVehicles();
   };
 
-  // Helper function to get the most recent Wialon sync time
-  const getLastWialonSync = () => {
-    if (!vehicles || vehicles.length === 0) return null;
-
-    const syncTimes = vehicles
-      .filter((v) => v.lastWialonSync)
-      .map((v) => new Date(v.lastWialonSync))
-      .sort((a, b) => b - a); // Sort descending (most recent first)
-
-    return syncTimes.length > 0 ? syncTimes[0] : null;
-  };
-
-  const lastSyncTime = getLastWialonSync();
+  const lastSyncTime = lastWialonSyncTime;
 
   if (showVehicleForm) {
     return (
@@ -1170,6 +1242,7 @@ const VehiclePageV2 = ({ userEmail }) => {
             lastSyncTime={lastSyncTime}
             onSync={handleSyncToggle}
             label="Wialon"
+            isLoading={isSyncing}
           />
 
           {/* Clear Filters Button */}
