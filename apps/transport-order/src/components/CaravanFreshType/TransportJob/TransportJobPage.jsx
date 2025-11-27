@@ -1964,7 +1964,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 outletsLoading={outletsDateLoading}
                 selectedDate={leftPanelDate}
                 selectedTime={leftPanelTime}
-                jobDate={selectedDate}
                 userEmail={userEmail}
                 sx={{ flex: 1, minHeight: 0 }}
               />
