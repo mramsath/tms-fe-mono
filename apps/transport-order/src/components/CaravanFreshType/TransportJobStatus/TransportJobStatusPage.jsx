@@ -43,7 +43,6 @@ import {
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import InfoScreen from './InfoScreen';
-import NewLoadScreen from './NewLoadScreen';
 import {
   SnackbarComponentMUI,
   PageLoader,
@@ -83,7 +82,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
   const [selectedJobStatus, setSelectedJobStatus] = useState('PLANNED'); 
   const [refreshing, setRefreshing] = useState(false);
-  const [showNewLoadScreen, setShowNewLoadScreen] = useState(false);
 
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
@@ -577,6 +575,21 @@ const jobStatusOptions = [
         ))
   );
 
+  const openNewLoadScreen = () => {
+    try {
+      sessionStorage.setItem('tms_new_load_jobs', JSON.stringify(filteredJobs));
+    } catch (error) {
+      console.error('Error storing transport jobs for new load screen:', error);
+    }
+
+    if (typeof window !== 'undefined' && window.setActiveTab) {
+      window.setActiveTab('Transport Job Status/new-load');
+      return;
+    }
+
+    window.location.href = '/new-load';
+  };
+
   if (error) {
     return (
       <Box sx={{ p: 3 }}>
@@ -972,7 +985,7 @@ const jobStatusOptions = [
               <Button
                 variant="outlined"
                 startIcon={<LocalShippingIcon />}
-                onClick={() => setShowNewLoadScreen(true)}
+                onClick={openNewLoadScreen}
                 sx={{
                   borderColor: '#1976D2',
                   color: '#1976D2',
@@ -1924,14 +1937,6 @@ const jobStatusOptions = [
         severity={snackbar.severity}
       />
 
-      {/* New Load Screen Modal */}
-      {showNewLoadScreen && (
-        <NewLoadScreen
-          transportJobs={filteredJobs}
-          onClose={() => setShowNewLoadScreen(false)}
-          onRefresh={handleRefresh}
-        />
-      )}
     </Box>
   );
 };
