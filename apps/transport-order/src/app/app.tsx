@@ -1,10 +1,10 @@
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, useSearchParams } from 'react-router-dom';
 // import LandingPage from 'mfe_host/LandingPage';
 import TransportOrderAllTabs from '../components/FonterraType/TransportOrderAllTabsV2';
 import LanguageSwitcher from '../components/FonterraType/LanguageSwitcher';
 import { LogoutButton, useAuth, LandingPage, PageLoader } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { getTenantColors } from '@tms/shared';
 import ProductPageV1 from '../components/FonterraType/Product/ProductPageV2';
 import CategoryPageV1 from '../components/FonterraType/Category/CategoryPageV2';
@@ -17,6 +17,7 @@ import TransportJobStatusPage from '../components/CaravanFreshType/TransportJobS
 import LoadScreen from '../components/CaravanFreshType/TransportJobStatus/LoadScreen';
 import RoutePage from '../components/CaravanFreshType/Route/RoutePage';
 import DeliveryStatusPage from '../components/CaravanFreshType/TransportJobStatus/DeliveryUpdateScreen';
+import FactoryExitUpdateScreen from '../components/CaravanFreshType/TransportJobStatus/FactoryExitUpdateScreen';
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
 //kc configs
@@ -24,20 +25,14 @@ const kcUrl = import.meta.env.VITE_KC_URL;
 const kcRealm = import.meta.env.VITE_KC_REALM;
 const kcClientId = import.meta.env.VITE_KC_CLIENTID;
 
-const App = () => {
+const AppContent = () => {
   const { isLoggedin, keycloak, userInfo } = useAuth({
     kcUrl,
     kcRealm,
     kcClientId,
   });
-  const [activeTab, setActiveTab] = useState(7);
+  const [searchParams, setSearchParams] = useSearchParams();
   const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
-
-  // Simple and reliable navigation function
-  const handleNavigateToJobStatus = () => {
-    console.log('🚀 NAVIGATION: Switching to Job Status tab');
-    setActiveTab(1);
-  };
 
   // Determine user type based on email
   const userType = useMemo(() => {
@@ -84,9 +79,9 @@ const App = () => {
         { label: 'Orders', index: 2 },
       ],
       content: {
-        0: <CategoryPageV1 userEmail={userInfo?.email} />,
-        1: <ProductPageV1 userEmail={userInfo?.email} />,
-        2: <TransportOrderAllTabs userEmail={userInfo?.email} />,
+        0: <CategoryPageV1 />,
+        1: <ProductPageV1 />,
+        2: <TransportOrderAllTabs />,
       },
     },
     type2: {
@@ -99,6 +94,7 @@ const App = () => {
         { label: 'Package Types', index: 5 },
         { label: 'Routes', index: 6 },
         { label: 'Delivery Status', index: 7 },
+        { label: 'Factory Exit Update', index: 8 },
       ],
       content: {
         0: null, // Will be overridden dynamically
@@ -108,9 +104,55 @@ const App = () => {
         4: <ProductPageV2 userEmail={userInfo?.email} />,
         5: <PackageType userEmail={userInfo?.email} />,
         6: <RoutePage userEmail={userInfo?.email} />,
-        7: <DeliveryStatusPage userEmail={userInfo?.email} />,
+        7: <DeliveryStatusPage userEmail={userInfo?.email} onBack={() => {}} preSelectedJob={null} />,
+        8: <FactoryExitUpdateScreen userEmail={userInfo?.email} onBack={() => {}} preSelectedJob={null} />,
       },
     },
+  };
+
+  // Map tab labels to indices for URL parameter support
+  // Handles both exact labels and URL-friendly formats (e.g., "Factory Exit Update" or "FactoryExitUpdateScreen")
+  const getTabIndexFromLabel = (label: string, config: typeof tabConfigs.type0 | typeof tabConfigs.type1 | typeof tabConfigs.type2) => {
+    if (!label || !config) return null;
+    
+    const normalizedLabel = label.toLowerCase().replace(/\s+/g, '');
+    const tab = config.tabs.find(t => {
+      const normalizedTabLabel = t.label.toLowerCase().replace(/\s+/g, '');
+      // Exact match
+      if (normalizedTabLabel === normalizedLabel) return true;
+      // Handle "FactoryExitUpdateScreen" -> "Factory Exit Update"
+      if (normalizedLabel === 'factoryexitupdatescreen' && normalizedTabLabel === 'factoryexitupdate') return true;
+      if (normalizedLabel === 'deliveryupdatescreen' && normalizedTabLabel === 'deliverystatus') return true;
+      // Partial match
+      if (normalizedTabLabel.includes(normalizedLabel) || normalizedLabel.includes(normalizedTabLabel)) return true;
+      return false;
+    });
+    return tab ? tab.index : null;
+  };
+
+  // Initialize activeTab from URL parameter or default
+  const [activeTab, setActiveTab] = useState(7); // Default tab
+
+  // Update activeTab when URL parameter or userType changes
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && tabConfigs[userType]) {
+      const tabIndex = getTabIndexFromLabel(tabParam, tabConfigs[userType]);
+      if (tabIndex !== null) {
+        setActiveTab(tabIndex);
+        return;
+      }
+    }
+    // If no valid tab param, keep default or reset to 7
+    if (!tabParam) {
+      setActiveTab(7); // Default to Delivery Status tab
+    }
+  }, [searchParams, userType]);
+
+  // Simple and reliable navigation function
+  const handleNavigateToJobStatus = () => {
+    console.log('🚀 NAVIGATION: Switching to Job Status tab');
+    setActiveTab(1);
   };
 
   // Create content dynamically to ensure fresh function references
@@ -124,6 +166,13 @@ const App = () => {
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
+    // Update URL parameter when tab changes
+    if (tabConfigs[userType]) {
+      const tab = tabConfigs[userType].tabs.find(t => t.index === newValue);
+      if (tab) {
+        setSearchParams({ tab: tab.label });
+      }
+    }
   };
 
   if (!keycloak) {
@@ -131,122 +180,146 @@ const App = () => {
   }
 
   return (
+    isLoggedin ? (
+      <Box sx={{ 
+        backgroundColor: themeColors.backgroundTertiary, 
+        height: '100dvh', // Use dynamic viewport height for better mobile support
+        width: '100vw',
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        // Ensure proper height on all devices
+        minHeight: '100dvh',
+        maxHeight: '100dvh'
+      }}>
+        {/* Header Section */}
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: { xs: '8px 12px', sm: '12px 16px', md: '16px 24px' },
+            backgroundColor: themeColors.headerBackground,
+            borderBottom: `1px solid ${themeColors.borderColor}`,
+            boxShadow: `0 2px 4px ${themeColors.shadow}`,
+            flexShrink: 0, // Prevent header from shrinking
+            minHeight: { xs: '48px', sm: '56px', md: '64px' },
+            // Responsive header height
+            height: { xs: '48px', sm: '56px', md: '64px' },
+          }}
+        >
+          {/* Left Side - Logo/Brand Space */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <LanguageSwitcher />
+          </Box>
+
+          {/* Center - Navigation Tabs */}
+          <Box
+            sx={{ 
+              flex: 1, 
+              display: 'flex', 
+              justifyContent: 'center',
+              maxWidth: { xs: '100%', sm: '500px', md: '600px' },
+              overflow: 'hidden'
+            }}
+          >
+            <Tabs
+              value={activeTab}
+              onChange={handleTabChange}
+              variant="scrollable"
+              scrollButtons="auto"
+              sx={{
+                '& .MuiTabs-indicator': {
+                  backgroundColor: themeColors.primary,
+                  height: 3,
+                },
+                '& .MuiTab-root': {
+                  textTransform: 'none',
+                  fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
+                  fontWeight: 500,
+                  minWidth: { xs: 80, sm: 100, md: 120 },
+                  px: { xs: 1, sm: 1.5, md: 2 },
+                  '&:hover': {
+                    backgroundColor: themeColors.hover,
+                    color: themeColors.primary,
+                  },
+                  '&.Mui-selected': {
+                    color: themeColors.primary,
+                    fontWeight: 600,
+                  },
+                },
+              }}
+            >
+              {currentConfig.tabs.map((tab) => (
+                <Tab key={tab.index} label={tab.label} />
+              ))}
+            </Tabs>
+          </Box>
+
+          {/* Right Side - User Actions */}
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <LogoutButton keycloak={keycloak} />
+          </Box>
+        </Box>
+
+        {/* Content Section */}
+        <Box sx={{ 
+          flex: 1,
+          backgroundColor: themeColors.backgroundTertiary, 
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: 0, // Important for flex shrinking
+          // Use dynamic viewport height for better mobile support
+          height: { xs: 'calc(100dvh - 48px)', sm: 'calc(100dvh - 56px)', md: 'calc(100dvh - 64px)' }
+        }}>
+          {currentConfig.content[activeTab as keyof typeof currentConfig.content] || (
+            <div>Page not found</div>
+          )}
+        </Box>
+      </Box>
+    ) : (
+      <LandingPage keycloak={keycloak} />
+    )
+  );
+};
+
+// Wrapper component for standalone routes that need auth
+const StandaloneRouteWrapper = ({ Component, ...props }: { Component: React.ComponentType<any>; [key: string]: any }) => {
+  const { isLoggedin, keycloak, userInfo } = useAuth({
+    kcUrl,
+    kcRealm,
+    kcClientId,
+  });
+
+  if (!keycloak) {
+    return <PageLoader message="Initializing authentication..." />;
+  }
+
+  if (!isLoggedin) {
+    return <LandingPage keycloak={keycloak} />;
+  }
+
+  return <Component userEmail={userInfo?.email || ''} onBack={() => window.history.back()} preSelectedJob={null} {...props} />;
+};
+
+const App = () => {
+  return (
     <Router>
       <Routes>
         <Route
           path="/"
-          element={
-            isLoggedin ? (
-              <Box sx={{ 
-                backgroundColor: themeColors.backgroundTertiary, 
-                height: '100vh',
-                height: '100dvh', // Use dynamic viewport height for better mobile support
-                width: '100vw',
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                // Ensure proper height on all devices
-                minHeight: '100vh',
-                minHeight: '100dvh',
-                maxHeight: '100vh',
-                maxHeight: '100dvh'
-              }}>
-                {/* Header Section */}
-                <Box
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: { xs: '8px 12px', sm: '12px 16px', md: '16px 24px' },
-                    backgroundColor: themeColors.headerBackground,
-                    borderBottom: `1px solid ${themeColors.borderColor}`,
-                    boxShadow: `0 2px 4px ${themeColors.shadow}`,
-                    flexShrink: 0, // Prevent header from shrinking
-                    minHeight: { xs: '48px', sm: '56px', md: '64px' },
-                    // Responsive header height
-                    height: { xs: '48px', sm: '56px', md: '64px' },
-                  }}
-                >
-                  {/* Left Side - Logo/Brand Space */}
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <LanguageSwitcher />
-                  </Box>
-
-                  {/* Center - Navigation Tabs */}
-                  <Box
-                    sx={{ 
-                      flex: 1, 
-                      display: 'flex', 
-                      justifyContent: 'center',
-                      maxWidth: { xs: '100%', sm: '500px', md: '600px' },
-                      overflow: 'hidden'
-                    }}
-                  >
-                    <Tabs
-                      value={activeTab}
-                      onChange={handleTabChange}
-                      variant="scrollable"
-                      scrollButtons="auto"
-                      sx={{
-                        '& .MuiTabs-indicator': {
-                          backgroundColor: themeColors.primary,
-                          height: 3,
-                        },
-                        '& .MuiTab-root': {
-                          textTransform: 'none',
-                          fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
-                          fontWeight: 500,
-                          minWidth: { xs: 80, sm: 100, md: 120 },
-                          px: { xs: 1, sm: 1.5, md: 2 },
-                          '&:hover': {
-                            backgroundColor: themeColors.hover,
-                            color: themeColors.primary,
-                          },
-                          '&.Mui-selected': {
-                            color: themeColors.primary,
-                            fontWeight: 600,
-                          },
-                        },
-                      }}
-                    >
-                      {currentConfig.tabs.map((tab) => (
-                        <Tab key={tab.index} label={tab.label} />
-                      ))}
-                    </Tabs>
-                  </Box>
-
-                  {/* Right Side - User Actions */}
-                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                    <LogoutButton keycloak={keycloak} />
-                  </Box>
-                </Box>
-
-                {/* Content Section */}
-                <Box sx={{ 
-                  flex: 1,
-                  backgroundColor: themeColors.backgroundTertiary, 
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  minHeight: 0, // Important for flex shrinking
-                  // Ensure content takes remaining height after header
-                  height: 'calc(100vh - 64px)', // Default for md and up
-                  height: { xs: 'calc(100vh - 48px)', sm: 'calc(100vh - 56px)', md: 'calc(100vh - 64px)' },
-                  // Use dynamic viewport height for better mobile support
-                  height: { xs: 'calc(100dvh - 48px)', sm: 'calc(100dvh - 56px)', md: 'calc(100dvh - 64px)' }
-                }}>
-                  {currentConfig.content[activeTab as keyof typeof currentConfig.content] || (
-                    <div>Page not found</div>
-                  )}
-                </Box>
-              </Box>
-            ) : (
-              <LandingPage keycloak={keycloak} />
-            )
-          }
+          element={<AppContent />}
         />
-
         <Route path="/load/:jobId" element={<LoadScreen />} />
+        <Route 
+          path="/delivery-update" 
+          element={<StandaloneRouteWrapper Component={DeliveryStatusPage} />} 
+        />
+        <Route 
+          path="/factory-exit-update" 
+          element={<StandaloneRouteWrapper Component={FactoryExitUpdateScreen} />} 
+        />
         <Route path="*" element={<div>404 Not Found</div>} />
       </Routes>
     </Router>

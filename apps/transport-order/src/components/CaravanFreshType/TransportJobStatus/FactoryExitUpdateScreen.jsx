@@ -1,0 +1,586 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Box,
+  Typography,
+  Card,
+  CardContent,
+  Button,
+  Chip,
+  IconButton,
+  Divider,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  Grid,
+  Paper,
+} from '@mui/material';
+import {
+  ArrowBack as ArrowBackIcon,
+  Send as SendIcon,
+  LocalShipping as LocalShippingIcon,
+  Person as PersonIcon,
+  Route as RouteIcon,
+  LocationOn as LocationOnIcon,
+  Factory as FactoryIcon,
+} from '@mui/icons-material';
+import { SnackbarComponentMUI, LoadingSpinner, getTenantColors } from '@tms/shared';
+import { sendFactoryExitUpdate } from '../../../services/DeliveyService';
+import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
+
+const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
+  const [sending, setSending] = useState(false);
+  const [jobs, setJobs] = useState([]);
+  const [selectedJob, setSelectedJob] = useState(preSelectedJob || null);
+  const [selectedOrderId, setSelectedOrderId] = useState('');
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
+
+  const themeColors = getTenantColors(userEmail);
+
+  const formatAssignedAtRange = useCallback((date) => {
+    try {
+      const d = date instanceof Date ? date : new Date(date);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd} 00:00:00&${yyyy}-${mm}-${dd} 23:59:59`;
+    } catch {
+      return '';
+    }
+  }, []);
+
+  // Get today's date for filtering
+  const getTodayDate = useCallback(() => {
+    const today = new Date();
+    return formatAssignedAtRange(today);
+  }, [formatAssignedAtRange]);
+
+  // Fetch jobs on component mount - only once (unless preSelectedJob changes)
+  useEffect(() => {
+    // If a job is already selected, don't fetch jobs
+    if (preSelectedJob) {
+      setLoading(false);
+      return;
+    }
+
+    const fetchJobs = async () => {
+      try {
+        setLoading(true);
+        const todayRange = getTodayDate();
+
+        const body = {
+          filterFields: [
+            // Only fetch PENDING jobs for today
+            { key: 'transportJobStatus', keyValue: 'PENDING' },
+            ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
+          ],
+          page: 0,
+          size: 100, // Get more jobs for selection
+          sort: 'id,desc',
+        };
+        const response = await getAllTransportJobsByFilter(body, {});
+        const content = response.data || [];
+
+        // Map API fields to UI model (similar to TransportJobStatusPage)
+        const mapped = content.map(job => ({
+          id: job.id,
+          vehicle: job.vehicleRegistration || job.vehicleName || '-',
+          vehicleType: job.vehicleType || 'Truck',
+          route: job.routeName || '-',
+          destination: job.endLocation || '-',
+          deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
+          currentLocation: job.startLocation || '-',
+          driver: { name: job.driverName || '-', avatar: null },
+          status: job.transportJobStatus || 'PENDING',
+          routeType: 'Standard',
+          transportOrders: job.transportOrders || [],
+          // Preserve original properties for Wialon notification
+          vehicleId: job.vehicleId,
+          vehicleName: job.vehicleName,
+          vehicleRegistration: job.vehicleRegistration,
+          routeName: job.routeName,
+          driverName: job.driverName,
+          tenantId: job.tenantId,
+        }));
+        setJobs(mapped);
+      } catch (error) {
+        console.error('Error fetching transport jobs:', error);
+        setSnackbar({
+          open: true,
+          message: 'Failed to fetch transport jobs',
+          severity: 'error',
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchJobs();
+  }, [preSelectedJob, getTodayDate]); // Run when preSelectedJob changes or getTodayDate function changes
+
+  // Handle job selection
+  const handleJobChange = (event) => {
+    const jobId = event.target.value;
+
+    // Find the selected job
+    const job = jobs.find(j => j.id === jobId);
+    setSelectedJob(job);
+
+    // Reset order selection when job changes
+    setSelectedOrderId('');
+    setSelectedOrder(null);
+  };
+
+  // Handle order selection
+  const handleOrderChange = (event) => {
+    const orderId = event.target.value;
+    setSelectedOrderId(orderId);
+
+    // Find the selected order
+    const order = selectedJob?.transportOrders?.find(o => o.id === orderId);
+    setSelectedOrder(order);
+  };
+
+
+
+  const handleSendNotification = async () => {
+    if (!selectedJob) {
+      setSnackbar({
+        open: true,
+        message: 'Please select a job',
+        severity: 'warning',
+      });
+      return;
+    }
+
+    if (!selectedOrderId) {
+      setSnackbar({
+        open: true,
+        message: 'Please select an order',
+        severity: 'warning',
+      });
+      return;
+    }
+
+    setSending(true);
+    try {
+      // Get current timestamp in ISO format
+      const currentTime = new Date().toISOString();
+
+      // Construct the notification parameters string for factory exit
+      const unit = selectedJob?.vehicleRegistration || selectedJob?.vehicleName || 'Unknown Vehicle';
+      const zone = selectedOrder?.geofencePointDTO?.geofenceName || selectedOrder?.branchName || 'Unknown Zone';
+      const speed = '45'; // Fake speed value in km/h
+      const location = `${selectedOrder?.deliveryLocationLat || 0},${selectedOrder?.deliveryLocationLong || 0}`;
+      const geofenceId = selectedOrder?.geofencePointDTO?.geofenceId || 0;
+      const vehicleId = selectedJob?.vehicleId || 0;
+      const tenantId = selectedJob?.tenantId || selectedOrder?.tenantId || 0;
+
+      // Format: FACTORY_EXIT, UNIT=<unit>, ZONE=<zone>, POS_TIME=<time>, SPEED=<speed>, LOCATION=<location>, GeofenceId=<id>, VehicleIds=[<id>], tenantId=<id>, transportJobId=<id>
+      const notificationParams = `FACTORY_EXIT, UNIT=${unit}, ZONE=${zone}, POS_TIME=${currentTime}, SPEED=${speed}, LOCATION=${location}, GeofenceId=${geofenceId}, VehicleIds=[${vehicleId}], tenantId=${tenantId}, transportJobId=${selectedJob.id}`;
+
+      // URL encode the parameters (replace %20 with + for proper URL encoding)
+      const encodedParams = encodeURIComponent(notificationParams).replace(/%20/g, '+');
+
+      console.log('Original params:', notificationParams);
+      console.log('Encoded params:', encodedParams);
+      console.log('Decoded preview:', decodeURIComponent(encodedParams.replace(/\+/g, '%20')));
+
+      // Call the API with encoded params
+      const response = await sendFactoryExitUpdate(encodedParams);
+
+      console.log('Factory exit notification response:', response);
+
+      // Reset form
+      const orderName = selectedOrder.orderName;
+      setSelectedOrderId('');
+      setSelectedOrder(null);
+
+      setSnackbar({
+        open: true,
+        message: `Factory exit status updated successfully for order: ${orderName}`,
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Error updating factory exit status:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to update factory exit status. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+
+
+  return (
+    <Box sx={{ 
+      display: 'flex', 
+      flexDirection: 'column',
+      height: '100vh',
+      backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
+      overflow: 'hidden'
+    }}>
+      {/* Header */}
+      <Box sx={{ 
+        p: 3, 
+        backgroundColor: 'white',
+        borderBottom: '1px solid #E6EEF6',
+        boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
+      }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+          {onBack && (
+            <IconButton onClick={onBack} sx={{
+              backgroundColor: themeColors?.backgroundSecondary || '#f5f5f5',
+              '&:hover': { backgroundColor: themeColors?.backgroundPrimary || '#e0e0e0' }
+            }}>
+              <ArrowBackIcon />
+            </IconButton>
+          )}
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h5" sx={{ fontWeight: 600, color: 'text.primary' }}>
+              Update Factory Exit Status
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Update and track factory exit status for transport orders
+            </Typography>
+          </Box>
+
+        </Box>
+
+        {/* Job Summary Card - Split Layout */}
+        <Card sx={{
+          backgroundColor: themeColors?.backgroundSecondary || '#f8f9fa',
+          boxShadow: 'none',
+          border: '1px solid #E6EEF6'
+        }}>
+          <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+            <Box sx={{ display: 'flex', gap: 3 }}>
+              {/* Left Side - Job Dropdown */}
+              <Box sx={{ flex: 1, minWidth: 200 }}>
+               
+
+                {/* Job Selection Dropdown - Only show when no preSelectedJob */}
+                {!preSelectedJob && (
+                  <FormControl
+                    fullWidth
+                    size="small"
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                        borderRadius: 2,
+                        "& fieldset": {
+                          border: "1px solid #E0E0E0",
+                        },
+                        "&:hover fieldset": {
+                          border: "1px solid #E0E0E0",
+                        },
+                        "&.Mui-focused fieldset": {
+                          border: "1px solid #1976D2",
+                        },
+                      },
+                      "& .MuiInputBase-input": {
+                        fontSize: "0.875rem",
+                      },
+                    }}
+                  >
+                    <Select
+                      value={selectedJob?.id || ''}
+                      onChange={handleJobChange}
+                      displayEmpty
+                      disabled={loading}
+                      sx={{ backgroundColor: "white" }}
+                    >
+                      <MenuItem value="">
+                        <em>-- Select a transport job --</em>
+                      </MenuItem>
+                      {jobs.map((job) => (
+                        <MenuItem key={job.id} value={job.id}>
+                          <Box sx={{ display: 'flex', flexDirection: 'column', py: 0.5 }}>
+                            <Typography variant="body2" fontWeight="medium">
+                              Job #{job.id} - {job.vehicle}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {job.route} • {job.driver.name} • {job.status}
+                            </Typography>
+                          </Box>
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                )}
+
+                
+              </Box>
+
+              {/* Right Side - Job Information */}
+              <Box sx={{ flex: 1, minWidth: 300 }}>
+               
+
+                {selectedJob && (
+                  <Grid container spacing={2}>
+                    <Grid item xs={6}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <LocalShippingIcon sx={{ color: themeColors?.primary || '#1976D2', fontSize: 18 }} />
+                        <Box>
+                          <Typography variant="caption" color="text.secondary">Vehicle</Typography>
+                          <Typography variant="body2" fontWeight="medium">
+                            {selectedJob.vehicleRegistration || selectedJob.vehicleName || 'N/A'}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Grid>
+                    <Grid item xs={6}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PersonIcon sx={{ color: themeColors?.primary || '#1976D2', fontSize: 18 }} />
+                        <Box>
+                          <Typography variant="caption" color="text.secondary">Driver</Typography>
+                          <Typography variant="body2" fontWeight="medium">
+                            {selectedJob.driverName || 'Unassigned'}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Grid>
+                    <Grid item xs={6}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <RouteIcon sx={{ color: themeColors?.primary || '#1976D2', fontSize: 18 }} />
+                        <Box>
+                          <Typography variant="caption" color="text.secondary">Route</Typography>
+                          <Typography variant="body2" fontWeight="medium">
+                            {selectedJob.routeName || 'N/A'}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Grid>
+                    <Grid item xs={6}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <LocationOnIcon sx={{ color: themeColors?.primary || '#1976D2', fontSize: 18 }} />
+                        <Box>
+                          <Typography variant="caption" color="text.secondary">Delivery Points</Typography>
+                          <Typography variant="body2" fontWeight="medium">
+                            {selectedJob.transportOrders?.length || 0} locations
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Grid>
+                  </Grid>
+                )}
+              </Box>
+            </Box>
+          </CardContent>
+        </Card>
+      </Box>
+
+      {/* Main Content */}
+      <Box sx={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+        p: 3,
+        flex: 1,
+        overflow: 'auto'
+      }}>
+        {/* Notification Form Card */}
+        <Card sx={{
+          width: '100%',
+          maxWidth: 600,
+          boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+        }}>
+          <CardContent sx={{
+            p: 4,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 3
+          }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                backgroundColor: '#FFF3E0'
+              }}>
+                <FactoryIcon sx={{ color: '#F57C00', fontSize: 20 }} />
+              </Box>
+              <Typography variant="h5" fontWeight="600">
+                Update Factory Exit Status
+              </Typography>
+            </Box>
+
+            <Divider />
+
+            <Typography variant="body2" color="text.secondary">
+              {selectedJob
+                ? "Select an order to update its factory exit status and notify the tracking system."
+                : "Please select a transport job from the card above to continue."
+              }
+            </Typography>
+
+            {/* Order Dropdown - Only show when a job is selected */}
+            {selectedJob && (
+              <FormControl fullWidth>
+                <InputLabel>Select Order *</InputLabel>
+                <Select
+                  value={selectedOrderId}
+                  label="Select Order *"
+                  onChange={handleOrderChange}
+                  sx={{
+                    backgroundColor: 'white',
+                    '& .MuiOutlinedInput-notchedOutline': {
+                      borderColor: '#E0E0E0',
+                    },
+                  }}
+                >
+                  <MenuItem value="">
+                    <em>-- Select an order --</em>
+                  </MenuItem>
+                  {selectedJob.transportOrders?.map((order) => (
+                    <MenuItem key={order.id} value={order.id}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', py: 0.5 }}>
+                        <Typography variant="body2" fontWeight="medium">
+                          {order.orderName || `Order #${order.id}`}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {order.branchName} • {order.orderStatus}
+                        </Typography>
+                      </Box>
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
+
+            {/* Selected Order Details */}
+            {selectedOrder && (
+              <Paper sx={{ 
+                p: 2, 
+                backgroundColor: themeColors?.backgroundSecondary || '#f8f9fa',
+                border: '1px solid #E6EEF6'
+              }}>
+                <Typography variant="subtitle2" fontWeight="600" sx={{ mb: 1.5 }}>
+                  Selected Order Details
+                </Typography>
+                <Grid container spacing={2}>
+                  <Grid item xs={6}>
+                    <Typography variant="caption" color="text.secondary">Order ID</Typography>
+                    <Typography variant="body2" fontWeight="medium">{selectedOrder.id}</Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography variant="caption" color="text.secondary">Branch</Typography>
+                    <Typography variant="body2" fontWeight="medium">{selectedOrder.branchName}</Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography variant="caption" color="text.secondary">Status</Typography>
+                    <Chip 
+                      label={selectedOrder.orderStatus} 
+                      size="small" 
+                      sx={{ 
+                        mt: 0.5,
+                        height: 24,
+                        fontSize: '0.7rem',
+                        backgroundColor: '#E3F2FD',
+                        color: '#1565C0'
+                      }} 
+                    />
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography variant="caption" color="text.secondary">Priority</Typography>
+                    <Chip 
+                      label={selectedOrder.priority} 
+                      size="small" 
+                      sx={{ 
+                        mt: 0.5,
+                        height: 24,
+                        fontSize: '0.7rem',
+                        backgroundColor: selectedOrder.priority === 'HIGH' ? '#FFEBEE' : '#FFF3E0',
+                        color: selectedOrder.priority === 'HIGH' ? '#C62828' : '#E65100'
+                      }} 
+                    />
+                  </Grid>
+                  {selectedOrder.geofencePointDTO?.geofenceId && (
+                    <>
+                      <Grid item xs={6}>
+                        <Typography variant="caption" color="text.secondary">Geofence ID</Typography>
+                        <Typography variant="body2" fontWeight="medium">
+                          {selectedOrder.geofencePointDTO.geofenceId}
+                        </Typography>
+                      </Grid>
+                      <Grid item xs={6}>
+                        <Typography variant="caption" color="text.secondary">Geofence Name</Typography>
+                        <Typography variant="body2" fontWeight="medium">
+                          {selectedOrder.geofencePointDTO?.geofenceName || selectedOrder.branchName || 'N/A'}
+                        </Typography>
+                      </Grid>
+                    </>
+                  )}
+                </Grid>
+              </Paper>
+            )}
+
+            <Divider />
+
+            {/* Update Button */}
+            <Button
+              fullWidth
+              variant="contained"
+              size="large"
+              startIcon={sending ? <LoadingSpinner variant="dotted-circle" size={20} color="white" showMessage={false} /> : <SendIcon />}
+              onClick={handleSendNotification}
+              disabled={sending || !selectedOrderId}
+              sx={{ 
+                py: 1.5,
+                backgroundColor: themeColors?.primary || '#F57C00',
+                '&:hover': { backgroundColor: themeColors?.primaryDark || '#E65100' },
+                '&:disabled': {
+                  backgroundColor: '#E0E0E0',
+                  color: '#9E9E9E'
+                }
+              }}
+            >
+              {sending ? 'Updating Status...' : 'Update Factory Exit Status'}
+            </Button>
+
+            {/* Status Update Details */}
+            {selectedOrder && (
+              <Paper sx={{ 
+                p: 1.5, 
+                backgroundColor: '#FFF3E0',
+                border: '1px solid #FFB74D'
+              }}>
+                <Typography variant="caption" color="text.primary" sx={{ display: 'block', mb: 0.5, fontWeight: 500 }}>
+                  Factory Exit Update Information:
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.75rem', lineHeight: 1.5 }}>
+                  Vehicle: {selectedJob?.vehicleRegistration || selectedJob?.vehicleName || 'N/A'} • Location: {selectedOrder?.branchName}
+                  <br />
+                  Coordinates: {selectedOrder?.deliveryLocationLat || 0}, {selectedOrder?.deliveryLocationLong || 0}
+                  <br />
+                  Order ID: {selectedOrder.id} • Job ID: {selectedJob?.id} • Geofence: {selectedOrder?.geofencePointDTO?.geofenceId || 'N/A'}
+                </Typography>
+              </Paper>
+            )}
+          </CardContent>
+        </Card>
+      </Box>
+
+      {/* Snackbar */}
+      <SnackbarComponentMUI
+        open={snackbar.open}
+        handleClose={() => setSnackbar({ ...snackbar, open: false })}
+        message={snackbar.message}
+        severity={snackbar.severity}
+      />
+    </Box>
+  );
+};
+
+export default FactoryExitUpdateScreen;
+
