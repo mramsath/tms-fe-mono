@@ -81,7 +81,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
-  const [selectedJobStatus, setSelectedJobStatus] = useState('PENDING'); // PENDING, CANCELLED
+  const [selectedJobStatus, setSelectedJobStatus] = useState('PLANNED'); // PENDING, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
   const [showNewLoadScreen, setShowNewLoadScreen] = useState(false);
 
