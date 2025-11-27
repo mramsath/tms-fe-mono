@@ -10,7 +10,12 @@ import { ThreeDotMenu } from '@tms/shared';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import { PRIORITY_COLORS, STATUS_COLORS } from '../../../constants/transportOrderConstants';
+import {
+  PRIORITY_COLORS,
+  STATUS_COLORS,
+  ORDER_PRIORITY_DISPLAY_NAMES,
+  ORDER_STATUS_DISPLAY_NAMES,
+} from '../../../constants/transportOrderConstants';
 
 const TransportOrderCard = ({
   orderId,
@@ -126,17 +131,6 @@ const TransportOrderCard = ({
     }
   };
   
-  const formatDeliveryDate = (dateString) => {
-    if (!dateString) return 'N/A';
-    
-    const options = {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    };
-    return new Intl.DateTimeFormat('en-US', options).format(new Date(dateString));
-  };
-
   const menuOptions = [
     { label: t('orders.view'), action: () => onView(order), icon: <VisibilityIcon fontSize="small" /> },
     { label: t('products.update'), action: () => onUpdate(order), icon: <EditIcon fontSize="small" /> },
@@ -150,41 +144,21 @@ const TransportOrderCard = ({
   const priorityDisplay = PRIORITY_COLORS[resolvedPriority] || { backgroundColor: '#E3F2FD', color: '#1976D2' };
 
   const formatPriorityLabel = (value) => {
-    const v = (value || '').toString().toUpperCase();
-    switch (v) {
-      case 'HIGH':
-        return 'High';
-      case 'MEDIUM':
-        return 'Medium';
-      case 'LOW':
-        return 'Low';
-      default:
-        return value || 'Unknown';
-    }
+    const key = (value || '').toString().toUpperCase();
+    return ORDER_PRIORITY_DISPLAY_NAMES[key] || value || 'Unknown';
   };
 
   const formatStatusLabel = (value) => {
-    const v = (value || '').toString().toUpperCase();
-    switch (v) {
-      case 'PLANNED':
-        return 'Planned';
-      case 'LOADED':
-        return 'Loaded';
-      case 'PENDING':
-        return 'Pending';
-      case 'CANCELLED':
-        return 'Cancelled';
-      case 'DISPATCHED':
-        return 'Dispatched';
-      case 'ON_ROUTE':
-        return 'On Route';
-      case 'DELAYED':
-        return 'Delayed';
-      case 'CRITICAL':
-        return 'Critical';
-      default:
-        return value || 'Unknown';
-    }
+    if (!value) return 'Unknown';
+    const key = value.toString().toUpperCase();
+
+    // Attempt exact match using normalized key, fall back to raw value for cases like 'All'
+    return (
+      ORDER_STATUS_DISPLAY_NAMES[key] ||
+      ORDER_STATUS_DISPLAY_NAMES[value] ||
+      value ||
+      'Unknown'
+    );
   };
 
   return (
@@ -398,7 +372,7 @@ const TransportOrderCard = ({
               height: 'fit-content',
             }}
           >
-            {formatStatusLabel(resolvedStatus)}
+            {formatStatusLabel(status)}
           </Typography>
         </Box>
       </Box>
