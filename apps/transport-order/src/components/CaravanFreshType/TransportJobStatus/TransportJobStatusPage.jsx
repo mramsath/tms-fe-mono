@@ -124,6 +124,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     { label: 'Cancelled', color: '#C62828' },
   ];
 
+const jobStatusOptions = [
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'PLANNED', label: 'Planned' },
+  { value: 'DISPATCHED', label: 'Dispatched' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+];
+
   // Debounce the search query to avoid excessive API calls
   useEffect(() => {
     const handler = setTimeout(
@@ -489,8 +497,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     switch (status?.toUpperCase()) {
       case 'PENDING':
         return 'Pending';
+      case 'PLANNED':
+        return 'Planned';
       case 'DISPATCHED':
         return 'Dispatched';
+      case 'COMPLETED':
+        return 'Completed';
       case 'DELIVERED':
         return 'Delivered';
       case 'CANCELLED':
@@ -510,10 +522,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     switch (status?.toUpperCase()) {
       case 'PENDING':
         return { backgroundColor: '#666666', color: '#FFFFFF' };
+      case 'PLANNED':
+        return { backgroundColor: '#1A73E8', color: '#FFFFFF' };
       case 'DISPATCHED':
         return { backgroundColor: '#006355', color: '#FFFFFF' };
       case 'DELIVERED':
         return { backgroundColor: '#4CAF50', color: '#FFFFFF' };
+      case 'COMPLETED':
+        return { backgroundColor: '#2E7D32', color: '#FFFFFF' };
       case 'CANCELLED':
         return { backgroundColor: '#C62828', color: '#FFFFFF' };
       case 'ON_ROUTE':
@@ -941,8 +957,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   sx={{ backgroundColor: 'white' }}
                 >
                   <SelectMenuItem value="ALL">All Status</SelectMenuItem>
-                  <SelectMenuItem value="PENDING">Pending</SelectMenuItem>
-                  <SelectMenuItem value="CANCELLED">Cancelled</SelectMenuItem>
+                  {jobStatusOptions.map((statusOption) => (
+                    <SelectMenuItem
+                      key={statusOption.value}
+                      value={statusOption.value}
+                    >
+                      {statusOption.label}
+                    </SelectMenuItem>
+                  ))}
                 </Select>
               </FormControl>
 
