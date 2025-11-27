@@ -181,6 +181,14 @@ const RemoteDeliveryUpdateScreen = React.lazy(() =>
   })
 );
 
+const RemoteFactoryExitUpdateScreen = React.lazy(() =>
+  import('mfe_transport_order/FactoryExitUpdateScreen').catch(() => {
+    return {
+      default: () => <div>Factory Exit Update Screen not found, please try again.</div>,
+    };
+  })
+);
+
 const RemoteTenantPage = React.lazy(() =>
   import('mfe_customer/TenantPage').catch(() => {
     return {
@@ -434,6 +442,12 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteDeliveryUpdateScreen userEmail={userInfo.email} />
+          </Suspense>
+        );
+      case 'Factory Exit Update':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteFactoryExitUpdateScreen userEmail={userInfo.email} />
           </Suspense>
         );
      
