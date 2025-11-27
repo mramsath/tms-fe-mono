@@ -76,8 +76,8 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
         const body = {
           filterFields: [
-            // Only fetch PENDING jobs for today
-            { key: 'transportJobStatus', keyValue: 'PENDING' },
+            // Only fetch PLANNED jobs for today
+            { key: 'transportJobStatus', keyValue: 'PLANNED' },
             ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
           ],
           page: 0,
@@ -97,7 +97,7 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
           deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
           currentLocation: job.startLocation || '-',
           driver: { name: job.driverName || '-', avatar: null },
-          status: job.transportJobStatus || 'PENDING',
+          status: job.transportJobStatus || 'PLANNED',
           routeType: 'Standard',
           transportOrders: job.transportOrders || [],
           // Preserve original properties for Wialon notification
