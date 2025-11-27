@@ -619,6 +619,7 @@ const getBranchDistanceInfo = (
                               ...statusStyle(order?.orderStatus).sx,
                               fontSize: '10px',
                               height: '20px',
+                              fontWeight: 600,
                             }}
                           />
                         </Box>
@@ -647,11 +648,12 @@ const getBranchDistanceInfo = (
                                 <Typography
                                   variant="caption"
                                   fontSize={'11px'}
-                                  color="#1976D2"
+                                  color="#ebb30c"
                                   sx={{
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 0.5,
+                                    fontWeight: 600,
                                   }}
                                 >
                                   <span
@@ -671,11 +673,12 @@ const getBranchDistanceInfo = (
                                 <Typography
                                   variant="caption"
                                   fontSize={'11px'}
-                                  color="#006355"
+                                  color="#2E7D32"
                                   sx={{
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 0.5,
+                                    fontWeight: 600,
                                   }}
                                 >
                                   <span
