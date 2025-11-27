@@ -16,13 +16,16 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { confirmTransportJob } from '../../../services/TransportJobService';
+import { ORDER_STATUSES } from '../../../constants/transportOrderConstants';
 
 const NON_CONFIRMABLE_ORDER_STATUSES = new Set([
   'DELIVERED',
   'DISPATCHED',
   'CANCELLED',
+  ORDER_STATUSES.LOADED,
 ]);
 const COMPLETED_ORDER_STATUSES = new Set(['DELIVERED']);
+const LOADED_STATUS = ORDER_STATUSES.LOADED;
 
 const normalizeStatus = (status) => (status || '').toUpperCase();
 
@@ -122,6 +125,58 @@ const NewLoadScreen = () => {
     } catch (error) {
       console.error('Error refreshing transport jobs:', error);
     }
+  };
+
+  const persistJobsToStorage = (jobs = []) => {
+    try {
+      sessionStorage.setItem('tms_new_load_jobs', JSON.stringify(jobs));
+    } catch (error) {
+      console.error('Error storing transport jobs for new load screen:', error);
+    }
+  };
+
+  const updateOrdersStatusLocally = (orderIds = [], status = LOADED_STATUS) => {
+    if (!Array.isArray(orderIds) || !orderIds.length) {
+      return;
+    }
+    const normalizedIds = orderIds
+      .map((id) => Number(id))
+      .filter((id) => !Number.isNaN(id));
+    if (!normalizedIds.length) {
+      return;
+    }
+    const idSet = new Set(normalizedIds);
+    setTransportJobs((prevJobs) => {
+      let hasChanges = false;
+      const updatedJobs = prevJobs.map((job) => {
+        let jobChanged = false;
+        const updatedOrders = (job.transportOrders || []).map((order) => {
+          const orderId = Number(order?.id);
+          if (idSet.has(orderId)) {
+            jobChanged = true;
+            hasChanges = true;
+            return {
+              ...order,
+              orderStatus: status,
+            };
+          }
+          return order;
+        });
+        if (jobChanged) {
+          return {
+            ...job,
+            transportOrders: updatedOrders,
+            status: deriveStatusFromOrders(updatedOrders),
+          };
+        }
+        return job;
+      });
+      if (hasChanges) {
+        persistJobsToStorage(updatedJobs);
+        return updatedJobs;
+      }
+      return prevJobs;
+    });
   };
 
   const handleCloseSnackbar = (event, reason) => {
@@ -246,7 +301,7 @@ const NewLoadScreen = () => {
     return `${minutes}m`;
   };
 
-  const deriveStatusFromOrders = (orders = []) => {
+const deriveStatusFromOrders = (orders = []) => {
     if (!orders.length) return 'PENDING';
 
     const normalized = orders.map((order) =>
@@ -259,14 +314,28 @@ const NewLoadScreen = () => {
     const hasCompleted = normalized.some((status) =>
       COMPLETED_ORDER_STATUSES.has(status)
     );
+  const hasLoaded = normalized.includes(LOADED_STATUS);
 
     if (normalized.every((status) => COMPLETED_ORDER_STATUSES.has(status))) {
       return 'DELIVERED';
     }
 
+  if (
+    normalized.length > 0 &&
+    normalized.every(
+      (status) => status === LOADED_STATUS || COMPLETED_ORDER_STATUSES.has(status)
+    )
+  ) {
+    return LOADED_STATUS;
+  }
+
     if (normalized.every((status) => status === 'CANCELLED')) {
       return 'CANCELLED';
     }
+
+  if (hasLoaded && !hasPending) {
+    return LOADED_STATUS;
+  }
 
     if (!hasPending && hasDispatched) {
       return 'DISPATCHED';
@@ -302,6 +371,18 @@ const NewLoadScreen = () => {
     const statusUpper = (status || '').toUpperCase();
 
     switch (statusUpper) {
+      case LOADED_STATUS:
+        return (
+          <Chip
+            label="Loaded"
+            size="small"
+            sx={{
+              ...base,
+              backgroundColor: '#FFF1D6',
+              color: '#7A3E06',
+            }}
+          />
+        );
       case 'DELIVERED':
         return (
           <Chip
@@ -462,13 +543,12 @@ const NewLoadScreen = () => {
     setConfirming((prev) => ({ ...prev, [groupKey]: true }));
     try {
       await confirmTransportJob(pendingOrderIds);
+      updateOrdersStatusLocally(pendingOrderIds);
       setSnackbar({
         open: true,
         message: 'Order confirmed successfully!',
         severity: 'success',
       });
-
-      await handleRefresh();
     } catch (error) {
       console.error('Error confirming order:', error);
       setSnackbar({
@@ -502,12 +582,12 @@ const NewLoadScreen = () => {
     setConfirmAllLoading(true);
     try {
       await confirmTransportJob(pendingOrderIds);
+      updateOrdersStatusLocally(pendingOrderIds);
       setSnackbar({
         open: true,
         message: 'All pending transport jobs confirmed successfully!',
         severity: 'success',
       });
-      await handleRefresh();
     } catch (error) {
       console.error('Error confirming all jobs:', error);
       setSnackbar({
