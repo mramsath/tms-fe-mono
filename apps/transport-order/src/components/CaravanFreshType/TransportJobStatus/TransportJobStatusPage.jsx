@@ -1289,7 +1289,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                         size="small"
                         sx={{
                           ...getStatusColor(job.status),
-                          fontWeight: 'medium',
+                          fontWeight: 600,
                         }}
                       />
                     </TableCell>
@@ -1674,10 +1674,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                     size="small"
                     sx={{
                       ...getStatusColor(job.status),
-                      fontWeight: 'medium',
+                      fontWeight: 600,
                     }}
                   />
-
                   {/* Action Buttons */}
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {/* Edit Icon - Hidden */}
