@@ -8,6 +8,7 @@ import DirectionsIcon from '@mui/icons-material/Directions';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { LoadingSpinner } from '@tms/shared';
 import {
+  ORDER_STATUSES,
   ORDER_STATUS_DISPLAY_NAMES,
   STATUS_COLORS,
 } from '../../../constants/transportOrderConstants';
@@ -390,30 +391,21 @@ const getBranchDistanceInfo = (
         }
         const statusStyle = (status) => {
           const s = (status || '').toUpperCase();
-
-          if (s === 'DELIVERED')
-            return {
-              label: 'Delivered',
-              sx: { backgroundColor: '#006355', color: '#FFFFFF' },
-            };
-          if (s === 'DISPATCHED')
-            return {
-              label: 'Dispatched',
-              sx: { backgroundColor: '#1976D2', color: '#FFFFFF' },
-            };
-          if (s === 'DISPATCHED')
-            return {
-              label: 'Dispatched',
-              sx: { backgroundColor: '#006355', color: '#FFFFFF' },
-            };
-          if (s === 'CANCELLED')
-            return {
-              label: 'Cancelled',
-              sx: { backgroundColor: '#C62828', color: '#FFFFFF' },
-            };
+          
+          // Get status colors from constants, fallback to PENDING if not found
+          const statusKey = Object.values(ORDER_STATUSES).find(
+            (key) => key === s
+          ) || ORDER_STATUSES.PENDING;
+          
+          const colors = STATUS_COLORS[statusKey] || STATUS_COLORS[ORDER_STATUSES.PENDING];
+          const displayName = ORDER_STATUS_DISPLAY_NAMES[statusKey] || ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING];
+          
           return {
-            label: 'Pending',
-            sx: { backgroundColor: '#666666', color: '#FFFFFF' },
+            label: displayName,
+            sx: { 
+              backgroundColor: colors.backgroundColor, 
+              color: colors.color 
+            },
           };
         };
 
