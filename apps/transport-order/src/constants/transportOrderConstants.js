@@ -47,8 +47,8 @@ export const ORDER_PRIORITIES = {
 };
 
 export const ORDER_PRIORITY_DISPLAY_NAMES = {
-  [ORDER_PRIORITIES.HIGH]: 'Urgent',
-  [ORDER_PRIORITIES.MEDIUM]: 'Normal',
+  [ORDER_PRIORITIES.HIGH]: 'High',
+  [ORDER_PRIORITIES.MEDIUM]: 'Medium',
   [ORDER_PRIORITIES.LOW]: 'Low'
 };
 
