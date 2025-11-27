@@ -521,11 +521,11 @@ const jobStatusOptions = [
   const getStatusColor = (status) => {
     switch (status?.toUpperCase()) {
       case 'PENDING':
-        return { backgroundColor: '#666666', color: '#FFFFFF' };
+        return {backgroundColor: '#666666', color: '#FFFFFF'};
       case 'PLANNED':
-        return { backgroundColor: '#1A73E8', color: '#FFFFFF' };
+        return { backgroundColor: '#E0ECFF', color: '#0B3B89' };
       case 'DISPATCHED':
-        return { backgroundColor: '#006355', color: '#FFFFFF' };
+        return { backgroundColor: '#ebb30c', color: '#FFFFFF' };
       case 'DELIVERED':
         return { backgroundColor: '#4CAF50', color: '#FFFFFF' };
       case 'COMPLETED':
