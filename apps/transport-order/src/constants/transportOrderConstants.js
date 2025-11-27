@@ -175,18 +175,19 @@ export const STATUS_COLORS = {
 // Priority color mapping
 export const PRIORITY_COLORS = {
   [ORDER_PRIORITIES.HIGH]: {
-    backgroundColor: '#8B322C',
-    color: '#FFEBEA'
+    backgroundColor: '#FDECEA',
+    color: '#B71C1C'
   },
   [ORDER_PRIORITIES.MEDIUM]: {
-    backgroundColor: '#FFD041',
-    color: '#573300'
+    backgroundColor: '#FFF4E5',
+    color: '#EF6C00'
   },
   [ORDER_PRIORITIES.LOW]: {
-    backgroundColor: '#E3F2FD',
-    color: '#1976D2'
+    backgroundColor: '#E8F1FC',
+    color: '#1565C0'
   }
 };
+
 
 // Mobile breakpoints
 export const MOBILE_BREAKPOINTS = {
