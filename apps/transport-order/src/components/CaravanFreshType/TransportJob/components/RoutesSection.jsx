@@ -3408,7 +3408,7 @@ export default function RoutesSection({
                     fontWeight: 600,
                   }}
                 >
-                  {t('jobPlanner.noRoutesForToday') || 'No route plans found for today'}
+                  { 'No route plans found for today'}
                 </Typography>
                 <Typography
                   variant="body1"
@@ -3417,8 +3417,8 @@ export default function RoutesSection({
                     maxWidth: 520,
                   }}
                 >
-                  {t('jobPlanner.noRoutesMessage') ||
-                    `Transport jobs are fetched automatically. You can view and copy plans from any past date using the calendar.`}
+                  {
+                    `You can view and copy plans from any past date using the calendar.`}
                 </Typography>
               </Box>
             )}

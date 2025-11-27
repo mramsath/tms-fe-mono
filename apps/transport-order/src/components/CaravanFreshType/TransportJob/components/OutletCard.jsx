@@ -11,7 +11,7 @@ import { ExpandMore, ExpandLess } from "@mui/icons-material";
 import TransportOrderItem from "./TransportOrderItem";
 import { getTenantColors } from '@tms/shared';
 
-export default function OutletCard({ outlet, availableTransportOrders, userEmail, jobDate }) {
+export default function OutletCard({ outlet, availableTransportOrders, userEmail }) {
   const tenantColors = getTenantColors(userEmail);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -101,8 +101,7 @@ export default function OutletCard({ outlet, availableTransportOrders, userEmail
           {outletTransportOrders.map((transportOrder) => (
             <TransportOrderItem 
               key={transportOrder.id} 
-              transportOrder={transportOrder} 
-              jobDate={jobDate}
+              transportOrder={transportOrder}
             />
           ))}
         </Box>

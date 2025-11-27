@@ -173,6 +173,14 @@ const RemoteTransportJobStatusPageBt2 = React.lazy(() =>
   })
 );
 
+const RemoteNewLoadScreen = React.lazy(() =>
+  import('mfe_transport_order/NewLoadScreen').catch(() => {
+    return {
+      default: () => <div>New Load Screen not found, please try again.</div>,
+    };
+  })
+);
+
 const RemoteDeliveryUpdateScreen = React.lazy(() =>
   import('mfe_transport_order/DeliveryUpdateScreen').catch(() => {
     return {
@@ -233,6 +241,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   let normalizedActive = activeMenuItem;
   if (lowerActive.startsWith('transport job status/load')) {
     normalizedActive = 'Transport Job Status/load';
+  }
+  if (lowerActive.startsWith('transport job status/new-load')) {
+    normalizedActive = 'Transport Job Status/new-load';
   }
 
   // Fetch business type when component mounts or userInfo.tenantId changes
@@ -436,6 +447,12 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             ) : (
               <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} userEmail={userInfo.email} loadView={true} />
             )}
+          </Suspense>
+        );
+      case 'Transport Job Status/new-load':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteNewLoadScreen userEmail={userInfo.email} />
           </Suspense>
         );
       case 'Delivery Update':

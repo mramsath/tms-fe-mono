@@ -6,21 +6,26 @@ import {
   Button,
   IconButton,
   Chip,
+  Snackbar,
+  Alert,
 } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
-import CloseIcon from '@mui/icons-material/Close';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { confirmTransportJob } from '../../../services/TransportJobService';
+import { ORDER_STATUSES } from '../../../constants/transportOrderConstants';
 
 const NON_CONFIRMABLE_ORDER_STATUSES = new Set([
   'DELIVERED',
   'DISPATCHED',
   'CANCELLED',
+  ORDER_STATUSES.LOADED,
 ]);
 const COMPLETED_ORDER_STATUSES = new Set(['DELIVERED']);
+const LOADED_STATUS = ORDER_STATUSES.LOADED;
 
 const normalizeStatus = (status) => (status || '').toUpperCase();
 
@@ -58,7 +63,10 @@ const LoadingSpinner = ({ size = 20, color = '#1976D2' }) => (
   />
 );
 
-const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
+const NewLoadScreen = () => {
+  const [transportJobs, setTransportJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const formattedCurrentDate = useMemo(() => {
     try {
       return new Date().toLocaleDateString(undefined, {
@@ -71,6 +79,112 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
       return '';
     }
   }, []);
+
+  // Load transportJobs from sessionStorage on mount
+  useEffect(() => {
+    try {
+      const storedJobs = sessionStorage.getItem('tms_new_load_jobs');
+      if (storedJobs) {
+        const parsed = JSON.parse(storedJobs);
+        setTransportJobs(Array.isArray(parsed) ? parsed : []);
+      }
+    } catch (error) {
+      console.error('Error loading transport jobs from sessionStorage:', error);
+      setTransportJobs([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const handleBack = () => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tab = (params.get('tab') || '').toLowerCase();
+      if (tab.startsWith('transport job status')) {
+        window.location.href = '/?tab=Transport%20Job%20Status';
+        return;
+      }
+    } catch {
+      void 0;
+    }
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = '/?tab=Transport%20Job%20Status';
+    }
+  };
+
+  const handleRefresh = async () => {
+    // Reload from sessionStorage or trigger parent refresh
+    try {
+      const storedJobs = sessionStorage.getItem('tms_new_load_jobs');
+      if (storedJobs) {
+        const parsed = JSON.parse(storedJobs);
+        setTransportJobs(Array.isArray(parsed) ? parsed : []);
+      }
+    } catch (error) {
+      console.error('Error refreshing transport jobs:', error);
+    }
+  };
+
+  const persistJobsToStorage = (jobs = []) => {
+    try {
+      sessionStorage.setItem('tms_new_load_jobs', JSON.stringify(jobs));
+    } catch (error) {
+      console.error('Error storing transport jobs for new load screen:', error);
+    }
+  };
+
+  const updateOrdersStatusLocally = (orderIds = [], status = LOADED_STATUS) => {
+    if (!Array.isArray(orderIds) || !orderIds.length) {
+      return;
+    }
+    const normalizedIds = orderIds
+      .map((id) => Number(id))
+      .filter((id) => !Number.isNaN(id));
+    if (!normalizedIds.length) {
+      return;
+    }
+    const idSet = new Set(normalizedIds);
+    setTransportJobs((prevJobs) => {
+      let hasChanges = false;
+      const updatedJobs = prevJobs.map((job) => {
+        let jobChanged = false;
+        const updatedOrders = (job.transportOrders || []).map((order) => {
+          const orderId = Number(order?.id);
+          if (idSet.has(orderId)) {
+            jobChanged = true;
+            hasChanges = true;
+            return {
+              ...order,
+              orderStatus: status,
+            };
+          }
+          return order;
+        });
+        if (jobChanged) {
+          return {
+            ...job,
+            transportOrders: updatedOrders,
+            status: deriveStatusFromOrders(updatedOrders),
+          };
+        }
+        return job;
+      });
+      if (hasChanges) {
+        persistJobsToStorage(updatedJobs);
+        return updatedJobs;
+      }
+      return prevJobs;
+    });
+  };
+
+  const handleCloseSnackbar = (event, reason) => {
+    if (reason === 'clickaway') {
+      return;
+    }
+    setSnackbar({ ...snackbar, open: false });
+  };
 
   const [currentPage, setCurrentPage] = useState(0);
   const [ordersDistance, setOrdersDistance] = useState({});
@@ -187,7 +301,7 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     return `${minutes}m`;
   };
 
-  const deriveStatusFromOrders = (orders = []) => {
+const deriveStatusFromOrders = (orders = []) => {
     if (!orders.length) return 'PENDING';
 
     const normalized = orders.map((order) =>
@@ -200,14 +314,28 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     const hasCompleted = normalized.some((status) =>
       COMPLETED_ORDER_STATUSES.has(status)
     );
+  const hasLoaded = normalized.includes(LOADED_STATUS);
 
     if (normalized.every((status) => COMPLETED_ORDER_STATUSES.has(status))) {
       return 'DELIVERED';
     }
 
+  if (
+    normalized.length > 0 &&
+    normalized.every(
+      (status) => status === LOADED_STATUS || COMPLETED_ORDER_STATUSES.has(status)
+    )
+  ) {
+    return LOADED_STATUS;
+  }
+
     if (normalized.every((status) => status === 'CANCELLED')) {
       return 'CANCELLED';
     }
+
+  if (hasLoaded && !hasPending) {
+    return LOADED_STATUS;
+  }
 
     if (!hasPending && hasDispatched) {
       return 'DISPATCHED';
@@ -243,6 +371,18 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     const statusUpper = (status || '').toUpperCase();
 
     switch (statusUpper) {
+      case LOADED_STATUS:
+        return (
+          <Chip
+            label="Loaded"
+            size="small"
+            sx={{
+              ...base,
+              backgroundColor: '#FFF1D6',
+              color: '#7A3E06',
+            }}
+          />
+        );
       case 'DELIVERED':
         return (
           <Chip
@@ -403,15 +543,12 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     setConfirming((prev) => ({ ...prev, [groupKey]: true }));
     try {
       await confirmTransportJob(pendingOrderIds);
+      updateOrdersStatusLocally(pendingOrderIds);
       setSnackbar({
         open: true,
         message: 'Order confirmed successfully!',
         severity: 'success',
       });
-
-      if (onRefresh) {
-        await onRefresh();
-      }
     } catch (error) {
       console.error('Error confirming order:', error);
       setSnackbar({
@@ -445,14 +582,12 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
     setConfirmAllLoading(true);
     try {
       await confirmTransportJob(pendingOrderIds);
+      updateOrdersStatusLocally(pendingOrderIds);
       setSnackbar({
         open: true,
         message: 'All pending transport jobs confirmed successfully!',
         severity: 'success',
       });
-      if (onRefresh) {
-        await onRefresh();
-      }
     } catch (error) {
       console.error('Error confirming all jobs:', error);
       setSnackbar({
@@ -472,43 +607,40 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
   return (
     <Box
       sx={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        zIndex: 1300,
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        flexDirection: 'column',
+        height: '100vh',
+        backgroundColor: '#f7f7f7',
       }}
     >
+      {/* Fixed Header */}
       <Box
         sx={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 2,
-          width: '95%',
-          maxWidth: '1400px',
-          maxHeight: '90vh',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
+          position: 'sticky',
+          top: 0,
+          zIndex: 100,
+          backgroundColor: '#f7f7f7',
+          p: 3,
+          pb: 2,
+          borderBottom: '1px solid #E6EEF6',
         }}
       >
-        {/* Header */}
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            p: 2,
-            borderBottom: '1px solid #E0E0E0',
+            gap: 1,
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            All Vehicle Jobs
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <IconButton size="small" onClick={handleBack}>
+              <ArrowBackIcon />
+            </IconButton>
+            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '18px' }}>
+              All Vehicle Jobs
+            </Typography>
+          </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Typography variant="body2" color="text.secondary">
               {formattedCurrentDate}
@@ -528,15 +660,46 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
                 {confirmAllLoading ? 'Confirming...' : 'Confirm All'}
               </Button>
             )}
-            <IconButton onClick={onClose} size="small">
-              <CloseIcon />
-            </IconButton>
           </Box>
         </Box>
+      </Box>
 
-        {/* Content Area */}
-        <Box sx={{ flex: 1, overflow: 'auto', p: 3 }}>
-          {transportJobs.length === 0 ? (
+      {/* Scrollable Content Area */}
+      <Box
+        sx={{
+          flex: 1,
+          overflow: 'auto',
+          p: 3,
+          pt: 1,
+        }}
+      >
+          {loading ? (
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                height: '100%',
+                minHeight: '300px',
+              }}
+            >
+              <LocalShippingIcon
+                sx={{
+                  fontSize: 64,
+                  color: '#E0E0E0',
+                  mb: 2,
+                }}
+              />
+              <Typography
+                variant="h6"
+                color="text.secondary"
+                sx={{ mb: 1 }}
+              >
+                Loading transport jobs...
+              </Typography>
+            </Box>
+          ) : transportJobs.length === 0 ? (
             <Box
               sx={{
                 display: 'flex',
@@ -936,71 +1099,66 @@ const NewLoadScreen = ({ transportJobs, onClose, onRefresh }) => {
           )}
         </Box>
 
-        {/* Navigation Footer */}
-        {totalPages > 1 && (
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 2,
-              p: 2,
-              borderTop: '1px solid #E0E0E0',
-            }}
-          >
-            <IconButton
-              onClick={handlePrevPage}
-              disabled={currentPage === 0}
-              sx={{
-                backgroundColor: '#E3F2FD',
-                '&:hover': { backgroundColor: '#BBDEFB' },
-                '&:disabled': { backgroundColor: '#F5F5F5' },
-              }}
-            >
-              <ArrowBackIosNewIcon />
-            </IconButton>
-            <Typography
-              variant="body2"
-              sx={{ minWidth: 100, textAlign: 'center' }}
-            >
-              Page {currentPage + 1} of {totalPages}
-            </Typography>
-            <IconButton
-              onClick={handleNextPage}
-              disabled={currentPage === totalPages - 1}
-              sx={{
-                backgroundColor: '#E3F2FD',
-                '&:hover': { backgroundColor: '#BBDEFB' },
-                '&:disabled': { backgroundColor: '#F5F5F5' },
-              }}
-            >
-              <ArrowForwardIosIcon />
-            </IconButton>
-          </Box>
-        )}
-      </Box>
-
-      {/* Snackbar for feedback */}
-      {snackbar.open && (
+      {/* Navigation Footer */}
+      {totalPages > 1 && (
         <Box
           sx={{
-            position: 'fixed',
-            bottom: 20,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            backgroundColor:
-              snackbar.severity === 'success' ? '#4CAF50' : '#F44336',
-            color: '#FFFFFF',
-            px: 3,
-            py: 1.5,
-            borderRadius: 1,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-            zIndex: 1400,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 2,
+            p: 2,
+            borderTop: '1px solid #E0E0E0',
+            backgroundColor: '#f7f7f7',
           }}
         >
-          <Typography variant="body2">{snackbar.message}</Typography>
+          <IconButton
+            onClick={handlePrevPage}
+            disabled={currentPage === 0}
+            sx={{
+              backgroundColor: '#E3F2FD',
+              '&:hover': { backgroundColor: '#BBDEFB' },
+              '&:disabled': { backgroundColor: '#F5F5F5' },
+            }}
+          >
+            <ArrowBackIosNewIcon />
+          </IconButton>
+          <Typography
+            variant="body2"
+            sx={{ minWidth: 100, textAlign: 'center' }}
+          >
+            Page {currentPage + 1} of {totalPages}
+          </Typography>
+          <IconButton
+            onClick={handleNextPage}
+            disabled={currentPage === totalPages - 1}
+            sx={{
+              backgroundColor: '#E3F2FD',
+              '&:hover': { backgroundColor: '#BBDEFB' },
+              '&:disabled': { backgroundColor: '#F5F5F5' },
+            }}
+          >
+            <ArrowForwardIosIcon />
+          </IconButton>
         </Box>
       )}
+
+      {/* Snackbar for feedback */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={handleCloseSnackbar}
+          severity={snackbar.severity}
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
