@@ -141,7 +141,7 @@ export const VALIDATION_MESSAGES = {
 // Status color mapping
 export const STATUS_COLORS = {
   [ORDER_STATUSES.PLANNED]: {
-    backgroundColor: '#E0ECFF', color: '#0B3B89'
+    backgroundColor: '#4A70A9', color: '#FFFFFF'
   },
   [ORDER_STATUSES.LOADED]: {
     backgroundColor: '#1A73E8',
@@ -156,7 +156,7 @@ export const STATUS_COLORS = {
   },
   [ORDER_STATUSES.DISPATCHED]: {
     backgroundColor: '#ebb30c',
-    color: '#EBFFF8'
+    color: '#FFFFFF'
   },
   [ORDER_STATUSES.DELIVERED]: {
     backgroundColor: '#2E7D32',
