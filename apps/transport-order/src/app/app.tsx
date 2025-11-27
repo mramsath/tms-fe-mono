@@ -15,6 +15,7 @@ import TransportOrderAllTabsV2 from '../components/CaravanFreshType/TransportOrd
 import PackageType from '../components/CaravanFreshType/PackageType/PackageType';
 import TransportJobStatusPage from '../components/CaravanFreshType/TransportJobStatus/TransportJobStatusPage';
 import LoadScreen from '../components/CaravanFreshType/TransportJobStatus/LoadScreen';
+import NewLoadScreen from '../components/CaravanFreshType/TransportJobStatus/NewLoadScreen';
 import RoutePage from '../components/CaravanFreshType/Route/RoutePage';
 import DeliveryStatusPage from '../components/CaravanFreshType/TransportJobStatus/DeliveryUpdateScreen';
 import FactoryExitUpdateScreen from '../components/CaravanFreshType/TransportJobStatus/FactoryExitUpdateScreen';
@@ -312,6 +313,7 @@ const App = () => {
           element={<AppContent />}
         />
         <Route path="/load/:jobId" element={<LoadScreen />} />
+        <Route path="/new-load" element={<NewLoadScreen />} />
         <Route 
           path="/delivery-update" 
           element={<StandaloneRouteWrapper Component={DeliveryStatusPage} />} 

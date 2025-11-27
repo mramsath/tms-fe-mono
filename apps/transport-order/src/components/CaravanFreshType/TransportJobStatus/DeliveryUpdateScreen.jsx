@@ -76,7 +76,7 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
         const body = {
           filterFields: [
             // Only fetch PENDING jobs for today
-            { key: 'transportJobStatus', keyValue: 'PENDING' },
+            { key: 'transportJobStatus', keyValue: 'DISPATCHED' },
             ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
           ],
           page: 0,

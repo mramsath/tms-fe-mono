@@ -70,7 +70,10 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     };
   }, [handleSetActiveMenuItem]);
 
-  const isLoadView = initialMenuItem.toLowerCase().startsWith('transport job status/load');
+  const lowerInitialMenuItem = initialMenuItem.toLowerCase();
+  const isTransportJobStandaloneView =
+    lowerInitialMenuItem.startsWith('transport job status/load') ||
+    lowerInitialMenuItem.startsWith('transport job status/new-load');
 
   return (
     <Box
@@ -86,7 +89,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       }}
     >
       {/* Topbar */}
-      {!isLoadView && (
+      {!isTransportJobStandaloneView && (
         <Topbar
           user={user}
           activeTab={activeMenuItem}
@@ -100,7 +103,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       )}
 
       {/* Sidebar as Drawer for Mobile */}
-      {isMobile && !isLoadView && (
+      {isMobile && !isTransportJobStandaloneView && (
         <Drawer
           anchor="left"
           open={sidebarOpen}
@@ -129,7 +132,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
         }}
       >
         {/* Sidebar for Desktop and Tablet */}
-        {!isMobile && !isLoadView && (
+        {!isMobile && !isTransportJobStandaloneView && (
           <Sidebar
             menuItems={menuItems}
             activeMenuItem={activeMenuItem}
@@ -147,9 +150,9 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             flexGrow: 1,
             padding: '0px',
             overflow: 'hidden', // Prevent this container from scrolling
-            marginLeft: isLoadView ? 0 : (isMobile ? 0 : (isTabletLandscape ? '75px' : (sidebarCollapsed ? '75px' : '179px'))),
-            marginTop: isLoadView ? 0 : '70px',
-            height: isLoadView ? '100vh' : 'calc(100vh - 70px)', // Use calculated height
+            marginLeft: isTransportJobStandaloneView ? 0 : (isMobile ? 0 : (isTabletLandscape ? '75px' : (sidebarCollapsed ? '75px' : '179px'))),
+            marginTop: isTransportJobStandaloneView ? 0 : '70px',
+            height: isTransportJobStandaloneView ? '100vh' : 'calc(100vh - 70px)', // Use calculated height
             marginBottom: '0px',
             display: 'flex',
             flexDirection: 'column',
