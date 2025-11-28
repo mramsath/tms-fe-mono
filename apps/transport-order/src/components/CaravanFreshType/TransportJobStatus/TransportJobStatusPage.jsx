@@ -602,6 +602,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                     variant="dotted-circle"
                     size={16}
                     color="#053E7F"
+                    showMessage={false}
                   />
                 ) : (
                   <RefreshIcon />

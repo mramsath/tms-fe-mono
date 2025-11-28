@@ -311,13 +311,15 @@ const getBranchDistanceInfo = (
           const totalCount = deliveryPoints.length;
 
           // Count delivery points that are not fully completed
-          const pendingCount = deliveryPoints.filter((deliveryPoint) => {
+          const deliveredCount = deliveryPoints.filter((deliveryPoint) => {
             const allOrdersCompleted = deliveryPoint.orders.every((order) => {
               const status = (order?.orderStatus || '').toUpperCase();
               return status === 'DELIVERED';
             });
-            return !allOrdersCompleted;
+          
+            return allOrdersCompleted; // keep only fully delivered delivery points
           }).length;
+          
           return (
             <Box
               sx={{
@@ -335,7 +337,7 @@ const getBranchDistanceInfo = (
               >
                 Delivery Status :{' '}
                 <span style={{ fontSize: '20px', fontWeight: 600 }}>
-                  {pendingCount}
+                  {deliveredCount}
                 </span>{' '}
                 / {totalCount}
               </Typography>
@@ -429,6 +431,12 @@ const getBranchDistanceInfo = (
             selectedJob?.currentLocation || selectedJob?.route || 'Origin';
           const toLabel = name;
 
+          // Check if all orders are delivered
+          const allOrdersDelivered = orders.every((order) => {
+            const status = (order?.orderStatus || '').toUpperCase();
+            return status === 'DELIVERED';
+          });
+
           // Job-level distance/time removed; using per-order badges instead
 
           return (
@@ -469,9 +477,10 @@ const getBranchDistanceInfo = (
                     >
                       {name}
                     </Typography>
-                    {(branchDistance.loading ||
-                      branchDistance.info?.distance ||
-                      branchDistance.info?.duration) && (
+                    {!allOrdersDelivered &&
+                      (branchDistance.loading ||
+                        branchDistance.info?.distance ||
+                        branchDistance.info?.duration) && (
                       <Box
                         sx={{
                           display: 'flex',
