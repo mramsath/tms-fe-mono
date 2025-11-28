@@ -143,6 +143,9 @@ export default function RoutesSection({
     open: false,
   });
 
+  // Loading state for executing routes
+  const [isExecutingRoutes, setIsExecutingRoutes] = useState(false);
+
   // Loading state for Use Template functionality
   const [isUsingTemplate, setIsUsingTemplate] = useState(false);
 
@@ -724,8 +727,17 @@ export default function RoutesSection({
     handleCalendarClose();
   };
 
+  const executeRoutesLabel = isExecutingRoutes
+    ? t('jobPlanner.executingRoutes') || 'Executing...'
+    : selectedScheduleIds.size > 0
+    ? `${t('jobPlanner.executeRoutesLabel') || 'Execute Routes'} (${selectedScheduleIds.size})`
+    : t('jobPlanner.executeRoutesLabel') || 'Execute Routes';
+
   // Handle execute routes action - show confirmation dialog first
   const handleExecuteRoutes = () => {
+    if (isExecutingRoutes) {
+      return;
+    }
     // Check if it's not today - should not happen due to UI restrictions but safety check
     if (!isToday(selectedDate)) {
       return;
@@ -737,6 +749,12 @@ export default function RoutesSection({
 
   // Handle confirmed execution
   const handleConfirmedExecuteRoutes = async () => {
+    if (isExecutingRoutes) {
+      return;
+    }
+
+    setIsExecutingRoutes(true);
+
     try {
       // Close the confirmation dialog
       setExecuteConfirmDialog({ open: false });
@@ -801,6 +819,8 @@ export default function RoutesSection({
           severity: 'error',
         });
       }
+    } finally {
+      setIsExecutingRoutes(false);
     }
   };
 
@@ -2818,16 +2838,17 @@ export default function RoutesSection({
               onExport={null}
               onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
               exportLabel=""
-              importLabel={
-                selectedScheduleIds.size > 0
-                  ? `Execute Routes (${selectedScheduleIds.size})`
-                  : 'Execute Routes'
-              }
+              importLabel={executeRoutesLabel}
               importDisabled={
-                selectedScheduleIds.size === 0 || hasSelectedOverloadedRoutes()
+                selectedScheduleIds.size === 0 ||
+                hasSelectedOverloadedRoutes() ||
+                isExecutingRoutes
               }
               importDisabledTooltip={
-                hasSelectedOverloadedRoutes()
+                isExecutingRoutes
+                  ? t('jobPlanner.executingRoutesTooltip') ||
+                    'Executing routes. Please wait...'
+                  : hasSelectedOverloadedRoutes()
                   ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
                     'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
                   : t('jobPlanner.selectRoutesToExecute') ||
@@ -3310,18 +3331,18 @@ export default function RoutesSection({
               onExport={null}
               onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
               exportLabel=""
-              importLabel={
-                selectedScheduleIds.size > 0
-                  ? `Execute Routes (${selectedScheduleIds.size})`
-                  : 'Execute Routes'
-              }
+              importLabel={executeRoutesLabel}
               importDisabled={
-                selectedScheduleIds.size === 0 || hasSelectedOverloadedRoutes()
+                selectedScheduleIds.size === 0 ||
+                hasSelectedOverloadedRoutes() ||
+                isExecutingRoutes
               }
               importDisabledTooltip={
-                hasSelectedOverloadedRoutes()
-                  ?
-                    'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
+                isExecutingRoutes
+                  ? t('jobPlanner.executingRoutesTooltip') ||
+                    'Executing routes. Please wait...'
+                  : hasSelectedOverloadedRoutes()
+                  ? 'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
                   : t('jobPlanner.selectRoutesToExecute') ||
                     'Select routes and execute'
               }
@@ -3471,9 +3492,9 @@ export default function RoutesSection({
         </Box>
 
         {/* Loading overlay for routes section only */}
-        {routesLoading && (
+        {(routesLoading || isExecutingRoutes) && (
           <Backdrop
-            open={routesLoading}
+            open={routesLoading || isExecutingRoutes}
             sx={{
               position: 'absolute',
               top: 0,
@@ -3489,7 +3510,11 @@ export default function RoutesSection({
               variant="dotted-circle"
               size={60}
               color="#053E7F"
-              message="Loading routes..."
+              message={
+                isExecutingRoutes
+                  ? t('jobPlanner.executingRoutes') || 'Executing routes...'
+                  : 'Loading routes...'
+              }
             />
           </Backdrop>
         )}

@@ -155,6 +155,8 @@
     "executedRoutesConflict": "ක්‍රියාත්මක කරන ලද මාර්ග ගැටලුව",
     "executedRoutesMessage": "පහත මාර්ග දැනටමත් ක්‍රියාත්මක කර ඇති අතර ඒවා අභිලේඛනය කළ නොහැක:",
     "executedRoutes": "ක්‍රියාත්මක කරන ලද මාර්ග:",
+    "executeRoutesLabel": "මාර්ග ක්‍රියාත්මක කරන්න",
+    "executingRoutes": "මාර්ග ක්‍රියාත්මක කරමින්...",
     "otherDuplicateRoutes": "වෙනත් නිර්ණය කරන ලද මාර්ග:",
     "duplicateRoutes": "නිර්ණය කරන ලද මාර්ග:",
     "executedRoutesConfirmation": "ඔබට ක්‍රියාත්මක කරන ලද මාර්ග අභිලේඛනය කළ නොහැක. කරුණාකර වෙනස් මාර්ග තෝරන්න හෝ වර්තමාන සැලැස්ම ක්‍රියාත්මක කරන්න.",
