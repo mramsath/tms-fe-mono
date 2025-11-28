@@ -68,72 +68,114 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
     return formatAssignedAtRange(today);
   }, [formatAssignedAtRange]);
 
-  // Fetch jobs on component mount - only once (unless preSelectedJob changes)
-  useEffect(() => {
-    // If a job is already selected, don't fetch jobs
-    if (preSelectedJob) {
+  // Fetch jobs function - reusable for initial load and refresh
+  const fetchJobs = useCallback(async (preserveSelection = false) => {
+    // If a job is already pre-selected and we're not refreshing, skip fetching
+    if (preSelectedJob && !preserveSelection) {
       setLoading(false);
       return;
     }
 
-    const fetchJobs = async () => {
-      try {
-        setLoading(true);
-        const todayRange = getTodayDate();
+    try {
+      setLoading(true);
+      const todayRange = getTodayDate();
 
-        const body = {
-          filterFields: [
-            // Only fetch PENDING jobs for today
-            { key: 'transportJobStatus', keyValue: 'DISPATCHED' },
-            ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
-          ],
-          page: 0,
-          size: 100, // Get more jobs for selection
-          sort: 'id,desc',
-        };
-        const response = await getAllTransportJobsByFilter(body, {});
-        const content = response.data || [];
+      const body = {
+        filterFields: [
+          // Only fetch DISPATCHED jobs for today
+          { key: 'transportJobStatus', keyValue: 'DISPATCHED' },
+          ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
+        ],
+        page: 0,
+        size: 100, // Get more jobs for selection
+        sort: 'id,desc',
+      };
+      const response = await getAllTransportJobsByFilter(body, {});
+      const content = response.data || [];
 
-        // Map API fields to UI model (similar to TransportJobStatusPage)
-        const mapped = content.map(job => ({
-          id: job.id,
-          vehicle: job.vehicleRegistration || job.vehicleName || '-',
-          vehicleType: job.vehicleType || 'Truck',
-          route: job.routeName || '-',
-          destination: job.endLocation || '-',
-          deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
-          currentLocation: job.startLocation || '-',
-          driver: { name: job.driverName || '-', avatar: null },
-          status: job.transportJobStatus || 'PENDING',
-          routeType: 'Standard',
-          transportOrders: job.transportOrders || [],
-          // Preserve original properties for Wialon notification
-          vehicleId: job.vehicleId,
-          vehicleName: job.vehicleName,
-          vehicleRegistration: job.vehicleRegistration,
-          routeName: job.routeName,
-          driverName: job.driverName,
-          tenantId: job.tenantId,
-        }));
-        setJobs(mapped);
-      } catch (error) {
-        console.error('Error fetching transport jobs:', error);
-        setSnackbar({
-          open: true,
-          message: 'Failed to fetch transport jobs',
-          severity: 'error',
+      // Map API fields to UI model (similar to TransportJobStatusPage)
+      const mapped = content.map(job => ({
+        id: job.id,
+        vehicle: job.vehicleRegistration || job.vehicleName || '-',
+        vehicleType: job.vehicleType || 'Truck',
+        route: job.routeName || '-',
+        destination: job.endLocation || '-',
+        deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
+        currentLocation: job.startLocation || '-',
+        driver: { name: job.driverName || '-', avatar: null },
+        status: job.transportJobStatus || 'PENDING',
+        routeType: 'Standard',
+        transportOrders: job.transportOrders || [],
+        // Preserve original properties for Wialon notification
+        vehicleId: job.vehicleId,
+        vehicleName: job.vehicleName,
+        vehicleRegistration: job.vehicleRegistration,
+        routeName: job.routeName,
+        driverName: job.driverName,
+        tenantId: job.tenantId,
+      }));
+      setJobs(mapped);
+
+      // If preserving selection, update the selected job with fresh data
+      if (preserveSelection) {
+        setSelectedJob(prevSelected => {
+          if (prevSelected) {
+            const updatedJob = mapped.find(j => j.id === prevSelected.id);
+            if (updatedJob) {
+              // Update selected order if it still exists in the refreshed job
+              setSelectedOrderId(prevOrderId => {
+                if (prevOrderId) {
+                  const updatedOrder = updatedJob.transportOrders?.find(o => o.id === prevOrderId);
+                  if (updatedOrder) {
+                    setSelectedOrder(updatedOrder);
+                    return prevOrderId;
+                  } else {
+                    // Reset order selection if order no longer exists
+                    setSelectedOrder(null);
+                    return '';
+                  }
+                }
+                return prevOrderId;
+              });
+              return updatedJob;
+            } else {
+              // If job no longer exists, clear all displayed data
+              setSelectedOrderId('');
+              setSelectedOrder(null);
+              return null;
+            }
+          }
+          return prevSelected;
         });
-      } finally {
-        setLoading(false);
       }
-    };
+    } catch (error) {
+      console.error('Error fetching transport jobs:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to fetch transport jobs',
+        severity: 'error',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [preSelectedJob, getTodayDate]);
 
-    fetchJobs();
-  }, [preSelectedJob, getTodayDate]); // Run when preSelectedJob changes or getTodayDate function changes
+  // Fetch jobs on component mount - only once (unless preSelectedJob changes)
+  useEffect(() => {
+    fetchJobs(false);
+  }, [fetchJobs]); // Run when fetchJobs function changes
 
   // Handle job selection
   const handleJobChange = (event) => {
     const jobId = event.target.value;
+
+    // If job is cleared/reset, clear all displayed data
+    if (!jobId) {
+      setSelectedJob(null);
+      setSelectedOrderId('');
+      setSelectedOrder(null);
+      return;
+    }
 
     // Find the selected job
     const job = jobs.find(j => j.id === jobId);
@@ -234,6 +276,9 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
         message: `Delivery status updated successfully for order: ${orderName}`,
         severity: 'success',
       });
+
+      // Refresh the job dropdown after successful update to get latest data
+      await fetchJobs(true);
     } catch (error) {
       console.error('Error updating delivery status:', error);
       setSnackbar({
