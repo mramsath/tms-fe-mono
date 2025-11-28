@@ -159,6 +159,8 @@
     "executedRoutesConflict": "இயக்கப்பட்ட பாதைகள் மோதல்",
     "executedRoutesMessage": "பின்வரும் பாதைகள் ஏற்கனவே இயக்கப்பட்டுள்ளன மற்றும் மேலெழுத முடியாது:",
     "executedRoutes": "இயக்கப்பட்ட பாதைகள்:",
+    "executeRoutesLabel": "பாதைகளை இயக்கு",
+    "executingRoutes": "பாதைகளை இயக்கப்படுகிறது...",
     "otherDuplicateRoutes": "மற்ற நகலெடுக்கப்பட்ட பாதைகள்:",
     "duplicateRoutes": "நகலெடுக்கப்பட்ட பாதைகள்:",
     "executedRoutesConfirmation": "நீங்கள் இயக்கப்பட்ட பாதைகளை மேலெழுத முடியாது. தயவுசெய்து வெவ்வேறு பாதைகளைத் தேர்ந்தெடுக்கவும்.",
