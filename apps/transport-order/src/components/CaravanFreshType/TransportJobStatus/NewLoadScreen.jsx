@@ -16,15 +16,19 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { confirmTransportJob } from '../../../services/TransportJobService';
-import { ORDER_STATUSES } from '../../../constants/transportOrderConstants';
+import { 
+  ORDER_STATUSES, 
+  STATUS_COLORS, 
+  ORDER_STATUS_DISPLAY_NAMES 
+} from '../../../constants/transportOrderConstants';
 
 const NON_CONFIRMABLE_ORDER_STATUSES = new Set([
-  'DELIVERED',
-  'DISPATCHED',
-  'CANCELLED',
+  ORDER_STATUSES.DELIVERED,
+  ORDER_STATUSES.DISPATCHED,
+  ORDER_STATUSES.CANCELLED,
   ORDER_STATUSES.LOADED,
 ]);
-const COMPLETED_ORDER_STATUSES = new Set(['DELIVERED']);
+const COMPLETED_ORDER_STATUSES = new Set([ORDER_STATUSES.DELIVERED]);
 const LOADED_STATUS = ORDER_STATUSES.LOADED;
 
 const normalizeStatus = (status) => (status || '').toUpperCase();
@@ -302,62 +306,69 @@ const NewLoadScreen = () => {
   };
 
 const deriveStatusFromOrders = (orders = []) => {
-    if (!orders.length) return 'PENDING';
+    if (!orders.length) return ORDER_STATUSES.PENDING;
 
     const normalized = orders.map((order) =>
-      normalizeStatus(order?.orderStatus || 'PENDING')
+      normalizeStatus(order?.orderStatus || ORDER_STATUSES.PENDING)
     );
 
-    const hasPending = normalized.some((status) => isConfirmableStatus(status));
-    const hasDispatched = normalized.includes('DISPATCHED');
-    const hasCancelled = normalized.includes('CANCELLED');
+    const hasPending = normalized.some((status) => 
+      isConfirmableStatus(status) && status !== ORDER_STATUSES.PLANNED
+    );
+    const hasPlanned = normalized.some((status) => status === ORDER_STATUSES.PLANNED);
+    const hasDispatched = normalized.includes(ORDER_STATUSES.DISPATCHED);
+    const hasCancelled = normalized.includes(ORDER_STATUSES.CANCELLED);
     const hasCompleted = normalized.some((status) =>
       COMPLETED_ORDER_STATUSES.has(status)
     );
-  const hasLoaded = normalized.includes(LOADED_STATUS);
+    const hasLoaded = normalized.includes(LOADED_STATUS);
 
     if (normalized.every((status) => COMPLETED_ORDER_STATUSES.has(status))) {
-      return 'DELIVERED';
+      return ORDER_STATUSES.DELIVERED;
     }
 
-  if (
-    normalized.length > 0 &&
-    normalized.every(
-      (status) => status === LOADED_STATUS || COMPLETED_ORDER_STATUSES.has(status)
-    )
-  ) {
-    return LOADED_STATUS;
-  }
-
-    if (normalized.every((status) => status === 'CANCELLED')) {
-      return 'CANCELLED';
+    if (
+      normalized.length > 0 &&
+      normalized.every(
+        (status) => status === LOADED_STATUS || COMPLETED_ORDER_STATUSES.has(status)
+      )
+    ) {
+      return LOADED_STATUS;
     }
 
-  if (hasLoaded && !hasPending) {
-    return LOADED_STATUS;
-  }
-
-    if (!hasPending && hasDispatched) {
-      return 'DISPATCHED';
+    if (normalized.every((status) => status === ORDER_STATUSES.CANCELLED)) {
+      return ORDER_STATUSES.CANCELLED;
     }
 
-    if (hasPending && (hasDispatched || hasCompleted || hasCancelled)) {
-      return 'DISPATCHED';
+    if (hasLoaded && !hasPending && !hasPlanned) {
+      return LOADED_STATUS;
+    }
+
+    if (!hasPending && !hasPlanned && hasDispatched) {
+      return ORDER_STATUSES.DISPATCHED;
+    }
+
+    if ((hasPending || hasPlanned) && (hasDispatched || hasCompleted || hasCancelled)) {
+      return ORDER_STATUSES.DISPATCHED;
+    }
+
+    if (hasPlanned && !hasPending) {
+      return ORDER_STATUSES.PLANNED;
     }
 
     if (hasPending) {
-      return 'PENDING';
+      return ORDER_STATUSES.PENDING;
     }
 
     if (hasCompleted) {
-      return 'DELIVERED';
+      return ORDER_STATUSES.DELIVERED;
     }
 
     if (hasCancelled) {
-      return 'CANCELLED';
+      return ORDER_STATUSES.CANCELLED;
     }
 
-    return normalized[0] || 'PENDING';
+    return normalized[0] || ORDER_STATUSES.PENDING;
   };
 
   const getStatusChip = (status) => {
@@ -369,69 +380,22 @@ const deriveStatusFromOrders = (orders = []) => {
       px: 1.5,
     };
     const statusUpper = (status || '').toUpperCase();
+    
+    // Get colors from constants, fallback to default if not found
+    const statusColors = STATUS_COLORS[statusUpper] || STATUS_COLORS[ORDER_STATUSES.PENDING];
+    const displayName = ORDER_STATUS_DISPLAY_NAMES[statusUpper] || ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING] || 'Pending';
 
-    switch (statusUpper) {
-      case LOADED_STATUS:
-        return (
-          <Chip
-            label="Loaded"
-            size="small"
-            sx={{
-              ...base,
-              backgroundColor: '#FFF1D6',
-              color: '#7A3E06',
-            }}
-          />
-        );
-      case 'DELIVERED':
-        return (
-          <Chip
-            label="Delivered"
-            size="small"
-            sx={{
-              ...base,
-              backgroundColor: '#006355',
-              color: '#FFFFFF',
-            }}
-          />
-        );
-      case 'DISPATCHED':
-        return (
-          <Chip
-            label="Dispatched"
-            size="small"
-            sx={{
-              ...base,
-              backgroundColor: '#006355',
-              color: '#FFFFFF',
-            }}
-          />
-        );
-      case 'CANCELLED':
-        return (
-          <Chip
-            label="Cancelled"
-            size="small"
-            sx={{
-              ...base,
-              backgroundColor: '#C62828',
-              color: '#FFFFFF',
-            }}
-          />
-        );
-      default:
-        return (
-          <Chip
-            label="Pending"
-            size="small"
-            sx={{
-              ...base,
-              backgroundColor: '#666666',
-              color: '#FFFFFF',
-            }}
-          />
-        );
-    }
+    return (
+      <Chip
+        label={displayName}
+        size="small"
+        sx={{
+          ...base,
+          backgroundColor: statusColors.backgroundColor,
+          color: statusColors.color,
+        }}
+      />
+    );
   };
 
   // Group orders by branch/delivery point
