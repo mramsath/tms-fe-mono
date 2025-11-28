@@ -26,6 +26,14 @@ import {
 import { SnackbarComponentMUI, LoadingSpinner, getTenantColors } from '@tms/shared';
 import { sendDeliveryUpdate } from '../../../services/DeliveyService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
+import {
+  ORDER_STATUSES,
+  ORDER_STATUS_DISPLAY_NAMES,
+  STATUS_COLORS,
+  ORDER_PRIORITIES,
+  ORDER_PRIORITY_DISPLAY_NAMES,
+  PRIORITY_COLORS,
+} from '../../../constants/transportOrderConstants';
 
 const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
   const [sending, setSending] = useState(false);
@@ -196,10 +204,30 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
       console.log('Wialon notification response:', response);
 
-      // Reset form
+      // Update order status to DELIVERED after successful API call
+      const updatedOrder = {
+        ...selectedOrder,
+        orderStatus: ORDER_STATUSES.DELIVERED,
+      };
+
+      // Update the order in the selectedJob's transportOrders array
+      const updatedTransportOrders = selectedJob.transportOrders.map((order) =>
+        order.id === selectedOrder.id
+          ? { ...order, orderStatus: ORDER_STATUSES.DELIVERED }
+          : order
+      );
+
+      // Update selectedJob with updated transportOrders
+      setSelectedJob({
+        ...selectedJob,
+        transportOrders: updatedTransportOrders,
+      });
+
+      // Update selectedOrder state to show the updated status
+      setSelectedOrder(updatedOrder);
+
+      // Get order name for success message
       const orderName = selectedOrder.orderName;
-      setSelectedOrderId('');
-      setSelectedOrder(null);
 
       setSnackbar({
         open: true,
@@ -441,18 +469,26 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
                   <MenuItem value="">
                     <em>-- Select an order --</em>
                   </MenuItem>
-                  {selectedJob.transportOrders?.map((order) => (
-                    <MenuItem key={order.id} value={order.id}>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', py: 0.5 }}>
-                        <Typography variant="body2" fontWeight="medium">
-                          {order.orderName || `Order #${order.id}`}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {order.branchName} • {order.orderStatus}
-                        </Typography>
-                      </Box>
-                    </MenuItem>
-                  ))}
+                  {selectedJob.transportOrders?.map((order) => {
+                    const status = (order.orderStatus || '').toUpperCase();
+                    const statusKey = Object.values(ORDER_STATUSES).find(
+                      (key) => key === status
+                    ) || ORDER_STATUSES.PENDING;
+                    const displayName = ORDER_STATUS_DISPLAY_NAMES[statusKey] || ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING];
+                    
+                    return (
+                      <MenuItem key={order.id} value={order.id}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', py: 0.5 }}>
+                          <Typography variant="body2" fontWeight="medium">
+                            {order.orderName || `Order #${order.id}`}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {order.branchName} • {displayName}
+                          </Typography>
+                        </Box>
+                      </MenuItem>
+                    );
+                  })}
                 </Select>
               </FormControl>
             )}
@@ -478,31 +514,57 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
                   </Grid>
                   <Grid item xs={6}>
                     <Typography variant="caption" color="text.secondary">Status</Typography>
-                    <Chip 
-                      label={selectedOrder.orderStatus} 
-                      size="small" 
-                      sx={{ 
-                        mt: 0.5,
-                        height: 24,
-                        fontSize: '0.7rem',
-                        backgroundColor: '#E3F2FD',
-                        color: '#1565C0'
-                      }} 
-                    />
+                    <Box sx={{ mt: 0.5 }}>
+                      {(() => {
+                        const status = (selectedOrder.orderStatus || '').toUpperCase();
+                        const statusKey = Object.values(ORDER_STATUSES).find(
+                          (key) => key === status
+                        ) || ORDER_STATUSES.PENDING;
+                        const colors = STATUS_COLORS[statusKey] || STATUS_COLORS[ORDER_STATUSES.PENDING];
+                        const displayName = ORDER_STATUS_DISPLAY_NAMES[statusKey] || ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING];
+                        
+                        return (
+                          <Chip 
+                            label={displayName} 
+                            size="small" 
+                            sx={{ 
+                              height: 24,
+                              fontSize: '0.7rem',
+                              backgroundColor: colors.backgroundColor,
+                              color: colors.color,
+                              fontWeight: 600,
+                            }} 
+                          />
+                        );
+                      })()}
+                    </Box>
                   </Grid>
                   <Grid item xs={6}>
                     <Typography variant="caption" color="text.secondary">Priority</Typography>
-                    <Chip 
-                      label={selectedOrder.priority} 
-                      size="small" 
-                      sx={{ 
-                        mt: 0.5,
-                        height: 24,
-                        fontSize: '0.7rem',
-                        backgroundColor: selectedOrder.priority === 'HIGH' ? '#FFEBEE' : '#FFF3E0',
-                        color: selectedOrder.priority === 'HIGH' ? '#C62828' : '#E65100'
-                      }} 
-                    />
+                    <Box sx={{ mt: 0.5 }}>
+                      {(() => {
+                        const priority = (selectedOrder.priority || '').toUpperCase();
+                        const priorityKey = Object.values(ORDER_PRIORITIES).find(
+                          (key) => key === priority
+                        ) || ORDER_PRIORITIES.MEDIUM;
+                        const colors = PRIORITY_COLORS[priorityKey] || PRIORITY_COLORS[ORDER_PRIORITIES.MEDIUM];
+                        const displayName = ORDER_PRIORITY_DISPLAY_NAMES[priorityKey] || ORDER_PRIORITY_DISPLAY_NAMES[ORDER_PRIORITIES.MEDIUM];
+                        
+                        return (
+                          <Chip 
+                            label={displayName} 
+                            size="small" 
+                            sx={{ 
+                              height: 24,
+                              fontSize: '0.7rem',
+                              backgroundColor: colors.backgroundColor,
+                              color: colors.color,
+                              fontWeight: 600,
+                            }} 
+                          />
+                        );
+                      })()}
+                    </Box>
                   </Grid>
                   {selectedOrder.geofencePointDTO?.geofenceId && (
                     <>
