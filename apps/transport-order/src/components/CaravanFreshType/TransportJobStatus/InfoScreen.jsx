@@ -431,6 +431,12 @@ const getBranchDistanceInfo = (
             selectedJob?.currentLocation || selectedJob?.route || 'Origin';
           const toLabel = name;
 
+          // Check if all orders are delivered
+          const allOrdersDelivered = orders.every((order) => {
+            const status = (order?.orderStatus || '').toUpperCase();
+            return status === 'DELIVERED';
+          });
+
           // Job-level distance/time removed; using per-order badges instead
 
           return (
@@ -471,9 +477,10 @@ const getBranchDistanceInfo = (
                     >
                       {name}
                     </Typography>
-                    {(branchDistance.loading ||
-                      branchDistance.info?.distance ||
-                      branchDistance.info?.duration) && (
+                    {!allOrdersDelivered &&
+                      (branchDistance.loading ||
+                        branchDistance.info?.distance ||
+                        branchDistance.info?.duration) && (
                       <Box
                         sx={{
                           display: 'flex',
