@@ -24,7 +24,7 @@ import {
 } from '@mui/icons-material';
 import { SnackbarComponentMUI, LoadingSpinner, getTenantColors } from '@tms/shared';
 import { sendFactoryExitUpdate } from '../../../services/DeliveyService';
-import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
+import { getAllTransportJobsByFilter, getTransportJob } from '../../../services/TransportJobService';
 
 const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
   const [sending, setSending] = useState(false);
@@ -57,68 +57,123 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
     return formatAssignedAtRange(today);
   }, [formatAssignedAtRange]);
 
-  // Fetch jobs on component mount - only once (unless preSelectedJob changes)
-  useEffect(() => {
-    // If a job is already selected, don't fetch jobs
-    if (preSelectedJob) {
+  // Fetch jobs function - reusable for initial load and refresh
+  const fetchJobs = useCallback(async (preserveSelection = false) => {
+    // If a job is already pre-selected and we're not refreshing, skip fetching
+    if (preSelectedJob && !preserveSelection) {
       setLoading(false);
       return;
     }
 
-    const fetchJobs = async () => {
-      try {
-        setLoading(true);
-        const todayRange = getTodayDate();
+    try {
+      setLoading(true);
+      const todayRange = getTodayDate();
 
-        const body = {
-          filterFields: [
-            // Only fetch PLANNED jobs for today
-            { key: 'transportJobStatus', keyValue: 'PLANNED' },
-            ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
-          ],
-          page: 0,
-          size: 100, // Get more jobs for selection
-          sort: 'id,desc',
-        };
-        const response = await getAllTransportJobsByFilter(body, {});
-        const content = response.data || [];
+      const body = {
+        filterFields: [
+          // Only fetch PLANNED jobs for today
+          { key: 'transportJobStatus', keyValue: 'PLANNED' },
+          ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
+        ],
+        page: 0,
+        size: 100, // Get more jobs for selection
+        sort: 'id,desc',
+      };
+      const response = await getAllTransportJobsByFilter(body, {});
+      const content = response.data || [];
 
-        // Map API fields to UI model (similar to TransportJobStatusPage)
-        const mapped = content.map(job => ({
-          id: job.id,
-          vehicle: job.vehicleRegistration || job.vehicleName || '-',
-          vehicleType: job.vehicleType || 'Truck',
-          route: job.routeName || '-',
-          destination: job.endLocation || '-',
-          deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
-          currentLocation: job.startLocation || '-',
-          driver: { name: job.driverName || '-', avatar: null },
-          status: job.transportJobStatus || 'PLANNED',
-          routeType: 'Standard',
-          transportOrders: job.transportOrders || [],
-          // Preserve original properties for Wialon notification
-          vehicleId: job.vehicleId,
-          vehicleName: job.vehicleName,
-          vehicleRegistration: job.vehicleRegistration,
-          routeName: job.routeName,
-          driverName: job.driverName,
-          tenantId: job.tenantId,
-        }));
-        setJobs(mapped);
-      } catch (error) {
-        console.error('Error fetching transport jobs:', error);
-        setSnackbar({
-          open: true,
-          message: 'Failed to fetch transport jobs',
-          severity: 'error',
+      // Map API fields to UI model (similar to TransportJobStatusPage)
+      const mapped = content.map(job => ({
+        id: job.id,
+        vehicle: job.vehicleRegistration || job.vehicleName || '-',
+        vehicleType: job.vehicleType || 'Truck',
+        route: job.routeName || '-',
+        destination: job.endLocation || '-',
+        deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
+        currentLocation: job.startLocation || '-',
+        driver: { name: job.driverName || '-', avatar: null },
+        status: job.transportJobStatus || 'PLANNED',
+        routeType: 'Standard',
+        transportOrders: job.transportOrders || [],
+        // Preserve original properties for Wialon notification
+        vehicleId: job.vehicleId,
+        vehicleName: job.vehicleName,
+        vehicleRegistration: job.vehicleRegistration,
+        routeName: job.routeName,
+        driverName: job.driverName,
+        tenantId: job.tenantId,
+      }));
+      setJobs(mapped);
+
+      // If preserving selection, update the selected job with fresh data
+      if (preserveSelection) {
+        setSelectedJob(prevSelected => {
+          if (prevSelected) {
+            const updatedJob = mapped.find(j => j.id === prevSelected.id);
+            return updatedJob || prevSelected;
+          }
+          return prevSelected;
         });
-      } finally {
-        setLoading(false);
       }
-    };
+    } catch (error) {
+      console.error('Error fetching transport jobs:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to fetch transport jobs',
+        severity: 'error',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [preSelectedJob, getTodayDate]);
 
-    fetchJobs();
-  }, [preSelectedJob, getTodayDate]); // Run when preSelectedJob changes or getTodayDate function changes
+  // Fetch jobs on component mount - only once (unless preSelectedJob changes)
+  useEffect(() => {
+    fetchJobs(false);
+  }, [fetchJobs]); // Run when fetchJobs function changes
+
+  // Refresh selected job with full details
+  const refreshSelectedJob = useCallback(async (jobId) => {
+    if (!jobId) return;
+
+    try {
+      const response = await getTransportJob(jobId);
+      const job = response;
+
+      // Map API fields to UI model (same mapping as in fetchJobs)
+      const mappedJob = {
+        id: job.id,
+        vehicle: job.vehicleRegistration || job.vehicleName || '-',
+        vehicleType: job.vehicleType || 'Truck',
+        route: job.routeName || '-',
+        destination: job.endLocation || '-',
+        deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
+        currentLocation: job.startLocation || '-',
+        driver: { name: job.driverName || '-', avatar: null },
+        status: job.transportJobStatus || 'PLANNED',
+        routeType: 'Standard',
+        transportOrders: job.transportOrders || [],
+        // Preserve original properties for Wialon notification
+        vehicleId: job.vehicleId,
+        vehicleName: job.vehicleName,
+        vehicleRegistration: job.vehicleRegistration,
+        routeName: job.routeName,
+        driverName: job.driverName,
+        tenantId: job.tenantId,
+      };
+
+      setSelectedJob(mappedJob);
+
+      // Also update the job in the jobs list if it exists
+      setJobs(prevJobs => {
+        const updatedJobs = prevJobs.map(j => j.id === jobId ? mappedJob : j);
+        return updatedJobs;
+      });
+    } catch (error) {
+      console.error('Error refreshing selected job:', error);
+      // Don't show error snackbar here to avoid interrupting the success message
+    }
+  }, []);
 
   // Handle job selection
   const handleJobChange = (event) => {
@@ -172,6 +227,12 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
         message: `Factory exit status updated successfully for job: ${transportJobId}`,
         severity: 'success',
       });
+
+      // Clear all data after successful update
+      // 1. Clear the selected job (this will clear job information section, vehicle details, etc.)
+      setSelectedJob(null);
+      // 2. Refresh the job dropdown to get updated list
+      await fetchJobs(false);
     } catch (error) {
       console.error('Error updating factory exit status:', error);
       setSnackbar({
