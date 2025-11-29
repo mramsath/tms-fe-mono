@@ -710,20 +710,14 @@ export default function RoutesSection({
       newDate.setDate(newDate.getDate() + 1);
     }
 
-    // Call the date change handler and fetch routes by date
+    // Only call the date change handler - parent's useEffect will handle API fetch
     onDateChange(newDate);
-    if (onFetchRoutesByDate) {
-      onFetchRoutesByDate(newDate);
-    }
   };
 
   // Calendar date selection
   const handleDateSelect = (date) => {
-    // Call the date change handler and fetch routes by date
+    // Only call the date change handler - parent's useEffect will handle API fetch
     onDateChange(date);
-    if (onFetchRoutesByDate) {
-      onFetchRoutesByDate(date);
-    }
     handleCalendarClose();
   };
 
