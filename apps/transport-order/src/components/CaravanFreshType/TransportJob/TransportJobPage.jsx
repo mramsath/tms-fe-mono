@@ -1999,6 +1999,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 showOutletsSection={showOutletsSection}
                 onToggleOutletsSection={() => setShowOutletsSection(!showOutletsSection)}
                 vehicles={vehicles}
+                todaysAssignedTransportOrderIds={todaysAssignedTransportOrderIds}
               />
             </Box>
           </Box>
