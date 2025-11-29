@@ -253,7 +253,7 @@
     "routeScheduleSaved": "Route schedules saved successfully!",
     "deleteRouteScheduleFailed": "Route schedule deleted ",
     "routeScheduleDeleted": "Route schedule deleted",
-    "planSavedSuccessfully": "plan Saved Successfully",
+    "planSavedSuccessfully": "Plan Saved Successfully",
     "duplicateRoutesFound": "Duplicate Routes Found",
     "duplicateRoutesMessage": "The following routes already exist for today:",
     "duplicateRoutesConfirmation": "Do you want to override the existing routes and continue?",
