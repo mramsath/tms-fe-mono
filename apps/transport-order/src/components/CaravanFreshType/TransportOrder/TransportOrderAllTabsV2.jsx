@@ -2805,33 +2805,52 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         }}
       >
         {/* Left Section: Status Filters */}
-        {/* <Box
+        <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
             minWidth: 'fit-content',
           }}
-        > */}
-        <StatusIndicators
-          statuses={orderStatuses.map((s) => ({
-            ...s,
-            status: s.displayName || s.status,
-          }))}
-          selectedStatus={
-            selectedStatus === 'All'
-              ? 'All'
-              : orderStatuses.find((s) => s.status === selectedStatus)
-                  ?.displayName || selectedStatus
-          }
-          handleStatusClick={(displayName) => {
-            const statusObj = orderStatuses.find(
-              (s) => s.displayName === displayName || s.status === displayName
-            );
-            handleStatusClick(statusObj?.status || displayName);
-          }}
-        />
-        {/* </Box> */}
+        >
+          {isMobile ? (
+            <Box sx={{ minWidth: 160 }}>
+              <StatusDropdown
+                value={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : orderStatuses.find((s) => s.status === selectedStatus)
+                        ?.displayName || selectedStatus
+                }
+                onChange={handleDropdownChange}
+                options={orderStatuses.map((s) => ({
+                  status: s.displayName || s.status,
+                  count: s.count,
+                }))}
+              />
+            </Box>
+          ) : (
+            <StatusIndicators
+              statuses={orderStatuses.map((s) => ({
+                ...s,
+                status: s.displayName || s.status,
+              }))}
+              selectedStatus={
+                selectedStatus === 'All'
+                  ? 'All'
+                  : orderStatuses.find((s) => s.status === selectedStatus)
+                      ?.displayName || selectedStatus
+              }
+              handleStatusClick={(displayName) => {
+                const statusObj = orderStatuses.find(
+                  (s) =>
+                    s.displayName === displayName || s.status === displayName
+                );
+                handleStatusClick(statusObj?.status || displayName);
+              }}
+            />
+          )}
+        </Box>
 
         {/* Right Section: Action Buttons */}
         <Box
