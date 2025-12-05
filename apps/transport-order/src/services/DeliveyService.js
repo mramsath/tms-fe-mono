@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-const Notification_URL = `https://api.admin.dev.tms.kainglobe.com/notifications/geofence/entry/callback`;
-const FactoryExit_URL = `https://api.admin.dev.tms.kainglobe.com/notifications/geofence/factory-exit/callback`;
+const Notification_URL = `https://api.admin.tms.kainglobe.com/notifications/geofence/entry/callback`;
+const FactoryExit_URL = `https://api.admin.tms.kainglobe.com/notifications/geofence/factory-exit/callback`;
 
 /**
  * Send a Wialon geofence entry notification
