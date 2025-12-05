@@ -98,7 +98,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   const [leftPanelDate, setLeftPanelDate] = useState(new Date());
   const [leftPanelTime, setLeftPanelTime] = useState(() => {
     const defaultTime = new Date();
-    defaultTime.setHours(1, 0, 0, 0); // Set to 1:00 AM
+    defaultTime.setHours(0, 0, 0, 0); // Set to 12:00 AM (midnight)
     return defaultTime;
   });
   
@@ -162,18 +162,20 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     // Set loading state before fetching outlets with the new time filter
     setOutletsDateLoading(true);
     
-    // Refetch outlets with the new time filter to optimize API calls
-    handleFetchOutletsByDate(leftPanelDate);
+    // Refetch outlets with the new time filter - pass the new time directly to avoid stale closure
+    handleFetchOutletsByDate(leftPanelDate, newTime);
   };
 
 
 
   // Function to fetch outlets by specific date (for outlet date filter)
-  const handleFetchOutletsByDate = useCallback(async (date) => {
+  const handleFetchOutletsByDate = useCallback(async (date, timeOverride = null) => {
     try {
       setOutletsDateLoading(true);
+      // Use the provided time override, or fall back to current state
+      const timeToUse = timeOverride || leftPanelTime;
       console.log('Fetching outlets by date:', date);
-      console.log('Current left panel time:', leftPanelTime);
+      console.log('Current left panel time:', timeToUse);
       
       // Format date as YYYY-MM-DD using timezone-safe formatting
       const formattedDate = formatDateForAPI(date);
@@ -184,7 +186,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         startDate: formattedDate,
         endDate: formattedDate,
         selectedDate: date,
-        selectedTime: leftPanelTime
+        selectedTime: timeToUse
       });
       console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
       
@@ -1479,9 +1481,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         const formattedDate = formatDateForAPI(today);
           
         // Try both single date and date range parameters, plus include default time for initial load
-        // Use a default time of 1:00 AM for initial load to avoid dependency on leftPanelTime
+        // Use a default time of 12:00 AM (midnight) for initial load to avoid dependency on leftPanelTime
         const defaultTime = new Date();
-        defaultTime.setHours(1, 0, 0, 0);
+        defaultTime.setHours(0, 0, 0, 0);
         const outletsData = await getAllOutlets({ 
           date: formattedDate,
           startDate: formattedDate,
