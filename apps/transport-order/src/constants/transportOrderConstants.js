@@ -47,8 +47,8 @@ export const ORDER_PRIORITIES = {
 };
 
 export const ORDER_PRIORITY_DISPLAY_NAMES = {
-  [ORDER_PRIORITIES.HIGH]: 'Urgent',
-  [ORDER_PRIORITIES.MEDIUM]: 'Normal',
+  [ORDER_PRIORITIES.HIGH]: 'High',
+  [ORDER_PRIORITIES.MEDIUM]: 'Medium',
   [ORDER_PRIORITIES.LOW]: 'Low'
 };
 
@@ -141,27 +141,25 @@ export const VALIDATION_MESSAGES = {
 // Status color mapping
 export const STATUS_COLORS = {
   [ORDER_STATUSES.PLANNED]: {
-    backgroundColor: '#E0ECFF',
-    color: '#0B3B89'
+    backgroundColor: '#4A70A9', color: '#FFFFFF'
   },
   [ORDER_STATUSES.LOADED]: {
-    backgroundColor: '#FFF1D6',
-    color: '#7A3E06'
+    backgroundColor: '#1A73E8',
+    color: '#FFFFFF'
   },
   [ORDER_STATUSES.PENDING]: {
-    backgroundColor: '#FFD041',
-    color: '#573300'
+    backgroundColor: '#666666', color: '#FFFFFF'
   },
   [ORDER_STATUSES.IN_PROGRESS]: {
     backgroundColor: '#E3F2FD',
     color: '#1976D2'
   },
   [ORDER_STATUSES.DISPATCHED]: {
-    backgroundColor: '#006355',
-    color: '#EBFFF8'
+    backgroundColor: '#ebb30c',
+    color: '#FFFFFF'
   },
   [ORDER_STATUSES.DELIVERED]: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#2E7D32',
     color: '#FFFFFF'
   },
   [ORDER_STATUSES.COMPLETED]: {
@@ -177,18 +175,19 @@ export const STATUS_COLORS = {
 // Priority color mapping
 export const PRIORITY_COLORS = {
   [ORDER_PRIORITIES.HIGH]: {
-    backgroundColor: '#8B322C',
-    color: '#FFEBEA'
+    backgroundColor: '#FDECEA',
+    color: '#B71C1C'
   },
   [ORDER_PRIORITIES.MEDIUM]: {
-    backgroundColor: '#FFD041',
-    color: '#573300'
+    backgroundColor: '#FFF4E5',
+    color: '#EF6C00'
   },
   [ORDER_PRIORITIES.LOW]: {
-    backgroundColor: '#E3F2FD',
-    color: '#1976D2'
+    backgroundColor: '#E8F1FC',
+    color: '#1565C0'
   }
 };
+
 
 // Mobile breakpoints
 export const MOBILE_BREAKPOINTS = {

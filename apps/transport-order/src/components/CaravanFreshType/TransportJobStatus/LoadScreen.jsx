@@ -5,8 +5,14 @@ import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import { getTransportJob, getDistanceToGeofence, confirmTransportJob } from '../../../services/TransportJobService';
+import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobService';
+import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { PageLoader } from '@tms/shared';
+import {
+  ORDER_STATUSES,
+  ORDER_STATUS_DISPLAY_NAMES,
+  STATUS_COLORS,
+} from '../../../constants/transportOrderConstants';
 
 // Simple loading spinner component
 const LoadingSpinner = ({ size = 20, color = '#1976D2', showMessage = true }) => (
@@ -26,74 +32,88 @@ const LoadingSpinner = ({ size = 20, color = '#1976D2', showMessage = true }) =>
   />
 );
 
-const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrivalTime, dispatchTime, items, distance, duration, onConfirm, confirming, distanceLoading }) => {
-  const getStatusIconBg = () => {
-    const s = (status || '').toUpperCase();
-    if (s === 'DISPATCHED') return '#006355';
-    return '#666666';
-  };
+const normalizeOrderStatusKey = (status) => {
+  const normalized = (status || '').toUpperCase();
+  return Object.values(ORDER_STATUSES).includes(normalized)
+    ? normalized
+    : ORDER_STATUSES.PENDING;
+};
 
-  const getStatusChip = () => {
-    const base = {
-      height: 40,
-      borderRadius: 1,
-      fontSize: '16px',
-      fontWeight: 500,
-      px: 1.25,
-    };
-    const s = (status || '').toUpperCase();
-    if (s === 'DISPATCHED')
-      return (
-        <Chip
-          label="In Progress"
-          size="small"
-          sx={{
-            ...base,
-            backgroundColor: '#276CB9',
-            color: '#FFFFFF',
-            fontSize: '14px',
-          }}
-        />
-      );
-    if (s === 'DISPATCHED')
-      return (
-        <Chip
-          label="Dispatched"
-          size="small"
-          sx={{
-            ...base,
-            backgroundColor: '#006355',
-            color: '#FFFFFF',
-            fontSize: '14px',
-          }}
-        />
-      );
-    if (s === 'PENDING')
-      return (
-        <Chip
-          label="Pending"
-          size="small"
-          sx={{
-            ...base,
-            backgroundColor: '#666666',
-            color: '#FFFFFF',
-            fontSize: '14px',
-          }}
-        />
-      );
-    return (
-      <Chip
-        label="Not Started"
-        size="small"
-        sx={{
-          ...base,
-          backgroundColor: '#666666',
-          color: '#FFFFFF',
-          fontSize: '14px',
-        }}
-      />
-    );
-  };
+const getOrderStatusMeta = (status) => {
+  const key = normalizeOrderStatusKey(status);
+  const colors =
+    STATUS_COLORS[key] || STATUS_COLORS[ORDER_STATUSES.PENDING];
+  const label =
+    ORDER_STATUS_DISPLAY_NAMES[key] ||
+    ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING];
+  return { key, label, colors };
+};
+
+const normalizeUnitLabel = (unit) => {
+  if (!unit) return '';
+  return String(unit).toLowerCase() === 'piece' ? 'pieces' : unit;
+};
+
+const buildOrderItems = (order) => {
+  const packages = Array.isArray(order?.packageDTOS) ? order.packageDTOS : [];
+  const flattened = [];
+
+  packages.forEach((pkg, pkgIdx) => {
+    const packageQty = pkg?.packageQty != null ? Number(pkg.packageQty) : null;
+    const unit = normalizeUnitLabel(pkg?.uom);
+    const transportItems = Array.isArray(pkg?.transportItemDTOS)
+      ? pkg.transportItemDTOS
+      : [];
+
+    if (transportItems.length) {
+      transportItems.forEach((item, itemIdx) => {
+        const itemQty =
+          item?.totalItemQty != null ? Number(item.totalItemQty) : null;
+        const name =
+          item?.product?.name ||
+          item?.product?.itemCode ||
+          pkg?.description ||
+          `Item ${itemIdx + 1}`;
+        const normalizedUnit = normalizeUnitLabel(
+          item?.product?.baseUom || item?.product?.uom || unit
+        );
+        flattened.push({
+          name,
+          packageQty,
+          itemQty,
+          unit: normalizedUnit,
+        });
+      });
+    } else {
+      flattened.push({
+        name: pkg?.description || `Package ${pkgIdx + 1}`,
+        packageQty,
+        itemQty: packageQty,
+        unit,
+      });
+    }
+  });
+
+  return flattened;
+};
+
+const LoadCard = ({
+  title,
+  id,
+  status,
+  progress,
+  itemsTotal,
+  itemsCount,
+  arrivalTime,
+  dispatchTime,
+  items,
+  distance,
+  duration,
+  onConfirm,
+  confirming,
+  distanceLoading,
+}) => {
+  const statusMeta = getOrderStatusMeta(status);
 
   const formatDistance = (distanceInMeters) => {
     if (!distanceInMeters) return null;
@@ -132,7 +152,7 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
         >
           <Box
             sx={{
-              backgroundColor: getStatusIconBg(),
+              backgroundColor: statusMeta.colors.backgroundColor,
               width: 36,
               height: 36,
               borderRadius: 1,
@@ -238,7 +258,19 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
               </Box>
             </Box>
           )}
-          {getStatusChip()}
+          <Chip
+            label={statusMeta.label}
+            size="small"
+            sx={{
+              height: 40,
+              borderRadius: 1,
+              fontSize: '14px',
+              fontWeight: 500,
+              px: 1.25,
+              backgroundColor: statusMeta.colors.backgroundColor,
+              color: statusMeta.colors.color,
+            }}
+          />
         </Box>
       </Box>
       <hr style={{ border: '1px solid #8BC1FD80', margin: '20px 0' }} />
@@ -284,29 +316,80 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
       >
         <Box
           sx={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 0.5,
             mt: 1,
           }}
         >
-          {(items || []).map((it, i) => (
+          {Array.isArray(items) && items.length > 0 ? (
+            items.map((it, i) => (
+              <Box
+                key={`${it.name}-${i}`}
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  width: '100%',
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  fontSize="14px"
+                  color="#0E4E97"
+                  sx={{ fontWeight: 600 }}
+                >
+                  {it.name}
+                </Typography>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.5,
+                  }}
+                >
+                  {it.packageQty != null && (
+                    <Typography
+                      variant="caption"
+                      fontSize="14px"
+                      color="#0E4E97"
+                      sx={{ fontWeight: 500 }}
+                    >
+                      {it.packageQty}
+                    </Typography>
+                  )}
+                  {it.packageQty != null && it.itemQty != null && (
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 18 18"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M15.7275 4.65176L9.54 1.26622C9.37468 1.17487 9.18888 1.12695 9 1.12695C8.81112 1.12695 8.62532 1.17487 8.46 1.26622L2.2725 4.65317C2.0958 4.74985 1.94829 4.89221 1.84539 5.06536C1.74248 5.23852 1.68796 5.43612 1.6875 5.63755V12.3622C1.68796 12.5637 1.74248 12.7613 1.84539 12.9344C1.94829 13.1076 2.0958 13.2499 2.2725 13.3466L8.46 16.7336C8.62532 16.8249 8.81112 16.8728 9 16.8728C9.18888 16.8728 9.37468 16.8249 9.54 16.7336L15.7275 13.3466C15.9042 13.2499 16.0517 13.1076 16.1546 12.9344C16.2575 12.7613 16.312 12.5637 16.3125 12.3622V5.63825C16.3124 5.43647 16.2581 5.23842 16.1551 5.06486C16.0522 4.8913 15.9045 4.74862 15.7275 4.65176ZM9 2.25059L14.6489 5.34434L12.5557 6.49044L6.90609 3.39669L9 2.25059ZM9 8.43809L3.35109 5.34434L5.73469 4.03934L11.3836 7.13309L9 8.43809ZM2.8125 6.32872L8.4375 9.407V15.4391L2.8125 12.3629V6.32872ZM15.1875 12.3601L9.5625 15.4391V9.40981L11.8125 8.17864V10.6881C11.8125 10.8373 11.8718 10.9804 11.9773 11.0858C12.0827 11.1913 12.2258 11.2506 12.375 11.2506C12.5242 11.2506 12.6673 11.1913 12.7727 11.0858C12.8782 10.9804 12.9375 10.8373 12.9375 10.6881V7.5627L15.1875 6.32872V12.3594V12.3601Z"
+                        fill="#0E4E97"
+                      />
+                    </svg>
+                  )}
+                  {it.itemQty != null && (
+                    <Typography
+                      variant="caption"
+                      fontSize="14px"
+                      color="#0E4E97"
+                      sx={{ fontWeight: 500 }}
+                    >
+                      {it.itemQty}
+                      {it.unit ? ` ${it.unit}` : ''}
+                    </Typography>
+                  )}
+                </Box>
+              </Box>
+            ))
+          ) : (
             <Typography
-              key={i}
               variant="caption"
-              fontSize={'14px'}
-              color="#0E4E97"
-              fontWeight={600}
-            >
-              {it.name}
-              {it.qty != null ? ` - ${it.qty}` : ''}
-              {it.unit ? ` ${it.unit}` : ''}
-            </Typography>
-          ))}
-          {(!items || items.length === 0) && (
-            <Typography
-              variant="caption"
-              fontSize={'14px'}
+              fontSize="14px"
               color="#0E4E97"
               fontWeight={600}
             >
@@ -331,12 +414,12 @@ const LoadCard = ({ title, id, status, progress, itemsTotal, itemsCount, arrival
             fontWeight={600}
             color="#0E4E97"
           >
-            {itemsTotal} ({itemsCount} items)
+            {itemsTotal ?? 0} ({itemsCount ?? 0} items)
           </Typography>
         </Box>
       </Box>
       {/* Only show Confirm button if status is not DISPATCHED */}
-      {status && !['DISPATCHED'].includes(status.toUpperCase()) && (
+      {status && !['LOADED'].includes(status.toUpperCase()) && (
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
           <Button
             size="small"
@@ -477,31 +560,12 @@ const LoadScreen = () => {
           else if (status === 'PENDING') progress = 0;
           else progress = 0;
 
-          // Derive items summary
-          const packageList = o.packageDTOS || [];
-          const items = packageList.flatMap((p) => p.transportItemDTOS || []);
-          const itemsCount = items.length;
-          const itemsTotal = items.reduce(
-            (sum, it) => sum + (Number(it.totalItemQty) || 0),
+          const flattenedItems = buildOrderItems(o);
+          const itemsCount = flattenedItems.length;
+          const itemsTotal = flattenedItems.reduce(
+            (sum, item) => sum + (Number(item.itemQty) || 0),
             0
           );
-
-          // Flatten items with product names and units
-          const flattenedItems = items.map((it) => {
-            const name =
-              (it.product && (it.product.name || it.product.itemCode)) ||
-              'Item';
-            const qty =
-              it.totalItemQty != null ? Number(it.totalItemQty) : null;
-            const unitRaw =
-              (it.product && (it.product.baseUom || it.product.uom)) ||
-              undefined;
-            const unit =
-              typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece'
-                ? 'pieces'
-                : unitRaw;
-            return { name, qty, unit };
-          });
 
           // Times
           const formatTime = (value) => {
@@ -551,53 +615,45 @@ const LoadScreen = () => {
     fetchJob();
   }, [currentJobId]);
 
-  // Fetch distance data for all segments
+  // Fetch distance/time for all segments similar to InfoScreen implementation
   const fetchDistanceData = async (jobData, segmentsData) => {
-    if (!jobData || !segmentsData.length) return;
+    if (!jobData?.vehicleId || !segmentsData.length) return;
 
-    const vehicleName = jobData.vehicleName || jobData.vehicleRegistration;
-    if (!vehicleName) return;
+    const orderIndexMap = segmentsData
+      .map((segment, index) => ({
+        orderId: segment?.id,
+        index,
+      }))
+      .filter(({ orderId }) => orderId != null);
+
+    if (!orderIndexMap.length) return;
 
     try {
-      setDistanceLoading(true); // start loader
-
-      const distancePromises = segmentsData.map(async (segment, index) => {
-        const order = jobData.transportOrders?.find((o) => o.id === segment.id);
-        if (!order?.geofencePointDTO?.geofenceId)
-          return { index, distance: null, duration: null };
-
-        try {
-          const distanceData = await getDistanceToGeofence(
-            vehicleName,
-            order.geofencePointDTO.geofenceId
-          );
-          return {
-            index,
-            distance: distanceData.distanceInMeters,
-            duration: distanceData.durationInSeconds,
+      setDistanceLoading(true);
+      const orderIds = orderIndexMap.map(({ orderId }) => orderId);
+      const results = await getOrderDistancesTimes(jobData.vehicleId, orderIds);
+      const resultMap = {};
+      (results || []).forEach((entry) => {
+        if (entry?.orderId != null) {
+          resultMap[entry.orderId] = {
+            distance: entry.distanceInMeters ?? null,
+            duration: entry.durationInSeconds ?? null,
           };
-        } catch (error) {
-          console.error(`Error fetching distance for segment ${index}:`, error);
-          return { index, distance: null, duration: null };
         }
       });
 
-      const distanceResults = await Promise.all(distancePromises);
       const distanceMap = {};
-      distanceResults.forEach((result) => {
-        if (result.distance !== null || result.duration !== null) {
-          distanceMap[result.index] = {
-            distance: result.distance,
-            duration: result.duration,
-          };
+      orderIndexMap.forEach(({ orderId, index }) => {
+        const data = resultMap[orderId];
+        if (data && (data.distance !== null || data.duration !== null)) {
+          distanceMap[index] = data;
         }
       });
-
       setSegmentsDistance(distanceMap);
     } catch (error) {
       console.error('Error fetching distance data:', error);
     } finally {
-      setDistanceLoading(false); // stop loader
+      setDistanceLoading(false);
     }
   };
 
@@ -639,18 +695,12 @@ const LoadScreen = () => {
           else if (status === 'PENDING') progress = 0;
           else progress = 0;
 
-          const packageList = o.packageDTOS || [];
-          const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
-          const itemsCount = items.length;
-          const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
-
-          const flattenedItems = items.map((it) => {
-            const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
-            const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
-            const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
-            const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
-            return { name, qty, unit };
-          });
+          const flattenedItems = buildOrderItems(o);
+          const itemsCount = flattenedItems.length;
+          const itemsTotal = flattenedItems.reduce(
+            (sum, item) => sum + (Number(item.itemQty) || 0),
+            0
+          );
 
           const formatTime = (value) => {
             if (!value) return '';
@@ -773,18 +823,12 @@ const LoadScreen = () => {
           else if (status === 'PENDING') progress = 0;
           else progress = 0;
 
-          const packageList = o.packageDTOS || [];
-          const items = packageList.flatMap((p) => (p.transportItemDTOS || []));
-          const itemsCount = items.length;
-          const itemsTotal = items.reduce((sum, it) => sum + (Number(it.totalItemQty) || 0), 0);
-
-          const flattenedItems = items.map((it) => {
-            const name = (it.product && (it.product.name || it.product.itemCode)) || 'Item';
-            const qty = it.totalItemQty != null ? Number(it.totalItemQty) : null;
-            const unitRaw = (it.product && (it.product.baseUom || it.product.uom)) || undefined;
-            const unit = typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece' ? 'pieces' : unitRaw;
-            return { name, qty, unit };
-          });
+          const flattenedItems = buildOrderItems(o);
+          const itemsCount = flattenedItems.length;
+          const itemsTotal = flattenedItems.reduce(
+            (sum, item) => sum + (Number(item.itemQty) || 0),
+            0
+          );
 
           const formatTime = (value) => {
             if (!value) return '';

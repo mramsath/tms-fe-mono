@@ -44,6 +44,7 @@ import {
   updateRouteSchedule,
   createFromPreviousWeek,
 } from '../../../../services/CaravanFreshType/RouteService';
+import { getAllOutlets } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import {
   getTempRoutes,
@@ -78,6 +79,7 @@ export default function RoutesSection({
   manuallyModifiedRoutes, // Add prop for manually modified routes tracking
   onManuallyModifiedRoutesChange, // Add callback to update manually modified routes
   vehicles = [], // Add vehicles list for vehicle change functionality
+  todaysAssignedTransportOrderIds = new Set(), // Add today's assigned transport order IDs to filter out assigned orders
 }) {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -142,6 +144,9 @@ export default function RoutesSection({
   const [executeConfirmDialog, setExecuteConfirmDialog] = useState({
     open: false,
   });
+
+  // Loading state for executing routes
+  const [isExecutingRoutes, setIsExecutingRoutes] = useState(false);
 
   // Loading state for Use Template functionality
   const [isUsingTemplate, setIsUsingTemplate] = useState(false);
@@ -707,25 +712,28 @@ export default function RoutesSection({
       newDate.setDate(newDate.getDate() + 1);
     }
 
-    // Call the date change handler and fetch routes by date
+    // Only call the date change handler - parent's useEffect will handle API fetch
     onDateChange(newDate);
-    if (onFetchRoutesByDate) {
-      onFetchRoutesByDate(newDate);
-    }
   };
 
   // Calendar date selection
   const handleDateSelect = (date) => {
-    // Call the date change handler and fetch routes by date
+    // Only call the date change handler - parent's useEffect will handle API fetch
     onDateChange(date);
-    if (onFetchRoutesByDate) {
-      onFetchRoutesByDate(date);
-    }
     handleCalendarClose();
   };
 
+  const executeRoutesLabel = isExecutingRoutes
+    ? t('jobPlanner.executingRoutes') || 'Executing...'
+    : selectedScheduleIds.size > 0
+    ? `${t('jobPlanner.executeRoutesLabel') || 'Execute Routes'} (${selectedScheduleIds.size})`
+    : t('jobPlanner.executeRoutesLabel') || 'Execute Routes';
+
   // Handle execute routes action - show confirmation dialog first
   const handleExecuteRoutes = () => {
+    if (isExecutingRoutes) {
+      return;
+    }
     // Check if it's not today - should not happen due to UI restrictions but safety check
     if (!isToday(selectedDate)) {
       return;
@@ -737,6 +745,12 @@ export default function RoutesSection({
 
   // Handle confirmed execution
   const handleConfirmedExecuteRoutes = async () => {
+    if (isExecutingRoutes) {
+      return;
+    }
+
+    setIsExecutingRoutes(true);
+
     try {
       // Close the confirmation dialog
       setExecuteConfirmDialog({ open: false });
@@ -801,6 +815,8 @@ export default function RoutesSection({
           severity: 'error',
         });
       }
+    } finally {
+      setIsExecutingRoutes(false);
     }
   };
 
@@ -1361,6 +1377,64 @@ export default function RoutesSection({
 
       // Step 4: Create permanent route schedules directly for today with auto-populated orders
       const today = new Date();
+      const todayDateString = formatDateForAPI(today);
+      
+      // Fetch today's outlets/orders separately to ensure we always have today's orders
+      // regardless of what date is displayed in the outlets section
+      let todaysAvailableOrders = [];
+      try {
+        console.log('Fetching today\'s outlets for template creation...');
+        const formattedTodayDate = formatDateForAPI(today);
+        
+        // Use a default time of 1:00 AM for fetching today's orders
+        const defaultTime = new Date();
+        defaultTime.setHours(1, 0, 0, 0);
+        
+        const todaysOutletsData = await getAllOutlets({ 
+          date: formattedTodayDate,
+          startDate: formattedTodayDate,
+          endDate: formattedTodayDate,
+          selectedDate: today,
+          selectedTime: defaultTime
+        });
+        
+        // Extract all transport orders from today's outlets
+        const todaysAllOrders = Array.isArray(todaysOutletsData) 
+          ? todaysOutletsData.flatMap(outlet => outlet.transportOrderDTOS || [])
+          : (todaysOutletsData?.content || []).flatMap(outlet => outlet.transportOrderDTOS || []);
+        
+        // Filter to only include orders with today's delivery date
+        const todaysOrders = todaysAllOrders.filter((order) => {
+          if (!order.deliveryDateFrom) return false;
+          const orderDate = new Date(order.deliveryDateFrom);
+          const orderDateString = formatDateForAPI(orderDate);
+          return orderDateString === todayDateString;
+        });
+        
+        // Filter out orders that are already assigned to today's routes
+        todaysAvailableOrders = todaysOrders.filter((order) => {
+          return !todaysAssignedTransportOrderIds.has(order.id);
+        });
+        
+        console.log(`Fetched ${todaysAvailableOrders.length} today's orders from ${todaysAllOrders.length} total today's orders for template creation`);
+      } catch (error) {
+        console.error('Error fetching today\'s outlets for template creation:', error);
+        // Fallback: try to filter from availableTransportOrders if fetch fails
+        const todaysOrdersFromAvailable = (availableTransportOrders || []).filter((order) => {
+          if (!order.deliveryDateFrom) return false;
+          const orderDate = new Date(order.deliveryDateFrom);
+          const orderDateString = formatDateForAPI(orderDate);
+          return orderDateString === todayDateString;
+        });
+        
+        // Filter out already assigned orders
+        todaysAvailableOrders = todaysOrdersFromAvailable.filter((order) => {
+          return !todaysAssignedTransportOrderIds.has(order.id);
+        });
+        
+        console.log(`Fallback: Filtered ${todaysAvailableOrders.length} today's available orders from ${todaysOrdersFromAvailable.length} today's orders in availableTransportOrders`);
+      }
+      
       const permanentRoutesData = routesWithDetails.map((route) => {
         // Debug branch extraction
         debugBranchExtraction(route);
@@ -1429,27 +1503,35 @@ export default function RoutesSection({
 
         // First, try to use captured orders from the deleted route with the same name
         if (capturedTransportOrders[routeName] && capturedTransportOrders[routeName].length > 0) {
+          // Filter captured orders to only include today's orders (safety check)
+          const capturedTodayOrders = capturedTransportOrders[routeName].filter((order) => {
+            if (!order.deliveryDateFrom) return false;
+            const orderDate = new Date(order.deliveryDateFrom);
+            const orderDateString = formatDateForAPI(orderDate);
+            return orderDateString === todayDateString;
+          });
+          
           // Use captured orders - these are the same orders that were in the deleted duplicate route
-          matchingOrders = [...capturedTransportOrders[routeName]];
-          console.log(`Using ${matchingOrders.length} captured orders for route "${routeName}" from deleted duplicate`);
+          matchingOrders = [...capturedTodayOrders];
+          console.log(`Using ${matchingOrders.length} today's captured orders for route "${routeName}" from deleted duplicate (filtered from ${capturedTransportOrders[routeName].length} total)`);
         } else {
-          // No captured orders, auto-populate with matching orders from available transport orders
-          if (routeBranches.length > 0 && availableTransportOrders) {
+          // No captured orders, auto-populate with matching orders from today's available transport orders only
+          if (routeBranches.length > 0 && todaysAvailableOrders) {
             // Use full branch objects if available
             matchingOrders = getOrdersForRouteBranches(
-              availableTransportOrders,
+              todaysAvailableOrders,
               routeBranches
             );
-          } else if (branchIds.length > 0 && availableTransportOrders) {
+          } else if (branchIds.length > 0 && todaysAvailableOrders) {
             // Fallback: create branch objects from IDs and match orders
             const branchObjects = branchIds.map((id) => ({ id, branchId: id }));
             routeBranches = branchObjects; // Update routeBranches for consistency
             matchingOrders = getOrdersForRouteBranches(
-              availableTransportOrders,
+              todaysAvailableOrders,
               branchObjects
             );
           }
-          console.log(`Auto-populated ${matchingOrders.length} orders for route "${routeName}" from available orders`);
+          console.log(`Auto-populated ${matchingOrders.length} orders for route "${routeName}" from today's available orders`);
         }
         // console.log({ matchingOrders });
 
@@ -2818,16 +2900,17 @@ export default function RoutesSection({
               onExport={null}
               onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
               exportLabel=""
-              importLabel={
-                selectedScheduleIds.size > 0
-                  ? `Execute Routes (${selectedScheduleIds.size})`
-                  : 'Execute Routes'
-              }
+              importLabel={executeRoutesLabel}
               importDisabled={
-                selectedScheduleIds.size === 0 || hasSelectedOverloadedRoutes()
+                selectedScheduleIds.size === 0 ||
+                hasSelectedOverloadedRoutes() ||
+                isExecutingRoutes
               }
               importDisabledTooltip={
-                hasSelectedOverloadedRoutes()
+                isExecutingRoutes
+                  ? t('jobPlanner.executingRoutesTooltip') ||
+                    'Executing routes. Please wait...'
+                  : hasSelectedOverloadedRoutes()
                   ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
                     'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
                   : t('jobPlanner.selectRoutesToExecute') ||
@@ -3310,18 +3393,18 @@ export default function RoutesSection({
               onExport={null}
               onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
               exportLabel=""
-              importLabel={
-                selectedScheduleIds.size > 0
-                  ? `Execute Routes (${selectedScheduleIds.size})`
-                  : 'Execute Routes'
-              }
+              importLabel={executeRoutesLabel}
               importDisabled={
-                selectedScheduleIds.size === 0 || hasSelectedOverloadedRoutes()
+                selectedScheduleIds.size === 0 ||
+                hasSelectedOverloadedRoutes() ||
+                isExecutingRoutes
               }
               importDisabledTooltip={
-                hasSelectedOverloadedRoutes()
-                  ?
-                    'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
+                isExecutingRoutes
+                  ? t('jobPlanner.executingRoutesTooltip') ||
+                    'Executing routes. Please wait...'
+                  : hasSelectedOverloadedRoutes()
+                  ? 'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
                   : t('jobPlanner.selectRoutesToExecute') ||
                     'Select routes and execute'
               }
@@ -3408,7 +3491,7 @@ export default function RoutesSection({
                     fontWeight: 600,
                   }}
                 >
-                  {t('jobPlanner.noRoutesForToday') || 'No route plans found for today'}
+                  { 'No route plans found for today'}
                 </Typography>
                 <Typography
                   variant="body1"
@@ -3417,8 +3500,8 @@ export default function RoutesSection({
                     maxWidth: 520,
                   }}
                 >
-                  {t('jobPlanner.noRoutesMessage') ||
-                    `Transport jobs are fetched automatically. You can view and copy plans from any past date using the calendar.`}
+                  {
+                    `You can view and copy plans from any past date using the calendar.`}
                 </Typography>
               </Box>
             )}
@@ -3471,9 +3554,9 @@ export default function RoutesSection({
         </Box>
 
         {/* Loading overlay for routes section only */}
-        {routesLoading && (
+        {(routesLoading || isExecutingRoutes) && (
           <Backdrop
-            open={routesLoading}
+            open={routesLoading || isExecutingRoutes}
             sx={{
               position: 'absolute',
               top: 0,
@@ -3489,7 +3572,11 @@ export default function RoutesSection({
               variant="dotted-circle"
               size={60}
               color="#053E7F"
-              message="Loading routes..."
+              message={
+                isExecutingRoutes
+                  ? t('jobPlanner.executingRoutes') || 'Executing routes...'
+                  : 'Loading routes...'
+              }
             />
           </Backdrop>
         )}

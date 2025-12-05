@@ -113,6 +113,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   const hasAttemptedAutoFetch = useRef(false);
   const autoFetchDateRef = useRef(null);
   
+  // Track if we've already fetched today's assignments to avoid duplicate API calls
+  const hasFetchedTodayAssignments = useRef(false);
+  
   // Add this function to handle snackbar from child components
   const handleShowSnackbar = useCallback((snackbarData) => {
     setSnackbar(snackbarData);
@@ -419,15 +422,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       autoFetchFromPreviousWeek();
     }
   }, [selectedDate, routes, routesLoading, routesDateLoading, handleFetchRoutesByDate, t]);
-
-  // Keep outlets data aligned with the selected route date when outlets panel is hidden
-  useEffect(() => {
-    if (!showOutletsSection && selectedDate) {
-      // Sync left panel date to selected date and fetch outlets for that date
-      setLeftPanelDate(selectedDate);
-      handleFetchOutletsByDate(selectedDate);
-    }
-  }, [showOutletsSection, selectedDate, handleFetchOutletsByDate]);
   
   // Keyboard navigation support
   useEffect(() => {
@@ -759,6 +753,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             .filter(Boolean)
         );
         setTodaysAssignedTransportOrderIds(ids);
+        hasFetchedTodayAssignments.current = true;
       } catch (e) {
         console.error("Failed to compute today's assigned transport orders:", e);
         setTodaysAssignedTransportOrderIds(new Set());
@@ -768,9 +763,14 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     if (isSameDay(selectedDate, today)) {
       // When viewing today, derive from the currently loaded routes (permanent + temp)
       updateFromRoutesInMemory();
+      // Reset the flag when viewing today since we're using in-memory data
+      hasFetchedTodayAssignments.current = false;
     } else {
-      // When viewing a different date (e.g., past day for templates), fetch today\'s assignments
-      fetchAndComputeTodayAssignments();
+      // When viewing a different date, only fetch today's assignments if we haven't fetched them yet
+      // or if temp routes have changed (to keep assignments up-to-date)
+      if (!hasFetchedTodayAssignments.current || tempRouteRefreshCounter > 0) {
+        fetchAndComputeTodayAssignments();
+      }
     }
     // Recompute when temp routes change to keep assignments up-to-date
   }, [selectedDate, routesWithAutoOrders, tempRouteRefreshCounter]);
@@ -1964,7 +1964,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 outletsLoading={outletsDateLoading}
                 selectedDate={leftPanelDate}
                 selectedTime={leftPanelTime}
-                jobDate={selectedDate}
                 userEmail={userEmail}
                 sx={{ flex: 1, minHeight: 0 }}
               />
@@ -2000,6 +1999,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 showOutletsSection={showOutletsSection}
                 onToggleOutletsSection={() => setShowOutletsSection(!showOutletsSection)}
                 vehicles={vehicles}
+                todaysAssignedTransportOrderIds={todaysAssignedTransportOrderIds}
               />
             </Box>
           </Box>

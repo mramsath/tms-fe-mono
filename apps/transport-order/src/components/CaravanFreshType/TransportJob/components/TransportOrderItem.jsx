@@ -5,7 +5,7 @@ import { Paper, Typography, Box, Chip, Tooltip } from '@mui/material';
 import { Business, DragIndicator } from '@mui/icons-material';
 import { getPackageQty } from '../../../../utils/transportOrderUtils';
 
-export default function TransportOrderItem({ transportOrder, jobDate }) {
+export default function TransportOrderItem({ transportOrder }) {
   // Check if the order's delivery date is in the past (compared to today)
   const isPastDate = React.useMemo(() => {
     if (!transportOrder.deliveryDateFrom) return false;
@@ -19,23 +19,8 @@ export default function TransportOrderItem({ transportOrder, jobDate }) {
     return deliveryDate < today;
   }, [transportOrder.deliveryDateFrom]);
 
-  // Check if the order's delivery date matches the selected date
-  // Only allow dragging when dates match exactly
-  const isDateMismatch = React.useMemo(() => {
-    if (!transportOrder.deliveryDateFrom || !jobDate) return false;
-    
-    const selected = new Date(jobDate);
-    selected.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
-    
-    const deliveryDate = new Date(transportOrder.deliveryDateFrom);
-    deliveryDate.setHours(0, 0, 0, 0); // Reset time to start of day
-    
-    // Return true if dates don't match (prevent dragging)
-    return selected.getTime() !== deliveryDate.getTime();
-  }, [transportOrder.deliveryDateFrom, jobDate]);
-
-  // Prevent future orders from being selected when working on today's job
-  const isFutureDateForTodayJob = React.useMemo(() => {
+  // Prevent future orders from being selected
+  const isFutureDate = React.useMemo(() => {
     if (!transportOrder.deliveryDateFrom) return false;
 
     const today = new Date();
@@ -44,19 +29,11 @@ export default function TransportOrderItem({ transportOrder, jobDate }) {
     const deliveryDate = new Date(transportOrder.deliveryDateFrom);
     deliveryDate.setHours(0, 0, 0, 0);
 
-    // If no date is selected treat workflow as "today"
-    const selectedMatchesToday = (() => {
-      if (!jobDate) return true;
-      const selected = new Date(jobDate);
-      selected.setHours(0, 0, 0, 0);
-      return selected.getTime() === today.getTime();
-    })();
+    return deliveryDate > today;
+  }, [transportOrder.deliveryDateFrom]);
 
-    return selectedMatchesToday && deliveryDate > today;
-  }, [jobDate, transportOrder.deliveryDateFrom]);
-
-  // Disable dragging if order is from past/future for today OR if delivery date doesn't match selected date
-  const isDraggingDisabled = isPastDate || isFutureDateForTodayJob || isDateMismatch;
+  // Disable dragging if order is from past or future
+  const isDraggingDisabled = isPastDate || isFutureDate;
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `transportOrder-${transportOrder.id}`,
@@ -79,10 +56,8 @@ const formatDeliveryDate = (dateString) => {
   let deliveryDateTooltip;
   if (isPastDate) {
     deliveryDateTooltip = `${formatDeliveryDate(transportOrder.deliveryDateFrom)} - Past date (cannot be dragged)`;
-  } else if (isFutureDateForTodayJob) {
-    deliveryDateTooltip = `${formatDeliveryDate(transportOrder.deliveryDateFrom)} - Future date (cannot be dragged for today's job)`;
-  } else if (isDateMismatch) {
-    deliveryDateTooltip = `${formatDeliveryDate(transportOrder.deliveryDateFrom)} - Cannot be assigned to selected date (only available on its delivery date)`;
+  } else if (isFutureDate) {
+    deliveryDateTooltip = `${formatDeliveryDate(transportOrder.deliveryDateFrom)} - Future date (cannot be dragged yet)`;
   } else {
     deliveryDateTooltip = formatDeliveryDate(transportOrder.deliveryDateFrom);
   }

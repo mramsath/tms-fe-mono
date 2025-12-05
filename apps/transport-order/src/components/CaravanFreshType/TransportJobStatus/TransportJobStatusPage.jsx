@@ -43,7 +43,6 @@ import {
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import InfoScreen from './InfoScreen';
-import NewLoadScreen from './NewLoadScreen';
 import {
   SnackbarComponentMUI,
   PageLoader,
@@ -55,6 +54,14 @@ import {
   getAllCustomers,
 } from '../../../services/TransportOrderService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
+import {
+  DEFAULT_JOB_STATUS,
+  JOB_STATUS_COLORS,
+  JOB_STATUS_LABELS,
+  JOB_STATUS_OPTIONS,
+  ROUTE_TYPE_COLORS,
+  STATUS_LEGEND,
+} from '../../../constants/transportJobStatusConstants';
 
 const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [transportJobs, setTransportJobs] = useState([]);
@@ -81,9 +88,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
-  const [selectedJobStatus, setSelectedJobStatus] = useState('PENDING'); // PENDING, CANCELLED
+  const [selectedJobStatus, setSelectedJobStatus] = useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
-  const [showNewLoadScreen, setShowNewLoadScreen] = useState(false);
 
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
@@ -117,20 +123,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   // };
 
   // const jobStatuses = getStatusCounts(); // Commented out - not used anymore
-
-  const statusLegend = [
-    // { label: 'All', color: '#666666' },
-    { label: 'Pending', color: '#666666' },
-    { label: 'Cancelled', color: '#C62828' },
-  ];
-
-const jobStatusOptions = [
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'PLANNED', label: 'Planned' },
-  { value: 'DISPATCHED', label: 'Dispatched' },
-  { value: 'COMPLETED', label: 'Completed' },
-  { value: 'CANCELLED', label: 'Cancelled' },
-];
 
   // Debounce the search query to avoid excessive API calls
   useEffect(() => {
@@ -493,66 +485,21 @@ const jobStatusOptions = [
     }
   };
 
+  const normalizeStatusKey = (status) =>
+    typeof status === 'string' ? status.toUpperCase() : status;
+
   const formatStatus = (status) => {
-    switch (status?.toUpperCase()) {
-      case 'PENDING':
-        return 'Pending';
-      case 'PLANNED':
-        return 'Planned';
-      case 'DISPATCHED':
-        return 'Dispatched';
-      case 'COMPLETED':
-        return 'Completed';
-      case 'DELIVERED':
-        return 'Delivered';
-      case 'CANCELLED':
-        return 'Cancelled';
-      case 'ON_ROUTE':
-        return 'On Route';
-      case 'DELAYED':
-        return 'Delayed';
-      case 'CRITICAL':
-        return 'Critical';
-      default:
-        return status || 'Unknown';
-    }
+    const key = normalizeStatusKey(status);
+    return JOB_STATUS_LABELS[key] || status || 'Unknown';
   };
 
   const getStatusColor = (status) => {
-    switch (status?.toUpperCase()) {
-      case 'PENDING':
-        return { backgroundColor: '#666666', color: '#FFFFFF' };
-      case 'PLANNED':
-        return { backgroundColor: '#1A73E8', color: '#FFFFFF' };
-      case 'DISPATCHED':
-        return { backgroundColor: '#006355', color: '#FFFFFF' };
-      case 'DELIVERED':
-        return { backgroundColor: '#4CAF50', color: '#FFFFFF' };
-      case 'COMPLETED':
-        return { backgroundColor: '#2E7D32', color: '#FFFFFF' };
-      case 'CANCELLED':
-        return { backgroundColor: '#C62828', color: '#FFFFFF' };
-      case 'ON_ROUTE':
-        return { backgroundColor: '#276CB9', color: '#FFFFFF' };
-      case 'DELAYED':
-        return { backgroundColor: '#E65100', color: '#FFFFFF' };
-      case 'CRITICAL':
-        return { backgroundColor: '#C62828', color: '#FFFFFF' };
-      default:
-        return { backgroundColor: '#666666', color: '#FFFFFF' };
-    }
+    const key = normalizeStatusKey(status);
+    return JOB_STATUS_COLORS[key] || JOB_STATUS_COLORS.DEFAULT;
   };
 
-  const getRouteTypeColor = (routeType) => {
-    switch (routeType) {
-      case 'Express':
-        return { backgroundColor: '#E8F5E9', color: '#388E3C' };
-      case 'Standard':
-        return { backgroundColor: '#E3F2FD', color: '#1976D2' };
-      default:
-        return { backgroundColor: '#F5F5F5', color: '#666666' };
-    }
-  };
+  const getRouteTypeColor = (routeType) =>
+    ROUTE_TYPE_COLORS[routeType] || ROUTE_TYPE_COLORS.DEFAULT;
   console.log({ transportJobs });
 
   const filteredJobs = transportJobs.filter(
@@ -576,6 +523,21 @@ const jobStatusOptions = [
                 .includes(searchQuery.toLowerCase()))
         ))
   );
+
+  const openNewLoadScreen = () => {
+    try {
+      sessionStorage.setItem('tms_new_load_jobs', JSON.stringify(filteredJobs));
+    } catch (error) {
+      console.error('Error storing transport jobs for new load screen:', error);
+    }
+
+    if (typeof window !== 'undefined' && window.setActiveTab) {
+      window.setActiveTab('Transport Job Status/new-load');
+      return;
+    }
+
+    window.location.href = '/new-load';
+  };
 
   if (error) {
     return (
@@ -640,6 +602,7 @@ const jobStatusOptions = [
                     variant="dotted-circle"
                     size={16}
                     color="#053E7F"
+                    showMessage={false}
                   />
                 ) : (
                   <RefreshIcon />
@@ -725,7 +688,7 @@ const jobStatusOptions = [
               spacing={1}
               sx={{ flexWrap: 'wrap', gap: 1 }}
             >
-              {statusLegend.map((item) => (
+              {STATUS_LEGEND.map((item) => (
                 <Box
                   key={item.label}
                   sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
@@ -957,7 +920,7 @@ const jobStatusOptions = [
                   sx={{ backgroundColor: 'white' }}
                 >
                   <SelectMenuItem value="ALL">All Status</SelectMenuItem>
-                  {jobStatusOptions.map((statusOption) => (
+                  {JOB_STATUS_OPTIONS.map((statusOption) => (
                     <SelectMenuItem
                       key={statusOption.value}
                       value={statusOption.value}
@@ -972,7 +935,7 @@ const jobStatusOptions = [
               <Button
                 variant="outlined"
                 startIcon={<LocalShippingIcon />}
-                onClick={() => setShowNewLoadScreen(true)}
+                onClick={openNewLoadScreen}
                 sx={{
                   borderColor: '#1976D2',
                   color: '#1976D2',
@@ -1169,24 +1132,6 @@ const jobStatusOptions = [
 
                     <TableCell>
                       {(() => {
-                        const orders =
-                          job && Array.isArray(job.transportOrders)
-                            ? job.transportOrders
-                            : [];
-                        const totalCount = orders.length;
-
-                        // Helper function to get status color
-                        const getOrderStatusColor = (status) => {
-                          switch (status) {
-                            case 'PENDING':
-                              return '#666666'; // Gray
-                            case 'CANCELLED':
-                              return '#C62828'; // Dark red
-                            default:
-                              return '#666666'; // Gray
-                          }
-                        };
-
                         return (
                           <Tooltip
                             title={
@@ -1358,7 +1303,7 @@ const jobStatusOptions = [
                         size="small"
                         sx={{
                           ...getStatusColor(job.status),
-                          fontWeight: 'medium',
+                          fontWeight: 600,
                         }}
                       />
                     </TableCell>
@@ -1743,10 +1688,9 @@ const jobStatusOptions = [
                     size="small"
                     sx={{
                       ...getStatusColor(job.status),
-                      fontWeight: 'medium',
+                      fontWeight: 600,
                     }}
                   />
-
                   {/* Action Buttons */}
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {/* Edit Icon - Hidden */}
@@ -1924,14 +1868,6 @@ const jobStatusOptions = [
         severity={snackbar.severity}
       />
 
-      {/* New Load Screen Modal */}
-      {showNewLoadScreen && (
-        <NewLoadScreen
-          transportJobs={filteredJobs}
-          onClose={() => setShowNewLoadScreen(false)}
-          onRefresh={handleRefresh}
-        />
-      )}
     </Box>
   );
 };
