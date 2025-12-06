@@ -362,7 +362,7 @@ const Branches = ({
       console.error('Error deleting branch:', error);
       setSnackbar({
         open: true,
-        message: 'Error deleting branch. Please try again.',
+        message: error?.response?.data?.message || 'Error deleting branch. Please try again.',
         severity: 'error',
       });
       setShowConfirm(false);

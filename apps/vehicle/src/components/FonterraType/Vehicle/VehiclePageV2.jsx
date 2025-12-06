@@ -266,7 +266,7 @@ const VehiclePageV2 = () => {
       console.error('Error deleting vehicle:', error);
       setSnackbar({
         open: true,
-        message: 'Error deleting vehicle: ' + error.response.data.message,
+        message: error?.response?.data?.message || 'Error deleting vehicle',
         severity: 'error',
       });
     }
