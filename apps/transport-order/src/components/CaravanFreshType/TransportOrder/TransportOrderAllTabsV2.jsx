@@ -2626,9 +2626,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       );
       setSnackbar({
         open: true,
-        message: `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'} : ${
-          error.response.data.message
-        }`,
+        message: error?.response?.data?.message || `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'}`,
         severity: 'error',
       });
     }
