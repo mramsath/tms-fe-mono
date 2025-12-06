@@ -220,26 +220,10 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
     ['vehicleCategories', 'hireDate', 'healthCondition', 'active'],
   ];
 
-  // 2. Step-level validation for tab change
+  // 2. Allow free navigation between tabs without validation
   const handleTabChange = async (event, newValue) => {
-    if (newValue > tabIndex) {
-      const fieldsToValidate = stepFields[tabIndex];
-      await formik.setTouched(
-        fieldsToValidate.reduce(
-          (acc, field) => ({ ...acc, [field]: true }),
-          {}
-        ),
-        true
-      );
-      const errors = await formik.validateForm();
-      const hasStepErrors = fieldsToValidate.some((field) => errors[field]);
-      if (!hasStepErrors) {
-        setTabIndex(newValue);
-      }
-      // else: stay on current tab
-    } else {
-      setTabIndex(newValue); // allow moving back freely
-    }
+    // Allow navigation to any tab without validation
+    setTabIndex(newValue);
   };
 
   // 3. Step-level validation for "Next" button
