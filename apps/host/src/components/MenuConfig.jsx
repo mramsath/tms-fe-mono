@@ -4,7 +4,7 @@ import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import PersonIcon from '@mui/icons-material/PersonOutline';
 import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
-import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
+import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
 import InventoryIcon from '@mui/icons-material/Inventory';
 import AltRouteIcon from '@mui/icons-material/AltRoute';
@@ -28,7 +28,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       children: [
         {
           text: t('menu.customers'),
-          icon: <SupervisorAccountOutlinedIcon />,
+          icon: <AccountTreeOutlinedIcon />,
           onClick: () => setActiveMenuItem('Customer Branches'),
           route: 'customers',
         },
@@ -36,7 +36,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     },
     {
       text: t('menu.customers'),
-      icon: <SupervisorAccountOutlinedIcon />,
+      icon: <AccountTreeOutlinedIcon />,
       onClick: () => setActiveMenuItem(t('menu.customers')),
       route: 'branches',
     },

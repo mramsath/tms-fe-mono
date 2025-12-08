@@ -70,7 +70,7 @@ const GenericSearch = ({
       />
       <Box
         sx={{
-          width: { xs: '10%', md: '10%' },
+          width: '40px',
           height: '40px',
           display: 'flex',
           alignItems: 'center',
