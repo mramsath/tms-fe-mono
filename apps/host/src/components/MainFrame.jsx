@@ -23,13 +23,23 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const isMobile = useMediaQuery('(max-width: 850px)');
-  const isTablet = useMediaQuery('(min-width: 851px) and (max-width: 1199px)');
-  const isTabletLandscape = useMediaQuery('(min-width: 851px) and (max-width: 1199px) and (orientation: landscape)');
+  const isTabletLandscape = useMediaQuery(
+    '(min-width: 851px) and (max-width: 1199px) and (orientation: landscape)'
+  );
   const tenantColors = getTenantColors(userInfo?.email);
 
   const toggleSidebar = () => {
     setSidebarOpen((prev) => !prev);
   };
+
+  // Auto-collapse when entering tablet landscape, but still allow manual toggling afterward
+  useEffect(() => {
+    if (isTabletLandscape) {
+      setSidebarCollapsed(true);
+    } else {
+      setSidebarCollapsed(false);
+    }
+  }, [isTabletLandscape]);
 
   // Enhanced setActiveMenuItem that triggers refresh if same item is clicked
   const handleSetActiveMenuItem = useCallback((menuItem) => {
@@ -91,7 +101,6 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       {/* Topbar */}
       {!isTransportJobStandaloneView && (
         <Topbar
-          user={user}
           activeTab={activeMenuItem}
           logoutItem={logoutItem}
           sx={{
@@ -138,7 +147,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             activeMenuItem={activeMenuItem}
             setSidebarOpen={setSidebarOpen}
             sidebarOpen={sidebarOpen}
-            collapsed={isTabletLandscape ? true : sidebarCollapsed} // Auto-collapse on tablet landscape
+            collapsed={sidebarCollapsed}
             setCollapsed={setSidebarCollapsed}
             userEmail={userInfo?.email}
           />
@@ -150,7 +159,13 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             flexGrow: 1,
             padding: '0px',
             overflow: 'hidden', // Prevent this container from scrolling
-            marginLeft: isTransportJobStandaloneView ? 0 : (isMobile ? 0 : (isTabletLandscape ? '75px' : (sidebarCollapsed ? '75px' : '179px'))),
+            marginLeft: isTransportJobStandaloneView
+              ? 0
+              : isMobile
+              ? 0
+              : sidebarCollapsed
+              ? '75px'
+              : '179px',
             marginTop: isTransportJobStandaloneView ? 0 : '70px',
             height: isTransportJobStandaloneView ? '100vh' : 'calc(100vh - 70px)', // Use calculated height
             marginBottom: '0px',
