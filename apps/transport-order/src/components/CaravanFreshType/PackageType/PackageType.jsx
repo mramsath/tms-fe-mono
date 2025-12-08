@@ -4,10 +4,8 @@ import {
   getAllPackageTypes,
   deletePackageType,
 } from '../../../services/packageTypeService';
-import { Box, Button, useMediaQuery } from '@mui/material';
-import { Calendar } from 'primereact/calendar';
+import { Box, Button, useMediaQuery, useTheme } from '@mui/material';
 import PackageTypeForm from './PackageForm';
-import AddIcon from '@mui/icons-material/Add';
 import {
   ConfirmationDialog,
   GenericSearch,
@@ -18,6 +16,7 @@ import {
   ExcelUpload,
   PageLoader,
   StatusIndicators,
+  StatusDropdown,
 } from '@tms/shared';
 import PackageExcelTable from './PackageExcelTable';
 import {
@@ -77,8 +76,14 @@ const PackageTypePageV2 = ({ userEmail }) => {
   const [packageTypeStatuses, setPackageTypeStatuses] = useState([
     { status: 'All', displayName: 'All', count: 0 },
   ]);
-  const isMobile = useMediaQuery('(max-width: 885px)');
+  const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const { t } = useTranslation('transportOrder');
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+
+  useEffect(() => {
+    setIsStatusDropdown(isMobile);
+  }, [isMobile]);
 
   useEffect(() => {
     const fetchPackageTypes = async () => {
@@ -618,7 +623,15 @@ const PackageTypePageV2 = ({ userEmail }) => {
             minWidth: 'fit-content',
           }}
         >
-          <StatusIndicators
+          <Box sx={{ minWidth: 120 }}>
+            {isStatusDropdown ? (
+              <StatusDropdown
+                value={selectedStatus}
+                onChange={(e) => handleStatusClick(e.target.value)}
+                options={packageTypeStatuses}
+              />
+            ) : (
+              <StatusIndicators
             statuses={packageTypeStatuses.map((s) => ({
               ...s,
               status: s.displayName || s.status,
@@ -636,6 +649,9 @@ const PackageTypePageV2 = ({ userEmail }) => {
               handleStatusClick(statusObj?.status || displayName);
             }}
           />
+            )}
+          </Box>
+          
         </Box>
 
         {/* Right Section: Action Buttons */}

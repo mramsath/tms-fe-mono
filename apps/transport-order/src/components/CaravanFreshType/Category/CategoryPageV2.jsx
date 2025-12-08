@@ -1,4 +1,4 @@
-import { getTenantColors } from '@tms/shared';
+import { getTenantColors, StatusDropdown } from '@tms/shared';
 import React, { useEffect, useState } from 'react';
 import CategoryCard from './CategoryCard';
 import {
@@ -8,17 +8,14 @@ import {
   createBulkCategories,
   updateBulkCategories,
 } from '../../../services/CategoryService';
-import { Box, Button, useMediaQuery } from '@mui/material';
-import { Calendar } from 'primereact/calendar';
+import { Box, Button, useMediaQuery, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import CategoryForm from './CategoryForm';
-import AddIcon from '@mui/icons-material/Add';
 import {
   ConfirmationDialog,
   GenericSearch,
   SplitButton,
   PaginationComponent,
-  SnackbarComponent,
   SnackbarComponentMUI,
   ModalView,
   ExcelUpload,
@@ -30,12 +27,9 @@ import {
   generateCategoryExcelTemplate,
   processExcelFile,
 } from '../../../utils/excelUtils';
-import {
-  convertExcelDataToJson,
-  normalizeCategoryData,
-} from '../../../utils/categoryUtils';
+import { convertExcelDataToJson } from '../../../utils/categoryUtils';
 import { bulkUploadValidationSchema } from '../../../validation/categoryValidation';
-import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 // bulk create/update handled above
@@ -83,9 +77,14 @@ const CategoryPageV2 = ({ userEmail }) => {
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
 
-  const isMobile = useMediaQuery('(max-width: 885px)');
   const { t } = useTranslation('transportOrder');
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const [isStatusDropdown, setIsStatusDropdown] = useState(false);
 
+  useEffect(() => {
+    setIsStatusDropdown(isMobile);
+  }, [isMobile]);
   // Helper function to format date
   const formatDate = (date) => {
     if (!date) return null;
@@ -668,7 +667,15 @@ const CategoryPageV2 = ({ userEmail }) => {
             minWidth: 'fit-content',
           }}
         >
-          <StatusIndicators
+          <Box sx={{ minWidth: 120 }}>
+            {isStatusDropdown ? (
+              <StatusDropdown
+                value={selectedStatus}
+                onChange={(e) => handleStatusClick(e.target.value)}
+                options={categoryStatuses}
+              />
+            ) : (
+              <StatusIndicators
             statuses={categoryStatuses.map((s) => ({
               ...s,
               status: s.displayName || s.status,
@@ -686,6 +693,9 @@ const CategoryPageV2 = ({ userEmail }) => {
               handleStatusClick(statusObj?.status || displayName);
             }}
           />
+            )}
+          </Box>
+         
         </Box>
 
         {/* Right side - Controls Section */}
