@@ -31,6 +31,7 @@ import {
   Tooltip,
   Popover,
   Typography,
+  useTheme,
 } from '@mui/material';
 import {
   ConfirmationDialog,
@@ -182,9 +183,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   );
 
   const { t } = useTranslation('transportOrder');
-  const isMobile = useMediaQuery('(max-width: 885px)');
-  const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
-  const [dropdownValue, setDropdownValue] = useState(selectedStatus);
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const [isStatusDropdown, setIsStatusDropdown] = useState(false);  const [dropdownValue, setDropdownValue] = useState(selectedStatus);
   const [loading, setLoading] = useState(false); // Add loading state
   const [searchLoading, setSearchLoading] = useState(false); // Add search-specific loading state
   const [showFieldDialog, setShowFieldDialog] = useState(false);
@@ -203,6 +204,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
 
+  
+  useEffect(() => {
+    setIsStatusDropdown(isMobile);
+  }, [isMobile]);
   // 🔹 Function: fetch customers and extract branches
   const fetchCustomers = async () => {
     try {
@@ -2814,8 +2819,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             minWidth: 'fit-content',
           }}
         >
-          {isMobile ? (
-            <Box sx={{ minWidth: 160 }}>
+          <Box sx={{ minWidth: 160 }}>
+          {isStatusDropdown ? (
+            
               <StatusDropdown
                 value={
                   selectedStatus === 'All'
@@ -2829,7 +2835,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   count: s.count,
                 }))}
               />
-            </Box>
+          
           ) : (
             <StatusIndicators
               statuses={orderStatuses.map((s) => ({
@@ -2851,6 +2857,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               }}
             />
           )}
+            </Box>
         </Box>
 
         {/* Right Section: Action Buttons */}
