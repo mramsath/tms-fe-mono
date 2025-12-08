@@ -12,6 +12,7 @@ import {
   Divider,
   Chip,
   Stack,
+  useTheme,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
@@ -144,8 +145,6 @@ const VehiclePageV2 = ({ userEmail }) => {
   // Add search state
   const [searchQuery, setSearchQuery] = useState('');
   const [dateRange] = useState(null);
-
-  const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -153,7 +152,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   });
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-  const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
+  const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSynced] = useState(false);
   const [lastWialonSyncTime, setLastWialonSyncTime] = useState(null);
@@ -161,8 +160,14 @@ const VehiclePageV2 = ({ userEmail }) => {
   const hasActivatedSearchClearRef = useRef(false);
   const hasActivatedPaginationRef = useRef(false);
   const handleSyncToggleRef = useRef(null);
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
 
-  // Auto-refresh configuration 
+  useEffect(() => {
+    setIsStatusDropdown(isMobile);
+  }, [isMobile]);
+
+  // Auto-refresh configuration
   const AUTO_REFRESH_INTERVAL =
     Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
 
@@ -810,7 +815,7 @@ const VehiclePageV2 = ({ userEmail }) => {
         }
 
         const response = await filterVehicles(payload);
-        
+
         setVehicles(response.vehicles.content);
         setTotalItems(response.vehicles.totalElements);
 
@@ -865,13 +870,12 @@ const VehiclePageV2 = ({ userEmail }) => {
       const response = await getAllWialonVehicles(params);
       if (response) {
         await fetchVehicles(Boolean(trimmedSearch));
-        
+
         setSnackbar({
           open: true,
           message: t('vehicleWialoanFetched'),
           severity: 'success',
         });
-        
       }
     } catch (error) {
       console.error('Error fetching wialon vehicles: ', error);
@@ -1149,7 +1153,7 @@ const VehiclePageV2 = ({ userEmail }) => {
             minWidth: 'fit-content',
           }}
         >
-          <StatusIndicators
+          {/* <StatusIndicators
             statuses={statuses.map((s) => ({
               ...s,
               status: s.displayName || s.status,
@@ -1166,28 +1170,51 @@ const VehiclePageV2 = ({ userEmail }) => {
               );
               handleStatusClick(statusObj?.status || displayName);
             }}
-          />
-          {/* <Box sx={{ minWidth: 120 }}>
+          /> */}
+          <Box sx={{ minWidth: 120 }}>
             {isStatusDropdown ? (
               <StatusDropdown
-                value={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                value={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : statuses.find((s) => s.status === selectedStatus)
+                        ?.displayName || selectedStatus
+                }
                 onChange={(e) => {
-                  const statusObj = statuses.find(s => s.displayName === e.target.value || s.status === e.target.value);
+                  const statusObj = statuses.find(
+                    (s) =>
+                      s.displayName === e.target.value ||
+                      s.status === e.target.value
+                  );
                   handleStatusClick(statusObj?.status || e.target.value);
                 }}
-                options={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
+                options={statuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
               />
             ) : (
               <StatusIndicators
-                statuses={statuses.map(s => ({ ...s, status: s.displayName || s.status }))}
-                selectedStatus={selectedStatus === 'All' ? 'All' : statuses.find(s => s.status === selectedStatus)?.displayName || selectedStatus}
+                statuses={statuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
+                selectedStatus={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : statuses.find((s) => s.status === selectedStatus)
+                        ?.displayName || selectedStatus
+                }
                 handleStatusClick={(displayName) => {
-                  const statusObj = statuses.find(s => s.displayName === displayName || s.status === displayName);
+                  const statusObj = statuses.find(
+                    (s) =>
+                      s.displayName === displayName || s.status === displayName
+                  );
                   handleStatusClick(statusObj?.status || displayName);
                 }}
               />
             )}
-          </Box> */}
+          </Box>
         </Box>
 
         {/* Right Section: Action Buttons */}

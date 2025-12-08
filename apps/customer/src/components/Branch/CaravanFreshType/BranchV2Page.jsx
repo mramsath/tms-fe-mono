@@ -1403,16 +1403,7 @@ const Branches = ({
           </Box>
         </Box>
 
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            flex: 1,
-            minWidth: 300,
-            justifyContent: 'center',
-          }}
-        ></Box>
+      
         <Box
           sx={{
             display: 'flex',
