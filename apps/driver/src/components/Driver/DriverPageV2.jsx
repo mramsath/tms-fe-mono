@@ -455,7 +455,7 @@ const DriverPageV2 = ({ userEmail }) => {
       console.error('Error deleting driver:', error);
       setSnackbar({
         open: true,
-        message: 'Error deleting driver',
+        message: error?.response?.data?.message || 'Error deleting driver',
         severity: 'error',
       });
     }

@@ -99,21 +99,12 @@ export const getAllOutlets = async (params = {}) => {
 
         // Add time-based filtering parameters to align with UI filtering logic
         if (params.selectedDate && params.selectedTime) {
-            const today = new Date();
-            const selectedDate = new Date(params.selectedDate);
-            const selectedDateString = formatDateForAPI(selectedDate);
-            const todayString = formatDateForAPI(today);
-
-            // If selected date is today, add time range filtering
-            if (selectedDateString === todayString) {
-                // Format selected time as HH:mm
-                const startTime = `${String(params.selectedTime.getHours()).padStart(2, '0')}:${String(params.selectedTime.getMinutes()).padStart(2, '0')}`;
-                const endTime = '23:00'; // End at 11:00 PM
-                
-                queryParams.startTime = startTime;
-                queryParams.endTime = endTime;
-            }
-            // Note: For past or future dates, we rely on the date in the URL path
+            // Format selected time as HH:mm
+            const startTime = `${String(params.selectedTime.getHours()).padStart(2, '0')}:${String(params.selectedTime.getMinutes()).padStart(2, '0')}`;
+            const endTime = '23:59'; // End at 11:59 PM
+            
+            queryParams.startTime = startTime;
+            queryParams.endTime = endTime;
         }
 
         console.log('getAllOutlets - Request params:', queryParams);

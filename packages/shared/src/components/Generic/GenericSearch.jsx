@@ -52,7 +52,7 @@ const GenericSearch = ({
           },
         }}
         sx={{
-          width: { xs: '70%', md: '90%' },
+          width: { xs: '90%', md: '90%' },
           '& .MuiOutlinedInput-root': {
             '& fieldset': {
               borderTopRightRadius: 0,
@@ -70,7 +70,7 @@ const GenericSearch = ({
       />
       <Box
         sx={{
-          width: { xs: '30%', md: '10%' },
+          width: { xs: '10%', md: '10%' },
           height: '40px',
           display: 'flex',
           alignItems: 'center',

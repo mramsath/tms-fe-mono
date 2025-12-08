@@ -204,7 +204,7 @@ export const organizeBulkUploadData = (
         customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
         branchId: branchId,
         orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
-        orderDate: new Date().toISOString().slice(0, 16),
+        orderDate: new Date().toISOString(),
         orderDateTime: row.orderDateTime || new Date().toISOString(),
         pickupLocationId: 0,
         deliveryLocationId: branchId,

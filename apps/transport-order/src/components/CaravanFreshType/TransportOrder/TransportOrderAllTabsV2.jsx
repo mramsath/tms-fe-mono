@@ -43,7 +43,7 @@ import {
   StatusIndicators,
   LoadingSpinner,
 } from '@tms/shared';
-import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
+// Icons moved to DateNavigation component
 import dayjs from 'dayjs';
 import {
   Dialog,
@@ -84,6 +84,7 @@ import {
 } from '../../../index';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { EXCEL_TEMPLATE_CONFIG } from '../../../constants/transportOrderConstants';
+import DateNavigation from './DateNavigation';
 
 // No fallback branch data - only use branches from backend
 
@@ -2626,9 +2627,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       );
       setSnackbar({
         open: true,
-        message: `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'} : ${
-          error.response.data.message
-        }`,
+        message: error?.response?.data?.message || `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'}`,
         severity: 'error',
       });
     }
@@ -2805,33 +2804,52 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         }}
       >
         {/* Left Section: Status Filters */}
-        {/* <Box
+        <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
             minWidth: 'fit-content',
           }}
-        > */}
-        <StatusIndicators
-          statuses={orderStatuses.map((s) => ({
-            ...s,
-            status: s.displayName || s.status,
-          }))}
-          selectedStatus={
-            selectedStatus === 'All'
-              ? 'All'
-              : orderStatuses.find((s) => s.status === selectedStatus)
-                  ?.displayName || selectedStatus
-          }
-          handleStatusClick={(displayName) => {
-            const statusObj = orderStatuses.find(
-              (s) => s.displayName === displayName || s.status === displayName
-            );
-            handleStatusClick(statusObj?.status || displayName);
-          }}
-        />
-        {/* </Box> */}
+        >
+          {isMobile ? (
+            <Box sx={{ minWidth: 160 }}>
+              <StatusDropdown
+                value={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : orderStatuses.find((s) => s.status === selectedStatus)
+                        ?.displayName || selectedStatus
+                }
+                onChange={handleDropdownChange}
+                options={orderStatuses.map((s) => ({
+                  status: s.displayName || s.status,
+                  count: s.count,
+                }))}
+              />
+            </Box>
+          ) : (
+            <StatusIndicators
+              statuses={orderStatuses.map((s) => ({
+                ...s,
+                status: s.displayName || s.status,
+              }))}
+              selectedStatus={
+                selectedStatus === 'All'
+                  ? 'All'
+                  : orderStatuses.find((s) => s.status === selectedStatus)
+                      ?.displayName || selectedStatus
+              }
+              handleStatusClick={(displayName) => {
+                const statusObj = orderStatuses.find(
+                  (s) =>
+                    s.displayName === displayName || s.status === displayName
+                );
+                handleStatusClick(statusObj?.status || displayName);
+              }}
+            />
+          )}
+        </Box>
 
         {/* Right Section: Action Buttons */}
         <Box
@@ -2844,79 +2862,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }}
         >
           {/* Date Navigation Component */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              bgcolor: 'white',
-              borderRadius: { xs: 1, sm: 1, md: 0.75 },
-              border: '1px solid',
-              borderColor: 'grey.300',
-              overflow: 'hidden',
-              height: { xs: 'auto', sm: 'auto', md: '40px' },
-              '&:hover': { borderColor: 'primary.main' },
-            }}
-          >
-            <Tooltip title="Previous Day">
-              <IconButton
-                onClick={() => navigateDate('left')}
-                size="small"
-                sx={{
-                  color: 'primary.main',
-                  p: { xs: 0.5, sm: 0.375, md: 0.25 },
-                }}
-              >
-                <ChevronLeft sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title="Select Date">
-              <Box
-                onClick={handleCalendarClick}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  px: { xs: 1, sm: 0.75, md: 0.5 },
-                  cursor: 'pointer',
-                  '&:hover': { bgcolor: 'grey.100' },
-                }}
-              >
-                <CalendarToday
-                  sx={{
-                    color: 'primary.main',
-                    fontSize: { xs: 18, sm: 16, md: 14 },
-                    mr: { xs: 0.5, sm: 0.375, md: 0.25 },
-                  }}
-                />
-                <Typography
-                  variant="body2"
-                  color="primary"
-                  sx={{
-                    fontSize: {
-                      xs: '0.875rem',
-                      sm: '0.8rem',
-                      md: '0.75rem',
-                    },
-                  }}
-                >
-                  {formatDateDisplay(dateRange)}
-                </Typography>
-              </Box>
-            </Tooltip>
-
-            <Tooltip title="Next Day">
-              <IconButton
-                onClick={() => navigateDate('right')}
-                size="small"
-                sx={{
-                  color: 'primary.main',
-                  p: { xs: 0.5, sm: 0.375, md: 0.25 },
-                }}
-              >
-                <ChevronRight sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
-              </IconButton>
-            </Tooltip>
-          </Box>
+          <DateNavigation
+            label={formatDateDisplay(dateRange)}
+            onPrev={() => navigateDate('left')}
+            onNext={() => navigateDate('right')}
+            onLabelClick={handleCalendarClick}
+          />
 
           {/* Search Section*/}
           <Box sx={{ position: 'relative',width:"240px" }}>
