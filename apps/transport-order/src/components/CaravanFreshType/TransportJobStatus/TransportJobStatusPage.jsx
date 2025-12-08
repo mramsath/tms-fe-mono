@@ -37,9 +37,6 @@ import {
   Search as SearchIcon,
   ArrowBack as ArrowBackIcon,
   Refresh as RefreshIcon,
-  ChevronLeft,
-  ChevronRight,
-  CalendarToday,
 } from '@mui/icons-material';
 import LoadScreenComponent from './LoadScreen';
 import InfoScreen from './InfoScreen';
@@ -62,6 +59,7 @@ import {
   ROUTE_TYPE_COLORS,
   STATUS_LEGEND,
 } from '../../../constants/transportJobStatusConstants';
+import DateNavigation from '../TransportOrder/DateNavigation';
 
 const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [transportJobs, setTransportJobs] = useState([]);
@@ -717,96 +715,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}
             >
               {/* Date Navigation with Left/Right Arrows */}
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 0.25,
-                  bgcolor: 'white',
-                  borderRadius: 2,
-                  border: '1px solid',
-                  borderColor: 'grey.300',
-                  p: 0.25,
-                  minWidth: 160,
-                  width: 160,
-                  height: '40px',
-                  '&:hover': { borderColor: 'grey.400' },
-                }}
-              >
-                <Tooltip title="Previous Day">
-                  <IconButton
-                    onClick={() => navigateDate('left')}
-                    size="small"
-                    sx={{
-                      color: 'text.primary',
-                      p: 0.25,
-                      minWidth: '20px',
-                      width: '20px',
-                      height: '20px',
-                    }}
-                  >
-                    <ChevronLeft sx={{ fontSize: 16 }} />
-                  </IconButton>
-                </Tooltip>
-
-                <Tooltip title="Select Date">
-                  <Box
-                    onClick={handleCalendarClick}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      px: 1,
-                      py: 0.5,
-                      cursor: 'pointer',
-                      '&:hover': { bgcolor: 'grey.100' },
-                      flex: 1,
-                      minWidth: 0,
-                      justifyContent: 'center',
-                      borderRadius: 0.5,
-                      gap: 0.5,
-                    }}
-                  >
-                    <CalendarToday
-                      sx={{
-                        color: 'text.primary',
-                        fontSize: 14,
-                        flexShrink: 0,
-                      }}
-                    />
-                    <Typography
-                      variant="body2"
-                      color="text.primary"
-                      fontWeight="medium"
-                      sx={{
-                        fontSize: '0.875rem',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        flexGrow: 1,
-                        textAlign: 'center',
-                      }}
-                    >
-                      {formatDateDisplay(globalFilters.date)}
-                    </Typography>
-                  </Box>
-                </Tooltip>
-
-                <Tooltip title="Next Day">
-                  <IconButton
-                    onClick={() => navigateDate('right')}
-                    size="small"
-                    sx={{
-                      color: 'text.primary',
-                      p: 0.25,
-                      minWidth: '20px',
-                      width: '20px',
-                      height: '20px',
-                    }}
-                  >
-                    <ChevronRight sx={{ fontSize: 16 }} />
-                  </IconButton>
-                </Tooltip>
-              </Box>
+              <DateNavigation
+                label={formatDateDisplay(globalFilters.date)}
+                onPrev={() => navigateDate('left')}
+                onNext={() => navigateDate('right')}
+                onLabelClick={handleCalendarClick}
+              />
 
               <FormControl
                 size="small"
