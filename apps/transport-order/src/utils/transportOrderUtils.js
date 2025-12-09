@@ -353,7 +353,6 @@ export const getStatusesWithCounts = (orderCountByStatus = []) => {
   return statusesWithCounts;
 };
 
-// Search utilities
 export const buildSearchPayload = (
   searchTerm,
   enabledFields,
@@ -363,33 +362,50 @@ export const buildSearchPayload = (
 ) => {
   const payload = { allTrue: false };
 
-  // Handle search term - set allTrue to false whenever searching
+  // Handle search term
   if (searchTerm) {
     if (enabledFields.length === searchFields.length) {
-      // Search across all fields but still set allTrue to false since it's a specific search
       payload.value = searchTerm;
-      payload.allTrue = false;
     } else {
-      // Search in specific fields
       searchFields.forEach((field) => {
         if (enabledFields.includes(field.value)) {
           payload[field.value] = searchTerm;
         }
       });
-      payload.allTrue = false;
     }
   }
 
-  // Handle date (single); support both a Date or an array with first element
-  if (dateRange) {
-    const dateValue = Array.isArray(dateRange) ? dateRange[0] : dateRange;
-    if (dateValue) {
-      payload.deliveryDateFrom = formatDate(dateValue);
-    }
-  }
+  // Handle date (single or array) OR default to today's date
+  const selectedDate = Array.isArray(dateRange)
+    ? dateRange?.[0]
+    : dateRange;
 
-  // Handle status (only if not "All")
-  if (selectedStatus && selectedStatus !== 'All') {
+  const baseDate =
+    selectedDate instanceof Date
+      ? selectedDate
+      : selectedDate
+      ? new Date(selectedDate)
+      : new Date(); // default → today
+
+  const startOfDay = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate(),
+    0, 0, 0, 0
+  );
+
+  const endOfDay = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate(),
+    23, 59, 59, 999
+  );
+
+  payload.deliveryDateStart = startOfDay.toISOString();
+  payload.deliveryDateEnd = endOfDay.toISOString();
+
+  // Handle status
+  if (selectedStatus && selectedStatus !== "All") {
     payload.orderStatus = selectedStatus;
   }
 
