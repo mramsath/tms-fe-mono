@@ -252,8 +252,11 @@ const TransportOrderPage = ({
                     Delivery Window
                   </Typography>
                   <Typography variant="body1" sx={{ mb: 1 }}>
-                    {orderToView.deliveryDateFrom} -{' '}
-                    {orderToView.deliveryDateTo}
+                    {orderToView.deliveryDateFrom ||
+                      orderToView.earliestDeliveryDate}{' '}
+                    -{' '}
+                    {orderToView.deliveryDateTo ||
+                      orderToView.latestDeliveryDate}
                   </Typography>
                 </Grid>
               </Grid>

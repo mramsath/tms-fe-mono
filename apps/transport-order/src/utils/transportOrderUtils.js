@@ -428,10 +428,16 @@ export const getFormInitialValues = (order) => {
     }
   }
 
+  // Support both legacy and new delivery date fields from the API
+  const deliveryFrom =
+    order?.deliveryDateFrom || order?.earliestDeliveryDate || null;
+  const deliveryTo =
+    order?.deliveryDateTo || order?.latestDeliveryDate || null;
+
   // Derive Delivery Time (HH:mm) from deliveryDateFrom if present
   let derivedDeliveryTime = '';
-  if (order?.deliveryDateFrom) {
-    const d = new Date(order.deliveryDateFrom);
+  if (deliveryFrom) {
+    const d = new Date(deliveryFrom);
     if (!Number.isNaN(d.getTime())) {
       const hh = String(d.getUTCHours()).padStart(2, '0');
       const mm = String(d.getUTCMinutes()).padStart(2, '0');
@@ -463,13 +469,9 @@ export const getFormInitialValues = (order) => {
             totalItemQty: item?.totalItemQty,
           })) || [],
       })) || [],
-    deliveryDateFrom: order?.deliveryDateFrom
-      ? new Date(order.deliveryDateFrom)
-      : null,
+    deliveryDateFrom: deliveryFrom ? new Date(deliveryFrom) : null,
     deliveryTime: derivedDeliveryTime,
-    deliveryDateTo: order?.deliveryDateTo
-      ? new Date(order.deliveryDateTo)
-      : null,
+    deliveryDateTo: deliveryTo ? new Date(deliveryTo) : null,
   };
 };
 
