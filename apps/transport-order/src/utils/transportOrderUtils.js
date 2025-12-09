@@ -401,8 +401,9 @@ export const buildSearchPayload = (
     23, 59, 59, 999
   );
 
-  payload.deliveryDateStart = startOfDay.toISOString();
-  payload.deliveryDateEnd = endOfDay.toISOString();
+  // API expects fromDate / toDate
+  payload.fromDate = startOfDay.toISOString();
+  payload.toDate = endOfDay.toISOString();
 
   // Handle status
   if (selectedStatus && selectedStatus !== "All") {
