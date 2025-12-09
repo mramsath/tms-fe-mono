@@ -504,14 +504,23 @@ export const processTransportOrderPayload = (values, isUpdate = false) => {
 
   // Delivery date + time
   if (processedValues.deliveryDateFrom) {
-    processedValues.deliveryDateFrom = convertToUTC(
+    processedValues.earliestDeliveryDate = convertToUTC(
       processedValues.deliveryDateFrom,
+      processedValues.deliveryTime
+    );
+  }
+
+  if (processedValues.deliveryDateTo) {
+    processedValues.latestDeliveryDate = convertToUTC(
+      processedValues.deliveryDateTo,
       processedValues.deliveryTime
     );
   }
 
   delete processedValues.orderDate;
   delete processedValues.orderTime;
+  delete processedValues.deliveryDateFrom;
+  delete processedValues.deliveryDateTo;
   delete processedValues.deliveryTime;
 
   return processedValues;
