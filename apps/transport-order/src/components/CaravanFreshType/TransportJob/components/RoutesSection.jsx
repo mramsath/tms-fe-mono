@@ -189,6 +189,17 @@ export default function RoutesSection({
     return compareDate < today;
   };
 
+  // Helper function to check if the current date is a future date
+  const isFutureDate = (date) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const compareDate = new Date(date);
+    compareDate.setHours(0, 0, 0, 0);
+
+    return compareDate > today;
+  };
+
   // Helper function to check if a route is selectable for template creation (past dates only, executed routes from today excluded)
   const isRouteSelectableForTemplate = useCallback(
     (route) => {
@@ -525,8 +536,9 @@ export default function RoutesSection({
 
   // Refresh temporary routes periodically to get latest transport order assignments
   // This ensures that when Update Plan is clicked, we have the most recent data
+  // Allow refresh for today and future dates (not past dates)
   useEffect(() => {
-    if (isToday(selectedDate)) {
+    if (!isPastDate(selectedDate)) {
       const refreshTempRoutes = () => {
         const currentTempRoutes = getTempRoutes(selectedDate);
         setTempRoutes(currentTempRoutes);
@@ -537,7 +549,7 @@ export default function RoutesSection({
 
       return () => clearInterval(interval);
     }
-  }, [selectedDate, isToday]);
+  }, [selectedDate]);
 
   // Cache today's routes for duplicate detection when viewing today
   useEffect(() => {
@@ -734,8 +746,15 @@ export default function RoutesSection({
     if (isExecutingRoutes) {
       return;
     }
-    // Check if it's not today - should not happen due to UI restrictions but safety check
-    if (!isToday(selectedDate)) {
+    // Allow execution for today and future dates, but not past dates
+    if (isPastDate(selectedDate)) {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.cannotExecutePastRoutes') || 'Cannot execute routes for past dates',
+          severity: 'warning',
+        });
+      }
       return;
     }
 
@@ -1731,9 +1750,9 @@ export default function RoutesSection({
     }
   };
 
-  // Handle clearing temporary routes for today
+  // Handle clearing temporary routes for today and future dates
   const handleClearTemporaryRoutes = () => {
-    if (!isToday(selectedDate)) {
+    if (isPastDate(selectedDate)) {
       return;
     }
 
@@ -1752,9 +1771,9 @@ export default function RoutesSection({
   // Confirm clearing temporary routes
   const handleConfirmClearTemporaryRoutes = async () => {
     try {
-      // Double-check that we're only clearing today's routes
-      if (!isToday(selectedDate)) {
-        throw new Error('Cannot clear temporary routes for non-today date');
+      // Double-check that we're only clearing today's and future routes (not past)
+      if (isPastDate(selectedDate)) {
+        throw new Error('Cannot clear temporary routes for past dates');
       }
 
       const selectedTempIds = Array.from(selectedTempRouteIds);
@@ -1906,9 +1925,17 @@ export default function RoutesSection({
       // Set loading state to disable button during operation
       setIsUpdatingPlan(true);
 
-      // This function now handles both permanent and temporary routes for today's date
-      if (!isToday(selectedDate)) {
+      // This function now handles both permanent and temporary routes for today's and future dates
+      // Disable for past dates only
+      if (isPastDate(selectedDate)) {
         setIsUpdatingPlan(false);
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message: t('jobPlanner.cannotUpdatePastRoutes') || 'Cannot update routes for past dates',
+            severity: 'warning',
+          });
+        }
         return;
       }
 
@@ -2768,8 +2795,8 @@ export default function RoutesSection({
             </Box>
 
             {/* Conditional buttons based on selected date */}
-            {isToday(selectedDate) ? (
-              // For today's date: Show Save Plan button and Clear Temp Routes button
+            {!isPastDate(selectedDate) ? (
+              // For today's and future dates: Show Save Plan button and Clear Temp Routes button
               <>
                 <Tooltip
                   title={
@@ -2895,10 +2922,10 @@ export default function RoutesSection({
 
             <SplitButton
               label={t('jobPlanner.createRoute') || 'Create Route'}
-              onLabelClick={() => isToday(selectedDate) && setIsModalOpen(true)}
+              onLabelClick={() => !isPastDate(selectedDate) && setIsModalOpen(true)}
               showDropdown={true}
               onExport={null}
-              onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
+              onImport={!isPastDate(selectedDate) ? handleExecuteRoutes : null}
               exportLabel=""
               importLabel={executeRoutesLabel}
               importDisabled={
@@ -2916,7 +2943,7 @@ export default function RoutesSection({
                   : t('jobPlanner.selectRoutesToExecute') ||
                     'Select routes and execute'
               }
-              disabled={!isToday(selectedDate)}
+              disabled={isPastDate(selectedDate)}
               sx={{
                 minWidth: { xs: '150px', sm: '140px', md: '130px' },
                 '& .MuiButton-root': {
@@ -2928,7 +2955,7 @@ export default function RoutesSection({
                   },
                   fontSize: { xs: '9px', sm: '10px', md: '11px' },
                   px: { xs: 1.5, sm: 1.25, md: 1 },
-                  opacity: !isToday(selectedDate) ? 0.6 : 1,
+                  opacity: isPastDate(selectedDate) ? 0.6 : 1,
                 },
               }}
             />
@@ -3259,8 +3286,8 @@ export default function RoutesSection({
             </Box>
 
             {/* Conditional buttons based on selected date */}
-            {isToday(selectedDate) ? (
-              // For today's date: Show Save Plan button and Clear Temp Routes button
+            {!isPastDate(selectedDate) ? (
+              // For today's and future dates: Show Save Plan button and Clear Temp Routes button
               <>
                 <Tooltip
                   title={
@@ -3388,10 +3415,10 @@ export default function RoutesSection({
 
             <SplitButton
               label={t('jobPlanner.createRoute') || 'Create Route'}
-              onLabelClick={() => isToday(selectedDate) && setIsModalOpen(true)}
+              onLabelClick={() => !isPastDate(selectedDate) && setIsModalOpen(true)}
               showDropdown={true}
               onExport={null}
-              onImport={isToday(selectedDate) ? handleExecuteRoutes : null}
+              onImport={!isPastDate(selectedDate) ? handleExecuteRoutes : null}
               exportLabel=""
               importLabel={executeRoutesLabel}
               importDisabled={
@@ -3408,7 +3435,7 @@ export default function RoutesSection({
                   : t('jobPlanner.selectRoutesToExecute') ||
                     'Select routes and execute'
               }
-              disabled={!isToday(selectedDate)}
+              disabled={isPastDate(selectedDate)}
               sx={{
                 minWidth: { xs: '150px', sm: '140px', md: '130px' },
                 '& .MuiButton-root': {
@@ -3420,7 +3447,7 @@ export default function RoutesSection({
                   },
                   fontSize: { xs: '9px', sm: '10px', md: '11px' },
                   px: { xs: 1.5, sm: 1.25, md: 1 },
-                  opacity: !isToday(selectedDate) ? 0.6 : 1,
+                  opacity: isPastDate(selectedDate) ? 0.6 : 1,
                 },
               }}
             />
@@ -3547,6 +3574,7 @@ export default function RoutesSection({
                   isExecuted={isRouteExecuted(route)}
                   vehicles={vehicles}
                   onVehicleChanged={handleVehicleChanged}
+                  selectedDate={selectedDate}
                 />
               );
             })}
@@ -3636,6 +3664,7 @@ export default function RoutesSection({
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onRouteCreated={onRouteCreated}
+        selectedDate={selectedDate}
       />
 
       {/* Duplication Confirmation Dialog */}
