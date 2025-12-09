@@ -167,12 +167,16 @@ const OrderForm = ({ order }) => {
           uomId: item?.uomId,
           quantity: item?.quantity,
         })) || [],
-      deliveryDateFrom: order?.deliveryDateFrom
-        ? new Date(order.deliveryDateFrom)
-        : null,
-      deliveryDateTo: order?.deliveryDateTo
-        ? new Date(order.deliveryDateTo)
-        : null,
+      deliveryDateFrom:
+        order?.deliveryDateFrom ||
+        order?.earliestDeliveryDate
+          ? new Date(order.deliveryDateFrom || order.earliestDeliveryDate)
+          : null,
+      deliveryDateTo:
+        order?.deliveryDateTo ||
+        order?.latestDeliveryDate
+          ? new Date(order.deliveryDateTo || order.latestDeliveryDate)
+          : null,
     },
     validationSchema,
     onSubmit: async (values) => {

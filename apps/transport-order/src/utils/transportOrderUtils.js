@@ -353,7 +353,6 @@ export const getStatusesWithCounts = (orderCountByStatus = []) => {
   return statusesWithCounts;
 };
 
-// Search utilities
 export const buildSearchPayload = (
   searchTerm,
   enabledFields,
@@ -363,33 +362,51 @@ export const buildSearchPayload = (
 ) => {
   const payload = { allTrue: false };
 
-  // Handle search term - set allTrue to false whenever searching
+  // Handle search term
   if (searchTerm) {
     if (enabledFields.length === searchFields.length) {
-      // Search across all fields but still set allTrue to false since it's a specific search
       payload.value = searchTerm;
-      payload.allTrue = false;
     } else {
-      // Search in specific fields
       searchFields.forEach((field) => {
         if (enabledFields.includes(field.value)) {
           payload[field.value] = searchTerm;
         }
       });
-      payload.allTrue = false;
     }
   }
 
-  // Handle date (single); support both a Date or an array with first element
-  if (dateRange) {
-    const dateValue = Array.isArray(dateRange) ? dateRange[0] : dateRange;
-    if (dateValue) {
-      payload.deliveryDateFrom = formatDate(dateValue);
-    }
-  }
+  // Handle date (single or array) OR default to today's date
+  const selectedDate = Array.isArray(dateRange)
+    ? dateRange?.[0]
+    : dateRange;
 
-  // Handle status (only if not "All")
-  if (selectedStatus && selectedStatus !== 'All') {
+  const baseDate =
+    selectedDate instanceof Date
+      ? selectedDate
+      : selectedDate
+      ? new Date(selectedDate)
+      : new Date(); // default → today
+
+  const startOfDay = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate(),
+    0, 0, 0, 0
+  );
+
+  const endOfDay = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate(),
+    23, 59, 59, 999
+  );
+
+  // API expects fromDate / toDate
+  payload.fromDate = startOfDay.toISOString();
+  payload.toDate = endOfDay.toISOString();
+
+  // Handle status
+  if (selectedStatus && selectedStatus !== "All") {
     payload.orderStatus = selectedStatus;
   }
 
@@ -411,10 +428,16 @@ export const getFormInitialValues = (order) => {
     }
   }
 
+  // Support both legacy and new delivery date fields from the API
+  const deliveryFrom =
+    order?.deliveryDateFrom || order?.earliestDeliveryDate || null;
+  const deliveryTo =
+    order?.deliveryDateTo || order?.latestDeliveryDate || null;
+
   // Derive Delivery Time (HH:mm) from deliveryDateFrom if present
   let derivedDeliveryTime = '';
-  if (order?.deliveryDateFrom) {
-    const d = new Date(order.deliveryDateFrom);
+  if (deliveryFrom) {
+    const d = new Date(deliveryFrom);
     if (!Number.isNaN(d.getTime())) {
       const hh = String(d.getUTCHours()).padStart(2, '0');
       const mm = String(d.getUTCMinutes()).padStart(2, '0');
@@ -446,13 +469,9 @@ export const getFormInitialValues = (order) => {
             totalItemQty: item?.totalItemQty,
           })) || [],
       })) || [],
-    deliveryDateFrom: order?.deliveryDateFrom
-      ? new Date(order.deliveryDateFrom)
-      : null,
+    deliveryDateFrom: deliveryFrom ? new Date(deliveryFrom) : null,
     deliveryTime: derivedDeliveryTime,
-    deliveryDateTo: order?.deliveryDateTo
-      ? new Date(order.deliveryDateTo)
-      : null,
+    deliveryDateTo: deliveryTo ? new Date(deliveryTo) : null,
   };
 };
 
@@ -487,14 +506,23 @@ export const processTransportOrderPayload = (values, isUpdate = false) => {
 
   // Delivery date + time
   if (processedValues.deliveryDateFrom) {
-    processedValues.deliveryDateFrom = convertToUTC(
+    processedValues.earliestDeliveryDate = convertToUTC(
       processedValues.deliveryDateFrom,
+      processedValues.deliveryTime
+    );
+  }
+
+  if (processedValues.deliveryDateTo) {
+    processedValues.latestDeliveryDate = convertToUTC(
+      processedValues.deliveryDateTo,
       processedValues.deliveryTime
     );
   }
 
   delete processedValues.orderDate;
   delete processedValues.orderTime;
+  delete processedValues.deliveryDateFrom;
+  delete processedValues.deliveryDateTo;
   delete processedValues.deliveryTime;
 
   return processedValues;
