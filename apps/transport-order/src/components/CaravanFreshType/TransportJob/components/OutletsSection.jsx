@@ -4,7 +4,7 @@ import OutletCard from './OutletCard';
 import { useTranslation } from 'react-i18next';
 import { getTenantColors, LoadingSpinner } from '@tms/shared';
 
-export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading, selectedDate, selectedTime, userEmail, sx }) {
+export default function OutletsSection({ outlets, availableTransportOrders, outletsLoading, selectedDate, selectedTime, routeSelectedDate, userEmail, sx }) {
   const { t } = useTranslation('transportOrder');
   const tenantColors = getTenantColors(userEmail);
 
@@ -283,6 +283,7 @@ export default function OutletsSection({ outlets, availableTransportOrders, outl
               outlet={outlet}
               availableTransportOrders={filteredAvailableOrders}
               userEmail={userEmail}
+              selectedDate={routeSelectedDate}
             />
           ))
         ) : (
