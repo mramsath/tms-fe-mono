@@ -135,9 +135,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [formType, setFormType] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
 
+  console.log({ orderStatuses, getDefaultStatuses: getDefaultStatuses() });
 
-  console.log({orderStatuses,getDefaultStatuses:getDefaultStatuses()});
-  
   const [dateRange, setDateRange] = useState(new Date());
   // Format a Date to YYYY-MM-DD using local time (avoid UTC off-by-one)
   const formatLocalYyyyMmDd = (date) => {
@@ -185,7 +184,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const { t } = useTranslation('transportOrder');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
-  const [isStatusDropdown, setIsStatusDropdown] = useState(false);  const [dropdownValue, setDropdownValue] = useState(selectedStatus);
+  const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  const [dropdownValue, setDropdownValue] = useState(selectedStatus);
   const [loading, setLoading] = useState(false); // Add loading state
   const [searchLoading, setSearchLoading] = useState(false); // Add search-specific loading state
   const [showFieldDialog, setShowFieldDialog] = useState(false);
@@ -204,7 +204,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
 
-  
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
@@ -2339,14 +2338,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     try {
       if (isSearch) setSearchLoading(true);
       else setLoading(true);
-  
+
       const params = {
         page: currentPage - 1,
         size: pageSize,
         sort: PAGINATION_DEFAULTS.SORT_ORDER,
         search: searchTerm?.trim() || undefined,
       };
-  
+
       // Single source of truth
       const payload = buildSearchPayload(
         searchTerm,
@@ -2355,23 +2354,22 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         selectedStatus,
         SEARCH_FIELDS
       );
-  
+
       const response = await searchTransportOrder(params, payload);
-  
+
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
-  
+
       if (response.orderCountByStatusDTOS) {
         setOrderCountByStatus(response.orderCountByStatusDTOS);
       }
     } catch (error) {
-      console.error("Error fetching transport orders:", error);
+      console.error('Error fetching transport orders:', error);
     } finally {
       if (isSearch) setSearchLoading(false);
       else setLoading(false);
     }
   };
-  
 
   // Fetch customers on component mount
   useEffect(() => {
@@ -2616,7 +2614,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       );
       setSnackbar({
         open: true,
-        message: error?.response?.data?.message || `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'}`,
+        message:
+          error?.response?.data?.message ||
+          `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'}`,
         severity: 'error',
       });
     }
@@ -2802,8 +2802,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }}
         >
           <Box sx={{ minWidth: 160 }}>
-          {isStatusDropdown ? (
-            
+            {isStatusDropdown ? (
               <StatusDropdown
                 value={
                   selectedStatus === 'All'
@@ -2817,29 +2816,28 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   count: s.count,
                 }))}
               />
-          
-          ) : (
-            <StatusIndicators
-              statuses={orderStatuses.map((s) => ({
-                ...s,
-                status: s.displayName || s.status,
-              }))}
-              selectedStatus={
-                selectedStatus === 'All'
-                  ? 'All'
-                  : orderStatuses.find((s) => s.status === selectedStatus)
-                      ?.displayName || selectedStatus
-              }
-              handleStatusClick={(displayName) => {
-                const statusObj = orderStatuses.find(
-                  (s) =>
-                    s.displayName === displayName || s.status === displayName
-                );
-                handleStatusClick(statusObj?.status || displayName);
-              }}
-            />
-          )}
-            </Box>
+            ) : (
+              <StatusIndicators
+                statuses={orderStatuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
+                selectedStatus={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : orderStatuses.find((s) => s.status === selectedStatus)
+                        ?.displayName || selectedStatus
+                }
+                handleStatusClick={(displayName) => {
+                  const statusObj = orderStatuses.find(
+                    (s) =>
+                      s.displayName === displayName || s.status === displayName
+                  );
+                  handleStatusClick(statusObj?.status || displayName);
+                }}
+              />
+            )}
+          </Box>
         </Box>
 
         {/* Right Section: Action Buttons */}
@@ -2861,36 +2859,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           />
 
           {/* Search Section*/}
-          <Box sx={{ position: 'relative',width:"240px" }}>
-            <GenericSearch
-              placeholder={`${
-                selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
-              }`}
-              onSearch={handleSearch}
-              value={searchQuery}
-              isMobile={isMobile}
-              onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
-            />
-            {searchLoading && (
-              <Box
-                sx={{
-                  position: 'absolute',
-                  top: '50%',
-                  right: '60px',
-                  transform: 'translateY(-50%)',
-                  zIndex: 1,
-                  pointerEvents: 'none',
-                }}
-              >
-                <LoadingSpinner
-                  variant="dotted-circle"
-                  size={16}
-                  color="#053E7F"
-                  showMessage={false}
-                />
-              </Box>
-            )}
-          </Box>
 
           {/* New Job/New Order Buttons */}
           <Box
@@ -2923,6 +2891,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           searchLoading={searchLoading}
           searchQuery={searchQuery}
           userEmail={userEmail}
+          onSearch={handleSearch}
+          isMobile={isMobile}
+          onFilterClick={() => setShowFieldDialog(true)}
+          searchPlaceholder={`${
+            selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+          }`}
         />
       </Box>
 
