@@ -212,7 +212,8 @@ export const organizeBulkUploadData = (
           ? normalizedPriority
           : DEFAULT_VALUES.PRIORITY,
         orderStatus: 'PENDING', // Set orderStatus at code level
-        deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
+        earliestDeliveryDate: row.deliveryDateFrom || row.earliestDeliveryDate || new Date().toISOString(),
+        ...(row.deliveryDateTo || row.latestDeliveryDate ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate } : {}),
         packageCreateDTOS: [],
       };
     }

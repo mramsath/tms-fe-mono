@@ -703,6 +703,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           order.branch
         );
         const dFrom = getFirstNonEmpty(
+          order.earliestDeliveryDate,
           order.deliveryDateFrom,
           order.deliveryFrom,
           order.deliveryStartDate,
@@ -2100,7 +2101,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           `Order ${index + 1}: Branch ID is required and must be greater than 0`
         );
       }
-      if (!order.deliveryDateFrom) {
+      if (!order.earliestDeliveryDate) {
         validationErrors.push(`Order ${index + 1}: Delivery date is required`);
       }
       if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
