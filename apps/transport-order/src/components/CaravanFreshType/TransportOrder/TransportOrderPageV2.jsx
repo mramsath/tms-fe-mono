@@ -143,7 +143,7 @@ const TransportOrderPage = ({
               return item.productCount || 0;
             })()}
             createdDateTime={item.orderDate ? item.orderDate : 'Invalid Date'}
-            deliveryDateFrom={item.deliveryDateFrom}
+            deliveryDateFrom={item.earliestDeliveryDate || item.deliveryDateFrom}
             status={item.orderStatus}
             isChecked={selectedOrders.some((order) => order.id === item.id)}
             onCheckboxToggle={handleCheckboxToggle}
@@ -275,8 +275,8 @@ const TransportOrderPage = ({
                     Delivery Window
                   </Typography>
                   <Typography variant="body1" sx={{ mb: 1 }}>
-                    {orderToView.deliveryDateFrom} -{' '}
-                    {orderToView.deliveryDateTo}
+                    {orderToView.earliestDeliveryDate || orderToView.deliveryDateFrom} -{' '}
+                    {orderToView.latestDeliveryDate || orderToView.deliveryDateTo}
                   </Typography>
                 </Grid>
               </Grid>

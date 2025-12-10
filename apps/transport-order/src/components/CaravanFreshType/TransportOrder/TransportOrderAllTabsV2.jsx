@@ -611,7 +611,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               ? new Date(dateLike)
               : dateLike;
           if (Number.isNaN(d.getTime())) return '';
-          return d.toISOString().split('T')[0];
+          // Use local date formatting to avoid timezone issues
+          return formatLocalYyyyMmDd(d);
         } catch {
           return '';
         }
@@ -624,8 +625,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               ? new Date(dateLike)
               : dateLike;
           if (Number.isNaN(d.getTime())) return '';
-          const hh = String(d.getUTCHours()).padStart(2, '0');
-          const mm = String(d.getUTCMinutes()).padStart(2, '0');
+          // Use local time instead of UTC
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
           return `${hh}:${mm}`;
         } catch {
           return '';
@@ -703,6 +705,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           order.branch
         );
         const dFrom = getFirstNonEmpty(
+          order.earliestDeliveryDate,
           order.deliveryDateFrom,
           order.deliveryFrom,
           order.deliveryStartDate,
@@ -2100,7 +2103,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           `Order ${index + 1}: Branch ID is required and must be greater than 0`
         );
       }
-      if (!order.deliveryDateFrom) {
+      if (!order.earliestDeliveryDate) {
         validationErrors.push(`Order ${index + 1}: Delivery date is required`);
       }
       if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
