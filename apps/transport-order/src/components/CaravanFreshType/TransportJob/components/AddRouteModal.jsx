@@ -26,9 +26,9 @@ import * as Yup from 'yup';
 import { createRoute, getAllRoutes, createRouteSchedule, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
 import { getAllVehicles } from '../../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
-import { hasTempRoutesForToday } from '../../../../utils/tempRouteStorage';
+import { getTempRoutes } from '../../../../utils/tempRouteStorage';
 
-const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
+const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
   const { t } = useTranslation('transportOrder');
   const [vehicles, setVehicles] = useState([]);
   const [filteredVehicles, setFilteredVehicles] = useState([]);
@@ -84,8 +84,10 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           }
         }
 
-        // Format current date to YYYY-MM-DD format using timezone-safe formatting
-        const formattedDate = formatDateForAPI(new Date());
+        // Format selected date to YYYY-MM-DD format using timezone-safe formatting
+        // Use selectedDate if provided, otherwise fallback to today
+        const dateToUse = selectedDate || new Date();
+        const formattedDate = formatDateForAPI(dateToUse);
 
         // Create route schedule
         const scheduleData = {
@@ -114,24 +116,28 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
     }
   });
 
-  // Fetch vehicles and routes when modal opens
+  // Fetch vehicles and routes when modal opens or selectedDate changes
   useEffect(() => {
     if (open) {
       fetchVehiclesAndRoutesWithSchedules();
-      // Check if temporary routes exist for today
-      setHasTempRoutes(hasTempRoutesForToday());
+      // Check if temporary routes exist for the selected date
+      const dateToCheck = selectedDate || new Date();
+      const tempRoutes = getTempRoutes(dateToCheck);
+      setHasTempRoutes(tempRoutes.length > 0);
     }
-  }, [open]);
+  }, [open, selectedDate]);
 
   const fetchVehiclesAndRoutesWithSchedules = async () => {
     setLoadingVehicles(true);
     setLoadingRoutes(true);
     try {
       // Fetch all vehicles and routes in parallel
+      // Use selectedDate if provided, otherwise use today for schedule filtering
+      const dateForSchedules = selectedDate || new Date();
       const [vehiclesData, routesData, todaySchedules] = await Promise.all([
         getAllVehicles({ size: 100 }),
         getAllRoutes({ size: 100 }),
-        getRouteSchedulesByDate(new Date())
+        getRouteSchedulesByDate(dateForSchedules)
       ]);
 
       console.log('=== API RESPONSE DEBUG ===');

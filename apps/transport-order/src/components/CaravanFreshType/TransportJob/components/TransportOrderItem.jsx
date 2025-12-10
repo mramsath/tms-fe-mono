@@ -5,7 +5,16 @@ import { Paper, Typography, Box, Chip, Tooltip } from '@mui/material';
 import { Business, DragIndicator } from '@mui/icons-material';
 import { getPackageQty } from '../../../../utils/transportOrderUtils';
 
-export default function TransportOrderItem({ transportOrder }) {
+export default function TransportOrderItem({ transportOrder, selectedDate }) {
+  // Normalize date for comparison (date only, no time)
+  const normalizeDate = (date) => {
+    if (!date) return null;
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return null;
+    d.setHours(0, 0, 0, 0);
+    return d;
+  };
+
   // Check if the order's delivery date is in the past (compared to today)
   const isPastDate = React.useMemo(() => {
     if (!transportOrder.deliveryDateFrom) return false;
@@ -13,27 +22,31 @@ export default function TransportOrderItem({ transportOrder }) {
     const today = new Date();
     today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
     
-    const deliveryDate = new Date(transportOrder.deliveryDateFrom);
-    deliveryDate.setHours(0, 0, 0, 0); // Reset time to start of day
+    const deliveryDate = normalizeDate(transportOrder.deliveryDateFrom);
+    if (!deliveryDate) return false;
     
     return deliveryDate < today;
   }, [transportOrder.deliveryDateFrom]);
 
-  // Prevent future orders from being selected
-  const isFutureDate = React.useMemo(() => {
+  // Check if order date matches the selected date
+  const orderDateMatchesSelectedDate = React.useMemo(() => {
+    // If no selectedDate is provided, allow all non-past orders (backward compatibility)
+    if (!selectedDate) return true;
+    
     if (!transportOrder.deliveryDateFrom) return false;
+    
+    const orderDate = normalizeDate(transportOrder.deliveryDateFrom);
+    const selected = normalizeDate(selectedDate);
+    
+    if (!orderDate || !selected) return false;
+    
+    return orderDate.getTime() === selected.getTime();
+  }, [transportOrder.deliveryDateFrom, selectedDate]);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const deliveryDate = new Date(transportOrder.deliveryDateFrom);
-    deliveryDate.setHours(0, 0, 0, 0);
-
-    return deliveryDate > today;
-  }, [transportOrder.deliveryDateFrom]);
-
-  // Disable dragging if order is from past or future
-  const isDraggingDisabled = isPastDate || isFutureDate;
+  // Disable dragging if:
+  // 1. Order is from past (always disabled)
+  // 2. Order date doesn't match selectedDate (when selectedDate is provided, only enable if dates match)
+  const isDraggingDisabled = isPastDate || !orderDateMatchesSelectedDate;
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `transportOrder-${transportOrder.id}`,
@@ -56,8 +69,14 @@ const formatDeliveryDate = (dateString) => {
   let deliveryDateTooltip;
   if (isPastDate) {
     deliveryDateTooltip = `${formatDeliveryDate(transportOrder.deliveryDateFrom)} - Past date (cannot be dragged)`;
-  } else if (isFutureDate) {
-    deliveryDateTooltip = `${formatDeliveryDate(transportOrder.deliveryDateFrom)} - Future date (cannot be dragged yet)`;
+  } else if (selectedDate && !orderDateMatchesSelectedDate) {
+    const orderDate = normalizeDate(transportOrder.deliveryDateFrom);
+    const selected = normalizeDate(selectedDate);
+    if (orderDate && selected && orderDate > selected) {
+      deliveryDateTooltip = `${formatDeliveryDate(transportOrder.deliveryDateFrom)} - Can only be dragged to routes for the same date`;
+    } else {
+      deliveryDateTooltip = `${formatDeliveryDate(transportOrder.deliveryDateFrom)} - Date mismatch (cannot be dragged to this route date)`;
+    }
   } else {
     deliveryDateTooltip = formatDeliveryDate(transportOrder.deliveryDateFrom);
   }

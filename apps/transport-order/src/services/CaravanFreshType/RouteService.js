@@ -1,5 +1,5 @@
 import { createPaginationParams, coreApiClient, adminApiClient, getPaginatedContent } from "@tms/shared";
-import { formatDateForAPI } from '../../utils/dateUtils';
+import { formatDateForAPI, formatDateToUTCISO } from '../../utils/dateUtils';
 
 
 export const getAllRoutes = async (params = {}) => {
@@ -83,35 +83,57 @@ export const getAllOutlets = async (params = {}) => {
             queryParams.status = params.status;
         }
 
-        // Determine the date for the API path (backend expects LocalDate)
-        let apiDate;
-        if (params.selectedDate) {
-            // Format as YYYY-MM-DD
-            apiDate = formatDateForAPI(new Date(params.selectedDate));
+        // Determine start and end dates for UTC date range filtering
+        let startDateUTC, endDateUTC;
+        
+        // Priority: Use explicit startDate/endDate if provided
+        if (params.startDate && params.endDate) {
+            startDateUTC = formatDateToUTCISO(params.startDate, true);
+            endDateUTC = formatDateToUTCISO(params.endDate, false);
+        } else if (params.selectedDate) {
+            // Use selectedDate as both start and end if only one date is provided
+            const dateObj = params.selectedDate instanceof Date ? params.selectedDate : new Date(params.selectedDate);
+            
+            // If selectedTime is provided, use it to set the start time
+            if (params.selectedTime) {
+                const timeObj = params.selectedTime instanceof Date ? params.selectedTime : new Date(params.selectedTime);
+                startDateUTC = formatDateToUTCISO(dateObj, {
+                    hours: timeObj.getHours(),
+                    minutes: timeObj.getMinutes(),
+                    seconds: 0,
+                    milliseconds: 0
+                });
+            } else {
+                startDateUTC = formatDateToUTCISO(dateObj, true);
+            }
+            
+            endDateUTC = formatDateToUTCISO(dateObj, false);
         } else if (params.date) {
             // If date is provided as a string, use it directly or format it
             const dateObj = typeof params.date === 'string' ? new Date(params.date) : params.date;
-            apiDate = formatDateForAPI(dateObj);
+            startDateUTC = formatDateToUTCISO(dateObj, true);
+            endDateUTC = formatDateToUTCISO(dateObj, false);
         } else {
-            // Default to today's date
-            apiDate = formatDateForAPI(new Date());
+            // Default to today's date range
+            const today = new Date();
+            startDateUTC = formatDateToUTCISO(today, true);
+            endDateUTC = formatDateToUTCISO(today, false);
         }
 
-        // Add time-based filtering parameters to align with UI filtering logic
-        if (params.selectedDate && params.selectedTime) {
-            // Format selected time as HH:mm
-            const startTime = `${String(params.selectedTime.getHours()).padStart(2, '0')}:${String(params.selectedTime.getMinutes()).padStart(2, '0')}`;
-            const endTime = '23:59'; // End at 11:59 PM
-            
-            queryParams.startTime = startTime;
-            queryParams.endTime = endTime;
+        // Add UTC date range parameters using deliveryDateFrom and deliveryDateTo (backend expects Instant type)
+        // deliveryDateFrom is required by the backend API
+        queryParams.deliveryDateFrom = startDateUTC;
+        if (endDateUTC) {
+            queryParams.deliveryDateTo = endDateUTC;
         }
 
         console.log('getAllOutlets - Request params:', queryParams);
         console.log('getAllOutlets - Original params:', params);
-        console.log('getAllOutlets - API Date:', apiDate);
+        console.log('getAllOutlets - Start Date UTC:', startDateUTC);
+        console.log('getAllOutlets - End Date UTC:', endDateUTC);
         
-        const response = await coreApiClient.get(`/transport-orders/grouped-by-delivery-location/${apiDate}`, { params: queryParams });
+        // Use query parameters for date range instead of path parameter
+        const response = await coreApiClient.get('/transport-orders/grouped-by-delivery-location', { params: queryParams });
         
         console.log('getAllOutlets - API Response:', response.data);
         console.log('getAllOutlets - Request URL:', response.config?.url);
