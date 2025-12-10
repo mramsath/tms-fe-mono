@@ -611,7 +611,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               ? new Date(dateLike)
               : dateLike;
           if (Number.isNaN(d.getTime())) return '';
-          return d.toISOString().split('T')[0];
+          // Use local date formatting to avoid timezone issues
+          return formatLocalYyyyMmDd(d);
         } catch {
           return '';
         }
@@ -624,8 +625,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               ? new Date(dateLike)
               : dateLike;
           if (Number.isNaN(d.getTime())) return '';
-          const hh = String(d.getUTCHours()).padStart(2, '0');
-          const mm = String(d.getUTCMinutes()).padStart(2, '0');
+          // Use local time instead of UTC
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
           return `${hh}:${mm}`;
         } catch {
           return '';

@@ -423,8 +423,9 @@ export const getFormInitialValues = (order) => {
     const d = new Date(order.orderDateTime);
     if (!Number.isNaN(d.getTime())) {
       derivedOrderDate = d;
-      const hh = String(d.getUTCHours()).padStart(2, '0');
-      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      // Use local time instead of UTC
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
       derivedOrderTime = `${hh}:${mm}`;
     }
   }
@@ -440,8 +441,9 @@ export const getFormInitialValues = (order) => {
   if (deliveryFrom) {
     const d = new Date(deliveryFrom);
     if (!Number.isNaN(d.getTime())) {
-      const hh = String(d.getUTCHours()).padStart(2, '0');
-      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      // Use local time instead of UTC
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
       derivedDeliveryTime = `${hh}:${mm}`;
     }
   }
