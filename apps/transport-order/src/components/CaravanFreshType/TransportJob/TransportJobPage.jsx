@@ -177,35 +177,53 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       console.log('Fetching outlets by date:', date);
       console.log('Current left panel time:', timeToUse);
       
+      // Helper to normalize API response shapes into an array of outlets
+      const normalizeOutlets = (data) => {
+        if (!data) return [];
+        if (Array.isArray(data)) return data;
+        if (Array.isArray(data.content)) return data.content;
+        if (Array.isArray(data.data)) return data.data;
+        if (Array.isArray(data.outlets)) return data.outlets;
+        return [];
+      };
+
       // Format date as YYYY-MM-DD using timezone-safe formatting
       const formattedDate = formatDateForAPI(date);
           
       // Try both single date and date range parameters, plus include time filtering
       const outletsData = await getAllOutlets({ 
-        date: formattedDate,
-        startDate: formattedDate,
-        endDate: formattedDate,
         selectedDate: date,
         selectedTime: timeToUse
       });
       console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
       
       // Filter the data on frontend if backend filtering is not working properly
-      let filteredOutletsData = outletsData;
-      if (Array.isArray(outletsData)) {
-        filteredOutletsData = outletsData.map(outlet => ({
-          ...outlet,
-          transportOrderDTOS: (outlet.transportOrderDTOS || []).filter(order => {
-            if (!order.deliveryDateFrom) return false;
-            // Extract date part from deliveryDateFrom (YYYY-MM-DD)
-            const orderDeliveryDate = order.deliveryDateFrom.split('T')[0];
-            return orderDeliveryDate === formattedDate;
+      let filteredOutletsData = normalizeOutlets(outletsData);
+      if (Array.isArray(filteredOutletsData)) {
+        filteredOutletsData = filteredOutletsData
+          .map(outlet => {
+            const normalizedOrders = (outlet.transportOrderDTOS || []).map(order => {
+              const deliveryDateFrom = order.deliveryDateFrom
+                || order.earliestDeliveryDate
+                || order.deliveryDate
+                || order.orderDate;
+              return { ...order, deliveryDateFrom };
+            }).filter(order => {
+              if (!order.deliveryDateFrom) return false;
+              const orderDeliveryDate = order.deliveryDateFrom.split('T')[0];
+              return orderDeliveryDate === formattedDate;
+            });
+
+            return {
+              ...outlet,
+              transportOrderDTOS: normalizedOrders
+            };
           })
-        })).filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
+          .filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
       }
       
       console.log('Filtered outlets by deliveryDateFrom:', filteredOutletsData);
-      setOutlets(filteredOutletsData.content || filteredOutletsData);
+      setOutlets(filteredOutletsData);
       setApiFailures(prev => ({ ...prev, outlets: false }));
       
     } catch (error) {
@@ -1476,6 +1494,15 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       try {
         setOutletsLoading(true);
         
+        const normalizeOutlets = (data) => {
+          if (!data) return [];
+          if (Array.isArray(data)) return data;
+          if (Array.isArray(data.content)) return data.content;
+          if (Array.isArray(data.data)) return data.data;
+          if (Array.isArray(data.outlets)) return data.outlets;
+          return [];
+        };
+
         // Format today's date as YYYY-MM-DD using timezone-safe formatting
         const today = new Date();
         const formattedDate = formatDateForAPI(today);
@@ -1485,30 +1512,38 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         const defaultTime = new Date();
         defaultTime.setHours(0, 0, 0, 0);
         const outletsData = await getAllOutlets({ 
-          date: formattedDate,
-          startDate: formattedDate,
-          endDate: formattedDate,
           selectedDate: today,
           selectedTime: defaultTime
         });
         console.log('Fetched outlets for initial load:', formattedDate, outletsData);
         
         // Filter the data on frontend if backend filtering is not working properly
-        let filteredOutletsData = outletsData;
-        if (Array.isArray(outletsData)) {
-          filteredOutletsData = outletsData.map(outlet => ({
-            ...outlet,
-            transportOrderDTOS: (outlet.transportOrderDTOS || []).filter(order => {
-              if (!order.deliveryDateFrom) return false;
-              // Extract date part from deliveryDateFrom (YYYY-MM-DD)
-              const orderDeliveryDate = order.deliveryDateFrom.split('T')[0];
-              return orderDeliveryDate === formattedDate;
+        let filteredOutletsData = normalizeOutlets(outletsData);
+        if (Array.isArray(filteredOutletsData)) {
+          filteredOutletsData = filteredOutletsData
+            .map(outlet => {
+              const normalizedOrders = (outlet.transportOrderDTOS || []).map(order => {
+                const deliveryDateFrom = order.deliveryDateFrom
+                  || order.earliestDeliveryDate
+                  || order.deliveryDate
+                  || order.orderDate;
+                return { ...order, deliveryDateFrom };
+              }).filter(order => {
+                if (!order.deliveryDateFrom) return false;
+                const orderDeliveryDate = order.deliveryDateFrom.split('T')[0];
+                return orderDeliveryDate === formattedDate;
+              });
+
+              return {
+                ...outlet,
+                transportOrderDTOS: normalizedOrders
+              };
             })
-          })).filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
+            .filter(outlet => outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0);
         }
         
         console.log('Filtered outlets by deliveryDateFrom (initial):', filteredOutletsData);
-        setOutlets(filteredOutletsData.content || filteredOutletsData);
+        setOutlets(filteredOutletsData);
         setApiFailures(prev => ({ ...prev, outlets: false }));
       } catch (error) {
         console.error('Failed to fetch outlets (initial load):', error);
@@ -2003,6 +2038,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 onToggleOutletsSection={() => setShowOutletsSection(!showOutletsSection)}
                 vehicles={vehicles}
                 todaysAssignedTransportOrderIds={todaysAssignedTransportOrderIds}
+                outletSelectedDate={leftPanelDate}
               />
             </Box>
           </Box>
