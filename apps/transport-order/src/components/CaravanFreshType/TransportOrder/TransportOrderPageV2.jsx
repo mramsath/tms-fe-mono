@@ -212,9 +212,10 @@ const TransportOrderPage = ({
               alignItems: 'center',
               gap: 2,
               mb: 2,
+              pr: 2,
             }}
           >
-            <Box sx={{ position: 'relative', width: '240px' }}>
+            <Box sx={{ position: 'relative' }}>
               <GenericSearch
                 placeholder={searchPlaceholder}
                 onSearch={onSearch}

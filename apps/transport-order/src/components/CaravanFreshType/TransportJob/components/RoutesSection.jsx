@@ -44,7 +44,6 @@ import {
   updateRouteSchedule,
   createFromPreviousWeek,
 } from '../../../../services/CaravanFreshType/RouteService';
-import { getAllOutlets } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import {
   getTempRoutes,
@@ -80,6 +79,7 @@ export default function RoutesSection({
   onManuallyModifiedRoutesChange, // Add callback to update manually modified routes
   vehicles = [], // Add vehicles list for vehicle change functionality
   todaysAssignedTransportOrderIds = new Set(), // Add today's assigned transport order IDs to filter out assigned orders
+  outletSelectedDate, // Add outlet section's selected date for template creation
 }) {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -921,9 +921,10 @@ export default function RoutesSection({
     }
   };
 
-  // Helper function to check for duplicate routes for today
-  const checkForDuplicateRoutes = (selectedRoutes) => {
-    const today = new Date();
+  // Helper function to check for duplicate routes for a target date
+  const checkForDuplicateRoutes = (selectedRoutes, targetDate = null) => {
+    // Use outlet section's date if provided, otherwise fall back to today
+    const target = targetDate || outletSelectedDate || new Date();
 
     // Get route names from selected routes for comparison
     const selectedRouteNames = selectedRoutes.map((route, index) => {
@@ -935,12 +936,13 @@ export default function RoutesSection({
       return routeName;
     });
 
-    // Get all existing route names for today (both temp routes and permanent routes)
+    // Get all existing route names for target date (both temp routes and permanent routes)
+    const targetDateString = formatDateForAPI(target);
     let existingRouteNames = [];
     const executedRouteNames = []; // Track executed routes separately
 
-    // 1. Check existing temporary routes stored in localStorage for today
-    const existingTempRoutesFromStorage = getTempRoutes(today);
+    // 1. Check existing temporary routes stored in localStorage for target date
+    const existingTempRoutesFromStorage = getTempRoutes(target);
     const tempRouteNamesFromStorage = existingTempRoutesFromStorage.map(
       (tempRoute, index) => {
         const routeName =
@@ -952,9 +954,10 @@ export default function RoutesSection({
       }
     );
 
-    // 2. Check current temporary routes state if we're viewing today
+    // 2. Check current temporary routes state if we're viewing the target date
     let tempRouteNamesFromState = [];
-    if (isToday(selectedDate) && Array.isArray(tempRoutes)) {
+    const selectedDateString = formatDateForAPI(selectedDate);
+    if (selectedDateString === targetDateString && Array.isArray(tempRoutes)) {
       tempRouteNamesFromState = tempRoutes.map((tempRoute, index) => {
         const routeName =
           tempRoute.routeDTO?.routeName ||
@@ -965,22 +968,31 @@ export default function RoutesSection({
       });
     }
 
-    // 3. Check permanent routes for today
+    // 3. Check permanent routes for target date
     let permanentRouteNames = [];
 
-    // Use cached today's routes or current routes if viewing today
-    let todaysPermanentRoutes = [];
-    if (isToday(selectedDate) && Array.isArray(routes)) {
-      // We're currently viewing today, use current routes
-      todaysPermanentRoutes = routes.filter((route) => !route.isTemporary);
-    } else if (todaysRoutes && Array.isArray(todaysRoutes)) {
-      // We're viewing a different date, use cached today's routes
-      todaysPermanentRoutes = todaysRoutes;
+    // Get routes for the target date
+    let targetDatePermanentRoutes = [];
+    if (selectedDateString === targetDateString && Array.isArray(routes)) {
+      // We're currently viewing the target date, use current routes
+      targetDatePermanentRoutes = routes.filter((route) => !route.isTemporary);
+    } else if (isToday(target) && todaysRoutes && Array.isArray(todaysRoutes)) {
+      // We're viewing a different date but target is today, use cached today's routes
+      targetDatePermanentRoutes = todaysRoutes;
+    } else {
+      // Need to filter routes by target date from current routes
+      targetDatePermanentRoutes = (routes || []).filter((route) => {
+        if (route.isTemporary) return false;
+        const routeDate = route.routeDate || route.transportJobDTO?.routeDate || route.routeDTO?.routeDate || route.date;
+        if (!routeDate) return false;
+        const routeDateString = formatDateForAPI(new Date(routeDate));
+        return routeDateString === targetDateString;
+      });
     }
 
-    // Extract route names from today's permanent routes and check for executed routes
-    if (todaysPermanentRoutes.length > 0) {
-      permanentRouteNames = todaysPermanentRoutes.map((route, index) => {
+    // Extract route names from target date's permanent routes and check for executed routes
+    if (targetDatePermanentRoutes.length > 0) {
+      permanentRouteNames = targetDatePermanentRoutes.map((route, index) => {
         const routeName =
           route.routeDTO?.routeName ||
           route.name ||
@@ -990,7 +1002,7 @@ export default function RoutesSection({
       });
 
       // Check for executed routes among permanent routes
-      todaysPermanentRoutes.forEach((route) => {
+      targetDatePermanentRoutes.forEach((route) => {
         if (isRouteExecuted(route)) {
           const routeName =
             route.routeDTO?.routeName ||
@@ -1002,7 +1014,7 @@ export default function RoutesSection({
       });
     }
 
-    // Combine all existing route names for today (remove duplicates)
+    // Combine all existing route names for target date (remove duplicates)
     const allTempNames = [
       ...tempRouteNamesFromStorage,
       ...tempRouteNamesFromState,
@@ -1194,28 +1206,40 @@ export default function RoutesSection({
     }
   };
 
-  // Function to delete existing duplicate routes for today and capture their transport orders
-  const deleteDuplicateRoutesForToday = async (duplicateRouteNames) => {
+  // Function to delete existing duplicate routes for a target date and capture their transport orders
+  const deleteDuplicateRoutesForTargetDate = async (duplicateRouteNames, targetDate) => {
     try {
-      const today = new Date();
+      const target = new Date(targetDate);
       
       // Object to store captured transport orders from deleted routes, keyed by route name
       const capturedTransportOrders = {};
 
-      // 1. Delete permanent route schedules that match the duplicate names for today
+      // 1. Delete permanent route schedules that match the duplicate names for the target date
       const permanentRoutesToDelete = [];
 
-      // Check current routes if we're viewing today, or use cached today's routes
-      let todaysPermanentRoutes = [];
-      if (isToday(selectedDate) && Array.isArray(routes)) {
-        todaysPermanentRoutes = routes.filter((route) => !route.isTemporary);
-      } else if (todaysRoutes && Array.isArray(todaysRoutes)) {
-        todaysPermanentRoutes = todaysRoutes;
+      // Get routes for the target date
+      const targetDateString = formatDateForAPI(target);
+      let targetDatePermanentRoutes = [];
+      
+      // Check if we're currently viewing the target date
+      const selectedDateString = formatDateForAPI(selectedDate);
+      if (selectedDateString === targetDateString && Array.isArray(routes)) {
+        targetDatePermanentRoutes = routes.filter((route) => !route.isTemporary);
+      } else {
+        // Need to fetch routes for the target date
+        // For now, we'll check routes that match the target date from current routes
+        targetDatePermanentRoutes = (routes || []).filter((route) => {
+          if (route.isTemporary) return false;
+          const routeDate = route.routeDate || route.transportJobDTO?.routeDate || route.routeDTO?.routeDate || route.date;
+          if (!routeDate) return false;
+          const routeDateString = formatDateForAPI(new Date(routeDate));
+          return routeDateString === targetDateString;
+        });
       }
 
       // Find permanent routes to delete by matching route names (but exclude executed routes)
       // Also capture their transport orders before deletion
-      for (const route of todaysPermanentRoutes) {
+      for (const route of targetDatePermanentRoutes) {
         const routeName =
           route.routeDTO?.routeName ||
           route.name ||
@@ -1245,8 +1269,9 @@ export default function RoutesSection({
       if (permanentRoutesToDelete.length > 0) {
         await deleteRouteSchedulesInBatch(permanentRoutesToDelete);
 
-        // Update local routes state by removing deleted routes
-        if (isToday(selectedDate)) {
+        // Update local routes state by removing deleted routes if we're viewing the target date
+        const selectedDateString = formatDateForAPI(selectedDate);
+        if (selectedDateString === targetDateString) {
           setRoutes((prevRoutes) =>
             prevRoutes.filter((route) => {
               const scheduleId = route.id || route.scheduleId;
@@ -1255,8 +1280,8 @@ export default function RoutesSection({
           );
         }
 
-        // Update cached today's routes if available
-        if (todaysRoutes) {
+        // Update cached today's routes if available and target is today
+        if (isToday(target) && todaysRoutes) {
           setTodaysRoutes((prevTodaysRoutes) =>
             prevTodaysRoutes.filter((route) => {
               const scheduleId = route.id || route.scheduleId;
@@ -1268,7 +1293,7 @@ export default function RoutesSection({
 
       // 2. Delete temporary routes from localStorage that match the duplicate names
       // Also capture their transport orders before deletion
-      const existingTempRoutes = getTempRoutes(today);
+      const existingTempRoutes = getTempRoutes(target);
       const tempRoutesToKeep = existingTempRoutes.filter((tempRoute) => {
         const routeName =
           tempRoute.routeDTO?.routeName ||
@@ -1300,7 +1325,7 @@ export default function RoutesSection({
 
       if (existingTempRoutes.length > tempRoutesToKeep.length) {
         // Store the filtered temporary routes back to localStorage
-        const dateKey = formatDateForAPI(today);
+        const dateKey = formatDateForAPI(target);
         if (tempRoutesToKeep.length > 0) {
           localStorage.setItem(
             `tempRoutes_${dateKey}`,
@@ -1310,8 +1335,9 @@ export default function RoutesSection({
           localStorage.removeItem(`tempRoutes_${dateKey}`);
         }
 
-        // Update local temporary routes state if we're viewing today
-        if (isToday(selectedDate)) {
+        // Update local temporary routes state if we're viewing the target date
+        const selectedDateString = formatDateForAPI(selectedDate);
+        if (selectedDateString === targetDateString) {
           setTempRoutes(tempRoutesToKeep);
         }
       }
@@ -1319,7 +1345,7 @@ export default function RoutesSection({
       // Return the captured transport orders to be used by the calling function
       return capturedTransportOrders;
     } catch (error) {
-      console.error('Error deleting duplicate routes for today:', error);
+      console.error('Error deleting duplicate routes for target date:', error);
       throw error; // Re-throw to be handled by the calling function
     }
   };
@@ -1330,15 +1356,19 @@ export default function RoutesSection({
     duplicateNamesToReplace = []
   ) => {
     try {
+      // Use outlet section's date if available, otherwise fall back to today
+      const targetDate = outletSelectedDate || new Date();
+      const targetDateString = formatDateForAPI(targetDate);
+      
       const selectedScheduleIdsArray = Array.from(selectedScheduleIds);
 
       // Step 1: Create route schedule templates from selected schedules
       await createRouteScheduleTemplates(selectedScheduleIdsArray);
 
-      // Step 2: Delete existing duplicate routes for today and capture their transport orders
+      // Step 2: Delete existing duplicate routes for target date and capture their transport orders
       let capturedTransportOrders = {};
       if (duplicateNamesToReplace.length > 0) {
-        capturedTransportOrders = await deleteDuplicateRoutesForToday(duplicateNamesToReplace);
+        capturedTransportOrders = await deleteDuplicateRoutesForTargetDate(duplicateNamesToReplace, targetDate);
       }
 
       // Step 3: Enhance selected routes with detailed route information that includes branches
@@ -1394,65 +1424,23 @@ export default function RoutesSection({
         })
       );
 
-      // Step 4: Create permanent route schedules directly for today with auto-populated orders
-      const today = new Date();
-      const todayDateString = formatDateForAPI(today);
-      
-      // Fetch today's outlets/orders separately to ensure we always have today's orders
-      // regardless of what date is displayed in the outlets section
-      let todaysAvailableOrders = [];
-      try {
-        console.log('Fetching today\'s outlets for template creation...');
-        const formattedTodayDate = formatDateForAPI(today);
-        
-        // Use a default time of 1:00 AM for fetching today's orders
-        const defaultTime = new Date();
-        defaultTime.setHours(1, 0, 0, 0);
-        
-        const todaysOutletsData = await getAllOutlets({ 
-          date: formattedTodayDate,
-          startDate: formattedTodayDate,
-          endDate: formattedTodayDate,
-          selectedDate: today,
-          selectedTime: defaultTime
-        });
-        
-        // Extract all transport orders from today's outlets
-        const todaysAllOrders = Array.isArray(todaysOutletsData) 
-          ? todaysOutletsData.flatMap(outlet => outlet.transportOrderDTOS || [])
-          : (todaysOutletsData?.content || []).flatMap(outlet => outlet.transportOrderDTOS || []);
-        
-        // Filter to only include orders with today's delivery date
-        const todaysOrders = todaysAllOrders.filter((order) => {
+      // Step 4: Create permanent route schedules directly for target date with auto-populated orders
+      // Use outlet section's already-fetched orders (availableTransportOrders) filtered by target date
+      const targetDateAvailableOrders = (availableTransportOrders || [])
+        .filter((order) => {
           if (!order.deliveryDateFrom) return false;
           const orderDate = new Date(order.deliveryDateFrom);
           const orderDateString = formatDateForAPI(orderDate);
-          return orderDateString === todayDateString;
+          return orderDateString === targetDateString;
+        })
+        .filter((order) => {
+          // Only exclude already-assigned orders when target date is today
+          if (isToday(targetDate)) {
+            return !todaysAssignedTransportOrderIds.has(order.id);
+          }
+          return true;
         });
-        
-        // Filter out orders that are already assigned to today's routes
-        todaysAvailableOrders = todaysOrders.filter((order) => {
-          return !todaysAssignedTransportOrderIds.has(order.id);
-        });
-        
-        console.log(`Fetched ${todaysAvailableOrders.length} today's orders from ${todaysAllOrders.length} total today's orders for template creation`);
-      } catch (error) {
-        console.error('Error fetching today\'s outlets for template creation:', error);
-        // Fallback: try to filter from availableTransportOrders if fetch fails
-        const todaysOrdersFromAvailable = (availableTransportOrders || []).filter((order) => {
-          if (!order.deliveryDateFrom) return false;
-          const orderDate = new Date(order.deliveryDateFrom);
-          const orderDateString = formatDateForAPI(orderDate);
-          return orderDateString === todayDateString;
-        });
-        
-        // Filter out already assigned orders
-        todaysAvailableOrders = todaysOrdersFromAvailable.filter((order) => {
-          return !todaysAssignedTransportOrderIds.has(order.id);
-        });
-        
-        console.log(`Fallback: Filtered ${todaysAvailableOrders.length} today's available orders from ${todaysOrdersFromAvailable.length} today's orders in availableTransportOrders`);
-      }
+      console.log(`Using ${targetDateAvailableOrders.length} available orders for target date ${targetDateString} from outlet section data`);
       
       const permanentRoutesData = routesWithDetails.map((route) => {
         // Debug branch extraction
@@ -1522,35 +1510,35 @@ export default function RoutesSection({
 
         // First, try to use captured orders from the deleted route with the same name
         if (capturedTransportOrders[routeName] && capturedTransportOrders[routeName].length > 0) {
-          // Filter captured orders to only include today's orders (safety check)
-          const capturedTodayOrders = capturedTransportOrders[routeName].filter((order) => {
+          // Filter captured orders to only include target date's orders (safety check)
+          const capturedTargetDateOrders = capturedTransportOrders[routeName].filter((order) => {
             if (!order.deliveryDateFrom) return false;
             const orderDate = new Date(order.deliveryDateFrom);
             const orderDateString = formatDateForAPI(orderDate);
-            return orderDateString === todayDateString;
+            return orderDateString === targetDateString;
           });
           
           // Use captured orders - these are the same orders that were in the deleted duplicate route
-          matchingOrders = [...capturedTodayOrders];
-          console.log(`Using ${matchingOrders.length} today's captured orders for route "${routeName}" from deleted duplicate (filtered from ${capturedTransportOrders[routeName].length} total)`);
+          matchingOrders = [...capturedTargetDateOrders];
+          console.log(`Using ${matchingOrders.length} captured orders for route "${routeName}" from deleted duplicate (filtered from ${capturedTransportOrders[routeName].length} total)`);
         } else {
-          // No captured orders, auto-populate with matching orders from today's available transport orders only
-          if (routeBranches.length > 0 && todaysAvailableOrders) {
+          // No captured orders, auto-populate with matching orders from target date's available transport orders
+          if (routeBranches.length > 0 && targetDateAvailableOrders) {
             // Use full branch objects if available
             matchingOrders = getOrdersForRouteBranches(
-              todaysAvailableOrders,
+              targetDateAvailableOrders,
               routeBranches
             );
-          } else if (branchIds.length > 0 && todaysAvailableOrders) {
+          } else if (branchIds.length > 0 && targetDateAvailableOrders) {
             // Fallback: create branch objects from IDs and match orders
             const branchObjects = branchIds.map((id) => ({ id, branchId: id }));
             routeBranches = branchObjects; // Update routeBranches for consistency
             matchingOrders = getOrdersForRouteBranches(
-              todaysAvailableOrders,
+              targetDateAvailableOrders,
               branchObjects
             );
           }
-          console.log(`Auto-populated ${matchingOrders.length} orders for route "${routeName}" from today's available orders`);
+          console.log(`Auto-populated ${matchingOrders.length} orders for route "${routeName}" from target date's available orders`);
         }
         // console.log({ matchingOrders });
 
@@ -1569,7 +1557,7 @@ export default function RoutesSection({
         return {
           // Basic route info for permanent route schedule
           routeId: route.routeId || route.transportJobDTO?.routeId || route.id,
-          routeDate: formatDateForAPI(today),
+          routeDate: targetDateString,
           vehicleId: route.transportJobDTO?.vehicleId || route.vehicleId,
           transportIds: transportIds,
           branchIds: branchIds,
@@ -1634,14 +1622,15 @@ export default function RoutesSection({
         const usedCapturedOrders = Object.keys(capturedTransportOrders).length > 0;
         
         let actionMessage;
+        const targetDateFormatted = formatDate(targetDate);
         if (duplicateNamesToReplace.length > 0) {
           if (usedCapturedOrders) {
-            actionMessage = `Templates created and ${permanentRoutesData.length} permanent routes created for today (${duplicateNamesToReplace.length} duplicates overridden with their existing orders preserved)`;
+            actionMessage = `Templates created and ${permanentRoutesData.length} permanent routes created for ${targetDateFormatted} (${duplicateNamesToReplace.length} duplicates overridden with their existing orders preserved)`;
           } else {
-            actionMessage = `Templates created and ${permanentRoutesData.length} permanent routes created for today (${duplicateNamesToReplace.length} duplicates overridden)`;
+            actionMessage = `Templates created and ${permanentRoutesData.length} permanent routes created for ${targetDateFormatted} (${duplicateNamesToReplace.length} duplicates overridden)`;
           }
         } else {
-          actionMessage = `Templates created and ${permanentRoutesData.length} permanent routes created for today`;
+          actionMessage = `Templates created and ${permanentRoutesData.length} permanent routes created for ${targetDateFormatted}`;
         }
 
         onShowSnackbar({
@@ -1656,15 +1645,13 @@ export default function RoutesSection({
       // Clear selection
       setSelectedScheduleIds(new Set());
 
-      // Step 6: Automatically navigate to today's date and reload routes
-      const todayDate = new Date();
-
-      // First navigate to today (this will trigger route clearing in parent component)
-      onDateChange(todayDate);
+      // Step 6: Automatically navigate to target date and reload routes
+      // First navigate to target date (this will trigger route clearing in parent component)
+      onDateChange(targetDate);
 
       // Reload routes to show the newly created permanent routes
       if (onFetchRoutesByDate) {
-        await onFetchRoutesByDate(todayDate);
+        await onFetchRoutesByDate(targetDate);
       }
     } catch (error) {
       console.error('Error creating templates and permanent routes:', error);
@@ -1711,8 +1698,11 @@ export default function RoutesSection({
 
       // Log route IDs to verify we can fetch detailed route info
 
-      // Check for duplicates
-      const duplicateCheck = checkForDuplicateRoutes(selectedRoutes);
+      // Use outlet section's date if available, otherwise fall back to today
+      const targetDate = outletSelectedDate || new Date();
+
+      // Check for duplicates on the target date
+      const duplicateCheck = checkForDuplicateRoutes(selectedRoutes, targetDate);
 
       if (duplicateCheck.hasDuplicates) {
         // Show confirmation dialog for all duplicates (including executed routes)

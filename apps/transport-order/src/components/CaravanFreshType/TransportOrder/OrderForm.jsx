@@ -41,10 +41,10 @@ const OrderForm = ({ order, packageData = [] }) => {
   const [isSubmitting, setIsSubmitting] = useState(false); // Loading state for form submission
 
   const [productCategoryId, setProductCategoryId] = useState(null);
-  const [orderDate, setOrderDate] = useState(null); // Delivery date (existing)
+  const [deliveryDate, setDeliveryDate] = useState(null); // Delivery date (existing)
   const [deliveryTime, setDeliveryTime] = useState(''); // Delivery time (HH:mm)
-  const [uiOrderDate, setUiOrderDate] = useState(null); // Order Date (new)
-  const [uiOrderTime, setUiOrderTime] = useState(''); // Order Time (new HH:mm)
+  const [orderDate, setOrderDate] = useState(null); // Order Date (new)
+  const [orderTime, setOrderTime] = useState(''); // Order Time (new HH:mm)
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -179,7 +179,7 @@ const OrderForm = ({ order, packageData = [] }) => {
             formik.resetForm();
             setEditingProductIndex(null);
             setProductCategoryId(null);
-            setOrderDate(null);
+            setDeliveryDate(null);
             setPackageType('');
             setPackageQuantity('');
             setSelectedPackageId(null);
@@ -264,7 +264,7 @@ const OrderForm = ({ order, packageData = [] }) => {
     const from = formik.values.deliveryDateFrom
       ? new Date(formik.values.deliveryDateFrom)
       : null;
-    if (from) setOrderDate(from);
+    if (from) setDeliveryDate(from);
     // run once on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -305,9 +305,9 @@ const OrderForm = ({ order, packageData = [] }) => {
                 Order Date
               </Typography>
               <Calendar
-                value={uiOrderDate ?? formik.values.orderDate}
+                value={orderDate ?? formik.values.orderDate}
                 onChange={(e) => {
-                  setUiOrderDate(e.value);
+                  setOrderDate(e.value);
                   formik.setFieldValue('orderDate', e.value || null);
                   // Mark touched so cross-field error can display immediately
                   formik.setFieldTouched('orderDate', true, false);
@@ -336,9 +336,9 @@ const OrderForm = ({ order, packageData = [] }) => {
               </Typography>
               <input
                 type="time"
-                value={uiOrderTime || formik.values.orderTime}
+                value={orderTime || formik.values.orderTime}
                 onChange={(e) => {
-                  setUiOrderTime(e.target.value);
+                  setOrderTime(e.target.value);
                   formik.setFieldValue('orderTime', e.target.value || '');
                 }}
                 style={{
@@ -365,9 +365,9 @@ const OrderForm = ({ order, packageData = [] }) => {
               </Typography>
               <Calendar
                 ref={calendarRef}
-                value={orderDate}
+                value={deliveryDate}
                 onChange={(e) => {
-                  setOrderDate(e.value);
+                  setDeliveryDate(e.value);
                   formik.setFieldValue('deliveryDateFrom', e.value || null);
                 }}
                 selectionMode="single"
@@ -477,7 +477,7 @@ const OrderForm = ({ order, packageData = [] }) => {
                   formik.resetForm();
                   setEditingProductIndex(null);
                   setProductCategoryId(null);
-                  setOrderDate(null);
+                  setDeliveryDate(null);
                   setSelectedPackageId(null);
                 }}
                 disabled={isSubmitting}

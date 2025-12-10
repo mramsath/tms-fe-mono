@@ -86,11 +86,8 @@ export const getAllOutlets = async (params = {}) => {
         // Determine start and end dates for UTC date range filtering
         let startDateUTC, endDateUTC;
         
-        // Priority: Use explicit startDate/endDate if provided
-        if (params.startDate && params.endDate) {
-            startDateUTC = formatDateToUTCISO(params.startDate, true);
-            endDateUTC = formatDateToUTCISO(params.endDate, false);
-        } else if (params.selectedDate) {
+        // Priority: Use selectedDate/selectedTime when provided (ensures time override works)
+        if (params.selectedDate) {
             // Use selectedDate as both start and end if only one date is provided
             const dateObj = params.selectedDate instanceof Date ? params.selectedDate : new Date(params.selectedDate);
             
@@ -108,6 +105,10 @@ export const getAllOutlets = async (params = {}) => {
             }
             
             endDateUTC = formatDateToUTCISO(dateObj, false);
+        } else if (params.startDate && params.endDate) {
+            // Fallback to explicit start/end dates (no time component)
+            startDateUTC = formatDateToUTCISO(params.startDate, true);
+            endDateUTC = formatDateToUTCISO(params.endDate, false);
         } else if (params.date) {
             // If date is provided as a string, use it directly or format it
             const dateObj = typeof params.date === 'string' ? new Date(params.date) : params.date;
