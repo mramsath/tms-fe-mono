@@ -39,7 +39,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
   const [creatingRoute, setCreatingRoute] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState(null); // Track selected route object
   const [hasTempRoutes, setHasTempRoutes] = useState(false); // Track if temp routes exist for today
-
+const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
   const validationSchema = Yup.object({
     routeName: Yup.string()
       .trim()
@@ -204,10 +204,10 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
       );
 
       // Filter out vehicles that are already assigned to routes for today
-      const availableVehicles = allVehicles.filter(vehicle => 
-        !vehicleIdsWithSchedules.has(vehicle.id)
-      );
-      
+      // const availableVehicles = allVehicles.filter(vehicle => 
+      //   !vehicleIdsWithSchedules.has(vehicle.id)
+      // );
+      const availableVehicles = allVehicles
       console.log('=== VEHICLE AND ROUTE FILTERING DEBUG ===');
       console.log('All vehicles:', allVehicles.length);
       console.log('All routes:', allRoutes.length);
@@ -244,6 +244,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
       setFilteredVehicles(availableVehicles);
       setRoutes(allRoutes);
       setFilteredRoutes(availableRoutes);
+      setScheduledVehicleIds(vehicleIdsWithSchedules);
     } catch (error) {
       console.error('Failed to fetch vehicles, routes and schedules:', error);
       console.error('Error details:', {
@@ -256,6 +257,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
       setFilteredVehicles([]);
       setRoutes([]);
       setFilteredRoutes([]);
+      setScheduledVehicleIds(new Set());
     } finally {
       setLoadingVehicles(false);
       setLoadingRoutes(false);
@@ -439,7 +441,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
                   </MenuItem>
                 ) : (
                   filteredVehicles.map((vehicle) => (
-                    <MenuItem key={vehicle.id} value={vehicle.id}>
+                    <MenuItem key={vehicle.id} value={vehicle.id} disabled={scheduledVehicleIds.has(vehicle.id)}>
                       {(() => {
                         const baseLabel =
                           (vehicle.name && vehicle.name !== "null" ? vehicle.name : null) ||
