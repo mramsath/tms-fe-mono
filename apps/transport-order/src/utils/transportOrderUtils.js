@@ -255,24 +255,6 @@ export const organizeBulkUploadData = (
   return Object.values(orderGroups);
 };
 
-// Date utilities
-export const formatDateTime = (dateTime) => {
-  if (!dateTime) return 'Invalid Date';
-
-  const fixedDate = dateTime.endsWith('Z') ? dateTime : `${dateTime}Z`;
-  const options = {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  };
-  const formatted = new Intl.DateTimeFormat('en-US', options).format(
-    new Date(fixedDate)
-  );
-  return formatted.replace(',', ' |');
-};
 
 export const formatDate = (date) => {
   if (!date) return null;
@@ -616,4 +598,32 @@ export const getPackageQty = (order) => {
   }
 
   return 0;
+};
+
+export const formatDateTime = (dateTime) => {
+  if (!dateTime) return 'N/A';
+
+  try {
+    // Use the datetime string directly — no timezone conversion
+    const date = new Date(dateTime);
+
+    if (isNaN(date.getTime())) {
+      return 'Invalid Date';
+    }
+
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const year = date.getFullYear();
+
+    let hours = date.getHours();
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12 || 12; // Convert to 12-hour format
+    const formattedTime = `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+
+    return `${month}/${day}/${year} | ${formattedTime}`;
+  } catch (error) {
+    console.error('Error formatting date:', error, 'Input:', dateTime);
+    return 'Invalid Date';
+  }
 };
