@@ -124,16 +124,14 @@ const ProductPageV2 = ({ userEmail }) => {
 
       const response = await getAllProducts(params);
       // Filter products to show only active ones
-      const activeProducts = response.content.filter(
-        (product) => product.active === true
-      );
-      setProducts(activeProducts);
-      setTotalItems(activeProducts.length);
+      
+      setProducts(response.content);
+      setTotalItems(response.totalElements);
       setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
       setProductStatuses((prev) =>
         prev.map((item) =>
           item.status === 'All'
-            ? { ...item, count: activeProducts.length }
+            ? { ...item, count: response.totalElements }
             : item
         )
       );
