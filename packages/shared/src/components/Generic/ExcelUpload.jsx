@@ -99,6 +99,7 @@ const ExcelUpload = ({
                     value={orderDate}
                     onChange={(e) => setOrderDate(e.target.value)}
                     InputLabelProps={{ shrink: true }}
+                    fullWidth
                   />
                   <TextField
                     label="Order time"
@@ -108,6 +109,7 @@ const ExcelUpload = ({
                     onChange={(e) => setOrderTime(e.target.value)}
                     InputLabelProps={{ shrink: true }}
                     inputProps={{ step: 60 }}
+                    fullWidth
                   />
                 </Box>
                 <Box display="flex" gap={1} alignItems="center">
@@ -118,6 +120,7 @@ const ExcelUpload = ({
                     value={deliveryDate}
                     onChange={(e) => setDeliveryDate(e.target.value)}
                     InputLabelProps={{ shrink: true }}
+                    fullWidth
                   />
                   <TextField
                     label="Delivery time"
@@ -127,6 +130,7 @@ const ExcelUpload = ({
                     onChange={(e) => setDeliveryTime(e.target.value)}
                     InputLabelProps={{ shrink: true }}
                     inputProps={{ step: 60 }}
+                    fullWidth
                   />
                 </Box>
               </Box>
