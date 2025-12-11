@@ -141,8 +141,8 @@ const TransportOrderPage = ({
     const resolvedPriority = (priority || 'LOW').toUpperCase();
     return (
       PRIORITY_COLORS[resolvedPriority] || {
-        backgroundColor: '#1976D2',
-        color: '#FFFFFF',
+        backgroundColor: '#E8F1FC',
+        color: '#1565C0',
       }
     );
   };
@@ -543,15 +543,16 @@ const TransportOrderPage = ({
                     Status
                   </Typography>
                   <Chip
-                    label={orderToView.orderStatus || 'UNKNOWN'}
-                    color={
-                      orderToView.orderStatus === 'PENDING'
-                        ? 'warning'
-                        : orderToView.orderStatus === 'CANCELLED'
-                        ? 'error'
-                        : 'default'
-                    }
-                    sx={{ fontWeight: 600, mb: 1, minWidth: 100 }}
+                    label={formatStatusLabel(orderToView.orderStatus)}
+                    size="small"
+                    sx={{
+                      fontWeight: 600,
+                      mb: 1,
+                      minWidth: 100,
+                      backgroundColor: getStatusColors(orderToView.orderStatus)
+                        .backgroundColor,
+                      color: getStatusColors(orderToView.orderStatus).color,
+                    }}
                   />
                 </Grid>
                 <Grid item xs={12} sm={6}>
@@ -563,17 +564,16 @@ const TransportOrderPage = ({
                     Priority
                   </Typography>
                   <Chip
-                    label={orderToView.priority || 'LOW'}
-                    color={
-                      orderToView.priority === 'HIGH'
-                        ? 'error'
-                        : orderToView.priority === 'MEDIUM'
-                        ? 'warning'
-                        : orderToView.priority === 'LOW'
-                        ? 'success'
-                        : 'default'
-                    }
-                    sx={{ fontWeight: 600, mb: 1, minWidth: 100 }}
+                    label={formatPriorityLabel(orderToView.priority)}
+                    size="small"
+                    sx={{
+                      fontWeight: 600,
+                      mb: 1,
+                      minWidth: 100,
+                      backgroundColor: getPriorityColors(orderToView.priority)
+                        .backgroundColor,
+                      color: getPriorityColors(orderToView.priority).color,
+                    }}
                   />
                 </Grid>
                 <Grid item xs={12} sm={6}>
@@ -582,14 +582,10 @@ const TransportOrderPage = ({
                     color="text.secondary"
                     sx={{ mb: 0.5 }}
                   >
-                    Created At
+                    Order Date
                   </Typography>
                   <Typography variant="body1" sx={{ mb: 1 }}>
-                    {orderToView.createdAt
-                      ? new Date(orderToView.createdAt).toLocaleString()
-                      : orderToView.orderDate
-                      ? new Date(orderToView.orderDate).toLocaleString()
-                      : 'N/A'}
+                    {formatDateTime(orderToView?.orderDateTime)}
                   </Typography>
                 </Grid>
                 <Grid item xs={12} sm={6}>
@@ -598,14 +594,10 @@ const TransportOrderPage = ({
                     color="text.secondary"
                     sx={{ mb: 0.5 }}
                   >
-                    Delivery Window
+                    Target Delivery Date
                   </Typography>
                   <Typography variant="body1" sx={{ mb: 1 }}>
-                    {orderToView.earliestDeliveryDate ||
-                      orderToView.deliveryDateFrom}{' '}
-                    -{' '}
-                    {orderToView.latestDeliveryDate ||
-                      orderToView.deliveryDateTo}
+                    {formatDateTime(orderToView.earliestDeliveryDate)}
                   </Typography>
                 </Grid>
               </Grid>
