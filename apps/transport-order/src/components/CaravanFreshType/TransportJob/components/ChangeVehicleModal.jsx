@@ -208,29 +208,38 @@ export default function ChangeVehicleModal({
             <MenuItem value="">
               <em>Select a vehicle</em>
             </MenuItem>
-            {vehicles.map((vehicle) => (
-              <MenuItem 
-                key={vehicle.id} 
-                value={vehicle.id}
-                disabled={assignedVehicleSet.has(vehicle.id)}
-              >
-                {(() => {
-                  // Use same display logic as AddRouteModal for consistency
-                  const baseLabel =
-                    (vehicle.name && vehicle.name !== "null" ? vehicle.name : null) ||
-                    (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `vehicle No:${vehicle.registrationPlate}` : null) ||
-                    (vehicle.registrationNo && vehicle.registrationNo !== "null" ? `vehicle No:${vehicle.registrationNo}` : null) ||
-                    (vehicle.vehicleName && vehicle.vehicleName !== "null" ? vehicle.vehicleName : null) ||
-                    (vehicle.id ? `Vehicle id: ${vehicle.id}` : "Unnamed Vehicle");
-                  
-                  const capacity = vehicle.capacity ?? vehicle.vehicleCapacity;
-                  
-                  return capacity !== undefined && capacity !== null && capacity !== ''
-                    ? `${baseLabel}  (Capacity: ${capacity})`
-                    : baseLabel;
-                })()}
-              </MenuItem>
-            ))}
+            {vehicles.map((vehicle) => {
+  const isAssigned = assignedVehicleSet.has(vehicle.id);
+
+  const baseLabel =
+    (vehicle.name && vehicle.name !== "null" ? vehicle.name : null) ||
+    (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `Vehicle No: ${vehicle.registrationPlate}` : null) ||
+    (vehicle.registrationNo && vehicle.registrationNo !== "null" ? `Vehicle No: ${vehicle.registrationNo}` : null) ||
+    (vehicle.vehicleName && vehicle.vehicleName !== "null" ? vehicle.vehicleName : null) ||
+    (vehicle.id ? `Vehicle ID: ${vehicle.id}` : "Unnamed Vehicle");
+
+  const capacity = vehicle.capacity ?? vehicle.vehicleCapacity;
+  const label = capacity ? `${baseLabel} (Capacity: ${capacity})` : baseLabel;
+
+  return (
+    <MenuItem key={vehicle.id} value={vehicle.id}>
+      {/* Colored dot */}
+      <span
+        style={{
+          display: "inline-block",
+          width: 10,
+          height: 10,
+          borderRadius: "50%",
+          backgroundColor: isAssigned ? "red" : "green",
+          marginRight: 8,
+        }}
+      ></span>
+      {label}
+    </MenuItem>
+  );
+})}
+
+
           </Select>
         </FormControl>
 
