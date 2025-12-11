@@ -258,7 +258,7 @@ const DriverCard = ({ driver, onDelete, onUpdate, onView, userEmail }) => {
           </Typography>
         {/* Assigned Status */}
         <Chip
-          label={isAssigned ? "Assigned" : "Not Assign"}
+          label={isAssigned ? "Assigned" : "Not Assigned"}
           sx={{
             backgroundColor: isAssigned ? "#CBFFDE" : "#FFD4D1",
             color: isAssigned ? "#00732A" : "#8B322C",

@@ -44,6 +44,7 @@ export default function RouteCard({
   vehicles = [], // Available vehicles list for vehicle change
   onVehicleChanged, // Callback when vehicle is changed
   selectedDate, // Selected date for date-aware drag and drop
+  assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
 }) {
   // console.log('RouteCard - Rendering with route:', route);
   
@@ -1182,6 +1183,7 @@ export default function RouteCard({
           vehicles={vehicles}
           onVehicleChange={handleVehicleChange}
           loading={isUpdatingVehicle}
+          assignedVehicleIds={assignedVehicleIds}
         />
       </Paper>
 

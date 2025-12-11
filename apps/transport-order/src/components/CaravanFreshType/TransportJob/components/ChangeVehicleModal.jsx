@@ -24,7 +24,10 @@ export default function ChangeVehicleModal({
   vehicles = [],
   onVehicleChange,
   loading = false,
+  assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
 }) {
+  const assignedVehicleSet = new Set(assignedVehicleIds);
+
   const { t } = useTranslation('transportOrder');
   const [selectedVehicleId, setSelectedVehicleId] = useState('');
   const [selectedVehicle, setSelectedVehicle] = useState(null);
@@ -209,6 +212,7 @@ export default function ChangeVehicleModal({
               <MenuItem 
                 key={vehicle.id} 
                 value={vehicle.id}
+                disabled={assignedVehicleSet.has(vehicle.id)}
               >
                 {(() => {
                   // Use same display logic as AddRouteModal for consistency

@@ -80,6 +80,7 @@ export default function RoutesSection({
   vehicles = [], // Add vehicles list for vehicle change functionality
   todaysAssignedTransportOrderIds = new Set(), // Add today's assigned transport order IDs to filter out assigned orders
   outletSelectedDate, // Add outlet section's selected date for template creation
+  assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
 }) {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -3565,6 +3566,7 @@ export default function RoutesSection({
                   vehicles={vehicles}
                   onVehicleChanged={handleVehicleChanged}
                   selectedDate={selectedDate}
+                  assignedVehicleIds={assignedVehicleIds}
                 />
               );
             })}
