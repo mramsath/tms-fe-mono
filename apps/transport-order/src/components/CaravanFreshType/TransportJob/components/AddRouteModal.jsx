@@ -440,20 +440,34 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
                     </Typography>
                   </MenuItem>
                 ) : (
-                  filteredVehicles.map((vehicle) => (
-                    <MenuItem key={vehicle.id} value={vehicle.id} disabled={scheduledVehicleIds.has(vehicle.id)}>
-                      {(() => {
-                        const baseLabel =
-                          (vehicle.name && vehicle.name !== "null" ? vehicle.name : null) ||
-                          (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `vehicle No:${vehicle.registrationPlate}` : null) ||
-                          (vehicle.id ? `Vehicle id: ${vehicle.id}` : "Unnamed Vehicle");
-                        const capacity = vehicle.capacity ?? vehicle.vehicleCapacity;
-                        return capacity !== undefined && capacity !== null && capacity !== ''
-                          ? `${baseLabel}  (Capacity: ${capacity})`
-                          : baseLabel;
-                      })()}
-                    </MenuItem>
-                  ))
+                  filteredVehicles.map((vehicle) => {
+                    const isScheduled = scheduledVehicleIds.has(vehicle.id);
+                  
+                    const baseLabel =
+                      (vehicle.name && vehicle.name !== "null" ? vehicle.name : null) ||
+                      (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `Vehicle No: ${vehicle.registrationPlate}` : null) ||
+                      (vehicle.id ? `Vehicle ID: ${vehicle.id}` : "Unnamed Vehicle");
+                  
+                    const capacity = vehicle.capacity ?? vehicle.vehicleCapacity;
+                    const label = capacity ? `${baseLabel} (Capacity: ${capacity})` : baseLabel;
+                  
+                    return (
+                      <MenuItem key={vehicle.id} value={vehicle.id}>
+                        {/* Colored dot for availability */}
+                        <span
+                          style={{
+                            display: "inline-block",
+                            width: 10,
+                            height: 10,
+                            borderRadius: "50%",
+                            backgroundColor: isScheduled ? "red" : "green",
+                            marginRight: 8,
+                          }}
+                        ></span>
+                        {label}
+                      </MenuItem>
+                    );
+                  })                  
                 )}
               </Select>
               {formik.touched.vehicleId && formik.errors.vehicleId && (
