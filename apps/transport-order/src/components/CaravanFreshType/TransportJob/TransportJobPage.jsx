@@ -61,7 +61,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   
   // State for outlets section visibility
   const [showOutletsSection, setShowOutletsSection] = useState(false);
-  
+  const [assignedVehicleIds, setAssignedVehicleIds] = useState(new Set());
   // Helper functions
   const formatTime = (time) => {
     return time.toLocaleTimeString('en-US', {
@@ -270,14 +270,22 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       
       console.log('Routes array to set (by date):', routesArray);
       console.log('Routes array length:', routesArray.length);
-      
+      const assigneduniqueVehicleIds = [
+        ...new Set(
+          routesArray
+            .map(r => r.transportJobDTO?.vehicleId)
+            .filter(Boolean)
+        )
+      ];
+console.log('Unique vehicle ids:', assigneduniqueVehicleIds);      
       // Always set the routes state, even if empty
       setRoutes(routesArray);
-      
+      setAssignedVehicleIds(assigneduniqueVehicleIds);
     } catch (error) {
       console.error('Failed to fetch route schedules by date:', error);
       // On error, set routes to empty array to clear previous data
       setRoutes([]);
+      setAssignedVehicleIds(new Set());
       handleShowSnackbar({
         open: true,
         message: t('jobPlanner.routesApiError') || 'Failed to load routes by date. Please check your connection and try again.',
@@ -2039,6 +2047,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 vehicles={vehicles}
                 todaysAssignedTransportOrderIds={todaysAssignedTransportOrderIds}
                 outletSelectedDate={leftPanelDate}
+                assignedVehicleIds={assignedVehicleIds}
               />
             </Box>
           </Box>
