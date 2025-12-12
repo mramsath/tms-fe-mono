@@ -362,7 +362,7 @@ const Branches = ({
       console.error('Error deleting branch:', error);
       setSnackbar({
         open: true,
-        message: 'Error deleting branch. Please try again.',
+        message: error?.response?.data?.message || 'Error deleting branch. Please try again.',
         severity: 'error',
       });
       setShowConfirm(false);
@@ -1403,16 +1403,7 @@ const Branches = ({
           </Box>
         </Box>
 
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            flex: 1,
-            minWidth: 300,
-            justifyContent: 'center',
-          }}
-        ></Box>
+      
         <Box
           sx={{
             display: 'flex',

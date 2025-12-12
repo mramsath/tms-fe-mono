@@ -204,7 +204,7 @@ export const organizeBulkUploadData = (
         customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
         branchId: branchId,
         orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
-        orderDate: new Date().toISOString().slice(0, 16),
+        orderDate: new Date().toISOString(),
         orderDateTime: row.orderDateTime || new Date().toISOString(),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
@@ -212,7 +212,8 @@ export const organizeBulkUploadData = (
           ? normalizedPriority
           : DEFAULT_VALUES.PRIORITY,
         orderStatus: 'PENDING', // Set orderStatus at code level
-        deliveryDateFrom: row.deliveryDateFrom || new Date().toISOString(),
+        earliestDeliveryDate: row.deliveryDateFrom || row.earliestDeliveryDate || new Date().toISOString(),
+        ...(row.deliveryDateTo || row.latestDeliveryDate ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate } : {}),
         packageCreateDTOS: [],
       };
     }
@@ -254,24 +255,6 @@ export const organizeBulkUploadData = (
   return Object.values(orderGroups);
 };
 
-// Date utilities
-export const formatDateTime = (dateTime) => {
-  if (!dateTime) return 'Invalid Date';
-
-  const fixedDate = dateTime.endsWith('Z') ? dateTime : `${dateTime}Z`;
-  const options = {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  };
-  const formatted = new Intl.DateTimeFormat('en-US', options).format(
-    new Date(fixedDate)
-  );
-  return formatted.replace(',', ' |');
-};
 
 export const formatDate = (date) => {
   if (!date) return null;
@@ -353,7 +336,6 @@ export const getStatusesWithCounts = (orderCountByStatus = []) => {
   return statusesWithCounts;
 };
 
-// Search utilities
 export const buildSearchPayload = (
   searchTerm,
   enabledFields,
@@ -363,33 +345,51 @@ export const buildSearchPayload = (
 ) => {
   const payload = { allTrue: false };
 
-  // Handle search term - set allTrue to false whenever searching
+  // Handle search term
   if (searchTerm) {
     if (enabledFields.length === searchFields.length) {
-      // Search across all fields but still set allTrue to false since it's a specific search
       payload.value = searchTerm;
-      payload.allTrue = false;
     } else {
-      // Search in specific fields
       searchFields.forEach((field) => {
         if (enabledFields.includes(field.value)) {
           payload[field.value] = searchTerm;
         }
       });
-      payload.allTrue = false;
     }
   }
 
-  // Handle date (single); support both a Date or an array with first element
-  if (dateRange) {
-    const dateValue = Array.isArray(dateRange) ? dateRange[0] : dateRange;
-    if (dateValue) {
-      payload.deliveryDateFrom = formatDate(dateValue);
-    }
-  }
+  // Handle date (single or array) OR default to today's date
+  const selectedDate = Array.isArray(dateRange)
+    ? dateRange?.[0]
+    : dateRange;
 
-  // Handle status (only if not "All")
-  if (selectedStatus && selectedStatus !== 'All') {
+  const baseDate =
+    selectedDate instanceof Date
+      ? selectedDate
+      : selectedDate
+      ? new Date(selectedDate)
+      : new Date(); // default → today
+
+  const startOfDay = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate(),
+    0, 0, 0, 0
+  );
+
+  const endOfDay = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate(),
+    23, 59, 59, 999
+  );
+
+  // API expects fromDate / toDate
+  payload.fromDate = startOfDay.toISOString();
+  payload.toDate = endOfDay.toISOString();
+
+  // Handle status
+  if (selectedStatus && selectedStatus !== "All") {
     payload.orderStatus = selectedStatus;
   }
 
@@ -405,19 +405,27 @@ export const getFormInitialValues = (order) => {
     const d = new Date(order.orderDateTime);
     if (!Number.isNaN(d.getTime())) {
       derivedOrderDate = d;
-      const hh = String(d.getUTCHours()).padStart(2, '0');
-      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      // Use local time instead of UTC
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
       derivedOrderTime = `${hh}:${mm}`;
     }
   }
 
+  // Support both legacy and new delivery date fields from the API
+  const deliveryFrom =
+    order?.deliveryDateFrom || order?.earliestDeliveryDate || null;
+  const deliveryTo =
+    order?.deliveryDateTo || order?.latestDeliveryDate || null;
+
   // Derive Delivery Time (HH:mm) from deliveryDateFrom if present
   let derivedDeliveryTime = '';
-  if (order?.deliveryDateFrom) {
-    const d = new Date(order.deliveryDateFrom);
+  if (deliveryFrom) {
+    const d = new Date(deliveryFrom);
     if (!Number.isNaN(d.getTime())) {
-      const hh = String(d.getUTCHours()).padStart(2, '0');
-      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      // Use local time instead of UTC
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
       derivedDeliveryTime = `${hh}:${mm}`;
     }
   }
@@ -446,13 +454,9 @@ export const getFormInitialValues = (order) => {
             totalItemQty: item?.totalItemQty,
           })) || [],
       })) || [],
-    deliveryDateFrom: order?.deliveryDateFrom
-      ? new Date(order.deliveryDateFrom)
-      : null,
+    deliveryDateFrom: deliveryFrom ? new Date(deliveryFrom) : null,
     deliveryTime: derivedDeliveryTime,
-    deliveryDateTo: order?.deliveryDateTo
-      ? new Date(order.deliveryDateTo)
-      : null,
+    deliveryDateTo: deliveryTo ? new Date(deliveryTo) : null,
   };
 };
 
@@ -487,14 +491,23 @@ export const processTransportOrderPayload = (values, isUpdate = false) => {
 
   // Delivery date + time
   if (processedValues.deliveryDateFrom) {
-    processedValues.deliveryDateFrom = convertToUTC(
+    processedValues.earliestDeliveryDate = convertToUTC(
       processedValues.deliveryDateFrom,
+      processedValues.deliveryTime
+    );
+  }
+
+  if (processedValues.deliveryDateTo) {
+    processedValues.latestDeliveryDate = convertToUTC(
+      processedValues.deliveryDateTo,
       processedValues.deliveryTime
     );
   }
 
   delete processedValues.orderDate;
   delete processedValues.orderTime;
+  delete processedValues.deliveryDateFrom;
+  delete processedValues.deliveryDateTo;
   delete processedValues.deliveryTime;
 
   return processedValues;
@@ -585,4 +598,32 @@ export const getPackageQty = (order) => {
   }
 
   return 0;
+};
+
+export const formatDateTime = (dateTime) => {
+  if (!dateTime) return 'N/A';
+
+  try {
+    // Use the datetime string directly — no timezone conversion
+    const date = new Date(dateTime);
+
+    if (isNaN(date.getTime())) {
+      return 'Invalid Date';
+    }
+
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const year = date.getFullYear();
+
+    let hours = date.getHours();
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12 || 12; // Convert to 12-hour format
+    const formattedTime = `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+
+    return `${month}/${day}/${year} | ${formattedTime}`;
+  } catch (error) {
+    console.error('Error formatting date:', error, 'Input:', dateTime);
+    return 'Invalid Date';
+  }
 };

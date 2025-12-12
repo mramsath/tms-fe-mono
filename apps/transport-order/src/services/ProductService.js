@@ -27,7 +27,7 @@ export const getAllProducts = async (params = {}) => {
         if (params.endDate) {
             queryParams.endDate = params.endDate;
         }
-        
+        queryParams.active = true;
         const response = await coreApiClient.get('/products/all', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {

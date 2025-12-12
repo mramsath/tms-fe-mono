@@ -31,6 +31,7 @@ import {
   Tooltip,
   Popover,
   Typography,
+  useTheme,
 } from '@mui/material';
 import {
   ConfirmationDialog,
@@ -43,7 +44,7 @@ import {
   StatusIndicators,
   LoadingSpinner,
 } from '@tms/shared';
-import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
+// Icons moved to DateNavigation component
 import dayjs from 'dayjs';
 import {
   Dialog,
@@ -84,6 +85,7 @@ import {
 } from '../../../index';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { EXCEL_TEMPLATE_CONFIG } from '../../../constants/transportOrderConstants';
+import DateNavigation from './DateNavigation';
 
 // No fallback branch data - only use branches from backend
 
@@ -133,9 +135,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [formType, setFormType] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
 
+  console.log({ orderStatuses, getDefaultStatuses: getDefaultStatuses() });
 
-  console.log({orderStatuses,getDefaultStatuses:getDefaultStatuses()});
-  
   const [dateRange, setDateRange] = useState(new Date());
   // Format a Date to YYYY-MM-DD using local time (avoid UTC off-by-one)
   const formatLocalYyyyMmDd = (date) => {
@@ -181,8 +182,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   );
 
   const { t } = useTranslation('transportOrder');
-  const isMobile = useMediaQuery('(max-width: 885px)');
-  const isStatusDropdown = useMediaQuery('(max-width: 1550px)');
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
   const [loading, setLoading] = useState(false); // Add loading state
   const [searchLoading, setSearchLoading] = useState(false); // Add search-specific loading state
@@ -202,6 +204,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
 
+  useEffect(() => {
+    setIsStatusDropdown(isMobile);
+  }, [isMobile]);
   // 🔹 Function: fetch customers and extract branches
   const fetchCustomers = async () => {
     try {
@@ -605,7 +610,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               ? new Date(dateLike)
               : dateLike;
           if (Number.isNaN(d.getTime())) return '';
-          return d.toISOString().split('T')[0];
+          // Use local date formatting to avoid timezone issues
+          return formatLocalYyyyMmDd(d);
         } catch {
           return '';
         }
@@ -618,8 +624,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               ? new Date(dateLike)
               : dateLike;
           if (Number.isNaN(d.getTime())) return '';
-          const hh = String(d.getUTCHours()).padStart(2, '0');
-          const mm = String(d.getUTCMinutes()).padStart(2, '0');
+          // Use local time instead of UTC
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
           return `${hh}:${mm}`;
         } catch {
           return '';
@@ -697,6 +704,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           order.branch
         );
         const dFrom = getFirstNonEmpty(
+          order.earliestDeliveryDate,
           order.deliveryDateFrom,
           order.deliveryFrom,
           order.deliveryStartDate,
@@ -2094,7 +2102,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           `Order ${index + 1}: Branch ID is required and must be greater than 0`
         );
       }
-      if (!order.deliveryDateFrom) {
+      if (!order.earliestDeliveryDate) {
         validationErrors.push(`Order ${index + 1}: Delivery date is required`);
       }
       if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
@@ -2331,11 +2339,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   const fetchTransportOrders = async (searchTerm, isSearch = false) => {
     try {
-      if (isSearch) {
-        setSearchLoading(true);
-      } else {
-        setLoading(true);
-      }
+      if (isSearch) setSearchLoading(true);
+      else setLoading(true);
 
       const params = {
         page: currentPage - 1,
@@ -2344,6 +2349,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         search: searchTerm?.trim() || undefined,
       };
 
+      // Single source of truth
       const payload = buildSearchPayload(
         searchTerm,
         enabledFields,
@@ -2351,35 +2357,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         selectedStatus,
         SEARCH_FIELDS
       );
-      // Ensure deliveryDateFrom is sent; default to today if not selected
-      try {
-        const selectedDate = Array.isArray(dateRange)
-          ? dateRange?.[0]
-          : dateRange;
-        const today = new Date();
-        const effectiveDate =
-          selectedDate instanceof Date ? selectedDate : today;
-        payload.deliveryDateFrom = formatLocalYyyyMmDd(effectiveDate);
-      } catch {
-        payload.deliveryDateFrom = formatLocalYyyyMmDd(new Date());
-      }
+
       const response = await searchTransportOrder(params, payload);
 
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
 
-      // Update order count by status if available
       if (response.orderCountByStatusDTOS) {
         setOrderCountByStatus(response.orderCountByStatusDTOS);
       }
     } catch (error) {
       console.error('Error fetching transport orders:', error);
     } finally {
-      if (isSearch) {
-        setSearchLoading(false);
-      } else {
-        setLoading(false);
-      }
+      if (isSearch) setSearchLoading(false);
+      else setLoading(false);
     }
   };
 
@@ -2626,9 +2617,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       );
       setSnackbar({
         open: true,
-        message: `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'} : ${
-          error.response.data.message
-        }`,
+        message:
+          error?.response?.data?.message ||
+          `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'}`,
         severity: 'error',
       });
     }
@@ -2805,33 +2796,52 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         }}
       >
         {/* Left Section: Status Filters */}
-        {/* <Box
+        <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
             minWidth: 'fit-content',
           }}
-        > */}
-        <StatusIndicators
-          statuses={orderStatuses.map((s) => ({
-            ...s,
-            status: s.displayName || s.status,
-          }))}
-          selectedStatus={
-            selectedStatus === 'All'
-              ? 'All'
-              : orderStatuses.find((s) => s.status === selectedStatus)
-                  ?.displayName || selectedStatus
-          }
-          handleStatusClick={(displayName) => {
-            const statusObj = orderStatuses.find(
-              (s) => s.displayName === displayName || s.status === displayName
-            );
-            handleStatusClick(statusObj?.status || displayName);
-          }}
-        />
-        {/* </Box> */}
+        >
+          <Box sx={{ minWidth: 160 }}>
+            {isStatusDropdown ? (
+              <StatusDropdown
+                value={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : orderStatuses.find((s) => s.status === selectedStatus)
+                        ?.displayName || selectedStatus
+                }
+                onChange={handleDropdownChange}
+                options={orderStatuses.map((s) => ({
+                  status: s.displayName || s.status,
+                  count: s.count,
+                }))}
+              />
+            ) : (
+              <StatusIndicators
+                statuses={orderStatuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
+                selectedStatus={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : orderStatuses.find((s) => s.status === selectedStatus)
+                        ?.displayName || selectedStatus
+                }
+                handleStatusClick={(displayName) => {
+                  const statusObj = orderStatuses.find(
+                    (s) =>
+                      s.displayName === displayName || s.status === displayName
+                  );
+                  handleStatusClick(statusObj?.status || displayName);
+                }}
+              />
+            )}
+          </Box>
+        </Box>
 
         {/* Right Section: Action Buttons */}
         <Box
@@ -2844,111 +2854,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }}
         >
           {/* Date Navigation Component */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              bgcolor: 'white',
-              borderRadius: { xs: 1, sm: 1, md: 0.75 },
-              border: '1px solid',
-              borderColor: 'grey.300',
-              overflow: 'hidden',
-              height: { xs: 'auto', sm: 'auto', md: '40px' },
-              '&:hover': { borderColor: 'primary.main' },
-            }}
-          >
-            <Tooltip title="Previous Day">
-              <IconButton
-                onClick={() => navigateDate('left')}
-                size="small"
-                sx={{
-                  color: 'primary.main',
-                  p: { xs: 0.5, sm: 0.375, md: 0.25 },
-                }}
-              >
-                <ChevronLeft sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title="Select Date">
-              <Box
-                onClick={handleCalendarClick}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  px: { xs: 1, sm: 0.75, md: 0.5 },
-                  cursor: 'pointer',
-                  '&:hover': { bgcolor: 'grey.100' },
-                }}
-              >
-                <CalendarToday
-                  sx={{
-                    color: 'primary.main',
-                    fontSize: { xs: 18, sm: 16, md: 14 },
-                    mr: { xs: 0.5, sm: 0.375, md: 0.25 },
-                  }}
-                />
-                <Typography
-                  variant="body2"
-                  color="primary"
-                  sx={{
-                    fontSize: {
-                      xs: '0.875rem',
-                      sm: '0.8rem',
-                      md: '0.75rem',
-                    },
-                  }}
-                >
-                  {formatDateDisplay(dateRange)}
-                </Typography>
-              </Box>
-            </Tooltip>
-
-            <Tooltip title="Next Day">
-              <IconButton
-                onClick={() => navigateDate('right')}
-                size="small"
-                sx={{
-                  color: 'primary.main',
-                  p: { xs: 0.5, sm: 0.375, md: 0.25 },
-                }}
-              >
-                <ChevronRight sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
-              </IconButton>
-            </Tooltip>
-          </Box>
+          <DateNavigation
+            label={formatDateDisplay(dateRange)}
+            onPrev={() => navigateDate('left')}
+            onNext={() => navigateDate('right')}
+            onLabelClick={handleCalendarClick}
+          />
 
           {/* Search Section*/}
-          <Box sx={{ position: 'relative',width:"240px" }}>
-            <GenericSearch
-              placeholder={`${
-                selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
-              }`}
-              onSearch={handleSearch}
-              value={searchQuery}
-              isMobile={isMobile}
-              onFilterClick={() => setShowFieldDialog(true)} // <-- Open dialog
-            />
-            {searchLoading && (
-              <Box
-                sx={{
-                  position: 'absolute',
-                  top: '50%',
-                  right: '60px',
-                  transform: 'translateY(-50%)',
-                  zIndex: 1,
-                  pointerEvents: 'none',
-                }}
-              >
-                <LoadingSpinner
-                  variant="dotted-circle"
-                  size={16}
-                  color="#053E7F"
-                  showMessage={false}
-                />
-              </Box>
-            )}
-          </Box>
 
           {/* New Job/New Order Buttons */}
           <Box
@@ -2981,6 +2894,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           searchLoading={searchLoading}
           searchQuery={searchQuery}
           userEmail={userEmail}
+          onSearch={handleSearch}
+          isMobile={isMobile}
+          onFilterClick={() => setShowFieldDialog(true)}
+          searchPlaceholder={`${
+            selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+          }`}
         />
       </Box>
 

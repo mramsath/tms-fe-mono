@@ -26,9 +26,9 @@ import * as Yup from 'yup';
 import { createRoute, getAllRoutes, createRouteSchedule, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
 import { getAllVehicles } from '../../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
-import { hasTempRoutesForToday } from '../../../../utils/tempRouteStorage';
+import { getTempRoutes } from '../../../../utils/tempRouteStorage';
 
-const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
+const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
   const { t } = useTranslation('transportOrder');
   const [vehicles, setVehicles] = useState([]);
   const [filteredVehicles, setFilteredVehicles] = useState([]);
@@ -39,7 +39,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
   const [creatingRoute, setCreatingRoute] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState(null); // Track selected route object
   const [hasTempRoutes, setHasTempRoutes] = useState(false); // Track if temp routes exist for today
-
+const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
   const validationSchema = Yup.object({
     routeName: Yup.string()
       .trim()
@@ -84,8 +84,10 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
           }
         }
 
-        // Format current date to YYYY-MM-DD format using timezone-safe formatting
-        const formattedDate = formatDateForAPI(new Date());
+        // Format selected date to YYYY-MM-DD format using timezone-safe formatting
+        // Use selectedDate if provided, otherwise fallback to today
+        const dateToUse = selectedDate || new Date();
+        const formattedDate = formatDateForAPI(dateToUse);
 
         // Create route schedule
         const scheduleData = {
@@ -114,24 +116,28 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
     }
   });
 
-  // Fetch vehicles and routes when modal opens
+  // Fetch vehicles and routes when modal opens or selectedDate changes
   useEffect(() => {
     if (open) {
       fetchVehiclesAndRoutesWithSchedules();
-      // Check if temporary routes exist for today
-      setHasTempRoutes(hasTempRoutesForToday());
+      // Check if temporary routes exist for the selected date
+      const dateToCheck = selectedDate || new Date();
+      const tempRoutes = getTempRoutes(dateToCheck);
+      setHasTempRoutes(tempRoutes.length > 0);
     }
-  }, [open]);
+  }, [open, selectedDate]);
 
   const fetchVehiclesAndRoutesWithSchedules = async () => {
     setLoadingVehicles(true);
     setLoadingRoutes(true);
     try {
       // Fetch all vehicles and routes in parallel
+      // Use selectedDate if provided, otherwise use today for schedule filtering
+      const dateForSchedules = selectedDate || new Date();
       const [vehiclesData, routesData, todaySchedules] = await Promise.all([
         getAllVehicles({ size: 100 }),
         getAllRoutes({ size: 100 }),
-        getRouteSchedulesByDate(new Date())
+        getRouteSchedulesByDate(dateForSchedules)
       ]);
 
       console.log('=== API RESPONSE DEBUG ===');
@@ -198,10 +204,10 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
       );
 
       // Filter out vehicles that are already assigned to routes for today
-      const availableVehicles = allVehicles.filter(vehicle => 
-        !vehicleIdsWithSchedules.has(vehicle.id)
-      );
-      
+      // const availableVehicles = allVehicles.filter(vehicle => 
+      //   !vehicleIdsWithSchedules.has(vehicle.id)
+      // );
+      const availableVehicles = allVehicles
       console.log('=== VEHICLE AND ROUTE FILTERING DEBUG ===');
       console.log('All vehicles:', allVehicles.length);
       console.log('All routes:', allRoutes.length);
@@ -238,6 +244,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
       setFilteredVehicles(availableVehicles);
       setRoutes(allRoutes);
       setFilteredRoutes(availableRoutes);
+      setScheduledVehicleIds(vehicleIdsWithSchedules);
     } catch (error) {
       console.error('Failed to fetch vehicles, routes and schedules:', error);
       console.error('Error details:', {
@@ -250,6 +257,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
       setFilteredVehicles([]);
       setRoutes([]);
       setFilteredRoutes([]);
+      setScheduledVehicleIds(new Set());
     } finally {
       setLoadingVehicles(false);
       setLoadingRoutes(false);
@@ -432,20 +440,34 @@ const AddRouteModal = ({ open, onClose, onRouteCreated }) => {
                     </Typography>
                   </MenuItem>
                 ) : (
-                  filteredVehicles.map((vehicle) => (
-                    <MenuItem key={vehicle.id} value={vehicle.id}>
-                      {(() => {
-                        const baseLabel =
-                          (vehicle.name && vehicle.name !== "null" ? vehicle.name : null) ||
-                          (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `vehicle No:${vehicle.registrationPlate}` : null) ||
-                          (vehicle.id ? `Vehicle id: ${vehicle.id}` : "Unnamed Vehicle");
-                        const capacity = vehicle.capacity ?? vehicle.vehicleCapacity;
-                        return capacity !== undefined && capacity !== null && capacity !== ''
-                          ? `${baseLabel}  (Capacity: ${capacity})`
-                          : baseLabel;
-                      })()}
-                    </MenuItem>
-                  ))
+                  filteredVehicles.map((vehicle) => {
+                    const isScheduled = scheduledVehicleIds.has(vehicle.id);
+                  
+                    const baseLabel =
+                      (vehicle.name && vehicle.name !== "null" ? vehicle.name : null) ||
+                      (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `Vehicle No: ${vehicle.registrationPlate}` : null) ||
+                      (vehicle.id ? `Vehicle ID: ${vehicle.id}` : "Unnamed Vehicle");
+                  
+                    const capacity = vehicle.capacity ?? vehicle.vehicleCapacity;
+                    const label = capacity ? `${baseLabel} (Capacity: ${capacity})` : baseLabel;
+                  
+                    return (
+                      <MenuItem key={vehicle.id} value={vehicle.id}>
+                        {/* Colored dot for availability */}
+                        <span
+                          style={{
+                            display: "inline-block",
+                            width: 10,
+                            height: 10,
+                            borderRadius: "50%",
+                            backgroundColor: isScheduled ? "red" : "green",
+                            marginRight: 8,
+                          }}
+                        ></span>
+                        {label}
+                      </MenuItem>
+                    );
+                  })                  
                 )}
               </Select>
               {formik.touched.vehicleId && formik.errors.vehicleId && (

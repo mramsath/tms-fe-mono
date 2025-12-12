@@ -15,6 +15,7 @@ import {
   Grid,
   Divider,
   Chip,
+  useTheme,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import DriverCard from './DriverCard';
@@ -30,6 +31,7 @@ import {
   PageLoader,
   LoadingSpinner,
   SyncWialonButton,
+  StatusDropdown,
 } from '@tms/shared';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -138,7 +140,6 @@ const DriverPageV2 = ({ userEmail }) => {
   const [tableData, setTableData] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
-  const isMobile = useMediaQuery('(max-width: 415px)');
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -151,7 +152,13 @@ const DriverPageV2 = ({ userEmail }) => {
   const hasActivatedSearchClearRef = useRef(false);
   const hasActivatedPaginationRef = useRef(false);
   const handleSyncToggleRef = useRef(null);
+  const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
 
+  useEffect(() => {
+    setIsStatusDropdown(isMobile);
+  }, [isMobile]);
   // Auto-refresh configuration
   const AUTO_REFRESH_INTERVAL =
     Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
@@ -297,7 +304,6 @@ const DriverPageV2 = ({ userEmail }) => {
           message: t('messages.driverWialoanFetched'),
           severity: 'success',
         });
-        
       }
     } catch (error) {
       console.error('Error fetching wialon drivers:', error);
@@ -455,7 +461,7 @@ const DriverPageV2 = ({ userEmail }) => {
       console.error('Error deleting driver:', error);
       setSnackbar({
         open: true,
-        message: 'Error deleting driver',
+        message: error?.response?.data?.message || 'Error deleting driver',
         severity: 'error',
       });
     }
@@ -1127,11 +1133,21 @@ const DriverPageV2 = ({ userEmail }) => {
             minWidth: 'fit-content',
           }}
         >
-          <StatusIndicators
-            statuses={statuses}
-            selectedStatus={selectedStatus}
-            handleStatusClick={handleStatusClick}
-          />
+          <Box sx={{ minWidth: 120 }}>
+            {isStatusDropdown ? (
+              <StatusDropdown
+                value={selectedStatus}
+                onChange={(e) => handleStatusClick(e.target.value)}
+                options={statuses}
+              />
+            ) : (
+              <StatusIndicators
+                statuses={statuses}
+                selectedStatus={selectedStatus}
+                handleStatusClick={handleStatusClick}
+              />
+            )}
+          </Box>
         </Box>
 
         {/* Right Section: Action Buttons */}

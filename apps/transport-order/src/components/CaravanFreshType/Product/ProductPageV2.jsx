@@ -1,4 +1,4 @@
-import { getTenantColors } from '@tms/shared';
+import { getTenantColors, StatusDropdown } from '@tms/shared';
 import React, { useEffect, useState, useCallback } from 'react';
 import ProductCard from './ProductCard';
 import {
@@ -7,8 +7,7 @@ import {
   createBulkProducts,
 } from '../../../services/ProductService';
 import { getAllCategories } from '../../../services/CategoryService';
-import { Box, Button, useMediaQuery } from '@mui/material';
-import { Calendar } from 'primereact/calendar';
+import { Box, Button, useMediaQuery, useTheme } from '@mui/material';
 import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
 import {
@@ -90,9 +89,13 @@ const ProductPageV2 = ({ userEmail }) => {
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
 
-  const isMobile = useMediaQuery('(max-width: 885px)');
   const { t } = useTranslation('transportOrder');
-
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  useEffect(() => {
+    setIsStatusDropdown(isMobile);
+  }, [isMobile]);
   // Helper function to format date
   const formatDate = (date) => {
     if (!date) return null;
@@ -121,16 +124,14 @@ const ProductPageV2 = ({ userEmail }) => {
 
       const response = await getAllProducts(params);
       // Filter products to show only active ones
-      const activeProducts = response.content.filter(
-        (product) => product.active === true
-      );
-      setProducts(activeProducts);
-      setTotalItems(activeProducts.length);
+      
+      setProducts(response.content);
+      setTotalItems(response.totalElements);
       setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
       setProductStatuses((prev) =>
         prev.map((item) =>
           item.status === 'All'
-            ? { ...item, count: activeProducts.length }
+            ? { ...item, count: response.totalElements }
             : item
         )
       );
@@ -874,24 +875,24 @@ const ProductPageV2 = ({ userEmail }) => {
             minWidth: 'fit-content',
           }}
         >
-          <StatusIndicators
-            statuses={productStatuses.map((s) => ({
-              ...s,
-              status: s.displayName || s.status,
-            }))}
-            selectedStatus={
-              selectedStatus === 'All'
-                ? 'All'
-                : productStatuses.find((s) => s.status === selectedStatus)
-                    ?.displayName || selectedStatus
-            }
-            handleStatusClick={(displayName) => {
-              const statusObj = productStatuses.find(
-                (s) => s.displayName === displayName || s.status === displayName
-              );
-              handleStatusClick(statusObj?.status || displayName);
-            }}
-          />
+          <Box sx={{ minWidth: 120 }}>
+            {isStatusDropdown ? (
+              <StatusDropdown
+                value={selectedStatus}
+                onChange={(e) => handleStatusClick(e.target.value)}
+                options={productStatuses}
+              />
+            ) : (
+              <StatusIndicators
+                statuses={productStatuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
+                selectedStatus={selectedStatus}
+                handleStatusClick={handleStatusClick}
+              />
+            )}
+          </Box>
         </Box>
 
         {/* Right side - Controls Section */}

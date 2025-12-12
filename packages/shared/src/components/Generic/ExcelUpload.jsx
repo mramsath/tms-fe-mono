@@ -29,9 +29,18 @@ const ExcelUpload = ({
   showPresetOptions = false,
 }) => {
   const fileInputRef = useRef(null);
+  const todayStr = (() => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  })();
   const [preset, setPreset] = useState('morning');
   const [orderTime, setOrderTime] = useState('04:00');
   const [deliveryTime, setDeliveryTime] = useState('06:00');
+  const [orderDate, setOrderDate] = useState(todayStr);
+  const [deliveryDate, setDeliveryDate] = useState(todayStr);
 
   const onDownload = () => {
     if (typeof handleDownloadTemplate === 'function') {
@@ -40,6 +49,8 @@ const ExcelUpload = ({
           type: 'custom',
           order: orderTime,
           delivery: deliveryTime,
+          orderDate,
+          deliveryDate,
         });
       } else {
         handleDownloadTemplate(preset);
@@ -79,25 +90,49 @@ const ExcelUpload = ({
             </RadioGroup>
 
             {preset === 'custom' && (
-              <Box display="flex" gap={1} alignItems="center" mt={1}>
-                <TextField
-                  label="Order time"
-                  type="time"
-                  size="small"
-                  value={orderTime}
-                  onChange={(e) => setOrderTime(e.target.value)}
-                  InputLabelProps={{ shrink: true }}
-                  inputProps={{ step: 60 }}
-                />
-                <TextField
-                  label="Delivery time"
-                  type="time"
-                  size="small"
-                  value={deliveryTime}
-                  onChange={(e) => setDeliveryTime(e.target.value)}
-                  InputLabelProps={{ shrink: true }}
-                  inputProps={{ step: 60 }}
-                />
+              <Box display="flex" flexDirection="column" gap={1} mt={1}>
+                <Box display="flex" gap={1} alignItems="center">
+                  <TextField
+                    label="Order date"
+                    type="date"
+                    size="small"
+                    value={orderDate}
+                    onChange={(e) => setOrderDate(e.target.value)}
+                    InputLabelProps={{ shrink: true }}
+                    fullWidth
+                  />
+                  <TextField
+                    label="Order time"
+                    type="time"
+                    size="small"
+                    value={orderTime}
+                    onChange={(e) => setOrderTime(e.target.value)}
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{ step: 60 }}
+                    fullWidth
+                  />
+                </Box>
+                <Box display="flex" gap={1} alignItems="center">
+                  <TextField
+                    label="Delivery date"
+                    type="date"
+                    size="small"
+                    value={deliveryDate}
+                    onChange={(e) => setDeliveryDate(e.target.value)}
+                    InputLabelProps={{ shrink: true }}
+                    fullWidth
+                  />
+                  <TextField
+                    label="Delivery time"
+                    type="time"
+                    size="small"
+                    value={deliveryTime}
+                    onChange={(e) => setDeliveryTime(e.target.value)}
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{ step: 60 }}
+                    fullWidth
+                  />
+                </Box>
               </Box>
             )}
           </FormControl>

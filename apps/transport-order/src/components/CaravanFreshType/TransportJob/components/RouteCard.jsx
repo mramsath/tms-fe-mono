@@ -1,5 +1,5 @@
 // src/components/RouteCard.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import {
   Paper,
@@ -43,6 +43,8 @@ export default function RouteCard({
   isExecuted = false, // Whether this route has been executed (read-only)
   vehicles = [], // Available vehicles list for vehicle change
   onVehicleChanged, // Callback when vehicle is changed
+  selectedDate, // Selected date for date-aware drag and drop
+  assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
 }) {
   // console.log('RouteCard - Rendering with route:', route);
   
@@ -93,10 +95,35 @@ export default function RouteCard({
   const isRouteEditable = () => {
     return isRouteActive() && !isRouteFromPastDate() && !isExecuted;
   };
+
+  // Helper function to check if route date matches selected date
+  const routeDateMatchesSelectedDate = useMemo(() => {
+    if (!selectedDate) return true; // If no selectedDate provided, allow (backward compatibility)
+    
+    const normalizeDate = (date) => {
+      if (!date) return null;
+      const d = new Date(date);
+      if (isNaN(d.getTime())) return null;
+      d.setHours(0, 0, 0, 0);
+      return d;
+    };
+
+    const routeDate = normalizeDate(
+      route.routeDate || 
+      route.transportJobDTO?.routeDate || 
+      route.routeDTO?.routeDate || 
+      route.date
+    );
+    const selected = normalizeDate(selectedDate);
+    
+    if (!routeDate || !selected) return true; // If dates can't be determined, allow (backward compatibility)
+    
+    return routeDate.getTime() === selected.getTime();
+  }, [route, selectedDate]);
   
   const { setNodeRef, isOver } = useDroppable({ 
     id: routeId,
-    disabled: !isRouteEditable() // Disable if route is inactive or from past date
+    disabled: !isRouteEditable() || !routeDateMatchesSelectedDate // Disable if route is not editable or date doesn't match
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
@@ -827,7 +854,7 @@ export default function RouteCard({
                       {index + 1}
                     </Typography>
                     <Box sx={{ flex: 1 }}>
-                      <TransportOrderItem transportOrder={transportOrder} />
+                      <TransportOrderItem transportOrder={transportOrder} selectedDate={selectedDate} />
                     </Box>
                     {/* Only show remove button for editable routes */}
                     {isRouteEditable() && (
@@ -1156,6 +1183,7 @@ export default function RouteCard({
           vehicles={vehicles}
           onVehicleChange={handleVehicleChange}
           loading={isUpdatingVehicle}
+          assignedVehicleIds={assignedVehicleIds}
         />
       </Paper>
 
