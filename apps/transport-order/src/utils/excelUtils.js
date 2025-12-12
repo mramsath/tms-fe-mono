@@ -127,14 +127,6 @@ export const generateExcelTemplate = async (
     dateOptionsSheet.state = 'veryHidden';
     dateOptionsSheet.addRow(['Date']);
     const todayLocal = new Date();
-    for (let i = 0; i < 5; i++) {
-      const d = new Date(todayLocal.getFullYear(), todayLocal.getMonth(), todayLocal.getDate() + i);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      dateOptionsSheet.addRow([`${y}-${m}-${day}`]);
-    }
-    const dateLastRow = dateOptionsSheet.lastRow?.number || 2;
 
     const timeOptionsSheet = workbook.addWorksheet('TimeOptions');
     timeOptionsSheet.state = 'veryHidden';
@@ -167,8 +159,59 @@ export const generateExcelTemplate = async (
       defaultDeliveryTime = presetMap[preset].delivery;
     }
 
-    // Today date
-    const todayStr = `${todayLocal.getFullYear()}-${String(todayLocal.getMonth() + 1).padStart(2,'0')}-${String(todayLocal.getDate()).padStart(2,'0')}`;
+    // Allow custom base dates for pre-fill when preset.type === 'custom'
+    const formatLocalYyyyMmDd = (dateObj) => {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    };
+
+    const customOrderDate =
+      preset && typeof preset === 'object' && preset.type === 'custom'
+        ? preset.orderDate
+        : null;
+    const customDeliveryDate =
+      preset && typeof preset === 'object' && preset.type === 'custom'
+        ? preset.deliveryDate
+        : null;
+
+    const baseDateSource =
+      (customDeliveryDate && new Date(customDeliveryDate)) ||
+      (customOrderDate && new Date(customOrderDate)) ||
+      todayLocal;
+    const baseDate = Number.isNaN(baseDateSource?.getTime())
+      ? todayLocal
+      : baseDateSource;
+
+    // Build date options starting from the base date so chosen dates are selectable
+    for (let i = 0; i < 5; i++) {
+      const d = new Date(
+        baseDate.getFullYear(),
+        baseDate.getMonth(),
+        baseDate.getDate() + i
+      );
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      dateOptionsSheet.addRow([`${y}-${m}-${day}`]);
+    }
+    const dateLastRow = dateOptionsSheet.lastRow?.number || 2;
+
+    const orderDatePrefill = customOrderDate
+      ? formatLocalYyyyMmDd(
+          Number.isNaN(new Date(customOrderDate).getTime())
+            ? baseDate
+            : new Date(customOrderDate)
+        )
+      : formatLocalYyyyMmDd(baseDate);
+    const deliveryDatePrefill = customDeliveryDate
+      ? formatLocalYyyyMmDd(
+          Number.isNaN(new Date(customDeliveryDate).getTime())
+            ? baseDate
+            : new Date(customDeliveryDate)
+        )
+      : formatLocalYyyyMmDd(baseDate);
 
     // --- Pre-fill rows for all branches × categories × products ---
     if (branchNames.length > 0 && masterData.length > 0) {
@@ -178,9 +221,9 @@ export const generateExcelTemplate = async (
             const defaultUOM = product.uomData[0]?.uomName || '';
             uploadSheet.addRow({
               branchName,
-              orderDate: todayStr,
+              orderDate: orderDatePrefill,
               orderTime: defaultOrderTime,
-              deliveryDate: todayStr,
+              deliveryDate: deliveryDatePrefill,
               deliveryTime: defaultDeliveryTime,
               categoryName: category.categoryName,
               productName: product.name,
