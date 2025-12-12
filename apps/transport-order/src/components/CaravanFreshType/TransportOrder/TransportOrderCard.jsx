@@ -263,6 +263,7 @@ const TransportOrderCard = ({
             flexDirection: 'column',
             gap: '10px',
             width: '50%',
+            alignItems: 'flex-end',
           }}
         >
           {/* Customer */}
@@ -337,16 +338,11 @@ const TransportOrderCard = ({
       </Box>
 
       {/* Lower Middle Section: Order ID (left) + Priority + Status tags (right) */}
-      <Box
-        display={'flex'}
-        justifyContent={'space-between'}
-        alignItems={'flex-start'}
-        height={'fit-content'}
-      >
-        {/* Order ID */}
+      <Box display={'flex'} gap={2} justifyContent={'space-between'}>
+        {/* Left Column: Order ID */}
         <Box
           sx={{
-            width: 'fit-content',
+            width: '50%',
             height: 'fit-content',
           }}
         >
@@ -373,8 +369,16 @@ const TransportOrderCard = ({
           </Typography>
         </Box>
 
-        {/* Priority and Status Tags */}
-        <Box display={'flex'} gap={1.5} justifyContent={'flex-end'}>
+        {/* Right Column: Priority and Status Tags */}
+        <Box
+          sx={{
+            width: '50%',
+            display: 'flex',
+            gap: 1.5,
+            justifyContent: 'flex-end',
+            alignItems: 'flex-start',
+          }}
+        >
           {/* Priority */}
           <Typography
             sx={{
