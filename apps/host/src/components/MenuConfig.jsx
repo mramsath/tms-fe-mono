@@ -5,6 +5,7 @@ import PersonIcon from '@mui/icons-material/PersonOutline';
 import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
+import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 import CategoryIcon from '@mui/icons-material/Category';
 import InventoryIcon from '@mui/icons-material/Inventory';
 import AltRouteIcon from '@mui/icons-material/AltRoute';
@@ -52,6 +53,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <PersonIcon />,
       onClick: () => setActiveMenuItem(t('menu.drivers')),
       route: 'drivers',
+    },
+    {
+      text: 'Create User',
+      icon: <PersonAddAlt1Icon />,
+      onClick: () => setActiveMenuItem('create-user'),
+      route: 'create-user',
     },
     {
       text: t('menu.transportOrders'),

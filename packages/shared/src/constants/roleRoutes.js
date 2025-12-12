@@ -2,6 +2,7 @@ export const ROLE_ROUTES = {
   admin: [
     'dashboard',
     'users',
+    'create-user',
     'customers',
     'drivers',
     'vehicles',
@@ -15,9 +16,15 @@ export const ROLE_ROUTES = {
 };
 
 export const hasRouteAccess = (route, userRoles) => {
-  if (!userRoles || userRoles.length === 0) return false;
+  const rolesArray = Array.isArray(userRoles)
+    ? userRoles
+    : Array.isArray(userRoles?.roles)
+    ? userRoles.roles
+    : [];
 
-  return userRoles.some((role) =>
+  if (!rolesArray.length) return false;
+
+  return rolesArray.some((role) =>
     ROLE_ROUTES[role]?.includes(route.toLowerCase())
   );
 };
