@@ -5,6 +5,7 @@ import SettingsPage from './SettingsPage';
 import ProfilePage from './ProfilePage';
 import SetupPage from './SetupPage';
 import AdminCreateUser from './AdminCreateUser';
+import UsersPage from './UsersPage';
 // Remote component imports
 const RemoteDriverPage = React.lazy(() =>
   import('mfe_driver/DriverPage').catch(() => {
@@ -269,8 +270,18 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   //   fetchBusinessType();
   // }, [userInfo?.tenantId]);
 
-  if (!hasRouteAccess(route, userInfo)) {
-    return <div>Unauthorized Access</div>;
+  // Check if user has admin role for Users route
+  if (route === 'users') {
+    const isAdmin = userInfo?.roles?.some((role) => 
+      ['admin', 'superadmin'].includes(role?.toLowerCase?.())
+    );
+    if (!isAdmin) {
+      return <div>Unauthorized Access</div>;
+    }
+  } else {
+    if (!hasRouteAccess(route, userInfo)) {
+      return <div>Unauthorized Access</div>;
+    }
   }
 
   const loadingFallback = (
@@ -325,11 +336,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
           </Suspense>
         );
       case 'Users':
-        return (
-          <Suspense fallback={loadingFallback}>
-            <RemoteUserPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
-          </Suspense>
-        );
+        return <UsersPage userInfo={userInfo} />;
       case 'Vehicles':
         return (
           <Suspense fallback={loadingFallback}>

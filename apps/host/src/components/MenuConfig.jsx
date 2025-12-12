@@ -20,7 +20,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       onClick: () => setActiveMenuItem(t('menu.dashboard')),
       route: 'dashboard',
     },
-
+    {
+      text: t('menu.users'),
+      icon: <Groups3Icon />,
+      onClick: () => setActiveMenuItem('Users'),
+      route: 'users',
+    },
     {
       text: t('menu.entities'),
       icon: <PeopleIcon />,
@@ -53,12 +58,6 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <PersonIcon />,
       onClick: () => setActiveMenuItem(t('menu.drivers')),
       route: 'drivers',
-    },
-    {
-      text: 'Create User',
-      icon: <PersonAddAlt1Icon />,
-      onClick: () => setActiveMenuItem('create-user'),
-      route: 'create-user',
     },
     {
       text: t('menu.transportOrders'),
@@ -187,12 +186,6 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       route: 'tenant',
     },
     {
-      text: t('menu.users'),
-      icon: <PersonIcon />,
-      onClick: () => setActiveMenuItem(t('menu.users')),
-      route: 'users',
-    },
-    {
       text: t('menu.businessTypes'),
       icon: <CategoryIcon />,
       onClick: () => setActiveMenuItem('business-types'),
@@ -270,7 +263,16 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
 
   // Filter menu items based on user info
   return allMenuItems.filter((item) => {
+    // Special handling for Users route - check if user has admin role
+    if (item.route === 'users') {
+      const isAdmin = userInfo?.roles?.some((role) => 
+        ['admin', 'superadmin'].includes(role?.toLowerCase?.())
+      );
+      return isAdmin;
+    }
+    
     const hasAccess = hasRouteAccess(item.route, userInfo);
+    
     if (item.children) {
       item.children = item.children.filter((child) =>
         hasRouteAccess(child.route, userInfo)
