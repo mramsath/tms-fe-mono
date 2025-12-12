@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { getTenantColors } from '@tms/shared';
 import TransportOrderCard from './TransportOrderCard';
 import { Box } from '@mui/material';
@@ -24,6 +24,7 @@ import {
   Checkbox,
   Tooltip,
   Stack,
+  Button,
 } from '@mui/material';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
@@ -52,11 +53,18 @@ const TransportOrderPage = ({
   isMobile = false,
   onFilterClick = () => undefined,
   searchPlaceholder = 'Search Orders',
+  selectedOrders: selectedOrdersProp = [],
+  onBulkDelete,
 }) => {
-  const [selectedOrders, setSelectedOrders] = useState([]); // Track selected orders
+  const [selectedOrders, setSelectedOrders] = useState(selectedOrdersProp); // Track selected orders
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [orderToView, setOrderToView] = useState(null);
   const [viewMode, setViewMode] = useState('grid');
+
+  // Sync local state with prop when prop changes
+  useEffect(() => {
+    setSelectedOrders(selectedOrdersProp);
+  }, [selectedOrdersProp]);
 
   const handleCheckboxToggle = (id) => {
     setSelectedOrders((prevSelectedOrders) => {
@@ -208,56 +216,51 @@ const TransportOrderPage = ({
           <Box
             sx={{
               display: 'flex',
-              justifyContent: 'space-between',
+              justifyContent: 'flex-end',
               alignItems: 'center',
               gap: 2,
               mb: 2,
               pr: 2,
             }}
           >
-            <Box sx={{ position: 'relative' }}>
-              <GenericSearch
-                placeholder={searchPlaceholder}
-                onSearch={onSearch}
-                value={searchQuery}
-                isMobile={isMobile}
-                onFilterClick={onFilterClick}
-              />
-              {searchLoading && (
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    top: '50%',
-                    right: '60px',
-                    transform: 'translateY(-50%)',
-                    zIndex: 1,
-                    pointerEvents: 'none',
-                  }}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              {selectedOrders.length > 0 && onBulkDelete && (
+                <Tooltip
+                  title={`Delete ${selectedOrders.length} selected order${
+                    selectedOrders.length > 1 ? 's' : ''
+                  }`}
                 >
-                  <LoadingSpinner
-                    variant="dotted-circle"
-                    size={16}
-                    color="#053E7F"
-                    showMessage={false}
-                  />
-                </Box>
+                  <Button
+                    variant="outlined"
+                    color="error"
+                    onClick={onBulkDelete}
+                    sx={{
+                      minWidth: { xs: '120px', sm: '140px' },
+                      height: { xs: '36px', sm: '38px' },
+                      fontSize: { xs: '12px', sm: '13px' },
+                      px: { xs: 1.5, sm: 2 },
+                    }}
+                  >
+                    Delete Order ({selectedOrders.length})
+                  </Button>
+                </Tooltip>
               )}
+              <ToggleButtonGroup
+                value={viewMode}
+                exclusive
+                onChange={handleViewModeChange}
+                size="small"
+              >
+                <ToggleButton value="list" sx={{ px: 2 }}>
+                  <FormatListBulletedIcon sx={{ mr: 1 }} />
+                  List
+                </ToggleButton>
+                <ToggleButton value="grid" sx={{ px: 2 }}>
+                  <GridViewIcon sx={{ mr: 1 }} />
+                  Grid
+                </ToggleButton>
+              </ToggleButtonGroup>
             </Box>
-            <ToggleButtonGroup
-              value={viewMode}
-              exclusive
-              onChange={handleViewModeChange}
-              size="small"
-            >
-              <ToggleButton value="list" sx={{ px: 2 }}>
-                <FormatListBulletedIcon sx={{ mr: 1 }} />
-                List
-              </ToggleButton>
-              <ToggleButton value="grid" sx={{ px: 2 }}>
-                <GridViewIcon sx={{ mr: 1 }} />
-                Grid
-              </ToggleButton>
-            </ToggleButtonGroup>
           </Box>
 
           {orders.length === 0 ? (
