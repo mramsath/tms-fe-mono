@@ -11,9 +11,9 @@ import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import UserProfile from './main_content/UserProfile';
+import UserProfile from '../main_content/UserProfile';
 import HomeIcon from '@mui/icons-material/Home';
-import LanguageSwitcher from './LanguageSwitcher';
+import LanguageSwitcher from '../LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
 import Tooltip from '@mui/material/Tooltip';
 import Divider from '@mui/material/Divider';
@@ -21,7 +21,7 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import SettingsIcon from '@mui/icons-material/Settings';
 import LogoutIcon from '@mui/icons-material/Logout';
 import PersonIcon from '@mui/icons-material/Person';
-import Notifications from './main_content/Notifications';
+import Notifications from '../main_content/Notifications';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
@@ -32,12 +32,12 @@ import {
   getAllNotifications, 
   getUnreadNotificationCount,
   markNotificationAsRead 
-} from '../services/NotificationService';
+} from '../../services/NotificationService';
 import { 
   getAllMessages, 
   getUnreadMessageCount,
   markMessageAsRead 
-} from '../services/MessageService';
+} from '../../services/MessageService';
 import { getTenantColors } from '@tms/shared';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {

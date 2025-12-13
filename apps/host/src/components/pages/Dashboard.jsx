@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import MainFrame from './MainFrame';
-import MainContent from './main_content/MainContent';
-import Card from './main_content/Card';
-import Chart from './main_content/Chart';
-import Table from './main_content/Table';
-import RecentOrdersTable from './main_content/RecentOrdersTable';
-import AlertBadge from './main_content/AlertBadge';
-import BranchDistributionTable from './main_content/BranchDistributionTable';
-import PerformanceMetricsCard from './main_content/PerformanceMetricsCard';
+import MainContent from '../main_content/MainContent';
+import Card from '../main_content/Card';
+import Chart from '../main_content/Chart';
+import Table from '../main_content/Table';
+import RecentOrdersTable from '../main_content/RecentOrdersTable';
+import AlertBadge from '../main_content/AlertBadge';
+import BranchDistributionTable from '../main_content/BranchDistributionTable';
+import PerformanceMetricsCard from '../main_content/PerformanceMetricsCard';
 // import Notifications from './main_content/Notifications';
 // import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +21,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import WorkIcon from '@mui/icons-material/Work';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import PeopleIcon from '@mui/icons-material/People';
-import { getDashboardData } from '../services/DashboardService';
+import { getDashboardData } from '../../services/DashboardService';
 import { getTenantColors, PageLoader, LoadingOverlay } from '@tms/shared';
 
 const Dashboard = ({ userInfo }) => {
