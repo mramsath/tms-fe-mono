@@ -16,6 +16,7 @@ import {
   searchTransportOrder,
   createBulkTransportOrders,
   updateBulkTransportOrders,
+  deleteBulkTransportOrders,
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -164,6 +165,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(
@@ -2625,6 +2627,40 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
+  const handleBulkDelete = () => {
+    if (selectedOrders.length === 0) return;
+    setShowBulkDeleteConfirm(true);
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    try {
+      if (selectedOrders.length === 0) return;
+
+      const orderIds = selectedOrders.map((order) => order.id);
+      await deleteBulkTransportOrders(orderIds);
+
+      setSnackbar({
+        open: true,
+        message: `${selectedOrders.length} order(s) deleted successfully`,
+        severity: 'success',
+      });
+
+      setSelectedOrders([]);
+      setShowBulkDeleteConfirm(false);
+      await fetchTransportOrders();
+    } catch (error) {
+      console.error('Error deleting bulk transport orders:', error);
+      setShowBulkDeleteConfirm(false);
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Error deleting orders. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
   const handleUpdate = (item) => {
     setSelectedItem(item);
     if (selectedTab == 0) {
@@ -2853,6 +2889,38 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             minWidth: 'fit-content',
           }}
         >
+          {/* Search Section */}
+          <Box sx={{ position: 'relative' }}>
+            <GenericSearch
+              placeholder={
+                selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+              }
+              onSearch={handleSearch}
+              value={searchQuery}
+              isMobile={isMobile}
+              onFilterClick={() => setShowFieldDialog(true)}
+            />
+            {searchLoading && (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  right: '60px',
+                  transform: 'translateY(-50%)',
+                  zIndex: 1,
+                  pointerEvents: 'none',
+                }}
+              >
+                <LoadingSpinner
+                  variant="dotted-circle"
+                  size={16}
+                  color="#053E7F"
+                  showMessage={false}
+                />
+              </Box>
+            )}
+          </Box>
+
           {/* Date Navigation Component */}
           <DateNavigation
             label={formatDateDisplay(dateRange)}
@@ -2860,8 +2928,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             onNext={() => navigateDate('right')}
             onLabelClick={handleCalendarClick}
           />
-
-          {/* Search Section*/}
 
           {/* New Job/New Order Buttons */}
           <Box
@@ -2900,6 +2966,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           searchPlaceholder={`${
             selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
           }`}
+          selectedOrders={selectedOrders}
+          onBulkDelete={handleBulkDelete}
         />
       </Box>
 
@@ -2933,6 +3001,16 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         onReject={() => setShowConfirm(false)}
         message="Do you really want to delete this item?"
         header="Delete Confirmation"
+      />
+
+      <ConfirmationDialog
+        visible={showBulkDeleteConfirm}
+        onAccept={handleConfirmBulkDelete}
+        onReject={() => setShowBulkDeleteConfirm(false)}
+        message={`Are you sure you want to delete ${selectedOrders.length} order${
+          selectedOrders.length > 1 ? 's' : ''
+        }? This action cannot be undone.`}
+        header="Bulk Delete Confirmation"
       />
 
       {/* Field Selection Dialog */}
