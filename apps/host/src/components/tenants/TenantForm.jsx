@@ -6,28 +6,28 @@ import {
   InputField,
   ActionButtons,
   GenericHeader,
-  AutocompleteField,
   CustomTabs,
+  authApiClient,
 } from '@tms/shared';
 import { createTenant, updateTenant } from '@tms/shared';
-import { getAllUIComponents } from '../../services/UIComponentService';
-import { getUITypesByComponentId } from '../../services/UITypeService';
 
 const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackbar }) => {
   const [loadingUiData, setLoadingUiData] = useState(false);
   const [uiComponents, setUiComponents] = useState([]);
   const [uiTypesByComponent, setUiTypesByComponent] = useState({});
-  const [selectedComponents, setSelectedComponents] = useState({}); // { [componentId]: { selected: boolean, uiTypeId: string } }
+  const [selectedComponents, setSelectedComponents] = useState({});
   const [tabIndex, setTabIndex] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
       setLoadingUiData(true);
       try {
-        const componentsData = await getAllUIComponents({ page: 0, size: 1000 });
-        const components = Array.isArray(componentsData)
-          ? componentsData
-          : componentsData?.content || [];
+        const response = await authApiClient.get('/ui-component', {
+          params: { page: 0, size: 1000 }
+        });
+        const components = Array.isArray(response?.data)
+          ? response.data
+          : response?.data?.content || [];
         setUiComponents(components);
       } catch {
         setUiComponents([]);
@@ -41,56 +41,20 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
   const ensureUiTypesLoaded = async (componentId) => {
     if (uiTypesByComponent[componentId]) return;
     try {
-      const types = await getUITypesByComponentId(componentId);
-      setUiTypesByComponent((prev) => ({ ...prev, [componentId]: types || [] }));
+      const response = await authApiClient.get(`/ui-type/by-component/${componentId}`);
+      const types = response?.data || [];
+      setUiTypesByComponent((prev) => ({ ...prev, [componentId]: types }));
     } catch (e) {
       setUiTypesByComponent((prev) => ({ ...prev, [componentId]: [] }));
     }
   };
 
-  // Reset form when tenant changes (for edit mode)
-  useEffect(() => {
-    if (tenant && mode === 'edit') {
-      formik.setValues({
-        tenantName: tenant.tenantName || '',
-        tenantDescription: tenant.tenantDescription || '',
-        resourceId: tenant.resourceId || '',
-        wialonAccessTokenId: tenant.wialonAccessTokenId || '',
-        // no businessType
-      });
-
-      // Initialize selectedComponents with existing UI selections
-      if (tenant.uiSelections && Array.isArray(tenant.uiSelections)) {
-        const existingSelections = {};
-        tenant.uiSelections.forEach(selection => {
-          if (selection.componentId && selection.uiTypeId) {
-            existingSelections[selection.componentId] = {
-              selected: true,
-              uiTypeId: selection.uiTypeId
-            };
-          }
-        });
-        setSelectedComponents(existingSelections);
-
-        // Load UI types for existing selections
-        tenant.uiSelections.forEach(selection => {
-          if (selection.componentId) {
-            ensureUiTypesLoaded(selection.componentId);
-          }
-        });
-      }
-    }
-  }, [tenant, mode]);
-
   const tabs = [{ label: 'Tenant Info' }, { label: 'UI Info' }];
-
-  // Fields for each tab
   const stepFields = [
     ['tenantName', 'tenantDescription', 'resourceId', 'wialonAccessTokenId'],
     ['resourceId', 'wialonAccessTokenId'],
   ];
 
-  // Step-level validation for tab change
   const handleTabChange = async (event, newValue) => {
     if (newValue > tabIndex) {
       const fieldsToValidate = stepFields[tabIndex];
@@ -111,7 +75,6 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
     }
   };
 
-  // Step-level validation for "Next" button
   const handleNext = async () => {
     const fieldsToValidate = stepFields[tabIndex];
     await formik.setTouched(
@@ -133,16 +96,13 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
       tenantDescription: tenant?.tenantDescription || '',
       resourceId: tenant?.resourceId || '',
       wialonAccessTokenId: tenant?.wialonAccessTokenId || '',
-      // no businessType
     },
+    enableReinitialize: true,
     validationSchema: Yup.object({
       tenantName: Yup.string().required('Tenant name is required'),
-      tenantDescription: Yup.string().required(
-        'Tenant description is required'
-      ),
+      tenantDescription: Yup.string().required('Tenant description is required'),
       resourceId: Yup.string(),
       wialonAccessTokenId: Yup.string(),
-      // no businessType validation
     }),
     onSubmit: async (values) => {
       try {
@@ -162,10 +122,41 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
         if (onSaveComplete) onSaveComplete();
       } catch (error) {
         if (showSnackbar)
-          showSnackbar(error.message || `Failed to ${mode === 'edit' ? 'update' : 'create'} tenant`, 'error');
+          showSnackbar(error?.response?.data?.message || error?.message || `Failed to ${mode === 'edit' ? 'update' : 'create'} tenant`, 'error');
       }
     },
   });
+
+  // Initialize form when tenant changes (for edit mode)
+  useEffect(() => {
+    if (tenant && mode === 'edit') {
+      formik.setValues({
+        tenantName: tenant.tenantName || '',
+        tenantDescription: tenant.tenantDescription || '',
+        resourceId: tenant.resourceId || '',
+        wialonAccessTokenId: tenant.wialonAccessTokenId || '',
+      });
+
+      if (tenant.uiSelections && Array.isArray(tenant.uiSelections)) {
+        const existingSelections = {};
+        tenant.uiSelections.forEach(selection => {
+          if (selection.componentId && selection.uiTypeId) {
+            existingSelections[selection.componentId] = {
+              selected: true,
+              uiTypeId: selection.uiTypeId
+            };
+          }
+        });
+        setSelectedComponents(existingSelections);
+
+        tenant.uiSelections.forEach(selection => {
+          if (selection.componentId) {
+            ensureUiTypesLoaded(selection.componentId);
+          }
+        });
+      }
+    }
+  }, [tenant, mode]);
 
   return (
     <Box
@@ -187,9 +178,7 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
               value={formik.values.tenantName}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={
-                formik.touched.tenantName && Boolean(formik.errors.tenantName)
-              }
+              error={formik.touched.tenantName && Boolean(formik.errors.tenantName)}
               helperText={formik.touched.tenantName && formik.errors.tenantName}
               required
             />
@@ -199,14 +188,8 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
               value={formik.values.tenantDescription}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={
-                formik.touched.tenantDescription &&
-                Boolean(formik.errors.tenantDescription)
-              }
-              helperText={
-                formik.touched.tenantDescription &&
-                formik.errors.tenantDescription
-              }
+              error={formik.touched.tenantDescription && Boolean(formik.errors.tenantDescription)}
+              helperText={formik.touched.tenantDescription && formik.errors.tenantDescription}
               required
             />
             <InputField
@@ -215,12 +198,8 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
               value={formik.values.resourceId}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={
-                formik.touched.resourceId && Boolean(formik.errors.resourceId)
-              }
+              error={formik.touched.resourceId && Boolean(formik.errors.resourceId)}
               helperText={formik.touched.resourceId && formik.errors.resourceId}
-              required={false}
-              placeholder="Enter Resource ID (optional)"
             />
             <InputField
               label="Wialon Access Token ID"
@@ -228,16 +207,8 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
               value={formik.values.wialonAccessTokenId}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={
-                formik.touched.wialonAccessTokenId &&
-                Boolean(formik.errors.wialonAccessTokenId)
-              }
-              helperText={
-                formik.touched.wialonAccessTokenId &&
-                formik.errors.wialonAccessTokenId
-              }
-              required={false}
-              placeholder="Enter Wialon Access Token ID (optional)"
+              error={formik.touched.wialonAccessTokenId && Boolean(formik.errors.wialonAccessTokenId)}
+              helperText={formik.touched.wialonAccessTokenId && formik.errors.wialonAccessTokenId}
             />
           </Box>
         )}
@@ -300,3 +271,4 @@ const TenantForm = ({ tenant, mode = 'add', onSaveComplete, onCancel, showSnackb
 };
 
 export default TenantForm;
+

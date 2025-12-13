@@ -12,7 +12,7 @@ import {
 } from '@tms/shared';
 import AdminCreateUser from './AdminCreateUser';
 
-const UsersPage = ({ userInfo }) => {
+const TenantUsersPage = ({ userInfo, onUserCreated }) => {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [users, setUsers] = useState([]);
@@ -24,11 +24,6 @@ const UsersPage = ({ userInfo }) => {
     severity: 'success',
   });
 
-  // Check if user has admin role
-  const isAdmin = userInfo?.roles?.some((role) => 
-    ['admin', 'superadmin'].includes(role?.toLowerCase?.())
-  );
-
   const fetchUsers = async () => {
     if (!userInfo?.tenantId) {
       console.warn('No tenant ID found for user');
@@ -38,7 +33,6 @@ const UsersPage = ({ userInfo }) => {
     setLoading(true);
     try {
       const usersData = await getUsersByTenantId(userInfo.tenantId);
-      // Handle different response structures
       const userArray = Array.isArray(usersData) 
         ? usersData 
         : Array.isArray(usersData?.data) 
@@ -59,10 +53,10 @@ const UsersPage = ({ userInfo }) => {
   };
 
   useEffect(() => {
-    if (isAdmin && userInfo?.tenantId) {
+    if (userInfo?.tenantId) {
       fetchUsers();
     }
-  }, [isAdmin, userInfo?.tenantId]);
+  }, [userInfo?.tenantId]);
 
   const handleShowSnackbar = (message, severity = 'success') => {
     setSnackbar({ open: true, message, severity });
@@ -73,6 +67,7 @@ const UsersPage = ({ userInfo }) => {
     setEditingUser(null);
     fetchUsers();
     handleShowSnackbar('User created successfully', 'success');
+    if (onUserCreated) onUserCreated();
   };
 
   const handleEdit = (user) => {
@@ -93,8 +88,6 @@ const UsersPage = ({ userInfo }) => {
 
     try {
       await deleteUser(deleteConfirm.userId);
-      
-      // Remove user from list
       setUsers(users.filter(user => (user.id || user.userId) !== deleteConfirm.userId));
       handleShowSnackbar('User deleted successfully', 'success');
     } catch (error) {
@@ -104,31 +97,6 @@ const UsersPage = ({ userInfo }) => {
       setDeleteConfirm({ open: false, userId: null, userName: '' });
     }
   };
-
-  const handleUpdateUser = async (userId, userData) => {
-    try {
-      // Dummy API call - replace with actual API
-      console.log('Updating user:', userId, userData);
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      // Update user in list
-      setUsers(users.map(user => 
-        (user.id || user.userId) === userId 
-          ? { ...user, ...userData }
-          : user
-      ));
-      handleShowSnackbar('User updated successfully', 'success');
-    } catch (error) {
-      console.error('Error updating user:', error);
-      handleShowSnackbar('Failed to update user', 'error');
-    }
-  };
-
-  // Only show for admin users
-  if (!isAdmin) {
-    return <div>Unauthorized Access</div>;
-  }
 
   if (showCreateForm) {
     return (
@@ -140,6 +108,7 @@ const UsersPage = ({ userInfo }) => {
           setEditingUser(null);
         }}
         onUserCreated={handleUserCreated}
+        initialTenantId={userInfo?.tenantId}
       />
     );
   }
@@ -149,7 +118,7 @@ const UsersPage = ({ userInfo }) => {
   }
 
   return (
-    <Box p={2} sx={{ position: 'relative', minHeight: '80vh' }}>
+    <Box>
       <Box
         display="flex"
         justifyContent="flex-end"
@@ -165,7 +134,7 @@ const UsersPage = ({ userInfo }) => {
 
       {users.length === 0 ? (
         <Box display="flex" justifyContent="center" alignItems="center" height="400px">
-          <div>No users found.</div>
+          <div>No users found for your tenant.</div>
         </Box>
       ) : (
         <Box>
@@ -187,7 +156,6 @@ const UsersPage = ({ userInfo }) => {
                   key={user.id || index} 
                   style={{ 
                     borderBottom: '1px solid #e0e0e0',
-                    '&:hover': { backgroundColor: '#f9f9f9' }
                   }}
                 >
                   <td style={{ padding: '12px' }}>{user.username || '-'}</td>
@@ -238,13 +206,11 @@ const UsersPage = ({ userInfo }) => {
       )}
 
       <ConfirmationDialog
-        open={deleteConfirm.open}
-        title="Delete User"
+        visible={deleteConfirm.open}
+        onAccept={confirmDelete}
+        onReject={() => setDeleteConfirm({ open: false, userId: null, userName: '' })}
         message={`Are you sure you want to delete user "${deleteConfirm.userName}"? This action cannot be undone.`}
-        onConfirm={confirmDelete}
-        onCancel={() => setDeleteConfirm({ open: false, userId: null, userName: '' })}
-        confirmText="Delete"
-        cancelText="Cancel"
+        header="Delete User"
       />
 
       <SnackbarComponentMUI
@@ -257,5 +223,5 @@ const UsersPage = ({ userInfo }) => {
   );
 };
 
-export default UsersPage;
+export default TenantUsersPage;
 

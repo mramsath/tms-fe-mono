@@ -9,7 +9,7 @@ import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 import CategoryIcon from '@mui/icons-material/Category';
 import InventoryIcon from '@mui/icons-material/Inventory';
 import AltRouteIcon from '@mui/icons-material/AltRoute';
-import { hasRouteAccess } from '@tms/shared';
+import { isRouteAllowed } from '@tms/shared';
 
 export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
   // Build the full menu list first
@@ -256,26 +256,24 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     },
   ];
 
-  // Hide Customers/Entities tab for Caravan Admin
-  if (userInfo?.email === 'caravanadmin@gmail.com') {
-    allMenuItems = allMenuItems.filter((item) => item.route !== 'customers');
-  }
+  // Get user's tenant ID and role
+  // Treat empty/null role as 'standard'
+  const tenantId = userInfo?.tenantId;
+  const foundRole = userInfo?.roles?.find((role) => 
+    ['admin', 'superadmin', 'standard'].includes(role?.toLowerCase?.())
+  );
+  const userRole = foundRole?.toLowerCase() || 'standard';
 
-  // Filter menu items based on user info
+  // Filter menu items based on tenant + role
   return allMenuItems.filter((item) => {
-    // Special handling for Users route - check if user has admin role
-    if (item.route === 'users') {
-      const isAdmin = userInfo?.roles?.some((role) => 
-        ['admin', 'superadmin'].includes(role?.toLowerCase?.())
-      );
-      return isAdmin;
-    }
+    if (!tenantId) return false;
+    // userRole defaults to 'standard' if empty, so we don't need to check for it
     
-    const hasAccess = hasRouteAccess(item.route, userInfo);
+    const hasAccess = isRouteAllowed(tenantId, userRole, item.route);
     
     if (item.children) {
       item.children = item.children.filter((child) =>
-        hasRouteAccess(child.route, userInfo)
+        isRouteAllowed(tenantId, userRole, child.route)
       );
       return hasAccess || item.children.length > 0;
     }
