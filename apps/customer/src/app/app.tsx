@@ -8,7 +8,6 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
 // import Entities from '../components/Entity/Entities';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
-import UserPage from '../components/User/UserPage';
 import BranchV2Page from '../components/Branch/CaravanFreshType/BranchV2Page';
 import { getTenantColors } from '@tms/shared';
 
@@ -28,7 +27,6 @@ const App = () => {
   const allTabs = useMemo(
     () => [
       { label: 'Customers', content: <BranchV2Page selectedCustomerId={undefined} onCustomerChange={handleCustomerChange} userEmail={userInfo?.email} /> },
-      { label: 'Users', content: <UserPage userEmail={userInfo?.email} /> },
     ],
     [userInfo?.email]
   );

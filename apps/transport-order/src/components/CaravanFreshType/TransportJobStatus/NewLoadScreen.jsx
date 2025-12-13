@@ -914,7 +914,7 @@ const deriveStatusFromOrders = (orders = []) => {
                         />
 
                         {/* Order Items */}
-                        <Box sx={{ flex: 1, overflow: 'auto' }}>
+                        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                           <Typography
                             variant="body2"
                             color="#313131"
@@ -928,10 +928,19 @@ const deriveStatusFromOrders = (orders = []) => {
                               borderRadius: 1,
                               border: '1px solid #E0E0E0',
                               overflow: 'hidden',
+                              display: 'flex',
+                              flexDirection: 'column',
                             }}
                           >
-                            {/* Items List */}
-                            <Box sx={{ backgroundColor: '#FFFFFF' }}>
+                            {/* Items List - Scrollable with max 10 items visible */}
+                            <Box 
+                              sx={{ 
+                                backgroundColor: '#FFFFFF',
+                                maxHeight: '400px',
+                                overflowY: 'auto',
+                                overflowX: 'hidden',
+                              }}
+                            >
                               {items.map((item, idx) => (
                                 <Box
                                   key={idx}
