@@ -235,7 +235,7 @@ const GoogleMapComponent = ({
           lat: Number(center.latitude),
           lng: Number(center.longitude),
         });
-        map.setZoom(13);
+        map.setZoom(18);
       }
     } catch (error) {
       console.error('Error rendering geofence:', error);
