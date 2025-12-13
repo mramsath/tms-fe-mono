@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   Box,
-  Grid, // Import Grid for responsive layout
-  Card, // Import Card for individual tenant cards
-  CardContent, // Import CardContent for card content
+  Grid,
+  Card,
+  CardContent,
   Typography,
-  CircularProgress, // Import CircularProgress for better loading indicator
+  CircularProgress,
 } from '@mui/material';
 import {
   getAllTenants,
@@ -14,7 +14,7 @@ import {
 } from '@tms/shared';
 import TenantForm from './TenantForm';
 
-const TenantPage = ({ userEmail }) => {
+const TenantPage = ({ userInfo }) => {
   const [showTenantForm, setShowTenantForm] = useState(false);
   const [tenants, setTenants] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -24,22 +24,20 @@ const TenantPage = ({ userEmail }) => {
     severity: 'success',
   });
   const [selectedTenant, setSelectedTenant] = useState(null);
-  const [formMode, setFormMode] = useState('add'); // 'add' or 'edit'
+  const [formMode, setFormMode] = useState('add');
 
   const fetchTenants = async () => {
     setLoading(true);
     try {
-      const data = await getAllTenants();
-      console.log('getAllTenants response:', data); // Debug: log the response
-      // Filter out tenants where tenantName is null before setting the state
+      const response = await getAllTenants();
       const filteredTenants =
-        data?.data?.filter(
+        response?.data?.filter(
           (tenant) =>
             tenant.tenantName !== null && tenant.tenantName !== undefined
         ) || [];
       setTenants(filteredTenants);
     } catch (error) {
-      console.error('getAllTenants error:', error); // Debug: log the error
+      console.error('Error fetching tenants:', error);
       setTenants([]);
     } finally {
       setLoading(false);
@@ -49,9 +47,6 @@ const TenantPage = ({ userEmail }) => {
   useEffect(() => {
     fetchTenants();
   }, []);
-
-  // Debug: log tenants state
-  console.log('tenants state:', tenants);
 
   const handleShowSnackbar = (message, severity = 'success') => {
     setSnackbar({ open: true, message, severity });
@@ -141,7 +136,6 @@ const TenantPage = ({ userEmail }) => {
                     <Typography variant="h6" component="div" gutterBottom>
                       Name: {tenant.tenantName}
                     </Typography>
-                    {/* Show business type name if available */}
                     {tenant.businessType && tenant.businessType.name && (
                       <Typography variant="body2" color="text.secondary">
                         Business Type: {tenant.businessType.name}
@@ -180,3 +174,4 @@ const TenantPage = ({ userEmail }) => {
 };
 
 export default TenantPage;
+

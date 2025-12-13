@@ -1,7 +1,7 @@
 // App.js
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import SignupPage from '../components/SignupPage';
-import MainFrame from '../components/MainFrame';
+import SignupPage from '../components/pages/SignupPage';
+import MainFrame from '../components/layout/MainFrame';
 import { useAuth, LandingPage, PageLoader } from '@tms/shared';
 import { ThemeProviderWrapper } from '@tms/shared';
 

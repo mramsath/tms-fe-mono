@@ -131,3 +131,40 @@ export const getUserByUsername = async (username) => {
     throw error;
   }
 };
+
+export const getUsersByTenantId = async (tenantId) => {
+  try {
+    const response = await authApiClient.get('/usersByTenantId', {
+      params: { tenantId },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error getting users by tenant ID:', error);
+    throw error;
+  }
+};
+
+// Dummy API functions for user actions
+export const updateUser = async (userId, userData) => {
+  try {
+    // TODO: Replace with actual API endpoint
+    console.log('Updating user:', userId, userData);
+    const response = await authApiClient.put(`/users/${userId}`, userData);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating user:', error);
+    throw error;
+  }
+};
+
+export const deleteUser = async (userId) => {
+  try {
+    // TODO: Replace with actual API endpoint
+    console.log('Deleting user:', userId);
+    const response = await authApiClient.delete(`/users/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting user:', error);
+    throw error;
+  }
+};

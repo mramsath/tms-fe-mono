@@ -1,20 +1,15 @@
 import React from 'react';
-import { Box, Button } from '@mui/material';
+import { Box } from '@mui/material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { InputField, ActionButtons, GenericHeader } from '@tms/shared';
-import {
-  createUIType,
-  updateUIType,
-  deleteUIType,
-} from '../../services/UITypeService';
+import { InputField, ActionButtons, GenericHeader, authApiClient } from '@tms/shared';
 
 const UITypeForm = ({
   onSaveComplete,
   onCancel,
   showSnackbar,
-  uiType = null, // <-- Pass the UI type object for edit
-  mode = 'add', // 'add' or 'edit'
+  uiType = null,
+  mode = 'add',
 }) => {
   const formik = useFormik({
     initialValues: {
@@ -31,14 +26,14 @@ const UITypeForm = ({
     onSubmit: async (values) => {
       try {
         if (mode === 'edit' && uiType?.id) {
-          await updateUIType(uiType.id, {
+          await authApiClient.put(`/ui-type/${uiType.id}`, {
             name: values.uiTypeName,
             description: values.uiTypeDescription,
           });
           showSnackbar &&
             showSnackbar('UI type updated successfully!', 'success');
         } else {
-          await createUIType({
+          await authApiClient.post('/ui-type', {
             name: values.uiTypeName,
             description: values.uiTypeDescription,
           });
@@ -48,26 +43,10 @@ const UITypeForm = ({
         onSaveComplete && onSaveComplete();
       } catch (error) {
         showSnackbar &&
-          showSnackbar(error.message || 'Failed to save ui type', 'error');
+          showSnackbar(error?.response?.data?.message || error?.message || 'Failed to save ui type', 'error');
       }
     },
   });
-
-  // Delete handler
-  const handleDelete = async () => {
-    if (!uiType?.id) return;
-    if (window.confirm('Are you sure you want to delete this UI type?')) {
-      try {
-        await deleteUIType(uiType.id);
-        showSnackbar &&
-          showSnackbar('UI type deleted successfully!', 'success');
-        onSaveComplete && onSaveComplete();
-      } catch (error) {
-        showSnackbar &&
-          showSnackbar(error.message || 'Failed to delete ui type', 'error');
-      }
-    }
-  };
 
   return (
     <Box
@@ -125,3 +104,4 @@ const UITypeForm = ({
 };
 
 export default UITypeForm;
+

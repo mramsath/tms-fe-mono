@@ -1,21 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Button } from '@mui/material';
+import { Box } from '@mui/material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { InputField, ActionButtons, GenericHeader } from '@tms/shared';
-import {
-  createUIComponent,
-  updateUIComponent,
-  deleteUIComponent,
-} from '../../services/UIComponentService';
-import { getAllUITypes } from '../../services/UITypeService';
+import { InputField, ActionButtons, GenericHeader, authApiClient } from '@tms/shared';
 
 const UIComponentForm = ({
   onSaveComplete,
   onCancel,
   showSnackbar,
-  uiComponent = null, // Pass for edit
-  mode = 'add', // 'add' or 'edit'
+  uiComponent = null,
+  mode = 'add',
 }) => {
   const [uiTypes, setUiTypes] = useState([]);
   const [loadingUITypes, setLoadingUITypes] = useState(false);
@@ -24,8 +18,12 @@ const UIComponentForm = ({
     const fetchUITypes = async () => {
       setLoadingUITypes(true);
       try {
-        const data = await getAllUITypes({ page: 0, size: 1000 });
-        const types = Array.isArray(data) ? data : data?.content || [];
+        const response = await authApiClient.get('/ui-type', {
+          params: { page: 0, size: 1000 }
+        });
+        const types = Array.isArray(response?.data) 
+          ? response.data 
+          : response?.data?.content || [];
         setUiTypes(types);
       } catch (e) {
         setUiTypes([]);
@@ -40,7 +38,6 @@ const UIComponentForm = ({
     initialValues: {
       uiComponentName: uiComponent?.name || '',
       uiComponentDescription: uiComponent?.description || '',
-      // Normalize to strings for reliable checkbox includes() comparison
       allowedUiTypeIds: (() => {
         if (Array.isArray(uiComponent?.allowedUiTypeIds)) {
           return uiComponent.allowedUiTypeIds.map((id) => String(id));
@@ -60,16 +57,14 @@ const UIComponentForm = ({
       uiComponentDescription: Yup.string().required(
         'UI Component description is required'
       ),
-      // allowedUiTypeIds: Yup.array().min(1, 'Select at least one UI Type'),
     }),
     onSubmit: async (values) => {
       try {
-        // Coerce back to numbers if numeric-like for backend compatibility
         const allowedIdsOut = (values.allowedUiTypeIds || []).map((id) =>
           /^\d+$/.test(String(id)) ? Number(id) : id
         );
         if (mode === 'edit' && uiComponent?.id) {
-          await updateUIComponent(uiComponent.id, {
+          await authApiClient.put(`/ui-component/${uiComponent.id}`, {
             name: values.uiComponentName,
             description: values.uiComponentDescription,
             allowedUiTypeIds: allowedIdsOut,
@@ -77,7 +72,7 @@ const UIComponentForm = ({
           showSnackbar &&
             showSnackbar('UI Component updated successfully!', 'success');
         } else {
-          await createUIComponent({
+          await authApiClient.post('/ui-component', {
             name: values.uiComponentName,
             description: values.uiComponentDescription,
             allowedUiTypeIds: allowedIdsOut,
@@ -88,29 +83,10 @@ const UIComponentForm = ({
         onSaveComplete && onSaveComplete();
       } catch (error) {
         showSnackbar &&
-          showSnackbar(error.message || 'Failed to save UI Component', 'error');
+          showSnackbar(error?.response?.data?.message || error?.message || 'Failed to save UI Component', 'error');
       }
     },
   });
-
-  // Delete handler
-  const handleDelete = async () => {
-    if (!uiComponent?.id) return;
-    if (window.confirm('Are you sure you want to delete this UI Component?')) {
-      try {
-        await deleteUIComponent(uiComponent.id);
-        showSnackbar &&
-          showSnackbar('UI Component deleted successfully!', 'success');
-        onSaveComplete && onSaveComplete();
-      } catch (error) {
-        showSnackbar &&
-          showSnackbar(
-            error.message || 'Failed to delete UI Component',
-            'error'
-          );
-      }
-    }
-  };
 
   return (
     <Box
@@ -184,11 +160,6 @@ const UIComponentForm = ({
             ) : (
               <span>No UI Types found</span>
             )}
-            {formik.touched.allowedUiTypeIds && formik.errors.allowedUiTypeIds && (
-              <div style={{ color: '#d32f2f', fontSize: 12 }}>
-                {formik.errors.allowedUiTypeIds}
-              </div>
-            )}
           </Box>
         </Box>
 
@@ -204,3 +175,4 @@ const UIComponentForm = ({
 };
 
 export default UIComponentForm;
+

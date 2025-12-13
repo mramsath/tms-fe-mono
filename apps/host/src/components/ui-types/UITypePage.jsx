@@ -6,22 +6,18 @@ import {
   CardContent,
   Typography,
   CircularProgress,
+  IconButton,
 } from '@mui/material';
 import {
   OpenFormButton,
   SnackbarComponentMUI,
   ConfirmationDialog,
+  authApiClient,
 } from '@tms/shared';
-import {
-  getAllUITypes,
-  getUIType,
-  deleteUIType,
-} from '../../services/UITypeService';
 import UITypeForm from './UITypeForm';
 import DeleteIcon from '@mui/icons-material/Delete';
-import IconButton from '@mui/material/IconButton';
 
-const UITypePage = ({ userEmail }) => {
+const UITypePage = ({ userInfo }) => {
   const [showUITypeForm, setShowUITypeForm] = useState(false);
   const [uiTypes, setUITypes] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -31,22 +27,36 @@ const UITypePage = ({ userEmail }) => {
     severity: 'success',
   });
   const [selectedUIType, setSelectedUIType] = useState(null);
-  const [formMode, setFormMode] = useState('add'); // 'add' or 'edit'
+  const [formMode, setFormMode] = useState('add');
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
 
   const fetchUITypes = async () => {
     setLoading(true);
     try {
-      const data = await getAllUITypes();
-      console.log({ data });
-
-      setUITypes(data || []); // Ensure we set the data correctly
+      const response = await authApiClient.get('/ui-type', {
+        params: { page: 0, size: 1000 }
+      });
+      const data = response?.data?.content || response?.data || [];
+      setUITypes(Array.isArray(data) ? data : []);
     } catch (error) {
       setUITypes([]);
       handleShowSnackbar('Failed to fetch ui types', 'error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await authApiClient.delete(`/ui-type/${id}`);
+      handleShowSnackbar('UI type deleted successfully!', 'success');
+      fetchUITypes();
+    } catch (error) {
+      handleShowSnackbar(
+        error?.response?.data?.message || error?.message || 'Failed to delete UI type',
+        'error'
+      );
     }
   };
 
@@ -56,16 +66,6 @@ const UITypePage = ({ userEmail }) => {
 
   const handleShowSnackbar = (message, severity = 'success') => {
     setSnackbar({ open: true, message, severity });
-  };
-
-  const handleDelete = async (id) => {
-    try {
-      await deleteUIType(id);
-      handleShowSnackbar('UI type deleted successfully!', 'success');
-      fetchUITypes();
-    } catch (error) {
-      handleShowSnackbar(error.message || 'Failed to delete UI type', 'error');
-    }
   };
 
   return (
@@ -203,3 +203,4 @@ const UITypePage = ({ userEmail }) => {
 };
 
 export default UITypePage;
+
