@@ -51,14 +51,6 @@ const RemoteEntityV2Page = React.lazy(() =>
   })
 );
 
-const RemoteUserPage = React.lazy(() =>
-  import('mfe_customer/UserPage').catch(() => {
-    return {
-      default: () => <div>User Page not found, please try again.</div>,
-    };
-  })
-);
-
 const RemoteVehiclePage = React.lazy(() =>
   import('mfe_vehicle/VehiclePage').catch(() => {
     return {
