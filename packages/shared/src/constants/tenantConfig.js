@@ -86,12 +86,12 @@ export const TENANT_CONFIG = {
  */
 export const getAllowedRoutes = (tenantId, role) => {
   const config = TENANT_CONFIG[tenantId];
-  // Treat empty/null/undefined role as 'standard'
-  const normalizedRole = role?.toLowerCase() || 'standard';
+  // Only check for 'standard' role if explicitly present, no fallback
+  const normalizedRole = role?.toLowerCase();
   const roleKey = normalizedRole;
   
-  if (!config || !config[roleKey]) {
-    // Default for unknown tenants
+  if (!config || !roleKey || !config[roleKey]) {
+    // Default for unknown tenants or missing role
     const defaultExcludes = roleKey === 'admin' 
       ? ['tenant', 'business-types', 'ui-types', 'ui-components']
       : ['users', 'create-user', 'tenant', 'business-types', 'ui-types', 'ui-components'];

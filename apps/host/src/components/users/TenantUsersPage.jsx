@@ -172,8 +172,10 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                   <td style={{ padding: '12px' }}>
                     {user.realmRoles 
                       ? (Array.isArray(user.realmRoles) 
-                          ? user.realmRoles.join(', ') 
-                          : user.realmRoles)
+                          ? user.realmRoles
+                              .filter(role => role !== 'default-roles-tms_dev')
+                              .join(', ') 
+                          : user.realmRoles !== 'default-roles-tms_dev' ? user.realmRoles : '-')
                       : '-'}
                   </td>
                   <td style={{ padding: '12px', textAlign: 'center' }}>

@@ -44,8 +44,8 @@ const App = () => {
     [allTabs, isSuperAdmin]
   );
 
-  // Simple theme configuration
-  const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
+  // Simple theme configuration - all users of same tenant get same theme colors
+  const themeColors = useMemo(() => getTenantColors(userInfo?.tenantId), [userInfo?.tenantId]);
 
   useEffect(() => {
     if (activeTab >= visibleTabs.length) {

@@ -203,11 +203,11 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
   const route = activeMenuItem.toLowerCase();
   const tenantId = userInfo?.tenantId;
-  // Treat empty/null role as 'standard'
+  // Only check for 'standard' role if explicitly present, no fallback
   const foundRole = userInfo?.roles?.find((role) => 
     ['admin', 'superadmin', 'standard'].includes(role?.toLowerCase?.())
   );
-  const userRole = foundRole?.toLowerCase() || 'standard';
+  const userRole = foundRole?.toLowerCase();
   
   // Helper function to get component type for a route
   const getComponentType = (routeName) => {
@@ -250,8 +250,8 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   // }, [userInfo?.tenantId]);
 
   // Simple tenant + role check
-  // userRole defaults to 'standard' if empty, so we only need to check tenantId
-  if (!tenantId || !isRouteAllowed(tenantId, userRole, route)) {
+  // Only allow access if user has a valid role (admin, superadmin, or standard)
+  if (!tenantId || !userRole || !isRouteAllowed(tenantId, userRole, route)) {
     return <div>Unauthorized Access</div>;
   }
 

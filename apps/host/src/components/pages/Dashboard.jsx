@@ -25,7 +25,7 @@ import { getDashboardData } from '../../services/DashboardService';
 import { getTenantColors, PageLoader, LoadingOverlay } from '@tms/shared';
 
 const Dashboard = ({ userInfo }) => {
-  const tenantColors = getTenantColors(userInfo?.email);
+  const tenantColors = getTenantColors(userInfo?.tenantId);
   const { t } = useTranslation();
   // const navigate = useNavigate();
   
