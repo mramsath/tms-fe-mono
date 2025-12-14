@@ -257,17 +257,16 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
   ];
 
   // Get user's tenant ID and role
-  // Treat empty/null role as 'standard'
+  // Only check for 'standard' role if explicitly present, no fallback
   const tenantId = userInfo?.tenantId;
   const foundRole = userInfo?.roles?.find((role) => 
     ['admin', 'superadmin', 'standard'].includes(role?.toLowerCase?.())
   );
-  const userRole = foundRole?.toLowerCase() || 'standard';
+  const userRole = foundRole?.toLowerCase();
 
   // Filter menu items based on tenant + role
   return allMenuItems.filter((item) => {
-    if (!tenantId) return false;
-    // userRole defaults to 'standard' if empty, so we don't need to check for it
+    if (!tenantId || !userRole) return false;
     
     const hasAccess = isRouteAllowed(tenantId, userRole, item.route);
     

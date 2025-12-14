@@ -26,7 +26,7 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
 import CircularProgress from '@mui/material/CircularProgress';
-import { logo, caravanLogo } from '@tms/shared';
+import { getTenantLogo } from '@tms/shared';
 import { useTheme } from '@mui/material/styles';
 import { 
   getAllNotifications, 
@@ -42,7 +42,7 @@ import { getTenantColors } from '@tms/shared';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const theme = useTheme();
-  const tenantColors = getTenantColors(user?.email);
+  const tenantColors = getTenantColors(user?.tenantId);
   const [anchorEl, setAnchorEl] = useState(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState(null);
   const [messageAnchorEl, setMessageAnchorEl] = useState(null);
@@ -197,7 +197,8 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   };
 
 
-  const selectedLogo = user?.email === 'caravanadmin@gmail.com' ? caravanLogo : logo;
+  // All users of same tenant get same logo regardless of role
+  const selectedLogo = getTenantLogo(user?.tenantId);
 
   return (
     <AppBar
