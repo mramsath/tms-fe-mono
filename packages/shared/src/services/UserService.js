@@ -1,6 +1,18 @@
 import { createPaginationParams } from '../utils/paginationUtils';
 import authApiClient from './authApiClient';
 
+/**
+ * Filter out default/system roles that are not allowed by the API
+ * API only accepts: admin, standard
+ */
+const filterAllowedRoles = (roles) => {
+  if (!Array.isArray(roles)) {
+    return roles;
+  }
+  const allowedRoles = ['admin', 'standard'];
+  return roles.filter(role => allowedRoles.includes(role?.toLowerCase()));
+};
+
 export const getAllUsers = async (params = {}) => {
   try {
     const queryParams = createPaginationParams(params);
@@ -29,7 +41,12 @@ export const getAllUsers = async (params = {}) => {
 
 export const createUser = async (userData) => {
   try {
-    const response = await authApiClient.post('/create', userData);
+    // Filter roles to only include allowed values (admin, standard)
+    const filteredData = {
+      ...userData,
+      ...(userData.roles && { roles: filterAllowedRoles(userData.roles) }),
+    };
+    const response = await authApiClient.post('/create', filteredData);
     return response.data;
   } catch (error) {
     console.error('Error creating user:', error);
@@ -50,9 +67,29 @@ export const changePassword = async (userId, newPassword) => {
   }
 };
 
+/**
+ * Edit/Update user information
+ * Uses PUT /auth/api/v1/update endpoint
+ * @param {object} userData - User data object containing:
+ *   - userId: string (required)
+ *   - email: string
+ *   - firstName: string
+ *   - lastName: string
+ *   - roles: array of strings (will be filtered to only include admin, standard)
+ *   - enabled: boolean
+ *   - userName: string (optional)
+ *   - password: string (optional)
+ *   - tenantId: number (optional)
+ * @returns {Promise} Response data from the API
+ */
 export const editUser = async (userData) => {
   try {
-    const response = await authApiClient.post('/edit', userData);
+    // Filter roles to only include allowed values (admin, standard)
+    const filteredData = {
+      ...userData,
+      ...(userData.roles && { roles: filterAllowedRoles(userData.roles) }),
+    };
+    const response = await authApiClient.put('/update', filteredData);
     return response.data;
   } catch (error) {
     console.error('Error editing user:', error);
@@ -151,13 +188,18 @@ export const getUsersByTenantId = async (tenantId) => {
  *   - email: string
  *   - firstName: string
  *   - lastName: string
- *   - roles: array of strings
+ *   - roles: array of strings (will be filtered to only include admin, standard)
  *   - enabled: boolean
  * @returns {Promise} Response data from the API
  */
 export const updateUser = async (userData) => {
   try {
-    const response = await authApiClient.put('/update', userData);
+    // Filter roles to only include allowed values (admin, standard)
+    const filteredData = {
+      ...userData,
+      ...(userData.roles && { roles: filterAllowedRoles(userData.roles) }),
+    };
+    const response = await authApiClient.put('/update', filteredData);
     return response.data;
   } catch (error) {
     console.error('Error updating user:', error);
