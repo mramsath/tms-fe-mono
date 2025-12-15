@@ -22,6 +22,7 @@ const InfoScreen = ({
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [ordersDistance, setOrdersDistance] = useState({});
   const [distanceLoading, setDistanceLoading] = useState({});
+  const [orderIdsSequence, setOrderIdsSequence] = useState([]); // Store the order of orderIds from API response
 
   // Fetch order-level distance/time for all orders
   const fetchDistanceData = useCallback(async () => {
@@ -47,15 +48,18 @@ const InfoScreen = ({
         orderIds
       );
       const distanceMap = {};
+      const sequence = []; // Store the order of orderIds from response
       (results || []).forEach((r) => {
         if (r && r.orderId != null) {
           distanceMap[r.orderId] = {
             distance: r.distanceInMeters ?? null,
             duration: r.durationInSeconds ?? null,
           };
+          sequence.push(r.orderId); // Preserve the order from API response
         }
       });
       setOrdersDistance(distanceMap);
+      setOrderIdsSequence(sequence); // Store the sequence
     } catch (error) {
       console.error('Error fetching order-level distance/time:', error);
     } finally {
@@ -189,6 +193,21 @@ const InfoScreen = ({
     return { info, loading };
   };
 
+  // Helper function to get sort order for an orderId based on API response sequence
+  const getOrderSortIndex = (orderId) => {
+    const index = orderIdsSequence.indexOf(orderId);
+    return index === -1 ? Infinity : index; // Orders not in sequence go to the end
+  };
+
+  // Helper function to get the earliest sort index for a delivery point
+  const getDeliveryPointSortIndex = (orders) => {
+    if (!orders || orders.length === 0) return Infinity;
+    const indices = orders
+      .map((order) => getOrderSortIndex(order?.id))
+      .filter((idx) => idx !== Infinity);
+    return indices.length > 0 ? Math.min(...indices) : Infinity;
+  };
+
   return (
     <Box sx={{ p: 2 }}>
       {/* Vehicle + Driver Row with Profile Images */}
@@ -307,7 +326,15 @@ const InfoScreen = ({
             deliveryPointGroups[key].orders.push(order);
           });
 
+          // Convert to array and sort delivery points by the earliest orderId in each group
           const deliveryPoints = Object.values(deliveryPointGroups);
+          
+          // Sort delivery points based on the order of orderIds in the API response
+          deliveryPoints.sort((a, b) => {
+            const aIndex = getDeliveryPointSortIndex(a.orders);
+            const bIndex = getDeliveryPointSortIndex(b.orders);
+            return aIndex - bIndex;
+          });
           const totalCount = deliveryPoints.length;
 
           // Count delivery points that are not fully completed
@@ -371,7 +398,25 @@ const InfoScreen = ({
           deliveryPointGroups[key].orders.push(order);
         });
 
-        const deliveryPoints = Object.values(deliveryPointGroups);
+        // Convert to array and sort delivery points by the earliest orderId in each group
+        const deliveryPointsArray = Object.values(deliveryPointGroups);
+        
+        // Sort delivery points based on the order of orderIds in the API response
+        deliveryPointsArray.sort((a, b) => {
+          const aIndex = getDeliveryPointSortIndex(a.orders);
+          const bIndex = getDeliveryPointSortIndex(b.orders);
+          return aIndex - bIndex;
+        });
+
+        // Sort orders within each delivery point based on the API response order
+        const deliveryPoints = deliveryPointsArray.map((deliveryPoint) => ({
+          ...deliveryPoint,
+          orders: [...deliveryPoint.orders].sort((a, b) => {
+            const aIndex = getOrderSortIndex(a?.id);
+            const bIndex = getOrderSortIndex(b?.id);
+            return aIndex - bIndex;
+          }),
+        }));
 
         if (!deliveryPoints.length) {
           return (
