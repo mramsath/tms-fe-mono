@@ -16,8 +16,8 @@ const kcClientId = import.meta.env.VITE_KC_CLIENTID;
 const App = () => {
   const { isLoggedin, keycloak, userInfo } = useAuth({kcUrl, kcRealm, kcClientId});
 
-  // Simple theme configuration
-  const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
+  // Simple theme configuration - all users of same tenant get same theme colors
+  const themeColors = useMemo(() => getTenantColors(userInfo?.tenantId), [userInfo?.tenantId]);
 
   if (!keycloak) {
     return <PageLoader message="Initializing authentication..." />;

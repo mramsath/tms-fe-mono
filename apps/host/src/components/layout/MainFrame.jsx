@@ -26,7 +26,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const isTabletLandscape = useMediaQuery(
     '(min-width: 851px) and (max-width: 1199px) and (orientation: landscape)'
   );
-  const tenantColors = getTenantColors(userInfo?.email);
+  const tenantColors = getTenantColors(userInfo?.tenantId);
 
   const toggleSidebar = () => {
     setSidebarOpen((prev) => !prev);
@@ -69,6 +69,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     name: userInfo.username || 'John Doe',
     email: userInfo.email || 'john.doe@example.com',
     avatar: userInfo.avatar || undefined,
+    tenantId: userInfo.tenantId,
   };
 
   // Expose setActiveMenuItem globally

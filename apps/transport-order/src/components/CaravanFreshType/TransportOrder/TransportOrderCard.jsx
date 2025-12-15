@@ -111,26 +111,27 @@ const TransportOrderCard = ({
     <Box
       sx={{
         width: getWidth(),
-        height: '340px',
+        height: 'fit-content',
+        minHeight: '280px',
         borderRadius: '8px',
         backgroundColor: '#FFFFFF',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-        padding: '16px',
+        padding: '14px',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'space-between',
         position: 'relative',
         fontFamily: 'Lato, sans-serif',
         gap: '10px',
       }}
     >
+      {/* Top Section: Drop Location (left) + Checkbox (right) */}
       <Box
         display={'flex'}
         justifyContent={'space-between'}
         alignItems={'start'}
-        height={'fit-conent'}
+        height={'fit-content'}
       >
-        {/* Order ID */}
+        {/* Drop Location */}
         <Box
           sx={{
             width: 'fit-content',
@@ -143,6 +144,215 @@ const TransportOrderCard = ({
               fontWeight: '400',
               color: '#4A4A4A',
               fontSize: '12px',
+              marginBottom: '4px',
+            }}
+          >
+            {t('orders.dropLocation')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: '600',
+              color: '#1F1E1E',
+              fontSize: '12px',
+            }}
+          >
+            {branchName}
+          </Typography>
+        </Box>
+
+        {/* Checkbox */}
+        <Checkbox
+          checked={isChecked}
+          onChange={() => onCheckboxToggle(orderId)}
+          sx={{
+            color: '#D9D9D9',
+            '&.Mui-checked': {
+              color: '#0E4E97',
+            },
+            padding: 0,
+            margin: 0,
+          }}
+        />
+      </Box>
+
+      {/* Middle Section: Two Columns */}
+      <Box display={'flex'} gap={2} justifyContent={'space-between'}>
+        {/* Left Column: Target Delivery Date + Package Qty */}
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+            width: '50%',
+          }}
+        >
+          {/* Target Delivery Date */}
+          <Box
+            sx={{
+              width: 'fit-content',
+              height: 'fit-content',
+            }}
+          >
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: '400',
+                color: '#4A4A4A',
+                fontSize: '12px',
+                marginBottom: '4px',
+              }}
+            >
+              Target Delivery Date
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{
+                fontWeight: '600',
+                color: '#1F1E1E',
+                fontSize: '12px',
+              }}
+            >
+              {formatDateTime(deliveryDateFrom)}
+            </Typography>
+          </Box>
+
+          {/* Package Quantity */}
+          <Box
+            sx={{
+              width: 'fit-content',
+              height: 'fit-content',
+            }}
+          >
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: '400',
+                color: '#4A4A4A',
+                fontSize: '12px',
+                marginBottom: '4px',
+              }}
+            >
+              Package Qty
+            </Typography>
+            <Box
+              sx={{
+                backgroundColor: '#EAF7EE',
+                color: '#0B6B2D',
+                padding: '4px 8px',
+                borderRadius: '4px',
+                fontSize: '12px',
+                fontWeight: '600',
+                textAlign: 'center',
+                width: 'fit-content',
+                height: '27px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {totalPackageQty}
+            </Box>
+          </Box>
+        </Box>
+
+        {/* Right Column: Customer + Product Qty */}
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+            width: '50%',
+            alignItems: 'flex-end',
+          }}
+        >
+          {/* Customer */}
+          <Box
+            sx={{
+              width: 'fit-content',
+              height: 'fit-content',
+            }}
+          >
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: '400',
+                color: '#4A4A4A',
+                fontSize: '12px',
+                marginBottom: '4px',
+              }}
+            >
+              {t('orders.client')}
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{
+                fontWeight: '600',
+                color: '#1F1E1E',
+                fontSize: '12px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {customerName}
+            </Typography>
+          </Box>
+
+          {/* Product Quantity */}
+          <Box
+            sx={{
+              width: 'fit-content',
+              height: 'fit-content',
+            }}
+          >
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: '400',
+                color: '#4A4A4A',
+                fontSize: '12px',
+                marginBottom: '4px',
+              }}
+            >
+              {t('orders.productQuantity')}
+            </Typography>
+            <Box
+              sx={{
+                backgroundColor: '#DDEDFF',
+                color: '#053E7F',
+                padding: '4px 8px',
+                borderRadius: '4px',
+                fontSize: '12px',
+                fontWeight: '600',
+                textAlign: 'center',
+                width: 'fit-content',
+                height: '27px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {actualProductCount}
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+
+      {/* Lower Middle Section: Order ID (left) + Priority + Status tags (right) */}
+      <Box display={'flex'} gap={2} justifyContent={'space-between'}>
+        {/* Left Column: Order ID */}
+        <Box
+          sx={{
+            width: '50%',
+            height: 'fit-content',
+          }}
+        >
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+              marginBottom: '4px',
             }}
           >
             {t('orders.orderId')}
@@ -159,135 +369,16 @@ const TransportOrderCard = ({
           </Typography>
         </Box>
 
-        {/* checkbox */}
-        <Checkbox
-          checked={isChecked}
-          onChange={() => onCheckboxToggle(orderId)}
-          sx={{
-            color: '#D9D9D9',
-            '&.Mui-checked': {
-              color: '#0E4E97',
-            },
-            padding: 0,
-            margin: 0,
-          }}
-        />
-      </Box>
-
-      {/* Client */}
-      <Box
-        sx={{
-          width: '138px',
-          height: '32px',
-        }}
-      >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('orders.client')}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {customerName}
-        </Typography>
-      </Box>
-
-      {/* Package Qty (left) and Product Qty (right) */}
-      <Box display={'flex'} gap={2} justifyContent={'space-between'}>
-        {/* Package Quantity - Left */}
+        {/* Right Column: Priority and Status Tags */}
         <Box
           sx={{
-            width: 'fit-content',
-            height: 'fit-content',
+            width: '50%',
+            display: 'flex',
+            gap: 1.5,
+            justifyContent: 'flex-end',
+            alignItems: 'flex-start',
           }}
         >
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: '400',
-              color: '#4A4A4A',
-              fontSize: '12px',
-            }}
-          >
-            Package Quantity
-          </Typography>
-          <Box
-            sx={{
-              backgroundColor: '#EAF7EE',
-              color: '#0B6B2D',
-              padding: '4px 8px',
-              borderRadius: '4px',
-              fontSize: '12px',
-              fontWeight: '600',
-              textAlign: 'center',
-              width: 'fit-content',
-              height: '27px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {totalPackageQty}
-          </Box>
-        </Box>
-
-        {/* Product Quantity - Right */}
-        <Box
-          sx={{
-            width: 'fit-content',
-            height: 'fit-content',
-          }}
-        >
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: '400',
-              color: '#4A4A4A',
-              fontSize: '12px',
-            }}
-          >
-            {t('orders.productQuantity')}
-          </Typography>
-          <Box
-            sx={{
-              backgroundColor: '#DDEDFF',
-              color: '#053E7F',
-              padding: '4px 8px',
-              borderRadius: '4px',
-              fontSize: '12px',
-              fontWeight: '600',
-              textAlign: 'center',
-              width: 'fit-content',
-              height: '27px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {actualProductCount}
-          </Box>
-        </Box>
-      </Box>
-
-      <Box
-        display={'flex'}
-        height={'fit-content'}
-        justifyContent={'space-between'}
-      >
-
-        <Box display={'flex'} gap={2} justifyContent={'flex-end'}>
           {/* Priority */}
           <Typography
             sx={{
@@ -323,65 +414,7 @@ const TransportOrderCard = ({
         </Box>
       </Box>
 
-      {/* Drop Location */}
-      <Box
-        sx={{
-          width: 'fit-content',
-          height: 'fit-content',
-        }}
-      >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('orders.dropLocation')}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-          }}
-        >
-          {branchName}
-        </Typography>
-      </Box>
-
-      {/* Target Delivery Date */}
-      <Box
-        sx={{
-          width: 'fit-content',
-          height: 'fit-content',
-        }}
-      >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          Target Delivery Date & Time
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-          }}
-        >
-          {/* {formatDeliveryDate(deliveryDateFrom)} */}
-          {formatDateTime(deliveryDateFrom)}
-        </Typography>
-      </Box>
-
+      {/* Bottom Section: Order Date & Time (left) + Three Dots Menu (right) */}
       <Box
         display={'flex'}
         justifyContent={'space-between'}
@@ -391,7 +424,7 @@ const TransportOrderCard = ({
         <Box
           sx={{
             width: 'fit-content',
-            height: '32px',
+            height: 'fit-content',
           }}
         >
           <Typography
@@ -400,6 +433,7 @@ const TransportOrderCard = ({
               fontWeight: '400',
               color: '#4A4A4A',
               fontSize: '12px',
+              marginBottom: '4px',
             }}
           >
             {t('orders.orderDateTime') || 'Order Date & Time'}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { getTenantColors } from '@tms/shared';
 import TransportOrderCard from './TransportOrderCard';
 import { Box } from '@mui/material';
@@ -24,6 +24,7 @@ import {
   Checkbox,
   Tooltip,
   Stack,
+  Button,
 } from '@mui/material';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
@@ -52,11 +53,18 @@ const TransportOrderPage = ({
   isMobile = false,
   onFilterClick = () => undefined,
   searchPlaceholder = 'Search Orders',
+  selectedOrders: selectedOrdersProp = [],
+  onBulkDelete,
 }) => {
-  const [selectedOrders, setSelectedOrders] = useState([]); // Track selected orders
+  const [selectedOrders, setSelectedOrders] = useState(selectedOrdersProp); // Track selected orders
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [orderToView, setOrderToView] = useState(null);
   const [viewMode, setViewMode] = useState('grid');
+
+  // Sync local state with prop when prop changes
+  useEffect(() => {
+    setSelectedOrders(selectedOrdersProp);
+  }, [selectedOrdersProp]);
 
   const handleCheckboxToggle = (id) => {
     setSelectedOrders((prevSelectedOrders) => {
@@ -208,56 +216,51 @@ const TransportOrderPage = ({
           <Box
             sx={{
               display: 'flex',
-              justifyContent: 'space-between',
+              justifyContent: 'flex-end',
               alignItems: 'center',
               gap: 2,
               mb: 2,
               pr: 2,
             }}
           >
-            <Box sx={{ position: 'relative' }}>
-              <GenericSearch
-                placeholder={searchPlaceholder}
-                onSearch={onSearch}
-                value={searchQuery}
-                isMobile={isMobile}
-                onFilterClick={onFilterClick}
-              />
-              {searchLoading && (
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    top: '50%',
-                    right: '60px',
-                    transform: 'translateY(-50%)',
-                    zIndex: 1,
-                    pointerEvents: 'none',
-                  }}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              {selectedOrders.length > 0 && onBulkDelete && (
+                <Tooltip
+                  title={`Delete ${selectedOrders.length} selected order${
+                    selectedOrders.length > 1 ? 's' : ''
+                  }`}
                 >
-                  <LoadingSpinner
-                    variant="dotted-circle"
-                    size={16}
-                    color="#053E7F"
-                    showMessage={false}
-                  />
-                </Box>
+                  <Button
+                    variant="outlined"
+                    color="error"
+                    onClick={onBulkDelete}
+                    sx={{
+                      minWidth: { xs: '120px', sm: '140px' },
+                      height: { xs: '36px', sm: '38px' },
+                      fontSize: { xs: '12px', sm: '13px' },
+                      px: { xs: 1.5, sm: 2 },
+                    }}
+                  >
+                    Delete Order ({selectedOrders.length})
+                  </Button>
+                </Tooltip>
               )}
+              <ToggleButtonGroup
+                value={viewMode}
+                exclusive
+                onChange={handleViewModeChange}
+                size="small"
+              >
+                <ToggleButton value="list" sx={{ px: 2 }}>
+                  <FormatListBulletedIcon sx={{ mr: 1 }} />
+                  List
+                </ToggleButton>
+                <ToggleButton value="grid" sx={{ px: 2 }}>
+                  <GridViewIcon sx={{ mr: 1 }} />
+                  Grid
+                </ToggleButton>
+              </ToggleButtonGroup>
             </Box>
-            <ToggleButtonGroup
-              value={viewMode}
-              exclusive
-              onChange={handleViewModeChange}
-              size="small"
-            >
-              <ToggleButton value="list" sx={{ px: 2 }}>
-                <FormatListBulletedIcon sx={{ mr: 1 }} />
-                List
-              </ToggleButton>
-              <ToggleButton value="grid" sx={{ px: 2 }}>
-                <GridViewIcon sx={{ mr: 1 }} />
-                Grid
-              </ToggleButton>
-            </ToggleButtonGroup>
           </Box>
 
           {orders.length === 0 ? (
@@ -309,171 +312,225 @@ const TransportOrderPage = ({
               ))}
             </Box>
           ) : (
-            <TableContainer
-              component={Paper}
+            <Box
               sx={{
-                boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-                borderRadius: 2,
-                overflow: 'hidden',
+                width: '100%',
+                overflowX: 'auto',
+                pr: { xs: 1, sm: 2 },
+                // iPad Air responsive styling (820px - 1180px width range)
+                '@media (min-width: 820px) and (max-width: 1180px)': {
+                  pr: 3,
+                  overflowX: 'auto',
+                  '&::-webkit-scrollbar': {
+                    height: '8px',
+                  },
+                  '&::-webkit-scrollbar-track': {
+                    background: '#f1f1f1',
+                    borderRadius: '4px',
+                  },
+                  '&::-webkit-scrollbar-thumb': {
+                    background: '#888',
+                    borderRadius: '4px',
+                    '&:hover': {
+                      background: '#555',
+                    },
+                  },
+                },
               }}
             >
-              <Table size="small">
-                <TableHead sx={{ backgroundColor: '#f7f9fb' }}>
-                  <TableRow>
-                    <TableCell padding="checkbox">
-                      <Checkbox
+              <TableContainer
+                component={Paper}
+                sx={{
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                  borderRadius: 2,
+                  overflow: 'hidden',
+                  width: '100%',
+                  minWidth: {
+                    xs: '100%',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '800px',
+                  },
+                }}
+              >
+                <Table size="small">
+                  <TableHead sx={{ backgroundColor: '#f7f9fb' }}>
+                    <TableRow>
+                      <TableCell padding="checkbox">
+                        <Checkbox
+                          sx={{
+                            color: '#0E4E97',
+                          }}
+                          checked={allSelected}
+                          indeterminate={someSelected}
+                          onChange={(e) => handleSelectAll(e.target.checked)}
+                        />
+                      </TableCell>
+                      <TableCell>Order No</TableCell>
+                      <TableCell>Customer</TableCell>
+                      <TableCell>Branch</TableCell>
+                      <TableCell align="center">Items</TableCell>
+                      <TableCell align="center">Packages</TableCell>
+                      <TableCell>Target Delivery Date</TableCell>
+                      <TableCell>Status</TableCell>
+                      <TableCell>Priority</TableCell>
+                      <TableCell>Order Date & Time</TableCell>
+                      <TableCell
+                        align="right"
                         sx={{
-                          color: '#0E4E97',
+                          pr: { xs: 2, sm: 2 },
+                          '@media (min-width: 820px) and (max-width: 1180px)': {
+                            pr: 4,
+                          },
                         }}
-                        checked={allSelected}
-                        indeterminate={someSelected}
-                        onChange={(e) => handleSelectAll(e.target.checked)}
-                      />
-                    </TableCell>
-                    <TableCell>Order No</TableCell>
-                    <TableCell>Customer</TableCell>
-                    <TableCell>Branch</TableCell>
-                    <TableCell align="center">Items</TableCell>
-                    <TableCell align="center">Packages</TableCell>
-                    <TableCell>Target Delivery Date</TableCell>
-                    <TableCell>Status</TableCell>
-                    <TableCell>Priority</TableCell>
-                    <TableCell>Order Date & Time</TableCell>
-                    <TableCell align="right">Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {orders.map((order) => {
-                    const isChecked = selectedOrders.some(
-                      (item) => item.id === order.id
-                    );
-                    const statusColors = getStatusColors(order.orderStatus);
-                    const priorityColors = getPriorityColors(order.priority);
-                    return (
-                      <TableRow
-                        key={order.id}
-                        hover
-                        onClick={() => handleView(order)}
-                        sx={{ cursor: 'pointer' }}
                       >
-                        <TableCell padding="checkbox">
-                          <Checkbox
+                        Actions
+                      </TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {orders.map((order) => {
+                      const isChecked = selectedOrders.some(
+                        (item) => item.id === order.id
+                      );
+                      const statusColors = getStatusColors(order.orderStatus);
+                      const priorityColors = getPriorityColors(order.priority);
+                      return (
+                        <TableRow
+                          key={order.id}
+                          hover
+                          onClick={() => handleView(order)}
+                          sx={{ cursor: 'pointer' }}
+                        >
+                          <TableCell padding="checkbox">
+                            <Checkbox
+                              sx={{
+                                color: '#0E4E97',
+                              }}
+                              checked={isChecked}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={() => handleCheckboxToggle(order.id)}
+                            />
+                          </TableCell>
+                          <TableCell>{order.orderNo || order.id}</TableCell>
+                          <TableCell>
+                            {order.customerName || 'Unknown'}
+                          </TableCell>
+                          <TableCell>{order.branchName || 'Unknown'}</TableCell>
+                          <TableCell align="center">
+                            <Box
+                              sx={{
+                                backgroundColor: '#DDEDFF',
+                                color: '#053E7F',
+                                px: 1,
+                                py: 0.5,
+                                borderRadius: '4px',
+                                display: 'inline-flex',
+                                minWidth: 60,
+                                justifyContent: 'center',
+                                fontWeight: 600,
+                                fontSize: '12px',
+                              }}
+                            >
+                              {getTotalItems(order)}
+                            </Box>
+                          </TableCell>
+                          <TableCell align="center">
+                            <Box
+                              sx={{
+                                backgroundColor: '#EAF7EE',
+                                color: '#0B6B2D',
+                                px: 1,
+                                py: 0.5,
+                                borderRadius: '4px',
+                                display: 'inline-flex',
+                                minWidth: 60,
+                                justifyContent: 'center',
+                                fontWeight: 600,
+                                fontSize: '12px',
+                              }}
+                            >
+                              {getTotalPackages(order)}
+                            </Box>
+                          </TableCell>
+                          <TableCell>
+                            {formatDateTime(order.earliestDeliveryDate)}
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              label={formatStatusLabel(order.orderStatus)}
+                              size="small"
+                              sx={{
+                                fontWeight: 600,
+                                minWidth: 90,
+                                backgroundColor: statusColors.backgroundColor,
+                                color: statusColors.color,
+                              }}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              label={formatPriorityLabel(order.priority)}
+                              size="small"
+                              sx={{
+                                fontWeight: 600,
+                                minWidth: 90,
+                                backgroundColor: priorityColors.backgroundColor,
+                                color: priorityColors.color,
+                              }}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            {formatDateTime(order?.orderDateTime)}
+                          </TableCell>
+                          <TableCell
+                            align="right"
                             sx={{
-                              color: '#0E4E97',
-                            }}
-                            checked={isChecked}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={() => handleCheckboxToggle(order.id)}
-                          />
-                        </TableCell>
-                        <TableCell>{order.orderNo || order.id}</TableCell>
-                        <TableCell>{order.customerName || 'Unknown'}</TableCell>
-                        <TableCell>{order.branchName || 'Unknown'}</TableCell>
-                        <TableCell align="center">
-                          <Box
-                            sx={{
-                              backgroundColor: '#DDEDFF',
-                              color: '#053E7F',
-                              px: 1,
-                              py: 0.5,
-                              borderRadius: '4px',
-                              display: 'inline-flex',
-                              minWidth: 60,
-                              justifyContent: 'center',
-                              fontWeight: 600,
-                              fontSize: '12px',
+                              pr: { xs: 2, sm: 2 },
+                              '@media (min-width: 820px) and (max-width: 1180px)':
+                                {
+                                  pr: 4,
+                                },
                             }}
                           >
-                            {getTotalItems(order)}
-                          </Box>
-                        </TableCell>
-                        <TableCell align="center">
-                          <Box
-                            sx={{
-                              backgroundColor: '#EAF7EE',
-                              color: '#0B6B2D',
-                              px: 1,
-                              py: 0.5,
-                              borderRadius: '4px',
-                              display: 'inline-flex',
-                              minWidth: 60,
-                              justifyContent: 'center',
-                              fontWeight: 600,
-                              fontSize: '12px',
-                            }}
-                          >
-                            {getTotalPackages(order)}
-                          </Box>
-                        </TableCell>
-                        <TableCell>
-                          {formatDateTime(order.earliestDeliveryDate)}
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            label={formatStatusLabel(order.orderStatus)}
-                            size="small"
-                            sx={{
-                              fontWeight: 600,
-                              minWidth: 90,
-                              backgroundColor: statusColors.backgroundColor,
-                              color: statusColors.color,
-                            }}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            label={formatPriorityLabel(order.priority)}
-                            size="small"
-                            sx={{
-                              fontWeight: 600,
-                              minWidth: 90,
-                              backgroundColor: priorityColors.backgroundColor,
-                              color: priorityColors.color,
-                            }}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          {formatDateTime(order?.orderDateTime)}
-                        </TableCell>
-                        <TableCell align="right">
-                          <Stack
-                            direction="row"
-                            spacing={1}
-                            justifyContent="flex-end"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <Tooltip title="View">
-                              <IconButton
-                                size="small"
-                                onClick={() => handleView(order)}
-                              >
-                                <VisibilityIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Edit">
-                              <IconButton
-                                size="small"
-                                onClick={() => handleUpdate(order)}
-                              >
-                                <EditIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Delete">
-                              <IconButton
-                                size="small"
-                                onClick={() => handleDelete(order.id)}
-                              >
-                                <DeleteIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          </Stack>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                            <Stack
+                              direction="row"
+                              spacing={1}
+                              justifyContent="flex-end"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Tooltip title="View">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => handleView(order)}
+                                >
+                                  <VisibilityIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Edit">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => handleUpdate(order)}
+                                >
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Delete">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => handleDelete(order.id)}
+                                >
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </Stack>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Box>
           )}
         </Box>
       )}

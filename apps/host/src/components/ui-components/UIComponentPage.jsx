@@ -12,15 +12,12 @@ import {
   OpenFormButton,
   SnackbarComponentMUI,
   ConfirmationDialog,
+  authApiClient,
 } from '@tms/shared';
 import UIComponentForm from './UIComponentForm';
-import {
-  getAllUIComponents,
-  deleteUIComponent,
-} from '../../services/UIComponentService';
 import DeleteIcon from '@mui/icons-material/Delete';
 
-const UIComponentPage = ({ userEmail }) => {
+const UIComponentPage = ({ userInfo }) => {
   const [showUIForm, setShowUIForm] = useState(false);
   const [uiComponents, setUIComponents] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -30,18 +27,20 @@ const UIComponentPage = ({ userEmail }) => {
     severity: 'success',
   });
   const [selectedUIComponent, setSelectedUIComponent] = useState(null);
-  const [formMode, setFormMode] = useState('add'); // 'add' or 'edit'
+  const [formMode, setFormMode] = useState('add');
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
 
-  // Fetch UI Components
   const fetchUIComponents = async () => {
     setLoading(true);
     try {
-      const data = await getAllUIComponents();
-      const filtered = (
-        Array.isArray(data) ? data : data?.content || []
-      ).filter((bt) => bt.name !== null && bt.name !== undefined);
+      const response = await authApiClient.get('/ui-component', {
+        params: { page: 0, size: 1000 }
+      });
+      const data = response?.data?.content || response?.data || [];
+      const filtered = Array.isArray(data) 
+        ? data.filter((bt) => bt.name !== null && bt.name !== undefined)
+        : [];
       setUIComponents(filtered);
     } catch (error) {
       setUIComponents([]);
@@ -53,12 +52,12 @@ const UIComponentPage = ({ userEmail }) => {
 
   const handleDelete = async (id) => {
     try {
-      await deleteUIComponent(id);
+      await authApiClient.delete(`/ui-component/${id}`);
       handleShowSnackbar('UI component deleted successfully!', 'success');
       fetchUIComponents();
     } catch (error) {
       handleShowSnackbar(
-        error.message || 'Failed to delete UI component',
+        error?.response?.data?.message || error?.message || 'Failed to delete UI component',
         'error'
       );
     }
@@ -146,7 +145,6 @@ const UIComponentPage = ({ userEmail }) => {
                     setShowUIForm(true);
                   }}
                 >
-                  {/* Delete Icon */}
                   <IconButton
                     size="small"
                     sx={{
@@ -200,7 +198,7 @@ const UIComponentPage = ({ userEmail }) => {
           setShowConfirm(false);
         }}
         onReject={() => setShowConfirm(false)}
-        message="Do you really want to delete this UI type?"
+        message="Do you really want to delete this UI component?"
         header="Delete Confirmation"
       />
     </Box>
@@ -208,3 +206,4 @@ const UIComponentPage = ({ userEmail }) => {
 };
 
 export default UIComponentPage;
+

@@ -1,0 +1,133 @@
+/**
+ * Tenant-specific configuration
+ * Simple mapping: tenantId + role → excluded routes and component types
+ */
+
+// Tenant ID mappings (for reference)
+export const TENANT_IDS = {
+  TMS_ADMIN: 1,
+  CARAVAN: 24,
+  SUPER_ADMIN: 1000,
+};
+
+// All available routes (master list)
+const ALL_ROUTES = [
+  'dashboard',
+  'users',
+  'create-user',
+  'customers',
+  'branches',
+  'drivers',
+  'vehicles',
+  'transport-orders',
+  'transport-jobs-planning',
+  'transport-job-status',
+  'categories',
+  'items',
+  'packages',
+  'routes',
+  'warehouses',
+  'delivery-update',
+  'tenant',
+  'business-types',
+  'ui-types',
+  'ui-components',
+  'settings',
+  'profile',
+];
+
+// Tenant-specific configurations
+export const TENANT_CONFIG = {
+  [TENANT_IDS.CARAVAN]: {
+    // Caravan tenant (ID: 24)
+    admin: {
+      excludeRoutes: ['customers', 'tenant', 'business-types', 'ui-types', 'ui-components', 'warehouses'],
+      componentTypes: {
+        customers: 'v2',
+        vehicles: 'v2',
+        'transport-orders': 'v2',
+        categories: 'v2',
+        items: 'v2',
+      },
+    },
+    standard: {
+      excludeRoutes: ['customers', 'users', 'create-user', 'tenant', 'business-types', 'ui-types', 'ui-components', 'warehouses'],
+      componentTypes: {
+        customers: 'v2',
+        vehicles: 'v2',
+        'transport-orders': 'v2',
+        categories: 'v2',
+        items: 'v2',
+      },
+    },
+  },
+  [TENANT_IDS.TMS_ADMIN]: {
+    // TMS Admin tenant (ID: 1)
+    admin: {
+      excludeRoutes: ['tenant', 'business-types', 'ui-types', 'ui-components', 'warehouses'],
+      componentTypes: {},
+    },
+    standard: {
+      excludeRoutes: ['users', 'create-user', 'tenant', 'business-types', 'ui-types', 'ui-components', 'warehouses'],
+      componentTypes: {},
+    },
+  },
+  [TENANT_IDS.SUPER_ADMIN]: {
+    // Super Admin tenant (ID: 1000)
+    superadmin: {
+      excludeRoutes: ['create-user', 'delivery-update', 'warehouses', 'branches', 'drivers', 'vehicles', 'transport-orders', 'transport-jobs-planning', 'transport-job-status', 'categories', 'items', 'packages', 'routes', 'customers', 'business-types' ],
+      componentTypes: {},
+    },
+  },
+};
+
+/**
+ * Get allowed routes for a tenant + role combination
+ */
+export const getAllowedRoutes = (tenantId, role) => {
+  const config = TENANT_CONFIG[tenantId];
+  // Only check for 'standard' role if explicitly present, no fallback
+  const normalizedRole = role?.toLowerCase();
+  const roleKey = normalizedRole;
+  
+  if (!config || !roleKey || !config[roleKey]) {
+    // Default for unknown tenants or missing role
+    const defaultExcludes = roleKey === 'admin' 
+      ? ['tenant', 'business-types', 'ui-types', 'ui-components']
+      : ['users', 'create-user', 'tenant', 'business-types', 'ui-types', 'ui-components'];
+    
+    return ALL_ROUTES.filter(route => !defaultExcludes.includes(route));
+  }
+
+  const roleConfig = config[roleKey];
+  const excludeRoutes = roleConfig?.excludeRoutes || [];
+  
+  return ALL_ROUTES.filter(route => !excludeRoutes.includes(route));
+};
+
+/**
+ * Get component type for a route in a tenant
+ */
+export const getTenantComponentType = (tenantId, route) => {
+  const config = TENANT_CONFIG[tenantId];
+  if (!config) return 'default';
+
+  // Check all roles in the tenant config for component types
+  // (usually same across roles for a tenant)
+  for (const roleKey in config) {
+    const roleConfig = config[roleKey];
+    if (roleConfig?.componentTypes?.[route]) {
+      return roleConfig.componentTypes[route];
+    }
+  }
+
+  return 'default';
+};
+
+/**
+ * Check if a route is allowed for tenant + role
+ */
+export const isRouteAllowed = (tenantId, role, route) => {
+  const allowedRoutes = getAllowedRoutes(tenantId, role);
+  return allowedRoutes.includes(route.toLowerCase());
+};
