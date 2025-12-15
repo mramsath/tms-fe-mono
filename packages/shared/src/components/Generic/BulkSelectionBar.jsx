@@ -30,10 +30,15 @@ const BulkSelectionBar = ({
   return (
     <Box
       sx={{
+        position: 'fixed',
+        bottom: { xs: 12, sm: 110 },
+        left: 0,
         width: '100%',
-        px: { xs: 1, sm: 1 },
+        zIndex: 1300,
+        px: { xs: 1, sm: 2 },
         display: 'flex',
         justifyContent: 'center',
+        pointerEvents: 'none',
       }}
     >
       <Box
@@ -41,8 +46,7 @@ const BulkSelectionBar = ({
           width: '100%',
           maxWidth: 960,
           bgcolor: backgroundColor,
-          border: `1px solid ${borderColor}`,
-          borderRadius: '12px',
+          borderRadius: '8px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -50,6 +54,7 @@ const BulkSelectionBar = ({
           px: { xs: 2.5, sm: 3.5 },
           py: { xs: 1.8, sm: 2.1 },
           boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
+          pointerEvents: 'auto',
         }}
       >
         <Box
