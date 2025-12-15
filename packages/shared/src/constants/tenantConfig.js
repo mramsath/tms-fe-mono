@@ -139,6 +139,6 @@ export const getTenantComponentType = (tenantId, route) => {
  */
 export const isRouteAllowed = (tenantId, role, route) => {
   const allowedRoutes = getAllowedRoutes(tenantId, role);
-  // console.log('allowedRoutes', allowedRoutes.includes(route.toLowerCase()),allowedRoutes, route);
+  console.log('allowedRoutes', allowedRoutes.includes(route.toLowerCase()),allowedRoutes, route);
   return allowedRoutes.includes(route.toLowerCase());
 };
