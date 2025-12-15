@@ -1,11 +1,30 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Box, Paper, Typography, Chip, Button, Collapse } from '@mui/material';
+import {
+  Box,
+  Paper,
+  Typography,
+  Chip,
+  Button,
+  Collapse,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import Avatar from '@mui/material/Avatar';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import { getOrderDistancesTimes, getTransportOrder } from '../../../services/TransportOrderService';
 import { LoadingSpinner } from '@tms/shared';
 import {
   ORDER_STATUSES,
@@ -23,6 +42,10 @@ const InfoScreen = ({
   const [ordersDistance, setOrdersDistance] = useState({});
   const [distanceLoading, setDistanceLoading] = useState({});
   const [orderIdsSequence, setOrderIdsSequence] = useState([]); // Store the order of orderIds from API response
+  const [auditModalOpen, setAuditModalOpen] = useState(false);
+  const [selectedOrderForAudit, setSelectedOrderForAudit] = useState(null);
+  const [auditData, setAuditData] = useState(null);
+  const [auditLoading, setAuditLoading] = useState(false);
 
   // Fetch order-level distance/time for all orders
   const fetchDistanceData = useCallback(async () => {
@@ -75,6 +98,32 @@ const InfoScreen = ({
   useEffect(() => {
     fetchDistanceData();
   }, [fetchDistanceData]);
+
+  // Fetch audit details for an order
+  const handleViewAudit = async (order) => {
+    setSelectedOrderForAudit(order);
+    setAuditModalOpen(true);
+    setAuditLoading(true);
+    setAuditData(null);
+
+    try {
+      // Fetch full order details which should include audit information
+      const orderDetails = await getTransportOrder(order.id);
+      setAuditData(orderDetails);
+    } catch (error) {
+      console.error('Error fetching audit details:', error);
+      // If API fails, use the order data we already have
+      setAuditData(order);
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  const handleCloseAuditModal = () => {
+    setAuditModalOpen(false);
+    setSelectedOrderForAudit(null);
+    setAuditData(null);
+  };
 
   if (!selectedJob) return null;
 
@@ -680,7 +729,7 @@ const InfoScreen = ({
                           />
                         </Box>
 
-                        {/* Right side - Distance/Time and Dispatch/Delivery */}
+                        {/* Right side - Distance/Time, Dispatch/Delivery, and Audit Icon */}
                         <Box
                           sx={{
                             display: 'flex',
@@ -752,6 +801,21 @@ const InfoScreen = ({
                               )}
                             </Box>
                           )}
+                          {/* Audit Icon */}
+                          <IconButton
+                            size="small"
+                            onClick={() => handleViewAudit(order)}
+                            sx={{
+                              color: '#1976D2',
+                              '&:hover': {
+                                backgroundColor: '#E3F2FD',
+                              },
+                              padding: '4px',
+                            }}
+                            aria-label="View audit details"
+                          >
+                            <VisibilityIcon fontSize="small" />
+                          </IconButton>
                         </Box>
                       </Box>
                     );
@@ -985,6 +1049,149 @@ const InfoScreen = ({
           );
         });
       })()}
+
+      {/* Audit Details Modal */}
+      <Dialog
+        open={auditModalOpen}
+        onClose={handleCloseAuditModal}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 2,
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            fontWeight: 700,
+            fontSize: '1.2rem',
+            borderBottom: '1px solid #e0e0e0',
+            pb: 2,
+          }}
+        >
+          Audit Details - Order #{selectedOrderForAudit?.id}
+        </DialogTitle>
+        <DialogContent sx={{ mt: 2 }}>
+          {auditLoading ? (
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                minHeight: 200,
+              }}
+            >
+              <LoadingSpinner size={40} message="Loading audit details..." />
+            </Box>
+          ) : auditData ? (
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 600 }}>Field</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Value</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {auditData.createdAt && (
+                    <TableRow>
+                      <TableCell>Created At</TableCell>
+                      <TableCell>
+                        {formatLocalTime(auditData.createdAt) ||
+                          new Date(auditData.createdAt).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.createdBy && (
+                    <TableRow>
+                      <TableCell>Created By</TableCell>
+                      <TableCell>{auditData.createdBy}</TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.updatedAt && (
+                    <TableRow>
+                      <TableCell>Updated At</TableCell>
+                      <TableCell>
+                        {formatLocalTime(auditData.updatedAt) ||
+                          new Date(auditData.updatedAt).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.updatedBy && (
+                    <TableRow>
+                      <TableCell>Updated By</TableCell>
+                      <TableCell>{auditData.updatedBy}</TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.lastModifiedDate && (
+                    <TableRow>
+                      <TableCell>Last Modified</TableCell>
+                      <TableCell>
+                        {formatLocalTime(auditData.lastModifiedDate) ||
+                          new Date(
+                            auditData.lastModifiedDate
+                          ).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.lastModifiedBy && (
+                    <TableRow>
+                      <TableCell>Last Modified By</TableCell>
+                      <TableCell>{auditData.lastModifiedBy}</TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.version && (
+                    <TableRow>
+                      <TableCell>Version</TableCell>
+                      <TableCell>{auditData.version}</TableCell>
+                    </TableRow>
+                  )}
+                  {(!auditData.createdAt &&
+                    !auditData.updatedAt &&
+                    !auditData.lastModifiedDate) && (
+                    <TableRow>
+                      <TableCell colSpan={2} align="center">
+                        <Typography variant="body2" color="text.secondary">
+                          No audit information available for this order.
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          ) : (
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                minHeight: 200,
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                No audit data available
+              </Typography>
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2, pt: 2 }}>
+          <Button
+            onClick={handleCloseAuditModal}
+            variant="contained"
+            sx={{
+              backgroundColor: '#313131',
+              color: '#fff',
+              '&:hover': {
+                backgroundColor: '#222',
+              },
+            }}
+          >
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };
