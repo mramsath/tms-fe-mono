@@ -104,8 +104,8 @@ const NewLoadScreen = () => {
     try {
       const params = new URLSearchParams(window.location.search);
       const tab = (params.get('tab') || '').toLowerCase();
-      if (tab.startsWith('transport job status')) {
-        window.location.href = '/?tab=Transport%20Job%20Status';
+      if (tab.startsWith('job tracking')) {
+        window.location.href = '/?tab=Job Tracking';
         return;
       }
     } catch {
@@ -114,7 +114,7 @@ const NewLoadScreen = () => {
     if (window.history.length > 1) {
       window.history.back();
     } else {
-      window.location.href = '/?tab=Transport%20Job%20Status';
+      window.location.href = '/?tab=Job Tracking';
     }
   };
 
