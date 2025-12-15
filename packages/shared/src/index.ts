@@ -83,6 +83,7 @@ export { default as CustomTabs } from './components/Generic/CustomTabs.jsx';
 export { default as SnackbarComponentMUI } from './components/Generic/Snackbars/SnackbarComponentMUI.jsx';
 
 export { default as SyncWialonButton } from './components/Generic/SyncWialonButton.jsx';
+export { default as BulkSelectionBar } from './components/Generic/BulkSelectionBar.jsx';
 
 // export { default as ImageField } from './components/Generic/ImageField.jsx';
 

@@ -1,0 +1,164 @@
+import React from 'react';
+import {
+  Box,
+  Button,
+  Checkbox,
+  Divider,
+  FormControlLabel,
+  Typography,
+} from '@mui/material';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+const BulkSelectionBar = ({
+  selectedCount,
+  totalCount,
+  allSelected,
+  someSelected,
+  onToggleAll,
+  // Label for the items, e.g. "orders", "drivers"
+  itemLabel = 'item',
+  icon = <DeleteForeverIcon />,
+  primaryActionLabel = 'Delete selected',
+  onPrimaryAction,
+  // Optional secondary action button, e.g. "Archive"
+  secondaryActionLabel,
+  onSecondaryAction,
+  backgroundColor = '#FDE5E2',
+  borderColor = '#F5C7BF',
+}) => {
+  if (!selectedCount) return null;
+
+  return (
+    <Box
+      sx={{
+        width: '100%',
+        px: { xs: 1, sm: 1 },
+        display: 'flex',
+        justifyContent: 'center',
+      }}
+    >
+      <Box
+        sx={{
+          width: '100%',
+          maxWidth: 960,
+          bgcolor: backgroundColor,
+          border: `1px solid ${borderColor}`,
+          borderRadius: '12px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+          px: { xs: 2.5, sm: 3.5 },
+          py: { xs: 1.8, sm: 2.1 },
+          boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            flexWrap: 'wrap',
+          }}
+        >
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={allSelected}
+                indeterminate={someSelected}
+                onChange={(e) => onToggleAll?.(e.target.checked)}
+                sx={{
+                  color: '#7B1E1E',
+                  '&.Mui-checked': {
+                    color: '#7B1E1E',
+                  },
+                }}
+              />
+            }
+            label={
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 500, color: '#6B1A16' }}
+              >
+                Select all {totalCount ?? ''} {itemLabel}
+                {(totalCount || 0) > 1 ? 's' : ''}
+              </Typography>
+            }
+          />
+
+          <Divider
+            orientation="vertical"
+            flexItem
+            sx={{ borderColor: '#E6B5AC' }}
+          />
+
+          <Box
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              px: 1.5,
+              py: 0.5,
+              borderRadius: '999px',
+              color: '#7B1E1E',
+            }}
+          >
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 600, display: 'flex', alignItems: 'center' }}
+            >
+              {selectedCount} {itemLabel}
+              {selectedCount > 1 ? 's' : ''} selected
+            </Typography>
+          </Box>
+        </Box>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          {secondaryActionLabel && onSecondaryAction && (
+            <Button
+              variant="outlined"
+              onClick={onSecondaryAction}
+              startIcon={icon}
+              sx={{
+                minWidth: { xs: 120, sm: 130 },
+                height: 36,
+                fontWeight: 500,
+                textTransform: 'none',
+                bgcolor: '#FFFFFF',
+                borderColor: '#7B1E1E',
+                color: '#7B1E1E',
+                '&:hover': {
+                  bgcolor: '#FDF5F4',
+                  borderColor: '#7B1E1E',
+                },
+              }}
+            >
+              {secondaryActionLabel}
+            </Button>
+          )}
+
+          {onPrimaryAction && (
+            <Button
+              variant="contained"
+              color="error"
+              onClick={onPrimaryAction}
+              startIcon={icon}
+              sx={{
+                minWidth: { xs: 140, sm: 150 },
+                height: 36,
+                fontWeight: 600,
+                textTransform: 'none',
+                bgcolor: '#7B1E1E',
+                '&:hover': {
+                  bgcolor: '#5B130F',
+                },
+              }}
+            >
+              {primaryActionLabel}
+            </Button>
+          )}
+        </Box>
+      </Box>
+    </Box>
+  );
+};
+
+export default BulkSelectionBar;
