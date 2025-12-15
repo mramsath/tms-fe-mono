@@ -83,8 +83,8 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
 
   const lowerInitialMenuItem = initialMenuItem.toLowerCase();
   const isTransportJobStandaloneView =
-    lowerInitialMenuItem.startsWith('transport job status/load') ||
-    lowerInitialMenuItem.startsWith('transport job status/new-load');
+    lowerInitialMenuItem.startsWith('job tracking/load') ||
+    lowerInitialMenuItem.startsWith('job tracking/new-load');
 
   return (
     <Box

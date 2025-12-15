@@ -376,7 +376,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Transport Job':
         return (
           <Suspense fallback={loadingFallback}>
-            {getComponentType('transportJobPlanning') === 'v2' || getComponentType('transportJobs') === 'v2' ? (
+            { getComponentType('transport-job') === 'v2' ? (
               <RemoteTransportJobPageBt2 
                 token={token} 
                 keycloak={keycloak} 
@@ -413,14 +413,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Job Tracking':
         return (
           <Suspense fallback={loadingFallback}>
-            {getComponentType('transportJobStatus') === 'v2' || getComponentType('jobTracking') === 'v2' ? (
+            { getComponentType('job-tracking') === 'v2' ? (
               <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
             ) : (
               <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} userEmail={userInfo.email} />
             )}
           </Suspense>
         );
-      case 'Transport Job Status/load':
+      case 'Job Tracking/load':
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('transportJobStatus') === 'v2' || getComponentType('jobTracking') === 'v2' ? (
@@ -430,7 +430,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             )}
           </Suspense>
         );
-      case 'Transport Job Status/new-load':
+      case 'Job Tracking/new-load':
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteNewLoadScreen userEmail={userInfo.email} />

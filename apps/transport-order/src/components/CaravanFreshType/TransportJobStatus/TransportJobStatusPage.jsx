@@ -530,7 +530,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     }
 
     if (typeof window !== 'undefined' && window.setActiveTab) {
-      window.setActiveTab('Transport Job Status/new-load');
+      window.setActiveTab('Job Tracking/new-load');
       return;
     }
 
