@@ -1186,7 +1186,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     <Box
       sx={{
         height: 'calc(100vh - 80px)',
-        backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
+        // backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -1374,8 +1374,8 @@ const VehiclePageV2 = ({ userEmail }) => {
           overflow: 'auto',
           backgroundColor:
             themeColors?.cardsContainerBackground || 'transparent',
-          borderRadius: '12px',
-          p: 1,
+          // borderRadius: '12px',
+          // p: 1,
         }}
       >
         {loading ? (

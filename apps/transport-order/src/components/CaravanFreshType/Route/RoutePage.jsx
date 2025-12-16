@@ -196,7 +196,7 @@ const RoutePageV2 = ({ userEmail }) => {
     <Box
       sx={{
         height: '84vh',
-        backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
+        // backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',

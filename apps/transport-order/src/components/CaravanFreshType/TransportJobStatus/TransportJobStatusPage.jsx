@@ -556,7 +556,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         flexDirection: 'column',
         height: '90vh',
         overflow: 'hidden',
-        backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
+        // backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
       }}
     >
       <Box sx={{ p: 3 }}>

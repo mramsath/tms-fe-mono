@@ -1327,10 +1327,9 @@ const Branches = ({
     <Box
       sx={{
         height: '87vh',
-        backgroundColor: '#F7F7F7',
+        // backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
-        paddingRight: '10px',
         gap: '16px',
       }}
     >
@@ -1349,6 +1348,7 @@ const Branches = ({
           justifyContent: 'space-between',
           gap: '12px',
           flexWrap: 'wrap',
+          marginRight:"10px"
         }}
       >
         {/* Left Section: Back Button and Customer Select */}

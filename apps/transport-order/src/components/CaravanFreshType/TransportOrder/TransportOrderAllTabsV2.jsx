@@ -33,7 +33,11 @@ import {
   Popover,
   Typography,
   useTheme,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import GridViewIcon from '@mui/icons-material/GridView';
 import {
   ConfirmationDialog,
   GenericSearch,
@@ -125,6 +129,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [selectedTab, setSelectedTab] = useState(0);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedOrders, setSelectedOrders] = useState([]);
+  const [viewMode, setViewMode] = useState('grid');
 
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
@@ -2807,8 +2812,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       style={{
         height: '87vh',
         padding: 0,
-        backgroundColor:
-          (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
+        // backgroundColor:
+        //   (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -2860,6 +2865,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 statuses={orderStatuses.map((s) => ({
                   ...s,
                   status: s.displayName || s.status,
+                  statusKey: s.status, // Keep original status key for color lookup
                 }))}
                 selectedStatus={
                   selectedStatus === 'All'
@@ -2874,6 +2880,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   );
                   handleStatusClick(statusObj?.status || displayName);
                 }}
+                statusColors={STATUS_COLORS}
+                statusKeyMap={orderStatuses.reduce((map, s) => {
+                  map[s.displayName || s.status] = s.status;
+                  return map;
+                }, {})}
               />
             )}
           </Box>
@@ -2890,7 +2901,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }}
         >
           {/* Search Section */}
-          <Box sx={{ position: 'relative',width:'240px' }}>
+          <Box sx={{ position: 'relative', width: '240px' }}>
             <GenericSearch
               placeholder={
                 selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
@@ -2933,6 +2944,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           <Box
             display="flex"
             gap={1}
+            alignItems="center"
             justifyContent={isMobile ? 'space-between' : 'flex-end'}
           >
             <SplitButton
@@ -2944,6 +2956,75 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               exportLabel="Export Orders"
               importLabel="Import Orders"
             />
+            <ToggleButtonGroup
+              value={viewMode}
+              exclusive
+              onChange={(event, nextMode) => {
+                if (nextMode) {
+                  setViewMode(nextMode);
+                }
+              }}
+              size="small"
+              sx={{
+                '& .MuiToggleButton-root': {
+                  border: '1px solid rgba(0, 0, 0, 0.12)',
+                  px: {
+                    xs: 1,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                    sm: 1.5,
+                  },
+                  minWidth: {
+                    xs: 40,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                    sm: 44,
+                  },
+                  height: {
+                    xs: 36,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                    sm: 38,
+                  },
+                  '&.Mui-selected': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'black',
+                    '&:hover': {
+                      backgroundColor: 'primary.backgroundSecondary',
+                      borderColor: 'primary.backgroundSecondary',
+                    },
+                  },
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                    borderColor: 'black',
+                  },
+                },
+              }}
+            >
+              <ToggleButton value="list" aria-label="list view">
+                <FormatListBulletedIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
+              </ToggleButton>
+              <ToggleButton value="grid" aria-label="grid view">
+                <GridViewIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
+              </ToggleButton>
+            </ToggleButtonGroup>
           </Box>
         </Box>
       </Box>
@@ -2968,6 +3049,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }`}
           selectedOrders={selectedOrders}
           onBulkDelete={handleBulkDelete}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
         />
       </Box>
 
@@ -3007,7 +3090,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         visible={showBulkDeleteConfirm}
         onAccept={handleConfirmBulkDelete}
         onReject={() => setShowBulkDeleteConfirm(false)}
-        message={`Are you sure you want to delete ${selectedOrders.length} order${
+        message={`Are you sure you want to delete ${
+          selectedOrders.length
+        } order${
           selectedOrders.length > 1 ? 's' : ''
         }? This action cannot be undone.`}
         header="Bulk Delete Confirmation"
