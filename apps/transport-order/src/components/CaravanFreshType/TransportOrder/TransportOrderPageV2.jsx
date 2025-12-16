@@ -12,8 +12,6 @@ import Grid from '@mui/material/Grid';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import {
-  ToggleButton,
-  ToggleButtonGroup,
   Table,
   TableBody,
   TableCell,
@@ -26,12 +24,15 @@ import {
   Stack,
   Button,
 } from '@mui/material';
-import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
-import GridViewIcon from '@mui/icons-material/GridView';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import { PageLoader, GenericSearch, LoadingSpinner } from '@tms/shared';
+import {
+  PageLoader,
+  GenericSearch,
+  LoadingSpinner,
+  BulkSelectionBar,
+} from '@tms/shared';
 import {
   STATUS_COLORS,
   ORDER_STATUS_DISPLAY_NAMES,
@@ -55,11 +56,12 @@ const TransportOrderPage = ({
   searchPlaceholder = 'Search Orders',
   selectedOrders: selectedOrdersProp = [],
   onBulkDelete,
+  viewMode = 'grid',
+  onViewModeChange,
 }) => {
   const [selectedOrders, setSelectedOrders] = useState(selectedOrdersProp); // Track selected orders
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [orderToView, setOrderToView] = useState(null);
-  const [viewMode, setViewMode] = useState('grid');
 
   // Sync local state with prop when prop changes
   useEffect(() => {
@@ -84,12 +86,6 @@ const TransportOrderPage = ({
       onSelectedOrdersChange(updatedSelectedOrders); // Pass the updated list of selected orders
       return updatedSelectedOrders;
     });
-  };
-
-  const handleViewModeChange = (_event, nextMode) => {
-    if (nextMode) {
-      setViewMode(nextMode);
-    }
   };
 
   const getTotalItems = (order) => {
@@ -213,56 +209,6 @@ const TransportOrderPage = ({
 
       {!loading && (
         <Box sx={{ width: '100%' }}>
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              alignItems: 'center',
-              gap: 2,
-              mb: 2,
-              pr: 2,
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              {selectedOrders.length > 0 && onBulkDelete && (
-                <Tooltip
-                  title={`Delete ${selectedOrders.length} selected order${
-                    selectedOrders.length > 1 ? 's' : ''
-                  }`}
-                >
-                  <Button
-                    variant="outlined"
-                    color="error"
-                    onClick={onBulkDelete}
-                    sx={{
-                      minWidth: { xs: '120px', sm: '140px' },
-                      height: { xs: '36px', sm: '38px' },
-                      fontSize: { xs: '12px', sm: '13px' },
-                      px: { xs: 1.5, sm: 2 },
-                    }}
-                  >
-                    Delete Order ({selectedOrders.length})
-                  </Button>
-                </Tooltip>
-              )}
-              <ToggleButtonGroup
-                value={viewMode}
-                exclusive
-                onChange={handleViewModeChange}
-                size="small"
-              >
-                <ToggleButton value="list" sx={{ px: 2 }}>
-                  <FormatListBulletedIcon sx={{ mr: 1 }} />
-                  List
-                </ToggleButton>
-                <ToggleButton value="grid" sx={{ px: 2 }}>
-                  <GridViewIcon sx={{ mr: 1 }} />
-                  Grid
-                </ToggleButton>
-              </ToggleButtonGroup>
-            </Box>
-          </Box>
-
           {orders.length === 0 ? (
             <Box
               sx={{
@@ -810,6 +756,17 @@ const TransportOrderPage = ({
           )}
         </DialogContent>
       </Dialog>
+
+      <BulkSelectionBar
+        selectedCount={selectedOrders.length}
+        totalCount={orders.length}
+        allSelected={allSelected}
+        someSelected={someSelected}
+        onToggleAll={handleSelectAll}
+        itemLabel="order"
+        onPrimaryAction={onBulkDelete}
+        primaryActionLabel="Delete selected"
+      />
     </Box>
   );
 };

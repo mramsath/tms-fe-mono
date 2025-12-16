@@ -1,10 +1,5 @@
 import React from 'react';
-import {
-  Box,
-  Typography,
-  useMediaQuery,
-  Checkbox,
-} from '@mui/material';
+import { Box, Typography, useMediaQuery, Checkbox } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -44,9 +39,12 @@ const TransportOrderCard = ({
     if (order && order.packageDTOS) {
       return order.packageDTOS.reduce((total, pkg) => {
         if (pkg.transportItemDTOS) {
-          return total + pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-            return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
-          }, 0);
+          return (
+            total +
+            pkg.transportItemDTOS.reduce((pkgTotal, item) => {
+              return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
+            }, 0)
+          );
         }
         return total;
       }, 0);
@@ -55,7 +53,7 @@ const TransportOrderCard = ({
   };
 
   const actualProductCount = calculateProductCount();
-  
+
   // Calculate total package quantity from the order data
   const calculateTotalPackageQty = () => {
     if (order && order.packageDTOS) {
@@ -65,7 +63,7 @@ const TransportOrderCard = ({
     }
     return 0;
   };
-  
+
   const totalPackageQty = calculateTotalPackageQty();
 
   const getWidth = () => {
@@ -75,19 +73,36 @@ const TransportOrderCard = ({
     if (isExtraLargeScreen) return '23.8%';
     return '19%';
   };
- 
-  
+
   const menuOptions = [
-    { label: t('orders.view'), action: () => onView(order), icon: <VisibilityIcon fontSize="small" /> },
-    { label: t('products.update'), action: () => onUpdate(order), icon: <EditIcon fontSize="small" /> },
-    { label: t('products.delete'), action: () => onDelete(orderId), icon: <DeleteIcon fontSize="small" /> },
+    {
+      label: t('orders.view'),
+      action: () => onView(order),
+      icon: <VisibilityIcon fontSize="small" />,
+    },
+    {
+      label: t('products.update'),
+      action: () => onUpdate(order),
+      icon: <EditIcon fontSize="small" />,
+    },
+    {
+      label: t('products.delete'),
+      action: () => onDelete(orderId),
+      icon: <DeleteIcon fontSize="small" />,
+    },
   ];
 
   // Resolve colors for status and priority from centralized constants
   const resolvedStatus = (status || 'UNKNOWN').toUpperCase();
-  const statusDisplay = STATUS_COLORS[resolvedStatus] || { backgroundColor: '#E3F2FD', color: '#1976D2' };
+  const statusDisplay = STATUS_COLORS[resolvedStatus] || {
+    backgroundColor: '#E3F2FD',
+    color: '#1976D2',
+  };
   const resolvedPriority = (order?.priority || 'LOW').toUpperCase();
-  const priorityDisplay = PRIORITY_COLORS[resolvedPriority] || { backgroundColor: '#E3F2FD', color: '#1976D2' };
+  const priorityDisplay = PRIORITY_COLORS[resolvedPriority] || {
+    backgroundColor: '#E3F2FD',
+    color: '#1976D2',
+  };
 
   const formatPriorityLabel = (value) => {
     const key = (value || '').toString().toUpperCase();
@@ -166,7 +181,7 @@ const TransportOrderCard = ({
           checked={isChecked}
           onChange={() => onCheckboxToggle(orderId)}
           sx={{
-            color: '#D9D9D9',
+            color: '#0E4E97',
             '&.Mui-checked': {
               color: '#0E4E97',
             },
