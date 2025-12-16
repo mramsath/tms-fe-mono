@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Button,
@@ -8,6 +8,8 @@ import {
   Typography,
 } from '@mui/material';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import ConfirmationDialog from './ConfirmationDialog';
+
 const BulkSelectionBar = ({
   selectedCount,
   totalCount,
@@ -24,8 +26,38 @@ const BulkSelectionBar = ({
   onSecondaryAction,
   backgroundColor = '#FDE5E2',
   borderColor = '#F5C7BF',
+  // Optional confirmation dialog props
+  showConfirmation = true,
+  confirmationMessage,
+  confirmationHeader,
 }) => {
+  const [showConfirm, setShowConfirm] = useState(false);
+
   if (!selectedCount) return null;
+
+  const handlePrimaryActionClick = () => {
+    if (showConfirmation && onPrimaryAction) {
+      setShowConfirm(true);
+    } else if (onPrimaryAction) {
+      onPrimaryAction();
+    }
+  };
+
+  const handleConfirmAccept = () => {
+    setShowConfirm(false);
+    if (onPrimaryAction) {
+      onPrimaryAction();
+    }
+  };
+
+  const handleConfirmReject = () => {
+    setShowConfirm(false);
+  };
+
+  const defaultMessage = `Do you really want to ${primaryActionLabel.toLowerCase()} ${selectedCount} ${itemLabel}${
+    selectedCount > 1 ? 's' : ''
+  }?`;
+  const defaultHeader = 'Confirm Action';
 
   return (
     <Box
@@ -34,7 +66,7 @@ const BulkSelectionBar = ({
         bottom: { xs: 12, sm: 110 },
         left: 0,
         width: '100%',
-        zIndex: 1300,
+        zIndex: 100,
         px: { xs: 1, sm: 2 },
         display: 'flex',
         justifyContent: 'center',
@@ -93,7 +125,13 @@ const BulkSelectionBar = ({
           <Divider
             orientation="vertical"
             flexItem
-            sx={{ borderColor: '#E6B5AC' }}
+            sx={{
+              borderColor: 'black',
+              opacity: 0.5,
+              height: '20px',
+              marginTop: '15px',
+              marginBottom: '10px',
+            }}
           />
 
           <Box
@@ -106,6 +144,15 @@ const BulkSelectionBar = ({
               color: '#7B1E1E',
             }}
           >
+            <Checkbox
+              checked={true}
+              sx={{
+                color: '#D9D9D9',
+                '&.Mui-checked': {
+                  color: '#7B1E1E',
+                },
+              }}
+            />
             <Typography
               variant="body2"
               sx={{ fontWeight: 600, display: 'flex', alignItems: 'center' }}
@@ -144,12 +191,11 @@ const BulkSelectionBar = ({
             <Button
               variant="contained"
               color="error"
-              onClick={onPrimaryAction}
+              onClick={handlePrimaryActionClick}
               startIcon={icon}
               sx={{
                 minWidth: { xs: 140, sm: 150 },
                 height: 36,
-                fontWeight: 600,
                 textTransform: 'none',
                 bgcolor: '#7B1E1E',
                 '&:hover': {
@@ -162,6 +208,16 @@ const BulkSelectionBar = ({
           )}
         </Box>
       </Box>
+
+      {showConfirmation && (
+        <ConfirmationDialog
+          visible={showConfirm}
+          onAccept={handleConfirmAccept}
+          onReject={handleConfirmReject}
+          message={confirmationMessage || defaultMessage}
+          header={confirmationHeader || defaultHeader}
+        />
+      )}
     </Box>
   );
 };
