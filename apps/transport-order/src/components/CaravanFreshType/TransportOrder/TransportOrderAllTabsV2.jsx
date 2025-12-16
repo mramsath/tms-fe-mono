@@ -2812,8 +2812,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       style={{
         height: '87vh',
         padding: 0,
-        backgroundColor:
-          (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
+        // backgroundColor:
+        //   (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',

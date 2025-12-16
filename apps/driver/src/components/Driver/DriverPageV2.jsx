@@ -1168,7 +1168,7 @@ const DriverPageV2 = ({ userEmail }) => {
     <Box
       sx={{
         height: 'calc(100vh - 80px)',
-        backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
+        // backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
