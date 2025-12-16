@@ -473,7 +473,7 @@ const LoadScreen = () => {
       const params = new URLSearchParams(window.location.search);
       const hasTab = params.has('tab');
       if (hasTab) {
-        return `/?tab=Transport%20Job%20Status/load/${id}`;
+        return `/?tab=Job%20Tracking/load/${id}`;
       }
     } catch {
       void 0;
@@ -516,7 +516,7 @@ const LoadScreen = () => {
         Array.isArray(ids) && ids.some((id) => Number(id) === jobIdNum);
       if (!isAllowed) {
         setLoading(false);
-        window.location.href = '/?tab=Transport%20Job%20Status';
+        window.location.href = '/?tab=Job%20Tracking';
         return;
       }
 
@@ -922,8 +922,8 @@ const LoadScreen = () => {
     try {
       const params = new URLSearchParams(window.location.search);
       const tab = (params.get('tab') || '').toLowerCase();
-      if (tab.startsWith('transport job status/load')) {
-        window.location.href = '/?tab=Transport%20Job%20Status';
+      if (tab.startsWith('Job%20Tracking/load')) {
+        window.location.href = '/?tab=Job%20Tracking';
         return;
       }
     } catch {
@@ -932,7 +932,7 @@ const LoadScreen = () => {
     if (window.history.length > 1) {
       window.history.back();
     } else {
-      window.location.href = '/?tab=Transport%20Job%20Status';
+      window.location.href = '/?tab=Job%20Tracking';
     }
   };
 
