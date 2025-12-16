@@ -1066,12 +1066,36 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           row.some((cell) => cell && cell.toString().trim() !== '')
         );
 
+        // Further filter: drop rows where BOTH packageQty and totalItemQty are zero/empty
+        const pkgIdx = headers.findIndex(
+          (h) => h.toLowerCase() === 'packageqty'
+        );
+        const totalIdx = headers.findIndex(
+          (h) => h.toLowerCase() === 'totalitemqty'
+        );
+        const isZeroOrEmpty = (value) => {
+          if (value === null || value === undefined) return true;
+          const trimmed = value.toString().trim();
+          if (trimmed === '') return true;
+          const num = Number(trimmed);
+          return !Number.isNaN(num) && num === 0;
+        };
+        const effectiveRows =
+          pkgIdx === -1 || totalIdx === -1
+            ? nonEmptyRows
+            : nonEmptyRows.filter((row) => {
+                const pkg = row[pkgIdx];
+                const total = row[totalIdx];
+                // Keep the row unless BOTH quantities are zero/empty
+                return !(isZeroOrEmpty(pkg) && isZeroOrEmpty(total));
+              });
+
         let hasError = false;
         const failedRows = []; // Track error rows here
 
         // Enhanced validation with name-to-ID conversion
         const validatedRows = await Promise.all(
-          nonEmptyRows.map(async (row, rowIndex) => {
+          effectiveRows.map(async (row, rowIndex) => {
             const rowObj = {};
             Object.keys(excelValidationSchema.fields).forEach((key) => {
               // Find exact header match
@@ -1382,7 +1406,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         }
 
         setPreviewData(previewWithErrors);
-        setTableData([headers, ...nonEmptyRows]); // Keep tableData as original data without errors
+        // Keep tableData in sync with what we validate / show (drop zero-quantity rows)
+        setTableData([headers, ...effectiveRows]);
         setUploading(false);
 
         if (hasError) {
@@ -1393,7 +1418,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         } else {
           setUploadStatus('success');
           setUploadMessage(
-            `Bulk upload successful! ${nonEmptyRows.length} data row(s) found and validated. All fields are correct.`
+            `Bulk upload successful! ${effectiveRows.length} data row(s) found and validated. All fields are correct.`
           );
         }
       } catch (err) {
@@ -1499,6 +1524,24 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             if (oDay > dDay) {
               errors.orderDate =
                 'Order date cannot be later than delivery date';
+            } else if (oDay.getTime() === dDay.getTime()) {
+              const parseHhMm = (v) => {
+                if (!v || typeof v !== 'string') return { h: 0, m: 0 };
+                const [h, m] = v.split(':');
+                return {
+                  h: parseInt(h || '0', 10) || 0,
+                  m: parseInt(m || '0', 10) || 0,
+                };
+              };
+              const orderTimeValue = getHeaderVal('orderTime');
+              const ot = parseHhMm(orderTimeValue);
+              const dt = parseHhMm(deliveryTimeValue);
+              const orderLater =
+                ot.h > dt.h || (ot.h === dt.h && ot.m > dt.m);
+              if (orderLater) {
+                errors.orderTime =
+                  'Order time cannot be later than delivery time on the same day';
+              }
             }
           }
         }
@@ -1797,10 +1840,28 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             if (!Number.isNaN(o.getTime()) && !Number.isNaN(d.getTime())) {
               const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
               const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-              if (oDay < dDay) {
+              if (oDay > dDay) {
                 errors.orderDate =
-                  'Order date cannot be earlier than delivery date';
+                  'Order date cannot be later than delivery date';
                 hasError = true;
+              } else if (oDay.getTime() === dDay.getTime()) {
+                const parseHhMm = (v) => {
+                  if (!v || typeof v !== 'string') return { h: 0, m: 0 };
+                  const [h, m] = v.split(':');
+                  return {
+                    h: parseInt(h || '0', 10) || 0,
+                    m: parseInt(m || '0', 10) || 0,
+                  };
+                };
+                const ot = parseHhMm(getHeaderVal('orderTime'));
+                const dt = parseHhMm(deliveryTimeValue);
+                const orderLater =
+                  ot.h > dt.h || (ot.h === dt.h && ot.m > dt.m);
+                if (orderLater) {
+                  errors.orderTime =
+                    'Order time cannot be later than delivery time on the same day';
+                  hasError = true;
+                }
               }
             }
           }
