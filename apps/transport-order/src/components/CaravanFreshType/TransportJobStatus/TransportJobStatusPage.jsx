@@ -1284,10 +1284,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                                 );
 
                                 // Always use tab-based navigation when in host application context
-                                window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                                window.location.href = `/?tab=Job Tracking/load/${job.id}`;
                               } catch {
                                 // Fallback to tab-based navigation
-                                window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                                window.location.href = `/?tab=Job Tracking/load/${job.id}`;
                               }
                             }}
                           >

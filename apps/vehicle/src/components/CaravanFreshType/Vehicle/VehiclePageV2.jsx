@@ -13,6 +13,8 @@ import {
   Chip,
   Stack,
   useTheme,
+  Tooltip,
+  Checkbox,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
@@ -35,6 +37,7 @@ import {
   createBulkVehicles,
   updateBulkVehicles,
   filterVehicles,
+  bulkDeleteVehicles,
 } from '../../../services/VehicleService';
 import {
   ConfirmationDialog,
@@ -46,8 +49,8 @@ import {
   StatusIndicators,
   ModalView,
   PageLoader,
-  LoadingOverlay,
   SyncWialonButton,
+  BulkSelectionBar,
 } from '@tms/shared';
 import {
   dutyOptions,
@@ -82,7 +85,6 @@ import {
   excelConfig,
 } from '../../../utils/excelUtils';
 import { getTenantColors } from '@tms/shared';
-import { se } from 'date-fns/locale';
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
@@ -135,6 +137,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [statuses, setStatuses] = useState(orderStatuses);
   const [vehicleCountByDuty, setVehicleCountByDuty] = useState([]);
+  const [selectedVehicles, setSelectedVehicles] = useState([]);
 
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
@@ -819,11 +822,14 @@ const VehiclePageV2 = ({ userEmail }) => {
         setVehicles(response.vehicles.content);
         setTotalItems(response.vehicles.totalElements);
 
+        // Clear selection when data changes (pagination, search, filter)
+        setSelectedVehicles([]);
+
         const syncTimestamp = response.lastWialonSync || null;
         if (syncTimestamp) {
           try {
             setLastWialonSyncTime(new Date(syncTimestamp));
-          } catch (e) {
+          } catch {
             setLastWialonSyncTime(null);
           }
         } else {
@@ -1042,12 +1048,70 @@ const VehiclePageV2 = ({ userEmail }) => {
         message: 'Vehicle deleted successfully',
         severity: 'success',
       });
+      // Clear selection if deleted vehicle was selected
+      setSelectedVehicles((prev) => prev.filter((v) => v.id !== id));
       fetchVehicles();
     } catch (error) {
       console.error('Error deleting vehicle:', error);
       setSnackbar({
         open: true,
         message: error?.response?.data?.message || 'Error deleting vehicle',
+        severity: 'error',
+      });
+    }
+  };
+
+  const handleCheckboxToggle = (id) => {
+    setSelectedVehicles((prevSelectedVehicles) => {
+      let updatedSelectedVehicles = [...prevSelectedVehicles];
+      const selectedVehicle = vehicles.find((vehicle) => vehicle.id === id);
+
+      if (updatedSelectedVehicles.some((vehicle) => vehicle.id === id)) {
+        // Remove the vehicle if it is already selected
+        updatedSelectedVehicles = updatedSelectedVehicles.filter(
+          (vehicle) => vehicle.id !== id
+        );
+      } else if (selectedVehicle) {
+        // Add the full vehicle object if it is not already selected
+        updatedSelectedVehicles.push(selectedVehicle);
+      }
+
+      return updatedSelectedVehicles;
+    });
+  };
+
+  const allSelected =
+    vehicles.length > 0 && selectedVehicles.length === vehicles.length;
+  const someSelected =
+    selectedVehicles.length > 0 && selectedVehicles.length < vehicles.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedVehicles(vehicles);
+    } else {
+      setSelectedVehicles([]);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedVehicles.length === 0) return;
+
+    const vehicleIds = selectedVehicles.map((v) => v.id);
+
+    try {
+      await bulkDeleteVehicles(vehicleIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedVehicles.length} vehicle(s) deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedVehicles([]);
+      fetchVehicles();
+    } catch (error) {
+      console.error('Error deleting vehicles in bulk:', error);
+      setSnackbar({
+        open: true,
+        message: error?.response?.data?.message || 'Error deleting vehicles',
         severity: 'error',
       });
     }
@@ -1367,6 +1431,8 @@ const VehiclePageV2 = ({ userEmail }) => {
                 onUpdate={handleUpdate}
                 onView={handleView} // Pass the view handler
                 onAssignDriver={handleAssignDriver} // Pass the assign driver handler
+                isChecked={selectedVehicles.some((v) => v.id === vehicle.id)}
+                onCheckboxToggle={handleCheckboxToggle}
               />
             ))}
           </Box>
@@ -1374,6 +1440,16 @@ const VehiclePageV2 = ({ userEmail }) => {
       </Box>
 
       {/* Pagination Component */}
+      <BulkSelectionBar
+        selectedCount={selectedVehicles.length}
+        totalCount={vehicles.length}
+        allSelected={allSelected}
+        someSelected={someSelected}
+        onToggleAll={handleSelectAll}
+        itemLabel="vehicle"
+        onPrimaryAction={handleBulkDelete}
+        primaryActionLabel="Delete selected"
+      />
       <PaginationComponent
         totalItems={totalItems}
         pageSize={pageSize}

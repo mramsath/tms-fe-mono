@@ -2890,7 +2890,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }}
         >
           {/* Search Section */}
-          <Box sx={{ position: 'relative' }}>
+          <Box sx={{ position: 'relative',width:'240px' }}>
             <GenericSearch
               placeholder={
                 selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'

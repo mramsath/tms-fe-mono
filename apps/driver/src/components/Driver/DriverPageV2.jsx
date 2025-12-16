@@ -6,6 +6,7 @@ import {
   createBulkDrivers,
   updateBulkDrivers,
   filterDrivers,
+  bulkDeleteDrivers,
 } from '../../services/DriverService';
 import {
   Box,
@@ -16,6 +17,8 @@ import {
   Divider,
   Chip,
   useTheme,
+  Tooltip,
+  Checkbox,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import DriverCard from './DriverCard';
@@ -32,6 +35,7 @@ import {
   LoadingSpinner,
   SyncWialonButton,
   StatusDropdown,
+  BulkSelectionBar,
 } from '@tms/shared';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -121,6 +125,7 @@ const DriverPageV2 = ({ userEmail }) => {
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedDrivers, setSelectedDrivers] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -238,11 +243,14 @@ const DriverPageV2 = ({ userEmail }) => {
         setDrivers(response.content);
         setTotalItems(response.totalElements);
 
+        // Clear selection when data changes (pagination, search, filter)
+        setSelectedDrivers([]);
+
         const syncTimestamp = response.lastWialonSync || null;
         if (syncTimestamp) {
           try {
             setLastWialonSyncTime(new Date(syncTimestamp));
-          } catch (e) {
+          } catch {
             setLastWialonSyncTime(null);
           }
         } else {
@@ -456,12 +464,70 @@ const DriverPageV2 = ({ userEmail }) => {
         message: 'Driver deleted successfully',
         severity: 'success',
       });
+      // Clear selection if deleted driver was selected
+      setSelectedDrivers((prev) => prev.filter((d) => d.id !== id));
       fetchDrivers();
     } catch (error) {
       console.error('Error deleting driver:', error);
       setSnackbar({
         open: true,
         message: error?.response?.data?.message || 'Error deleting driver',
+        severity: 'error',
+      });
+    }
+  };
+
+  const handleCheckboxToggle = (id) => {
+    setSelectedDrivers((prevSelectedDrivers) => {
+      let updatedSelectedDrivers = [...prevSelectedDrivers];
+      const selectedDriver = drivers.find((driver) => driver.id === id);
+
+      if (updatedSelectedDrivers.some((driver) => driver.id === id)) {
+        // Remove the driver if it is already selected
+        updatedSelectedDrivers = updatedSelectedDrivers.filter(
+          (driver) => driver.id !== id
+        );
+      } else if (selectedDriver) {
+        // Add the full driver object if it is not already selected
+        updatedSelectedDrivers.push(selectedDriver);
+      }
+
+      return updatedSelectedDrivers;
+    });
+  };
+
+  const allSelected =
+    drivers.length > 0 && selectedDrivers.length === drivers.length;
+  const someSelected =
+    selectedDrivers.length > 0 && selectedDrivers.length < drivers.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedDrivers(drivers);
+    } else {
+      setSelectedDrivers([]);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedDrivers.length === 0) return;
+
+    const driverIds = selectedDrivers.map((d) => d.id);
+
+    try {
+      await bulkDeleteDrivers(driverIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedDrivers.length} driver(s) deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedDrivers([]);
+      fetchDrivers();
+    } catch (error) {
+      console.error('Error deleting drivers in bulk:', error);
+      setSnackbar({
+        open: true,
+        message: error?.response?.data?.message || 'Error deleting drivers',
         severity: 'error',
       });
     }
@@ -1275,26 +1341,41 @@ const DriverPageV2 = ({ userEmail }) => {
             </Typography>
           </Box>
         ) : (
-          <Box
-            display="flex"
-            flexWrap="wrap"
-            gap={2}
-            overflow={'auto'}
-            flex={1}
-          >
-            {drivers.map((driver) => (
-              <DriverCard
-                key={driver.id}
-                driver={driver}
-                onDelete={openConfirmation}
-                onUpdate={handleUpdate}
-                onView={handleView}
-                userEmail={userEmail}
-              />
-            ))}
-          </Box>
+          <>
+            <Box
+              display="flex"
+              flexWrap="wrap"
+              gap={2}
+              overflow={'auto'}
+              flex={1}
+            >
+              {drivers.map((driver) => (
+                <DriverCard
+                  key={driver.id}
+                  driver={driver}
+                  onDelete={openConfirmation}
+                  onUpdate={handleUpdate}
+                  onView={handleView}
+                  userEmail={userEmail}
+                  isChecked={selectedDrivers.some((d) => d.id === driver.id)}
+                  onCheckboxToggle={handleCheckboxToggle}
+                />
+              ))}
+            </Box>
+          </>
         )}
       </Box>
+
+      <BulkSelectionBar
+        selectedCount={selectedDrivers.length}
+        totalCount={drivers.length}
+        allSelected={allSelected}
+        someSelected={someSelected}
+        onToggleAll={handleSelectAll}
+        itemLabel="driver"
+        onPrimaryAction={handleBulkDelete}
+        primaryActionLabel="Delete selected"
+      />
 
       <PaginationComponent
         totalItems={totalItems}
