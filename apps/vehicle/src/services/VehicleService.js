@@ -28,7 +28,9 @@ export const getAllVehicles = async (params = {}) => {
       queryParams.status = params.status;
     }
 
-    const response = await adminApiClient.get('/vehicles', { params: queryParams });
+    const response = await adminApiClient.get('/vehicles', {
+      params: queryParams,
+    });
     return getPaginatedContent(response);
   } catch (error) {
     console.error('Error fetching all vehicles:', error);
@@ -124,6 +126,18 @@ export const deleteVehicle = async (id) => {
   }
 };
 
+export const bulkDeleteVehicles = async (vehicleIds) => {
+  try {
+    const response = await adminApiClient.delete('/vehicles/bulk', {
+      data: vehicleIds,
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting vehicles in bulk:', error);
+    throw error;
+  }
+};
+
 export const searchVehicles = async (query) => {
   try {
     const response = await adminApiClient.get('/vehicles/search', {
@@ -151,7 +165,10 @@ export const searchVehicles = async (query) => {
 
 export const filterVehicles = async (vehiclesData) => {
   try {
-    const response = await adminApiClient.post('/vehicles/filter', vehiclesData);
+    const response = await adminApiClient.post(
+      '/vehicles/filter',
+      vehiclesData
+    );
     const data = response?.data ?? {};
 
     return {
@@ -164,9 +181,15 @@ export const filterVehicles = async (vehiclesData) => {
   }
 };
 
-export const assignDriverToVehicle = async (vehicleId, driverId, isAssigned) => {
+export const assignDriverToVehicle = async (
+  vehicleId,
+  driverId,
+  isAssigned
+) => {
   try {
-    const response = await adminApiClient.put(`/vehicles/${vehicleId}/assign-driver/${driverId}/assign/${isAssigned}`);
+    const response = await adminApiClient.put(
+      `/vehicles/${vehicleId}/assign-driver/${driverId}/assign/${isAssigned}`
+    );
     return response.data;
   } catch (error) {
     console.error('Error assigning driver to vehicle:', error);

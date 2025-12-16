@@ -4,7 +4,6 @@ import {
   getPaginatedContent,
 } from '@tms/shared';
 
-
 const getPaginatedContentV2 = (response) => {
   const data = response?.data.driverDTOS || {};
   const statusCounts = response?.data.driverCountByStatusDTOS || [];
@@ -45,7 +44,9 @@ export const getAllDrivers = async (params = {}) => {
       queryParams.status = params.status;
     }
 
-    const response = await adminApiClient.get('/drivers', { params: queryParams });
+    const response = await adminApiClient.get('/drivers', {
+      params: queryParams,
+    });
     return getPaginatedContent(response);
   } catch (error) {
     console.error('Error fetching all drivers:', error);
@@ -103,7 +104,10 @@ export const createDriver = async (driverData) => {
 
 export const createBulkDrivers = async (driversData) => {
   try {
-    const response = await adminApiClient.post('/drivers/bulk-create/drivers', driversData);
+    const response = await adminApiClient.post(
+      '/drivers/bulk-create/drivers',
+      driversData
+    );
     return response.data;
   } catch (error) {
     console.error('Error creating bulk drivers:', error);
@@ -147,6 +151,18 @@ export const deleteDriver = async (id) => {
     return response.data;
   } catch (error) {
     console.error('Error deleting driver:', error);
+    throw error;
+  }
+};
+
+export const bulkDeleteDrivers = async (driverIds) => {
+  try {
+    const response = await adminApiClient.delete('/drivers/bulk', {
+      data: driverIds,
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting drivers in bulk:', error);
     throw error;
   }
 };

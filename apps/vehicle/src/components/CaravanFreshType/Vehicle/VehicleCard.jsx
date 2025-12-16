@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography, Chip } from '@mui/material';
+import { Box, Typography, Chip, Checkbox } from '@mui/material';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -22,6 +22,8 @@ const VehicleCard = ({
   onUpdate,
   onView,
   onAssignDriver,
+  isChecked,
+  onCheckboxToggle,
 }) => {
   const {
     id,
@@ -119,6 +121,49 @@ const VehicleCard = ({
             {modelYear || yearOfManufactor || 'N/A'}
           </Typography>
         </Box>
+        <Box display="flex" alignItems="center" gap={1}>
+          {onCheckboxToggle && (
+            <Checkbox
+              checked={isChecked || false}
+              onChange={() => onCheckboxToggle(id)}
+              onClick={(e) => e.stopPropagation()}
+              sx={{
+                color: 'rgba(0, 119, 25, 1)',
+                '&.Mui-checked': {
+                  color: 'rgba(0, 119, 25, 1)',
+                },
+                padding: 0,
+                margin: 0,
+              }}
+            />
+          )}
+        </Box>
+      </Box>
+
+      {/* Plate Number */}
+      <Box display="flex" justifyContent="space-between" alignItems="center">
+        <Box>
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            {t('vehicleNumber')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: '600',
+              color: '#1F1E1E',
+              fontSize: '12px',
+            }}
+          >
+            {registrationPlate || 'N/A'}
+          </Typography>
+        </Box>
         <Chip
           label={getOptionLabel(dutyOptions, duty) || 'N/A'}
           sx={{
@@ -135,30 +180,6 @@ const VehicleCard = ({
             fontWeight: '600',
           }}
         />
-      </Box>
-
-      {/* Plate Number */}
-      <Box>
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('vehicleNumber')}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-          }}
-        >
-          {registrationPlate || 'N/A'}
-        </Typography>
       </Box>
 
       <Box display="flex" justifyContent="space-between" alignItems="center">
@@ -228,34 +249,7 @@ const VehicleCard = ({
         />
       </Box>
 
-     
-        {/* Chassis Number */}
-        <Box>
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: '400',
-              color: '#4A4A4A',
-              fontSize: '12px',
-            }}
-          >
-            {t('chassisNumber')}
-          </Typography>
-          <Typography
-            variant="body1"
-            sx={{
-              fontWeight: '600',
-              color: '#1F1E1E',
-              fontSize: '12px',
-            }}
-          >
-            {chassisNumber || 'N/A'}
-          </Typography>
-        </Box>
-
-       
- <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
-      {/* Driver Information */}
+      {/* Chassis Number */}
       <Box>
         <Typography
           variant="body2"
@@ -265,7 +259,7 @@ const VehicleCard = ({
             fontSize: '12px',
           }}
         >
-          {t('assignedDriver')}
+          {t('chassisNumber')}
         </Typography>
         <Typography
           variant="body1"
@@ -275,11 +269,36 @@ const VehicleCard = ({
             fontSize: '12px',
           }}
         >
-          {vehicle.driverDTO?.firstName || t('notAssignedYet')}
+          {chassisNumber || 'N/A'}
         </Typography>
       </Box>
-       {/* Three Dots Menu */}
-       <ThreeDotMenu options={menuOptions} />
+
+      <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
+        {/* Driver Information */}
+        <Box>
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            {t('assignedDriver')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: '600',
+              color: '#1F1E1E',
+              fontSize: '12px',
+            }}
+          >
+            {vehicle.driverDTO?.firstName || t('notAssignedYet')}
+          </Typography>
+        </Box>
+        {/* Three Dots Menu */}
+        <ThreeDotMenu options={menuOptions} />
       </Box>
     </Box>
   );
