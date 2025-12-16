@@ -186,7 +186,7 @@ const TransportOrderPage = ({
         flexWrap: 'wrap',
         justifyContent: 'flex-start',
         padding: { xs: 2, md: 0 },
-        bgcolor: themeColors.backgroundTertiary || '#F7F7F7',
+        // bgcolor: themeColors.backgroundTertiary || '#F7F7F7',
         // overflowY: 'auto',
         height: { xs: '65vh', md: '75vh' },
       }}
@@ -202,7 +202,7 @@ const TransportOrderPage = ({
             right: 0,
             bottom: 0,
             zIndex: 10,
-            backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
+            // backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
           }}
         />
       )}
