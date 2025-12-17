@@ -960,7 +960,12 @@ const ProductPageV2 = ({ userEmail }) => {
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
-          <PageLoader message="Loading products..." height="400px" />
+          <PageLoader message="Loading products..." height="400px"   backgroundColor={themeColors.cardBackground || '#fff'}
+          sx={{
+            borderRadius: '12px',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+            marginRight:"10px"
+          }}/>
         ) : (
           <Box display="flex" flexWrap="wrap" gap={2}>
             {products.length === 0 ? (

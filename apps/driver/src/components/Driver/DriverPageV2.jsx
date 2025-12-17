@@ -1314,6 +1314,7 @@ const DriverPageV2 = ({ userEmail }) => {
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight:"10px"
             }}
           />
         ) : drivers.length === 0 ? (
