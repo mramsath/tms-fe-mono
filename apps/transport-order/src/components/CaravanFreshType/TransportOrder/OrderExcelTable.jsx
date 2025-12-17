@@ -352,7 +352,7 @@ const OrderExcelTable = ({
 
   return (
     <Box >
-      <TableContainer component={Paper} sx={{ maxHeight: 400 }}>
+      <TableContainer component={Paper} sx={{ maxHeight: 350 }}>
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
