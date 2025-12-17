@@ -31,10 +31,10 @@ export const generateExcelTemplate = async (
       { header: 'deliveryTime', key: 'deliveryTime', width: 14 },
       { header: 'categoryName', key: 'categoryName', width: 20 },
       { header: 'productName', key: 'productName', width: 25 },
-      { header: 'uomName', key: 'uomName', width: 22 },
-      { header: 'packageType', key: 'packageType', width: 20 },
-      { header: 'packageQty', key: 'packageQty', width: 15 },
       { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
+      { header: 'uomName', key: 'uomName', width: 22 },
+      { header: 'packageQty', key: 'packageQty', width: 15 },
+      { header: 'packageType', key: 'packageType', width: 20 },
       { header: 'priority', key: 'priority', width: 14 },
     ];
 
@@ -323,9 +323,12 @@ export const generateExcelTemplate = async (
         error: 'Please select a valid product for the chosen category',
       };
 
+      // totalItemQty format
+      uploadSheet.getCell(`H${row}`).numFmt = '0';
+
       // uomName (dependent)
       const uomFormula = `=OFFSET(UOMs!$D$2,MATCH(G${row},UOMs!$B$2:$B$1000,0)-1,0,COUNTIF(UOMs!$B$2:$B$1000,G${row}),1)`;
-      uploadSheet.getCell(`H${row}`).dataValidation = {
+      uploadSheet.getCell(`I${row}`).dataValidation = {
         type: 'list',
         allowBlank: false,
         formulae: [uomFormula],
@@ -334,8 +337,11 @@ export const generateExcelTemplate = async (
         error: 'Please select a valid unit of measure for the chosen product',
       };
 
+      // packageQty format
+      uploadSheet.getCell(`J${row}`).numFmt = '0';
+
       // packageType
-      uploadSheet.getCell(`I${row}`).dataValidation = {
+      uploadSheet.getCell(`K${row}`).dataValidation = {
         type: 'list',
         allowBlank: true,
         formulae: ['=OFFSET(PackageTypes!$A$2,0,0,COUNTA(PackageTypes!$A:$A)-1,1)'],
@@ -343,10 +349,6 @@ export const generateExcelTemplate = async (
         errorTitle: 'Invalid Package Type',
         error: 'Please select a valid package type',
       };
-
-      // packageQty & totalItemQty format
-      uploadSheet.getCell(`J${row}`).numFmt = '0';
-      uploadSheet.getCell(`K${row}`).numFmt = '0';
 
       // priority
       uploadSheet.getCell(`L${row}`).dataValidation = {

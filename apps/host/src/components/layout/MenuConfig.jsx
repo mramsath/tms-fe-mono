@@ -20,12 +20,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       onClick: () => setActiveMenuItem(t('menu.dashboard')),
       route: 'dashboard',
     },
-    {
-      text: t('menu.users'),
-      icon: <Groups3Icon />,
-      onClick: () => setActiveMenuItem('Users'),
-      route: 'users',
-    },
+    // {
+    //   text: t('menu.users'),
+    //   icon: <Groups3Icon />,
+    //   onClick: () => setActiveMenuItem('Users'),
+    //   route: 'users',
+    // },
     {
       text: t('menu.entities'),
       icon: <PeopleIcon />,
@@ -215,6 +215,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       onClick: () => setActiveMenuItem(t('menu.setup')),
       route: 'categories',
       children: [
+        {
+          text: t('menu.users'),
+          icon: <Groups3Icon />,
+          onClick: () => setActiveMenuItem('Users'),
+          route: 'users',
+        },
         {
           text: t('menu.categories'),
           icon: <CategoryIcon />,

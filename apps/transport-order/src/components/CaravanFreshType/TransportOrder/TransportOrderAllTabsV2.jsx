@@ -427,10 +427,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         { header: 'deliveryTime', key: 'deliveryTime', width: 14 },
         { header: 'categoryName', key: 'categoryName', width: 20 },
         { header: 'productName', key: 'productName', width: 25 },
-        { header: 'uomName', key: 'uomName', width: 22 },
-        { header: 'packageType', key: 'packageType', width: 20 },
-        { header: 'packageQty', key: 'packageQty', width: 15 },
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
+        { header: 'uomName', key: 'uomName', width: 22 },
+        { header: 'packageQty', key: 'packageQty', width: 15 },
+        { header: 'packageType', key: 'packageType', width: 20 },
         { header: 'priority', key: 'priority', width: 14 },
         { header: 'id', key: 'id', width: 16 },
       ];
