@@ -5,6 +5,7 @@ import {
   getAllProducts,
   deleteProduct,
   createBulkProducts,
+  deleteBulkProducts,
 } from '../../../services/ProductService';
 import { getAllCategories } from '../../../services/CategoryService';
 import { Alert, Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material';
@@ -20,6 +21,7 @@ import {
   ExcelUpload,
   PageLoader,
   StatusIndicators,
+  BulkSelectionBar,
 } from '@tms/shared';
 import ProductExcelTable from './ProductExcelTable';
 import {
@@ -88,11 +90,13 @@ const ProductPageV2 = ({ userEmail }) => {
   const [previewData, setPreviewData] = useState(null);
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
+  const [selectedProducts, setSelectedProducts] = useState([]);
 
   const { t } = useTranslation('transportOrder');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  const bulkDeleteLabel = `Delete Product (${selectedProducts.length})`;
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
@@ -215,6 +219,8 @@ const ProductPageV2 = ({ userEmail }) => {
         message: 'Product deleted successfully',
         severity: 'success',
       });
+      // Clear selection if deleted product was selected
+      setSelectedProducts((prev) => prev.filter((p) => p.id !== id));
       fetchProducts();
     } catch (error) {
       console.error('Error deleting product:', error);
@@ -248,7 +254,9 @@ const ProductPageV2 = ({ userEmail }) => {
     // setDateRange(null);
     setSelectedStatus('All');
     setCurrentPage(1);
-  }; // Excel upload handlers
+  };
+
+  // Excel upload handlers
   const handleDownloadTemplate = () => {
     try {
       generateProductExcelTemplate(categories);
@@ -849,6 +857,65 @@ const ProductPageV2 = ({ userEmail }) => {
     }
   };
 
+  // Selection helpers for bulk delete
+  const handleCheckboxToggle = (id) => {
+    setSelectedProducts((prevSelected) => {
+      let updatedSelected = [...prevSelected];
+      const selectedProduct = products.find((product) => product.id === id);
+
+      if (updatedSelected.some((product) => product.id === id)) {
+        // Remove the product if it is already selected
+        updatedSelected = updatedSelected.filter(
+          (product) => product.id !== id
+        );
+      } else if (selectedProduct) {
+        // Add the full product object if it is not already selected
+        updatedSelected.push(selectedProduct);
+      }
+
+      return updatedSelected;
+    });
+  };
+
+  const allSelected =
+    products.length > 0 && selectedProducts.length === products.length;
+  const someSelected =
+    selectedProducts.length > 0 && selectedProducts.length < products.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedProducts(products);
+    } else {
+      setSelectedProducts([]);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedProducts.length === 0) return;
+
+    const productIds = selectedProducts.map((p) => p.id);
+
+    try {
+      await deleteBulkProducts(productIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedProducts.length} product(s) deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedProducts([]);
+      fetchProducts();
+    } catch (error) {
+      console.error('Error deleting bulk products:', error);
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Error deleting products. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
   if (showProductForm) {
     return <ProductForm product={selectedProduct} />;
   }
@@ -1007,12 +1074,27 @@ const ProductPageV2 = ({ userEmail }) => {
                   product={product}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
+                  isChecked={selectedProducts.some(
+                    (p) => p.id === product.id
+                  )}
+                  onCheckboxToggle={handleCheckboxToggle}
                 />
               ))
             )}
           </Box>
         )}
       </Box>
+
+      <BulkSelectionBar
+        selectedCount={selectedProducts.length}
+        totalCount={products.length}
+        allSelected={allSelected}
+        someSelected={someSelected}
+        onToggleAll={handleSelectAll}
+        itemLabel="product"
+        onPrimaryAction={handleBulkDelete}
+        primaryActionLabel={bulkDeleteLabel}
+      />
 
       <PaginationComponent
         totalItems={totalItems}
