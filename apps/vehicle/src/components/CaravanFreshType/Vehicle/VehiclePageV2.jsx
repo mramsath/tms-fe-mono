@@ -712,6 +712,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
+      setUploading(true);
       // Split payload into updates (with id) and creates (without id)
       const updates = jsonData.filter((v) => v.id);
       const creates = jsonData.filter((v) => !v.id);
@@ -751,6 +752,8 @@ const VehiclePageV2 = ({ userEmail }) => {
           error.message ||
           'Error saving vehicles. Please try again.'
       );
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -1386,7 +1389,7 @@ const VehiclePageV2 = ({ userEmail }) => {
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-              marginRight:"10px"
+              marginRight: '10px',
             }}
           />
         ) : vehicles.length === 0 ? (
@@ -1795,6 +1798,7 @@ const VehiclePageV2 = ({ userEmail }) => {
             onEditRow={handleEditRow}
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
+            uploading={uploading}
           />
         </VehicleExcelModal>
       </ModalView>
