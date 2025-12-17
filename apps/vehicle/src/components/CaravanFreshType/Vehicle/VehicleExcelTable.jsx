@@ -47,32 +47,7 @@ const VehicleExcelTable = ({
   });
 
   return (
-    <Box mt={3}>
-      <Typography variant="subtitle2" mb={1}>
-        Preview & Edit:
-      </Typography>
-
-      {/* Error Summary */}
-      {/* {hasAnyErrors && (
-        <Box 
-          sx={{ 
-            mb: 2, 
-            p: 2, 
-            backgroundColor: '#fff3f3', 
-            border: '1px solid #ffcdd2',
-            borderRadius: 1,
-            borderLeft: '4px solid #d32f2f'
-          }}
-        >
-          <Typography variant="subtitle2" color="#d32f2f" sx={{ mb: 1, fontWeight: 600 }}>
-            ⚠ Validation Errors Found
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Please fix the highlighted errors before saving. Rows with errors are highlighted in red.
-          </Typography>
-        </Box>
-      )} */}
-
+    <Box>
       <TableContainer component={Paper} sx={{ maxHeight: 400 }}>
         <Table size="small" stickyHeader>
           <TableHead>

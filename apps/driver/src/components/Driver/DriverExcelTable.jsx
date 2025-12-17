@@ -101,10 +101,7 @@ const DriverExcelTable = ({
   );
 
   return (
-    <Box mt={3}>
-      <Typography variant="subtitle2" mb={1}>
-        Preview & Edit:
-      </Typography>
+    <Box>
       <TableContainer component={Paper} sx={{ maxHeight: 300 }}>
         <Table size="small" stickyHeader>
           <TableHead>
