@@ -1474,8 +1474,9 @@ const Branches = ({
           boxShadow: `0 1px 3px ${
             themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
           }`,
-          padding: '16px',
+          // padding: '16px',
           minHeight: 0, // Important for flex child to shrink
+         
         }}
       >
         {loading ? (
@@ -1488,6 +1489,7 @@ const Branches = ({
               boxShadow: `0 1px 3px ${
                 themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
               }`,
+              marginRight:"10px"
             }}
           />
         ) : customers.length === 0 ? (
@@ -1522,6 +1524,7 @@ const Branches = ({
               overflow: 'auto',
               width: '100%',
               pt: '5px',
+               paddingRight:"10px",
               // More robust responsive grid adjustments
               '@media (max-width: 600px)': {
                 gridTemplateColumns: '1fr',
