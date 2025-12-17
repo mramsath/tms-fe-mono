@@ -1536,8 +1536,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               const orderTimeValue = getHeaderVal('orderTime');
               const ot = parseHhMm(orderTimeValue);
               const dt = parseHhMm(deliveryTimeValue);
-              const orderLater =
-                ot.h > dt.h || (ot.h === dt.h && ot.m > dt.m);
+              const orderLater = ot.h > dt.h || (ot.h === dt.h && ot.m > dt.m);
               if (orderLater) {
                 errors.orderTime =
                   'Order time cannot be later than delivery time on the same day';
