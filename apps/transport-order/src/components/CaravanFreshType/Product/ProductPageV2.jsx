@@ -18,12 +18,12 @@ import {
   PaginationComponent,
   SnackbarComponentMUI,
   ModalView,
-  ExcelUpload,
   PageLoader,
   StatusIndicators,
   BulkSelectionBar,
 } from '@tms/shared';
 import ProductExcelTable from './ProductExcelTable';
+import ProductExcelModal from './ProductExcelModal';
 import {
   generateProductExcelTemplate,
   processExcelFile,
@@ -101,15 +101,6 @@ const ProductPageV2 = ({ userEmail }) => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
 
-  const [showExcelTableOnly, setShowExcelTableOnly] = useState(false);
-
-  useEffect(() => {
-    if (previewData && previewData.length > 0) {
-      setShowExcelTableOnly(true);
-    } else {
-      setShowExcelTableOnly(false);
-    }
-  }, [previewData]);
   // Helper function to format date
   const formatDate = (date) => {
     if (!date) return null;
@@ -1126,70 +1117,37 @@ const ProductPageV2 = ({ userEmail }) => {
       <ModalView
         open={modalOpen}
         onClose={handleModalClose}
-        maxWidth={previewData ? 'md' : 'sm'}
+        maxWidth={tableData ? 'md' : 'sm'}
       >
-        {!showExcelTableOnly && (
-          <ExcelUpload
-            handleDownloadTemplate={handleDownloadTemplate}
-            handleFileUpload={handleFileUpload}
-            uploadStatus={uploadStatus}
-            uploadMessage={uploadMessage}
+        <ProductExcelModal
+          handleDownloadTemplate={handleDownloadTemplate}
+          handleFileUpload={handleFileUpload}
+          uploadStatus={uploadStatus}
+          uploadMessage={uploadMessage}
+          uploading={uploading}
+          tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
+        >
+          <ProductExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
             uploading={uploading}
           />
-        )}
-        {/* Editable Preview Table - Show when there's data */}
-        {showExcelTableOnly &&
-          previewData &&
-          previewData.length > 0 &&
-          (uploadStatus === 'error' || uploadStatus === 'success') && (
-            <Box >
-              {uploadStatus && (
-                <Alert
-                  severity={uploadStatus === 'success' ? 'success' : 'error'}
-                  sx={{ mb: 1 }}
-                >
-                  {uploadMessage}
-                </Alert>
-              )}
-              <Box
-                display="flex"
-                justifyContent="space-between"
-                alignItems="center"
-                mb={1}
-              >
-                <Typography variant="subtitle1" fontWeight={600}>
-                  Preview uploaded data
-                </Typography>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() => {
-                    setShowExcelTableOnly(false);
-                    setPreviewData(null);
-                    setTableData(null);
-                    setUploadStatus(null);
-                    setUploadMessage('');
-                    setEditRowIdx(null);
-                    setEditRowData([]);
-                  }}
-                >
-                  Back
-                </Button>
-              </Box>
-              <ProductExcelTable
-                previewData={previewData}
-                editRowIdx={editRowIdx}
-                setEditRowData={setEditRowData}
-                editRowData={editRowData}
-                onCancelEdit={handleCancelEdit}
-                onDeleteRow={handleDeleteRow}
-                onEditRow={handleEditRow}
-                onSaveRow={handleSaveRow}
-                onSendToBackend={handleSendToBackend}
-                uploading={uploading}
-              />
-            </Box>
-          )}
+        </ProductExcelModal>
       </ModalView>
     </Box>
   );
