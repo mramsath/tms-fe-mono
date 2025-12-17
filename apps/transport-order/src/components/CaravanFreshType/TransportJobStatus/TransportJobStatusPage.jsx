@@ -44,7 +44,7 @@ import {
   SnackbarComponentMUI,
   PageLoader,
   LoadingSpinner,
-  getTenantColors,
+  StatusIndicators,
 } from '@tms/shared';
 import {
   getAllVehicles,
@@ -86,14 +86,13 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
-  const [selectedJobStatus, setSelectedJobStatus] = useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
+  const [selectedJobStatus, setSelectedJobStatus] =
+    useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
 
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
-
-  const themeColors = getTenantColors(userEmail);
 
   // const getStatusCounts = () => {
   //   const counts = {
@@ -1091,9 +1090,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                                                 const status = (
                                                   order?.orderStatus || ''
                                                 ).toUpperCase();
-                                                return (
-                                                  status === 'DELIVERED'
-                                                );
+                                                return status === 'DELIVERED';
                                               }
                                             )
                                               ? '#006355'
@@ -1404,9 +1401,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                           const status = (
                             order?.orderStatus || ''
                           ).toUpperCase();
-                          return (
-                            status === 'DELIVERED'
-                          );
+                          return status === 'DELIVERED';
                         });
                       }
                     ).length;
@@ -1781,7 +1776,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         message={snackbar.message}
         severity={snackbar.severity}
       />
-
     </Box>
   );
 };
