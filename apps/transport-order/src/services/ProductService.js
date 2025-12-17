@@ -104,7 +104,7 @@ export const getProductMasterData = async () => {
         console.error('Error fetching product master data:', error);
         throw error;
     }
-}
+};
 
 export const createBulkProducts = async (productsData) => {
     try {
@@ -112,6 +112,18 @@ export const createBulkProducts = async (productsData) => {
         return response.data;
     } catch (error) {
         console.error('Error creating bulk products:', error);
+        throw error;
+    }
+};
+
+export const deleteBulkProducts = async (productIds) => {
+    try {
+        const response = await coreApiClient.delete('/products/bulk', {
+            data: productIds,
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting bulk products:', error);
         throw error;
     }
 };

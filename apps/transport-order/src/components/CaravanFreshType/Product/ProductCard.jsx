@@ -1,11 +1,11 @@
 import React from 'react';
-import { Box, Typography, useMediaQuery } from '@mui/material';
+import { Box, Typography, useMediaQuery, Checkbox } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
 
-const ProductCard = ({ product, onDelete, onUpdate }) => {
+const ProductCard = ({ product, onDelete, onUpdate, isChecked, onCheckboxToggle }) => {
     const { id, name, itemCode, categoryId, categoryName, createdAt } = product;
 
     const { t } = useTranslation('transportOrder');
@@ -46,6 +46,31 @@ const ProductCard = ({ product, onDelete, onUpdate }) => {
                 gap: '8px',
             }}
         >
+            {onCheckboxToggle && (
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        top: 8,
+                        right: 8,
+                        zIndex: 2,
+                    }}
+                >
+                    <Checkbox
+                        checked={isChecked || false}
+                        onChange={() => onCheckboxToggle(id)}
+                        onClick={(e) => e.stopPropagation()}
+                        sx={{
+                            color: 'rgba(0, 119, 25, 1)',
+                            '&.Mui-checked': {
+                                color: 'rgba(0, 119, 25, 1)',
+                            },
+                            padding: 0,
+                            margin: 0,
+                        }}
+                    />
+                </Box>
+            )}
+
             {/* ID */}
             <Box
                 sx={{
