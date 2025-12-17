@@ -37,7 +37,7 @@ const ModalView = ({ children, open, onClose, maxWidth }) => {
       >
         Bulk Upload
       </DialogTitle>
-      <DialogContent sx={{ backgroundColor: '#fafafa', p: 3, mt: 2 }}>
+      <DialogContent sx={{ backgroundColor: '#fafafa', p: 3, }}>
         {children}
       </DialogContent>
       <DialogActions sx={{ backgroundColor: '#fafafa', pb: 2, pr: 3 }}>

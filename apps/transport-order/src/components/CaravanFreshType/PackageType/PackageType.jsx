@@ -4,7 +4,7 @@ import {
   getAllPackageTypes,
   deletePackageType,
 } from '../../../services/packageTypeService';
-import { Box, Button, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material';
 import PackageTypeForm from './PackageForm';
 import {
   ConfirmationDialog,
@@ -84,6 +84,16 @@ const PackageTypePageV2 = ({ userEmail }) => {
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
+
+  const [showExcelTableOnly, setShowExcelTableOnly] = useState(false);
+
+  useEffect(() => {
+    if (previewData && previewData.length > 0) {
+      setShowExcelTableOnly(true);
+    } else {
+      setShowExcelTableOnly(false);
+    }
+  }, [previewData]);
 
   useEffect(() => {
     const fetchPackageTypes = async () => {
@@ -536,6 +546,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
+      setUploading(true);
       const res = await createBulkPackages(jsonData);
       if (res && !res.error) {
         setSnackbar({
@@ -569,6 +580,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
         message,
         severity: 'error',
       });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -632,26 +645,27 @@ const PackageTypePageV2 = ({ userEmail }) => {
               />
             ) : (
               <StatusIndicators
-            statuses={packageTypeStatuses.map((s) => ({
-              ...s,
-              status: s.displayName || s.status,
-            }))}
-            selectedStatus={
-              selectedStatus === 'All'
-                ? 'All'
-                : packageTypeStatuses.find((s) => s.status === selectedStatus)
-                    ?.displayName || selectedStatus
-            }
-            handleStatusClick={(displayName) => {
-              const statusObj = packageTypeStatuses.find(
-                (s) => s.displayName === displayName || s.status === displayName
-              );
-              handleStatusClick(statusObj?.status || displayName);
-            }}
-          />
+                statuses={packageTypeStatuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
+                selectedStatus={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : packageTypeStatuses.find(
+                        (s) => s.status === selectedStatus
+                      )?.displayName || selectedStatus
+                }
+                handleStatusClick={(displayName) => {
+                  const statusObj = packageTypeStatuses.find(
+                    (s) =>
+                      s.displayName === displayName || s.status === displayName
+                  );
+                  handleStatusClick(statusObj?.status || displayName);
+                }}
+              />
             )}
           </Box>
-          
         </Box>
 
         {/* Right Section: Action Buttons */}
@@ -720,7 +734,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-              marginRight:"10px"
+              marginRight: '10px',
             }}
           />
         ) : (
@@ -783,28 +797,59 @@ const PackageTypePageV2 = ({ userEmail }) => {
         onClose={handleModalClose}
         maxWidth={previewData ? 'md' : 'sm'}
       >
-        <ExcelUpload
-          handleDownloadTemplate={handleDownloadTemplate}
-          handleFileUpload={handleFileUpload}
-          uploadStatus={uploadStatus}
-          uploadMessage={uploadMessage}
-          uploading={uploading}
-        />
+        {!showExcelTableOnly && (
+          <ExcelUpload
+            handleDownloadTemplate={handleDownloadTemplate}
+            handleFileUpload={handleFileUpload}
+            uploadStatus={uploadStatus}
+            uploadMessage={uploadMessage}
+            uploading={uploading}
+          />
+        )}
         {/* Editable Preview Table - Show when there's data */}
-        {previewData &&
+        {showExcelTableOnly &&
+          previewData &&
           previewData.length > 0 &&
           (uploadStatus === 'error' || uploadStatus === 'success') && (
-            <PackageExcelTable
-              previewData={previewData}
-              editRowIdx={editRowIdx}
-              setEditRowData={setEditRowData}
-              editRowData={editRowData}
-              onCancelEdit={handleCancelEdit}
-              onDeleteRow={handleDeleteRow}
-              onEditRow={handleEditRow}
-              onSaveRow={handleSaveRow}
-              onSendToBackend={handleSendToBackend}
-            />
+            <Box>
+              {uploadStatus && (
+                <Alert
+                  severity={uploadStatus === 'success' ? 'success' : 'error'}
+                  sx={{ mb: 1 }}
+                >
+                  {uploadMessage}
+                </Alert>
+              )}
+              <Box
+                display="flex"
+                justifyContent="space-between"
+                alignItems="center"
+                mb={1}
+              >
+                <Typography variant="subtitle1" fontWeight={600}>
+                  Preview uploaded data
+                </Typography>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => setShowExcelTableOnly(false)}
+                >
+                  Back
+                </Button>
+              </Box>
+              <PackageExcelTable
+                previewData={previewData}
+                editRowIdx={editRowIdx}
+                setEditRowData={setEditRowData}
+                editRowData={editRowData}
+                onCancelEdit={handleCancelEdit}
+                onDeleteRow={handleDeleteRow}
+                onEditRow={handleEditRow}
+                onSaveRow={handleSaveRow}
+                onSendToBackend={handleSendToBackend}
+                uploading={uploading}
+              />
+            </Box>
           )}
       </ModalView>
     </Box>

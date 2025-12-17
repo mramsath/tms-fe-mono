@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import EntityPage from '../../Entity/CaravanFreshType/EntityPage';
-import { Box, Button, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import BranchCard from '../BranchCard';
 import { getTenantColors, LoadingSpinner, PageLoader } from '@tms/shared';
@@ -172,6 +172,16 @@ const Branches = ({
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
+
+  const [showExcelTableOnly, setShowExcelTableOnly] = useState(false);
+
+  useEffect(() => {
+    if (previewData && previewData.length > 0) {
+      setShowExcelTableOnly(true);
+    } else {
+      setShowExcelTableOnly(false);
+    }
+  }, [previewData]);
 
   // Function to fetch all customers
   const fetchCustomers = async () => {
@@ -1625,29 +1635,59 @@ const Branches = ({
         onClose={handleModalClose}
         maxWidth={previewData ? 'md' : 'sm'}
       >
-        <ExcelUpload
-          handleDownloadTemplate={handleDownloadTemplate}
-          handleFileUpload={handleFileUpload}
-          uploadStatus={uploadStatus}
-          uploadMessage={uploadMessage}
-          uploading={uploading}
-        />
+        {!showExcelTableOnly && (
+          <ExcelUpload
+            handleDownloadTemplate={handleDownloadTemplate}
+            handleFileUpload={handleFileUpload}
+            uploadStatus={uploadStatus}
+            uploadMessage={uploadMessage}
+            uploading={uploading}
+          />
+        )}
         {/* Editable Preview Table - Show when there's data */}
-        {previewData &&
+        {showExcelTableOnly &&
+          previewData &&
           previewData.length > 0 &&
           (uploadStatus === 'error' || uploadStatus === 'success') && (
-            <BranchExcelTable
-              previewData={previewData}
-              editRowIdx={editRowIdx}
-              setEditRowData={setEditRowData}
-              editRowData={editRowData}
-              onCancelEdit={handleCancelEdit}
-              onDeleteRow={handleDeleteRow}
-              onEditRow={handleEditRow}
-              onSaveRow={handleSaveRow}
-              onSendToBackend={handleSendToBackend}
-              uploading={uploading}
-            />
+            <Box mt={2}>
+              {uploadStatus && (
+                <Alert
+                  severity={uploadStatus === 'success' ? 'success' : 'error'}
+                  sx={{ mb: 1 }}
+                >
+                  {uploadMessage}
+                </Alert>
+              )}
+              <Box
+                display="flex"
+                justifyContent="space-between"
+                alignItems="center"
+                mb={1}
+              >
+                <Typography variant="subtitle1" fontWeight={600}>
+                  Preview uploaded data
+                </Typography>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => setShowExcelTableOnly(false)}
+                >
+                  Back
+                </Button>
+              </Box>
+              <BranchExcelTable
+                previewData={previewData}
+                editRowIdx={editRowIdx}
+                setEditRowData={setEditRowData}
+                editRowData={editRowData}
+                onCancelEdit={handleCancelEdit}
+                onDeleteRow={handleDeleteRow}
+                onEditRow={handleEditRow}
+                onSaveRow={handleSaveRow}
+                onSendToBackend={handleSendToBackend}
+                uploading={uploading}
+              />
+            </Box>
           )}
       </ModalView>
     </Box>
