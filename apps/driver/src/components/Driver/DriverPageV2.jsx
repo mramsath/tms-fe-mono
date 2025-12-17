@@ -1345,7 +1345,7 @@ const DriverPageV2 = ({ userEmail }) => {
             </Typography>
           </Box>
         ) : (
-          <>
+       
             <Box
               display="flex"
               flexWrap="wrap"
@@ -1366,7 +1366,7 @@ const DriverPageV2 = ({ userEmail }) => {
                 />
               ))}
             </Box>
-          </>
+       
         )}
       </Box>
 
@@ -1419,6 +1419,14 @@ const DriverPageV2 = ({ userEmail }) => {
           uploadMessage={uploadMessage}
           uploading={uploading}
           tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
         >
           <DriverExcelTable
             previewData={previewData}

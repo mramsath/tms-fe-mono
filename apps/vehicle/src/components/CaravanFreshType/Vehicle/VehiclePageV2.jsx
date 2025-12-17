@@ -1787,6 +1787,14 @@ const VehiclePageV2 = ({ userEmail }) => {
           uploadMessage={uploadMessage}
           uploading={uploading}
           tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
         >
           <VehicleExcelTable
             previewData={previewData}

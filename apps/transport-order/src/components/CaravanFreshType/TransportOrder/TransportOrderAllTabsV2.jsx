@@ -3276,6 +3276,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           uploadMessage={uploadMessage}
           uploading={uploading}
           tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
         >
           <OrderExcelTable
             previewData={previewData}

@@ -881,7 +881,15 @@ const CategoryPageV2 = ({ userEmail }) => {
                 <Button
                   variant="outlined"
                   size="small"
-                  onClick={() => setShowExcelTableOnly(false)}
+                  onClick={() => {
+                    setShowExcelTableOnly(false);
+                    setPreviewData(null);
+                    setTableData(null);
+                    setUploadStatus(null);
+                    setUploadMessage('');
+                    setEditRowIdx(null);
+                    setEditRowData([]);
+                  }}
                 >
                   Back
                 </Button>
