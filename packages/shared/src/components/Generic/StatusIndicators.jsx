@@ -90,7 +90,7 @@ const StatusIndicators = ({
                   backgroundColor: isSelected
                     ? statusColorData?.color || '#0E4E97'
                     : statusColorData?.backgroundColor || '#276CB9',
-                  color: 'black',
+                  color: colors.backgroundColor || '#0E4E97',
                   borderRadius: '50%',
                   padding: '4px 8px',
                   fontSize: isSmallScreen ? '9px' : '12px',

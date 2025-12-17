@@ -589,6 +589,7 @@ const CategoryPageV2 = ({ userEmail }) => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
+      setUploading(true);
       // Split into updates (with id) and creates (without id)
       const updates = jsonData.filter((c) => c.id);
       const creates = jsonData.filter((c) => !c.id);
@@ -625,6 +626,8 @@ const CategoryPageV2 = ({ userEmail }) => {
         message,
         severity: 'error',
       });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -676,26 +679,26 @@ const CategoryPageV2 = ({ userEmail }) => {
               />
             ) : (
               <StatusIndicators
-            statuses={categoryStatuses.map((s) => ({
-              ...s,
-              status: s.displayName || s.status,
-            }))}
-            selectedStatus={
-              selectedStatus === 'All'
-                ? 'All'
-                : categoryStatuses.find((s) => s.status === selectedStatus)
-                    ?.displayName || selectedStatus
-            }
-            handleStatusClick={(displayName) => {
-              const statusObj = categoryStatuses.find(
-                (s) => s.displayName === displayName || s.status === displayName
-              );
-              handleStatusClick(statusObj?.status || displayName);
-            }}
-          />
+                statuses={categoryStatuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
+                selectedStatus={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : categoryStatuses.find((s) => s.status === selectedStatus)
+                        ?.displayName || selectedStatus
+                }
+                handleStatusClick={(displayName) => {
+                  const statusObj = categoryStatuses.find(
+                    (s) =>
+                      s.displayName === displayName || s.status === displayName
+                  );
+                  handleStatusClick(statusObj?.status || displayName);
+                }}
+              />
             )}
           </Box>
-         
         </Box>
 
         {/* Right side - Controls Section */}
@@ -760,12 +763,16 @@ const CategoryPageV2 = ({ userEmail }) => {
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
-          <PageLoader message="Loading categories..." height="400px"   backgroundColor={themeColors.cardBackground || '#fff'}
-          sx={{
-            borderRadius: '12px',
-            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-            marginRight:"10px"
-          }}/>
+          <PageLoader
+            message="Loading categories..."
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight: '10px',
+            }}
+          />
         ) : (
           <Box display="flex" flexWrap="wrap" gap={2}>
             {categories.length === 0 ? (
@@ -850,6 +857,7 @@ const CategoryPageV2 = ({ userEmail }) => {
               onEditRow={handleEditRow}
               onSaveRow={handleSaveRow}
               onSendToBackend={handleSendToBackend}
+              uploading={uploading}
             />
           )}
       </ModalView>

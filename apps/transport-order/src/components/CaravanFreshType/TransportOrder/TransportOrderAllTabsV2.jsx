@@ -2059,6 +2059,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
 
+    // Set uploading state immediately when function is called
+    setUploading(true);
+
     const headers = tableData[0];
 
     // Convert table to raw object list
@@ -2137,6 +2140,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     });
 
     if (nameValidationErrors.length > 0) {
+      setUploading(false);
       setSnackbar({
         open: true,
         message: `Name validation errors found: ${nameValidationErrors.join(
@@ -2144,6 +2148,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         )}`,
         severity: 'error',
       });
+      return;
     }
 
     // Organize data
@@ -2221,6 +2226,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     });
 
     if (validationErrors.length > 0) {
+      setUploading(false);
       setSnackbar({
         open: true,
         message: `Validation errors found: ${validationErrors.join('; ')}`,
@@ -2267,6 +2273,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         message = error.message;
       }
       setSnackbar({ open: true, message, severity: 'error' });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -3282,6 +3290,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             masterData={masterData}
             branchData={branchData}
             packageData={packageData}
+            uploading={uploading}
           />
         </OrderExcelModal>
       </ModalView>

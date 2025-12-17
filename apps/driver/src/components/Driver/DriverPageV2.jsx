@@ -1120,6 +1120,7 @@ const DriverPageV2 = ({ userEmail }) => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
+      setUploading(true);
       // Split payload into updates (with id) and creates (without id)
       const updates = jsonData.filter((d) => d.id);
       const creates = jsonData.filter((d) => !d.id);
@@ -1151,6 +1152,8 @@ const DriverPageV2 = ({ userEmail }) => {
         message,
         severity: 'error',
       });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -1314,7 +1317,7 @@ const DriverPageV2 = ({ userEmail }) => {
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-              marginRight:"10px"
+              marginRight: '10px',
             }}
           />
         ) : drivers.length === 0 ? (
@@ -1427,6 +1430,7 @@ const DriverPageV2 = ({ userEmail }) => {
             onEditRow={handleEditRow}
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
+            uploading={uploading}
           />
         </DriverExcelModal>
       </ModalView>
