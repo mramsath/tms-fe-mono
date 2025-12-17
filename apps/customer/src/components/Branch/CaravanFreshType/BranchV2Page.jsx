@@ -19,6 +19,7 @@ import {
   ModalView,
   InputTextField,
   SyncWialonButton,
+  BulkSelectionBar,
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddFormV2';
@@ -28,6 +29,7 @@ import {
   syncBranchesWithWialon,
   createBulkBranches,
   updateBulkBranches,
+  bulkDeleteBranches,
 } from '../../../services/BranchService';
 import { useTheme, useMediaQuery } from '@mui/material';
 
@@ -133,6 +135,8 @@ const Branches = ({
   });
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedBranchId, setSelectedBranchId] = useState(null);
+  const [selectedBranches, setSelectedBranches] = useState([]);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   // Pagination states
   const [totalItems, setTotalItems] = useState(0);
@@ -369,6 +373,58 @@ const Branches = ({
       setSelectedBranchId(null);
     }
   };
+
+  // Bulk delete handlers
+  const handleBulkDelete = async () => {
+    if (selectedBranches.length === 0) return;
+
+    const branchIds = selectedBranches.map((b) => b.id || b.branchId);
+
+    try {
+      await bulkDeleteBranches(branchIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedBranches.length} branch(es) deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedBranches([]);
+      setShowBulkDeleteConfirm(false);
+      fetchBranches(selectedCustomerId);
+    } catch (error) {
+      console.error('Error deleting bulk branches:', error);
+      setSnackbar({
+        open: true,
+        message: error?.response?.data?.message || 'Error deleting branches. Please try again.',
+        severity: 'error',
+      });
+      setShowBulkDeleteConfirm(false);
+    }
+  };
+
+  const handleCheckboxToggle = (branchId) => {
+    setSelectedBranches((prev) => {
+      const branch = filteredBranches.find((b) => (b.id || b.branchId) === branchId);
+      if (!branch) return prev;
+
+      const isSelected = prev.some((b) => (b.id || b.branchId) === branchId);
+      if (isSelected) {
+        return prev.filter((b) => (b.id || b.branchId) !== branchId);
+      } else {
+        return [...prev, branch];
+      }
+    });
+  };
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedBranches([...filteredBranches]);
+    } else {
+      setSelectedBranches([]);
+    }
+  };
+
+  const allSelected = filteredBranches.length > 0 && selectedBranches.length === filteredBranches.length;
+  const someSelected = selectedBranches.length > 0 && selectedBranches.length < filteredBranches.length;
 
   const handleUpdateBranch = (branch) => {
     setSelectedBranch(branch);
@@ -1517,35 +1573,24 @@ const Branches = ({
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gridTemplateColumns: {
+                xs: '1fr',
+                sm: 'repeat(2, 1fr)',
+                md: 'repeat(3, 1fr)',
+                lg: 'repeat(4, 1fr)',
+              },
               gap: '16px',
               height: '100%',
               alignContent: 'start',
               overflow: 'auto',
               width: '100%',
               pt: '5px',
-               paddingRight:"10px",
-              // More robust responsive grid adjustments
-              '@media (max-width: 600px)': {
-                gridTemplateColumns: '1fr',
-                gap: '12px',
-              },
-              '@media (min-width: 601px) and (max-width: 900px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                gap: '14px',
-              },
-              '@media (min-width: 901px) and (max-width: 1200px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                gap: '16px',
-              },
-              '@media (min-width: 1201px) and (max-width: 1600px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
-                gap: '18px',
-              },
-              '@media (min-width: 1601px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
-                gap: '20px',
-              },
+              paddingRight: "10px",
+              // Ensure cards don't stretch beyond their column width
+              '& > *': {
+                maxWidth: '100%',
+                minWidth: 0, // Allow shrinking
+              }
             }}
           >
             {filteredBranches.map((branch) => (
@@ -1556,6 +1601,8 @@ const Branches = ({
                 onUpdate={handleUpdateBranch}
                 onView={handleViewBranch}
                 userEmail={userEmail}
+                isChecked={selectedBranches.some((b) => (b.id || b.branchId) === (branch.id || branch.branchId))}
+                onCheckboxToggle={handleCheckboxToggle}
               />
             ))}
           </Box>
@@ -1607,6 +1654,19 @@ const Branches = ({
         severity={snackbar.severity}
       />
 
+      {/* Bulk Selection Bar */}
+      <BulkSelectionBar
+        selectedCount={selectedBranches.length}
+        totalCount={filteredBranches.length}
+        allSelected={allSelected}
+        someSelected={someSelected}
+        onToggleAll={handleSelectAll}
+        itemLabel="branch"
+        primaryActionLabel="Delete selected"
+        onPrimaryAction={() => setShowBulkDeleteConfirm(true)}
+        showConfirmation={false}
+      />
+
       {/* Confirmation Dialog */}
       <ConfirmationDialog
         visible={showConfirm}
@@ -1617,6 +1677,17 @@ const Branches = ({
         }}
         message="Do you really want to delete this branch?"
         header="Delete Confirmation"
+      />
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        visible={showBulkDeleteConfirm}
+        onAccept={handleBulkDelete}
+        onReject={() => {
+          setShowBulkDeleteConfirm(false);
+        }}
+        message={`Are you sure you want to delete ${selectedBranches.length} branch${selectedBranches.length > 1 ? 'es' : ''}? This action cannot be undone.`}
+        header="Bulk Delete Confirmation"
       />
 
       {/* Excel Upload Modal */}
