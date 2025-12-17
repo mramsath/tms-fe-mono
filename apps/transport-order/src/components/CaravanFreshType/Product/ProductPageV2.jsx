@@ -128,7 +128,7 @@ const ProductPageV2 = ({ userEmail }) => {
 
       const response = await getAllProducts(params);
       // Filter products to show only active ones
-      
+
       setProducts(response.content);
       setTotalItems(response.totalElements);
       setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
@@ -809,6 +809,7 @@ const ProductPageV2 = ({ userEmail }) => {
     );
 
     try {
+      setUploading(true);
       const res = await createBulkProducts(normalizedData);
       if (res && !res.error) {
         setSnackbar({
@@ -841,6 +842,8 @@ const ProductPageV2 = ({ userEmail }) => {
         message,
         severity: 'error',
       });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -1027,7 +1030,16 @@ const ProductPageV2 = ({ userEmail }) => {
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
-          <PageLoader message="Loading products..." height="400px" />
+          <PageLoader
+            message="Loading products..."
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight: '10px',
+            }}
+          />
         ) : (
           <Box display="flex" flexWrap="wrap" gap={2}>
             {products.length === 0 ? (
@@ -1127,6 +1139,7 @@ const ProductPageV2 = ({ userEmail }) => {
               onEditRow={handleEditRow}
               onSaveRow={handleSaveRow}
               onSendToBackend={handleSendToBackend}
+              uploading={uploading}
             />
           )}
       </ModalView>

@@ -536,6 +536,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
+      setUploading(true);
       const res = await createBulkPackages(jsonData);
       if (res && !res.error) {
         setSnackbar({
@@ -569,6 +570,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
         message,
         severity: 'error',
       });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -632,26 +635,27 @@ const PackageTypePageV2 = ({ userEmail }) => {
               />
             ) : (
               <StatusIndicators
-            statuses={packageTypeStatuses.map((s) => ({
-              ...s,
-              status: s.displayName || s.status,
-            }))}
-            selectedStatus={
-              selectedStatus === 'All'
-                ? 'All'
-                : packageTypeStatuses.find((s) => s.status === selectedStatus)
-                    ?.displayName || selectedStatus
-            }
-            handleStatusClick={(displayName) => {
-              const statusObj = packageTypeStatuses.find(
-                (s) => s.displayName === displayName || s.status === displayName
-              );
-              handleStatusClick(statusObj?.status || displayName);
-            }}
-          />
+                statuses={packageTypeStatuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
+                selectedStatus={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : packageTypeStatuses.find(
+                        (s) => s.status === selectedStatus
+                      )?.displayName || selectedStatus
+                }
+                handleStatusClick={(displayName) => {
+                  const statusObj = packageTypeStatuses.find(
+                    (s) =>
+                      s.displayName === displayName || s.status === displayName
+                  );
+                  handleStatusClick(statusObj?.status || displayName);
+                }}
+              />
             )}
           </Box>
-          
         </Box>
 
         {/* Right Section: Action Buttons */}
@@ -720,6 +724,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight: '10px',
             }}
           />
         ) : (
@@ -803,6 +808,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
               onEditRow={handleEditRow}
               onSaveRow={handleSaveRow}
               onSendToBackend={handleSendToBackend}
+              uploading={uploading}
             />
           )}
       </ModalView>

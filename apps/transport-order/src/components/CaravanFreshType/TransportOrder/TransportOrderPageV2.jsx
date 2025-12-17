@@ -40,7 +40,7 @@ import {
   ORDER_PRIORITY_DISPLAY_NAMES,
 } from '../../../constants/transportOrderConstants';
 import { formatDateTime } from '../../../utils/transportOrderUtils';
-
+import { useTranslation } from 'react-i18next';
 const TransportOrderPage = ({
   onSelectedOrdersChange,
   orders,
@@ -62,7 +62,7 @@ const TransportOrderPage = ({
   const [selectedOrders, setSelectedOrders] = useState(selectedOrdersProp); // Track selected orders
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [orderToView, setOrderToView] = useState(null);
-
+  const { t } = useTranslation('transportOrder');
   // Sync local state with prop when prop changes
   useEffect(() => {
     setSelectedOrders(selectedOrdersProp);
@@ -193,18 +193,16 @@ const TransportOrderPage = ({
     >
       {loading && (
         <PageLoader
-          message="Loading transport orders..."
-          height="75vh"
-          sx={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 10,
-            // backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
-          }}
-        />
+        message={`${t('loading')}...`}
+        height="400px"
+        backgroundColor={themeColors.cardBackground || '#fff'}
+        sx={{
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          marginRight:"10px",
+          width:"100%"
+        }}
+      />
       )}
 
       {!loading && (

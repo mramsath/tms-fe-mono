@@ -78,8 +78,8 @@ const StatusIndicators = ({
           >
             <span
               style={{
-                marginRight: typeof count !== 'undefined' ? '8px' : '0px',
-                fontSize: isSmallScreen ? '10px' : '13px',
+                marginRight: typeof count !== 'undefined' ? '4px' : '0px',
+                fontSize: isSmallScreen ? '10px' : '10px',
               }}
             >
               {status}
@@ -90,7 +90,7 @@ const StatusIndicators = ({
                   backgroundColor: isSelected
                     ? statusColorData?.color || '#0E4E97'
                     : statusColorData?.backgroundColor || '#276CB9',
-                  color: '#F7F7F7',
+                  color: colors.backgroundColor || '#0E4E97',
                   borderRadius: '50%',
                   padding: '4px 8px',
                   fontSize: isSmallScreen ? '9px' : '12px',
