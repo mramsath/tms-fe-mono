@@ -98,7 +98,11 @@ const VehicleCard = ({
         />
       )}
 
-      <Box display="flex" justifyContent="space-between" alignItems="center">
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        alignItems="flex-start"
+      >
         <Box>
           <Typography
             variant="body1"
@@ -106,6 +110,7 @@ const VehicleCard = ({
               fontWeight: '600',
               color: '#1F1E1E',
               fontSize: '14px',
+              lineHeight: 1.2,
             }}
           >
             {name || 'N/A'}
@@ -116,28 +121,28 @@ const VehicleCard = ({
               fontWeight: '600',
               color: '#276CB9',
               fontSize: '12px',
+              lineHeight: 1.2,
             }}
           >
             {modelYear || yearOfManufactor || 'N/A'}
           </Typography>
         </Box>
-        <Box display="flex" alignItems="center" gap={1}>
-          {onCheckboxToggle && (
-            <Checkbox
-              checked={isChecked || false}
-              onChange={() => onCheckboxToggle(id)}
-              onClick={(e) => e.stopPropagation()}
-              sx={{
+        {onCheckboxToggle && (
+          <Checkbox
+            checked={isChecked || false}
+            onChange={() => onCheckboxToggle(id)}
+            onClick={(e) => e.stopPropagation()}
+            sx={{
+              color: 'rgba(0, 119, 25, 1)',
+              '&.Mui-checked': {
                 color: 'rgba(0, 119, 25, 1)',
-                '&.Mui-checked': {
-                  color: 'rgba(0, 119, 25, 1)',
-                },
-                padding: 0,
-                margin: 0,
-              }}
-            />
-          )}
-        </Box>
+              },
+              padding: 0,
+              margin: 0,
+              marginTop: '-2px',
+            }}
+          />
+        )}
       </Box>
 
       {/* Plate Number */}
