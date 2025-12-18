@@ -715,61 +715,60 @@ const deriveStatusFromOrders = (orders = []) => {
                     gap: 2,
                   }}
                 >
-                  {/* Common Header for the Job (once per job) */}
-                  {branchGroups.length > 0 && (
-                    <Box
-                      sx={{
-                        backgroundColor: '#1976D2',
-                        borderRadius: '8px 8px 0 0',
-                        p: 1.5,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      {/* Vehicle Icon & Name */}
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Box
-                          sx={{
-                            backgroundColor: '#FFFFFF',
-                            width: 36,
-                            height: 36,
-                            borderRadius: 1,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <LocalShippingIcon sx={{ color: '#1976D2' }} />
-                        </Box>
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            fontWeight: 600,
-                            fontSize: '18px',
-                            color: '#FFFFFF',
-                          }}
-                        >
-                          {job.vehicle}
-                        </Typography>
+                  {/* Common Header for the Job (once per job) - Always show vehicle name */}
+                  <Box
+                    sx={{
+                      backgroundColor: '#1976D2',
+                      borderRadius: branchGroups.length > 0 ? '8px 8px 0 0' : '8px',
+                      p: 1.5,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    {/* Vehicle Icon & Name */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box
+                        sx={{
+                          backgroundColor: '#FFFFFF',
+                          width: 36,
+                          height: 36,
+                          borderRadius: 1,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <LocalShippingIcon sx={{ color: '#1976D2' }} />
                       </Box>
-
-                      {/* Job Number */}
                       <Typography
                         variant="body2"
                         sx={{
-                          fontWeight: 500,
-                          fontSize: '14px',
+                          fontWeight: 600,
+                          fontSize: '18px',
                           color: '#FFFFFF',
                         }}
                       >
-                        Job {startIndex + currentJobs.indexOf(job) + 1} of{' '}
-                        {transportJobs.length}
+                        {job.vehicle}
                       </Typography>
                     </Box>
-                  )}
 
-                  {branchGroups.map((branchGroup, branchIdx) => {
+                    {/* Job Number */}
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        fontWeight: 500,
+                        fontSize: '14px',
+                        color: '#FFFFFF',
+                      }}
+                    >
+                      Job {startIndex + currentJobs.indexOf(job) + 1} of{' '}
+                      {transportJobs.length}
+                    </Typography>
+                  </Box>
+
+                  {branchGroups.length > 0 ? (
+                    branchGroups.map((branchGroup, branchIdx) => {
                     const { items, totalPackages, totalItems } = getBranchItems(branchGroup);
                     const distanceData = getBranchDistance(branchGroup, job.id);
                     const groupKey = `${job.id}-${branchIdx}`;
@@ -789,6 +788,7 @@ const deriveStatusFromOrders = (orders = []) => {
                           borderColor: '#E6EEF6',
                           display: 'flex',
                           flexDirection: 'column',
+                          height: '350px', // Fixed height
                         }}
                       >
                         {/* Branch Name & Status Row */}
@@ -798,6 +798,7 @@ const deriveStatusFromOrders = (orders = []) => {
                             alignItems: 'center',
                             justifyContent: 'space-between',
                             mb: 2,
+                            flexShrink: 0,
                           }}
                         >
                           {/* Branch Info */}
@@ -832,7 +833,7 @@ const deriveStatusFromOrders = (orders = []) => {
                         </Box>
 
                         {/* Distance and Time */}
-                        <Box sx={{ mb: 2 }}>
+                        {/* <Box sx={{ mb: 2, flexShrink: 0 }}>
                           <Box
                             sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
                           >
@@ -904,7 +905,7 @@ const deriveStatusFromOrders = (orders = []) => {
                               )}
                             </Box>
                           </Box>
-                        </Box>
+                        </Box> */}
 
                         <hr
                           style={{
@@ -913,13 +914,21 @@ const deriveStatusFromOrders = (orders = []) => {
                           }}
                         />
 
-                        {/* Order Items */}
-                        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                        {/* Order Items - Scrollable Section */}
+                        <Box 
+                          sx={{ 
+                            flex: 1, 
+                            display: 'flex', 
+                            flexDirection: 'column',
+                            minHeight: 0, // Important for flex scrolling
+                            overflow: 'hidden',
+                          }}
+                        >
                           <Typography
                             variant="body2"
                             color="#313131"
                             fontSize={'14px'}
-                            sx={{ mb: 1 }}
+                            sx={{ mb: 1, flexShrink: 0 }}
                           >
                             Order Items
                           </Typography>
@@ -930,15 +939,18 @@ const deriveStatusFromOrders = (orders = []) => {
                               overflow: 'hidden',
                               display: 'flex',
                               flexDirection: 'column',
+                              flex: 1,
+                              minHeight: 0, // Important for flex scrolling
                             }}
                           >
-                            {/* Items List - Scrollable with max 10 items visible */}
+                            {/* Items List - Scrollable */}
                             <Box 
                               sx={{ 
                                 backgroundColor: '#FFFFFF',
-                                maxHeight: '400px',
+                                flex: 1,
                                 overflowY: 'auto',
                                 overflowX: 'hidden',
+                                minHeight: 0, // Important for flex scrolling
                               }}
                             >
                               {items.map((item, idx) => (
@@ -999,7 +1011,7 @@ const deriveStatusFromOrders = (orders = []) => {
                               )}
                             </Box>
 
-                            {/* Total Section */}
+                            {/* Total Section - Fixed at bottom of scrollable area */}
                             <Box
                               sx={{
                                 backgroundColor: '#E3F2FD',
@@ -1009,6 +1021,7 @@ const deriveStatusFromOrders = (orders = []) => {
                                 display: 'flex',
                                 justifyContent: 'space-between',
                                 alignItems: 'center',
+                                flexShrink: 0,
                               }}
                             >
                               <Typography
@@ -1038,33 +1051,85 @@ const deriveStatusFromOrders = (orders = []) => {
                           </Box>
                         </Box>
 
-                        {/* Confirm Button */}
-                        {pendingOrderIds.length > 0 && (
-                          <Box
+                        {/* Confirm Button - Fixed at bottom of card */}
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            justifyContent: 'center',
+                            mt: 2,
+                            flexShrink: 0,
+                          }}
+                        >
+                          <Button
+                            fullWidth
+                            size="small"
+                            variant="contained"
                             sx={{
-                              display: 'flex',
-                              justifyContent: 'center',
-                              mt: 2,
+                              backgroundColor: '#4CAF50',
+                              '&:hover': { backgroundColor: '#45a049' },
                             }}
+                            onClick={() => handleConfirm(pendingOrderIds, groupKey)}
+                            disabled={confirming[groupKey] || pendingOrderIds.length === 0}
                           >
-                            <Button
-                              fullWidth
-                              size="small"
-                              variant="contained"
-                              sx={{
-                                backgroundColor: '#4CAF50',
-                                '&:hover': { backgroundColor: '#45a049' },
-                              }}
-                              onClick={() => handleConfirm(pendingOrderIds, groupKey)}
-                              disabled={confirming[groupKey]}
-                            >
-                              {confirming[groupKey] ? 'Confirming...' : 'Confirm'}
-                            </Button>
-                          </Box>
-                        )}
+                            {confirming[groupKey] ? 'Confirming...' : 'Confirm'}
+                          </Button>
+                        </Box>
                       </Paper>
                     );
-                  })}
+                  })
+                  ) : (
+                    <Paper
+                      variant="outlined"
+                      sx={{
+                        p: 2,
+                        borderRadius: '0 0 8px 8px',
+                        borderColor: '#E6EEF6',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        height: '350px', // Fixed height to match branch cards
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          flex: 1,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ textAlign: 'center' }}
+                        >
+                          No branches assigned to this vehicle
+                        </Typography>
+                      </Box>
+                      
+                      {/* Confirm Button - Disabled when no branches */}
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          justifyContent: 'center',
+                          mt: 2,
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Button
+                          fullWidth
+                          size="small"
+                          variant="contained"
+                          sx={{
+                            backgroundColor: '#4CAF50',
+                            '&:hover': { backgroundColor: '#45a049' },
+                          }}
+                          disabled={true}
+                        >
+                          Confirm
+                        </Button>
+                      </Box>
+                    </Paper>
+                  )}
                 </Box>
               );
             })}
