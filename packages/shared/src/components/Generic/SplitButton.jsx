@@ -9,10 +9,6 @@ import {
   ListItemText,
   Divider,
   Tooltip,
-<<<<<<< HEAD
-  Box,
-=======
->>>>>>> 5df1e3427d9b0e5def09b2fc02c60a4b595d9378
 } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import AddIcon from '@mui/icons-material/Add';
@@ -37,22 +33,16 @@ const SplitButton = ({
   exportLabel = 'Export',
   importLabel = 'Import',
   executeLabel = 'Execute',
-<<<<<<< HEAD
   executeIcon = <PlayArrowIcon />,
-=======
->>>>>>> 5df1e3427d9b0e5def09b2fc02c60a4b595d9378
   // Props for controlling menu item states
   importDisabled = false,
   executeDisabled = false,
   // Props for tooltip messages
   importDisabledTooltip = 'Select items to enable this option',
   executeDisabledTooltip = 'Select items to enable this option',
-<<<<<<< HEAD
-=======
   // new prop for delete all action
   onDeleteAll,
   deleteAllLabel = 'Delete All',
->>>>>>> 5df1e3427d9b0e5def09b2fc02c60a4b595d9378
 }) => {
   const isXs = useMediaQuery('(max-width:900px)');
   const [anchorEl, setAnchorEl] = useState(null);
@@ -263,8 +253,6 @@ const SplitButton = ({
             </Tooltip>
           )}
 
-<<<<<<< HEAD
-=======
           {/* Delete All option (appears under import) */}
           {onDeleteAll && (
             <MenuItem
@@ -287,7 +275,6 @@ const SplitButton = ({
             </MenuItem>
           )}
 
->>>>>>> 5df1e3427d9b0e5def09b2fc02c60a4b595d9378
           {onExecute && (
             <Tooltip
               title={executeDisabled ? executeDisabledTooltip : ''}
@@ -308,17 +295,10 @@ const SplitButton = ({
                   },
                 }}
               >
-<<<<<<< HEAD
                 <ListItemIcon
                   sx={{ color: executeDisabled ? '#999' : '#4CAF50' }}
                 >
                   {executeIcon}
-=======
-                <ListItemIcon>
-                  <PlayArrowIcon
-                    sx={{ color: executeDisabled ? '#999' : '#4CAF50' }}
-                  />
->>>>>>> 5df1e3427d9b0e5def09b2fc02c60a4b595d9378
                 </ListItemIcon>
                 <ListItemText
                   primary={executeLabel}
