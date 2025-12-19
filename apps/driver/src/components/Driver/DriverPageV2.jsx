@@ -17,8 +17,6 @@ import {
   Divider,
   Chip,
   useTheme,
-  Tooltip,
-  Checkbox,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import DriverCard from './DriverCard';
@@ -44,6 +42,7 @@ import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import PersonIcon from '@mui/icons-material/Person';
 import EditIcon from '@mui/icons-material/Edit';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import DriverExcelModal from './DriverExcelModal';
 import DriverExcelTable from './DriverExcelTable';
 import ExcelJS from 'exceljs';
@@ -126,6 +125,7 @@ const DriverPageV2 = ({ userEmail }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [selectedDrivers, setSelectedDrivers] = useState([]);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -477,6 +477,16 @@ const DriverPageV2 = ({ userEmail }) => {
     }
   };
 
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedDrivers([]);
+      }
+      return next;
+    });
+  };
+
   const handleCheckboxToggle = (id) => {
     setSelectedDrivers((prevSelectedDrivers) => {
       let updatedSelectedDrivers = [...prevSelectedDrivers];
@@ -490,6 +500,11 @@ const DriverPageV2 = ({ userEmail }) => {
       } else if (selectedDriver) {
         // Add the full driver object if it is not already selected
         updatedSelectedDrivers.push(selectedDriver);
+      }
+
+      // If nothing is selected anymore, exit selection mode
+      if (updatedSelectedDrivers.length === 0) {
+        setIsSelectionMode(false);
       }
 
       return updatedSelectedDrivers;
@@ -506,6 +521,7 @@ const DriverPageV2 = ({ userEmail }) => {
       setSelectedDrivers(drivers);
     } else {
       setSelectedDrivers([]);
+      setIsSelectionMode(false);
     }
   };
 
@@ -1301,8 +1317,13 @@ const DriverPageV2 = ({ userEmail }) => {
             showDropdown={true}
             onExport={handleExportDrivers}
             onImport={() => setModalOpen(true)}
+            onExecute={handleToggleSelectionMode}
             exportLabel="Export Drivers"
             importLabel="Import Drivers"
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -1345,41 +1366,47 @@ const DriverPageV2 = ({ userEmail }) => {
             </Typography>
           </Box>
         ) : (
-       
-            <Box
-              display="flex"
-              flexWrap="wrap"
-              gap={2}
-              overflow={'auto'}
-              flex={1}
-            >
-              {drivers.map((driver) => (
-                <DriverCard
-                  key={driver.id}
-                  driver={driver}
-                  onDelete={openConfirmation}
-                  onUpdate={handleUpdate}
-                  onView={handleView}
-                  userEmail={userEmail}
-                  isChecked={selectedDrivers.some((d) => d.id === driver.id)}
-                  onCheckboxToggle={handleCheckboxToggle}
-                />
-              ))}
-            </Box>
-       
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            gap={2}
+            overflow={'auto'}
+            flex={1}
+          >
+            {drivers.map((driver) => (
+              <DriverCard
+                key={driver.id}
+                driver={driver}
+                onDelete={openConfirmation}
+                onUpdate={handleUpdate}
+                onView={handleView}
+                userEmail={userEmail}
+                isChecked={
+                  isSelectionMode &&
+                  selectedDrivers.some((d) => d.id === driver.id)
+                }
+                onCheckboxToggle={
+                  isSelectionMode ? handleCheckboxToggle : undefined
+                }
+              />
+            ))}
+          </Box>
         )}
       </Box>
 
-      <BulkSelectionBar
-        selectedCount={selectedDrivers.length}
-        totalCount={drivers.length}
-        allSelected={allSelected}
-        someSelected={someSelected}
-        onToggleAll={handleSelectAll}
-        itemLabel="driver"
-        onPrimaryAction={handleBulkDelete}
-        primaryActionLabel="Delete selected"
-      />
+      {/* Bulk selection actions - only visible in selection mode */}
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedDrivers.length}
+          totalCount={drivers.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="driver"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel="Delete selected"
+        />
+      )}
 
       <PaginationComponent
         totalItems={totalItems}
