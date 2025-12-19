@@ -12,7 +12,14 @@ const mainBg = '#313131';
 const hoverBg = '#222';
 const textColor = '#fff';
 
-const ModalView = ({ children, open, onClose, maxWidth }) => {
+const ModalView = ({
+  children,
+  open,
+  onClose,
+  maxWidth,
+  title = 'Bulk Upload',
+  showTitle = true,
+}) => {
   return (
     <Dialog
       open={open}
@@ -26,18 +33,20 @@ const ModalView = ({ children, open, onClose, maxWidth }) => {
         },
       }}
     >
-      <DialogTitle
-      // sx={{
-      //   backgroundColor: mainBg,
-      //   color: textColor,
-      //   fontWeight: 700,
-      //   fontSize: '1.2rem',
-      //   letterSpacing: 0.5,
-      // }}
-      >
-        Bulk Upload
-      </DialogTitle>
-      <DialogContent sx={{ backgroundColor: '#fafafa', p: 3, }}>
+      {showTitle && (
+        <DialogTitle
+        // sx={{
+        //   backgroundColor: mainBg,
+        //   color: textColor,
+        //   fontWeight: 700,
+        //   fontSize: '1.2rem',
+        //   letterSpacing: 0.5,
+        // }}
+        >
+          {title}
+        </DialogTitle>
+      )}
+      <DialogContent sx={{ backgroundColor: '#fafafa', p: 3 }}>
         {children}
       </DialogContent>
       <DialogActions sx={{ backgroundColor: '#fafafa', pb: 2, pr: 3 }}>

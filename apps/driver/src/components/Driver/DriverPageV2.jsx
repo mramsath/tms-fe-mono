@@ -19,6 +19,13 @@ import {
   useTheme,
   Tooltip,
   Checkbox,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import DriverCard from './DriverCard';
@@ -130,6 +137,10 @@ const DriverPageV2 = ({ userEmail }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [modalOpen, setModalOpen] = useState(false);
+  // Delete All modal mode and selection state
+  const [deleteAllMode, setDeleteAllMode] = useState(false);
+  const [modalSelectedDrivers, setModalSelectedDrivers] = useState([]);
+  const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [dateRange] = useState(null);
@@ -583,6 +594,58 @@ const DriverPageV2 = ({ userEmail }) => {
     }
   };
 
+  // Open delete-all modal (shows list with checkboxes)
+  const handleOpenDeleteAll = () => {
+    setDeleteAllMode(true);
+    setModalSelectedDrivers([]);
+    setModalOpen(true);
+  };
+
+  const toggleModalSelectDriver = (id) => {
+    setModalSelectedDrivers((prev) => {
+      const exists = prev.some((d) => d.id === id);
+      if (exists) return prev.filter((d) => d.id !== id);
+      const drv = drivers.find((d) => d.id === id);
+      return drv ? [...prev, drv] : prev;
+    });
+  };
+
+  const handleModalSelectAll = (checked) => {
+    if (checked) {
+      setModalSelectedDrivers([...drivers]);
+    } else {
+      setModalSelectedDrivers([]);
+    }
+  };
+
+  const performModalBulkDelete = async () => {
+    if (modalSelectedDrivers.length === 0) return;
+    const driverIds = modalSelectedDrivers.map((d) => d.id);
+    try {
+      await bulkDeleteDrivers(driverIds);
+      setSnackbar({
+        open: true,
+        message: `${modalSelectedDrivers.length} driver(s) deleted successfully`,
+        severity: 'success',
+      });
+      // reset selection and close modal
+      setModalSelectedDrivers([]);
+      setDeleteAllMode(false);
+      setModalOpen(false);
+      // refresh drivers list
+      fetchDrivers();
+    } catch (error) {
+      console.error('Error deleting drivers in bulk:', error);
+      setSnackbar({
+        open: true,
+        message: error?.response?.data?.message || 'Error deleting drivers',
+        severity: 'error',
+      });
+    } finally {
+      setShowDeleteAllConfirm(false);
+    }
+  };
+
   const handleExportDrivers = async (format = 'excel') => {
     try {
       // Fetch all drivers for export (up to 1000) regardless of current pagination
@@ -911,6 +974,10 @@ const DriverPageV2 = ({ userEmail }) => {
     setUploadMessage('');
     setPreviewData(null);
     setTableData(null);
+    // reset delete all mode when modal closes
+    setDeleteAllMode(false);
+    setModalSelectedDrivers([]);
+    setShowDeleteAllConfirm(false);
   };
 
   const handleFileUpload = async (event) => {
@@ -1301,8 +1368,10 @@ const DriverPageV2 = ({ userEmail }) => {
             showDropdown={true}
             onExport={handleExportDrivers}
             onImport={() => setModalOpen(true)}
+            onDeleteAll={handleOpenDeleteAll}
             exportLabel="Export Drivers"
             importLabel="Import Drivers"
+            deleteAllLabel="Delete All"
           />
         </Box>
       </Box>
@@ -1345,28 +1414,26 @@ const DriverPageV2 = ({ userEmail }) => {
             </Typography>
           </Box>
         ) : (
-       
-            <Box
-              display="flex"
-              flexWrap="wrap"
-              gap={2}
-              overflow={'auto'}
-              flex={1}
-            >
-              {drivers.map((driver) => (
-                <DriverCard
-                  key={driver.id}
-                  driver={driver}
-                  onDelete={openConfirmation}
-                  onUpdate={handleUpdate}
-                  onView={handleView}
-                  userEmail={userEmail}
-                  isChecked={selectedDrivers.some((d) => d.id === driver.id)}
-                  onCheckboxToggle={handleCheckboxToggle}
-                />
-              ))}
-            </Box>
-       
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            gap={2}
+            overflow={'auto'}
+            flex={1}
+          >
+            {drivers.map((driver) => (
+              <DriverCard
+                key={driver.id}
+                driver={driver}
+                onDelete={openConfirmation}
+                onUpdate={handleUpdate}
+                onView={handleView}
+                userEmail={userEmail}
+                isChecked={selectedDrivers.some((d) => d.id === driver.id)}
+                onCheckboxToggle={handleCheckboxToggle}
+              />
+            ))}
+          </Box>
         )}
       </Box>
 
@@ -1411,36 +1478,127 @@ const DriverPageV2 = ({ userEmail }) => {
         open={modalOpen}
         onClose={handleModalClose}
         maxWidth={tableData ? 'md' : 'sm'}
+        title={deleteAllMode ? 'Delete Drivers' : undefined}
       >
-        <DriverExcelModal
-          handleDownloadTemplate={handleDownloadTemplate}
-          handleFileUpload={handleFileUpload}
-          uploadStatus={uploadStatus}
-          uploadMessage={uploadMessage}
-          uploading={uploading}
-          tableData={tableData}
-          onBack={() => {
-            setPreviewData(null);
-            setTableData(null);
-            setUploadStatus(null);
-            setUploadMessage('');
-            setEditRowIdx(null);
-            setEditRowData([]);
-          }}
-        >
-          <DriverExcelTable
-            previewData={previewData}
-            editRowIdx={editRowIdx}
-            setEditRowData={setEditRowData}
-            editRowData={editRowData}
-            onCancelEdit={handleCancelEdit}
-            onDeleteRow={handleDeleteRow}
-            onEditRow={handleEditRow}
-            onSaveRow={handleSaveRow}
-            onSendToBackend={handleSendToBackend}
+        {deleteAllMode ? (
+          <Box mt={2}>
+            <Box
+              display="flex"
+              justifyContent="space-between"
+              alignItems="center"
+              mb={1}
+            >
+              <Typography variant="subtitle1" fontWeight={600}>
+                Delete Drivers
+              </Typography>
+            </Box>
+
+            <Box display="flex" alignItems="center" gap={2} mb={2}>
+              <Checkbox
+                checked={
+                  drivers.length > 0 &&
+                  modalSelectedDrivers.length === drivers.length
+                }
+                indeterminate={
+                  modalSelectedDrivers.length > 0 &&
+                  modalSelectedDrivers.length < drivers.length
+                }
+                onChange={(e) => handleModalSelectAll(e.target.checked)}
+              />
+              <Typography>Select All</Typography>
+
+              <Button
+                variant="contained"
+                color="error"
+                disabled={modalSelectedDrivers.length === 0}
+                onClick={() => setShowDeleteAllConfirm(true)}
+                sx={{ ml: 'auto' }}
+              >
+                Delete Selected
+              </Button>
+            </Box>
+
+            {drivers.length === 0 ? (
+              <Typography>No drivers available</Typography>
+            ) : (
+              <TableContainer component={Paper} sx={{ maxHeight: 300 }}>
+                <Table size="small" stickyHeader>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell sx={{ width: 40 }} />
+                      <TableCell>Display name</TableCell>
+                      <TableCell>ID</TableCell>
+                      <TableCell>Primary phone</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {drivers.map((drv) => {
+                      const checked = modalSelectedDrivers.some(
+                        (d) => d.id === drv.id
+                      );
+                      return (
+                        <TableRow key={drv.id} hover>
+                          <TableCell>
+                            <Checkbox
+                              checked={checked}
+                              onChange={() => toggleModalSelectDriver(drv.id)}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            {drv.displayName ||
+                              `${drv.firstName || ''} ${drv.lastName || ''}`}
+                          </TableCell>
+                          <TableCell>{drv.id}</TableCell>
+                          <TableCell>
+                            {drv.primaryPhoneNumber || 'N/A'}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+
+            <ConfirmationDialog
+              visible={showDeleteAllConfirm}
+              onAccept={performModalBulkDelete}
+              onReject={() => setShowDeleteAllConfirm(false)}
+              message="Do you really want to delete selected drivers?"
+              header="Delete Confirmation"
+            />
+          </Box>
+        ) : (
+          <DriverExcelModal
+            handleDownloadTemplate={handleDownloadTemplate}
+            handleFileUpload={handleFileUpload}
+            uploadStatus={uploadStatus}
+            uploadMessage={uploadMessage}
             uploading={uploading}
-          />
-        </DriverExcelModal>
+            tableData={tableData}
+            onBack={() => {
+              setPreviewData(null);
+              setTableData(null);
+              setUploadStatus(null);
+              setUploadMessage('');
+              setEditRowIdx(null);
+              setEditRowData([]);
+            }}
+          >
+            <DriverExcelTable
+              previewData={previewData}
+              editRowIdx={editRowIdx}
+              setEditRowData={setEditRowData}
+              editRowData={editRowData}
+              onCancelEdit={handleCancelEdit}
+              onDeleteRow={handleDeleteRow}
+              onEditRow={handleEditRow}
+              onSaveRow={handleSaveRow}
+              onSendToBackend={handleSendToBackend}
+              uploading={uploading}
+            />
+          </DriverExcelModal>
+        )}
       </ModalView>
 
       <Dialog

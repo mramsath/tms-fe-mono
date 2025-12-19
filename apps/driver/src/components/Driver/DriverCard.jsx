@@ -126,7 +126,7 @@ const DriverCard = ({
             }}
             disabled={active !== true}
           />
-          {onCheckboxToggle && (
+          {/* {onCheckboxToggle && (
             <Checkbox
               checked={isChecked || false}
               onChange={() => onCheckboxToggle(id)}
@@ -140,7 +140,7 @@ const DriverCard = ({
                 margin: 0,
               }}
             />
-          )}
+          )} */}
         </Box>
       </Box>
 
