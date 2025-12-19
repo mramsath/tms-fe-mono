@@ -127,7 +127,24 @@ const VehicleCard = ({
             {modelYear || yearOfManufactor || 'N/A'}
           </Typography>
         </Box>
-        {onCheckboxToggle && (
+        <Box display="flex" alignItems="center" gap={1}>
+        <Chip
+          label={getOptionLabel(dutyOptions, duty) || 'N/A'}
+          sx={{
+            backgroundColor:
+              duty === 'light_duty' || duty === 'LIGHT_DUTY'
+                ? '#4A4A4A'
+                : duty === 'medium_duty' || duty === 'MEDIUM_DUTY'
+                ? '#F39426'
+                : '#8B322C',
+            color: '#EBFFF8',
+            fontSize: '12px',
+            height: '24px',
+            borderRadius: '4px',
+            fontWeight: '600',
+          }}
+        />
+          {onCheckboxToggle && (
           <Checkbox
             checked={isChecked || false}
             onChange={() => onCheckboxToggle(id)}
@@ -143,6 +160,8 @@ const VehicleCard = ({
             }}
           />
         )}
+        </Box>
+      
       </Box>
 
       {/* Plate Number */}
@@ -169,22 +188,7 @@ const VehicleCard = ({
             {registrationPlate || 'N/A'}
           </Typography>
         </Box>
-        <Chip
-          label={getOptionLabel(dutyOptions, duty) || 'N/A'}
-          sx={{
-            backgroundColor:
-              duty === 'light_duty' || duty === 'LIGHT_DUTY'
-                ? '#4A4A4A'
-                : duty === 'medium_duty' || duty === 'MEDIUM_DUTY'
-                ? '#F39426'
-                : '#8B322C',
-            color: '#EBFFF8',
-            fontSize: '12px',
-            height: '24px',
-            borderRadius: '4px',
-            fontWeight: '600',
-          }}
-        />
+      
       </Box>
 
       <Box display="flex" justifyContent="space-between" alignItems="center">
