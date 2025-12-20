@@ -56,11 +56,11 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
     setSnackbar({ open: true, message, severity });
   };
 
-  const handleUserCreated = () => {
+  const handleUserCreated = (isUpdate = false) => {
     setShowCreateForm(false);
     setEditingUser(null);
     fetchUsers();
-    handleShowSnackbar('User created successfully', 'success');
+    // Don't show snackbar here - AdminCreateUser already handles it with the correct message
     if (onUserCreated) onUserCreated();
   };
 
