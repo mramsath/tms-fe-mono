@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import EntityPage from '../../Entity/CaravanFreshType/EntityPage';
-import { Box, Button, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import BranchCard from '../BranchCard';
 import { getTenantColors, LoadingSpinner, PageLoader } from '@tms/shared';
@@ -17,7 +17,6 @@ import {
   SnackbarComponentMUI,
   SplitButton,
   ModalView,
-  ExcelUpload,
   InputTextField,
   SyncWialonButton,
 } from '@tms/shared';
@@ -42,6 +41,7 @@ import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import { excelConfig as branchExcelConfig } from '../../../constants/branchOptions';
 import BranchExcelTable from '../BranchExcelTable';
+import BranchExcelModal from './BranchExcelModal';
 import ExcelJS from 'exceljs';
 import { tr } from 'date-fns/locale';
 
@@ -1327,10 +1327,9 @@ const Branches = ({
     <Box
       sx={{
         height: '87vh',
-        backgroundColor: '#F7F7F7',
+        // backgroundColor: '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
-        paddingRight: '10px',
         gap: '16px',
       }}
     >
@@ -1349,6 +1348,7 @@ const Branches = ({
           justifyContent: 'space-between',
           gap: '12px',
           flexWrap: 'wrap',
+          marginRight:"10px"
         }}
       >
         {/* Left Section: Back Button and Customer Select */}
@@ -1474,8 +1474,9 @@ const Branches = ({
           boxShadow: `0 1px 3px ${
             themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
           }`,
-          padding: '16px',
+          // padding: '16px',
           minHeight: 0, // Important for flex child to shrink
+         
         }}
       >
         {loading ? (
@@ -1488,6 +1489,7 @@ const Branches = ({
               boxShadow: `0 1px 3px ${
                 themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
               }`,
+              marginRight:"10px"
             }}
           />
         ) : customers.length === 0 ? (
@@ -1522,6 +1524,7 @@ const Branches = ({
               overflow: 'auto',
               width: '100%',
               pt: '5px',
+               paddingRight:"10px",
               // More robust responsive grid adjustments
               '@media (max-width: 600px)': {
                 gridTemplateColumns: '1fr',
@@ -1620,32 +1623,38 @@ const Branches = ({
       <ModalView
         open={modalOpen}
         onClose={handleModalClose}
-        maxWidth={previewData ? 'md' : 'sm'}
+        maxWidth={tableData ? 'md' : 'sm'}
       >
-        <ExcelUpload
+        <BranchExcelModal
           handleDownloadTemplate={handleDownloadTemplate}
           handleFileUpload={handleFileUpload}
           uploadStatus={uploadStatus}
           uploadMessage={uploadMessage}
           uploading={uploading}
-        />
-        {/* Editable Preview Table - Show when there's data */}
-        {previewData &&
-          previewData.length > 0 &&
-          (uploadStatus === 'error' || uploadStatus === 'success') && (
-            <BranchExcelTable
-              previewData={previewData}
-              editRowIdx={editRowIdx}
-              setEditRowData={setEditRowData}
-              editRowData={editRowData}
-              onCancelEdit={handleCancelEdit}
-              onDeleteRow={handleDeleteRow}
-              onEditRow={handleEditRow}
-              onSaveRow={handleSaveRow}
-              onSendToBackend={handleSendToBackend}
-              uploading={uploading}
-            />
-          )}
+          tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+            setValidatedBranchData([]);
+          }}
+        >
+          <BranchExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+            uploading={uploading}
+          />
+        </BranchExcelModal>
       </ModalView>
     </Box>
   );

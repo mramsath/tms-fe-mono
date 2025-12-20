@@ -385,71 +385,72 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
   }, [selectedDate, handleFetchRoutesByDate]); // Include all dependencies
 
   // Automatically fetch from previous week if there are no routes for today
-  useEffect(() => {
-    const isToday = () => {
-      const today = formatDateForAPI(new Date());
-      const selectedDateStr = formatDateForAPI(selectedDate);
-      return today === selectedDateStr;
-    };
+  // DISABLED: Auto-fetch functionality removed per user request
+  // useEffect(() => {
+  //   const isToday = () => {
+  //     const today = formatDateForAPI(new Date());
+  //     const selectedDateStr = formatDateForAPI(selectedDate);
+  //     return today === selectedDateStr;
+  //   };
 
-    const shouldAutoFetch = () => {
-      // Only auto-fetch if:
-      // 1. It's today's date
-      // 2. Routes have finished loading (both initial and date-specific loading)
-      // 3. There are no routes
-      // 4. We haven't already attempted to auto-fetch for today
-      // 5. No temporary routes exist for today
-      const today = new Date();
-      const todaysTempRoutes = getTempRoutes(today) || [];
+  //   const shouldAutoFetch = () => {
+  //     // Only auto-fetch if:
+  //     // 1. It's today's date
+  //     // 2. Routes have finished loading (both initial and date-specific loading)
+  //     // 3. There are no routes
+  //     // 4. We haven't already attempted to auto-fetch for today
+  //     // 5. No temporary routes exist for today
+  //     const today = new Date();
+  //     const todaysTempRoutes = getTempRoutes(today) || [];
       
-      return (
-        isToday() &&
-        !routesLoading &&
-        !routesDateLoading &&
-        routes.length === 0 &&
-        todaysTempRoutes.length === 0 &&
-        !hasAttemptedAutoFetch.current
-      );
-    };
+  //     return (
+  //       isToday() &&
+  //       !routesLoading &&
+  //       !routesDateLoading &&
+  //       routes.length === 0 &&
+  //       todaysTempRoutes.length === 0 &&
+  //       !hasAttemptedAutoFetch.current
+  //     );
+  //   };
 
-    if (shouldAutoFetch()) {
-      console.log('=== AUTO-FETCHING FROM PREVIOUS WEEK ===');
-      console.log('No routes found for today, automatically fetching from previous week...');
+  //   if (shouldAutoFetch()) {
+  //     console.log('=== AUTO-FETCHING FROM PREVIOUS WEEK ===');
+  //     console.log('No routes found for today, automatically fetching from previous week...');
       
-      hasAttemptedAutoFetch.current = true;
+  //     hasAttemptedAutoFetch.current = true;
       
-      const autoFetchFromPreviousWeek = async () => {
-        try {
-          // Call the API to create routes from previous week
-          await createFromPreviousWeek();
+  //     const autoFetchFromPreviousWeek = async () => {
+  //       try {
+  //         // Call the API to create routes from previous week
+  //         await createFromPreviousWeek();
           
-          console.log('Successfully created routes from previous week');
+  //         console.log('Successfully created routes from previous week');
           
-          // Show success message
-          setSnackbar({
-            open: true,
-            message: 'Successfully loaded previous week schedule automatically',
-            severity: 'success',
-          });
+  //         // Show success message
+  //         setSnackbar({
+  //           open: true,
+  //           message: 'Successfully loaded previous week schedule automatically',
+  //           severity: 'success',
+  //         });
           
-          // Refresh the routes to show the newly created routes
-          await handleFetchRoutesByDate(selectedDate);
-        } catch (error) {
-          console.error('Error auto-fetching previous week schedule:', error);
+  //         // Refresh the routes to show the newly created routes
+  //         await handleFetchRoutesByDate(selectedDate);
+  //       } catch (error) {
+  //         console.error('Error auto-fetching previous week schedule:', error);
           
-          // Show error message (but don't block the UI)
-          setSnackbar({
-            open: true,
-            message:'Failed to automatically load previous week schedule. You can manually create routes.',
-            severity: 'warning',
-          });
-        }
-      };
+  //         // Show error message (but don't block the UI)
+  //         setSnackbar({
+  //           open: true,
+  //           message:'Failed to automatically load previous week schedule. You can manually create routes.',
+  //           severity: 'warning',
+  //         });
+  //       }
+  //     };
       
-      // Call the auto-fetch function
-      autoFetchFromPreviousWeek();
-    }
-  }, [selectedDate, routes, routesLoading, routesDateLoading, handleFetchRoutesByDate, t]);
+  //     // Call the auto-fetch function
+  //     autoFetchFromPreviousWeek();
+  //   }
+  // }, [selectedDate, routes, routesLoading, routesDateLoading, handleFetchRoutesByDate, t]);
   
   // Keyboard navigation support
   useEffect(() => {

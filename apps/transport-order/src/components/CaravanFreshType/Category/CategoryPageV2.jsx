@@ -8,7 +8,7 @@ import {
   createBulkCategories,
   updateBulkCategories,
 } from '../../../services/CategoryService';
-import { Box, Button, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import CategoryForm from './CategoryForm';
 import {
@@ -18,11 +18,11 @@ import {
   PaginationComponent,
   SnackbarComponentMUI,
   ModalView,
-  ExcelUpload,
   PageLoader,
   StatusIndicators,
 } from '@tms/shared';
 import CategoryExcelTable from './CategoryExcelTable';
+import CategoryExcelModal from './CategoryExcelModal';
 import {
   generateCategoryExcelTemplate,
   processExcelFile,
@@ -85,6 +85,7 @@ const CategoryPageV2 = ({ userEmail }) => {
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
+
   // Helper function to format date
   const formatDate = (date) => {
     if (!date) return null;
@@ -589,6 +590,7 @@ const CategoryPageV2 = ({ userEmail }) => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
+      setUploading(true);
       // Split into updates (with id) and creates (without id)
       const updates = jsonData.filter((c) => c.id);
       const creates = jsonData.filter((c) => !c.id);
@@ -625,6 +627,8 @@ const CategoryPageV2 = ({ userEmail }) => {
         message,
         severity: 'error',
       });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -636,7 +640,7 @@ const CategoryPageV2 = ({ userEmail }) => {
     <Box
       sx={{
         height: '84vh',
-        backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
+        // backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -676,26 +680,26 @@ const CategoryPageV2 = ({ userEmail }) => {
               />
             ) : (
               <StatusIndicators
-            statuses={categoryStatuses.map((s) => ({
-              ...s,
-              status: s.displayName || s.status,
-            }))}
-            selectedStatus={
-              selectedStatus === 'All'
-                ? 'All'
-                : categoryStatuses.find((s) => s.status === selectedStatus)
-                    ?.displayName || selectedStatus
-            }
-            handleStatusClick={(displayName) => {
-              const statusObj = categoryStatuses.find(
-                (s) => s.displayName === displayName || s.status === displayName
-              );
-              handleStatusClick(statusObj?.status || displayName);
-            }}
-          />
+                statuses={categoryStatuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
+                selectedStatus={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : categoryStatuses.find((s) => s.status === selectedStatus)
+                        ?.displayName || selectedStatus
+                }
+                handleStatusClick={(displayName) => {
+                  const statusObj = categoryStatuses.find(
+                    (s) =>
+                      s.displayName === displayName || s.status === displayName
+                  );
+                  handleStatusClick(statusObj?.status || displayName);
+                }}
+              />
             )}
           </Box>
-         
         </Box>
 
         {/* Right side - Controls Section */}
@@ -760,7 +764,16 @@ const CategoryPageV2 = ({ userEmail }) => {
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
-          <PageLoader message="Loading categories..." height="400px" />
+          <PageLoader
+            message="Loading categories..."
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight: '10px',
+            }}
+          />
         ) : (
           <Box display="flex" flexWrap="wrap" gap={2}>
             {categories.length === 0 ? (
@@ -822,31 +835,37 @@ const CategoryPageV2 = ({ userEmail }) => {
       <ModalView
         open={modalOpen}
         onClose={handleModalClose}
-        maxWidth={previewData ? 'md' : 'sm'}
+        maxWidth={tableData ? 'md' : 'sm'}
       >
-        <ExcelUpload
+        <CategoryExcelModal
           handleDownloadTemplate={handleDownloadTemplate}
           handleFileUpload={handleFileUpload}
           uploadStatus={uploadStatus}
           uploadMessage={uploadMessage}
           uploading={uploading}
-        />
-        {/* Editable Preview Table - Show when there's data */}
-        {previewData &&
-          previewData.length > 0 &&
-          (uploadStatus === 'error' || uploadStatus === 'success') && (
-            <CategoryExcelTable
-              previewData={previewData}
-              editRowIdx={editRowIdx}
-              setEditRowData={setEditRowData}
-              editRowData={editRowData}
-              onCancelEdit={handleCancelEdit}
-              onDeleteRow={handleDeleteRow}
-              onEditRow={handleEditRow}
-              onSaveRow={handleSaveRow}
-              onSendToBackend={handleSendToBackend}
-            />
-          )}
+          tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
+        >
+          <CategoryExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+            uploading={uploading}
+          />
+        </CategoryExcelModal>
       </ModalView>
     </Box>
   );

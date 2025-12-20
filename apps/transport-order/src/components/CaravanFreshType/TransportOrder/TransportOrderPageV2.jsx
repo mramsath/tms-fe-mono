@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { getTenantColors } from '@tms/shared';
 import TransportOrderCard from './TransportOrderCard';
 import { Box } from '@mui/material';
@@ -12,8 +12,6 @@ import Grid from '@mui/material/Grid';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import {
-  ToggleButton,
-  ToggleButtonGroup,
   Table,
   TableBody,
   TableCell,
@@ -24,13 +22,17 @@ import {
   Checkbox,
   Tooltip,
   Stack,
+  Button,
 } from '@mui/material';
-import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
-import GridViewIcon from '@mui/icons-material/GridView';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import { PageLoader, GenericSearch, LoadingSpinner } from '@tms/shared';
+import {
+  PageLoader,
+  GenericSearch,
+  LoadingSpinner,
+  BulkSelectionBar,
+} from '@tms/shared';
 import {
   STATUS_COLORS,
   ORDER_STATUS_DISPLAY_NAMES,
@@ -38,7 +40,7 @@ import {
   ORDER_PRIORITY_DISPLAY_NAMES,
 } from '../../../constants/transportOrderConstants';
 import { formatDateTime } from '../../../utils/transportOrderUtils';
-
+import { useTranslation } from 'react-i18next';
 const TransportOrderPage = ({
   onSelectedOrdersChange,
   orders,
@@ -52,11 +54,19 @@ const TransportOrderPage = ({
   isMobile = false,
   onFilterClick = () => undefined,
   searchPlaceholder = 'Search Orders',
+  selectedOrders: selectedOrdersProp = [],
+  onBulkDelete,
+  viewMode = 'grid',
+  onViewModeChange,
 }) => {
-  const [selectedOrders, setSelectedOrders] = useState([]); // Track selected orders
+  const [selectedOrders, setSelectedOrders] = useState(selectedOrdersProp); // Track selected orders
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [orderToView, setOrderToView] = useState(null);
-  const [viewMode, setViewMode] = useState('grid');
+  const { t } = useTranslation('transportOrder');
+  // Sync local state with prop when prop changes
+  useEffect(() => {
+    setSelectedOrders(selectedOrdersProp);
+  }, [selectedOrdersProp]);
 
   const handleCheckboxToggle = (id) => {
     setSelectedOrders((prevSelectedOrders) => {
@@ -76,12 +86,6 @@ const TransportOrderPage = ({
       onSelectedOrdersChange(updatedSelectedOrders); // Pass the updated list of selected orders
       return updatedSelectedOrders;
     });
-  };
-
-  const handleViewModeChange = (_event, nextMode) => {
-    if (nextMode) {
-      setViewMode(nextMode);
-    }
   };
 
   const getTotalItems = (order) => {
@@ -182,84 +186,27 @@ const TransportOrderPage = ({
         flexWrap: 'wrap',
         justifyContent: 'flex-start',
         padding: { xs: 2, md: 0 },
-        bgcolor: themeColors.backgroundTertiary || '#F7F7F7',
+        // bgcolor: themeColors.backgroundTertiary || '#F7F7F7',
         // overflowY: 'auto',
         height: { xs: '65vh', md: '75vh' },
       }}
     >
       {loading && (
         <PageLoader
-          message="Loading transport orders..."
-          height="75vh"
-          sx={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 10,
-            backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
-          }}
-        />
+        message={`${t('loading')}...`}
+        height="400px"
+        backgroundColor={themeColors.cardBackground || '#fff'}
+        sx={{
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          marginRight:"10px",
+          width:"100%"
+        }}
+      />
       )}
 
       {!loading && (
         <Box sx={{ width: '100%' }}>
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 2,
-              mb: 2,
-              pr: 2,
-            }}
-          >
-            <Box sx={{ position: 'relative' }}>
-              <GenericSearch
-                placeholder={searchPlaceholder}
-                onSearch={onSearch}
-                value={searchQuery}
-                isMobile={isMobile}
-                onFilterClick={onFilterClick}
-              />
-              {searchLoading && (
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    top: '50%',
-                    right: '60px',
-                    transform: 'translateY(-50%)',
-                    zIndex: 1,
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <LoadingSpinner
-                    variant="dotted-circle"
-                    size={16}
-                    color="#053E7F"
-                    showMessage={false}
-                  />
-                </Box>
-              )}
-            </Box>
-            <ToggleButtonGroup
-              value={viewMode}
-              exclusive
-              onChange={handleViewModeChange}
-              size="small"
-            >
-              <ToggleButton value="list" sx={{ px: 2 }}>
-                <FormatListBulletedIcon sx={{ mr: 1 }} />
-                List
-              </ToggleButton>
-              <ToggleButton value="grid" sx={{ px: 2 }}>
-                <GridViewIcon sx={{ mr: 1 }} />
-                Grid
-              </ToggleButton>
-            </ToggleButtonGroup>
-          </Box>
-
           {orders.length === 0 ? (
             <Box
               sx={{
@@ -807,6 +754,17 @@ const TransportOrderPage = ({
           )}
         </DialogContent>
       </Dialog>
+
+      <BulkSelectionBar
+        selectedCount={selectedOrders.length}
+        totalCount={orders.length}
+        allSelected={allSelected}
+        someSelected={someSelected}
+        onToggleAll={handleSelectAll}
+        itemLabel="order"
+        onPrimaryAction={onBulkDelete}
+        primaryActionLabel="Delete selected"
+      />
     </Box>
   );
 };

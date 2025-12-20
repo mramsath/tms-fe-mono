@@ -44,7 +44,7 @@ import {
   SnackbarComponentMUI,
   PageLoader,
   LoadingSpinner,
-  getTenantColors,
+  StatusIndicators,
 } from '@tms/shared';
 import {
   getAllVehicles,
@@ -86,14 +86,13 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
-  const [selectedJobStatus, setSelectedJobStatus] = useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
+  const [selectedJobStatus, setSelectedJobStatus] =
+    useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
 
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
-
-  const themeColors = getTenantColors(userEmail);
 
   // const getStatusCounts = () => {
   //   const counts = {
@@ -530,7 +529,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     }
 
     if (typeof window !== 'undefined' && window.setActiveTab) {
-      window.setActiveTab('Transport Job Status/new-load');
+      window.setActiveTab('Job Tracking/new-load');
       return;
     }
 
@@ -556,7 +555,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         flexDirection: 'column',
         height: '90vh',
         overflow: 'hidden',
-        backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
+        // backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
       }}
     >
       <Box sx={{ p: 3 }}>
@@ -1091,9 +1090,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                                                 const status = (
                                                   order?.orderStatus || ''
                                                 ).toUpperCase();
-                                                return (
-                                                  status === 'DELIVERED'
-                                                );
+                                                return status === 'DELIVERED';
                                               }
                                             )
                                               ? '#006355'
@@ -1284,10 +1281,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                                 );
 
                                 // Always use tab-based navigation when in host application context
-                                window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                                window.location.href = `/?tab=Job Tracking/load/${job.id}`;
                               } catch {
                                 // Fallback to tab-based navigation
-                                window.location.href = `/?tab=Transport%20Job%20Status/load/${job.id}`;
+                                window.location.href = `/?tab=Job Tracking/load/${job.id}`;
                               }
                             }}
                           >
@@ -1404,9 +1401,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                           const status = (
                             order?.orderStatus || ''
                           ).toUpperCase();
-                          return (
-                            status === 'DELIVERED'
-                          );
+                          return status === 'DELIVERED';
                         });
                       }
                     ).length;
@@ -1781,7 +1776,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         message={snackbar.message}
         severity={snackbar.severity}
       />
-
     </Box>
   );
 };

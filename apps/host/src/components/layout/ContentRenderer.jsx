@@ -220,11 +220,11 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   // Normalize dynamic tabs (e.g., "Transport Job Status/load/:id") to static keys for routing below
   const lowerActive = activeMenuItem.toLowerCase();
   let normalizedActive = activeMenuItem;
-  if (lowerActive.startsWith('transport job status/load')) {
-    normalizedActive = 'Transport Job Status/load';
+  if (lowerActive.startsWith('job tracking/load')) {
+    normalizedActive = 'Job Tracking/load';
   }
-  if (lowerActive.startsWith('transport job status/new-load')) {
-    normalizedActive = 'Transport Job Status/new-load';
+  if (lowerActive.startsWith('job tracking/new-load')) {
+    normalizedActive = 'Job Tracking/new-load';
   }
 
   // Fetch business type when component mounts or userInfo.tenantId changes
@@ -376,14 +376,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Transport Job':
         return (
           <Suspense fallback={loadingFallback}>
-            {getComponentType('transportJobPlanning') === 'v2' || getComponentType('transportJobs') === 'v2' ? (
+            { getComponentType('transport-job') === 'v2' ? (
               <RemoteTransportJobPageBt2 
                 token={token} 
                 keycloak={keycloak} 
                 userEmail={userInfo.email}
                 onNavigateToJobStatus={() => {
                   if (window.setActiveTab) {
-                    window.setActiveTab('Transport Job Status');
+                    window.setActiveTab('Job Tracking');
                   }
                 }}
               />
@@ -413,24 +413,24 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Job Tracking':
         return (
           <Suspense fallback={loadingFallback}>
-            {getComponentType('transportJobStatus') === 'v2' || getComponentType('jobTracking') === 'v2' ? (
+            { getComponentType('job-tracking') === 'v2' ? (
               <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
             ) : (
               <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} userEmail={userInfo.email} />
             )}
           </Suspense>
         );
-      case 'Transport Job Status/load':
+      case 'Job Tracking/load':
         return (
           <Suspense fallback={loadingFallback}>
-            {getComponentType('transportJobStatus') === 'v2' || getComponentType('jobTracking') === 'v2' ? (
+            { getComponentType('job-tracking-load') === 'v2' ? (
               <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} userEmail={userInfo.email} loadView={true} />
             ) : (
               <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} userEmail={userInfo.email} loadView={true} />
             )}
           </Suspense>
         );
-      case 'Transport Job Status/new-load':
+      case 'Job Tracking/new-load':
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteNewLoadScreen userEmail={userInfo.email} />

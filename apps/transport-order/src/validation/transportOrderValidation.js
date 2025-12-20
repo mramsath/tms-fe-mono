@@ -46,26 +46,15 @@ export const excelValidationSchema = Yup.object({
   productName: Yup.string().optional(),
   uomName: Yup.string().optional(),
   packageType: Yup.string().optional(),
+  // Quantities are required and must be positive numbers
   packageQty: Yup.number()
-    .transform((value, originalValue) => {
-      // If empty string or null/undefined, return undefined (optional)
-      if (originalValue === '' || originalValue === null || originalValue === undefined) {
-        return undefined;
-      }
-      return value;
-    })
-    .positive(VALIDATION_MESSAGES.PACKAGE_QUANTITY_POSITIVE)
-    .optional(),
+    .typeError(VALIDATION_MESSAGES.PACKAGE_QUANTITY_POSITIVE)
+    .moreThan(0, VALIDATION_MESSAGES.PACKAGE_QUANTITY_POSITIVE)
+    .required(VALIDATION_MESSAGES.PACKAGE_QUANTITY_POSITIVE),
   totalItemQty: Yup.number()
-    .transform((value, originalValue) => {
-      // If empty string or null/undefined, return undefined (optional)
-      if (originalValue === '' || originalValue === null || originalValue === undefined) {
-        return undefined;
-      }
-      return value;
-    })
-    .positive(VALIDATION_MESSAGES.TOTAL_ITEM_QUANTITY_POSITIVE)
-    .optional(),
+    .typeError(VALIDATION_MESSAGES.TOTAL_ITEM_QUANTITY_POSITIVE)
+    .moreThan(0, VALIDATION_MESSAGES.TOTAL_ITEM_QUANTITY_POSITIVE)
+    .required(VALIDATION_MESSAGES.TOTAL_ITEM_QUANTITY_POSITIVE),
   deliveryDateFrom: Yup.date()
     .transform((value, originalValue) => {
       // If empty string or null/undefined, return undefined (optional)

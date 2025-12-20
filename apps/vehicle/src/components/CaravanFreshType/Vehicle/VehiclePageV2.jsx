@@ -13,6 +13,8 @@ import {
   Chip,
   Stack,
   useTheme,
+  Tooltip,
+  Checkbox,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
@@ -24,6 +26,7 @@ import ElectricBoltIcon from '@mui/icons-material/ElectricBolt';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import EditIcon from '@mui/icons-material/Edit';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 
 import VehicleCard from './VehicleCard';
 import VehicleForm from './VehicleFormV2';
@@ -35,6 +38,7 @@ import {
   createBulkVehicles,
   updateBulkVehicles,
   filterVehicles,
+  bulkDeleteVehicles,
 } from '../../../services/VehicleService';
 import {
   ConfirmationDialog,
@@ -46,8 +50,8 @@ import {
   StatusIndicators,
   ModalView,
   PageLoader,
-  LoadingOverlay,
   SyncWialonButton,
+  BulkSelectionBar,
 } from '@tms/shared';
 import {
   dutyOptions,
@@ -82,7 +86,6 @@ import {
   excelConfig,
 } from '../../../utils/excelUtils';
 import { getTenantColors } from '@tms/shared';
-import { se } from 'date-fns/locale';
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
@@ -135,6 +138,8 @@ const VehiclePageV2 = ({ userEmail }) => {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [statuses, setStatuses] = useState(orderStatuses);
   const [vehicleCountByDuty, setVehicleCountByDuty] = useState([]);
+  const [selectedVehicles, setSelectedVehicles] = useState([]);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
@@ -709,6 +714,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
+      setUploading(true);
       // Split payload into updates (with id) and creates (without id)
       const updates = jsonData.filter((v) => v.id);
       const creates = jsonData.filter((v) => !v.id);
@@ -748,6 +754,8 @@ const VehiclePageV2 = ({ userEmail }) => {
           error.message ||
           'Error saving vehicles. Please try again.'
       );
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -819,11 +827,14 @@ const VehiclePageV2 = ({ userEmail }) => {
         setVehicles(response.vehicles.content);
         setTotalItems(response.vehicles.totalElements);
 
+        // Clear selection when data changes (pagination, search, filter)
+        setSelectedVehicles([]);
+
         const syncTimestamp = response.lastWialonSync || null;
         if (syncTimestamp) {
           try {
             setLastWialonSyncTime(new Date(syncTimestamp));
-          } catch (e) {
+          } catch {
             setLastWialonSyncTime(null);
           }
         } else {
@@ -1042,12 +1053,86 @@ const VehiclePageV2 = ({ userEmail }) => {
         message: 'Vehicle deleted successfully',
         severity: 'success',
       });
+      // Clear selection if deleted vehicle was selected
+      setSelectedVehicles((prev) => prev.filter((v) => v.id !== id));
       fetchVehicles();
     } catch (error) {
       console.error('Error deleting vehicle:', error);
       setSnackbar({
         open: true,
         message: error?.response?.data?.message || 'Error deleting vehicle',
+        severity: 'error',
+      });
+    }
+  };
+
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedVehicles([]);
+      }
+      return next;
+    });
+  };
+
+  const handleCheckboxToggle = (id) => {
+    setSelectedVehicles((prevSelectedVehicles) => {
+      let updatedSelectedVehicles = [...prevSelectedVehicles];
+      const selectedVehicle = vehicles.find((vehicle) => vehicle.id === id);
+
+      if (updatedSelectedVehicles.some((vehicle) => vehicle.id === id)) {
+        // Remove the vehicle if it is already selected
+        updatedSelectedVehicles = updatedSelectedVehicles.filter(
+          (vehicle) => vehicle.id !== id
+        );
+      } else if (selectedVehicle) {
+        // Add the full vehicle object if it is not already selected
+        updatedSelectedVehicles.push(selectedVehicle);
+      }
+
+      // If nothing is selected anymore, exit selection mode
+      if (updatedSelectedVehicles.length === 0) {
+        setIsSelectionMode(false);
+      }
+
+      return updatedSelectedVehicles;
+    });
+  };
+
+  const allSelected =
+    vehicles.length > 0 && selectedVehicles.length === vehicles.length;
+  const someSelected =
+    selectedVehicles.length > 0 && selectedVehicles.length < vehicles.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedVehicles(vehicles);
+    } else {
+      setSelectedVehicles([]);
+      setIsSelectionMode(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedVehicles.length === 0) return;
+
+    const vehicleIds = selectedVehicles.map((v) => v.id);
+
+    try {
+      await bulkDeleteVehicles(vehicleIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedVehicles.length} vehicle(s) deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedVehicles([]);
+      fetchVehicles();
+    } catch (error) {
+      console.error('Error deleting vehicles in bulk:', error);
+      setSnackbar({
+        open: true,
+        message: error?.response?.data?.message || 'Error deleting vehicles',
         severity: 'error',
       });
     }
@@ -1122,7 +1207,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     <Box
       sx={{
         height: 'calc(100vh - 80px)',
-        backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
+        // backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -1297,8 +1382,13 @@ const VehiclePageV2 = ({ userEmail }) => {
             showDropdown={true}
             onExport={handleExportVehicles}
             onImport={() => setModalOpen(true)}
+            onExecute={handleToggleSelectionMode}
             exportLabel="Export Vehicles"
             importLabel="Import Vehicles"
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -1310,8 +1400,8 @@ const VehiclePageV2 = ({ userEmail }) => {
           overflow: 'auto',
           backgroundColor:
             themeColors?.cardsContainerBackground || 'transparent',
-          borderRadius: '12px',
-          p: 1,
+          // borderRadius: '12px',
+          // p: 1,
         }}
       >
         {loading ? (
@@ -1322,6 +1412,7 @@ const VehiclePageV2 = ({ userEmail }) => {
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight: '10px',
             }}
           />
         ) : vehicles.length === 0 ? (
@@ -1367,13 +1458,32 @@ const VehiclePageV2 = ({ userEmail }) => {
                 onUpdate={handleUpdate}
                 onView={handleView} // Pass the view handler
                 onAssignDriver={handleAssignDriver} // Pass the assign driver handler
+                isChecked={
+                  isSelectionMode &&
+                  selectedVehicles.some((v) => v.id === vehicle.id)
+                }
+                onCheckboxToggle={
+                  isSelectionMode ? handleCheckboxToggle : undefined
+                }
               />
             ))}
           </Box>
         )}
       </Box>
 
-      {/* Pagination Component */}
+      {/* Bulk selection actions - only visible in selection mode */}
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedVehicles.length}
+          totalCount={vehicles.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="vehicle"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel="Delete selected"
+        />
+      )}
       <PaginationComponent
         totalItems={totalItems}
         pageSize={pageSize}
@@ -1707,6 +1817,14 @@ const VehiclePageV2 = ({ userEmail }) => {
           uploadMessage={uploadMessage}
           uploading={uploading}
           tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
         >
           <VehicleExcelTable
             previewData={previewData}
@@ -1718,6 +1836,7 @@ const VehiclePageV2 = ({ userEmail }) => {
             onEditRow={handleEditRow}
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
+            uploading={uploading}
           />
         </VehicleExcelModal>
       </ModalView>

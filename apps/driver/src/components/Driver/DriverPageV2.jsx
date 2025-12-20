@@ -6,6 +6,7 @@ import {
   createBulkDrivers,
   updateBulkDrivers,
   filterDrivers,
+  bulkDeleteDrivers,
 } from '../../services/DriverService';
 import {
   Box,
@@ -32,6 +33,7 @@ import {
   LoadingSpinner,
   SyncWialonButton,
   StatusDropdown,
+  BulkSelectionBar,
 } from '@tms/shared';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -40,6 +42,7 @@ import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import PersonIcon from '@mui/icons-material/Person';
 import EditIcon from '@mui/icons-material/Edit';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import DriverExcelModal from './DriverExcelModal';
 import DriverExcelTable from './DriverExcelTable';
 import ExcelJS from 'exceljs';
@@ -121,6 +124,8 @@ const DriverPageV2 = ({ userEmail }) => {
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedDrivers, setSelectedDrivers] = useState([]);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -238,11 +243,14 @@ const DriverPageV2 = ({ userEmail }) => {
         setDrivers(response.content);
         setTotalItems(response.totalElements);
 
+        // Clear selection when data changes (pagination, search, filter)
+        setSelectedDrivers([]);
+
         const syncTimestamp = response.lastWialonSync || null;
         if (syncTimestamp) {
           try {
             setLastWialonSyncTime(new Date(syncTimestamp));
-          } catch (e) {
+          } catch {
             setLastWialonSyncTime(null);
           }
         } else {
@@ -456,12 +464,86 @@ const DriverPageV2 = ({ userEmail }) => {
         message: 'Driver deleted successfully',
         severity: 'success',
       });
+      // Clear selection if deleted driver was selected
+      setSelectedDrivers((prev) => prev.filter((d) => d.id !== id));
       fetchDrivers();
     } catch (error) {
       console.error('Error deleting driver:', error);
       setSnackbar({
         open: true,
         message: error?.response?.data?.message || 'Error deleting driver',
+        severity: 'error',
+      });
+    }
+  };
+
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedDrivers([]);
+      }
+      return next;
+    });
+  };
+
+  const handleCheckboxToggle = (id) => {
+    setSelectedDrivers((prevSelectedDrivers) => {
+      let updatedSelectedDrivers = [...prevSelectedDrivers];
+      const selectedDriver = drivers.find((driver) => driver.id === id);
+
+      if (updatedSelectedDrivers.some((driver) => driver.id === id)) {
+        // Remove the driver if it is already selected
+        updatedSelectedDrivers = updatedSelectedDrivers.filter(
+          (driver) => driver.id !== id
+        );
+      } else if (selectedDriver) {
+        // Add the full driver object if it is not already selected
+        updatedSelectedDrivers.push(selectedDriver);
+      }
+
+      // If nothing is selected anymore, exit selection mode
+      if (updatedSelectedDrivers.length === 0) {
+        setIsSelectionMode(false);
+      }
+
+      return updatedSelectedDrivers;
+    });
+  };
+
+  const allSelected =
+    drivers.length > 0 && selectedDrivers.length === drivers.length;
+  const someSelected =
+    selectedDrivers.length > 0 && selectedDrivers.length < drivers.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedDrivers(drivers);
+    } else {
+      setSelectedDrivers([]);
+      setIsSelectionMode(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedDrivers.length === 0) return;
+
+    const driverIds = selectedDrivers.map((d) => d.id);
+
+    try {
+      await bulkDeleteDrivers(driverIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedDrivers.length} driver(s) deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedDrivers([]);
+      fetchDrivers();
+    } catch (error) {
+      console.error('Error deleting drivers in bulk:', error);
+      setSnackbar({
+        open: true,
+        message: error?.response?.data?.message || 'Error deleting drivers',
         severity: 'error',
       });
     }
@@ -1054,6 +1136,7 @@ const DriverPageV2 = ({ userEmail }) => {
     const jsonData = convertExcelDataToJson(tableData);
 
     try {
+      setUploading(true);
       // Split payload into updates (with id) and creates (without id)
       const updates = jsonData.filter((d) => d.id);
       const creates = jsonData.filter((d) => !d.id);
@@ -1085,6 +1168,8 @@ const DriverPageV2 = ({ userEmail }) => {
         message,
         severity: 'error',
       });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -1102,7 +1187,7 @@ const DriverPageV2 = ({ userEmail }) => {
     <Box
       sx={{
         height: 'calc(100vh - 80px)',
-        backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
+        // backgroundColor: themeColors.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -1232,8 +1317,13 @@ const DriverPageV2 = ({ userEmail }) => {
             showDropdown={true}
             onExport={handleExportDrivers}
             onImport={() => setModalOpen(true)}
+            onExecute={handleToggleSelectionMode}
             exportLabel="Export Drivers"
             importLabel="Import Drivers"
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -1248,6 +1338,7 @@ const DriverPageV2 = ({ userEmail }) => {
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight: '10px',
             }}
           />
         ) : drivers.length === 0 ? (
@@ -1290,11 +1381,32 @@ const DriverPageV2 = ({ userEmail }) => {
                 onUpdate={handleUpdate}
                 onView={handleView}
                 userEmail={userEmail}
+                isChecked={
+                  isSelectionMode &&
+                  selectedDrivers.some((d) => d.id === driver.id)
+                }
+                onCheckboxToggle={
+                  isSelectionMode ? handleCheckboxToggle : undefined
+                }
               />
             ))}
           </Box>
         )}
       </Box>
+
+      {/* Bulk selection actions - only visible in selection mode */}
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedDrivers.length}
+          totalCount={drivers.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="driver"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel="Delete selected"
+        />
+      )}
 
       <PaginationComponent
         totalItems={totalItems}
@@ -1334,6 +1446,14 @@ const DriverPageV2 = ({ userEmail }) => {
           uploadMessage={uploadMessage}
           uploading={uploading}
           tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
         >
           <DriverExcelTable
             previewData={previewData}
@@ -1345,6 +1465,7 @@ const DriverPageV2 = ({ userEmail }) => {
             onEditRow={handleEditRow}
             onSaveRow={handleSaveRow}
             onSendToBackend={handleSendToBackend}
+            uploading={uploading}
           />
         </DriverExcelModal>
       </ModalView>

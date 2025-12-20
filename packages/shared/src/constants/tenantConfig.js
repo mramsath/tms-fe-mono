@@ -22,6 +22,13 @@ const ALL_ROUTES = [
   'transport-orders',
   'transport-jobs-planning',
   'transport-job-status',
+  'transport job',
+  'transport orders',
+  'delivery update',
+  'factory exit update',
+  'job tracking/load',
+  'job tracking/new-load',
+  'job tracking',
   'categories',
   'items',
   'packages',
@@ -48,6 +55,10 @@ export const TENANT_CONFIG = {
         'transport-orders': 'v2',
         categories: 'v2',
         items: 'v2',
+        'transport-job': 'v2',
+        'job-tracking': 'v2',
+        'job-tracking-load': 'v2',
+
       },
     },
     standard: {
@@ -129,5 +140,14 @@ export const getTenantComponentType = (tenantId, route) => {
  */
 export const isRouteAllowed = (tenantId, role, route) => {
   const allowedRoutes = getAllowedRoutes(tenantId, role);
-  return allowedRoutes.includes(route.toLowerCase());
+
+  if (!route) return false;
+
+  // normalize route
+  const normalizedRoute = route.toLowerCase();
+console.log('normalizedRoute', normalizedRoute);
+  // remove trailing dynamic numeric id (/850)
+  const baseRoute = normalizedRoute.replace(/\/\d+$/, '');
+  console.log('baseRoute', baseRoute,allowedRoutes.includes(baseRoute));
+  return allowedRoutes.includes(baseRoute);
 };
