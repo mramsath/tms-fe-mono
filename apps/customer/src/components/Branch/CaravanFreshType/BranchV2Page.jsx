@@ -450,23 +450,107 @@ const Branches = ({
     );
 
     try {
-      await bulkDeleteBranches(branchIds);
+      const response = await bulkDeleteBranches(branchIds);
 
-      setSnackbar({
-        open: true,
-        message: `${selectedBranches.length} branch(es) deleted successfully`,
-        severity: 'success',
-      });
+      // Check if API returned a response with success/failure details
+      if (response && typeof response === 'object') {
+        const {
+          successfullyDeleted = [],
+          failedDeletions = [],
+          totalSuccessful = 0,
+          totalFailed = 0,
+        } = response;
 
-      setSelectedBranches([]);
-      await fetchBranches(selectedCustomerId);
+        // If there are failed deletions, show error message
+        if (failedDeletions.length > 0) {
+          // Extract the reason from the first failed deletion
+          const firstFailure = failedDeletions[0];
+          let errorMessage = firstFailure?.reason || 'Cannot delete branch location.';
+
+          // Format the message to be more user-friendly
+          // Remove the branch ID and transport order IDs, keep the main message
+          errorMessage = errorMessage
+            .replace(/Cannot delete branch location \(ID: \d+\): /, 'Cannot delete branch location, ')
+            .replace(/\. Transport Order IDs: \[.*?\]\./, '.')
+            .trim();
+
+          // Ensure the message ends properly
+          if (!errorMessage.endsWith('.')) {
+            errorMessage += '.';
+          }
+
+          setSnackbar({
+            open: true,
+            message: errorMessage,
+            severity: 'error',
+          });
+
+          // If some were successful, also show that info after a delay
+          if (totalSuccessful > 0) {
+            setTimeout(() => {
+              setSnackbar({
+                open: true,
+                message: `${totalSuccessful} branch(es) deleted successfully, but ${totalFailed} failed.`,
+                severity: 'warning',
+              });
+            }, 3000);
+          }
+        } else if (totalSuccessful > 0) {
+          // All successful
+          setSnackbar({
+            open: true,
+            message: `${totalSuccessful} branch(es) deleted successfully`,
+            severity: 'success',
+          });
+        }
+
+        // Clear selection and refresh only if there were successful deletions
+        if (totalSuccessful > 0) {
+          setSelectedBranches([]);
+          await fetchBranches(selectedCustomerId);
+        }
+        // If all failed, keep selection so user can see which ones failed
+      } else {
+        // Fallback for simple success response
+        setSnackbar({
+          open: true,
+          message: `${selectedBranches.length} branch(es) deleted successfully`,
+          severity: 'success',
+        });
+        setSelectedBranches([]);
+        await fetchBranches(selectedCustomerId);
+      }
     } catch (error) {
       console.error('Error deleting bulk branches:', error);
+      
+      // Try to extract error message from response
+      let errorMessage = 'Error deleting branches. Please try again.';
+      
+      if (error?.response?.data) {
+        const errorData = error.response.data;
+        
+        // Check if it's the structured response format
+        if (errorData.failedDeletions && errorData.failedDeletions.length > 0) {
+          const firstFailure = errorData.failedDeletions[0];
+          errorMessage = firstFailure?.reason || errorMessage;
+          
+          // Format the message
+          errorMessage = errorMessage
+            .replace(/Cannot delete branch location \(ID: \d+\): /, 'Cannot delete branch location, ')
+            .replace(/\. Transport Order IDs: \[.*?\]\./, '.')
+            .trim();
+
+          if (!errorMessage.endsWith('.')) {
+            errorMessage += '.';
+          }
+        } else if (errorData.message) {
+          errorMessage = errorData.message;
+        }
+      }
+
       setSnackbar({
         open: true,
-        message:
-          error?.response?.data?.message ||
-          'Error deleting branches. Please try again.',
+        message: errorMessage,
         severity: 'error',
       });
     }
