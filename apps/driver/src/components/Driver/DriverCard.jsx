@@ -89,7 +89,7 @@ const DriverCard = ({
       }}
     >
       {/* Driver Name and Status */}
-      <Box display="flex" justifyContent="space-between" alignItems="center">
+      <Box display="flex" justifyContent="space-between" alignItems="flex-start">
         <Box>
           <Typography
             variant="body1"
@@ -97,6 +97,7 @@ const DriverCard = ({
               fontWeight: '600',
               color: '#1F1E1E',
               fontSize: '14px',
+              lineHeight: 1.2,
             }}
           >
             {displayName}
@@ -107,6 +108,7 @@ const DriverCard = ({
               fontWeight: '600',
               color: '#276CB9',
               fontSize: '12px',
+              lineHeight: 1.2,
             }}
           >
             {id || 'N/A'}

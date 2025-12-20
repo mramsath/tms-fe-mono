@@ -26,6 +26,7 @@ import ElectricBoltIcon from '@mui/icons-material/ElectricBolt';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import EditIcon from '@mui/icons-material/Edit';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 
 import VehicleCard from './VehicleCard';
 import VehicleForm from './VehicleFormV2';
@@ -138,6 +139,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   const [statuses, setStatuses] = useState(orderStatuses);
   const [vehicleCountByDuty, setVehicleCountByDuty] = useState([]);
   const [selectedVehicles, setSelectedVehicles] = useState([]);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
@@ -1064,6 +1066,16 @@ const VehiclePageV2 = ({ userEmail }) => {
     }
   };
 
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedVehicles([]);
+      }
+      return next;
+    });
+  };
+
   const handleCheckboxToggle = (id) => {
     setSelectedVehicles((prevSelectedVehicles) => {
       let updatedSelectedVehicles = [...prevSelectedVehicles];
@@ -1077,6 +1089,11 @@ const VehiclePageV2 = ({ userEmail }) => {
       } else if (selectedVehicle) {
         // Add the full vehicle object if it is not already selected
         updatedSelectedVehicles.push(selectedVehicle);
+      }
+
+      // If nothing is selected anymore, exit selection mode
+      if (updatedSelectedVehicles.length === 0) {
+        setIsSelectionMode(false);
       }
 
       return updatedSelectedVehicles;
@@ -1093,6 +1110,7 @@ const VehiclePageV2 = ({ userEmail }) => {
       setSelectedVehicles(vehicles);
     } else {
       setSelectedVehicles([]);
+      setIsSelectionMode(false);
     }
   };
 
@@ -1364,8 +1382,13 @@ const VehiclePageV2 = ({ userEmail }) => {
             showDropdown={true}
             onExport={handleExportVehicles}
             onImport={() => setModalOpen(true)}
+            onExecute={handleToggleSelectionMode}
             exportLabel="Export Vehicles"
             importLabel="Import Vehicles"
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -1435,25 +1458,32 @@ const VehiclePageV2 = ({ userEmail }) => {
                 onUpdate={handleUpdate}
                 onView={handleView} // Pass the view handler
                 onAssignDriver={handleAssignDriver} // Pass the assign driver handler
-                isChecked={selectedVehicles.some((v) => v.id === vehicle.id)}
-                onCheckboxToggle={handleCheckboxToggle}
+                isChecked={
+                  isSelectionMode &&
+                  selectedVehicles.some((v) => v.id === vehicle.id)
+                }
+                onCheckboxToggle={
+                  isSelectionMode ? handleCheckboxToggle : undefined
+                }
               />
             ))}
           </Box>
         )}
       </Box>
 
-      {/* Pagination Component */}
-      <BulkSelectionBar
-        selectedCount={selectedVehicles.length}
-        totalCount={vehicles.length}
-        allSelected={allSelected}
-        someSelected={someSelected}
-        onToggleAll={handleSelectAll}
-        itemLabel="vehicle"
-        onPrimaryAction={handleBulkDelete}
-        primaryActionLabel="Delete selected"
-      />
+      {/* Bulk selection actions - only visible in selection mode */}
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedVehicles.length}
+          totalCount={vehicles.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="vehicle"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel="Delete selected"
+        />
+      )}
       <PaginationComponent
         totalItems={totalItems}
         pageSize={pageSize}
@@ -1787,6 +1817,14 @@ const VehiclePageV2 = ({ userEmail }) => {
           uploadMessage={uploadMessage}
           uploading={uploading}
           tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
         >
           <VehicleExcelTable
             previewData={previewData}

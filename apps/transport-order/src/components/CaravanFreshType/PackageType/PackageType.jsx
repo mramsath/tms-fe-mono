@@ -4,7 +4,7 @@ import {
   getAllPackageTypes,
   deletePackageType,
 } from '../../../services/packageTypeService';
-import { Box, Button, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material';
 import PackageTypeForm from './PackageForm';
 import {
   ConfirmationDialog,
@@ -13,12 +13,12 @@ import {
   PaginationComponent,
   SnackbarComponentMUI,
   ModalView,
-  ExcelUpload,
   PageLoader,
   StatusIndicators,
   StatusDropdown,
 } from '@tms/shared';
 import PackageExcelTable from './PackageExcelTable';
+import PackageTypeExcelModal from './PackageTypeExcelModal';
 import {
   generatePackageExcelTemplate,
   processExcelFile,
@@ -785,32 +785,37 @@ const PackageTypePageV2 = ({ userEmail }) => {
       <ModalView
         open={modalOpen}
         onClose={handleModalClose}
-        maxWidth={previewData ? 'md' : 'sm'}
+        maxWidth={tableData ? 'md' : 'sm'}
       >
-        <ExcelUpload
+        <PackageTypeExcelModal
           handleDownloadTemplate={handleDownloadTemplate}
           handleFileUpload={handleFileUpload}
           uploadStatus={uploadStatus}
           uploadMessage={uploadMessage}
           uploading={uploading}
-        />
-        {/* Editable Preview Table - Show when there's data */}
-        {previewData &&
-          previewData.length > 0 &&
-          (uploadStatus === 'error' || uploadStatus === 'success') && (
-            <PackageExcelTable
-              previewData={previewData}
-              editRowIdx={editRowIdx}
-              setEditRowData={setEditRowData}
-              editRowData={editRowData}
-              onCancelEdit={handleCancelEdit}
-              onDeleteRow={handleDeleteRow}
-              onEditRow={handleEditRow}
-              onSaveRow={handleSaveRow}
-              onSendToBackend={handleSendToBackend}
-              uploading={uploading}
-            />
-          )}
+          tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
+        >
+          <PackageExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+            uploading={uploading}
+          />
+        </PackageTypeExcelModal>
       </ModalView>
     </Box>
   );

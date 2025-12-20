@@ -72,7 +72,7 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
       const body = {
         filterFields: [
           // Only fetch PLANNED jobs for today
-          { key: 'transportJobStatus', keyValue: 'PLANNED' },
+          { key: 'transportJobStatus', keyValue: 'LOADED' },
           ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
         ],
         page: 0,

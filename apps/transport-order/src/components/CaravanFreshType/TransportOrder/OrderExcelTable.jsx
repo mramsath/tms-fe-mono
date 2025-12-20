@@ -351,12 +351,8 @@ const OrderExcelTable = ({
   });
 
   return (
-    <Box mt={3}>
-      <Typography variant="subtitle2" mb={1}>
-        Preview & Edit:
-      </Typography>
-
-      <TableContainer component={Paper} sx={{ maxHeight: 400 }}>
+    <Box >
+      <TableContainer component={Paper} sx={{ maxHeight: 350 }}>
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>

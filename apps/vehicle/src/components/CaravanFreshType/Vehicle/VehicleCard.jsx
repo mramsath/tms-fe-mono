@@ -98,7 +98,11 @@ const VehicleCard = ({
         />
       )}
 
-      <Box display="flex" justifyContent="space-between" alignItems="center">
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        alignItems="flex-start"
+      >
         <Box>
           <Typography
             variant="body1"
@@ -106,6 +110,7 @@ const VehicleCard = ({
               fontWeight: '600',
               color: '#1F1E1E',
               fontSize: '14px',
+              lineHeight: 1.2,
             }}
           >
             {name || 'N/A'}
@@ -116,28 +121,47 @@ const VehicleCard = ({
               fontWeight: '600',
               color: '#276CB9',
               fontSize: '12px',
+              lineHeight: 1.2,
             }}
           >
             {modelYear || yearOfManufactor || 'N/A'}
           </Typography>
         </Box>
         <Box display="flex" alignItems="center" gap={1}>
+        <Chip
+          label={getOptionLabel(dutyOptions, duty) || 'N/A'}
+          sx={{
+            backgroundColor:
+              duty === 'light_duty' || duty === 'LIGHT_DUTY'
+                ? '#4A4A4A'
+                : duty === 'medium_duty' || duty === 'MEDIUM_DUTY'
+                ? '#F39426'
+                : '#8B322C',
+            color: '#EBFFF8',
+            fontSize: '12px',
+            height: '24px',
+            borderRadius: '4px',
+            fontWeight: '600',
+          }}
+        />
           {onCheckboxToggle && (
-            <Checkbox
-              checked={isChecked || false}
-              onChange={() => onCheckboxToggle(id)}
-              onClick={(e) => e.stopPropagation()}
-              sx={{
+          <Checkbox
+            checked={isChecked || false}
+            onChange={() => onCheckboxToggle(id)}
+            onClick={(e) => e.stopPropagation()}
+            sx={{
+              color: 'rgba(0, 119, 25, 1)',
+              '&.Mui-checked': {
                 color: 'rgba(0, 119, 25, 1)',
-                '&.Mui-checked': {
-                  color: 'rgba(0, 119, 25, 1)',
-                },
-                padding: 0,
-                margin: 0,
-              }}
-            />
-          )}
+              },
+              padding: 0,
+              margin: 0,
+              marginTop: '-2px',
+            }}
+          />
+        )}
         </Box>
+      
       </Box>
 
       {/* Plate Number */}
@@ -164,22 +188,7 @@ const VehicleCard = ({
             {registrationPlate || 'N/A'}
           </Typography>
         </Box>
-        <Chip
-          label={getOptionLabel(dutyOptions, duty) || 'N/A'}
-          sx={{
-            backgroundColor:
-              duty === 'light_duty' || duty === 'LIGHT_DUTY'
-                ? '#4A4A4A'
-                : duty === 'medium_duty' || duty === 'MEDIUM_DUTY'
-                ? '#F39426'
-                : '#8B322C',
-            color: '#EBFFF8',
-            fontSize: '12px',
-            height: '24px',
-            borderRadius: '4px',
-            fontWeight: '600',
-          }}
-        />
+      
       </Box>
 
       <Box display="flex" justifyContent="space-between" alignItems="center">

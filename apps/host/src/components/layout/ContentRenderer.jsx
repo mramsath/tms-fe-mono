@@ -383,7 +383,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
                 userEmail={userInfo.email}
                 onNavigateToJobStatus={() => {
                   if (window.setActiveTab) {
-                    window.setActiveTab('Transport Job Status');
+                    window.setActiveTab('Job Tracking');
                   }
                 }}
               />
