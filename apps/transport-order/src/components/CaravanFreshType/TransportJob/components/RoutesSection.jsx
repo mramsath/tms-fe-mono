@@ -29,6 +29,7 @@ import {
   PaginationComponent,
   SplitButton,
   LoadingSpinner,
+  LoadingButton,
 } from '@tms/shared';
 import RouteCard from './RouteCard';
 import { getTenantColors } from '@tms/shared';
@@ -159,6 +160,12 @@ export default function RoutesSection({
 
   // Loading state for fetching previous week schedule
   const [isLoadingPreviousWeek, setIsLoadingPreviousWeek] = useState(false);
+
+  // Labels for Use Template button and its loading state
+  const useTemplateLabel =
+    'Use Template';
+  const useTemplateLoadingText =
+    'Using Template...';
 
   // Helper function to check if a route is executed (from API response)
   const isRouteExecuted = (route) => {
@@ -2894,21 +2901,23 @@ export default function RoutesSection({
               </>
             ) : (
               // For past dates: Show Use Template button
-              <Button
+              <LoadingButton
                 variant="contained"
                 color="secondary"
                 onClick={handleUseTemplate}
-                disabled={selectedScheduleIds.size === 0 || isUsingTemplate} // Disable if no routes selected or loading
+                disabled={selectedScheduleIds.size === 0}
+                loading={isUsingTemplate}
+                loadingText={useTemplateLoadingText}
                 sx={{
                   minWidth: { xs: '140px', sm: '130px', md: '120px' },
                   height: { xs: '40px', sm: '38px', md: '36px' },
                   fontSize: { xs: '9px', sm: '10px', md: '11px' },
                   px: { xs: 2, sm: 1.5, md: 1.25 },
-                  opacity: selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
+                  opacity: selectedScheduleIds.size === 0 ? 0.6 : 1,
                 }}
               >
-                {isUsingTemplate ? (t('jobPlanner.usingTemplate') || 'Using Template...') : (t('jobPlanner.useTemplates') || 'Use Template')}
-              </Button>
+                {useTemplateLabel}
+              </LoadingButton>
             )}
 
             <SplitButton
@@ -3387,21 +3396,23 @@ export default function RoutesSection({
               </>
             ) : (
               // For past dates: Show Use Template button
-              <Button
+              <LoadingButton
                 variant="contained"
                 color="secondary"
                 onClick={handleUseTemplate}
-                disabled={selectedScheduleIds.size === 0 || isUsingTemplate} // Disable if no routes selected or loading
+                disabled={selectedScheduleIds.size === 0}
+                loading={isUsingTemplate}
+                loadingText={useTemplateLoadingText}
                 sx={{
                   minWidth: { xs: '140px', sm: '130px', md: '120px' },
                   height: { xs: '40px', sm: '38px', md: '36px' },
                   fontSize: { xs: '9px', sm: '10px', md: '11px' },
                   px: { xs: 2, sm: 1.5, md: 1.25 },
-                  opacity: selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
+                  opacity: selectedScheduleIds.size === 0 ? 0.6 : 1,
                 }}
               >
-                {isUsingTemplate ? ( 'Using Template...') : ( 'Use Template')}
-              </Button>
+                {useTemplateLabel}
+              </LoadingButton>
             )}
 
             <SplitButton
