@@ -1708,33 +1708,34 @@ const Branches = ({
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 400px))',
               gap: '16px',
               height: '100%',
               alignContent: 'start',
+              justifyContent: 'start',
               overflow: 'auto',
               width: '100%',
               pt: '5px',
-               paddingRight:"10px",
+              paddingRight:"10px",
               // More robust responsive grid adjustments
               '@media (max-width: 600px)': {
                 gridTemplateColumns: '1fr',
                 gap: '12px',
               },
               '@media (min-width: 601px) and (max-width: 900px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 380px))',
                 gap: '14px',
               },
               '@media (min-width: 901px) and (max-width: 1200px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 420px))',
                 gap: '16px',
               },
               '@media (min-width: 1201px) and (max-width: 1600px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 450px))',
                 gap: '18px',
               },
               '@media (min-width: 1601px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 480px))',
                 gap: '20px',
               },
             }}
