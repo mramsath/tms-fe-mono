@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { 
   Box, 
   Button, 
-  Grid, 
-  Paper, 
   Typography, 
   Dialog, 
   DialogTitle, 
@@ -13,12 +11,16 @@ import {
   FormControlLabel, 
   TextField,
   Divider,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import {
   InputField,
   AutocompleteMultiple,
   SnackbarComponentMUI,
-  LoadingButton,
+  GenericHeader,
+  ActionButtons,
+  CustomTabs,
   createUser,
   editUser,
 } from '@tms/shared';
@@ -82,7 +84,10 @@ const allPermissions = Object.values(permissionsByResource).flat();
 
 const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUserCreated }) => {
   const isEditMode = !!initialUser;
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   
+  const [tabIndex, setTabIndex] = useState(0);
   const [form, setForm] = useState({
     userName: initialUser?.username || initialUser?.userName || '',
     email: initialUser?.email || '',
@@ -103,6 +108,16 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   const [permissionSearch, setPermissionSearch] = useState('');
   const [rolesDialogOpen, setRolesDialogOpen] = useState(false);
   const [tempRoles, setTempRoles] = useState([]);
+
+  const tabs = [
+    { label: 'Details' },
+    { label: 'Password' },
+    { label: 'Roles & Permissions' },
+  ];
+
+  const handleTabChange = (event, newValue) => {
+    setTabIndex(newValue);
+  };
 
   const handleInputChange = (field) => (eventOrValue) => {
     const value = eventOrValue?.target?.value ?? eventOrValue;
@@ -348,89 +363,149 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
 
   const isAdminRole = form.roles.includes('admin');
 
-  return (
-    <Box sx={{ 
-      p: { xs: '12px', sm: '16px', md: '20px' }, 
-      maxWidth: 900, 
-      width: '100%', 
-      margin: '0 auto' 
-    }}>
-      <Paper 
-        elevation={2} 
-        sx={{ 
-          p: { xs: '16px', sm: '20px', md: '24px' },
-          borderRadius: '8px',
-        }}
-      >
-        <Typography 
-          variant="h6" 
-          gutterBottom
-          sx={{
-            fontWeight: 600,
-            fontSize: { xs: '1.125rem', sm: '1.25rem', md: '1.375rem' },
-            marginBottom: { xs: 1, sm: 1.5 },
-          }}
-        >
-          {isEditMode ? 'Edit User' : 'Create User'}
-        </Typography>
-        <Typography 
-          variant="body2" 
-          color="text.secondary" 
-          gutterBottom
-          sx={{
-            marginBottom: { xs: 2, sm: 2.5 },
-            fontSize: { xs: '0.8125rem', sm: '0.875rem' },
-          }}
-        >
-          {isEditMode 
-            ? 'Update user information. Leave password fields empty to keep the current password. Roles and permissions are optional.'
-            : 'Create a new user. Username (3-50 chars), email, first name, last name, and tenant ID are required. Password must be at least 8 characters. Roles and permissions are optional.'}
-        </Typography>
+  const handleClear = () => {
+    if (!isEditMode) {
+      setForm({
+        userName: '',
+        email: '',
+        firstName: '',
+        lastName: '',
+        password: '',
+        confirmPassword: '',
+        roles: [],
+        permissions: [],
+        tenantId: initialTenantId || userInfo?.tenantId || '',
+        userId: null,
+      });
+      setErrors({});
+      setTabIndex(0);
+    }
+  };
 
-        <Grid container spacing={{ xs: 2, sm: 2.5, md: 3 }} sx={{ mt: 1 }}>
-          <Grid item xs={12} md={6}>
+  const handleCancel = () => {
+    if (onBack) {
+      onBack();
+    } else {
+      window.history.back();
+    }
+  };
+
+  const handleNext = () => {
+    if (tabIndex < tabs.length - 1) {
+      setTabIndex(tabIndex + 1);
+    }
+  };
+
+  return (
+    <Box
+      bgcolor={'#FFFFFF'}
+      display={'flex'}
+      flexDirection="column"
+      gap={2}
+      flex={1}
+      padding={2}
+    >
+      <GenericHeader
+        title={isEditMode ? 'Edit User' : 'Create User'}
+        onBackClick={handleCancel}
+        isMobile={isMobile}
+      />
+
+      <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
+
+      {tabIndex === 0 && (
+        <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
+          <Typography variant="subtitle1" gutterBottom>
+            User Details
+          </Typography>
+
+          <Box
+            display={'grid'}
+            gridTemplateColumns={{
+              xs: '1fr',
+              sm: 'repeat(2,1fr)',
+              md: 'repeat(2, 1fr)',
+            }}
+            p={2}
+            gap={2}
+            style={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}
+          >
             <InputField
               label="Username"
+              name="userName"
               value={form.userName}
               onChange={handleInputChange('userName')}
               required
               error={!!errors.userName}
               helperText={errors.userName || '3-50 characters'}
+              placeholder="Enter username"
             />
-          </Grid>
-          <Grid item xs={12} md={6}>
             <InputField
               label="Email"
+              name="email"
               value={form.email}
               onChange={handleInputChange('email')}
               required
               error={!!errors.email}
               helperText={errors.email || 'Valid email format'}
+              placeholder="Enter email"
             />
-          </Grid>
-          <Grid item xs={12} md={6}>
             <InputField
               label="First Name"
+              name="firstName"
               value={form.firstName}
               onChange={handleInputChange('firstName')}
               required
               error={!!errors.firstName}
               helperText={errors.firstName || 'Max 100 characters'}
+              placeholder="Enter first name"
             />
-          </Grid>
-          <Grid item xs={12} md={6}>
             <InputField
               label="Last Name"
+              name="lastName"
               value={form.lastName}
               onChange={handleInputChange('lastName')}
               required
               error={!!errors.lastName}
               helperText={errors.lastName || 'Max 100 characters'}
+              placeholder="Enter last name"
             />
-          </Grid>
-          <Grid item xs={12} md={6}>
+            <InputField
+              label="Tenant ID"
+              name="tenantId"
+              value={form.tenantId}
+              onChange={handleInputChange('tenantId')}
+              required
+              error={!!errors.tenantId}
+              helperText={errors.tenantId || (initialTenantId ? "Tenant is pre-selected" : "Required")}
+              disabled={!!initialTenantId}
+              allowOnlyNumbers
+              placeholder="Enter tenant ID"
+            />
+          </Box>
+        </Box>
+      )}
+
+      {tabIndex === 1 && (
+        <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
+          <Typography variant="subtitle1" gutterBottom>
+            Password Settings
+          </Typography>
+
+          <Box
+            display={'grid'}
+            gridTemplateColumns={{
+              xs: '1fr',
+              sm: 'repeat(2,1fr)',
+              md: 'repeat(2, 1fr)',
+            }}
+            p={2}
+            gap={2}
+            style={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}
+          >
             <InputField
               label="Password"
+              name="password"
               type="password"
               value={form.password}
               onChange={handleInputChange('password')}
@@ -440,32 +515,40 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                 errors.password || 
                 (isEditMode ? "Leave empty to keep current password" : "Minimum 8 characters")
               }
+              placeholder={isEditMode ? "Leave empty to keep current password" : "Enter password"}
             />
-          </Grid>
-          <Grid item xs={12} md={6}>
             <InputField
               label="Confirm Password"
+              name="confirmPassword"
               type="password"
               value={form.confirmPassword}
               onChange={handleInputChange('confirmPassword')}
               required={!isEditMode}
               error={!!errors.confirmPassword}
               helperText={errors.confirmPassword || (isEditMode ? "Leave empty to keep current password" : undefined)}
+              placeholder={isEditMode ? "Leave empty to keep current password" : "Confirm password"}
             />
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <InputField
-              label="Tenant ID"
-              value={form.tenantId}
-              onChange={handleInputChange('tenantId')}
-              required
-              error={!!errors.tenantId}
-              helperText={errors.tenantId || (initialTenantId ? "Tenant is pre-selected" : "Required")}
-              disabled={!!initialTenantId}
-              allowOnlyNumbers
-            />
-          </Grid>
-          <Grid item xs={12} md={6}>
+          </Box>
+        </Box>
+      )}
+
+      {tabIndex === 2 && (
+        <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
+          <Typography variant="subtitle1" gutterBottom>
+            Roles & Permissions
+          </Typography>
+
+          <Box
+            display={'grid'}
+            gridTemplateColumns={{
+              xs: '1fr',
+              sm: 'repeat(2,1fr)',
+              md: 'repeat(2, 1fr)',
+            }}
+            p={2}
+            gap={2}
+            style={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}
+          >
             <Box>
               <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 500 }}>
                 Roles (Optional)
@@ -473,8 +556,8 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
               <Button
                 variant="outlined"
                 onClick={handleOpenRolesDialog}
+                fullWidth
                 sx={{
-                  width: '100%',
                   justifyContent: 'flex-start',
                   padding: { xs: '8px 12px', sm: '10px 16px' },
                   textTransform: 'none',
@@ -497,8 +580,6 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                 </Typography>
               )}
             </Box>
-          </Grid>
-          <Grid item xs={12}>
             <Box>
               <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 500 }}>
                 Permissions {isAdminRole && <span style={{ color: '#1976d2', fontSize: '0.875rem' }}>(Ignored for admin users)</span>}
@@ -507,8 +588,8 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                 variant="outlined"
                 onClick={handleOpenPermissionsDialog}
                 disabled={isAdminRole}
+                fullWidth
                 sx={{
-                  width: '100%',
                   justifyContent: 'flex-start',
                   padding: { xs: '8px 12px', sm: '10px 16px' },
                   textTransform: 'none',
@@ -531,41 +612,18 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                 </Typography>
               )}
             </Box>
-          </Grid>
-        </Grid>
-
-        <Box 
-          sx={{ 
-            display: 'flex', 
-            gap: { xs: 1, sm: 1.5, md: 2 }, 
-            mt: { xs: 2.5, sm: 3, md: 3.5 }, 
-            justifyContent: 'flex-end',
-            flexWrap: 'wrap',
-          }}
-        >
-          <Button 
-            variant="outlined" 
-            onClick={onBack || (() => window.history.back())}
-            sx={{
-              padding: { xs: '6px 16px', sm: '8px 20px' },
-              minWidth: { xs: 'auto', sm: '100px' },
-            }}
-          >
-            Back
-          </Button>
-          <LoadingButton 
-            loading={submitting} 
-            variant="contained" 
-            onClick={handleSubmit}
-            sx={{
-              padding: { xs: '6px 16px', sm: '8px 20px' },
-              minWidth: { xs: 'auto', sm: '120px' },
-            }}
-          >
-            {isEditMode ? 'Update User' : 'Create User'}
-          </LoadingButton>
+          </Box>
         </Box>
-      </Paper>
+      )}
+
+      <ActionButtons
+        onCancel={handleCancel}
+        onClear={handleClear}
+        onSave={handleSubmit}
+        onNext={handleNext}
+        isLastTab={tabIndex === tabs.length - 1}
+        isSaveDisabled={submitting}
+      />
 
       <SnackbarComponentMUI
         open={snackbar.open}
