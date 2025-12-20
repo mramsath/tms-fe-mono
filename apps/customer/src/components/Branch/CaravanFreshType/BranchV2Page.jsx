@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import EntityPage from '../../Entity/CaravanFreshType/EntityPage';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import BranchCard from '../BranchCard';
 import { getTenantColors, LoadingSpinner, PageLoader } from '@tms/shared';
 // Remove BranchSearch import
@@ -19,6 +20,7 @@ import {
   ModalView,
   InputTextField,
   SyncWialonButton,
+  BulkSelectionBar,
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddFormV2';
@@ -28,6 +30,7 @@ import {
   syncBranchesWithWialon,
   createBulkBranches,
   updateBulkBranches,
+  bulkDeleteBranches,
 } from '../../../services/BranchService';
 import { useTheme, useMediaQuery } from '@mui/material';
 
@@ -133,6 +136,8 @@ const Branches = ({
   });
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedBranchId, setSelectedBranchId] = useState(null);
+  const [selectedBranches, setSelectedBranches] = useState([]);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   // Pagination states
   const [totalItems, setTotalItems] = useState(0);
@@ -227,6 +232,9 @@ const Branches = ({
       const response = await getBranchesByCustomerId(customerId, params);
       setAllBranches(response.content || []);
       setFilteredBranches(response.content || []);
+
+      // Clear selection when data changes (pagination, search, filter)
+      setSelectedBranches([]);
 
       // Extract lastWialonSync directly from the API response
       const syncTimestamp = response.lastWialonSync || null;
@@ -351,6 +359,11 @@ const Branches = ({
         severity: 'success',
       });
 
+      // Clear selection if deleted branch was selected
+      setSelectedBranches((prev) =>
+        prev.filter((branch) => (branch.branchId || branch.id) !== selectedBranchId)
+      );
+
       // Refresh the customer data to update the branch list
       fetchCustomers();
       fetchBranches(selectedCustomerId);
@@ -367,6 +380,95 @@ const Branches = ({
       });
       setShowConfirm(false);
       setSelectedBranchId(null);
+    }
+  };
+
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedBranches([]);
+      }
+      return next;
+    });
+  };
+
+  const handleExitSelectionMode = () => {
+    setIsSelectionMode(false);
+    setSelectedBranches([]);
+  };
+
+  const handleCheckboxToggle = (branchId) => {
+    setSelectedBranches((prevSelectedBranches) => {
+      let updatedSelectedBranches = [...prevSelectedBranches];
+      const selectedBranch = filteredBranches.find(
+        (branch) => (branch.branchId || branch.id) === branchId
+      );
+
+      if (
+        updatedSelectedBranches.some(
+          (branch) => (branch.branchId || branch.id) === branchId
+        )
+      ) {
+        // Remove the branch if it is already selected
+        updatedSelectedBranches = updatedSelectedBranches.filter(
+          (branch) => (branch.branchId || branch.id) !== branchId
+        );
+      } else if (selectedBranch) {
+        // Add the full branch object if it is not already selected
+        updatedSelectedBranches.push(selectedBranch);
+      }
+
+      // If nothing is selected anymore, exit selection mode
+      if (updatedSelectedBranches.length === 0) {
+        handleExitSelectionMode();
+      }
+
+      return updatedSelectedBranches;
+    });
+  };
+
+  const allSelected =
+    filteredBranches.length > 0 && selectedBranches.length === filteredBranches.length;
+  const someSelected =
+    selectedBranches.length > 0 && selectedBranches.length < filteredBranches.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedBranches(filteredBranches);
+    } else {
+      setSelectedBranches([]);
+      setIsSelectionMode(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedBranches.length === 0) return;
+
+    const branchIds = selectedBranches.map(
+      (branch) => branch.branchId || branch.id
+    );
+
+    try {
+      await bulkDeleteBranches(branchIds);
+
+      setSnackbar({
+        open: true,
+        message: `${selectedBranches.length} branch(es) deleted successfully`,
+        severity: 'success',
+      });
+
+      setSelectedBranches([]);
+      await fetchBranches(selectedCustomerId);
+    } catch (error) {
+      console.error('Error deleting bulk branches:', error);
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Error deleting branches. Please try again.',
+        severity: 'error',
+      });
     }
   };
 
@@ -1455,8 +1557,13 @@ const Branches = ({
             showDropdown={true}
             onExport={handleExportBranches}
             onImport={() => setModalOpen(true)}
+            onExecute={handleToggleSelectionMode}
             exportLabel="Export Branches"
             importLabel="Import Branches"
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -1556,6 +1663,12 @@ const Branches = ({
                 onUpdate={handleUpdateBranch}
                 onView={handleViewBranch}
                 userEmail={userEmail}
+                isChecked={selectedBranches.some(
+                  (b) => (b.branchId || b.id) === (branch.branchId || branch.id)
+                )}
+                onCheckboxToggle={
+                  isSelectionMode ? handleCheckboxToggle : undefined
+                }
               />
             ))}
           </Box>
@@ -1606,6 +1719,20 @@ const Branches = ({
         message={snackbar.message}
         severity={snackbar.severity}
       />
+
+      {/* Bulk selection actions - only visible in selection mode */}
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedBranches.length}
+          totalCount={filteredBranches.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="branch"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel="Delete selected"
+        />
+      )}
 
       {/* Confirmation Dialog */}
       <ConfirmationDialog

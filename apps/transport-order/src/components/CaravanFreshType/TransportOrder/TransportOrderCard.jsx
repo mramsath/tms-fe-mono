@@ -176,19 +176,22 @@ const TransportOrderCard = ({
           </Typography>
         </Box>
 
-        {/* Checkbox */}
-        <Checkbox
-          checked={isChecked}
-          onChange={() => onCheckboxToggle(orderId)}
-          sx={{
-            color: '#0E4E97',
-            '&.Mui-checked': {
+        {/* Checkbox - only show when onCheckboxToggle is provided */}
+        {onCheckboxToggle && (
+          <Checkbox
+            checked={isChecked || false}
+            onChange={() => onCheckboxToggle(orderId)}
+            onClick={(e) => e.stopPropagation()}
+            sx={{
               color: '#0E4E97',
-            },
-            padding: 0,
-            margin: 0,
-          }}
-        />
+              '&.Mui-checked': {
+                color: '#0E4E97',
+              },
+              padding: 0,
+              margin: 0,
+            }}
+          />
+        )}
       </Box>
 
       {/* Middle Section: Two Columns */}
