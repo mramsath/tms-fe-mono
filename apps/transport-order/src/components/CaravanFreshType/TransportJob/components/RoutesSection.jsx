@@ -1,105 +1,29 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import {
-  Paper,
-  Box,
-  Backdrop,
-  Button,
-  IconButton,
-  Tooltip,
-  Typography,
-  Checkbox,
-  FormControlLabel,
-  Popover,
-} from '@mui/material';
+import { Paper, Box, Backdrop, Button, IconButton, Tooltip, Typography, Checkbox, FormControlLabel, Popover } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
-import {
-  Menu,
-  Close,
-  ChevronLeft,
-  ChevronRight,
-  CalendarToday,
-} from '@mui/icons-material';
-import {
-  PaginationComponent,
-  LoadingSpinner,
-  SplitButton,
-  GenericSearch,
-} from '@tms/shared';
-import { getTenantColors } from '@tms/shared';
+import { Menu, Close, ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
+import { PaginationComponent, LoadingSpinner, SplitButton, GenericSearch, getTenantColors } from '@tms/shared';
 import AddRouteModal from './AddRouteModal';
 import { useTranslation } from 'react-i18next';
 
 // Import modular components
-import {
-  RoutesHeader,
-  RoutesActionButtons,
-  RoutesGrid,
-  EmptyState,
-} from './routes-section/components';
-import {
-  DuplicateRoutesDialog,
-  ClearTempRoutesDialog,
-  ExecuteRoutesDialog,
-  PreviousWeekDialog,
-  BulkDeleteDialog,
-} from './routes-section/dialogs';
+import { RoutesHeader, RoutesActionButtons, RoutesGrid, EmptyState } from './routes-section/components';
+import { DuplicateRoutesDialog, ClearTempRoutesDialog, ExecuteRoutesDialog, PreviousWeekDialog, BulkDeleteDialog } from './routes-section/dialogs';
 
 // Import hooks
-import {
-  useRouteSelection,
-  useRouteFilters,
-  useTempRoutes,
-  useRouteDialogs,
-  useRouteEffects,
-} from './routes-section/hooks';
+import { useRouteSelection, useRouteFilters, useTempRoutes, useRouteDialogs, useRouteEffects } from './routes-section/hooks';
 
 // Import utilities
-import {
-  isRouteExecuted,
-  getScheduleId,
-  isToday,
-  isPastDate,
-  getRouteName,
-  getPreviousWeekDate,
-  formatDateForDisplay,
-  getSelectableRouteScheduleIdsForTemplate,
-  getSelectablePermanentRouteIds,
-  getSelectableTempRouteIds,
-  isAllTemplateSelected,
-  isAllPermanentSelected,
-  isAllTempSelected,
-  isPermanentRouteSelectable,
-  hasOverloadedRoutes,
-  hasSelectedOverloadedRoutes,
-} from './routes-section/utils';
-import {
-  createRouteScheduleTemplates,
-  processJobInBulk,
-  processJobInBulkForTemp,
-  executeTodayRouteSchedules,
-  deleteRouteSchedulesInBatch,
-  updateRouteSchedule,
-  createFromPreviousWeek,
-} from '../../../../services/CaravanFreshType/RouteService';
+import { isRouteExecuted, getScheduleId, isToday, isPastDate, getRouteName, getPreviousWeekDate, formatDateForDisplay, getSelectableRouteScheduleIdsForTemplate, getSelectablePermanentRouteIds, getSelectableTempRouteIds, isAllTemplateSelected, isAllPermanentSelected, isAllTempSelected, isPermanentRouteSelectable, hasOverloadedRoutes, hasSelectedOverloadedRoutes } from './routes-section/utils';
+import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch, updateRouteSchedule, createFromPreviousWeek } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
-import {
-  getTempRoutes,
-  clearTempRoutes,
-  updateTempRouteTransportIds,
-  removeTempRoute,
-  appendTempRoutes,
-} from '../../../../utils/tempRouteStorage';
+import { getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute, appendTempRoutes } from '../../../../utils/tempRouteStorage';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { debugBranchExtraction } from '../../../../utils/debugBranchExtraction';
 import { getOrdersForRouteBranches } from '../../../../utils/routeOrderMatching';
 
 // Import services
-import {
-  checkForDuplicateRoutes as checkForDuplicateRoutesService,
-  deleteDuplicateRoutesForTargetDate as deleteDuplicateRoutesForTargetDateService,
-  executeTemplateCreation as executeTemplateCreationService,
-  updateAllRoutes as updateAllRoutesService,
-} from './routes-section/services';
+import { checkForDuplicateRoutes as checkForDuplicateRoutesService, deleteDuplicateRoutesForTargetDate as deleteDuplicateRoutesForTargetDateService, executeTemplateCreation as executeTemplateCreationService, updateAllRoutes as updateAllRoutesService } from './routes-section/services';
 
 export default function RoutesSection({
   routes,
