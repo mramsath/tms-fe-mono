@@ -58,6 +58,8 @@ const TransportOrderPage = ({
   onBulkDelete,
   viewMode = 'grid',
   onViewModeChange,
+  isSelectionMode = false,
+  onExitSelectionMode,
 }) => {
   const [selectedOrders, setSelectedOrders] = useState(selectedOrdersProp); // Track selected orders
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -83,10 +85,23 @@ const TransportOrderPage = ({
         updatedSelectedOrders.push(selectedOrder);
       }
 
+      // If nothing is selected anymore, exit selection mode
+      if (updatedSelectedOrders.length === 0 && onExitSelectionMode) {
+        onExitSelectionMode();
+      }
+
       onSelectedOrdersChange(updatedSelectedOrders); // Pass the updated list of selected orders
       return updatedSelectedOrders;
     });
   };
+
+  // Clear selection when exiting selection mode
+  useEffect(() => {
+    if (!isSelectionMode) {
+      setSelectedOrders([]);
+      onSelectedOrdersChange([]);
+    }
+  }, [isSelectionMode, onSelectedOrdersChange]);
 
   const getTotalItems = (order) => {
     if (order?.packageDTOS) {
@@ -245,10 +260,13 @@ const TransportOrderPage = ({
                     item.earliestDeliveryDate || item.deliveryDateFrom
                   }
                   status={item.orderStatus}
-                  isChecked={selectedOrders.some(
-                    (order) => order.id === item.id
-                  )}
-                  onCheckboxToggle={handleCheckboxToggle}
+                  isChecked={
+                    isSelectionMode &&
+                    selectedOrders.some((order) => order.id === item.id)
+                  }
+                  onCheckboxToggle={
+                    isSelectionMode ? handleCheckboxToggle : undefined
+                  }
                   onDelete={handleDelete}
                   onUpdate={handleUpdate}
                   onView={handleView}
@@ -299,16 +317,18 @@ const TransportOrderPage = ({
                 <Table size="small">
                   <TableHead sx={{ backgroundColor: '#f7f9fb' }}>
                     <TableRow>
-                      <TableCell padding="checkbox">
-                        <Checkbox
-                          sx={{
-                            color: '#0E4E97',
-                          }}
-                          checked={allSelected}
-                          indeterminate={someSelected}
-                          onChange={(e) => handleSelectAll(e.target.checked)}
-                        />
-                      </TableCell>
+                      {isSelectionMode && (
+                        <TableCell padding="checkbox">
+                          <Checkbox
+                            sx={{
+                              color: '#0E4E97',
+                            }}
+                            checked={allSelected}
+                            indeterminate={someSelected}
+                            onChange={(e) => handleSelectAll(e.target.checked)}
+                          />
+                        </TableCell>
+                      )}
                       <TableCell>Order No</TableCell>
                       <TableCell>Customer</TableCell>
                       <TableCell>Branch</TableCell>
@@ -345,16 +365,18 @@ const TransportOrderPage = ({
                           onClick={() => handleView(order)}
                           sx={{ cursor: 'pointer' }}
                         >
-                          <TableCell padding="checkbox">
-                            <Checkbox
-                              sx={{
-                                color: '#0E4E97',
-                              }}
-                              checked={isChecked}
-                              onClick={(e) => e.stopPropagation()}
-                              onChange={() => handleCheckboxToggle(order.id)}
-                            />
-                          </TableCell>
+                          {isSelectionMode && (
+                            <TableCell padding="checkbox">
+                              <Checkbox
+                                sx={{
+                                  color: '#0E4E97',
+                                }}
+                                checked={isChecked}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={() => handleCheckboxToggle(order.id)}
+                              />
+                            </TableCell>
+                          )}
                           <TableCell>{order.orderNo || order.id}</TableCell>
                           <TableCell>
                             {order.customerName || 'Unknown'}
@@ -755,16 +777,19 @@ const TransportOrderPage = ({
         </DialogContent>
       </Dialog>
 
-      <BulkSelectionBar
-        selectedCount={selectedOrders.length}
-        totalCount={orders.length}
-        allSelected={allSelected}
-        someSelected={someSelected}
-        onToggleAll={handleSelectAll}
-        itemLabel="order"
-        onPrimaryAction={onBulkDelete}
-        primaryActionLabel="Delete selected"
-      />
+      {/* Bulk selection actions - only visible in selection mode */}
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedOrders.length}
+          totalCount={orders.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="order"
+          onPrimaryAction={onBulkDelete}
+          primaryActionLabel="Delete selected"
+        />
+      )}
     </Box>
   );
 };

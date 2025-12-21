@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import EntityPage from '../../Entity/CaravanFreshType/EntityPage';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import BranchCard from '../BranchCard';
 import { getTenantColors, LoadingSpinner, PageLoader } from '@tms/shared';
 // Remove BranchSearch import
@@ -19,6 +20,7 @@ import {
   ModalView,
   InputTextField,
   SyncWialonButton,
+  BulkSelectionBar,
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddFormV2';
@@ -28,6 +30,7 @@ import {
   syncBranchesWithWialon,
   createBulkBranches,
   updateBulkBranches,
+  bulkDeleteBranches,
 } from '../../../services/BranchService';
 import { useTheme, useMediaQuery } from '@mui/material';
 
@@ -133,6 +136,8 @@ const Branches = ({
   });
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedBranchId, setSelectedBranchId] = useState(null);
+  const [selectedBranches, setSelectedBranches] = useState([]);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   // Pagination states
   const [totalItems, setTotalItems] = useState(0);
@@ -227,6 +232,9 @@ const Branches = ({
       const response = await getBranchesByCustomerId(customerId, params);
       setAllBranches(response.content || []);
       setFilteredBranches(response.content || []);
+
+      // Clear selection when data changes (pagination, search, filter)
+      setSelectedBranches([]);
 
       // Extract lastWialonSync directly from the API response
       const syncTimestamp = response.lastWialonSync || null;
@@ -351,6 +359,11 @@ const Branches = ({
         severity: 'success',
       });
 
+      // Clear selection if deleted branch was selected
+      setSelectedBranches((prev) =>
+        prev.filter((branch) => (branch.branchId || branch.id) !== selectedBranchId)
+      );
+
       // Refresh the customer data to update the branch list
       fetchCustomers();
       fetchBranches(selectedCustomerId);
@@ -367,6 +380,179 @@ const Branches = ({
       });
       setShowConfirm(false);
       setSelectedBranchId(null);
+    }
+  };
+
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedBranches([]);
+      }
+      return next;
+    });
+  };
+
+  const handleExitSelectionMode = () => {
+    setIsSelectionMode(false);
+    setSelectedBranches([]);
+  };
+
+  const handleCheckboxToggle = (branchId) => {
+    setSelectedBranches((prevSelectedBranches) => {
+      let updatedSelectedBranches = [...prevSelectedBranches];
+      const selectedBranch = filteredBranches.find(
+        (branch) => (branch.branchId || branch.id) === branchId
+      );
+
+      if (
+        updatedSelectedBranches.some(
+          (branch) => (branch.branchId || branch.id) === branchId
+        )
+      ) {
+        // Remove the branch if it is already selected
+        updatedSelectedBranches = updatedSelectedBranches.filter(
+          (branch) => (branch.branchId || branch.id) !== branchId
+        );
+      } else if (selectedBranch) {
+        // Add the full branch object if it is not already selected
+        updatedSelectedBranches.push(selectedBranch);
+      }
+
+      // If nothing is selected anymore, exit selection mode
+      if (updatedSelectedBranches.length === 0) {
+        handleExitSelectionMode();
+      }
+
+      return updatedSelectedBranches;
+    });
+  };
+
+  const allSelected =
+    filteredBranches.length > 0 && selectedBranches.length === filteredBranches.length;
+  const someSelected =
+    selectedBranches.length > 0 && selectedBranches.length < filteredBranches.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedBranches(filteredBranches);
+    } else {
+      setSelectedBranches([]);
+      setIsSelectionMode(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedBranches.length === 0) return;
+
+    const branchIds = selectedBranches.map(
+      (branch) => branch.branchId || branch.id
+    );
+
+    try {
+      const response = await bulkDeleteBranches(branchIds);
+
+      // Check if API returned a response with success/failure details
+      if (response && typeof response === 'object') {
+        const {
+          successfullyDeleted = [],
+          failedDeletions = [],
+          totalSuccessful = 0,
+          totalFailed = 0,
+        } = response;
+
+        // If there are failed deletions, show error message
+        if (failedDeletions.length > 0) {
+          // Extract the reason from the first failed deletion
+          const firstFailure = failedDeletions[0];
+          let errorMessage = firstFailure?.reason || 'Cannot delete branch location.';
+
+          // Format the message to be more user-friendly
+          // Remove the branch ID and transport order IDs, keep the main message
+          errorMessage = errorMessage
+            .replace(/Cannot delete branch location \(ID: \d+\): /, 'Cannot delete branch location, ')
+            .replace(/\. Transport Order IDs: \[.*?\]\./, '.')
+            .trim();
+
+          // Ensure the message ends properly
+          if (!errorMessage.endsWith('.')) {
+            errorMessage += '.';
+          }
+
+          setSnackbar({
+            open: true,
+            message: errorMessage,
+            severity: 'error',
+          });
+
+          // If some were successful, also show that info after a delay
+          if (totalSuccessful > 0) {
+            setTimeout(() => {
+              setSnackbar({
+                open: true,
+                message: `${totalSuccessful} branch(es) deleted successfully, but ${totalFailed} failed.`,
+                severity: 'warning',
+              });
+            }, 3000);
+          }
+        } else if (totalSuccessful > 0) {
+          // All successful
+          setSnackbar({
+            open: true,
+            message: `${totalSuccessful} branch(es) deleted successfully`,
+            severity: 'success',
+          });
+        }
+
+        // Clear selection and refresh only if there were successful deletions
+        if (totalSuccessful > 0) {
+          setSelectedBranches([]);
+          await fetchBranches(selectedCustomerId);
+        }
+        // If all failed, keep selection so user can see which ones failed
+      } else {
+        // Fallback for simple success response
+        setSnackbar({
+          open: true,
+          message: `${selectedBranches.length} branch(es) deleted successfully`,
+          severity: 'success',
+        });
+        setSelectedBranches([]);
+        await fetchBranches(selectedCustomerId);
+      }
+    } catch (error) {
+      console.error('Error deleting bulk branches:', error);
+      
+      // Try to extract error message from response
+      let errorMessage = 'Error deleting branches. Please try again.';
+      
+      if (error?.response?.data) {
+        const errorData = error.response.data;
+        
+        // Check if it's the structured response format
+        if (errorData.failedDeletions && errorData.failedDeletions.length > 0) {
+          const firstFailure = errorData.failedDeletions[0];
+          errorMessage = firstFailure?.reason || errorMessage;
+          
+          // Format the message
+          errorMessage = errorMessage
+            .replace(/Cannot delete branch location \(ID: \d+\): /, 'Cannot delete branch location, ')
+            .replace(/\. Transport Order IDs: \[.*?\]\./, '.')
+            .trim();
+
+          if (!errorMessage.endsWith('.')) {
+            errorMessage += '.';
+          }
+        } else if (errorData.message) {
+          errorMessage = errorData.message;
+        }
+      }
+
+      setSnackbar({
+        open: true,
+        message: errorMessage,
+        severity: 'error',
+      });
     }
   };
 
@@ -1455,8 +1641,13 @@ const Branches = ({
             showDropdown={true}
             onExport={handleExportBranches}
             onImport={() => setModalOpen(true)}
+            onExecute={handleToggleSelectionMode}
             exportLabel="Export Branches"
             importLabel="Import Branches"
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -1517,33 +1708,34 @@ const Branches = ({
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 400px))',
               gap: '16px',
               height: '100%',
               alignContent: 'start',
+              justifyContent: 'start',
               overflow: 'auto',
               width: '100%',
               pt: '5px',
-               paddingRight:"10px",
+              paddingRight:"10px",
               // More robust responsive grid adjustments
               '@media (max-width: 600px)': {
                 gridTemplateColumns: '1fr',
                 gap: '12px',
               },
               '@media (min-width: 601px) and (max-width: 900px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 380px))',
                 gap: '14px',
               },
               '@media (min-width: 901px) and (max-width: 1200px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 420px))',
                 gap: '16px',
               },
               '@media (min-width: 1201px) and (max-width: 1600px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 450px))',
                 gap: '18px',
               },
               '@media (min-width: 1601px)': {
-                gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 480px))',
                 gap: '20px',
               },
             }}
@@ -1556,6 +1748,12 @@ const Branches = ({
                 onUpdate={handleUpdateBranch}
                 onView={handleViewBranch}
                 userEmail={userEmail}
+                isChecked={selectedBranches.some(
+                  (b) => (b.branchId || b.id) === (branch.branchId || branch.id)
+                )}
+                onCheckboxToggle={
+                  isSelectionMode ? handleCheckboxToggle : undefined
+                }
               />
             ))}
           </Box>
@@ -1606,6 +1804,20 @@ const Branches = ({
         message={snackbar.message}
         severity={snackbar.severity}
       />
+
+      {/* Bulk selection actions - only visible in selection mode */}
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedBranches.length}
+          totalCount={filteredBranches.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="branch"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel="Delete selected"
+        />
+      )}
 
       {/* Confirmation Dialog */}
       <ConfirmationDialog

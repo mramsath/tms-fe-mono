@@ -38,6 +38,7 @@ import {
 } from '@mui/material';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import {
   ConfirmationDialog,
   GenericSearch,
@@ -130,6 +131,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedOrders, setSelectedOrders] = useState([]);
   const [viewMode, setViewMode] = useState('grid');
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
@@ -170,7 +172,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(
@@ -2438,6 +2439,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
 
+      // Clear selection when data changes (pagination, search, filter)
+      setSelectedOrders([]);
+
       if (response.orderCountByStatusDTOS) {
         setOrderCountByStatus(response.orderCountByStatusDTOS);
       }
@@ -2682,6 +2686,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         message: `${selectedTab == 0 ? 'Order' : 'Job'} deleted successfully`,
         severity: 'success',
       });
+      // Clear selection if deleted order was selected
+      if (selectedTab == 0) {
+        setSelectedOrders((prev) => prev.filter((order) => order.id !== id));
+      }
       selectedTab == 0
         ? await fetchTransportOrders()
         : await fetchTransportJobs();
@@ -2700,16 +2708,27 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
-  const handleBulkDelete = () => {
-    if (selectedOrders.length === 0) return;
-    setShowBulkDeleteConfirm(true);
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedOrders([]);
+      }
+      return next;
+    });
   };
 
-  const handleConfirmBulkDelete = async () => {
-    try {
-      if (selectedOrders.length === 0) return;
+  const handleExitSelectionMode = () => {
+    setIsSelectionMode(false);
+    setSelectedOrders([]);
+  };
 
-      const orderIds = selectedOrders.map((order) => order.id);
+  const handleBulkDelete = async () => {
+    if (selectedOrders.length === 0) return;
+
+    const orderIds = selectedOrders.map((order) => order.id);
+
+    try {
       await deleteBulkTransportOrders(orderIds);
 
       setSnackbar({
@@ -2719,11 +2738,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       });
 
       setSelectedOrders([]);
-      setShowBulkDeleteConfirm(false);
       await fetchTransportOrders();
     } catch (error) {
       console.error('Error deleting bulk transport orders:', error);
-      setShowBulkDeleteConfirm(false);
       setSnackbar({
         open: true,
         message:
@@ -3021,8 +3038,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               showDropdown={true}
               onExport={handleExportOrders}
               onImport={() => setModalOpen(true)}
+              onExecute={handleToggleSelectionMode}
               exportLabel="Export Orders"
               importLabel="Import Orders"
+              executeLabel={
+                isSelectionMode ? 'Cancel selection' : 'Select to delete'
+              }
+              executeIcon={<DeleteForeverIcon />}
             />
             <ToggleButtonGroup
               value={viewMode}
@@ -3119,6 +3141,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           onBulkDelete={handleBulkDelete}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          isSelectionMode={isSelectionMode}
+          onExitSelectionMode={handleExitSelectionMode}
         />
       </Box>
 
@@ -3152,18 +3176,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         onReject={() => setShowConfirm(false)}
         message="Do you really want to delete this item?"
         header="Delete Confirmation"
-      />
-
-      <ConfirmationDialog
-        visible={showBulkDeleteConfirm}
-        onAccept={handleConfirmBulkDelete}
-        onReject={() => setShowBulkDeleteConfirm(false)}
-        message={`Are you sure you want to delete ${
-          selectedOrders.length
-        } order${
-          selectedOrders.length > 1 ? 's' : ''
-        }? This action cannot be undone.`}
-        header="Bulk Delete Confirmation"
       />
 
       {/* Field Selection Dialog */}

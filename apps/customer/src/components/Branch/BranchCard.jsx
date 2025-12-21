@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography, Chip } from '@mui/material';
+import { Box, Typography, Chip, Checkbox } from '@mui/material';
 import { ThreeDotMenu } from '@tms/shared';
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -11,7 +11,15 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import { useTranslation } from 'react-i18next';
 import { getTenantColors } from '@tms/shared';
 
-const BranchCard = ({ branch, onDelete, onUpdate, onView, userEmail }) => {
+const BranchCard = ({
+  branch,
+  onDelete,
+  onUpdate,
+  onView,
+  userEmail,
+  isChecked,
+  onCheckboxToggle,
+}) => {
     const { t } = useTranslation("entity");
     const themeColors = getTenantColors(userEmail);
 
@@ -51,7 +59,10 @@ const BranchCard = ({ branch, onDelete, onUpdate, onView, userEmail }) => {
             <Box sx={{ 
                 borderBottom: `1px solid ${themeColors.borderLight}`,
                 paddingBottom: '8px',
-                marginBottom: '4px'
+                marginBottom: '4px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start'
             }}>
                 <Typography 
                     variant="h6" 
@@ -60,7 +71,9 @@ const BranchCard = ({ branch, onDelete, onUpdate, onView, userEmail }) => {
                         fontWeight: '600', 
                         color: themeColors.textPrimary,
                         lineHeight: 1.2,
-                        wordBreak: 'break-word'
+                        wordBreak: 'break-word',
+                        flex: 1,
+                        paddingRight: onCheckboxToggle ? '80px' : '50px'
                     }}
                 >
                     {branch.branchName}
@@ -249,6 +262,32 @@ const BranchCard = ({ branch, onDelete, onUpdate, onView, userEmail }) => {
                         )}
                     </Box>
                 </Box>
+            )}
+
+            {/* Checkbox - Top Right (when in selection mode) */}
+            {onCheckboxToggle && (
+              <Box sx={{ 
+                position: 'absolute',
+                top: '12px',
+                right: '48px',
+                zIndex: 3
+              }}>
+                <Checkbox
+                  checked={isChecked || false}
+                  onChange={() =>
+                    onCheckboxToggle(branch.branchId || branch.id)
+                  }
+                  onClick={(e) => e.stopPropagation()}
+                  sx={{
+                    color: 'rgba(0, 119, 25, 1)',
+                    '&.Mui-checked': {
+                      color: 'rgba(0, 119, 25, 1)',
+                    },
+                    padding: 0,
+                    margin: 0,
+                  }}
+                />
+              </Box>
             )}
 
             {/* Three Dots Menu */}
