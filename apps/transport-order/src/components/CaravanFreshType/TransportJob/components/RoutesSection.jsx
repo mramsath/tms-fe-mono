@@ -45,11 +45,13 @@ import {
 } from './routes-section/dialogs';
 
 // Import hooks
-import { useRouteSelection } from './routes-section/hooks/useRouteSelection';
-import { useRouteFilters } from './routes-section/hooks/useRouteFilters';
-import { useTempRoutes } from './routes-section/hooks/useTempRoutes';
-import { useRouteDialogs } from './routes-section/hooks/useRouteDialogs';
-import { useRouteEffects } from './routes-section/hooks/useRouteEffects';
+import {
+  useRouteSelection,
+  useRouteFilters,
+  useTempRoutes,
+  useRouteDialogs,
+  useRouteEffects,
+} from './routes-section/hooks';
 
 // Import utilities
 import {
@@ -60,8 +62,6 @@ import {
   getRouteName,
   getPreviousWeekDate,
   formatDateForDisplay,
-} from './routes-section/utils/routeHelpers';
-import {
   getSelectableRouteScheduleIdsForTemplate,
   getSelectablePermanentRouteIds,
   getSelectableTempRouteIds,
@@ -69,11 +69,9 @@ import {
   isAllPermanentSelected,
   isAllTempSelected,
   isPermanentRouteSelectable,
-} from './routes-section/utils/routeSelectability';
-import {
   hasOverloadedRoutes,
   hasSelectedOverloadedRoutes,
-} from './routes-section/utils/routeCapacity';
+} from './routes-section/utils';
 import {
   createRouteScheduleTemplates,
   processJobInBulk,
@@ -1068,20 +1066,20 @@ export default function RoutesSection({
             selectedDate={selectedDate}
             selectedScheduleIds={selectedScheduleIds}
             selectedTempRouteIds={selectedTempRouteIds}
-            onRemoveTransportOrder={handleRemoveTransportOrder}
-            onDeleteRoute={handleDeleteRoute}
-            onShowSnackbar={onShowSnackbar}
-            availableTransportOrders={availableTransportOrders}
-            onAutoAssignOrders={onAutoAssignOrders}
-            vehicles={vehicles}
-            onVehicleChanged={handleVehicleChanged}
-            assignedVehicleIds={assignedVehicleIds}
+                  onRemoveTransportOrder={handleRemoveTransportOrder}
+                  onDeleteRoute={handleDeleteRoute}
+                  onShowSnackbar={onShowSnackbar}
+                  availableTransportOrders={availableTransportOrders}
+                  onAutoAssignOrders={onAutoAssignOrders}
+                  vehicles={vehicles}
+                  onVehicleChanged={handleVehicleChanged}
+                  assignedVehicleIds={assignedVehicleIds}
             onToggleRouteSelection={handleToggleRouteSelection}
             onToggleTempRouteSelection={handleToggleTempRouteSelection}
             userEmail={userEmail}
             showOutletsSection={showOutletsSection}
             routesLoading={routesLoading}
-          />
+                />
         </Box>
 
         {/* Loading overlay for routes section only */}
