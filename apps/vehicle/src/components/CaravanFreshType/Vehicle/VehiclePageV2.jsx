@@ -52,6 +52,8 @@ import {
   modelOptions,
   fuelTypeOptions,
   cargoTypeOptions,
+  vehicleFieldMapping,
+  vehicleExportHeaders,
 } from '../../../constants/vehicleOptions';
 import VehicleExcelModal from './VehicleExcelModal';
 import VehicleExcelTable from './VehicleExcelTable';
@@ -60,8 +62,6 @@ import ExcelJS from 'exceljs';
 import {
   validationSchemas,
   getOptionLabel,
-  vehicleExportHeaders,
-  vehicleFieldMapping,
 } from '../../../validation/vehicleValidation';
 import {
   getStatusesWithCounts,
