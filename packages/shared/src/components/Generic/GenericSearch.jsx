@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { TextField, InputAdornment, Box } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import TuneIcon from '@mui/icons-material/Tune';
@@ -9,19 +9,38 @@ const GenericSearch = ({
   value = '',
   isMobile,
   onFilterClick, // <-- Add this prop
-  width="100%"
+  width = '100%',
+  debounceMs = 500,
 }) => {
   const [searchTerm, setSearchTerm] = useState(value);
+  const debounceRef = useRef(null);
 
   // Sync with external value prop
   useEffect(() => {
     setSearchTerm(value);
   }, [value]);
 
+  // Debounce calling onSearch to avoid firing on every keystroke
+  useEffect(() => {
+    if (debounceMs === 0) {
+      onSearch(searchTerm);
+      return;
+    }
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      onSearch(searchTerm);
+      debounceRef.current = null;
+    }, debounceMs);
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+    };
+  }, [searchTerm, debounceMs, onSearch]);
+
   const handleSearch = (term) => {
     setSearchTerm(term);
-    // Pass the search term to parent, not filtered data
-    onSearch(term);
   };
 
   return (
