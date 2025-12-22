@@ -133,6 +133,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   // Fetch transport jobs function - moved outside useEffect to be accessible by handleRefresh
   const fetchTransportJobs = useCallback(
     async (isRefresh = false) => {
+      console.log({ globalFilters });
       try {
         if (!isRefresh) {
           setLoading(true);
@@ -145,10 +146,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           ...(debouncedSearch ? { allSearchValue: debouncedSearch } : {}),
         };
         if (globalFilters?.date) {
-          const range = formatAssignedAtRange(globalFilters.date);
-          if (range) {
-            body.filterFields.push({ key: 'createdAt', keyValue: range });
-          }
+          // const range = formatAssignedAtRange(globalFilters.date);
+          // if (range) {
+          //   body.filterFields.push({ key: 'createdAt', keyValue: range });
+          // }
+          const jobDate = new Date(globalFilters.date)
+            .toISOString()
+            .split('T')[0]; // YYYY-MM-DD
+          body.filterFields.push({ key: 'jobDate', keyValue: jobDate });
         }
         if (selectedVehicleId && selectedVehicleId !== 'ALL') {
           body.filterFields.push({
