@@ -60,6 +60,8 @@ import ExcelJS from 'exceljs';
 import {
   validationSchemas,
   getOptionLabel,
+  vehicleExportHeaders,
+  vehicleFieldMapping,
 } from '../../../validation/vehicleValidation';
 import {
   getStatusesWithCounts,
@@ -85,41 +87,6 @@ const PAGINATION_DEFAULTS = {
 const VehiclePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('vehicle');
   const themeColors = getTenantColors(userEmail);
-
-  // Vehicle export configuration
-  const vehicleExportHeaders = [
-    'name',
-    'registrationPlate',
-    'model',
-    'brand',
-    'duty',
-    'vehicleCategory',
-    'chassisNumber',
-    'modelYear',
-    'serviceDate',
-    'phoneNumber',
-    'color',
-    'fuelType',
-    'cargoType',
-    'active',
-  ];
-
-  const vehicleFieldMapping = {
-    name: 'name',
-    registrationPlate: 'registrationPlate',
-    model: 'model',
-    brand: 'brand',
-    duty: 'duty',
-    vehicleCategory: 'vehicleCategory',
-    chassisNumber: 'chassisNumber',
-    modelYear: 'modelYear',
-    serviceDate: 'serviceDate',
-    phoneNumber: 'phoneNumber',
-    color: 'color',
-    fuelType: 'fuelType',
-    cargoType: 'cargoType',
-    active: 'active',
-  };
 
   // snack state
   const [snackbar, setSnackbar] = useState({
