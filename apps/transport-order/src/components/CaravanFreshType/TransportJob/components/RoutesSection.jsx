@@ -604,8 +604,8 @@ export default function RoutesSection({
       selectedDate,
       routes,
       todaysRoutes,
-      setRoutes,
-      setTodaysRoutes,
+      undefined,
+      undefined,
       setTempRoutes
     );
   };
@@ -632,8 +632,6 @@ export default function RoutesSection({
       setSelectedScheduleIds,
       routes,
       todaysRoutes,
-      setRoutes,
-      setTodaysRoutes,
       setTempRoutes,
     });
   };
@@ -659,7 +657,7 @@ export default function RoutesSection({
     try {
       // Get the selected routes data
       const selectedRoutes = routes.filter((route) => {
-        const scheduleId = route.id || route.scheduleId;
+        const scheduleId = route.scheduleId || route.id;
         return selectedScheduleIds.has(scheduleId);
       });
 
@@ -668,10 +666,11 @@ export default function RoutesSection({
       // Use outlet section's date if available, otherwise fall back to today
       const targetDate = outletSelectedDate || new Date();
 
-      // Check for duplicates on the target date
+      // Check for duplicates on the target date (for today) or against today's routes (for future dates)
+      const checkDate = isToday(targetDate) ? targetDate : new Date();
       const duplicateCheck = checkForDuplicateRoutesService(
         selectedRoutes,
-        targetDate,
+        checkDate,
         outletSelectedDate,
         selectedDate,
         routes,
@@ -687,10 +686,10 @@ export default function RoutesSection({
           executedDuplicates: duplicateCheck.executedDuplicates,
           hasExecutedDuplicates: duplicateCheck.hasExecutedDuplicates,
           selectedRoutes: selectedRoutes,
-          onConfirm: () => {
+          onConfirm: async () => {
             setConfirmDialog((prev) => ({ ...prev, open: false }));
             // Execute with duplicate replacement logic (only non-executed routes will be replaced)
-            executeTemplateCreation(
+            await executeTemplateCreation(
               selectedRoutes,
               duplicateCheck.duplicateNames
             );
