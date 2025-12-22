@@ -12,9 +12,19 @@ import {
 } from '../../../constants/vehicleOptions';
 import { getOptionLabel } from '../../../validation/vehicleValidation';
 import {
+  getDutyLabel,
+  getVehicleCategoryLabel,
+} from '../../../utils/labelUtils';
+import {
   getServiceStatus,
   isVehicleExpired,
 } from '../../../utils/vehicleUtils';
+import {
+  getDutyColors,
+  getVehicleCategoryColors,
+  getServiceStatusColors,
+  VEHICLE_COLORS,
+} from '../../../constants/vehicleColors';
 
 const VehicleCard = ({
   vehicle,
@@ -128,40 +138,33 @@ const VehicleCard = ({
           </Typography>
         </Box>
         <Box display="flex" alignItems="center" gap={1}>
-        <Chip
-          label={getOptionLabel(dutyOptions, duty) || 'N/A'}
-          sx={{
-            backgroundColor:
-              duty === 'light_duty' || duty === 'LIGHT_DUTY'
-                ? '#4A4A4A'
-                : duty === 'medium_duty' || duty === 'MEDIUM_DUTY'
-                ? '#F39426'
-                : '#8B322C',
-            color: '#EBFFF8',
-            fontSize: '12px',
-            height: '24px',
-            borderRadius: '4px',
-            fontWeight: '600',
-          }}
-        />
-          {onCheckboxToggle && (
-          <Checkbox
-            checked={isChecked || false}
-            onChange={() => onCheckboxToggle(id)}
-            onClick={(e) => e.stopPropagation()}
+          <Chip
+            label={getDutyLabel(duty) || 'N/A'}
             sx={{
-              color: 'rgba(0, 119, 25, 1)',
-              '&.Mui-checked': {
-                color: 'rgba(0, 119, 25, 1)',
-              },
-              padding: 0,
-              margin: 0,
-              marginTop: '-2px',
+              ...getDutyColors(duty),
+              fontSize: '12px',
+              height: '24px',
+              borderRadius: '4px',
+              fontWeight: '600',
             }}
           />
-        )}
+          {onCheckboxToggle && (
+            <Checkbox
+              checked={isChecked || false}
+              onChange={() => onCheckboxToggle(id)}
+              onClick={(e) => e.stopPropagation()}
+              sx={{
+                color: 'rgba(0, 119, 25, 1)',
+                '&.Mui-checked': {
+                  color: 'rgba(0, 119, 25, 1)',
+                },
+                padding: 0,
+                margin: 0,
+                marginTop: '-2px',
+              }}
+            />
+          )}
         </Box>
-      
       </Box>
 
       {/* Plate Number */}
@@ -188,7 +191,6 @@ const VehicleCard = ({
             {registrationPlate || 'N/A'}
           </Typography>
         </Box>
-      
       </Box>
 
       <Box display="flex" justifyContent="space-between" alignItems="center">
@@ -205,13 +207,9 @@ const VehicleCard = ({
             {t('vehicleCategory')}
           </Typography>
           <Chip
-            label={
-              getOptionLabel(vehicleCategoryOptions, vehicleCategory) ||
-              'Not set'
-            }
+            label={getVehicleCategoryLabel(vehicleCategory) || 'Not set'}
             sx={{
-              backgroundColor: vehicleCategory ? '#DDEDFF' : '#F5F5F5',
-              color: vehicleCategory ? '#053E7F' : '#666666',
+              ...getVehicleCategoryColors(vehicleCategory),
               fontSize: '12px',
               height: '24px',
               borderRadius: '4px',
@@ -222,30 +220,7 @@ const VehicleCard = ({
         <Chip
           label={statusLabel}
           sx={{
-            backgroundColor:
-              statusLabel === 'Active'
-                ? '#006355'
-                : statusLabel === 'Need service'
-                ? '#FFD041'
-                : statusLabel === 'Service is near'
-                ? '#DDEDFF'
-                : statusLabel === 'Expired'
-                ? '#8B322C'
-                : statusLabel === 'Not set'
-                ? '#F5F5F5'
-                : '#DDEDFF',
-            color:
-              statusLabel === 'Active'
-                ? '#F7F7F7'
-                : statusLabel === 'Need service'
-                ? '#573300'
-                : statusLabel === 'Service is near'
-                ? '#053E7F'
-                : statusLabel === 'Expired'
-                ? '#F7F7F7'
-                : statusLabel === 'Not set'
-                ? '#666666'
-                : '#053E7F',
+            ...getServiceStatusColors(statusLabel),
             fontSize: '12px',
             height: '24px',
             borderRadius: '4px',
