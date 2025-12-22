@@ -912,19 +912,20 @@ export default function RoutesSection({
   // are now provided by the useRouteFilters hook above
 
   return (
-    <Paper
-      elevation={2}
-      sx={{
-        flex: 1,
-        p: { xs: 0.75, sm: 1, md: 1.25 },
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: 0,
-        height: '100%',
-        overflow: 'hidden',
-      }}
-      ref={containerRef}
-    >
+    <>
+      <Paper
+        elevation={2}
+        sx={{
+          flex: 1,
+          p: { xs: 0.75, sm: 1, md: 1.25 },
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: 0,
+          height: '100%',
+          overflow: 'hidden',
+        }}
+        ref={containerRef}
+      >
       <RoutesHeader
         showOutletsSection={showOutletsSection}
         onToggleOutletsSection={onToggleOutletsSection}
@@ -1080,5 +1081,43 @@ export default function RoutesSection({
         </Box>
       )}
     </Paper>
+
+    {/* Dialogs */}
+    <ExecuteRoutesDialog
+      open={executeConfirmDialog.open}
+      onClose={handleCancelExecuteConfirmation}
+      onConfirm={handleConfirmedExecuteRoutes}
+    />
+
+    <BulkDeleteDialog
+      open={bulkDeleteDialog.open}
+      onClose={handleCloseBulkDeleteDialog}
+      onConfirm={handleConfirmBulkDeletePermanentRoutes}
+      routeCount={bulkDeleteDialog.routeCount}
+    />
+
+    <ClearTempRoutesDialog
+      open={clearTempRoutesDialog.open}
+      onClose={handleCloseClearTemporaryRoutesDialog}
+      onConfirm={handleConfirmClearTemporaryRoutes}
+      routeCount={clearTempRoutesDialog.routeCount}
+    />
+
+    <DuplicateRoutesDialog
+      open={confirmDialog.open}
+      onClose={() => setConfirmDialog({ open: false })}
+      onConfirm={confirmDialog.onConfirm}
+      duplicateRoutes={confirmDialog.duplicateRoutes}
+      executedDuplicates={confirmDialog.executedDuplicates}
+      hasExecutedDuplicates={confirmDialog.hasExecutedDuplicates}
+    />
+
+    <PreviousWeekDialog
+      open={previousWeekDialog.open}
+      onClose={handleCancelPreviousWeekDialog}
+      onConfirm={handleConfirmedPreviousWeekSchedule}
+      previousWeekDate={getPreviousWeekDate(selectedDate)}
+    />
+    </>
   );
 }
