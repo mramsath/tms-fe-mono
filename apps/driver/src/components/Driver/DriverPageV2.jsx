@@ -45,45 +45,21 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import DriverExcelModal from './DriverExcelModal';
 import DriverExcelTable from './DriverExcelTable';
-import ExcelJS from 'exceljs';
 import { bulkUploadValidationSchema } from '../../validation/driverValidation';
 import {
   generateDriverExcelTemplate,
   processExcelFile,
 } from '../../utils/excelUtils';
-import { convertExcelDataToJson } from '../../utils/driverUtils';
+import useDriverUpload from '../../hooks/useDriverUpload';
 import { exportToCSV } from '@tms/shared';
-import { saveAs } from 'file-saver';
-import {
-  excelConfig as driverExcelConfig,
-  drivingLicenseTypes,
-  genderList,
-  statusList,
-  eligibleVehicles,
-  healthConditions,
-  bloodGroups,
-} from '../../constants/driverOptions';
 import { getTenantColors } from '@tms/shared';
 
-// Helper function to format dates to YYYY-MM-DD format for Excel export
-const formatDateForExport = (dateValue) => {
-  if (!dateValue) return '';
-
-  try {
-    const date = new Date(dateValue);
-    if (isNaN(date.getTime())) return '';
-
-    // Format as YYYY-MM-DD
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  } catch (error) {
-    console.error('Error formatting date:', error);
-    return '';
-  }
-};
+import useDrivers from '../../hooks/useDrivers';
+import {
+  exportDriversIntoTemplate,
+  formatDateForExport,
+} from '../../utils/excelUtils';
+import DriverDetailsDialog from './DriverDetailsDialog';
 
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
@@ -117,34 +93,18 @@ const DriverPageV2 = ({ userEmail }) => {
     'active',
   ];
 
-  const [selectedStatus, setSelectedStatus] = useState('All');
-  const [drivers, setDrivers] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [showNewDriverPage, setShowNewDriverPage] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-  const [selectedDrivers, setSelectedDrivers] = useState([]);
-  const [isSelectionMode, setIsSelectionMode] = useState(false);
-  const [totalItems, setTotalItems] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [dateRange] = useState(null);
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [driverToView, setDriverToView] = useState(null);
 
-  const [uploadStatus, setUploadStatus] = useState(null);
-  const [uploadMessage, setUploadMessage] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const [previewData, setPreviewData] = useState(null);
-  const [editRowIdx, setEditRowIdx] = useState(null);
-  const [editRowData, setEditRowData] = useState([]);
-  const [tableData, setTableData] = useState(null);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
+  // Upload state and handlers delegated to `useDriverUpload` hook
+
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -152,11 +112,46 @@ const DriverPageV2 = ({ userEmail }) => {
   });
 
   const [isSynced] = useState(false);
-  const [lastWialonSyncTime, setLastWialonSyncTime] = useState(null);
-  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
-  const hasActivatedSearchClearRef = useRef(false);
-  const hasActivatedPaginationRef = useRef(false);
-  const handleSyncToggleRef = useRef(null);
+
+  // Driver business logic from hook
+  const showSnackbar = useCallback(({ message, severity }) => {
+    setSnackbar({ open: true, message, severity });
+  }, []);
+
+  const driversHook = useDrivers({ onSnack: showSnackbar });
+
+  const {
+    drivers,
+    loading,
+    totalItems,
+    statuses,
+    selectedStatus,
+    setSelectedStatus,
+    currentPage,
+    pageSize,
+    selectedDrivers,
+    isSelectionMode,
+    fetchDrivers,
+    handleSyncToggle,
+    handleSearch,
+    clearAllFilters,
+    handlePageChange,
+    handlePageSizeChange,
+    handleCheckboxToggle,
+    handleSelectAll,
+    allSelected,
+    someSelected,
+    handleBulkDelete,
+    handleToggleSelectionMode,
+    handleDelete,
+    searchQuery,
+    searchLoading,
+    isSyncing,
+    lastWialonSyncTime,
+    initialLoadComplete,
+    setInitialLoadComplete,
+  } = driversHook;
+
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
@@ -167,13 +162,6 @@ const DriverPageV2 = ({ userEmail }) => {
   // Auto-refresh configuration
   const AUTO_REFRESH_INTERVAL =
     Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
-
-  // Status filter options with counts
-  const [statuses, setStatuses] = useState([
-    { status: 'All', count: 0 },
-    { status: 'Active', count: 0 },
-    { status: 'Inactive', count: 0 },
-  ]);
 
   // Helper function to format dates
   const formatDate = (date) => {
@@ -190,382 +178,20 @@ const DriverPageV2 = ({ userEmail }) => {
     setSelectedStatus(status);
   };
 
-  const fetchDrivers = useCallback(
-    async (isSearch = false) => {
-      if (isSearch) {
-        setSearchLoading(true);
-      } else {
-        setLoading(true);
-      }
-      try {
-        const params = {
-          page: currentPage - 1,
-          size: pageSize,
-          sort: 'id,desc',
-        };
-
-        // if (selectedStatus && selectedStatus !== 'All') {
-        //   params.status = selectedStatus;
-        // }
-
-        const trimmed = (searchQuery || '').trim();
-        const normalizedSearch = trimmed.toLowerCase();
-
-        // Build payload based on selected status
-        let payload = {};
-
-        if (selectedStatus === 'Active') {
-          // Active status payload
-          payload = {
-            value: normalizedSearch,
-            allTrue: false,
-            active: true,
-            deleted: false,
-          };
-        } else if (selectedStatus === 'Inactive') {
-          // Inactive status payload
-          payload = {
-            value: normalizedSearch,
-            allTrue: false,
-            active: false,
-            deleted: false,
-          };
-        } else {
-          // All status payload
-          payload = {
-            value: normalizedSearch,
-            allTrue: true,
-            deleted: false,
-          };
-        }
-
-        const response = await filterDrivers(params, payload);
-        setDrivers(response.content);
-        setTotalItems(response.totalElements);
-
-        // Clear selection when data changes (pagination, search, filter)
-        setSelectedDrivers([]);
-
-        const syncTimestamp = response.lastWialonSync || null;
-        if (syncTimestamp) {
-          try {
-            setLastWialonSyncTime(new Date(syncTimestamp));
-          } catch {
-            setLastWialonSyncTime(null);
-          }
-        } else {
-          setLastWialonSyncTime(null);
-        }
-
-        // Extract and update status counts
-        if (response.statusCounts && response.statusCounts.length > 0) {
-          const activeCount =
-            response.statusCounts.find((s) => s.active === true)?.count || 0;
-          const inactiveCount =
-            response.statusCounts.find((s) => s.active === false)?.count || 0;
-          const totalCount = activeCount + inactiveCount;
-
-          // Update statuses with counts
-          setStatuses([
-            { status: 'All', count: totalCount },
-            { status: 'Active', count: activeCount },
-            { status: 'Inactive', count: inactiveCount },
-          ]);
-        }
-      } catch (error) {
-        console.error('Error fetching drivers:', error);
-        setSnackbar({
-          open: true,
-          message: 'Error fetching drivers',
-          severity: 'error',
-        });
-      } finally {
-        if (isSearch) {
-          setSearchLoading(false);
-        } else {
-          setLoading(false);
-        }
-      }
-    },
-    [currentPage, pageSize, selectedStatus, searchQuery]
-  );
-
-  const fetchWialonDrivers = useCallback(async () => {
-    setLoading(true);
-    try {
-      setIsSyncing(true);
-      const params = {
-        page: currentPage - 1,
-        size: pageSize,
-      };
-
-      const trimmedSearch = (searchQuery || '').trim();
-      if (trimmedSearch) {
-        params.search = trimmedSearch.toLowerCase();
-      }
-
-      const response = await getAllWialonDrivers(params);
-      if (response) {
-        await fetchDrivers(Boolean(trimmedSearch));
-        setSnackbar({
-          open: true,
-          message: t('messages.driverWialoanFetched'),
-          severity: 'success',
-        });
-      }
-    } catch (error) {
-      console.error('Error fetching wialon drivers:', error);
-      setSnackbar({
-        open: true,
-        message: t('messages.errorFetchingWialondrivers'),
-        severity: 'error',
-      });
-    } finally {
-      setLoading(false);
-      setIsSyncing(false);
-    }
-  }, [currentPage, pageSize, searchQuery, fetchDrivers, t]);
-
-  const handleSyncToggle = useCallback(async () => {
-    await fetchWialonDrivers();
-  }, [fetchWialonDrivers]);
-
   // Check for driver filter from navigation on component mount
   useEffect(() => {
     const driverFilter = sessionStorage.getItem('driverFilter');
     if (driverFilter) {
-      setSearchQuery(driverFilter);
+      // delegate to hook's search handler
+      handleSearch(driverFilter);
       // Clear the filter from session storage after using it
       sessionStorage.removeItem('driverFilter');
     }
   }, []);
 
-  useEffect(() => {
-    handleSyncToggleRef.current = handleSyncToggle;
-  }, [handleSyncToggle]);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const runInitialSync = async () => {
-      try {
-        if (handleSyncToggleRef.current) {
-          await handleSyncToggleRef.current();
-        }
-      } finally {
-        if (isMounted) {
-          hasActivatedSearchClearRef.current = false;
-          hasActivatedPaginationRef.current = false;
-          setInitialLoadComplete(true);
-        }
-      }
-    };
-
-    runInitialSync();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!initialLoadComplete) return;
-
-    const trimmed = (searchQuery || '').trim();
-    if (!trimmed) {
-      setSearchLoading(false);
-      return;
-    }
-
-    setSearchLoading(true);
-    const delayedSearch = setTimeout(() => {
-      if (currentPage !== 1) {
-        setCurrentPage(1);
-        setSearchLoading(false);
-      } else {
-        const fetchPromise = fetchDrivers(true);
-        if (fetchPromise?.finally) {
-          fetchPromise.finally(() => setSearchLoading(false));
-        } else {
-          setSearchLoading(false);
-        }
-      }
-    }, 600);
-
-    return () => {
-      clearTimeout(delayedSearch);
-    };
-  }, [searchQuery, fetchDrivers, currentPage, initialLoadComplete]);
-
-  useEffect(() => {
-    if (!initialLoadComplete) return;
-
-    // Avoid immediate fetch during active search typing
-    const trimmed = (searchQuery || '').trim();
-    if (trimmed) return;
-
-    if (!hasActivatedPaginationRef.current) {
-      hasActivatedPaginationRef.current = true;
-      return;
-    }
-
-    if (currentPage !== 1) {
-      setCurrentPage(1);
-    } else {
-      fetchDrivers();
-    }
-  }, [
-    selectedStatus,
-    currentPage,
-    fetchDrivers,
-    searchQuery,
-    initialLoadComplete,
-  ]);
-
-  // When search is cleared, fetch immediately without debounce
-  useEffect(() => {
-    if (!initialLoadComplete) return;
-
-    if (!hasActivatedSearchClearRef.current) {
-      hasActivatedSearchClearRef.current = true;
-      return;
-    }
-
-    if (!searchQuery.trim()) {
-      fetchDrivers();
-    }
-  }, [searchQuery, fetchDrivers, initialLoadComplete]);
-
-  // Auto-refresh Wialon sync
-  useEffect(() => {
-    if (!initialLoadComplete) return;
-    if (isSyncing) return;
-    if (!AUTO_REFRESH_INTERVAL || AUTO_REFRESH_INTERVAL < 1000) return;
-
-    const autoRefreshInterval = setInterval(() => {
-      if (!isSyncing && handleSyncToggleRef.current) {
-        handleSyncToggleRef.current();
-      }
-    }, AUTO_REFRESH_INTERVAL);
-
-    return () => clearInterval(autoRefreshInterval);
-  }, [initialLoadComplete, isSyncing, AUTO_REFRESH_INTERVAL]);
-
   const openConfirmation = (id) => {
     setSelectedId(id);
     setShowConfirm(true);
-  };
-
-  const handleDelete = async (id) => {
-    try {
-      await deleteDriver(id);
-      setSnackbar({
-        open: true,
-        message: 'Driver deleted successfully',
-        severity: 'success',
-      });
-      // Clear selection if deleted driver was selected
-      setSelectedDrivers((prev) => prev.filter((d) => d.id !== id));
-      fetchDrivers();
-    } catch (error) {
-      console.error('Error deleting driver:', error);
-      setSnackbar({
-        open: true,
-        message: error?.response?.data?.message || 'Error deleting driver',
-        severity: 'error',
-      });
-    }
-  };
-
-  const handleToggleSelectionMode = () => {
-    setIsSelectionMode((prev) => {
-      const next = !prev;
-      if (!next) {
-        setSelectedDrivers([]);
-      }
-      return next;
-    });
-  };
-
-  const handleCheckboxToggle = (id) => {
-    setSelectedDrivers((prevSelectedDrivers) => {
-      let updatedSelectedDrivers = [...prevSelectedDrivers];
-      const selectedDriver = drivers.find((driver) => driver.id === id);
-
-      if (updatedSelectedDrivers.some((driver) => driver.id === id)) {
-        // Remove the driver if it is already selected
-        updatedSelectedDrivers = updatedSelectedDrivers.filter(
-          (driver) => driver.id !== id
-        );
-      } else if (selectedDriver) {
-        // Add the full driver object if it is not already selected
-        updatedSelectedDrivers.push(selectedDriver);
-      }
-
-      // If nothing is selected anymore, exit selection mode
-      if (updatedSelectedDrivers.length === 0) {
-        setIsSelectionMode(false);
-      }
-
-      return updatedSelectedDrivers;
-    });
-  };
-
-  const allSelected =
-    drivers.length > 0 && selectedDrivers.length === drivers.length;
-  const someSelected =
-    selectedDrivers.length > 0 && selectedDrivers.length < drivers.length;
-
-  const handleSelectAll = (checked) => {
-    if (checked) {
-      setSelectedDrivers(drivers);
-    } else {
-      setSelectedDrivers([]);
-      setIsSelectionMode(false);
-    }
-  };
-
-  const handleBulkDelete = async () => {
-    if (selectedDrivers.length === 0) return;
-
-    const driverIds = selectedDrivers.map((d) => d.id);
-
-    try {
-      await bulkDeleteDrivers(driverIds);
-      setSnackbar({
-        open: true,
-        message: `${selectedDrivers.length} driver(s) deleted successfully`,
-        severity: 'success',
-      });
-      setSelectedDrivers([]);
-      fetchDrivers();
-    } catch (error) {
-      console.error('Error deleting drivers in bulk:', error);
-      setSnackbar({
-        open: true,
-        message: error?.response?.data?.message || 'Error deleting drivers',
-        severity: 'error',
-      });
-    }
-  };
-
-  const handleSearch = (query) => {
-    setSearchQuery(query);
-  };
-
-  const clearAllFilters = () => {
-    setSearchQuery('');
-    setSelectedStatus('All');
-    setCurrentPage(1);
-  };
-
-  const handlePageChange = (newPage) => {
-    setCurrentPage(newPage);
-  };
-
-  const handlePageSizeChange = (newSize) => {
-    setPageSize(newSize);
-    setCurrentPage(1);
   };
 
   const handleView = (driver) => {
@@ -703,476 +329,40 @@ const DriverPageV2 = ({ userEmail }) => {
     }
   };
 
-  // Export drivers by filling the existing Driver upload template with current data
-  const exportDriversIntoTemplate = async (data) => {
-    try {
-      const workbook = new ExcelJS.Workbook();
-
-      // Main sheet matching upload template
-      const uploadSheet = workbook.addWorksheet(
-        driverExcelConfig.sheetName || 'Driver Upload'
-      );
-      uploadSheet.columns = [
-        { header: 'id', key: 'id', width: 15 },
-        { header: 'firstName', key: 'firstName', width: 20 },
-        { header: 'lastName', key: 'lastName', width: 20 },
-        { header: 'dateOfBirth', key: 'dateOfBirth', width: 15 },
-        { header: 'nationalId', key: 'nationalId', width: 20 },
-        { header: 'gender', key: 'gender', width: 15 },
-        { header: 'bloodGroup', key: 'bloodGroup', width: 15 },
-        { header: 'licenseNumber', key: 'licenseNumber', width: 20 },
-        { header: 'licenseValidity', key: 'licenseValidity', width: 15 },
-        { header: 'licenseType', key: 'licenseType', width: 25 },
-        { header: 'primaryPhoneNumber', key: 'primaryPhoneNumber', width: 20 },
-        {
-          header: 'secondaryPhoneNumber',
-          key: 'secondaryPhoneNumber',
-          width: 20,
-        },
-        { header: 'email', key: 'email', width: 25 },
-        { header: 'address', key: 'address', width: 30 },
-        { header: 'vehicleCategories', key: 'vehicleCategories', width: 30 },
-        { header: 'hireDate', key: 'hireDate', width: 15 },
-        { header: 'healthCondition', key: 'healthCondition', width: 20 },
-        { header: 'active', key: 'active', width: 15 },
-      ];
-
-      // Header styling (required fields red, others blue)
-      const headerRow = uploadSheet.getRow(1);
-      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
-      headerRow.eachCell((cell, colNumber) => {
-        const columnKey = uploadSheet.columns[colNumber - 1]?.key;
-        if ((driverExcelConfig.requiredFields || []).includes(columnKey)) {
-          cell.fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: 'FF0000' },
-          };
-        } else {
-          cell.fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: '4472C4' },
-          };
-        }
-      });
-
-      // Hidden sheets for dropdowns
-      const addHiddenList = (title, values) => {
-        const ws = workbook.addWorksheet(title);
-        ws.state = 'veryHidden';
-        ws.addRow([title]);
-        values.forEach((v) =>
-          ws.addRow([String(typeof v === 'string' ? v : v?.value)])
-        );
-      };
-      addHiddenList(
-        'Gender',
-        (genderList || []).map((g) => g.value)
-      );
-      addHiddenList(
-        'BloodGroups',
-        (bloodGroups || []).map((bg) => bg.value)
-      );
-      addHiddenList(
-        'LicenseTypes',
-        (drivingLicenseTypes || []).map((lt) => lt.value)
-      );
-      addHiddenList(
-        'VehicleCategories',
-        (eligibleVehicles || []).map((vc) => vc.value)
-      );
-      addHiddenList(
-        'Status',
-        (statusList || []).map((s) => String(s.value))
-      );
-      addHiddenList(
-        'HealthConditions',
-        (healthConditions || []).map((hc) => hc.value)
-      );
-
-      // Add driver rows first
-      (data || []).forEach((d) => {
-        uploadSheet.addRow({
-          id: d.id || '',
-          firstName: d.firstName || '',
-          lastName: d.lastName || '',
-          dateOfBirth: formatDateForExport(d.dateOfBirth),
-          nationalId: d.nationalId || '',
-          gender: d.gender || '',
-          bloodGroup: d.bloodGroup || '',
-          licenseNumber: d.licenseNumber || '',
-          licenseValidity: formatDateForExport(d.licenseValidity),
-          licenseType: d.licenseType || '',
-          primaryPhoneNumber: d.primaryPhoneNumber || '',
-          secondaryPhoneNumber: d.secondaryPhoneNumber || '',
-          email: d.email || '',
-          address: d.address || '',
-          vehicleCategories: Array.isArray(d.vehicleCategories)
-            ? d.vehicleCategories.join(',')
-            : d.vehicleCategories || '',
-          hireDate: formatDateForExport(d.hireDate),
-          healthCondition: d.healthCondition || '',
-          active:
-            typeof d.active === 'boolean'
-              ? d.active
-                ? 'true'
-                : 'false'
-              : d.active || '',
-        });
-      });
-
-      // Apply validations AFTER data, with buffer
-      const lastRow = uploadSheet.lastRow?.number || 1;
-      const validationBuffer = 50;
-      const applyUntil = Math.max(lastRow + validationBuffer, 2);
-
-      const genderValues = (genderList || []).map((g) => g.value);
-      const bloodGroupValues = (bloodGroups || []).map((bg) => bg.value);
-      const licenseTypeValues = (drivingLicenseTypes || []).map(
-        (lt) => lt.value
-      );
-      const vehicleCategoryValues = (eligibleVehicles || []).map(
-        (vc) => vc.value
-      );
-      const statusValues = (statusList || []).map((s) => String(s.value));
-      const healthConditionValues = (healthConditions || []).map(
-        (hc) => hc.value
-      );
-
-      for (let row = 2; row <= applyUntil; row++) {
-        // Gender (F)
-        uploadSheet.getCell(`F${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: true,
-          formulae: [`"${genderValues.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Gender',
-          error: 'Please select a valid gender',
-        };
-        // Blood Group (G)
-        uploadSheet.getCell(`G${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: true,
-          formulae: [`"${bloodGroupValues.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Blood Group',
-          error: 'Please select a valid blood group',
-        };
-        // License Type (J)
-        uploadSheet.getCell(`J${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [`"${licenseTypeValues.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid License Type',
-          error: 'Please select a valid license type',
-        };
-        // Vehicle Categories (O)
-        uploadSheet.getCell(`O${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [`"${vehicleCategoryValues.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Vehicle Category',
-          error: 'Please select a valid vehicle category',
-        };
-        // Health Condition (Q)
-        uploadSheet.getCell(`Q${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [`"${healthConditionValues.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Health Condition',
-          error: 'Please select a valid health condition',
-        };
-        // Active (R)
-        uploadSheet.getCell(`R${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: [`"${statusValues.join(',')}"`],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Status',
-          error: 'Please select a valid status',
-        };
-
-        // Formats: dates as text, phones as text
-        uploadSheet.getCell(`D${row}`).numFmt = '@';
-        uploadSheet.getCell(`I${row}`).numFmt = '@';
-        uploadSheet.getCell(`P${row}`).numFmt = '@';
-        uploadSheet.getCell(`K${row}`).numFmt = '@';
-        uploadSheet.getCell(`L${row}`).numFmt = '@';
-      }
-
-      // No borders
-
-      // Download
-      const buffer = await workbook.xlsx.writeBuffer();
-      saveAs(
-        new Blob([buffer]),
-        `Driver_Upload_Template_Filled_${
-          new Date().toISOString().split('T')[0]
-        }.xlsx`
-      );
-    } catch (error) {
-      console.error('Error exporting drivers into template:', error);
-      throw error;
-    }
-  };
+  // upload handlers are delegated to `useDriverUpload` hook
+  const driverUpload = useDriverUpload({
+    onSnack: showSnackbar,
+    onSuccess: fetchDrivers,
+  });
 
   const handleModalClose = () => {
     setModalOpen(false);
-    setUploading(false);
     setUploadStatus(null);
     setUploadMessage('');
     setPreviewData(null);
     setTableData(null);
+    handleCancelEdit();
   };
-
-  const handleFileUpload = async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setUploading(true);
-    setUploadStatus(null);
-    setUploadMessage('');
-    setPreviewData(null);
-    setTableData(null);
-
-    try {
-      const { headers, dataRows } = await processExcelFile(file);
-
-      let hasError = false;
-      const failedRows = [];
-
-      // Validate each row and attach errors
-      const validatedRows = dataRows.map((row, rowIndex) => {
-        const rowObj = {};
-
-        // Map all schema fields, ensuring all required fields are included
-        Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
-          const idx = headers.findIndex(
-            (schemaKey) => schemaKey.toLowerCase() === key.toLowerCase()
-          );
-          // Always include the field in validation, even if empty
-          rowObj[key] =
-            idx !== -1 && row[idx] !== undefined && row[idx] !== null
-              ? row[idx]
-              : '';
-        });
-
-        const errors = {};
-        try {
-          bulkUploadValidationSchema.validateSync(rowObj, {
-            abortEarly: false,
-          });
-        } catch (err) {
-          hasError = true;
-          if (err.inner) {
-            err.inner.forEach((e) => {
-              errors[e.path] = e.message;
-            });
-          }
-          failedRows.push({
-            rowNumber: rowIndex + 2,
-            data: rowObj,
-            errors: { ...errors },
-          });
-        }
-
-        return [...row, JSON.parse(JSON.stringify(errors))];
-      });
-
-      const previewWithErrors = [headers, ...validatedRows];
-
-      if (failedRows.length > 0) {
-        console.error('Validation failed for rows:', failedRows);
-      }
-
-      setPreviewData(previewWithErrors);
-      setTableData([headers, ...dataRows]);
-      setUploading(false);
-
-      if (hasError) {
-        setUploadStatus('error');
-        setUploadMessage(
-          `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
-        );
-      } else {
-        setUploadStatus('success');
-        setUploadMessage('Bulk upload successful! All fields are correct.');
-      }
-    } catch (err) {
-      console.error('Unexpected file upload error:', err);
-      setUploading(false);
-      setUploadStatus('error');
-      setUploadMessage(
-        'Bulk upload failed. Please check your file and required fields.'
-      );
-      setPreviewData(null);
-      setTableData(null);
-    }
-  };
-
-  const handleEditRow = (rowIdx) => {
-    setEditRowIdx(rowIdx);
-    setEditRowData([
-      ...previewData[rowIdx + 1].slice(0, previewData[0].length),
-    ]);
-  };
-
-  const handleSaveRow = async (rowIdx) => {
-    const headers = previewData[0];
-    const rowObj = {};
-
-    // Map all schema fields, ensuring all required fields are included
-    Object.keys(bulkUploadValidationSchema.fields).forEach((key) => {
-      const idx = headers.findIndex(
-        (schemaKey) => schemaKey.toLowerCase() === key.toLowerCase()
-      );
-      // Always include the field in validation, even if empty
-      rowObj[key] =
-        idx !== -1 &&
-        editRowData[idx] !== undefined &&
-        editRowData[idx] !== null
-          ? editRowData[idx]
-          : '';
-    });
-
-    const errors = {};
-    try {
-      bulkUploadValidationSchema.validateSync(rowObj, { abortEarly: false });
-    } catch (err) {
-      if (err.inner) {
-        err.inner.forEach((e) => {
-          errors[e.path] = e.message;
-        });
-      }
-    }
-
-    const serializableErrors = JSON.parse(JSON.stringify(errors));
-
-    const updatedPreviewData = previewData.map((row, idx) => {
-      if (idx === rowIdx + 1) {
-        return [...editRowData, serializableErrors];
-      }
-      return row;
-    });
-
-    setPreviewData(updatedPreviewData);
-
-    const updatedTableData = tableData.map((row, idx) =>
-      idx === rowIdx + 1 ? editRowData : row
-    );
-    setTableData(updatedTableData);
-
-    const newFailedRows = updatedPreviewData
-      .slice(1)
-      .reduce((acc, row, index) => {
-        const rowErrors = row[row.length - 1];
-        if (rowErrors && Object.keys(rowErrors).length > 0) {
-          acc.push(index + 2);
-        }
-        return acc;
-      }, []);
-
-    if (newFailedRows.length > 0) {
-      setUploadStatus('error');
-      setUploadMessage(
-        `Validation errors found in ${newFailedRows.length} data row(s). Please review the highlighted errors below.`
-      );
-    } else {
-      setUploadStatus('success');
-      setUploadMessage('Bulk upload successful! All fields are correct.');
-    }
-
-    setEditRowIdx(null);
-    setEditRowData([]);
-  };
-
-  const handleCancelEdit = () => {
-    setEditRowIdx(null);
-    setEditRowData([]);
-  };
-
-  const handleDeleteRow = (rowIdx) => {
-    const updatedPreviewData = previewData.filter(
-      (_, idx) => idx !== rowIdx + 1
-    );
-    setPreviewData(updatedPreviewData);
-
-    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
-    setTableData(updatedTableData);
-
-    // Re-validate remaining rows to update upload status
-    const remainingRows = updatedPreviewData.slice(1); // Skip header row
-    const failedRows = remainingRows.reduce((acc, row, index) => {
-      const rowErrors = row[row.length - 1]; // Errors are in the last column
-      if (rowErrors && Object.keys(rowErrors).length > 0) {
-        acc.push(index + 2); // +2 because we skip header and use 1-based indexing
-      }
-      return acc;
-    }, []);
-
-    // Update upload status based on remaining validation errors
-    if (failedRows.length > 0) {
-      setUploadStatus('error');
-      setUploadMessage(
-        `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
-      );
-    } else if (remainingRows.length > 0) {
-      setUploadStatus('success');
-      setUploadMessage('Bulk upload successful! All fields are correct.');
-    } else {
-      // No rows left
-      setUploadStatus(null);
-      setUploadMessage('');
-    }
-  };
-
-  const handleSendToBackend = async () => {
-    if (!tableData || tableData.length < 2) return;
-
-    const jsonData = convertExcelDataToJson(tableData);
-
-    try {
-      setUploading(true);
-      // Split payload into updates (with id) and creates (without id)
-      const updates = jsonData.filter((d) => d.id);
-      const creates = jsonData.filter((d) => !d.id);
-
-      if (updates.length > 0) {
-        await updateBulkDrivers(updates);
-      }
-
-      if (creates.length > 0) {
-        await createBulkDrivers(creates);
-      }
-
-      setSnackbar({
-        open: true,
-        message: `Successfully processed ${jsonData.length} driver record(s)!`,
-        severity: 'success',
-      });
-      fetchDrivers();
-      handleModalClose();
-    } catch (error) {
-      let message = 'Bulk driver save failed.';
-      if (error.response?.data?.message) {
-        message = error.response.data.message;
-      } else if (error.message) {
-        message = error.message;
-      }
-      setSnackbar({
-        open: true,
-        message,
-        severity: 'error',
-      });
-    } finally {
-      setUploading(false);
-    }
-  };
-
+  const {
+    uploadStatus,
+    uploadMessage,
+    uploading,
+    previewData,
+    tableData,
+    editRowIdx,
+    editRowData,
+    handleFileUpload,
+    handleEditRow,
+    handleSaveRow,
+    handleCancelEdit,
+    handleDeleteRow,
+    handleSendToBackend,
+    setPreviewData,
+    setTableData,
+    setUploadStatus,
+    setUploadMessage,
+    setEditRowData,
+  } = driverUpload;
   if (showNewDriverPage) {
     return (
       <DriverForm
@@ -1441,7 +631,10 @@ const DriverPageV2 = ({ userEmail }) => {
       >
         <DriverExcelModal
           handleDownloadTemplate={handleDownloadTemplate}
-          handleFileUpload={handleFileUpload}
+          handleFileUpload={(e) => {
+            const file = e?.target?.files?.[0];
+            if (file) handleFileUpload(file);
+          }}
           uploadStatus={uploadStatus}
           uploadMessage={uploadMessage}
           uploading={uploading}
@@ -1451,8 +644,7 @@ const DriverPageV2 = ({ userEmail }) => {
             setTableData(null);
             setUploadStatus(null);
             setUploadMessage('');
-            setEditRowIdx(null);
-            setEditRowData([]);
+            handleCancelEdit();
           }}
         >
           <DriverExcelTable
@@ -1470,237 +662,13 @@ const DriverPageV2 = ({ userEmail }) => {
         </DriverExcelModal>
       </ModalView>
 
-      <Dialog
+      <DriverDetailsDialog
         open={viewModalOpen}
         onClose={handleCloseViewModal}
-        maxWidth="md"
-        fullWidth
-      >
-        <DialogTitle
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            bgcolor: '#f5f7fa',
-          }}
-        >
-          <PersonIcon color="primary" />
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
-            Driver Details
-          </Typography>
-          <IconButton
-            aria-label="edit"
-            onClick={handleEditFromView}
-            sx={{ mr: 1 }}
-          >
-            <EditIcon />
-          </IconButton>
-          <IconButton aria-label="close" onClick={handleCloseViewModal}>
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent dividers sx={{ bgcolor: '#f9fbfd' }}>
-          {driverToView && (
-            <Box>
-              <Box
-                display="flex"
-                alignItems="center"
-                gap={3}
-                p={2}
-                mb={3}
-                sx={{ bgcolor: '#fff', borderRadius: 2, boxShadow: 1 }}
-              >
-                <Box>
-                  <img
-                    src={driverToView.imageUrl || '/favicon.png'}
-                    alt="Driver"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = '/favicon.png';
-                    }}
-                    style={{
-                      width: 120,
-                      height: 120,
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      border: '2px solid #1976d2',
-                      backgroundColor: themeColors.cardBackground || '#fff',
-                    }}
-                  />
-                </Box>
-                <Box>
-                  <Typography variant="h5" fontWeight={700}>
-                    {driverToView.firstName} {driverToView.lastName}
-                  </Typography>
-                  <Box display="flex" gap={1} mt={1}>
-                    <Chip label={driverToView.gender || 'N/A'} color="info" />
-                    <Chip
-                      label={driverToView.bloodGroup || 'N/A'}
-                      color="secondary"
-                    />
-                    <Chip
-                      label={driverToView.active ? 'Active' : 'Inactive'}
-                      color={driverToView.active ? 'success' : 'default'}
-                    />
-                  </Box>
-                </Box>
-              </Box>
-
-              <Typography
-                variant="subtitle1"
-                fontWeight={700}
-                sx={{ mb: 1, mt: 1 }}
-              >
-                Basic Information
-              </Typography>
-              <Divider sx={{ mb: 2 }} />
-              <Grid container spacing={2} sx={{ mb: 2 }}>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    National ID
-                  </Typography>
-                  <Typography variant="body1">
-                    {driverToView.nationalId || 'N/A'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Date of Birth
-                  </Typography>
-                  <Typography variant="body1">
-                    {driverToView.dateOfBirth
-                      ? new Date(driverToView.dateOfBirth).toLocaleDateString()
-                      : 'N/A'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Hire Date
-                  </Typography>
-                  <Typography variant="body1">
-                    {driverToView.hireDate
-                      ? new Date(driverToView.hireDate).toLocaleDateString()
-                      : 'N/A'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Health Condition
-                  </Typography>
-                  <Chip
-                    label={driverToView.healthCondition || 'N/A'}
-                    color="warning"
-                    variant="outlined"
-                    sx={{ fontWeight: 600 }}
-                  />
-                </Grid>
-              </Grid>
-
-              <Typography
-                variant="subtitle1"
-                fontWeight={700}
-                sx={{ mb: 1, mt: 3 }}
-              >
-                License Information
-              </Typography>
-              <Divider sx={{ mb: 2 }} />
-              <Grid container spacing={2} sx={{ mb: 2 }}>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    License Number
-                  </Typography>
-                  <Typography variant="body1">
-                    {driverToView.licenseNumber || 'N/A'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    License Validity
-                  </Typography>
-                  <Typography variant="body1">
-                    {driverToView.licenseValidity
-                      ? new Date(
-                          driverToView.licenseValidity
-                        ).toLocaleDateString()
-                      : 'N/A'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    License Type
-                  </Typography>
-                  <Typography variant="body1">
-                    {driverToView.licenseType || 'N/A'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Vehicle Categories Eligible
-                  </Typography>
-                  <Box display="flex" flexWrap="wrap" gap={1}>
-                    {driverToView.vehicleCategories &&
-                    driverToView.vehicleCategories.length > 0 ? (
-                      driverToView.vehicleCategories.map((cat) => (
-                        <Chip
-                          key={cat}
-                          label={cat}
-                          color="primary"
-                          size="small"
-                        />
-                      ))
-                    ) : (
-                      <Typography variant="body2">N/A</Typography>
-                    )}
-                  </Box>
-                </Grid>
-              </Grid>
-
-              <Typography
-                variant="subtitle1"
-                fontWeight={700}
-                sx={{ mb: 1, mt: 3 }}
-              >
-                Contact Information
-              </Typography>
-              <Divider sx={{ mb: 2 }} />
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Primary Phone
-                  </Typography>
-                  <Typography variant="body1">
-                    {driverToView.primaryPhoneNumber || 'N/A'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Secondary Phone
-                  </Typography>
-                  <Typography variant="body1">
-                    {driverToView.secondaryPhoneNumber || 'N/A'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Email
-                  </Typography>
-                  <Typography variant="body1">
-                    {driverToView.email || 'N/A'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography variant="subtitle2" color="text.secondary">
-                    Address
-                  </Typography>
-                  <Typography variant="body1">
-                    {driverToView.address || 'N/A'}
-                  </Typography>
-                </Grid>
-              </Grid>
-            </Box>
-          )}
-        </DialogContent>
-      </Dialog>
+        driver={driverToView}
+        onEdit={handleEditFromView}
+        themeColors={themeColors}
+      />
     </Box>
   );
 };

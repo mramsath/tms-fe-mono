@@ -8,7 +8,16 @@ import {
   deleteBulkProducts,
 } from '../../../services/ProductService';
 import { getAllCategories } from '../../../services/CategoryService';
-import { Alert, Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Typography,
+  useMediaQuery,
+  useTheme,
+  Select,
+  MenuItem,
+} from '@mui/material';
 import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
 import {
@@ -36,6 +45,7 @@ import { bulkUploadValidationSchema } from '../../../validation/productValidatio
 import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 
 const ProductPageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
@@ -66,6 +76,7 @@ const ProductPageV2 = ({ userEmail }) => {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [productStatuses, setProductStatuses] = useState([
     { status: 'All', displayName: 'All', count: 0 },
+    // Remove the 'select' option from here
   ]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [dateRange, setDateRange] = useState(null);
@@ -91,6 +102,9 @@ const ProductPageV2 = ({ userEmail }) => {
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
   const [selectedProducts, setSelectedProducts] = useState([]);
+  const [viewMode, setViewMode] = useState('normal'); // New state for view mode
+  const showCheckboxes = viewMode === 'select'; // Computed value
+  const [isSelectionMode, setIsSelectionMode] = useState(false); // Add selection mode state
 
   const { t } = useTranslation('transportOrder');
   const theme = useTheme();
@@ -864,6 +878,12 @@ const ProductPageV2 = ({ userEmail }) => {
         updatedSelected.push(selectedProduct);
       }
 
+      // If no products selected, switch back to normal view
+      if (updatedSelected.length === 0) {
+        setViewMode('normal');
+        setIsSelectionMode(false); // Also exit selection mode
+      }
+
       return updatedSelected;
     });
   };
@@ -878,6 +898,9 @@ const ProductPageV2 = ({ userEmail }) => {
       setSelectedProducts(products);
     } else {
       setSelectedProducts([]);
+      // Switch back to normal view when unchecking select all
+      setViewMode('normal');
+      setIsSelectionMode(false); // Exit selection mode
     }
   };
 
@@ -894,6 +917,7 @@ const ProductPageV2 = ({ userEmail }) => {
         severity: 'success',
       });
       setSelectedProducts([]);
+      setViewMode('normal'); // Reset to normal view after delete
       fetchProducts();
     } catch (error) {
       console.error('Error deleting bulk products:', error);
@@ -905,6 +929,17 @@ const ProductPageV2 = ({ userEmail }) => {
         severity: 'error',
       });
     }
+  };
+
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      setViewMode(next ? 'select' : 'normal');
+      if (!next) {
+        setSelectedProducts([]);
+      }
+      return next;
+    });
   };
 
   if (showProductForm) {
@@ -1024,6 +1059,11 @@ const ProductPageV2 = ({ userEmail }) => {
             onImport={() => setModalOpen(true)}
             exportLabel="Export Products"
             importLabel="Import Products"
+            onExecute={handleToggleSelectionMode}
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -1065,10 +1105,9 @@ const ProductPageV2 = ({ userEmail }) => {
                   product={product}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
-                  isChecked={selectedProducts.some(
-                    (p) => p.id === product.id
-                  )}
+                  isChecked={selectedProducts.some((p) => p.id === product.id)}
                   onCheckboxToggle={handleCheckboxToggle}
+                  showCheckboxes={showCheckboxes} // Pass to conditionally show checkboxes
                 />
               ))
             )}
@@ -1076,16 +1115,18 @@ const ProductPageV2 = ({ userEmail }) => {
         )}
       </Box>
 
-      <BulkSelectionBar
-        selectedCount={selectedProducts.length}
-        totalCount={products.length}
-        allSelected={allSelected}
-        someSelected={someSelected}
-        onToggleAll={handleSelectAll}
-        itemLabel="product"
-        onPrimaryAction={handleBulkDelete}
-        primaryActionLabel={bulkDeleteLabel}
-      />
+      {isSelectionMode && ( // Conditionally render BulkSelectionBar
+        <BulkSelectionBar
+          selectedCount={selectedProducts.length}
+          totalCount={products.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="product"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel={bulkDeleteLabel}
+        />
+      )}
 
       <PaginationComponent
         totalItems={totalItems}
