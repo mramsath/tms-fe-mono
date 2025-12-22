@@ -60,6 +60,7 @@ import {
   formatDateForExport,
 } from '../../utils/excelUtils';
 import DriverDetailsDialog from './DriverDetailsDialog';
+import { driverExportHeaders } from '../../constants/driverOptions';
 
 // Pagination defaults
 const PAGINATION_DEFAULTS = {
@@ -71,28 +72,6 @@ const PAGINATION_DEFAULTS = {
 const DriverPageV2 = ({ userEmail }) => {
   const { t } = useTranslation('driver');
   const themeColors = getTenantColors(userEmail);
-
-  // Driver export configuration
-  const driverExportHeaders = [
-    'firstName',
-    'lastName',
-    'dateOfBirth',
-    'nationalId',
-    'gender',
-    'bloodGroup',
-    'licenseNumber',
-    'licenseValidity',
-    'licenseType',
-    'primaryPhoneNumber',
-    'secondaryPhoneNumber',
-    'email',
-    'address',
-    'vehicleCategories',
-    'hireDate',
-    'healthCondition',
-    'active',
-  ];
-
   const [showNewDriverPage, setShowNewDriverPage] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);

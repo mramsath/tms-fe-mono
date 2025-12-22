@@ -163,3 +163,24 @@ export const driverFormStepFields = [
   ['licenseNumber', 'licenseValidity', 'licenseType'],
   ['vehicleCategories', 'hireDate', 'healthCondition', 'active'],
 ];
+
+// Driver export configuration
+export const driverExportHeaders = [
+  'firstName',
+  'lastName',
+  'dateOfBirth',
+  'nationalId',
+  'gender',
+  'bloodGroup',
+  'licenseNumber',
+  'licenseValidity',
+  'licenseType',
+  'primaryPhoneNumber',
+  'secondaryPhoneNumber',
+  'email',
+  'address',
+  'vehicleCategories',
+  'hireDate',
+  'healthCondition',
+  'active',
+];
