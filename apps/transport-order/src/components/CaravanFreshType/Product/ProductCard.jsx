@@ -11,6 +11,7 @@ const ProductCard = ({
   onUpdate,
   isChecked,
   onCheckboxToggle,
+  showCheckboxes, // New prop to control checkbox visibility
 }) => {
   const { id, name, itemCode, categoryId, categoryName, createdAt } = product;
 
@@ -95,22 +96,23 @@ const ProductCard = ({
             {id}
           </Typography>
         </Box>
-        {onCheckboxToggle && (
-          <Checkbox
-            checked={isChecked || false}
-            onChange={() => onCheckboxToggle(id)}
-            onClick={(e) => e.stopPropagation()}
-            sx={{
-              color: 'rgba(0, 119, 25, 1)',
-              '&.Mui-checked': {
+        {showCheckboxes &&
+          onCheckboxToggle && ( // Conditionally render checkbox
+            <Checkbox
+              checked={isChecked || false}
+              onChange={() => onCheckboxToggle(id)}
+              onClick={(e) => e.stopPropagation()}
+              sx={{
                 color: 'rgba(0, 119, 25, 1)',
-              },
-              padding: 0,
-              margin: 0,
-              marginTop: '-2px',
-            }}
-          />
-        )}
+                '&.Mui-checked': {
+                  color: 'rgba(0, 119, 25, 1)',
+                },
+                padding: 0,
+                margin: 0,
+                marginTop: '-2px',
+              }}
+            />
+          )}
       </Box>
 
       {/* Product Name */}
