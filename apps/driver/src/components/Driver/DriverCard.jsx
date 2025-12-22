@@ -14,6 +14,11 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import { ThreeDotMenu } from '@tms/shared';
 import { formatDriverForDisplay } from '../../utils/driverUtils';
 import { getTenantColors } from '@tms/shared';
+import { getLabelFromList } from '../../utils/labelUtils';
+import {
+  eligibleVehicles,
+  healthConditions,
+} from '../../constants/driverOptions';
 
 const DriverCard = ({
   driver,
@@ -89,7 +94,11 @@ const DriverCard = ({
       }}
     >
       {/* Driver Name and Status */}
-      <Box display="flex" justifyContent="space-between" alignItems="flex-start">
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        alignItems="flex-start"
+      >
         <Box>
           <Typography
             variant="body1"
@@ -189,7 +198,7 @@ const DriverCard = ({
                 {vehicleCategories.slice(0, 2).map((cat, idx) => (
                   <Chip
                     key={`${cat}-${idx}`}
-                    label={cat}
+                    label={getLabelFromList(eligibleVehicles, cat)}
                     sx={{
                       backgroundColor: '#DDEDFF',
                       color: '#053E7F',
@@ -231,7 +240,9 @@ const DriverCard = ({
           </Box>
         </Box>
         <Chip
-          label={t(`${healthCondition || 'unknown'}`)}
+          label={
+            getLabelFromList(healthConditions, healthCondition) || t('unknown')
+          }
           sx={{
             backgroundColor:
               healthCondition === 'healthy' ? '#CBFFDE' : '#FFD4D1',
