@@ -55,28 +55,80 @@ export const bloodGroups = [
 
 // Field configuration mapping for Excel uploads and forms
 export const fieldConfig = {
-  'firstName': { type: 'text', label: 'First Name', required: true },
-  'lastName': { type: 'text', label: 'Last Name', required: true },
-  'dateOfBirth': { type: 'date', label: 'Date of Birth', required: true },
-  'nationalId': { type: 'text', label: 'National ID', required: true },
-  'gender': { type: 'dropdown', options: genderList, label: 'Gender', required: true },
-  'bloodGroup': { type: 'dropdown', options: bloodGroups, label: 'Blood Group', required: false },
-  'licenseNumber': { type: 'text', label: 'License Number', required: true },
-  'licenseValidity': { type: 'date', label: 'License Validity', required: true },
-  'licenseType': { type: 'dropdown', options: drivingLicenseTypes, label: 'License Type', required: true },
-  'primaryPhoneNumber': { type: 'text', label: 'Primary Phone', required: true },
-  'secondaryPhoneNumber': { type: 'text', label: 'Secondary Phone', required: true },
-  'email': { type: 'text', label: 'Email', required: true },
-  'address': { type: 'text', label: 'Address', required: true },
-  'vehicleCategories': { type: 'dropdown', options: eligibleVehicles, label: 'Vehicle Categories', required: true },
-  'hireDate': { type: 'date', label: 'Hire Date', required: true },
-  'healthCondition': { type: 'dropdown', options: healthConditions, label: 'Health Condition', required: true },
-  'active': { type: 'dropdown', options: statusList, label: 'Status', required: true },
+  firstName: { type: 'text', label: 'First Name', required: true },
+  lastName: { type: 'text', label: 'Last Name', required: true },
+  dateOfBirth: { type: 'date', label: 'Date of Birth', required: true },
+  nationalId: { type: 'text', label: 'National ID', required: true },
+  gender: {
+    type: 'dropdown',
+    options: genderList,
+    label: 'Gender',
+    required: true,
+  },
+  bloodGroup: {
+    type: 'dropdown',
+    options: bloodGroups,
+    label: 'Blood Group',
+    required: false,
+  },
+  licenseNumber: { type: 'text', label: 'License Number', required: true },
+  licenseValidity: { type: 'date', label: 'License Validity', required: true },
+  licenseType: {
+    type: 'dropdown',
+    options: drivingLicenseTypes,
+    label: 'License Type',
+    required: true,
+  },
+  primaryPhoneNumber: { type: 'text', label: 'Primary Phone', required: true },
+  secondaryPhoneNumber: {
+    type: 'text',
+    label: 'Secondary Phone',
+    required: true,
+  },
+  email: { type: 'text', label: 'Email', required: true },
+  address: { type: 'text', label: 'Address', required: true },
+  vehicleCategories: {
+    type: 'dropdown',
+    options: eligibleVehicles,
+    label: 'Vehicle Categories',
+    required: true,
+  },
+  hireDate: { type: 'date', label: 'Hire Date', required: true },
+  healthCondition: {
+    type: 'dropdown',
+    options: healthConditions,
+    label: 'Health Condition',
+    required: true,
+  },
+  active: {
+    type: 'dropdown',
+    options: statusList,
+    label: 'Status',
+    required: true,
+  },
 };
 
 // Excel template configuration
 export const excelConfig = {
-  requiredFields: ['firstName', 'lastName', 'dateOfBirth', 'nationalId', 'gender', 'bloodGroup', 'licenseNumber', 'licenseValidity', 'licenseType', 'primaryPhoneNumber', 'secondaryPhoneNumber', 'email', 'address', 'vehicleCategories', 'hireDate', 'healthCondition', 'active'],
+  requiredFields: [
+    'firstName',
+    'lastName',
+    'dateOfBirth',
+    'nationalId',
+    'gender',
+    'bloodGroup',
+    'licenseNumber',
+    'licenseValidity',
+    'licenseType',
+    'primaryPhoneNumber',
+    'secondaryPhoneNumber',
+    'email',
+    'address',
+    'vehicleCategories',
+    'hireDate',
+    'healthCondition',
+    'active',
+  ],
   sheetName: 'DriverUpload',
   templateName: 'Driver_Upload_Template',
   maxRows: 100,
@@ -88,4 +140,26 @@ export const dummyStatuses = [
   { status: 'Light Duty', count: 5 },
   { status: 'Medium Duty', count: 3 },
   { status: 'Heavy Duty', count: 2 },
+];
+
+export const driverFormTabs = [
+  'driverInformation',
+  'contactInformation',
+  'licenceInformation',
+  'employmentInformation',
+];
+
+export const driverFormStepFields = [
+  [
+    'firstName',
+    'lastName',
+    'dateOfBirth',
+    'gender',
+    'bloodGroup',
+    'nationalId',
+    'profileImage',
+  ],
+  ['primaryPhoneNumber', 'email', 'secondaryPhoneNumber', 'address'],
+  ['licenseNumber', 'licenseValidity', 'licenseType'],
+  ['vehicleCategories', 'hireDate', 'healthCondition', 'active'],
 ];
