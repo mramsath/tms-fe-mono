@@ -11,7 +11,9 @@ import {
   statusList,
   eligibleVehicles,
   healthConditions,
-  bloodGroups
+  bloodGroups,
+  driverFormTabs as DRIVER_FORM_TABS,
+  driverFormStepFields as DRIVER_FORM_STEP_FIELDS,
 } from '../../constants/driverOptions';
 import {
   createDriver,
@@ -30,8 +32,6 @@ import {
 } from '@tms/shared';
 import { getTenantColors } from '@tms/shared';
 
-
-
 const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showDriverPage, setShowDriverPage] = useState(false);
@@ -46,9 +46,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
   });
 
   const { t } = useTranslation('driver');
-
-
-
 
   const formik = useFormik({
     initialValues: {
@@ -198,27 +195,16 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
   }, [formik.dirty]);
 
   const confirmAndNavigate = (navigateFn) => {
-    const canLeave = !formik.dirty || window.confirm('You have unsaved changes. Discard them?');
+    const canLeave =
+      !formik.dirty ||
+      window.confirm('You have unsaved changes. Discard them?');
     if (canLeave && typeof navigateFn === 'function') {
       navigateFn();
     }
   };
 
-  // 1. Define fields for each step/tab
-  const stepFields = [
-    [
-      'firstName',
-      'lastName',
-      'dateOfBirth',
-      'gender',
-      'bloodGroup',
-      'nationalId',
-      'profileImage',
-    ],
-    ['primaryPhoneNumber', 'email', 'secondaryPhoneNumber', 'address'],
-    ['licenseNumber', 'licenseValidity', 'licenseType'],
-    ['vehicleCategories', 'hireDate', 'healthCondition', 'active'],
-  ];
+  // 1. Define fields for each step/tab (now centralized in constants)
+  const stepFields = DRIVER_FORM_STEP_FIELDS;
 
   // 2. Allow free navigation between tabs without validation
   const handleTabChange = async (event, newValue) => {
@@ -240,12 +226,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
     }
   };
 
-  const tabs = [
-    { label: t('driverInformation') },
-    { label: t('contactInformation') },
-    { label: t('licenceInformation') },
-    { label: t('employmentInformation') },
-  ];
+  const tabs = DRIVER_FORM_TABS.map((key) => ({ label: t(key) }));
 
   const isLastTab = tabIndex === tabs.length - 1;
 
@@ -299,9 +280,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               value={formik.values.lastName}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={
-                formik.touched.lastName && Boolean(formik.errors.lastName)
-              }
+              error={formik.touched.lastName && Boolean(formik.errors.lastName)}
               required={true}
               helperText={formik.touched.lastName && formik.errors.lastName}
             />
@@ -311,9 +290,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               value={formik.values.dateOfBirth}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={
-                formik.touched.dateOfBirth && formik.errors.dateOfBirth
-              }
+              error={formik.touched.dateOfBirth && formik.errors.dateOfBirth}
               required={true}
               maxDate={new Date()}
             />
@@ -416,8 +393,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
                 }
                 onBlur={formik.handleBlur}
                 error={
-                  formik.touched.bloodGroup &&
-                  Boolean(formik.errors.bloodGroup)
+                  formik.touched.bloodGroup && Boolean(formik.errors.bloodGroup)
                 }
                 helperText={
                   formik.touched.bloodGroup && formik.errors.bloodGroup
@@ -432,7 +408,9 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               value={formik.values.nationalId}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.nationalId && Boolean(formik.errors.nationalId)}
+              error={
+                formik.touched.nationalId && Boolean(formik.errors.nationalId)
+              }
               required={true}
               helperText={formik.touched.nationalId && formik.errors.nationalId}
               placeholder={'9 digits followed by V/X or 12-digit number'}
@@ -562,10 +540,13 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={
-                formik.touched.licenseNumber && Boolean(formik.errors.licenseNumber)
+                formik.touched.licenseNumber &&
+                Boolean(formik.errors.licenseNumber)
               }
               required={true}
-              helperText={formik.touched.licenseNumber && formik.errors.licenseNumber}
+              helperText={
+                formik.touched.licenseNumber && formik.errors.licenseNumber
+              }
             />
             <DateInputField
               label={t('licenseValidity')}
@@ -574,13 +555,11 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={
-                formik.touched.licenseValidity &&
-                formik.errors.licenseValidity
+                formik.touched.licenseValidity && formik.errors.licenseValidity
               }
               required={true}
               helperText={
-                formik.touched.licenseValidity &&
-                formik.errors.licenseValidity
+                formik.touched.licenseValidity && formik.errors.licenseValidity
               }
             />
             <AutocompleteField
@@ -593,8 +572,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               }
               onBlur={formik.handleBlur}
               error={
-                formik.touched.licenseType &&
-                Boolean(formik.errors.licenseType)
+                formik.touched.licenseType && Boolean(formik.errors.licenseType)
               }
               helperText={
                 formik.touched.licenseType && formik.errors.licenseType
@@ -660,8 +638,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
                 Boolean(formik.errors.healthCondition)
               }
               helperText={
-                formik.touched.healthCondition &&
-                formik.errors.healthCondition
+                formik.touched.healthCondition && formik.errors.healthCondition
               }
               required={true}
             />
@@ -679,10 +656,15 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
           </Box>
         )}
 
-        <Box display="flex" gap={2} p={2} bgcolor={themeColors.backgroundTertiary || '#F7F7F7'}>
-          <Button 
-            variant="outlined" 
-            color="error" 
+        <Box
+          display="flex"
+          gap={2}
+          p={2}
+          bgcolor={themeColors.backgroundTertiary || '#F7F7F7'}
+        >
+          <Button
+            variant="outlined"
+            color="error"
             onClick={() => confirmAndNavigate(() => setShowDriverPage(true))}
             disabled={isSubmitting}
           >
@@ -703,17 +685,22 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
                 variant="contained"
                 color="primary"
                 disabled={isSubmitting}
-                startIcon={isSubmitting ? <CircularProgress size={16} color="inherit" /> : null}
-              >
-                {isSubmitting 
-                  ? (selectedDriver ? t('updatingDriver') || 'Updating...' : t('creatingDriver') || 'Creating...')
-                  : 'Save'
+                startIcon={
+                  isSubmitting ? (
+                    <CircularProgress size={16} color="inherit" />
+                  ) : null
                 }
+              >
+                {isSubmitting
+                  ? selectedDriver
+                    ? t('updatingDriver') || 'Updating...'
+                    : t('creatingDriver') || 'Creating...'
+                  : 'Save'}
               </Button>
             ) : (
-              <Button 
-                onClick={handleNext} 
-                variant="contained" 
+              <Button
+                onClick={handleNext}
+                variant="contained"
                 color="primary"
                 disabled={isSubmitting}
               >
