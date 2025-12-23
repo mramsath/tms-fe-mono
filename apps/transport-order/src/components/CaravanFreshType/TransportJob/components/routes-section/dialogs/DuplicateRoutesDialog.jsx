@@ -38,7 +38,7 @@ export default function DuplicateRoutesDialog({
         <DialogContentText>
           {hasExecutedDuplicates
             ? t('jobPlanner.executedRoutesMessage') ||
-              `The following routes are already executed and cannot be overridden:`
+              `The following routes are already executed and will be kept as-is. Other duplicate routes can still be overridden:`
             : t('jobPlanner.duplicateRoutesMessage') ||
               `The following routes already exist in today's plan:`}
         </DialogContentText>
