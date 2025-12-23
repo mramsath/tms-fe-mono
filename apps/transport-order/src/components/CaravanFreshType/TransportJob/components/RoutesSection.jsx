@@ -929,7 +929,7 @@ export default function RoutesSection({
         showOutletsSection={showOutletsSection}
         onToggleOutletsSection={onToggleOutletsSection}
         selectedDate={selectedDate}
-        formatDate={formatDateForDisplay}
+        formatDate={formatDate}
         onDateChange={onDateChange}
         isToday={isToday}
         isPastDate={isPastDate}
