@@ -1442,6 +1442,11 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
         severity: 'success'
       });
     }
+
+    // Trigger refresh of temp routes if the target route is temporary
+    if (targetRoute.tempId) {
+      setTempRouteRefreshCounter(prev => prev + 1);
+    }
   }, [routesWithAutoOrders, availableTransportOrders, handleShowSnackbar, t]);
 
   // Find the active dragging item for overlay
