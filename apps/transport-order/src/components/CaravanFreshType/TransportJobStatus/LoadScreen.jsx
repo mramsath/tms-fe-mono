@@ -443,6 +443,7 @@ const LoadScreen = () => {
   const [loading, setLoading] = useState(true);
   const [job, setJob] = useState(null);
   const [segments, setSegments] = useState([]);
+  const [orderIdsSequence, setOrderIdsSequence] = useState([]);
   const [allowedIds, setAllowedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [currentJobId, setCurrentJobId] = useState(null);
@@ -457,10 +458,14 @@ const LoadScreen = () => {
       const pathMatch = window.location.pathname.match(/\/load\/(\d+)/);
       if (pathMatch && pathMatch[1]) return pathMatch[1];
 
-      // Fallback: host-style ?tab=Transport Job Status/load/:id
+      // Fallback: host-style ?tab=.../load/:id
       const params = new URLSearchParams(window.location.search);
       const tab = (params.get('tab') || '').toLowerCase();
-      const tabMatch = tab.match(/transport job status\/load\/(\d+)/);
+
+      // Support both legacy "transport job status" and newer "job tracking" tab labels
+      const tabMatch = tab.match(
+        /(?:transport job status|job tracking)\/load\/(\d+)/
+      );
       if (tabMatch && tabMatch[1]) return tabMatch[1];
     } catch {
       void 0;
@@ -604,6 +609,11 @@ const LoadScreen = () => {
         });
 
         setSegments(mapped);
+
+        // Fetch distance data and align segment order with route sequence
+        if (mapped.length) {
+          await fetchDistanceData(data, mapped);
+        }
       } catch {
         setJob(null);
         setSegments([]);
@@ -617,39 +627,48 @@ const LoadScreen = () => {
 
   // Fetch distance/time for all segments similar to InfoScreen implementation
   const fetchDistanceData = async (jobData, segmentsData) => {
-    if (!jobData?.vehicleId || !segmentsData.length) return;
+    if (!jobData?.vehicleId || !Array.isArray(segmentsData) || !segmentsData.length) return;
 
-    const orderIndexMap = segmentsData
-      .map((segment, index) => ({
-        orderId: segment?.id,
-        index,
-      }))
-      .filter(({ orderId }) => orderId != null);
+    const orderIds = segmentsData
+      .map((segment) => segment?.id)
+      .filter((orderId) => orderId != null);
 
-    if (!orderIndexMap.length) return;
+    if (!orderIds.length) return;
 
     try {
       setDistanceLoading(true);
-      const orderIds = orderIndexMap.map(({ orderId }) => orderId);
       const results = await getOrderDistancesTimes(jobData.vehicleId, orderIds);
-      const resultMap = {};
+
+      const distanceMapByOrderId = {};
+      const sequence = [];
+
       (results || []).forEach((entry) => {
         if (entry?.orderId != null) {
-          resultMap[entry.orderId] = {
+          distanceMapByOrderId[entry.orderId] = {
             distance: entry.distanceInMeters ?? null,
             duration: entry.durationInSeconds ?? null,
           };
+          sequence.push(entry.orderId);
         }
       });
 
-      const distanceMap = {};
-      orderIndexMap.forEach(({ orderId, index }) => {
-        const data = resultMap[orderId];
-        if (data && (data.distance !== null || data.duration !== null)) {
-          distanceMap[index] = data;
-        }
+      setSegmentsDistance(distanceMapByOrderId);
+      setOrderIdsSequence(sequence);
+
+      // Helper to get route-based index for an order id
+      const getOrderSortIndex = (orderId) => {
+        const idx = sequence.indexOf(orderId);
+        return idx === -1 ? Number.POSITIVE_INFINITY : idx;
+      };
+
+      // Re-order segments based on the route sequence from API (like InfoScreen)
+      setSegments((prev) => {
+        const base = Array.isArray(prev) && prev.length ? prev : segmentsData;
+        const sorted = [...base].sort(
+          (a, b) => getOrderSortIndex(a?.id) - getOrderSortIndex(b?.id)
+        );
+        return sorted;
       });
-      setSegmentsDistance(distanceMap);
     } catch (error) {
       console.error('Error fetching distance data:', error);
     } finally {
@@ -657,12 +676,7 @@ const LoadScreen = () => {
     }
   };
 
-  // Fetch distance data when segments are updated
-  useEffect(() => {
-    if (job && segments.length > 0) {
-      fetchDistanceData(job, segments);
-    }
-  }, [job, segments]);
+  // NOTE: Distance data is fetched explicitly after segments are built/refreshed
 
   // Handle individual transport job confirmation
   const handleConfirmJob = async (orderId) => {
@@ -727,6 +741,11 @@ const LoadScreen = () => {
         });
 
         setSegments(mapped);
+
+        // Refresh distance data & route order after confirmation
+        if (mapped.length) {
+          await fetchDistanceData(updatedJob, mapped);
+        }
         
         // Show success message
         setSnackbar({
@@ -855,6 +874,11 @@ const LoadScreen = () => {
         });
 
         setSegments(mapped);
+
+        // Refresh distance data & route order after confirming all
+        if (mapped.length) {
+          await fetchDistanceData(updatedJob, mapped);
+        }
         
         // Show success message
         setSnackbar({
@@ -921,8 +945,14 @@ const LoadScreen = () => {
   const handleBack = () => {
     try {
       const params = new URLSearchParams(window.location.search);
-      const tab = (params.get('tab') || '').toLowerCase();
-      if (tab.startsWith('Job%20Tracking/load')) {
+      const rawTab = params.get('tab') || '';
+      const tab = rawTab.toLowerCase();
+
+      // Handle both encoded and plain "Job Tracking/load" prefixes
+      if (
+        tab.startsWith('job tracking/load') ||
+        rawTab.startsWith('Job%20Tracking/load')
+      ) {
         window.location.href = '/?tab=Job%20Tracking';
         return;
       }
