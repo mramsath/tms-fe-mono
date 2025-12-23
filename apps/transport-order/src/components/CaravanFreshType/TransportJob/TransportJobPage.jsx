@@ -618,11 +618,44 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
     });
     
     const allRoutes = [...(routes || []), ...enhancedTempRoutes];
-    
+
+    // If a temporary route exists for the same route name and date,
+    // hide the corresponding permanent route to avoid duplicate cards.
+    const tempRouteKeys = new Set();
+    const normalizeDateKey = (route) => {
+      const rawDate =
+        route.routeDate ||
+        route.transportJobDTO?.routeDate ||
+        route.routeDTO?.routeDate ||
+        route.date ||
+        selectedDate;
+      try {
+        return formatDateForAPI(new Date(rawDate));
+      } catch {
+        return formatDateForAPI(selectedDate);
+      }
+    };
+
+    enhancedTempRoutes.forEach((tempRoute) => {
+      const name = getRouteName(tempRoute);
+      const dateKey = normalizeDateKey(tempRoute);
+      tempRouteKeys.add(`${name}__${dateKey}`);
+    });
+
+    const dedupedRoutes = allRoutes.filter((route) => {
+      if (route.isTemporary || route.tempId) return true;
+      const name = getRouteName(route);
+      const dateKey = normalizeDateKey(route);
+      const key = `${name}__${dateKey}`;
+      // If a temp route exists for this name/date, hide the permanent one
+      return !tempRouteKeys.has(key);
+    });
+
     console.log('=== AUTO-POPULATION DEBUG ===');
     console.log('Permanent routes:', routes?.length || 0);
     console.log('Temporary routes loaded:', tempRoutes.length);
     console.log('Total routes (permanent + temporary):', allRoutes.length);
+    console.log('Total routes after de-duplication:', dedupedRoutes.length);
     console.log('Available transport orders:', allTransportOrders.length);
     console.log('Manually modified routes:', Array.from(manuallyModifiedRoutes));
     
@@ -636,14 +669,14 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
       });
     }
     
-    if (!allRoutes || allRoutes.length === 0 || !allTransportOrders || allTransportOrders.length === 0) {
+    if (!dedupedRoutes || dedupedRoutes.length === 0 || !allTransportOrders || allTransportOrders.length === 0) {
       console.log('Skipping auto-population: no routes or orders');
-      return allRoutes;
+      return dedupedRoutes;
     }
 
     console.log('Starting auto-population process...');
     
-    return allRoutes.map(route => {
+    return dedupedRoutes.map(route => {
       // Check if this is today's date
       const isToday = () => {
         const today = formatDateForAPI(new Date());
@@ -726,11 +759,28 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
     });
   }, [routes, allTransportOrders, selectedDate, tempRouteRefreshCounter, getCurrentVehicleCapacity, manuallyModifiedRoutes]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Track transport orders assigned on the currently selected routes date
+  // (today or any other date shown in the Routes section).
+  const assignedTransportOrderIdsForSelectedDate = useMemo(() => {
+    const ids = new Set();
+
+    (routesWithAutoOrders || [])
+      .flatMap((route) => getRouteTransportOrders(route))
+      .forEach((to) => {
+        if (to && to.id) {
+          ids.add(to.id);
+        }
+      });
+
+    return ids;
+  }, [routesWithAutoOrders]);
+
   // Calculate available transport orders (not assigned to any route) without date filtering
   const availableTransportOrders = useMemo(() => {
-    console.log("=== AVAILABLE ORDERS CALCULATION (USING TODAY'S ASSIGNMENTS) ===");
+    console.log("=== AVAILABLE ORDERS CALCULATION (USING TODAY'S + SELECTED DATE ASSIGNMENTS) ===");
     const availableOrders = allTransportOrders.filter((transportOrder) =>
-      !todaysAssignedTransportOrderIds.has(transportOrder.id)
+      !todaysAssignedTransportOrderIds.has(transportOrder.id) &&
+      !assignedTransportOrderIdsForSelectedDate.has(transportOrder.id)
     );
 
     console.log(
@@ -738,7 +788,7 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
     );
 
     return availableOrders;
-  }, [allTransportOrders, todaysAssignedTransportOrderIds]);
+  }, [allTransportOrders, todaysAssignedTransportOrderIds, assignedTransportOrderIdsForSelectedDate]);
 
   // Keep today's assigned transport order IDs in sync
   useEffect(() => {

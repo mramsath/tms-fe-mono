@@ -7,8 +7,16 @@ import {
   updateCategory,
   createBulkCategories,
   updateBulkCategories,
+  deleteBulkCategories,
 } from '../../../services/CategoryService';
-import { Alert, Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import CategoryForm from './CategoryForm';
 import {
@@ -20,6 +28,7 @@ import {
   ModalView,
   PageLoader,
   StatusIndicators,
+  BulkSelectionBar,
 } from '@tms/shared';
 import CategoryExcelTable from './CategoryExcelTable';
 import CategoryExcelModal from './CategoryExcelModal';
@@ -32,7 +41,7 @@ import { bulkUploadValidationSchema } from '../../../validation/categoryValidati
 import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
-// bulk create/update handled above
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 
 const CategoryPageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
@@ -67,7 +76,11 @@ const CategoryPageV2 = ({ userEmail }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
 
-  // Excel upload states
+  // Selection mode states
+  const [selectedCategories, setSelectedCategories] = useState([]);
+  const [viewMode, setViewMode] = useState('normal');
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const showCheckboxes = viewMode === 'select';
   const [modalOpen, setModalOpen] = useState(false);
   const [uploadStatus, setUploadStatus] = useState(null);
   const [uploadMessage, setUploadMessage] = useState('');
@@ -232,6 +245,87 @@ const CategoryPageV2 = ({ userEmail }) => {
     // setDateRange(null);
     setSelectedStatus('All');
     setCurrentPage(1);
+  };
+
+  // Selection mode handlers
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      setViewMode(next ? 'select' : 'normal');
+      if (!next) {
+        setSelectedCategories([]);
+      }
+      return next;
+    });
+  };
+
+  const handleCheckboxToggle = (id) => {
+    setSelectedCategories((prevSelected) => {
+      let updatedSelected = [...prevSelected];
+      const selectedCategory = categories.find(
+        (category) => category.id === id
+      );
+
+      if (updatedSelected.some((category) => category.id === id)) {
+        // Remove the category if it is already selected
+        updatedSelected = updatedSelected.filter(
+          (category) => category.id !== id
+        );
+      } else if (selectedCategory) {
+        // Add the full category object if it is not already selected
+        updatedSelected.push(selectedCategory);
+      }
+
+      // If no categories selected, switch back to normal view
+      if (updatedSelected.length === 0) {
+        setViewMode('normal');
+        setIsSelectionMode(false);
+      }
+
+      return updatedSelected;
+    });
+  };
+
+  const allSelected =
+    categories.length > 0 && selectedCategories.length === categories.length;
+  const someSelected =
+    selectedCategories.length > 0 &&
+    selectedCategories.length < categories.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedCategories(categories);
+    } else {
+      setSelectedCategories([]);
+      // Switch back to normal view when unchecking select all
+      setViewMode('normal');
+      setIsSelectionMode(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    try {
+      const categoryIds = selectedCategories.map((category) => category.id);
+      await deleteBulkCategories(categoryIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedCategories.length} categories deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedCategories([]);
+      setViewMode('normal');
+      setIsSelectionMode(false);
+      // Refresh the categories list
+      setCurrentPage(1);
+      setSearchQuery('');
+    } catch (error) {
+      console.error('Error deleting categories:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error deleting categories',
+        severity: 'error',
+      });
+    }
   };
 
   // Excel upload handlers
@@ -757,6 +851,11 @@ const CategoryPageV2 = ({ userEmail }) => {
             onImport={() => setModalOpen(true)}
             exportLabel="Export Categories"
             importLabel="Import Categories"
+            onExecute={handleToggleSelectionMode}
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -798,12 +897,30 @@ const CategoryPageV2 = ({ userEmail }) => {
                   category={category}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
+                  isChecked={selectedCategories.some(
+                    (c) => c.id === category.id
+                  )}
+                  onCheckboxToggle={handleCheckboxToggle}
+                  showCheckboxes={showCheckboxes}
                 />
               ))
             )}
           </Box>
         )}
       </Box>
+
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedCategories.length}
+          totalCount={categories.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="categorie"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel="Delete Selected Categories"
+        />
+      )}
 
       <PaginationComponent
         totalItems={totalItems}
