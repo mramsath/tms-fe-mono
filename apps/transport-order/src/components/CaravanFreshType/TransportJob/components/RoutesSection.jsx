@@ -15,7 +15,7 @@ import { useRouteSelection, useRouteFilters, useTempRoutes, useRouteDialogs, use
 
 // Import utilities
 import { isRouteExecuted, getScheduleId, isToday, isPastDate, getRouteName, getPreviousWeekDate, formatDateForDisplay, getSelectableRouteScheduleIdsForTemplate, getSelectablePermanentRouteIds, getSelectableTempRouteIds, isAllTemplateSelected, isAllPermanentSelected, isAllTempSelected, isPermanentRouteSelectable, hasOverloadedRoutes, hasSelectedOverloadedRoutes } from './routes-section/utils';
-import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch, updateRouteSchedule, createFromPreviousWeek } from '../../../../services/CaravanFreshType/RouteService';
+import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch, updateRouteSchedule, createFromPreviousWeek, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute, appendTempRoutes } from '../../../../utils/tempRouteStorage';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
@@ -613,27 +613,33 @@ export default function RoutesSection({
   // Function to execute template creation (used both with and without confirmation)
   const executeTemplateCreation = async (
     selectedRoutes,
-    duplicateNamesToReplace = []
+    duplicateNamesToReplace = [],
+    existingTargetDateRoutes = null
   ) => {
-    return executeTemplateCreationService(selectedRoutes, duplicateNamesToReplace, {
-      outletSelectedDate,
-      selectedScheduleIds,
-      selectedDate,
-      availableTransportOrders,
-      todaysAssignedTransportOrderIds,
-      isToday,
-      formatDate,
-      formatDateForAPI,
-      onDateChange,
-      onFetchRoutesByDate,
-      onShowSnackbar,
-      t,
-      setIsUsingTemplate,
-      setSelectedScheduleIds,
-      routes,
-      todaysRoutes,
-      setTempRoutes,
-    });
+    return executeTemplateCreationService(
+      selectedRoutes,
+      duplicateNamesToReplace,
+      {
+        outletSelectedDate,
+        selectedScheduleIds,
+        selectedDate,
+        availableTransportOrders,
+        todaysAssignedTransportOrderIds,
+        isToday,
+        formatDate,
+        formatDateForAPI,
+        onDateChange,
+        onFetchRoutesByDate,
+        onShowSnackbar,
+        t,
+        setIsUsingTemplate,
+        setSelectedScheduleIds,
+        routes,
+        todaysRoutes,
+        setTempRoutes,
+        existingTargetDateRoutes,
+      }
+    );
   };
 
   // Handle use template action for past dates
@@ -661,20 +667,31 @@ export default function RoutesSection({
         return selectedScheduleIds.has(scheduleId);
       });
 
-      // Log route IDs to verify we can fetch detailed route info
-
-      // Use outlet section's date if available, otherwise fall back to today
+      // Determine the target date for template creation:
+      // use the Outlet section's selected date when provided, otherwise today.
       const targetDate = outletSelectedDate || new Date();
 
-      // Check for duplicates on the target date (for today) or against today's routes (for future dates)
-      const checkDate = isToday(targetDate) ? targetDate : new Date();
+      // For future dates, we need existing route schedules for that date
+      // from the backend to properly detect duplicates.
+      let existingTargetDateRoutes = null;
+      let tempRoutesForTargetDate = tempRoutes;
+
+      if (!isToday(targetDate)) {
+        existingTargetDateRoutes = await getRouteSchedulesByDate(targetDate);
+        // Also load any temporary routes stored for the target date
+        tempRoutesForTargetDate = getTempRoutes(targetDate);
+      }
+
+      // Run duplicate detection against the correct target date context:
+      // - For today: use current routes/tempRoutes/todaysRoutes
+      // - For future dates: use fetched target-date routes and temp routes for that date
       const duplicateCheck = checkForDuplicateRoutesService(
         selectedRoutes,
-        checkDate,
+        targetDate,
         outletSelectedDate,
-        selectedDate,
-        routes,
-        tempRoutes,
+        isToday(targetDate) ? selectedDate : targetDate,
+        isToday(targetDate) ? routes : existingTargetDateRoutes,
+        tempRoutesForTargetDate,
         todaysRoutes
       );
 
@@ -688,16 +705,28 @@ export default function RoutesSection({
           selectedRoutes: selectedRoutes,
           onConfirm: async () => {
             setConfirmDialog((prev) => ({ ...prev, open: false }));
+            // Before executing, exclude routes whose names match executed duplicates
+            const executedNames = new Set(duplicateCheck.executedDuplicates || []);
+            const nonExecutedSelectedRoutes = selectedRoutes.filter((route) => {
+              const routeName = getRouteName(route);
+              return !executedNames.has(routeName);
+            });
+
             // Execute with duplicate replacement logic (only non-executed routes will be replaced)
             await executeTemplateCreation(
-              selectedRoutes,
-              duplicateCheck.duplicateNames
+              nonExecutedSelectedRoutes,
+              duplicateCheck.duplicateNames,
+              existingTargetDateRoutes
             );
           },
         });
       } else {
         // No duplicates, proceed directly
-        await executeTemplateCreation(selectedRoutes, []);
+        await executeTemplateCreation(
+          selectedRoutes,
+          [],
+          existingTargetDateRoutes
+        );
       }
     } catch (error) {
       console.error('Error in handleUseTemplate:', error);
@@ -1116,6 +1145,13 @@ export default function RoutesSection({
       onClose={handleCancelPreviousWeekDialog}
       onConfirm={handleConfirmedPreviousWeekSchedule}
       previousWeekDate={getPreviousWeekDate(selectedDate)}
+    />
+
+    <AddRouteModal
+      open={isModalOpen}
+      onClose={() => setIsModalOpen(false)}
+      onRouteCreated={onRouteCreated}
+      selectedDate={selectedDate}
     />
     </>
   );

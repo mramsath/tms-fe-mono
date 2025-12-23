@@ -361,6 +361,7 @@ export const executeTemplateCreation = async (
     t,
     setIsUsingTemplate,
     setSelectedScheduleIds,
+    existingTargetDateRoutes,
   } = params;
 
   try {
@@ -376,11 +377,18 @@ export const executeTemplateCreation = async (
     // Step 2: Delete existing duplicate routes for target date and capture their transport orders
     let capturedTransportOrders = {};
     if (duplicateNamesToReplace.length > 0) {
+      // When creating for a future date, we may have an explicit set of
+      // existing route schedules for that target date (fetched from backend).
+      // Prefer those over the current in-memory routes when deleting duplicates.
+      const routesForDeletion = existingTargetDateRoutes || params.routes;
+
       capturedTransportOrders = await deleteDuplicateRoutesForTargetDate(
         duplicateNamesToReplace,
         targetDate,
-        selectedDate,
-        params.routes,
+        // For deletion, treat the "selected" date as the actual target date
+        // so internal logic considers we are operating on that date's context.
+        targetDate,
+        routesForDeletion,
         params.todaysRoutes,
         params.setRoutes,
         params.setTodaysRoutes,
