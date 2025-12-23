@@ -1117,6 +1117,13 @@ export default function RoutesSection({
       onConfirm={handleConfirmedPreviousWeekSchedule}
       previousWeekDate={getPreviousWeekDate(selectedDate)}
     />
+
+    <AddRouteModal
+      open={isModalOpen}
+      onClose={() => setIsModalOpen(false)}
+      onRouteCreated={onRouteCreated}
+      selectedDate={selectedDate}
+    />
     </>
   );
 }
