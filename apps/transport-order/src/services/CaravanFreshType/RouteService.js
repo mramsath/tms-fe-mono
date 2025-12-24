@@ -25,7 +25,7 @@ export const getAllRoutes = async (params = {}) => {
             queryParams.active = params.status;
         }
 
-        const response = await coreApiClient.get('/routes', { params: queryParams });
+        const response = await coreApiClient.get('/routes/routes-with-branches', { params: queryParams });
         
         // Handle new response structure with routeDTOS and routeCountByStatusDTOS
         const data = response?.data || {};
