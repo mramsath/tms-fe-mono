@@ -463,7 +463,7 @@ export const updateRouteScheduleVehicle = async (routeSchedules) => {
 // Execute today's route schedules
 export const executeTodayRouteSchedules = async (scheduleIds) => {
     try {
-        const response = await coreApiClient.post('/route-schedules/execute-today', scheduleIds);
+        const response = await coreApiClient.post('/route-schedules/execute-routes', scheduleIds);
         console.log('executeTodayRouteSchedules - Response:', response.data);
         return response.data;
     } catch (error) {
