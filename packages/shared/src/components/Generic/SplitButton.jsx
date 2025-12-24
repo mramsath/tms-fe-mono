@@ -296,7 +296,7 @@ const SplitButton = ({
                 }}
               >
                 <ListItemIcon
-                  sx={{ color: executeDisabled ? '#999' : '#4CAF50' }}
+                  sx={{ color: executeDisabled ? '#999' : '#ea2525ff' }}
                 >
                   {executeIcon}
                 </ListItemIcon>
