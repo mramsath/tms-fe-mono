@@ -23,7 +23,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { createRoute, getAllRoutes, createRouteSchedule, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
+import { createRoute, getAllRouteswithbranch, createRouteSchedule, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
 import { getAllVehicles } from '../../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { getTempRoutes } from '../../../../utils/tempRouteStorage';
@@ -136,7 +136,7 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       const dateForSchedules = selectedDate || new Date();
       const [vehiclesData, routesData, todaySchedules] = await Promise.all([
         getAllVehicles({ size: 100 }),
-        getAllRoutes({ size: 100 }),
+        getAllRouteswithbranch({ size: 100 }),
         getRouteSchedulesByDate(dateForSchedules)
       ]);
 

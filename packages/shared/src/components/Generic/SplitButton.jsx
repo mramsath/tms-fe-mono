@@ -16,7 +16,7 @@ import FileUploadIcon from '@mui/icons-material/FileUpload';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import DescriptionIcon from '@mui/icons-material/Description';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import DeleteIcon from '@mui/icons-material/Delete';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 
 const SplitButton = ({
   label,
@@ -37,9 +37,11 @@ const SplitButton = ({
   // Props for controlling menu item states
   importDisabled = false,
   executeDisabled = false,
+  deleteAllDisabled = false,
   // Props for tooltip messages
   importDisabledTooltip = 'Select items to enable this option',
   executeDisabledTooltip = 'Select items to enable this option',
+  deleteAllDisabledTooltip = 'Select items to enable this option',
   // new prop for delete all action
   onDeleteAll,
   deleteAllLabel = 'Delete All',
@@ -255,24 +257,41 @@ const SplitButton = ({
 
           {/* Delete All option (appears under import) */}
           {onDeleteAll && (
-            <MenuItem
-              onClick={() => {
-                handleMenuClose();
-                onDeleteAll();
-              }}
-              sx={{ py: 1.5 }}
+            <Tooltip
+              title={deleteAllDisabled ? deleteAllDisabledTooltip : ''}
+              placement="left"
+              arrow
+              disableHoverListener={!deleteAllDisabled}
             >
-              <ListItemIcon>
-                <DeleteIcon sx={{ color: '#d32f2f' }} />
-              </ListItemIcon>
-              <ListItemText
-                primary={deleteAllLabel}
-                primaryTypographyProps={{
-                  fontSize: 14,
-                  fontWeight: 500,
+              <MenuItem
+                onClick={deleteAllDisabled ? undefined : () => {
+                  handleMenuClose();
+                  onDeleteAll();
                 }}
-              />
-            </MenuItem>
+                sx={{
+                  py: 1.5,
+                  opacity: deleteAllDisabled ? 0.5 : 1,
+                  cursor: deleteAllDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: deleteAllDisabled
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  <DeleteForeverIcon sx={{ color: deleteAllDisabled ? '#999' : '#d32f2f' }} />
+                </ListItemIcon>
+                <ListItemText
+                  primary={deleteAllLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: deleteAllDisabled ? '#999' : 'inherit',
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
           )}
 
           {onExecute && (
