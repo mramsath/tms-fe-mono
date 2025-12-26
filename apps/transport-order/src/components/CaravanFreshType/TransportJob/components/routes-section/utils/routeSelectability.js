@@ -29,9 +29,9 @@ export const isPermanentRouteSelectable = (route, selectedDate) => {
   // Check if route has been executed using API response
   const isExecuted = isRouteExecuted(route);
 
-  // For TODAY: executed routes cannot be selected (for execution/deletion)
+  // For TODAY, TOMORROW, and FUTURE dates: executed routes cannot be selected (for execution/deletion)
   // For PAST dates: executed routes CAN be selected (for template use)
-  if (isExecuted && isToday(selectedDate)) {
+  if (isExecuted && !isPastDate(selectedDate)) {
     return false;
   }
 
