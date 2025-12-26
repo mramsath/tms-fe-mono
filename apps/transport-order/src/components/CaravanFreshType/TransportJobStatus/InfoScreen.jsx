@@ -23,8 +23,11 @@ import Avatar from '@mui/material/Avatar';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import { getOrderDistancesTimes, getTransportOrder } from '../../../services/TransportOrderService';
+import InfoIcon from '@mui/icons-material/Info';
+import {
+  getOrderDistancesTimes,
+  getTransportOrder,
+} from '../../../services/TransportOrderService';
 import { LoadingSpinner } from '@tms/shared';
 import {
   ORDER_STATUSES,
@@ -377,7 +380,7 @@ const InfoScreen = ({
 
           // Convert to array and sort delivery points by the earliest orderId in each group
           const deliveryPoints = Object.values(deliveryPointGroups);
-          
+
           // Sort delivery points based on the order of orderIds in the API response
           deliveryPoints.sort((a, b) => {
             const aIndex = getDeliveryPointSortIndex(a.orders);
@@ -449,7 +452,7 @@ const InfoScreen = ({
 
         // Convert to array and sort delivery points by the earliest orderId in each group
         const deliveryPointsArray = Object.values(deliveryPointGroups);
-        
+
         // Sort delivery points based on the order of orderIds in the API response
         deliveryPointsArray.sort((a, b) => {
           const aIndex = getDeliveryPointSortIndex(a.orders);
@@ -524,8 +527,18 @@ const InfoScreen = ({
             distanceLoading
           );
 
+          // Determine segment: previous delivery point (or start) -> current delivery point
           const fromLabel =
-            selectedJob?.currentLocation || selectedJob?.route || 'Origin';
+            idx === 0
+              ? selectedJob?.currentLocation &&
+                selectedJob.currentLocation !== '-'
+                ? selectedJob.currentLocation
+                : 'Start'
+              : deliveryPoints[idx - 1]?.name &&
+                deliveryPoints[idx - 1].name !== '-'
+              ? deliveryPoints[idx - 1].name
+              : 'Start';
+
           const toLabel = name;
 
           // Check if all orders are delivered
@@ -771,7 +784,7 @@ const InfoScreen = ({
                                   >
                                     🚚
                                   </span>
-                                  Dispatched {orderDispatched}
+                                  Dispatched At{orderDispatched}
                                 </Typography>
                               )}
                               {orderDelivered && (
@@ -796,7 +809,7 @@ const InfoScreen = ({
                                   >
                                     ✓
                                   </span>
-                                  Delivered {orderDelivered}
+                                  Delivered At{orderDelivered}
                                 </Typography>
                               )}
                             </Box>
@@ -814,7 +827,7 @@ const InfoScreen = ({
                             }}
                             aria-label="View audit details"
                           >
-                            <VisibilityIcon fontSize="small" />
+                            <InfoIcon fontSize="small" />
                           </IconButton>
                         </Box>
                       </Box>
@@ -847,14 +860,14 @@ const InfoScreen = ({
               <Box
                 sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}
               >
-                <Box sx={{ transform: 'rotate(180deg)', fontSize: '16px' }}>
-                  <span role="img" aria-label="refresh">
-                    ↺
-                  </span>
-                </Box>
-                <Box>
-                  <Typography variant="body2">{fromLabel}</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {fromLabel}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    →
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
                     {toLabel}
                   </Typography>
                 </Box>
@@ -1129,9 +1142,7 @@ const InfoScreen = ({
                       <TableCell>Last Modified</TableCell>
                       <TableCell>
                         {formatLocalTime(auditData.lastModifiedDate) ||
-                          new Date(
-                            auditData.lastModifiedDate
-                          ).toLocaleString()}
+                          new Date(auditData.lastModifiedDate).toLocaleString()}
                       </TableCell>
                     </TableRow>
                   )}
@@ -1147,17 +1158,17 @@ const InfoScreen = ({
                       <TableCell>{auditData.version}</TableCell>
                     </TableRow>
                   )}
-                  {(!auditData.createdAt &&
+                  {!auditData.createdAt &&
                     !auditData.updatedAt &&
-                    !auditData.lastModifiedDate) && (
-                    <TableRow>
-                      <TableCell colSpan={2} align="center">
-                        <Typography variant="body2" color="text.secondary">
-                          No audit information available for this order.
-                        </Typography>
-                      </TableCell>
-                    </TableRow>
-                  )}
+                    !auditData.lastModifiedDate && (
+                      <TableRow>
+                        <TableCell colSpan={2} align="center">
+                          <Typography variant="body2" color="text.secondary">
+                            No audit information available for this order.
+                          </Typography>
+                        </TableCell>
+                      </TableRow>
+                    )}
                 </TableBody>
               </Table>
             </TableContainer>

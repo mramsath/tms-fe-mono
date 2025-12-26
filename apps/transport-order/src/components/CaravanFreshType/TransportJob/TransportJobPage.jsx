@@ -22,7 +22,7 @@ import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
 import { SnackbarComponentMUI, PageLoader } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
-import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, updateRouteSchedule, createFromPreviousWeek } from '../../../services/CaravanFreshType/RouteService';
+import { deleteRoute, deleteRouteSchedule, getAllOutlets, getRouteSchedulesByDate, updateRouteSchedule, createFromPreviousWeek, processJobInBulk, processJobInBulkForTemp } from '../../../services/CaravanFreshType/RouteService';
 import { getAllVehicles } from '../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
 import { getOrdersForRouteBranches } from '../../../utils/routeOrderMatching';
@@ -574,8 +574,13 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
   // the orders already assigned to today's plan from the available orders list
   const [todaysAssignedTransportOrderIds, setTodaysAssignedTransportOrderIds] = useState(new Set());
 
+  // Track routes that have been auto-populated to trigger API updates
+  const processedAutoRoutesRef = useRef(new Set());
+
   // Auto-populate routes with matching orders from outlets when outlets change
-  const routesWithAutoOrders = useMemo(() => {
+  const { routes: routesWithAutoOrders, modifiedRoutes } = useMemo(() => {
+    const modifiedRoutesSet = new Set();
+    
     // Load temporary routes and combine with permanent routes
     const tempRoutes = getTempRoutes(selectedDate);
     
@@ -671,12 +676,12 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
     
     if (!dedupedRoutes || dedupedRoutes.length === 0 || !allTransportOrders || allTransportOrders.length === 0) {
       console.log('Skipping auto-population: no routes or orders');
-      return dedupedRoutes;
+      return { routes: dedupedRoutes, modifiedRoutes: modifiedRoutesSet };
     }
 
     console.log('Starting auto-population process...');
     
-    return dedupedRoutes.map(route => {
+    const result = dedupedRoutes.map(route => {
       // Check if this is today's date
       const isToday = () => {
         const today = formatDateForAPI(new Date());
@@ -736,6 +741,9 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
           branchId: o.deliveryLocationId || o.branchId,
           branchName: o.deliveryLocationName || o.branchName 
         })));
+        
+        // Mark this route as modified for API update
+        modifiedRoutesSet.add(routeId);
       }
       
       const updatedRoute = {
@@ -757,7 +765,53 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
 
       return updatedRoute;
     });
+    
+    return { routes: result, modifiedRoutes: modifiedRoutesSet };
   }, [routes, allTransportOrders, selectedDate, tempRouteRefreshCounter, getCurrentVehicleCapacity, manuallyModifiedRoutes]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Call API for auto-populated routes
+  useEffect(() => {
+    const toProcess = [];
+    modifiedRoutes.forEach(routeId => {
+      if (!processedAutoRoutesRef.current.has(routeId)) {
+        toProcess.push(routeId);
+        processedAutoRoutesRef.current.add(routeId);
+      }
+    });
+
+    if (toProcess.length > 0) {
+      const updateRoutes = async () => {
+        for (const routeId of toProcess) {
+          const route = routesWithAutoOrders.find(r => (r.id || r.routeId || r.tempId) === routeId);
+          if (route) {
+            const transportOrders = getRouteTransportOrders(route);
+            const payload = {
+              routeId: route.routeId || route.id,
+              routeDate: formatDateForAPI(selectedDate),
+              vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+              transportIds: transportOrders.map(to => to.id),
+              branchIds: route.branchIds || [],
+              branchIDs: route.branchIds || [],
+              branches: route.branches || [],
+              active: route.active !== undefined ? route.active : true,
+              scheduleId: route.id || route.scheduleId,
+            };
+            try {
+              if (route.isTemporary || route.tempId) {
+                await processJobInBulkForTemp([payload]);
+              } else {
+                await processJobInBulk([payload]);
+              }
+              console.log(`Auto-updated route ${routeId} with API after auto-population`);
+            } catch (error) {
+              console.error('Error auto-updating route after auto-population:', error);
+            }
+          }
+        }
+      };
+      updateRoutes();
+    }
+  }, [modifiedRoutes, routesWithAutoOrders, selectedDate]);
 
   // Track transport orders assigned on the currently selected routes date
   // (today or any other date shown in the Routes section).
@@ -970,145 +1024,215 @@ console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
       // Handle temporary route updates in local storage
       let tempRouteUpdated = false;
       
-      // STEP 1: First, remove the order from ALL temporary routes (comprehensive cleanup)
-      // This ensures no duplicate orders across temporary routes
-      try {
-        const allTempRoutes = getTempRoutes(selectedDate) || [];
-        for (const tr of allTempRoutes) {
-          if (!tr?.tempId) continue;
-          const containsOrder = getRouteTransportOrders(tr).some((to) => to.id === transportOrder.id);
-          if (containsOrder) {
-            const remainingOrders = getRouteTransportOrders(tr).filter((to) => to.id !== transportOrder.id);
-            const remainingIds = remainingOrders.map((to) => to.id);
-            updateTempRouteTransportIds(tr.tempId, remainingIds, selectedDate, remainingOrders);
-            tempRouteUpdated = true;
-            console.log(`Removed order ${transportOrder.id} from temp route ${tr.tempId}`);
-          }
-        }
-      } catch (e) {
-        console.warn('Comprehensive temp routes cleanup failed:', e);
-      }
-      
-      // STEP 2: If target is temporary, add the order to target route (after cleanup above)
-      if (targetRoute?.isTemporary || targetRoute?.tempId) {
-        const currentTransportOrders = getRouteTransportOrders(targetRoute);
-        const updatedTransportOrders = [...currentTransportOrders, transportOrder];
-        // Deduplicate by ID in case of any race conditions
-        const seen = new Set();
-        const dedupUpdatedTransportOrders = updatedTransportOrders.filter(to => {
-          if (seen.has(to.id)) return false; seen.add(to.id); return true;
-        });
-        const updatedTransportIds = dedupUpdatedTransportOrders.map(to => to.id);
-        
-        updateTempRouteTransportIds(
-          targetRoute.tempId,
-          updatedTransportIds,
-          selectedDate,
-          dedupUpdatedTransportOrders
-        );
-        tempRouteUpdated = true;
-        console.log(`Added order ${transportOrder.id} to temp target route ${targetRoute.tempId}`);
-      }
-      
-      // Force a re-render to pick up temporary route changes immediately
-      if (tempRouteUpdated) {
-        // Increment counter to trigger routesWithAutoOrders useMemo recalculation
-        setTempRouteRefreshCounter(prev => prev + 1);
-      }
-  
-      // Update routes - either move from source route or add from outlets
-      // Use a two-pass approach: first remove from all routes, then add to target
-      setRoutes((prev) => {
-        // PASS 1: Remove the order from ALL routes first (comprehensive cleanup)
-        const cleanedRoutes = prev.map((r) => {
-          const currentTransportOrders = getRouteTransportOrders(r);
-          const hasOrder = currentTransportOrders.some((to) => to.id === transportOrder.id);
-          
-          if (hasOrder) {
-            const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
-            const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
-            console.log(`Removing order ${transportOrder.id} from permanent route ${r.id || r.routeId}`);
-            
-            if (r.transportJobDTO) {
-              return {
-                ...r,
-                transportJobDTO: {
-                  ...r.transportJobDTO,
-                  transportOrders: updatedTransportOrders,
-                },
-                transportIds: updatedTransportIds,
-              };
-            } else {
-              return {
-                ...r,
-                transportOrderDTOS: updatedTransportOrders,
-                transportIds: updatedTransportIds,
-              };
-            }
-          }
-          return r;
-        });
-        
-        // PASS 2: Add the order to the target route (if target is permanent)
-        return cleanedRoutes.map((r) => {
-          const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
-          
-          if (currentRouteId === routeId) {
-            const currentTransportOrders = getRouteTransportOrders(r);
-            const updatedTransportOrders = [...currentTransportOrders, transportOrder];
-            // Deduplicate by ID to enforce global uniqueness within route
-            const seen = new Set();
-            const dedupTransportOrders = updatedTransportOrders.filter((to) => {
-              if (seen.has(to.id)) return false; seen.add(to.id); return true;
-            });
-            const updatedTransportIds = dedupTransportOrders.map(to => to.id);
-            
-            console.log(`Adding order ${transportOrder.id} to permanent target route ${currentRouteId}`);
-            
-            // Handle both data structures
-            if (r.transportJobDTO) {
-              return {
-                ...r,
-                transportJobDTO: {
-                  ...r.transportJobDTO,
-                  transportOrders: dedupTransportOrders,
-                },
-                transportIds: updatedTransportIds
-              };
-            } else {
-              return {
-                ...r,
-                transportOrderDTOS: dedupTransportOrders,
-                transportIds: updatedTransportIds
-              };
-            }
-          }
-          return r;
-        });
+      // Calculate updated transport orders for the target route
+      const currentTransportOrders = getRouteTransportOrders(targetRoute);
+      const updatedTransportOrders = [...currentTransportOrders, transportOrder];
+      // Deduplicate by ID
+      const seen = new Set();
+      const dedupTransportOrders = updatedTransportOrders.filter((to) => {
+        if (seen.has(to.id)) return false; seen.add(to.id); return true;
       });
-  
-      // Mark both source and target routes as manually modified to prevent auto-population
-      if (sourceRoute) {
-        const sourceRouteIdentifier = sourceRoute.id || sourceRoute.routeId || sourceRoute.tempId;
-        if (sourceRouteIdentifier) {
-          setManuallyModifiedRoutes(prev => new Set([...prev, sourceRouteIdentifier]));
-          console.log(`Marking source route ${sourceRouteIdentifier} as manually modified`);
-        }
-      }
-      
-      if (targetRoute) {
-        const targetRouteIdentifier = targetRoute.id || targetRoute.routeId || targetRoute.tempId;
-        if (targetRouteIdentifier) {
-          setManuallyModifiedRoutes(prev => new Set([...prev, targetRouteIdentifier]));
-          console.log(`Marking target route ${targetRouteIdentifier} as manually modified`);
-        }
+      const updatedTransportIds = dedupTransportOrders.map(to => to.id);
+
+      // Check if it's a temporary route
+      const isTempRoute = targetRoute?.isTemporary || targetRoute?.tempId;
+
+      // Get branch information
+      const branches = targetRoute.branches || [];
+      const branchIds = targetRoute.branchIds || branches.map((b) => b.id || b.branchId) || [];
+
+      // Prepare payload
+      const routePayload = {
+        routeId: targetRoute.routeId || targetRoute.transportJobDTO?.routeId || targetRoute.id,
+        routeDate: formatDateForAPI(selectedDate),
+        vehicleId: targetRoute.vehicleId || targetRoute.transportJobDTO?.vehicleId,
+        transportIds: updatedTransportIds,
+        branchIds: branchIds,
+        branchIDs: branchIds,
+        branches: branches,
+        active: targetRoute.active !== undefined ? targetRoute.active : true,
+      };
+
+      // Add scheduleId for permanent routes
+      if (!isTempRoute) {
+        routePayload.scheduleId = targetRoute.id || targetRoute.scheduleId;
       }
 
-      setSnackbar({
-        open: true,
-        message: `Transport order "${transportOrder.branchName}" assigned to route successfully!`,
-        severity: 'success',
-      });
+      // Call API first before updating state
+      (async () => {
+        try {
+          // Call appropriate API based on route type
+          if (isTempRoute) {
+            await processJobInBulkForTemp([routePayload]);
+          } else {
+            await processJobInBulk([routePayload]);
+          }
+
+          // If API succeeds, proceed with state updates
+          // STEP 1: First, remove the order from ALL temporary routes (comprehensive cleanup)
+          // This ensures no duplicate orders across temporary routes
+          try {
+            const allTempRoutes = getTempRoutes(selectedDate) || [];
+            for (const tr of allTempRoutes) {
+              if (!tr?.tempId) continue;
+              const containsOrder = getRouteTransportOrders(tr).some((to) => to.id === transportOrder.id);
+              if (containsOrder) {
+                const remainingOrders = getRouteTransportOrders(tr).filter((to) => to.id !== transportOrder.id);
+                const remainingIds = remainingOrders.map((to) => to.id);
+                updateTempRouteTransportIds(tr.tempId, remainingIds, selectedDate, remainingOrders);
+                tempRouteUpdated = true;
+                console.log(`Removed order ${transportOrder.id} from temp route ${tr.tempId}`);
+              }
+            }
+          } catch (e) {
+            console.warn('Comprehensive temp routes cleanup failed:', e);
+          }
+          
+          // STEP 2: If target is temporary, add the order to target route (after cleanup above)
+          if (targetRoute?.isTemporary || targetRoute?.tempId) {
+            updateTempRouteTransportIds(
+              targetRoute.tempId,
+              updatedTransportIds,
+              selectedDate,
+              dedupTransportOrders
+            );
+            tempRouteUpdated = true;
+            console.log(`Added order ${transportOrder.id} to temp target route ${targetRoute.tempId}`);
+          }
+          
+          // Force a re-render to pick up temporary route changes immediately
+          if (tempRouteUpdated) {
+            // Increment counter to trigger routesWithAutoOrders useMemo recalculation
+            setTempRouteRefreshCounter(prev => prev + 1);
+          }
+
+          // Update routes - either move from source route or add from outlets
+          // Use a two-pass approach: first remove from all routes, then add to target
+          setRoutes((prev) => {
+            // PASS 1: Remove the order from ALL routes first (comprehensive cleanup)
+            const cleanedRoutes = prev.map((r) => {
+              const currentTransportOrders = getRouteTransportOrders(r);
+              const hasOrder = currentTransportOrders.some((to) => to.id === transportOrder.id);
+              
+              if (hasOrder) {
+                const updatedTransportOrders = currentTransportOrders.filter((to) => to.id !== transportOrder.id);
+                const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
+                console.log(`Removing order ${transportOrder.id} from permanent route ${r.id || r.routeId}`);
+                
+                if (r.transportJobDTO) {
+                  return {
+                    ...r,
+                    transportJobDTO: {
+                      ...r.transportJobDTO,
+                      transportOrders: updatedTransportOrders,
+                    },
+                    transportIds: updatedTransportIds,
+                  };
+                } else {
+                  return {
+                    ...r,
+                    transportOrderDTOS: updatedTransportOrders,
+                    transportIds: updatedTransportIds,
+                  };
+                }
+              }
+              return r;
+            });
+            
+            // PASS 2: Add the order to the target route (if target is permanent)
+            return cleanedRoutes.map((r) => {
+              const currentRouteId = r.routeId || r.transportJobDTO?.routeId || r.transportJobDTO?.id || r.id;
+              
+              if (currentRouteId === routeId) {
+                console.log(`Adding order ${transportOrder.id} to permanent target route ${currentRouteId}`);
+                
+                // Handle both data structures
+                if (r.transportJobDTO) {
+                  return {
+                    ...r,
+                    transportJobDTO: {
+                      ...r.transportJobDTO,
+                      transportOrders: dedupTransportOrders,
+                    },
+                    transportIds: updatedTransportIds
+                  };
+                } else {
+                  return {
+                    ...r,
+                    transportOrderDTOS: dedupTransportOrders,
+                    transportIds: updatedTransportIds
+                  };
+                }
+              }
+              return r;
+            });
+          });
+
+          // Mark both source and target routes as manually modified to prevent auto-population
+          if (sourceRoute) {
+            const sourceRouteIdentifier = sourceRoute.id || sourceRoute.routeId || sourceRoute.tempId;
+            if (sourceRouteIdentifier) {
+              setManuallyModifiedRoutes(prev => new Set([...prev, sourceRouteIdentifier]));
+              console.log(`Marking source route ${sourceRouteIdentifier} as manually modified`);
+            }
+          }
+          
+          if (targetRoute) {
+            const targetRouteIdentifier = targetRoute.id || targetRoute.routeId || targetRoute.tempId;
+            if (targetRouteIdentifier) {
+              setManuallyModifiedRoutes(prev => new Set([...prev, targetRouteIdentifier]));
+              console.log(`Marking target route ${targetRouteIdentifier} as manually modified`);
+            }
+          }
+
+          setSnackbar({
+            open: true,
+            message: `Transport order "${transportOrder.branchName}" assigned to route successfully!`,
+            severity: 'success',
+          });
+        } catch (error) {
+          console.error('Error saving route after drag and drop:', error);
+          
+          // Extract meaningful error message from API response
+          let errorMessage = 'Failed to save route changes. Please try again.';
+          
+          if (error.response?.data) {
+            const errorData = error.response.data;
+            // Check for specific error messages
+            if (errorData.message) {
+              errorMessage = errorData.message;
+            } else if (errorData.error) {
+              errorMessage = errorData.error;
+            } else if (typeof errorData === 'string') {
+              errorMessage = errorData;
+            } else if (Array.isArray(errorData) && errorData.length > 0) {
+              // Handle array of errors
+              errorMessage = errorData.map(e => e.message || e).join(', ');
+            }
+            
+            // Check for specific error patterns
+            if (errorMessage.toLowerCase().includes('no eligible branch') || 
+                errorMessage.toLowerCase().includes('no eligible') ||
+                errorMessage.toLowerCase().includes('branch')) {
+              errorMessage = 'This branch is not eligible for this route.';
+            }
+          } else if (error.message) {
+            errorMessage = error.message;
+          }
+
+          setSnackbar({
+            open: true,
+            message: errorMessage,
+            severity: 'error',
+          });
+          
+          // Do not update state if API fails
+          setActiveId(null);
+          return;
+        }
+
+        setActiveId(null);
+      })();
     } else {
       setActiveId(null);
   
