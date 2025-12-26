@@ -144,7 +144,7 @@ export default function RoutesHeader({
                 />
               )}
 
-            {isToday(selectedDate) &&
+            {!isPastDate(selectedDate) &&
               selectedScheduleIds.size > 0 &&
               getSelectablePermanentRouteIds().length > 0 && (
                 <FormControlLabel
@@ -173,7 +173,7 @@ export default function RoutesHeader({
                 />
               )}
 
-            {isToday(selectedDate) &&
+            {!isPastDate(selectedDate) &&
               selectedTempRouteIds.size > 0 &&
               getSelectableTempRouteIds().length > 0 && (
                 <FormControlLabel
@@ -220,9 +220,6 @@ export default function RoutesHeader({
           isToday={isToday}
           hasPendingChanges={hasPendingChanges}
           hasOverloadedRoutes={hasOverloadedRoutes}
-          lastUpdateSuccess={lastUpdateSuccess}
-          isUpdatingPlan={isUpdatingPlan}
-          onUpdateAllRoutes={onUpdateAllRoutes}
           selectedTempRouteIds={selectedTempRouteIds}
           onClearTemporaryRoutes={onClearTemporaryRoutes}
           selectedScheduleIds={selectedScheduleIds}
@@ -318,7 +315,7 @@ export default function RoutesHeader({
             />
           )}
 
-        {isToday(selectedDate) &&
+        {!isPastDate(selectedDate) &&
           selectedScheduleIds.size > 0 &&
           getSelectablePermanentRouteIds().length > 0 && (
             <FormControlLabel
@@ -348,7 +345,7 @@ export default function RoutesHeader({
             />
           )}
 
-        {isToday(selectedDate) &&
+        {!isPastDate(selectedDate) &&
           selectedTempRouteIds.size > 0 &&
           getSelectableTempRouteIds().length > 0 && (
             <FormControlLabel
@@ -403,9 +400,6 @@ export default function RoutesHeader({
           isToday={isToday}
           hasPendingChanges={hasPendingChanges}
           hasOverloadedRoutes={hasOverloadedRoutes}
-          lastUpdateSuccess={lastUpdateSuccess}
-          isUpdatingPlan={isUpdatingPlan}
-          onUpdateAllRoutes={onUpdateAllRoutes}
           selectedTempRouteIds={selectedTempRouteIds}
           onClearTemporaryRoutes={onClearTemporaryRoutes}
           selectedScheduleIds={selectedScheduleIds}

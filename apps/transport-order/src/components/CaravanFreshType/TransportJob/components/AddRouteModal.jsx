@@ -23,7 +23,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { createRoute, getAllRouteswithbranch, createRouteSchedule, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
+import { createRoute, getAllRouteswithbranch, createRouteSchedule, getRouteSchedulesByDate, getAllRoutes } from '../../../../services/CaravanFreshType/RouteService';
 import { getAllVehicles } from '../../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { getTempRoutes } from '../../../../utils/tempRouteStorage';
@@ -136,7 +136,7 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       const dateForSchedules = selectedDate || new Date();
       const [vehiclesData, routesData, todaySchedules] = await Promise.all([
         getAllVehicles({ size: 100 }),
-        getAllRouteswithbranch({ size: 100 }),
+        getAllRoutes({ size: 100 }),
         getRouteSchedulesByDate(dateForSchedules)
       ]);
 
@@ -149,12 +149,12 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       // Extract vehicles - handle different response structures
       const allVehicles = Array.isArray(vehiclesData) 
         ? vehiclesData 
-        : (vehiclesData?.content || vehiclesData?.data?.content || []);
+        : (vehiclesData?.content || vehiclesData?.data?.content || vehiclesData?.data || []);
       
       // Extract routes - handle different response structures
       const allRoutes = Array.isArray(routesData) 
         ? routesData 
-        : (routesData?.content || routesData?.data?.content || []);
+        : (routesData?.content || routesData?.data?.content || routesData?.data || []);
       
       console.log('Extracted vehicles count:', allVehicles.length);
       console.log('Extracted routes count:', allRoutes.length);
@@ -199,9 +199,9 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       }
       
       // Filter out routes that already have schedules for today
-      const availableRoutes = allRoutes.filter(route => 
-        !routeIdsWithSchedules.has(route.id)
-      );
+      // const availableRoutes = allRoutes.filter(route => 
+      //   !routeIdsWithSchedules.has(route.id)
+      // );
 
       // Filter out vehicles that are already assigned to routes for today
       // const availableVehicles = allVehicles.filter(vehicle => 
@@ -234,16 +234,15 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       console.log('Vehicle IDs with schedules:', Array.from(vehicleIdsWithSchedules));
       console.log('Route IDs with schedules:', Array.from(routeIdsWithSchedules));
       console.log('Available vehicles (filtered):', availableVehicles.length);
-      console.log('Available routes (filtered):', availableRoutes.length);
+      console.log('Available routes:', allRoutes.length);
       console.log('Filtered out vehicles:', allVehicles.filter(v => vehicleIdsWithSchedules.has(v.id)).map(v => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`));
       console.log('Available vehicles list:', availableVehicles.map(v => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`));
-      console.log('Filtered out routes:', allRoutes.filter(r => routeIdsWithSchedules.has(r.id)).map(r => `${r.id}: ${r.routeName || r.name || 'Unnamed'}`));
       console.log('=======================================');
       
       setVehicles(allVehicles);
       setFilteredVehicles(availableVehicles);
       setRoutes(allRoutes);
-      setFilteredRoutes(availableRoutes);
+      setFilteredRoutes(allRoutes);
       setScheduledVehicleIds(vehicleIdsWithSchedules);
     } catch (error) {
       console.error('Failed to fetch vehicles, routes and schedules:', error);
