@@ -166,19 +166,27 @@ const TransportOrderTable = ({
         sx={{
           boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
           borderRadius: 2,
-          overflow: 'hidden',
+          overflow: 'auto',
           width: '100%',
+          maxHeight: 'calc(75vh - 100px)',
           minWidth: {
             xs: '100%',
             '@media (min-width: 820px) and (max-width: 1180px)': '800px',
           },
         }}
       >
-        <Table size="small">
-          <TableHead sx={{ backgroundColor: '#f7f9fb' }}>
+        <Table size="small" stickyHeader>
+          <TableHead
+            sx={{
+              backgroundColor: '#f7f9fb',
+              '& .MuiTableCell-root': {
+                backgroundColor: '#f7f9fb',
+              },
+            }}
+          >
             <TableRow>
               {isSelectionMode && (
-                <TableCell padding="checkbox">
+                <TableCell padding="checkbox" sx={{ backgroundColor: '#f7f9fb' }}>
                   <Checkbox
                     sx={{
                       color: '#0E4E97',
