@@ -25,6 +25,51 @@ export const getAllRoutes = async (params = {}) => {
             queryParams.active = params.status;
         }
 
+        const response = await coreApiClient.get('/routes', { params: queryParams });
+        
+        // Handle new response structure with routeDTOS and routeCountByStatusDTOS
+        const data = response?.data || {};
+        const routeDTOS = data.routeDTOS || {};
+        const routeCountByStatusDTOS = data.routeCountByStatusDTOS || [];
+        
+        return {
+            content: routeDTOS.content || [],
+            totalElements: routeDTOS.totalElements || 0,
+            currentPage: routeDTOS.number || 0,
+            totalPages: routeDTOS.totalPages || 0,
+            first: routeDTOS.first || false,
+            last: routeDTOS.last || false,
+            routeCountByStatusDTOS: routeCountByStatusDTOS
+        };
+    } catch (error) {
+        console.error('Error fetching all routes:', error);
+        throw error;
+    }
+};
+
+export const getAllRouteswithbranch = async (params = {}) => {
+    try {
+        const queryParams = createPaginationParams(params);
+
+        // Add search parameter
+        if (params.search) {
+            queryParams.search = params.search;
+        }
+
+        // Add date range parameters
+        if (params.startDate) {
+            queryParams.startDate = params.startDate;
+        }
+
+        if (params.endDate) {
+            queryParams.endDate = params.endDate;
+        }
+
+        // Add status parameter
+        if (params.status) {
+            queryParams.active = params.status;
+        }
+
         const response = await coreApiClient.get('/routes/routes-with-branches', { params: queryParams });
         
         // Handle new response structure with routeDTOS and routeCountByStatusDTOS
