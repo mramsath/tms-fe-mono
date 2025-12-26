@@ -23,7 +23,7 @@ import Avatar from '@mui/material/Avatar';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import VisibilityIcon from '@mui/icons-material/Visibility';
+import InfoIcon from '@mui/icons-material/Info';
 import { getOrderDistancesTimes, getTransportOrder } from '../../../services/TransportOrderService';
 import { LoadingSpinner } from '@tms/shared';
 import {
@@ -771,7 +771,7 @@ const InfoScreen = ({
                                   >
                                     🚚
                                   </span>
-                                  Dispatched {orderDispatched}
+                                  Dispatched At{orderDispatched}
                                 </Typography>
                               )}
                               {orderDelivered && (
@@ -796,7 +796,7 @@ const InfoScreen = ({
                                   >
                                     ✓
                                   </span>
-                                  Delivered {orderDelivered}
+                                  Delivered At{orderDelivered}
                                 </Typography>
                               )}
                             </Box>
@@ -814,7 +814,7 @@ const InfoScreen = ({
                             }}
                             aria-label="View audit details"
                           >
-                            <VisibilityIcon fontSize="small" />
+                            <InfoIcon fontSize="small" />
                           </IconButton>
                         </Box>
                       </Box>
