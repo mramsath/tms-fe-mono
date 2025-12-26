@@ -16,7 +16,7 @@ import FileUploadIcon from '@mui/icons-material/FileUpload';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import DescriptionIcon from '@mui/icons-material/Description';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import DeleteIcon from '@mui/icons-material/Delete';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 
 const SplitButton = ({
   label,
@@ -280,7 +280,7 @@ const SplitButton = ({
                 }}
               >
                 <ListItemIcon>
-                  <DeleteIcon sx={{ color: deleteAllDisabled ? '#999' : '#d32f2f' }} />
+                  <DeleteForeverIcon sx={{ color: deleteAllDisabled ? '#999' : '#d32f2f' }} />
                 </ListItemIcon>
                 <ListItemText
                   primary={deleteAllLabel}

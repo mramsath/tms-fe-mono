@@ -324,7 +324,8 @@
     "previousWeekScheduleError": "Failed to load previous week schedule. Please try again.",
     "updatePlanBeforeExecute":"Update the plan before execute",
     "cannotExecuteOverloadedRoutes":"Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.",
-    "executingRoutesTooltip":"Executing routes. Please wait..."
+    "executingRoutesTooltip":"Executing routes. Please wait...",
+    "selectRoutesToDelete":"Select routes to delete"
     
   },
   "packageTypes": {
