@@ -130,7 +130,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [selectedTab, setSelectedTab] = useState(0);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedOrders, setSelectedOrders] = useState([]);
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewMode] = useState('list');
   const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   const [transportOrders, setTransportOrders] = useState([]);
