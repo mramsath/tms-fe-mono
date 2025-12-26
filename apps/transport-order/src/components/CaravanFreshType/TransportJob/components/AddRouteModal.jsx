@@ -136,7 +136,7 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       const dateForSchedules = selectedDate || new Date();
       const [vehiclesData, routesData, todaySchedules] = await Promise.all([
         getAllVehicles({ size: 100 }),
-        getAllRoutes({ size: 100 }),
+        getAllRouteswithbranch({ size: 100 }),
         getRouteSchedulesByDate(dateForSchedules)
       ]);
 
