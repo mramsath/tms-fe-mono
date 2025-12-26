@@ -198,7 +198,7 @@
     "noTransportOrdersAssigned": "No transport orders assigned to this route",
     "createRoute": "Assign Route",
     "createNewRoute": "Create New Route",
-    "assignRoute": "Assign New Route",
+    "assignRoute": "Assign Route",
     "routeName": "Route Name",
     "selectRoute": "Select Route",
     "selectVehicle": "Select Vehicle",
@@ -245,6 +245,8 @@
     "templateDiscardError": "Failed to discard template. Please try again.",
     "templatesAndTodayRoutesCreated": "Route Schedule Template Created",
     "templatePreview": "Template Preview",
+    "usingTemplate":"Using Template...",
+    "useTemplate":"Use Template",
     "saveAsRoute": "Save as Route",
     "discardTemplate": "Discard",
     "saveTemplate": "Save",
@@ -319,7 +321,11 @@
     "previousWeekConfirmMessage": "Are you sure you want to load the schedule from {{date}} ({{dayOfWeek}})? This will create new routes for today based on the previous week's schedule.",
     "confirm": "Confirm",
     "previousWeekScheduleSuccess": "Successfully loaded previous week schedule",
-    "previousWeekScheduleError": "Failed to load previous week schedule. Please try again."
+    "previousWeekScheduleError": "Failed to load previous week schedule. Please try again.",
+    "updatePlanBeforeExecute":"Update the plan before execute",
+    "cannotExecuteOverloadedRoutes":"Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.",
+    "executingRoutesTooltip":"Executing routes. Please wait..."
+    
   },
   "packageTypes": {
     "package": "Package",
