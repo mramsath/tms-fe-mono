@@ -3121,7 +3121,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
       {/* Filters, Search, and Action Buttons */}
 
-      <Box flex={1} overflow="auto">
+      {/* <Box flex={1} overflow="auto"> */}
         <TransportOrderPage
           onSelectedOrdersChange={handleSelectedOrdersChange}
           orders={transportOrders}
@@ -3144,7 +3144,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           isSelectionMode={isSelectionMode}
           onExitSelectionMode={handleExitSelectionMode}
         />
-      </Box>
+      {/* </Box> */}
 
       <PaginationComponent
         totalItems={selectedTab === 0 ? totalItems : totalJobItems}
