@@ -11,10 +11,9 @@ import {
   TextField,
   Box,
   Typography,
-  Button,
   Select,
   MenuItem,
-  FormControl
+  FormControl,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -22,11 +21,12 @@ import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
 import { getFieldConfig, getDisplayValue } from '../../utils/driverUtils';
+import { LoadingButton } from '@tms/shared';
 
 // Dynamic Input Field Component
 const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
   const config = getFieldConfig(fieldName);
-  
+
   switch (config.type) {
     case 'dropdown': {
       const displayValue = getDisplayValue(value, config.options);
@@ -49,7 +49,7 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
         </FormControl>
       );
     }
-    
+
     case 'date':
       return (
         <TextField
@@ -60,11 +60,13 @@ const DynamicInputField = ({ fieldName, value, onChange, size = 'small' }) => {
           fullWidth
           InputLabelProps={{ shrink: true }}
           inputProps={{
-            ...(fieldName === 'dateOfBirth' ? { max: new Date().toISOString().split('T')[0] } : {}),
+            ...(fieldName === 'dateOfBirth'
+              ? { max: new Date().toISOString().split('T')[0] }
+              : {}),
           }}
         />
       );
-    
+
     default:
       return (
         <TextField
@@ -88,6 +90,7 @@ const DriverExcelTable = ({
   onEditRow,
   onSaveRow,
   onSendToBackend,
+  uploading = false,
 }) => {
   if (!previewData || previewData.length < 2) return null;
   const headers = previewData[0];
@@ -98,10 +101,7 @@ const DriverExcelTable = ({
   );
 
   return (
-    <Box mt={3}>
-      <Typography variant="subtitle2" mb={1}>
-        Preview & Edit:
-      </Typography>
+    <Box>
       <TableContainer component={Paper} sx={{ maxHeight: 300 }}>
         <Table size="small" stickyHeader>
           <TableHead>
@@ -121,13 +121,13 @@ const DriverExcelTable = ({
               const hasRowErrors = errors && Object.keys(errors).length > 0;
 
               return (
-                <TableRow 
+                <TableRow
                   key={rIdx}
                   sx={{
                     backgroundColor: hasRowErrors ? '#fff3f3' : 'inherit',
                     '&:hover': {
                       backgroundColor: hasRowErrors ? '#ffe8e8' : 'inherit',
-                    }
+                    },
                   }}
                 >
                   {editRowIdx === rIdx
@@ -147,21 +147,30 @@ const DriverExcelTable = ({
                     : headers.map((key, cIdx) => {
                         const hasError = errors && errors[key];
                         const cellValue = rowValues[cIdx] ?? '';
-                        
-                        const safeCellValue = typeof cellValue === 'string' ? cellValue : String(cellValue || '');
+
+                        const safeCellValue =
+                          typeof cellValue === 'string'
+                            ? cellValue
+                            : String(cellValue || '');
                         const config = getFieldConfig(key);
-                        
+
                         let displayValue = safeCellValue || '';
-                        if (config.type === 'dropdown' && (safeCellValue || safeCellValue === false)) {
-                          const option = config.options.find(opt => {
+                        if (
+                          config.type === 'dropdown' &&
+                          (safeCellValue || safeCellValue === false)
+                        ) {
+                          const option = config.options.find((opt) => {
                             const optValue = String(opt.value).toLowerCase();
                             const optLabel = String(opt.label).toLowerCase();
-                            const inputValue = String(safeCellValue).toLowerCase();
-                            return optValue === inputValue || optLabel === inputValue;
+                            const inputValue =
+                              String(safeCellValue).toLowerCase();
+                            return (
+                              optValue === inputValue || optLabel === inputValue
+                            );
                           });
                           displayValue = option ? option.label : safeCellValue;
                         }
-                        
+
                         return (
                           <TableCell
                             key={cIdx}
@@ -169,13 +178,28 @@ const DriverExcelTable = ({
                               color: hasError ? '#d32f2f' : 'inherit',
                               fontWeight: hasError ? 600 : 'inherit',
                               cursor: hasError ? 'help' : 'default',
-                              borderLeft: hasError ? '3px solid #d32f2f' : 'none',
+                              borderLeft: hasError
+                                ? '3px solid #d32f2f'
+                                : 'none',
                               backgroundColor: hasError ? '#fff5f5' : 'inherit',
                             }}
                           >
                             {hasError ? (
-                              <Tooltip title={typeof errors[key] === 'string' ? errors[key] : JSON.stringify(errors[key])} arrow>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                              <Tooltip
+                                title={
+                                  typeof errors[key] === 'string'
+                                    ? errors[key]
+                                    : JSON.stringify(errors[key])
+                                }
+                                arrow
+                              >
+                                <Box
+                                  sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.5,
+                                  }}
+                                >
                                   <span style={{ color: '#d32f2f' }}>⚠</span>
                                   <span>{displayValue || ''}</span>
                                 </Box>
@@ -228,25 +252,36 @@ const DriverExcelTable = ({
                   <TableCell>
                     {errors && Object.values(errors).length > 0 ? (
                       <Box sx={{ maxWidth: 200 }}>
-                        {Object.entries(errors).map(([fieldName, errorMessage], i) => (
-                          <Box 
-                            key={i} 
-                            sx={{ 
-                              color: '#d32f2f', 
-                              fontSize: 11, 
-                              mb: 0.5,
-                              p: 0.5,
-                              backgroundColor: '#fff5f5',
-                              borderRadius: 1,
-                              border: '1px solid #ffcdd2'
-                            }}
-                          >
-                            <strong>{fieldName}:</strong> {typeof errorMessage === 'string' ? errorMessage : JSON.stringify(errorMessage)}
-                          </Box>
-                        ))}
+                        {Object.entries(errors).map(
+                          ([fieldName, errorMessage], i) => (
+                            <Box
+                              key={i}
+                              sx={{
+                                color: '#d32f2f',
+                                fontSize: 11,
+                                mb: 0.5,
+                                p: 0.5,
+                                backgroundColor: '#fff5f5',
+                                borderRadius: 1,
+                                border: '1px solid #ffcdd2',
+                              }}
+                            >
+                              <strong>{fieldName}:</strong>{' '}
+                              {typeof errorMessage === 'string'
+                                ? errorMessage
+                                : JSON.stringify(errorMessage)}
+                            </Box>
+                          )
+                        )}
                       </Box>
                     ) : (
-                      <Box sx={{ color: 'green', fontSize: 11, fontStyle: 'italic' }}>
+                      <Box
+                        sx={{
+                          color: 'green',
+                          fontSize: 11,
+                          fontStyle: 'italic',
+                        }}
+                      >
                         ✓ Valid
                       </Box>
                     )}
@@ -257,21 +292,33 @@ const DriverExcelTable = ({
           </TableBody>
         </Table>
       </TableContainer>
-      <Box mt={2} display="flex" justifyContent="space-between" alignItems="center">
+      <Box
+        mt={2}
+        display="flex"
+        justifyContent="space-between"
+        alignItems="center"
+      >
         {hasAnyErrors && (
-          <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
-            Please fix all validation errors before saving. Warnings can be ignored.
+          <Typography
+            variant="body2"
+            color="error"
+            sx={{ fontStyle: 'italic' }}
+          >
+            Please fix all validation errors before saving. Warnings can be
+            ignored.
           </Typography>
         )}
-        <Button
+        <LoadingButton
           variant="contained"
-          color={hasAnyErrors ? "error" : "success"}
+          color={hasAnyErrors ? 'error' : 'success'}
           onClick={onSendToBackend}
           disabled={previewData.length < 2 || hasAnyErrors}
+          loading={uploading}
+          loadingText="Saving..."
           sx={{ ml: 'auto' }}
         >
           {hasAnyErrors ? 'Fix Errors First' : 'Save All'}
-        </Button>
+        </LoadingButton>
       </Box>
     </Box>
   );

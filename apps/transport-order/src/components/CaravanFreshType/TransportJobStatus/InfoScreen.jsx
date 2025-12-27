@@ -1,11 +1,33 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Box, Paper, Typography, Chip, Button, Collapse } from '@mui/material';
+import {
+  Box,
+  Paper,
+  Typography,
+  Chip,
+  Button,
+  Collapse,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import Avatar from '@mui/material/Avatar';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
+import InfoIcon from '@mui/icons-material/Info';
+import {
+  getOrderDistancesTimes,
+  getTransportOrder,
+} from '../../../services/TransportOrderService';
 import { LoadingSpinner } from '@tms/shared';
 import {
   ORDER_STATUSES,
@@ -22,6 +44,11 @@ const InfoScreen = ({
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [ordersDistance, setOrdersDistance] = useState({});
   const [distanceLoading, setDistanceLoading] = useState({});
+  const [orderIdsSequence, setOrderIdsSequence] = useState([]); // Store the order of orderIds from API response
+  const [auditModalOpen, setAuditModalOpen] = useState(false);
+  const [selectedOrderForAudit, setSelectedOrderForAudit] = useState(null);
+  const [auditData, setAuditData] = useState(null);
+  const [auditLoading, setAuditLoading] = useState(false);
 
   // Fetch order-level distance/time for all orders
   const fetchDistanceData = useCallback(async () => {
@@ -47,15 +74,18 @@ const InfoScreen = ({
         orderIds
       );
       const distanceMap = {};
+      const sequence = []; // Store the order of orderIds from response
       (results || []).forEach((r) => {
         if (r && r.orderId != null) {
           distanceMap[r.orderId] = {
             distance: r.distanceInMeters ?? null,
             duration: r.durationInSeconds ?? null,
           };
+          sequence.push(r.orderId); // Preserve the order from API response
         }
       });
       setOrdersDistance(distanceMap);
+      setOrderIdsSequence(sequence); // Store the sequence
     } catch (error) {
       console.error('Error fetching order-level distance/time:', error);
     } finally {
@@ -71,6 +101,32 @@ const InfoScreen = ({
   useEffect(() => {
     fetchDistanceData();
   }, [fetchDistanceData]);
+
+  // Fetch audit details for an order
+  const handleViewAudit = async (order) => {
+    setSelectedOrderForAudit(order);
+    setAuditModalOpen(true);
+    setAuditLoading(true);
+    setAuditData(null);
+
+    try {
+      // Fetch full order details which should include audit information
+      const orderDetails = await getTransportOrder(order.id);
+      setAuditData(orderDetails);
+    } catch (error) {
+      console.error('Error fetching audit details:', error);
+      // If API fails, use the order data we already have
+      setAuditData(order);
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  const handleCloseAuditModal = () => {
+    setAuditModalOpen(false);
+    setSelectedOrderForAudit(null);
+    setAuditData(null);
+  };
 
   if (!selectedJob) return null;
 
@@ -187,6 +243,21 @@ const InfoScreen = ({
     });
 
     return { info, loading };
+  };
+
+  // Helper function to get sort order for an orderId based on API response sequence
+  const getOrderSortIndex = (orderId) => {
+    const index = orderIdsSequence.indexOf(orderId);
+    return index === -1 ? Infinity : index; // Orders not in sequence go to the end
+  };
+
+  // Helper function to get the earliest sort index for a delivery point
+  const getDeliveryPointSortIndex = (orders) => {
+    if (!orders || orders.length === 0) return Infinity;
+    const indices = orders
+      .map((order) => getOrderSortIndex(order?.id))
+      .filter((idx) => idx !== Infinity);
+    return indices.length > 0 ? Math.min(...indices) : Infinity;
   };
 
   return (
@@ -307,7 +378,15 @@ const InfoScreen = ({
             deliveryPointGroups[key].orders.push(order);
           });
 
+          // Convert to array and sort delivery points by the earliest orderId in each group
           const deliveryPoints = Object.values(deliveryPointGroups);
+
+          // Sort delivery points based on the order of orderIds in the API response
+          deliveryPoints.sort((a, b) => {
+            const aIndex = getDeliveryPointSortIndex(a.orders);
+            const bIndex = getDeliveryPointSortIndex(b.orders);
+            return aIndex - bIndex;
+          });
           const totalCount = deliveryPoints.length;
 
           // Count delivery points that are not fully completed
@@ -371,7 +450,25 @@ const InfoScreen = ({
           deliveryPointGroups[key].orders.push(order);
         });
 
-        const deliveryPoints = Object.values(deliveryPointGroups);
+        // Convert to array and sort delivery points by the earliest orderId in each group
+        const deliveryPointsArray = Object.values(deliveryPointGroups);
+
+        // Sort delivery points based on the order of orderIds in the API response
+        deliveryPointsArray.sort((a, b) => {
+          const aIndex = getDeliveryPointSortIndex(a.orders);
+          const bIndex = getDeliveryPointSortIndex(b.orders);
+          return aIndex - bIndex;
+        });
+
+        // Sort orders within each delivery point based on the API response order
+        const deliveryPoints = deliveryPointsArray.map((deliveryPoint) => ({
+          ...deliveryPoint,
+          orders: [...deliveryPoint.orders].sort((a, b) => {
+            const aIndex = getOrderSortIndex(a?.id);
+            const bIndex = getOrderSortIndex(b?.id);
+            return aIndex - bIndex;
+          }),
+        }));
 
         if (!deliveryPoints.length) {
           return (
@@ -430,8 +527,18 @@ const InfoScreen = ({
             distanceLoading
           );
 
+          // Determine segment: previous delivery point (or start) -> current delivery point
           const fromLabel =
-            selectedJob?.currentLocation || selectedJob?.route || 'Origin';
+            idx === 0
+              ? selectedJob?.currentLocation &&
+                selectedJob.currentLocation !== '-'
+                ? selectedJob.currentLocation
+                : 'Start'
+              : deliveryPoints[idx - 1]?.name &&
+                deliveryPoints[idx - 1].name !== '-'
+              ? deliveryPoints[idx - 1].name
+              : 'Start';
+
           const toLabel = name;
 
           // Check if all orders are delivered
@@ -635,7 +742,7 @@ const InfoScreen = ({
                           />
                         </Box>
 
-                        {/* Right side - Distance/Time and Dispatch/Delivery */}
+                        {/* Right side - Distance/Time, Dispatch/Delivery, and Audit Icon */}
                         <Box
                           sx={{
                             display: 'flex',
@@ -677,7 +784,7 @@ const InfoScreen = ({
                                   >
                                     🚚
                                   </span>
-                                  Dispatched {orderDispatched}
+                                  Dispatched At{orderDispatched}
                                 </Typography>
                               )}
                               {orderDelivered && (
@@ -702,11 +809,26 @@ const InfoScreen = ({
                                   >
                                     ✓
                                   </span>
-                                  Delivered {orderDelivered}
+                                  Delivered At{orderDelivered}
                                 </Typography>
                               )}
                             </Box>
                           )}
+                          {/* Audit Icon */}
+                          <IconButton
+                            size="small"
+                            onClick={() => handleViewAudit(order)}
+                            sx={{
+                              color: '#1976D2',
+                              '&:hover': {
+                                backgroundColor: '#E3F2FD',
+                              },
+                              padding: '4px',
+                            }}
+                            aria-label="View audit details"
+                          >
+                            <InfoIcon fontSize="small" />
+                          </IconButton>
                         </Box>
                       </Box>
                     );
@@ -738,14 +860,14 @@ const InfoScreen = ({
               <Box
                 sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}
               >
-                <Box sx={{ transform: 'rotate(180deg)', fontSize: '16px' }}>
-                  <span role="img" aria-label="refresh">
-                    ↺
-                  </span>
-                </Box>
-                <Box>
-                  <Typography variant="body2">{fromLabel}</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {fromLabel}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    →
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
                     {toLabel}
                   </Typography>
                 </Box>
@@ -940,6 +1062,147 @@ const InfoScreen = ({
           );
         });
       })()}
+
+      {/* Audit Details Modal */}
+      <Dialog
+        open={auditModalOpen}
+        onClose={handleCloseAuditModal}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 2,
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            fontWeight: 700,
+            fontSize: '1.2rem',
+            borderBottom: '1px solid #e0e0e0',
+            pb: 2,
+          }}
+        >
+          Audit Details - Order #{selectedOrderForAudit?.id}
+        </DialogTitle>
+        <DialogContent sx={{ mt: 2 }}>
+          {auditLoading ? (
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                minHeight: 200,
+              }}
+            >
+              <LoadingSpinner size={40} message="Loading audit details..." />
+            </Box>
+          ) : auditData ? (
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 600 }}>Field</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Value</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {auditData.createdAt && (
+                    <TableRow>
+                      <TableCell>Created At</TableCell>
+                      <TableCell>
+                        {formatLocalTime(auditData.createdAt) ||
+                          new Date(auditData.createdAt).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.createdBy && (
+                    <TableRow>
+                      <TableCell>Created By</TableCell>
+                      <TableCell>{auditData.createdBy}</TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.updatedAt && (
+                    <TableRow>
+                      <TableCell>Updated At</TableCell>
+                      <TableCell>
+                        {formatLocalTime(auditData.updatedAt) ||
+                          new Date(auditData.updatedAt).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.updatedBy && (
+                    <TableRow>
+                      <TableCell>Updated By</TableCell>
+                      <TableCell>{auditData.updatedBy}</TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.lastModifiedDate && (
+                    <TableRow>
+                      <TableCell>Last Modified</TableCell>
+                      <TableCell>
+                        {formatLocalTime(auditData.lastModifiedDate) ||
+                          new Date(auditData.lastModifiedDate).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.lastModifiedBy && (
+                    <TableRow>
+                      <TableCell>Last Modified By</TableCell>
+                      <TableCell>{auditData.lastModifiedBy}</TableCell>
+                    </TableRow>
+                  )}
+                  {auditData.version && (
+                    <TableRow>
+                      <TableCell>Version</TableCell>
+                      <TableCell>{auditData.version}</TableCell>
+                    </TableRow>
+                  )}
+                  {!auditData.createdAt &&
+                    !auditData.updatedAt &&
+                    !auditData.lastModifiedDate && (
+                      <TableRow>
+                        <TableCell colSpan={2} align="center">
+                          <Typography variant="body2" color="text.secondary">
+                            No audit information available for this order.
+                          </Typography>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          ) : (
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                minHeight: 200,
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                No audit data available
+              </Typography>
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2, pt: 2 }}>
+          <Button
+            onClick={handleCloseAuditModal}
+            variant="contained"
+            sx={{
+              backgroundColor: '#313131',
+              color: '#fff',
+              '&:hover': {
+                backgroundColor: '#222',
+              },
+            }}
+          >
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

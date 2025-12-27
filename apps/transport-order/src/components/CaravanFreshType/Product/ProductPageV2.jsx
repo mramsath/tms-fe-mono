@@ -5,9 +5,19 @@ import {
   getAllProducts,
   deleteProduct,
   createBulkProducts,
+  deleteBulkProducts,
 } from '../../../services/ProductService';
 import { getAllCategories } from '../../../services/CategoryService';
-import { Box, Button, useMediaQuery, useTheme } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Typography,
+  useMediaQuery,
+  useTheme,
+  Select,
+  MenuItem,
+} from '@mui/material';
 import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
 import {
@@ -17,11 +27,12 @@ import {
   PaginationComponent,
   SnackbarComponentMUI,
   ModalView,
-  ExcelUpload,
   PageLoader,
   StatusIndicators,
+  BulkSelectionBar,
 } from '@tms/shared';
 import ProductExcelTable from './ProductExcelTable';
+import ProductExcelModal from './ProductExcelModal';
 import {
   generateProductExcelTemplate,
   processExcelFile,
@@ -34,6 +45,7 @@ import { bulkUploadValidationSchema } from '../../../validation/productValidatio
 import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 
 const ProductPageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
@@ -64,6 +76,7 @@ const ProductPageV2 = ({ userEmail }) => {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [productStatuses, setProductStatuses] = useState([
     { status: 'All', displayName: 'All', count: 0 },
+    // Remove the 'select' option from here
   ]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [dateRange, setDateRange] = useState(null);
@@ -88,14 +101,20 @@ const ProductPageV2 = ({ userEmail }) => {
   const [previewData, setPreviewData] = useState(null);
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
+  const [selectedProducts, setSelectedProducts] = useState([]);
+  const [viewMode, setViewMode] = useState('normal'); // New state for view mode
+  const showCheckboxes = viewMode === 'select'; // Computed value
+  const [isSelectionMode, setIsSelectionMode] = useState(false); // Add selection mode state
 
   const { t } = useTranslation('transportOrder');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  const bulkDeleteLabel = `Delete Product (${selectedProducts.length})`;
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
+
   // Helper function to format date
   const formatDate = (date) => {
     if (!date) return null;
@@ -124,7 +143,7 @@ const ProductPageV2 = ({ userEmail }) => {
 
       const response = await getAllProducts(params);
       // Filter products to show only active ones
-      
+
       setProducts(response.content);
       setTotalItems(response.totalElements);
       setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
@@ -205,6 +224,8 @@ const ProductPageV2 = ({ userEmail }) => {
         message: 'Product deleted successfully',
         severity: 'success',
       });
+      // Clear selection if deleted product was selected
+      setSelectedProducts((prev) => prev.filter((p) => p.id !== id));
       fetchProducts();
     } catch (error) {
       console.error('Error deleting product:', error);
@@ -238,7 +259,9 @@ const ProductPageV2 = ({ userEmail }) => {
     // setDateRange(null);
     setSelectedStatus('All');
     setCurrentPage(1);
-  }; // Excel upload handlers
+  };
+
+  // Excel upload handlers
   const handleDownloadTemplate = () => {
     try {
       generateProductExcelTemplate(categories);
@@ -801,6 +824,7 @@ const ProductPageV2 = ({ userEmail }) => {
     );
 
     try {
+      setUploading(true);
       const res = await createBulkProducts(normalizedData);
       if (res && !res.error) {
         setSnackbar({
@@ -833,7 +857,89 @@ const ProductPageV2 = ({ userEmail }) => {
         message,
         severity: 'error',
       });
+    } finally {
+      setUploading(false);
     }
+  };
+
+  // Selection helpers for bulk delete
+  const handleCheckboxToggle = (id) => {
+    setSelectedProducts((prevSelected) => {
+      let updatedSelected = [...prevSelected];
+      const selectedProduct = products.find((product) => product.id === id);
+
+      if (updatedSelected.some((product) => product.id === id)) {
+        // Remove the product if it is already selected
+        updatedSelected = updatedSelected.filter(
+          (product) => product.id !== id
+        );
+      } else if (selectedProduct) {
+        // Add the full product object if it is not already selected
+        updatedSelected.push(selectedProduct);
+      }
+
+      // If no products selected, switch back to normal view
+      if (updatedSelected.length === 0) {
+        setViewMode('normal');
+        setIsSelectionMode(false); // Also exit selection mode
+      }
+
+      return updatedSelected;
+    });
+  };
+
+  const allSelected =
+    products.length > 0 && selectedProducts.length === products.length;
+  const someSelected =
+    selectedProducts.length > 0 && selectedProducts.length < products.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedProducts(products);
+    } else {
+      setSelectedProducts([]);
+      // Switch back to normal view when unchecking select all
+      setViewMode('normal');
+      setIsSelectionMode(false); // Exit selection mode
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedProducts.length === 0) return;
+
+    const productIds = selectedProducts.map((p) => p.id);
+
+    try {
+      await deleteBulkProducts(productIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedProducts.length} product(s) deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedProducts([]);
+      setViewMode('normal'); // Reset to normal view after delete
+      fetchProducts();
+    } catch (error) {
+      console.error('Error deleting bulk products:', error);
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Error deleting products. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      setViewMode(next ? 'select' : 'normal');
+      if (!next) {
+        setSelectedProducts([]);
+      }
+      return next;
+    });
   };
 
   if (showProductForm) {
@@ -844,7 +950,7 @@ const ProductPageV2 = ({ userEmail }) => {
     <Box
       sx={{
         height: '84vh',
-        backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
+        // backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -953,6 +1059,11 @@ const ProductPageV2 = ({ userEmail }) => {
             onImport={() => setModalOpen(true)}
             exportLabel="Export Products"
             importLabel="Import Products"
+            onExecute={handleToggleSelectionMode}
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -960,7 +1071,16 @@ const ProductPageV2 = ({ userEmail }) => {
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
-          <PageLoader message="Loading products..." height="400px" />
+          <PageLoader
+            message="Loading products..."
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight: '10px',
+            }}
+          />
         ) : (
           <Box display="flex" flexWrap="wrap" gap={2}>
             {products.length === 0 ? (
@@ -985,12 +1105,28 @@ const ProductPageV2 = ({ userEmail }) => {
                   product={product}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
+                  isChecked={selectedProducts.some((p) => p.id === product.id)}
+                  onCheckboxToggle={handleCheckboxToggle}
+                  showCheckboxes={showCheckboxes} // Pass to conditionally show checkboxes
                 />
               ))
             )}
           </Box>
         )}
       </Box>
+
+      {isSelectionMode && ( // Conditionally render BulkSelectionBar
+        <BulkSelectionBar
+          selectedCount={selectedProducts.length}
+          totalCount={products.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="product"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel={bulkDeleteLabel}
+        />
+      )}
 
       <PaginationComponent
         totalItems={totalItems}
@@ -1022,31 +1158,37 @@ const ProductPageV2 = ({ userEmail }) => {
       <ModalView
         open={modalOpen}
         onClose={handleModalClose}
-        maxWidth={previewData ? 'md' : 'sm'}
+        maxWidth={tableData ? 'md' : 'sm'}
       >
-        <ExcelUpload
+        <ProductExcelModal
           handleDownloadTemplate={handleDownloadTemplate}
           handleFileUpload={handleFileUpload}
           uploadStatus={uploadStatus}
           uploadMessage={uploadMessage}
           uploading={uploading}
-        />
-        {/* Editable Preview Table - Show when there's data */}
-        {previewData &&
-          previewData.length > 0 &&
-          (uploadStatus === 'error' || uploadStatus === 'success') && (
-            <ProductExcelTable
-              previewData={previewData}
-              editRowIdx={editRowIdx}
-              setEditRowData={setEditRowData}
-              editRowData={editRowData}
-              onCancelEdit={handleCancelEdit}
-              onDeleteRow={handleDeleteRow}
-              onEditRow={handleEditRow}
-              onSaveRow={handleSaveRow}
-              onSendToBackend={handleSendToBackend}
-            />
-          )}
+          tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
+        >
+          <ProductExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+            uploading={uploading}
+          />
+        </ProductExcelModal>
       </ModalView>
     </Box>
   );

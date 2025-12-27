@@ -1,11 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, Paper, Chip, Button, IconButton, Snackbar, Alert } from '@mui/material';
+import {
+  Box,
+  Typography,
+  Paper,
+  Chip,
+  Button,
+  IconButton,
+  Snackbar,
+  Alert,
+} from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobService';
+import {
+  getTransportJob,
+  confirmTransportJob,
+} from '../../../services/TransportJobService';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { PageLoader } from '@tms/shared';
 import {
@@ -15,20 +27,24 @@ import {
 } from '../../../constants/transportOrderConstants';
 
 // Simple loading spinner component
-const LoadingSpinner = ({ size = 20, color = '#1976D2', showMessage = true }) => (
-  <Box 
-    sx={{ 
-      width: size, 
-      height: size, 
+const LoadingSpinner = ({
+  size = 20,
+  color = '#1976D2',
+  showMessage = true,
+}) => (
+  <Box
+    sx={{
+      width: size,
+      height: size,
       border: `2px solid ${color}20`,
       borderTop: `2px solid ${color}`,
       borderRadius: '50%',
       animation: 'spin 1s linear infinite',
       '@keyframes spin': {
         '0%': { transform: 'rotate(0deg)' },
-        '100%': { transform: 'rotate(360deg)' }
-      }
-    }} 
+        '100%': { transform: 'rotate(360deg)' },
+      },
+    }}
   />
 );
 
@@ -41,8 +57,7 @@ const normalizeOrderStatusKey = (status) => {
 
 const getOrderStatusMeta = (status) => {
   const key = normalizeOrderStatusKey(status);
-  const colors =
-    STATUS_COLORS[key] || STATUS_COLORS[ORDER_STATUSES.PENDING];
+  const colors = STATUS_COLORS[key] || STATUS_COLORS[ORDER_STATUSES.PENDING];
   const label =
     ORDER_STATUS_DISPLAY_NAMES[key] ||
     ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING];
@@ -443,13 +458,18 @@ const LoadScreen = () => {
   const [loading, setLoading] = useState(true);
   const [job, setJob] = useState(null);
   const [segments, setSegments] = useState([]);
+  const [orderIdsSequence, setOrderIdsSequence] = useState([]);
   const [allowedIds, setAllowedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [currentJobId, setCurrentJobId] = useState(null);
   const [segmentsDistance, setSegmentsDistance] = useState({});
   const [confirming, setConfirming] = useState(false);
   const [distanceLoading, setDistanceLoading] = useState(false);
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'error' });
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'error',
+  });
 
   const parseJobIdFromUrl = () => {
     try {
@@ -457,10 +477,14 @@ const LoadScreen = () => {
       const pathMatch = window.location.pathname.match(/\/load\/(\d+)/);
       if (pathMatch && pathMatch[1]) return pathMatch[1];
 
-      // Fallback: host-style ?tab=Transport Job Status/load/:id
+      // Fallback: host-style ?tab=.../load/:id
       const params = new URLSearchParams(window.location.search);
       const tab = (params.get('tab') || '').toLowerCase();
-      const tabMatch = tab.match(/transport job status\/load\/(\d+)/);
+
+      // Support both legacy "transport job status" and newer "job tracking" tab labels
+      const tabMatch = tab.match(
+        /(?:transport job status|job tracking)\/load\/(\d+)/
+      );
       if (tabMatch && tabMatch[1]) return tabMatch[1];
     } catch {
       void 0;
@@ -473,7 +497,7 @@ const LoadScreen = () => {
       const params = new URLSearchParams(window.location.search);
       const hasTab = params.has('tab');
       if (hasTab) {
-        return `/?tab=Transport%20Job%20Status/load/${id}`;
+        return `/?tab=Job%20Tracking/load/${id}`;
       }
     } catch {
       void 0;
@@ -516,7 +540,7 @@ const LoadScreen = () => {
         Array.isArray(ids) && ids.some((id) => Number(id) === jobIdNum);
       if (!isAllowed) {
         setLoading(false);
-        window.location.href = '/?tab=Transport%20Job%20Status';
+        window.location.href = '/?tab=Job%20Tracking';
         return;
       }
 
@@ -604,6 +628,11 @@ const LoadScreen = () => {
         });
 
         setSegments(mapped);
+
+        // Fetch distance data and align segment order with route sequence
+        if (mapped.length) {
+          await fetchDistanceData(data, mapped);
+        }
       } catch {
         setJob(null);
         setSegments([]);
@@ -617,39 +646,53 @@ const LoadScreen = () => {
 
   // Fetch distance/time for all segments similar to InfoScreen implementation
   const fetchDistanceData = async (jobData, segmentsData) => {
-    if (!jobData?.vehicleId || !segmentsData.length) return;
+    if (
+      !jobData?.vehicleId ||
+      !Array.isArray(segmentsData) ||
+      !segmentsData.length
+    )
+      return;
 
-    const orderIndexMap = segmentsData
-      .map((segment, index) => ({
-        orderId: segment?.id,
-        index,
-      }))
-      .filter(({ orderId }) => orderId != null);
+    const orderIds = segmentsData
+      .map((segment) => segment?.id)
+      .filter((orderId) => orderId != null);
 
-    if (!orderIndexMap.length) return;
+    if (!orderIds.length) return;
 
     try {
       setDistanceLoading(true);
-      const orderIds = orderIndexMap.map(({ orderId }) => orderId);
       const results = await getOrderDistancesTimes(jobData.vehicleId, orderIds);
-      const resultMap = {};
+
+      const distanceMapByOrderId = {};
+      const sequence = [];
+
       (results || []).forEach((entry) => {
         if (entry?.orderId != null) {
-          resultMap[entry.orderId] = {
+          distanceMapByOrderId[entry.orderId] = {
             distance: entry.distanceInMeters ?? null,
             duration: entry.durationInSeconds ?? null,
           };
+          sequence.push(entry.orderId);
         }
       });
 
-      const distanceMap = {};
-      orderIndexMap.forEach(({ orderId, index }) => {
-        const data = resultMap[orderId];
-        if (data && (data.distance !== null || data.duration !== null)) {
-          distanceMap[index] = data;
-        }
+      setSegmentsDistance(distanceMapByOrderId);
+      setOrderIdsSequence(sequence);
+
+      // Helper to get route-based index for an order id
+      const getOrderSortIndex = (orderId) => {
+        const idx = sequence.indexOf(orderId);
+        return idx === -1 ? Number.POSITIVE_INFINITY : idx;
+      };
+
+      // Re-order segments based on the route sequence from API (like InfoScreen)
+      setSegments((prev) => {
+        const base = Array.isArray(prev) && prev.length ? prev : segmentsData;
+        const sorted = [...base].sort(
+          (a, b) => getOrderSortIndex(a?.id) - getOrderSortIndex(b?.id)
+        );
+        return sorted;
       });
-      setSegmentsDistance(distanceMap);
     } catch (error) {
       console.error('Error fetching distance data:', error);
     } finally {
@@ -657,36 +700,37 @@ const LoadScreen = () => {
     }
   };
 
-  // Fetch distance data when segments are updated
-  useEffect(() => {
-    if (job && segments.length > 0) {
-      fetchDistanceData(job, segments);
-    }
-  }, [job, segments]);
+  // NOTE: Distance data is fetched explicitly after segments are built/refreshed
 
   // Handle individual transport job confirmation
   const handleConfirmJob = async (orderId) => {
     try {
       setConfirming(true);
       await confirmTransportJob([orderId]);
-      
+
       // Refetch the job data to update the UI with new status
       if (currentJobId) {
         const updatedJob = await getTransportJob(currentJobId);
         setJob(updatedJob);
-        
+
         // Rebuild segments with updated data
         const orders = (updatedJob && updatedJob.transportOrders) || [];
         const uniqueOrders = [];
         const seenKeys = new Set();
         orders.forEach((o) => {
-          const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+          const key = String(
+            o.branchName ||
+              o.deliveryLocationName ||
+              o.customerName ||
+              o.id ||
+              ''
+          ).toLowerCase();
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
             uniqueOrders.push(o);
           }
         });
-        
+
         const mapped = uniqueOrders.map((o) => {
           const status = String(o.orderStatus || 'PENDING');
           let progress = 0;
@@ -707,10 +751,21 @@ const LoadScreen = () => {
             try {
               const d = new Date(value);
               if (isNaN(d.getTime())) return String(value);
-              return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
-            } catch { return String(value); }
+              return d
+                .toLocaleTimeString(undefined, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+                .toLowerCase();
+            } catch {
+              return String(value);
+            }
           };
-          const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
+          const arrivalTime = o.deliveryDateFrom
+            ? formatTime(o.deliveryDateFrom)
+            : o.orderDate
+            ? formatTime(o.orderDate)
+            : '';
           const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
 
           return {
@@ -727,29 +782,38 @@ const LoadScreen = () => {
         });
 
         setSegments(mapped);
-        
+
+        // Refresh distance data & route order after confirmation
+        if (mapped.length) {
+          await fetchDistanceData(updatedJob, mapped);
+        }
+
         // Show success message
         setSnackbar({
           open: true,
           message: 'Transport job confirmed successfully',
-          severity: 'success'
+          severity: 'success',
         });
       }
     } catch (error) {
       console.error('Error confirming transport job:', error);
-      
+
       // Extract error message from API response
       let errorMessage = 'Failed to confirm transport job';
-      if (error.response && error.response.data && error.response.data.message) {
+      if (
+        error.response &&
+        error.response.data &&
+        error.response.data.message
+      ) {
         errorMessage = error.response.data.message;
       } else if (error.message) {
         errorMessage = error.message;
       }
-      
+
       setSnackbar({
         open: true,
         message: errorMessage,
-        severity: 'error'
+        severity: 'error',
       });
     } finally {
       setConfirming(false);
@@ -760,21 +824,27 @@ const LoadScreen = () => {
   const handleConfirmAll = async () => {
     try {
       setConfirming(true);
-      
+
       // Collect only unconfirmed order IDs from all allowed jobs
       const unconfirmedOrderIds = [];
-      
+
       if (Array.isArray(allowedIds) && allowedIds.length > 0) {
         // Fetch all jobs and collect their unconfirmed order IDs
-        const jobPromises = allowedIds.map(jobId => getTransportJob(jobId));
+        const jobPromises = allowedIds.map((jobId) => getTransportJob(jobId));
         const allJobs = await Promise.all(jobPromises);
-        
+
         // Extract only unconfirmed order IDs from all jobs
-        allJobs.forEach(jobData => {
-          if (jobData && jobData.transportOrders && Array.isArray(jobData.transportOrders)) {
-            jobData.transportOrders.forEach(order => {
+        allJobs.forEach((jobData) => {
+          if (
+            jobData &&
+            jobData.transportOrders &&
+            Array.isArray(jobData.transportOrders)
+          ) {
+            jobData.transportOrders.forEach((order) => {
               if (order.id) {
-                const status = String(order.orderStatus || 'PENDING').toUpperCase();
+                const status = String(
+                  order.orderStatus || 'PENDING'
+                ).toUpperCase();
                 // Only include orders that are not DISPATCHED
                 if (!['DISPATCHED'].includes(status)) {
                   unconfirmedOrderIds.push(order.id);
@@ -784,37 +854,43 @@ const LoadScreen = () => {
           }
         });
       }
-      
+
       // Check if there are any unconfirmed jobs
       if (unconfirmedOrderIds.length === 0) {
         setSnackbar({
           open: true,
           message: 'All transport jobs are already confirmed',
-          severity: 'error'
+          severity: 'error',
         });
         return;
       }
-      
+
       // Confirm only the unconfirmed jobs
       await confirmTransportJob(unconfirmedOrderIds);
-      
+
       // Refetch the current job data to update the UI
       if (currentJobId) {
         const updatedJob = await getTransportJob(currentJobId);
         setJob(updatedJob);
-        
+
         // Rebuild segments with updated data
         const orders = (updatedJob && updatedJob.transportOrders) || [];
         const uniqueOrders = [];
         const seenKeys = new Set();
         orders.forEach((o) => {
-          const key = String(o.branchName || o.deliveryLocationName || o.customerName || o.id || '').toLowerCase();
+          const key = String(
+            o.branchName ||
+              o.deliveryLocationName ||
+              o.customerName ||
+              o.id ||
+              ''
+          ).toLowerCase();
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
             uniqueOrders.push(o);
           }
         });
-        
+
         const mapped = uniqueOrders.map((o) => {
           const status = String(o.orderStatus || 'PENDING');
           let progress = 0;
@@ -835,10 +911,21 @@ const LoadScreen = () => {
             try {
               const d = new Date(value);
               if (isNaN(d.getTime())) return String(value);
-              return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase();
-            } catch { return String(value); }
+              return d
+                .toLocaleTimeString(undefined, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+                .toLowerCase();
+            } catch {
+              return String(value);
+            }
           };
-          const arrivalTime = o.deliveryDateFrom ? formatTime(o.deliveryDateFrom) : (o.orderDate ? formatTime(o.orderDate) : '');
+          const arrivalTime = o.deliveryDateFrom
+            ? formatTime(o.deliveryDateFrom)
+            : o.orderDate
+            ? formatTime(o.orderDate)
+            : '';
           const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
 
           return {
@@ -855,29 +942,38 @@ const LoadScreen = () => {
         });
 
         setSegments(mapped);
-        
+
+        // Refresh distance data & route order after confirming all
+        if (mapped.length) {
+          await fetchDistanceData(updatedJob, mapped);
+        }
+
         // Show success message
         setSnackbar({
           open: true,
           message: 'All unconfirmed transport jobs confirmed successfully',
-          severity: 'success'
+          severity: 'success',
         });
       }
     } catch (error) {
       console.error('Error confirming all transport jobs:', error);
-      
+
       // Extract error message from API response
       let errorMessage = 'Failed to confirm all transport jobs';
-      if (error.response && error.response.data && error.response.data.message) {
+      if (
+        error.response &&
+        error.response.data &&
+        error.response.data.message
+      ) {
         errorMessage = error.response.data.message;
       } else if (error.message) {
         errorMessage = error.message;
       }
-      
+
       setSnackbar({
         open: true,
         message: errorMessage,
-        severity: 'error'
+        severity: 'error',
       });
     } finally {
       setConfirming(false);
@@ -921,9 +1017,15 @@ const LoadScreen = () => {
   const handleBack = () => {
     try {
       const params = new URLSearchParams(window.location.search);
-      const tab = (params.get('tab') || '').toLowerCase();
-      if (tab.startsWith('transport job status/load')) {
-        window.location.href = '/?tab=Transport%20Job%20Status';
+      const rawTab = params.get('tab') || '';
+      const tab = rawTab.toLowerCase();
+
+      // Handle both encoded and plain "Job Tracking/load" prefixes
+      if (
+        tab.startsWith('job tracking/load') ||
+        rawTab.startsWith('Job%20Tracking/load')
+      ) {
+        window.location.href = '/?tab=Job%20Tracking';
         return;
       }
     } catch {
@@ -932,7 +1034,7 @@ const LoadScreen = () => {
     if (window.history.length > 1) {
       window.history.back();
     } else {
-      window.location.href = '/?tab=Transport%20Job%20Status';
+      window.location.href = '/?tab=Job%20Tracking';
     }
   };
 
@@ -1010,42 +1112,50 @@ const LoadScreen = () => {
 
             {getStatusChip(job?.transportJobStatus)}
           </Box> */}
-          {/* Confirm All Button - Only show on last job */}
-          {currentIndex >= 0 && allowedIds.length > 0 && currentIndex === allowedIds.length - 1 && (
-            <Button
-              variant="contained"
-              sx={{
-                backgroundColor: '#4CAF50',
-                '&:hover': { backgroundColor: '#45a049' },
-                minWidth: '120px',
-                height: '36px',
-                fontSize: '14px',
-                fontWeight: 500
-              }}
-              onClick={handleConfirmAll}
-              disabled={confirming}
-            >
-              {confirming ? 'Confirming...' : 'Confirm All'}
-            </Button>
-          )}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton
-              size="small"
-              onClick={() => navigateRelative(-1)}
-              title="Previous Job"
-              disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
-            >
-              <ArrowBackIosNewIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              size="small"
-              onClick={() => navigateRelative(1)}
-              title="Next Job"
-              disabled={!(Array.isArray(allowedIds) && currentIndex >= 0 && currentIndex < allowedIds.length - 1)}
-            >
-              <ArrowForwardIosIcon fontSize="small" />
-            </IconButton>
-          </Box>
+            {/* Confirm All Button - Only show on last job */}
+            {currentIndex >= 0 &&
+              allowedIds.length > 0 &&
+              currentIndex === allowedIds.length - 1 && (
+                <Button
+                  variant="contained"
+                  sx={{
+                    backgroundColor: '#4CAF50',
+                    '&:hover': { backgroundColor: '#45a049' },
+                    minWidth: '120px',
+                    height: '36px',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                  }}
+                  onClick={handleConfirmAll}
+                  disabled={confirming}
+                >
+                  {confirming ? 'Confirming...' : 'Confirm All'}
+                </Button>
+              )}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <IconButton
+                size="small"
+                onClick={() => navigateRelative(-1)}
+                title="Previous Job"
+                disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
+              >
+                <ArrowBackIosNewIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                onClick={() => navigateRelative(1)}
+                title="Next Job"
+                disabled={
+                  !(
+                    Array.isArray(allowedIds) &&
+                    currentIndex >= 0 &&
+                    currentIndex < allowedIds.length - 1
+                  )
+                }
+              >
+                <ArrowForwardIosIcon fontSize="small" />
+              </IconButton>
+            </Box>
           </Box>
         </Box>
       </Box>
@@ -1088,29 +1198,31 @@ const LoadScreen = () => {
            </Box> */}
         <hr style={{ border: '1px solid #8BC1FD80', margin: '20px 0' }} />
 
-      {loading ? (
-        <PageLoader
-          message="Loading transport job details..."
-          height="400px"
-        />
-      ) : segments.length > 0 ? (
-        segments.map((seg, idx) => {
-          const distanceData = segmentsDistance[idx] || {};
-          return (
-            <LoadCard
-              key={idx}
-              {...seg}
-              distance={distanceData.distance}
-              duration={distanceData.duration}
-              onConfirm={handleConfirmJob}
-              confirming={confirming}
-              distanceLoading={distanceLoading}
-            />
-          );
-        })
-      ) : (
-        <Typography color="text.secondary">No load data available for this job.</Typography>
-      )}
+        {loading ? (
+          <PageLoader
+            message="Loading transport job details..."
+            height="400px"
+          />
+        ) : segments.length > 0 ? (
+          segments.map((seg, idx) => {
+            const distanceData = segmentsDistance[idx] || {};
+            return (
+              <LoadCard
+                key={idx}
+                {...seg}
+                distance={distanceData.distance}
+                duration={distanceData.duration}
+                onConfirm={handleConfirmJob}
+                confirming={confirming}
+                distanceLoading={distanceLoading}
+              />
+            );
+          })
+        ) : (
+          <Typography color="text.secondary">
+            No load data available for this job.
+          </Typography>
+        )}
 
         {/* <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
         <Button variant="contained">Print</Button>

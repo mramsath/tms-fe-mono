@@ -143,3 +143,15 @@ export const updateBulkBranches = async (branchesData) => {
         throw error;
     }
 };
+
+export const bulkDeleteBranches = async (branchIds) => {
+    try {
+        const response = await adminApiClient.delete('/branch-location/bulk', {
+            data: branchIds,
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting branches in bulk:', error);
+        throw error;
+    }
+};

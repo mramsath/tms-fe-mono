@@ -23,12 +23,12 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
 
   const processUserRoles = (decodedToken) => {
     const roles = decodedToken.realm_access?.roles || [];
-    // Filter for admin roles and store them
-    const adminRoles = roles.filter((role) =>
-      ['admin', 'superadmin'].includes(role.toLowerCase())
+    // Filter for relevant roles (admin, superadmin, standard) and store them
+    const relevantRoles = roles.filter((role) =>
+      ['admin', 'superadmin', 'standard'].includes(role.toLowerCase())
     );
-    localStorage.setItem('userRoles', JSON.stringify(adminRoles));
-    return adminRoles;
+    localStorage.setItem('userRoles', JSON.stringify(relevantRoles));
+    return relevantRoles;
   };
 
   const fetchAndLogTenantDetails = async (tenantId) => {

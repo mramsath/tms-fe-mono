@@ -176,3 +176,38 @@ export const allVehicleOptions = {
   orderStatuses,
   fieldConfig,
 };
+
+
+export const vehicleExportHeaders = [
+    'name',
+    'registrationPlate',
+    'model',
+    'brand',
+    'duty',
+    'vehicleCategory',
+    'chassisNumber',
+    'modelYear',
+    'serviceDate',
+    'phoneNumber',
+    'color',
+    'fuelType',
+    'cargoType',
+    'active',
+  ];
+
+export  const vehicleFieldMapping = {
+    name: 'name',
+    registrationPlate: 'registrationPlate',
+    model: 'model',
+    brand: 'brand',
+    duty: 'duty',
+    vehicleCategory: 'vehicleCategory',
+    chassisNumber: 'chassisNumber',
+    modelYear: 'modelYear',
+    serviceDate: 'serviceDate',
+    phoneNumber: 'phoneNumber',
+    color: 'color',
+    fuelType: 'fuelType',
+    cargoType: 'cargoType',
+    active: 'active',
+  };

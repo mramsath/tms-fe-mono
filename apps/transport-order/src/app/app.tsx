@@ -33,7 +33,7 @@ const AppContent = () => {
     kcClientId,
   });
   const [searchParams, setSearchParams] = useSearchParams();
-  const themeColors = useMemo(() => getTenantColors(userInfo?.email), [userInfo?.email]);
+  const themeColors = useMemo(() => getTenantColors(userInfo?.tenantId), [userInfo?.tenantId]);
 
   // Determine user type based on email
   const userType = useMemo(() => {

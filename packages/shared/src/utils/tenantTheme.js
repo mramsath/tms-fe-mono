@@ -1,6 +1,11 @@
 /**
  * Tenant-based theme utility - shared across all micro-frontend apps
+ * Theme colors and logos are determined by tenantId, not by role or email
  */
+
+import { TENANT_IDS } from '../constants/tenantConfig';
+import logo from '../logo.png';
+import caravanLogo from '../caravan-logo.png';
 
 // Default colors
 const defaultColors = {
@@ -19,7 +24,8 @@ const defaultColors = {
   cardsContainerBackground: '#ffffff',
 };
 
-// Caravan admin colors - Enhanced with sophisticated green tones
+// Caravan tenant colors - Enhanced with sophisticated green tones
+// All users of Caravan tenant (ID: 24) get these colors regardless of role
 const caravanColors = {
   primary: '#2E7D32', // Deeper, more professional green
   primaryLight: '#4CAF50', // Lighter green for accents
@@ -48,13 +54,72 @@ const caravanColors = {
   surface: '#FAFAFA', // Surface color
 };
 
-export const getTenantColors = (email) => {
-  if (email === 'caravanadmin@gmail.com') return caravanColors;
+// Tenant ID to theme colors mapping
+const tenantThemeMap = {
+  [TENANT_IDS.CARAVAN]: caravanColors,
+  // Add more tenant theme mappings here as needed
+  // [TENANT_IDS.TMS_ADMIN]: tmsAdminColors,
+  // [TENANT_IDS.SUPER_ADMIN]: superAdminColors,
+};
+
+/**
+ * Get theme colors for a tenant based on tenantId
+ * All users of the same tenant get the same theme colors regardless of role
+ * @param {number|string} tenantIdOrEmail - The tenant ID (number) or email (for backward compatibility, will get tenantId from localStorage)
+ * @returns {object} Theme colors object
+ */
+export const getTenantColors = (tenantIdOrEmail) => {
+  // If it's a number, treat it as tenantId
+  let tenantId = typeof tenantIdOrEmail === 'number' ? tenantIdOrEmail : null;
+  
+  // If not a number, try to get tenantId from localStorage
+  if (!tenantId) {
+    const storedTenantId = localStorage.getItem('tenantId');
+    if (storedTenantId) {
+      tenantId = parseInt(storedTenantId, 10);
+    }
+  }
+  
+  if (tenantId && tenantThemeMap[tenantId]) {
+    return tenantThemeMap[tenantId];
+  }
   return defaultColors;
 };
 
-export const getTenantBackgroundColor = (email) => getTenantColors(email).background;
-export const getTenantCardBackgroundColor = (email) => getTenantColors(email).cardBackground;
-export const getTenantPrimaryColor = (email) => getTenantColors(email).primary;
+export const getTenantBackgroundColor = (tenantId) => getTenantColors(tenantId).background;
+export const getTenantCardBackgroundColor = (tenantId) => getTenantColors(tenantId).cardBackground;
+export const getTenantPrimaryColor = (tenantId) => getTenantColors(tenantId).primary;
+
+// Tenant ID to logo mapping
+const tenantLogoMap = {
+  [TENANT_IDS.CARAVAN]: caravanLogo,
+  // Add more tenant logo mappings here as needed
+  // [TENANT_IDS.TMS_ADMIN]: tmsAdminLogo,
+  // [TENANT_IDS.SUPER_ADMIN]: superAdminLogo,
+};
+
+/**
+ * Get logo for a tenant based on tenantId
+ * All users of the same tenant get the same logo regardless of role
+ * @param {number|string} tenantIdOrEmail - The tenant ID (number) or email (for backward compatibility, will get tenantId from localStorage)
+ * @returns {string} Logo image path
+ */
+export const getTenantLogo = (tenantIdOrEmail) => {
+  // If it's a number, treat it as tenantId
+  let tenantId = typeof tenantIdOrEmail === 'number' ? tenantIdOrEmail : null;
+  
+  // If not a number, try to get tenantId from localStorage
+  if (!tenantId) {
+    const storedTenantId = localStorage.getItem('tenantId');
+    if (storedTenantId) {
+      tenantId = parseInt(storedTenantId, 10);
+    }
+  }
+  
+  if (tenantId && tenantLogoMap[tenantId]) {
+    return tenantLogoMap[tenantId];
+  }
+  return logo; // Default logo
+};
 
 

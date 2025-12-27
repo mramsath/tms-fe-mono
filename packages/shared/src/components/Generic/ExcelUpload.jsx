@@ -190,7 +190,7 @@ const ExcelUpload = ({
           </Typography>
         </Box>
       )}
-      {uploadStatus === 'success' && (
+      {/* {uploadStatus === 'success' && (
         <Alert
           severity="success"
           sx={{ mt: 2, backgroundColor: '#e8f5e9', color: mainBg }}
@@ -205,7 +205,7 @@ const ExcelUpload = ({
         >
           {uploadMessage}
         </Alert>
-      )}
+      )} */}
     </React.Fragment>
   );
 };

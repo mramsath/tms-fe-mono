@@ -16,6 +16,7 @@ import {
   searchTransportOrder,
   createBulkTransportOrders,
   updateBulkTransportOrders,
+  deleteBulkTransportOrders,
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -32,7 +33,12 @@ import {
   Popover,
   Typography,
   useTheme,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import GridViewIcon from '@mui/icons-material/GridView';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import {
   ConfirmationDialog,
   GenericSearch,
@@ -124,6 +130,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [selectedTab, setSelectedTab] = useState(0);
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [selectedOrders, setSelectedOrders] = useState([]);
+  const [viewMode, setViewMode] = useState('list');
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
@@ -420,10 +428,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         { header: 'deliveryTime', key: 'deliveryTime', width: 14 },
         { header: 'categoryName', key: 'categoryName', width: 20 },
         { header: 'productName', key: 'productName', width: 25 },
-        { header: 'uomName', key: 'uomName', width: 22 },
-        { header: 'packageType', key: 'packageType', width: 20 },
-        { header: 'packageQty', key: 'packageQty', width: 15 },
         { header: 'totalItemQty', key: 'totalItemQty', width: 15 },
+        { header: 'uomName', key: 'uomName', width: 22 },
+        { header: 'packageQty', key: 'packageQty', width: 15 },
+        { header: 'packageType', key: 'packageType', width: 20 },
         { header: 'priority', key: 'priority', width: 14 },
         { header: 'id', key: 'id', width: 16 },
       ];
@@ -1059,12 +1067,36 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           row.some((cell) => cell && cell.toString().trim() !== '')
         );
 
+        // Further filter: drop rows where BOTH packageQty and totalItemQty are zero/empty
+        const pkgIdx = headers.findIndex(
+          (h) => h.toLowerCase() === 'packageqty'
+        );
+        const totalIdx = headers.findIndex(
+          (h) => h.toLowerCase() === 'totalitemqty'
+        );
+        const isZeroOrEmpty = (value) => {
+          if (value === null || value === undefined) return true;
+          const trimmed = value.toString().trim();
+          if (trimmed === '') return true;
+          const num = Number(trimmed);
+          return !Number.isNaN(num) && num === 0;
+        };
+        const effectiveRows =
+          pkgIdx === -1 || totalIdx === -1
+            ? nonEmptyRows
+            : nonEmptyRows.filter((row) => {
+                const pkg = row[pkgIdx];
+                const total = row[totalIdx];
+                // Keep the row unless BOTH quantities are zero/empty
+                return !(isZeroOrEmpty(pkg) && isZeroOrEmpty(total));
+              });
+
         let hasError = false;
         const failedRows = []; // Track error rows here
 
         // Enhanced validation with name-to-ID conversion
         const validatedRows = await Promise.all(
-          nonEmptyRows.map(async (row, rowIndex) => {
+          effectiveRows.map(async (row, rowIndex) => {
             const rowObj = {};
             Object.keys(excelValidationSchema.fields).forEach((key) => {
               // Find exact header match
@@ -1375,7 +1407,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         }
 
         setPreviewData(previewWithErrors);
-        setTableData([headers, ...nonEmptyRows]); // Keep tableData as original data without errors
+        // Keep tableData in sync with what we validate / show (drop zero-quantity rows)
+        setTableData([headers, ...effectiveRows]);
         setUploading(false);
 
         if (hasError) {
@@ -1386,7 +1419,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         } else {
           setUploadStatus('success');
           setUploadMessage(
-            `Bulk upload successful! ${nonEmptyRows.length} data row(s) found and validated. All fields are correct.`
+            `Bulk upload successful! ${effectiveRows.length} data row(s) found and validated. All fields are correct.`
           );
         }
       } catch (err) {
@@ -1492,6 +1525,23 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             if (oDay > dDay) {
               errors.orderDate =
                 'Order date cannot be later than delivery date';
+            } else if (oDay.getTime() === dDay.getTime()) {
+              const parseHhMm = (v) => {
+                if (!v || typeof v !== 'string') return { h: 0, m: 0 };
+                const [h, m] = v.split(':');
+                return {
+                  h: parseInt(h || '0', 10) || 0,
+                  m: parseInt(m || '0', 10) || 0,
+                };
+              };
+              const orderTimeValue = getHeaderVal('orderTime');
+              const ot = parseHhMm(orderTimeValue);
+              const dt = parseHhMm(deliveryTimeValue);
+              const orderLater = ot.h > dt.h || (ot.h === dt.h && ot.m > dt.m);
+              if (orderLater) {
+                errors.orderTime =
+                  'Order time cannot be later than delivery time on the same day';
+              }
             }
           }
         }
@@ -1790,10 +1840,28 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             if (!Number.isNaN(o.getTime()) && !Number.isNaN(d.getTime())) {
               const oDay = new Date(o.getFullYear(), o.getMonth(), o.getDate());
               const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-              if (oDay < dDay) {
+              if (oDay > dDay) {
                 errors.orderDate =
-                  'Order date cannot be earlier than delivery date';
+                  'Order date cannot be later than delivery date';
                 hasError = true;
+              } else if (oDay.getTime() === dDay.getTime()) {
+                const parseHhMm = (v) => {
+                  if (!v || typeof v !== 'string') return { h: 0, m: 0 };
+                  const [h, m] = v.split(':');
+                  return {
+                    h: parseInt(h || '0', 10) || 0,
+                    m: parseInt(m || '0', 10) || 0,
+                  };
+                };
+                const ot = parseHhMm(getHeaderVal('orderTime'));
+                const dt = parseHhMm(deliveryTimeValue);
+                const orderLater =
+                  ot.h > dt.h || (ot.h === dt.h && ot.m > dt.m);
+                if (orderLater) {
+                  errors.orderTime =
+                    'Order time cannot be later than delivery time on the same day';
+                  hasError = true;
+                }
               }
             }
           }
@@ -1992,6 +2060,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const handleSendToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
 
+    // Set uploading state immediately when function is called
+    setUploading(true);
+
     const headers = tableData[0];
 
     // Convert table to raw object list
@@ -2070,6 +2141,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     });
 
     if (nameValidationErrors.length > 0) {
+      setUploading(false);
       setSnackbar({
         open: true,
         message: `Name validation errors found: ${nameValidationErrors.join(
@@ -2077,6 +2149,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         )}`,
         severity: 'error',
       });
+      return;
     }
 
     // Organize data
@@ -2154,6 +2227,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     });
 
     if (validationErrors.length > 0) {
+      setUploading(false);
       setSnackbar({
         open: true,
         message: `Validation errors found: ${validationErrors.join('; ')}`,
@@ -2200,6 +2274,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         message = error.message;
       }
       setSnackbar({ open: true, message, severity: 'error' });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -2362,6 +2438,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
       setTransportOrders(response.content || []);
       setTotalItems(response.totalElements || 0);
+
+      // Clear selection when data changes (pagination, search, filter)
+      setSelectedOrders([]);
 
       if (response.orderCountByStatusDTOS) {
         setOrderCountByStatus(response.orderCountByStatusDTOS);
@@ -2607,6 +2686,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         message: `${selectedTab == 0 ? 'Order' : 'Job'} deleted successfully`,
         severity: 'success',
       });
+      // Clear selection if deleted order was selected
+      if (selectedTab == 0) {
+        setSelectedOrders((prev) => prev.filter((order) => order.id !== id));
+      }
       selectedTab == 0
         ? await fetchTransportOrders()
         : await fetchTransportJobs();
@@ -2620,6 +2703,49 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         message:
           error?.response?.data?.message ||
           `Error deleting ${selectedTab == 0 ? 'Order' : 'Job'}`,
+        severity: 'error',
+      });
+    }
+  };
+
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedOrders([]);
+      }
+      return next;
+    });
+  };
+
+  const handleExitSelectionMode = () => {
+    setIsSelectionMode(false);
+    setSelectedOrders([]);
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedOrders.length === 0) return;
+
+    const orderIds = selectedOrders.map((order) => order.id);
+
+    try {
+      await deleteBulkTransportOrders(orderIds);
+
+      setSnackbar({
+        open: true,
+        message: `${selectedOrders.length} order(s) deleted successfully`,
+        severity: 'success',
+      });
+
+      setSelectedOrders([]);
+      await fetchTransportOrders();
+    } catch (error) {
+      console.error('Error deleting bulk transport orders:', error);
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Error deleting orders. Please try again.',
         severity: 'error',
       });
     }
@@ -2771,8 +2897,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       style={{
         height: '87vh',
         padding: 0,
-        backgroundColor:
-          (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
+        // backgroundColor:
+        //   (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -2824,6 +2950,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 statuses={orderStatuses.map((s) => ({
                   ...s,
                   status: s.displayName || s.status,
+                  statusKey: s.status, // Keep original status key for color lookup
                 }))}
                 selectedStatus={
                   selectedStatus === 'All'
@@ -2838,6 +2965,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   );
                   handleStatusClick(statusObj?.status || displayName);
                 }}
+                statusColors={STATUS_COLORS}
+                statusKeyMap={orderStatuses.reduce((map, s) => {
+                  map[s.displayName || s.status] = s.status;
+                  return map;
+                }, {})}
               />
             )}
           </Box>
@@ -2853,6 +2985,38 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             minWidth: 'fit-content',
           }}
         >
+          {/* Search Section */}
+          <Box sx={{ position: 'relative', width: '240px' }}>
+            <GenericSearch
+              placeholder={
+                selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+              }
+              onSearch={handleSearch}
+              value={searchQuery}
+              isMobile={isMobile}
+              onFilterClick={() => setShowFieldDialog(true)}
+            />
+            {searchLoading && (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  right: '60px',
+                  transform: 'translateY(-50%)',
+                  zIndex: 1,
+                  pointerEvents: 'none',
+                }}
+              >
+                <LoadingSpinner
+                  variant="dotted-circle"
+                  size={16}
+                  color="#053E7F"
+                  showMessage={false}
+                />
+              </Box>
+            )}
+          </Box>
+
           {/* Date Navigation Component */}
           <DateNavigation
             label={formatDateDisplay(dateRange)}
@@ -2861,12 +3025,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             onLabelClick={handleCalendarClick}
           />
 
-          {/* Search Section*/}
-
           {/* New Job/New Order Buttons */}
           <Box
             display="flex"
             gap={1}
+            alignItems="center"
             justifyContent={isMobile ? 'space-between' : 'flex-end'}
           >
             <SplitButton
@@ -2875,16 +3038,90 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               showDropdown={true}
               onExport={handleExportOrders}
               onImport={() => setModalOpen(true)}
+              onExecute={handleToggleSelectionMode}
               exportLabel="Export Orders"
               importLabel="Import Orders"
+              executeLabel={
+                isSelectionMode ? 'Cancel selection' : 'Select to delete'
+              }
+              executeIcon={<DeleteForeverIcon />}
             />
+            <ToggleButtonGroup
+              value={viewMode}
+              exclusive
+              onChange={(event, nextMode) => {
+                if (nextMode) {
+                  setViewMode(nextMode);
+                }
+              }}
+              size="small"
+              sx={{
+                '& .MuiToggleButton-root': {
+                  border: '1px solid rgba(0, 0, 0, 0.12)',
+                  px: {
+                    xs: 1,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                    sm: 1.5,
+                  },
+                  minWidth: {
+                    xs: 40,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                    sm: 44,
+                  },
+                  height: {
+                    xs: 36,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                    sm: 38,
+                  },
+                  '&.Mui-selected': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'black',
+                    '&:hover': {
+                      backgroundColor: 'primary.backgroundSecondary',
+                      borderColor: 'primary.backgroundSecondary',
+                    },
+                  },
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                    borderColor: 'black',
+                  },
+                },
+              }}
+            >
+              <ToggleButton value="list" aria-label="list view">
+                <FormatListBulletedIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
+              </ToggleButton>
+              <ToggleButton value="grid" aria-label="grid view">
+                <GridViewIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
+              </ToggleButton>
+            </ToggleButtonGroup>
           </Box>
         </Box>
       </Box>
 
       {/* Filters, Search, and Action Buttons */}
 
-      <Box flex={1} overflow="auto">
+      {/* <Box flex={1} overflow="auto"> */}
         <TransportOrderPage
           onSelectedOrdersChange={handleSelectedOrdersChange}
           orders={transportOrders}
@@ -2900,8 +3137,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           searchPlaceholder={`${
             selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
           }`}
+          selectedOrders={selectedOrders}
+          onBulkDelete={handleBulkDelete}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          isSelectionMode={isSelectionMode}
+          onExitSelectionMode={handleExitSelectionMode}
         />
-      </Box>
+      {/* </Box> */}
 
       <PaginationComponent
         totalItems={selectedTab === 0 ? totalItems : totalJobItems}
@@ -3045,6 +3288,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           uploadMessage={uploadMessage}
           uploading={uploading}
           tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
         >
           <OrderExcelTable
             previewData={previewData}
@@ -3059,6 +3310,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             masterData={masterData}
             branchData={branchData}
             packageData={packageData}
+            uploading={uploading}
           />
         </OrderExcelModal>
       </ModalView>

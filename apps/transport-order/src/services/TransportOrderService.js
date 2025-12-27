@@ -332,6 +332,18 @@ export const updateBulkTransportOrders = async (transportOrderData) => {
   }
 };
 
+export const deleteBulkTransportOrders = async (orderIds) => {
+  try {
+    const response = await coreApiClient.delete('/transport-orders/bulk', {
+      data: orderIds,
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting bulk transport orders:', error);
+    throw error;
+  }
+};
+
 // Order-level distance and duration
 // Expects API to accept POST /transport-orders/distance-time with body:
 // { vehicleId: number, orders: [{ orderId: number, geofenceId?: number }] }

@@ -83,6 +83,7 @@ export { default as CustomTabs } from './components/Generic/CustomTabs.jsx';
 export { default as SnackbarComponentMUI } from './components/Generic/Snackbars/SnackbarComponentMUI.jsx';
 
 export { default as SyncWialonButton } from './components/Generic/SyncWialonButton.jsx';
+export { default as BulkSelectionBar } from './components/Generic/BulkSelectionBar.jsx';
 
 // export { default as ImageField } from './components/Generic/ImageField.jsx';
 
@@ -121,9 +122,8 @@ export {
 };
 
 export { default as GoogleMapGeofenceDrawer } from './components/Generic/GoogleMap/GoogleMapGeofenceDrawer.jsx';
-export { hasRouteAccess } from './utils/routeAccess';
 export { default as ProtectedRoute } from './components/ProtectedRoute';
-export { ROLE_ROUTES } from './constants/roleRoutes';
+export * from './constants/tenantConfig';
 export { ThemeProviderWrapper, useTheme } from './contexts/ThemeContext.jsx';
 
 export * from './utils/payloadUtils.js';
@@ -137,4 +137,5 @@ export {
   getTenantBackgroundColor,
   getTenantCardBackgroundColor,
   getTenantPrimaryColor,
+  getTenantLogo,
 } from './utils/tenantTheme.js';
