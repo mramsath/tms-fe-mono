@@ -50,6 +50,9 @@ export default function RoutesHeader({
   isExecutingRoutes,
   hasSelectedOverloadedRoutes,
   onCreateRoute,
+  // Run scheduler
+  onRunScheduler,
+  isRunningScheduler = false,
 }) {
   const { t } = useTranslation('transportOrder');
 
@@ -418,6 +421,8 @@ export default function RoutesHeader({
           hasSelectedOverloadedRoutes={hasSelectedOverloadedRoutes}
           onCreateRoute={onCreateRoute}
           showOutletsSection={showOutletsSection}
+          onRunScheduler={onRunScheduler}
+          isRunningScheduler={isRunningScheduler}
         />
       </Box>
     </Box>

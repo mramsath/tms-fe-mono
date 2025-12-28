@@ -17,6 +17,7 @@ import TableChartIcon from '@mui/icons-material/TableChart';
 import DescriptionIcon from '@mui/icons-material/Description';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import ScheduleIcon from '@mui/icons-material/Schedule';
 
 const SplitButton = ({
   label,
@@ -45,6 +46,11 @@ const SplitButton = ({
   // new prop for delete all action
   onDeleteAll,
   deleteAllLabel = 'Delete All',
+  // new prop for run scheduler action
+  onRunScheduler,
+  runSchedulerLabel = 'Run Scheduler',
+  runSchedulerDisabled = false,
+  runSchedulerDisabledTooltip = 'Unable to run scheduler',
 }) => {
   const isXs = useMediaQuery('(max-width:900px)');
   const [anchorEl, setAnchorEl] = useState(null);
@@ -89,6 +95,13 @@ const SplitButton = ({
     handleMenuClose();
     if (onExecute) {
       onExecute();
+    }
+  };
+
+  const handleRunSchedulerClick = () => {
+    handleMenuClose();
+    if (onRunScheduler) {
+      onRunScheduler();
     }
   };
 
@@ -288,6 +301,42 @@ const SplitButton = ({
                     fontSize: 14,
                     fontWeight: 500,
                     color: deleteAllDisabled ? '#999' : 'inherit',
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
+          )}
+
+          {/* Run Scheduler option (appears after Delete) */}
+          {onRunScheduler && (
+            <Tooltip
+              title={runSchedulerDisabled ? runSchedulerDisabledTooltip : ''}
+              placement="left"
+              arrow
+              disableHoverListener={!runSchedulerDisabled}
+            >
+              <MenuItem
+                onClick={runSchedulerDisabled ? undefined : handleRunSchedulerClick}
+                sx={{
+                  py: 1.5,
+                  opacity: runSchedulerDisabled ? 0.5 : 1,
+                  cursor: runSchedulerDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: runSchedulerDisabled
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  <ScheduleIcon sx={{ color: runSchedulerDisabled ? '#999' : '#1976d2' }} />
+                </ListItemIcon>
+                <ListItemText
+                  primary={runSchedulerLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: runSchedulerDisabled ? '#999' : 'inherit',
                   }}
                 />
               </MenuItem>

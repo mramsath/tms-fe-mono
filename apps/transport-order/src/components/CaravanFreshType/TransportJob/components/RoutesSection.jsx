@@ -15,7 +15,7 @@ import { useRouteSelection, useRouteFilters, useTempRoutes, useRouteDialogs, use
 
 // Import utilities
 import { isRouteExecuted, getScheduleId, isToday, isPastDate, getRouteName, getPreviousWeekDate, formatDateForDisplay, getSelectableRouteScheduleIdsForTemplate, getSelectablePermanentRouteIds, getSelectableTempRouteIds, isAllTemplateSelected, isAllPermanentSelected, isAllTempSelected, isPermanentRouteSelectable, hasOverloadedRoutes, hasSelectedOverloadedRoutes } from './routes-section/utils';
-import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch, updateRouteSchedule, createFromPreviousWeek, getRouteSchedulesByDate } from '../../../../services/CaravanFreshType/RouteService';
+import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch, updateRouteSchedule, createFromPreviousWeek, getRouteSchedulesByDate, runScheduler } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute, appendTempRoutes } from '../../../../utils/tempRouteStorage';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
@@ -122,6 +122,9 @@ export default function RoutesSection({
 
   // Loading state for fetching previous week schedule
   const [isLoadingPreviousWeek, setIsLoadingPreviousWeek] = useState(false);
+
+  // Loading state for running scheduler
+  const [isRunningScheduler, setIsRunningScheduler] = useState(false);
 
   // Wrapper functions for route selection that include snackbar notifications
   const handleToggleRouteSelection = (scheduleId) => {
@@ -420,6 +423,46 @@ export default function RoutesSection({
       }
     } finally {
       setIsLoadingPreviousWeek(false);
+    }
+  };
+
+  // Handle run scheduler action
+  const handleRunScheduler = async () => {
+    if (isRunningScheduler) {
+      return;
+    }
+
+    setIsRunningScheduler(true);
+
+    try {
+      // Call the API to run scheduler
+      await runScheduler();
+
+      // Show success message
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.schedulerRunSuccess') || 'Scheduler run successfully completed',
+          severity: 'success',
+        });
+      }
+
+      // Refresh the routes to show any newly created routes
+      if (onFetchRoutesByDate) {
+        await onFetchRoutesByDate(selectedDate);
+      }
+    } catch (error) {
+      console.error('Error running scheduler:', error);
+
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: t('jobPlanner.schedulerRunError') || 'Failed to run scheduler. Please try again.',
+          severity: 'error',
+        });
+      }
+    } finally {
+      setIsRunningScheduler(false);
     }
   };
 
@@ -990,6 +1033,8 @@ export default function RoutesSection({
         isExecutingRoutes={isExecutingRoutes}
         hasSelectedOverloadedRoutes={hasSelectedOverloadedRoutesFn}
         onCreateRoute={() => !isPastDate(selectedDate) && setIsModalOpen(true)}
+        onRunScheduler={handleRunScheduler}
+        isRunningScheduler={isRunningScheduler}
       />
 
       <Box
