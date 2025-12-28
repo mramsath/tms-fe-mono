@@ -7,7 +7,7 @@ import AddRouteModal from './AddRouteModal';
 import { useTranslation } from 'react-i18next';
 
 // Import modular components
-import { RoutesHeader, RoutesActionButtons, RoutesGrid, EmptyState } from './routes-section/components';
+import { RoutesHeader, RoutesActionButtons, RoutesGrid, RoutesTable, EmptyState } from './routes-section/components';
 import { DuplicateRoutesDialog, ClearTempRoutesDialog, ExecuteRoutesDialog, PreviousWeekDialog, BulkDeleteDialog } from './routes-section/dialogs';
 
 // Import hooks
@@ -54,6 +54,7 @@ export default function RoutesSection({
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
 
   // Use custom hooks for state management
   const {
@@ -1035,6 +1036,8 @@ export default function RoutesSection({
         onCreateRoute={() => !isPastDate(selectedDate) && setIsModalOpen(true)}
         onRunScheduler={handleRunScheduler}
         isRunningScheduler={isRunningScheduler}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
 
       <Box
@@ -1059,25 +1062,47 @@ export default function RoutesSection({
             p: { xs: 1.5, sm: 2, md: 2.5 },
           }}
         >
-          <RoutesGrid
-            visibleRoutes={visibleRoutes}
-            selectedDate={selectedDate}
-            selectedScheduleIds={selectedScheduleIds}
-            selectedTempRouteIds={selectedTempRouteIds}
-                  onRemoveTransportOrder={handleRemoveTransportOrder}
-                  onDeleteRoute={handleDeleteRoute}
-                  onShowSnackbar={onShowSnackbar}
-                  availableTransportOrders={availableTransportOrders}
-                  onAutoAssignOrders={onAutoAssignOrders}
-                  vehicles={vehicles}
-                  onVehicleChanged={handleVehicleChanged}
-                  assignedVehicleIds={assignedVehicleIds}
-            onToggleRouteSelection={handleToggleRouteSelection}
-            onToggleTempRouteSelection={handleToggleTempRouteSelection}
-            userEmail={userEmail}
-            showOutletsSection={showOutletsSection}
-            routesLoading={routesLoading}
-                />
+          {viewMode === 'grid' ? (
+            <RoutesGrid
+              visibleRoutes={visibleRoutes}
+              selectedDate={selectedDate}
+              selectedScheduleIds={selectedScheduleIds}
+              selectedTempRouteIds={selectedTempRouteIds}
+              onRemoveTransportOrder={handleRemoveTransportOrder}
+              onDeleteRoute={handleDeleteRoute}
+              onShowSnackbar={onShowSnackbar}
+              availableTransportOrders={availableTransportOrders}
+              onAutoAssignOrders={onAutoAssignOrders}
+              vehicles={vehicles}
+              onVehicleChanged={handleVehicleChanged}
+              assignedVehicleIds={assignedVehicleIds}
+              onToggleRouteSelection={handleToggleRouteSelection}
+              onToggleTempRouteSelection={handleToggleTempRouteSelection}
+              userEmail={userEmail}
+              showOutletsSection={showOutletsSection}
+              routesLoading={routesLoading}
+            />
+          ) : (
+            <RoutesTable
+              visibleRoutes={visibleRoutes}
+              selectedDate={selectedDate}
+              selectedScheduleIds={selectedScheduleIds}
+              selectedTempRouteIds={selectedTempRouteIds}
+              onRemoveTransportOrder={handleRemoveTransportOrder}
+              onDeleteRoute={handleDeleteRoute}
+              onShowSnackbar={onShowSnackbar}
+              availableTransportOrders={availableTransportOrders}
+              onAutoAssignOrders={onAutoAssignOrders}
+              vehicles={vehicles}
+              onVehicleChanged={handleVehicleChanged}
+              assignedVehicleIds={assignedVehicleIds}
+              onToggleRouteSelection={handleToggleRouteSelection}
+              onToggleTempRouteSelection={handleToggleTempRouteSelection}
+              userEmail={userEmail}
+              showOutletsSection={showOutletsSection}
+              routesLoading={routesLoading}
+            />
+          )}
         </Box>
 
         {/* Loading overlay for routes section only */}

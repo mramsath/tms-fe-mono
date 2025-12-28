@@ -12,9 +12,6 @@ export default function RoutesActionButtons({
   // For today/future dates
   hasPendingChanges,
   hasOverloadedRoutes,
-  lastUpdateSuccess,
-  isUpdatingPlan,
-  onUpdateAllRoutes,
   selectedTempRouteIds,
   onClearTemporaryRoutes,
   selectedScheduleIds,
@@ -113,39 +110,36 @@ export default function RoutesActionButtons({
 
       {/* Conditional buttons based on selected date */}
       {!isPastDate(selectedDate) ? (
-        // For today's and future dates: Show Save Plan button and Clear Temp Routes button
+        // For today's and future dates: Show Execute button and Clear Temp Routes button
         <>
+          {/* Execute Routes button - always visible, disabled until routes are selected */}
           <Tooltip
             title={
-              hasOverloadedRoutes()
-                ? t('jobPlanner.cannotSaveOverloadedRoutes') ||
-                  'Cannot save plan when routes are overloaded'
-                : lastUpdateSuccess && !hasPendingChanges
-                ? t('jobPlanner.planAlreadySaved') ||
-                  'Plan successfully saved. Make changes to enable update again.'
-                : !hasPendingChanges
-                ? t('jobPlanner.noChangesToSave') || 'No changes to save'
-                : hasPendingChanges
-                ? t('jobPlanner.saveChangesTooltip') ||
-                  'Save pending changes to routes and temporary routes'
-                : ''
+              selectedScheduleIds.size === 0
+                ? t('jobPlanner.selectRoutesToExecute') || 'Select routes to execute'
+                : hasSelectedOverloadedRoutes()
+                ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
+                  'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
+                : isExecutingRoutes
+                ? t('jobPlanner.executingRoutesTooltip') ||
+                  'Executing routes. Please wait...'
+                : executeRoutesLabel
             }
             disableHoverListener={
-              !hasOverloadedRoutes() &&
-              hasPendingChanges &&
-              !(lastUpdateSuccess && !hasPendingChanges)
+              selectedScheduleIds.size > 0 &&
+              !hasSelectedOverloadedRoutes() &&
+              !isExecutingRoutes
             }
           >
             <span>
               <Button
                 variant="contained"
                 color="primary"
-                onClick={onUpdateAllRoutes}
+                onClick={onExecuteRoutes}
                 disabled={
-                  !hasPendingChanges ||
-                  hasOverloadedRoutes() ||
-                  isUpdatingPlan ||
-                  (lastUpdateSuccess && !hasPendingChanges)
+                  selectedScheduleIds.size === 0 ||
+                  hasSelectedOverloadedRoutes() ||
+                  isExecutingRoutes
                 }
                 sx={{
                   minWidth: { xs: '140px', sm: '130px', md: '120px' },
@@ -153,17 +147,15 @@ export default function RoutesActionButtons({
                   fontSize: { xs: '9px', sm: '10px', md: '11px' },
                   px: { xs: 2, sm: 1.5, md: 1.25 },
                   opacity:
-                    !hasPendingChanges ||
-                    hasOverloadedRoutes() ||
-                    isUpdatingPlan ||
-                    (lastUpdateSuccess && !hasPendingChanges)
-                      ? 0.6
+                    selectedScheduleIds.size === 0 ||
+                    hasPendingChanges ||
+                    hasSelectedOverloadedRoutes() ||
+                    isExecutingRoutes
+                      ? 1
                       : 1,
                 }}
               >
-                {isUpdatingPlan
-                  ? 'Updating...'
-                  : t('jobPlanner.saveRouteSchedule') || 'Update Plan'}
+                {executeRoutesLabel}
               </Button>
             </span>
           </Tooltip>
@@ -192,57 +184,6 @@ export default function RoutesActionButtons({
                   ? `Clear Temp (${selectedTempRouteIds.size})`
                   : `Clear Temporary Routes (${selectedTempRouteIds.size})`}
               </Button>
-            </Tooltip>
-          )}
-
-          {/* Execute Routes button - only show when permanent routes are selected */}
-          {selectedScheduleIds.size > 0 && (
-            <Tooltip
-              title={
-                hasPendingChanges
-                  ? t('jobPlanner.updatePlanBeforeExecute') ||
-                    'Update the plan before execute.'
-                  : hasSelectedOverloadedRoutes()
-                  ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
-                    'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
-                  : isExecutingRoutes
-                  ? t('jobPlanner.executingRoutesTooltip') ||
-                    'Executing routes. Please wait...'
-                  : executeRoutesLabel
-              }
-              disableHoverListener={
-                !hasPendingChanges &&
-                !hasSelectedOverloadedRoutes() &&
-                !isExecutingRoutes
-              }
-            >
-              <span>
-                <Button
-                  variant="contained"
-                  color="primary"
-                  onClick={onExecuteRoutes}
-                  disabled={
-                    hasPendingChanges ||
-                    hasSelectedOverloadedRoutes() ||
-                    isExecutingRoutes
-                  }
-                  sx={{
-                    minWidth: { xs: '120px', sm: '110px', md: '100px' },
-                    height: { xs: '40px', sm: '38px', md: '36px' },
-                    fontSize: { xs: '9px', sm: '10px', md: '11px' },
-                    px: { xs: 1.5, sm: 1.25, md: 1 },
-                    ml: showOutletsSection ? 0 : 1,
-                    opacity:
-                      hasPendingChanges ||
-                      hasSelectedOverloadedRoutes() ||
-                      isExecutingRoutes
-                        ? 0.6
-                        : 1,
-                  }}
-                >
-                  {executeRoutesLabel}
-                </Button>
-              </span>
             </Tooltip>
           )}
         </>
