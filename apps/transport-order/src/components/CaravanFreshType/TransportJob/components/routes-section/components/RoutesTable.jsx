@@ -19,7 +19,7 @@ import {
 } from '@mui/material';
 import {
   Delete as DeleteIcon,
-  Info as InfoIcon,
+  Visibility as VisibilityIcon,
   LocationOn as LocationOnIcon,
   LocalShipping as LocalShippingIcon,
   MoreVert as MoreVertIcon,
@@ -33,6 +33,428 @@ import RouteInfoModal from '../../RouteInfoModal';
 import ChangeVehicleModal from '../../ChangeVehicleModal';
 import TransportOrderItem from '../../TransportOrderItem';
 import { calculateTotalPackageQty } from '../../../../../../utils/transportOrderUtils';
+
+// Separate component for table row to properly use hooks
+const RouteTableRow = ({
+  route,
+  selectedDate,
+  selectedScheduleIds,
+  selectedTempRouteIds,
+  onRemoveTransportOrder,
+  onDeleteRoute,
+  onShowSnackbar,
+  onToggleRouteSelection,
+  onToggleTempRouteSelection,
+  vehicles,
+  onVehicleChanged,
+  assignedVehicleIds,
+  getRouteName,
+  getVehicleNo,
+  getDriver,
+  getTransportOrders,
+  getBranches,
+  getCapacity,
+  calculateCapacityUsage,
+  isRouteExecuted,
+  getScheduleId,
+  isToday,
+  isPermanentRouteSelectable,
+}) => {
+  const [infoModalOpen, setInfoModalOpen] = useState(false);
+  const [changeVehicleModalOpen, setChangeVehicleModalOpen] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState(null);
+
+  // Safely get routeId with fallbacks
+  const routeId =
+    route.routeId ||
+    route.transportJobDTO?.routeId ||
+    route.transportJobDTO?.id ||
+    route.id ||
+    route.scheduleId;
+
+  // Skip rendering if routeId is invalid
+  if (!routeId) {
+    console.warn('Route missing ID, skipping:', route);
+    return null;
+  }
+
+  const scheduleId = getScheduleId(route);
+
+  // Handle selection differently for temporary vs permanent routes
+  let isSelectable, isSelected, onToggleSelection;
+
+  if (route.isTemporary) {
+    isSelectable = isToday(selectedDate);
+    isSelected = selectedTempRouteIds.has(route.tempId);
+    onToggleSelection = () => onToggleTempRouteSelection(route.tempId);
+  } else {
+    isSelectable = isPermanentRouteSelectable(route, selectedDate);
+    isSelected = selectedScheduleIds.has(scheduleId);
+    onToggleSelection = () => onToggleRouteSelection(scheduleId);
+  }
+
+  const transportOrders = getTransportOrders(route);
+  const branches = getBranches(route);
+  const capacityUsage = calculateCapacityUsage(route);
+  const executed = isRouteExecuted(route);
+
+  // Check if route is editable for drag and drop
+  const isRouteEditable = () => {
+    const routeDate = route.routeDate || route.transportJobDTO?.routeDate || route.routeDTO?.routeDate || route.date;
+    if (!routeDate) return !executed;
+    try {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const routeDateObj = new Date(routeDate);
+      if (isNaN(routeDateObj.getTime())) return !executed;
+      routeDateObj.setHours(0, 0, 0, 0);
+      return !executed && routeDateObj >= today;
+    } catch {
+      return !executed;
+    }
+  };
+
+  // Check if route date matches selected date
+  const routeDateMatchesSelectedDate = () => {
+    if (!selectedDate) return true;
+    const routeDate = route.routeDate || route.transportJobDTO?.routeDate || route.routeDTO?.routeDate || route.date;
+    if (!routeDate) return true;
+    try {
+      const normalizeDate = (date) => {
+        if (!date) return null;
+        const d = new Date(date);
+        if (isNaN(d.getTime())) return null;
+        d.setHours(0, 0, 0, 0);
+        return d;
+      };
+      const routeDateObj = normalizeDate(routeDate);
+      const selected = normalizeDate(selectedDate);
+      if (!routeDateObj || !selected) return true;
+      return routeDateObj.getTime() === selected.getTime();
+    } catch {
+      return true;
+    }
+  };
+
+  // Setup droppable for orders cell - ensure routeId is valid string
+  const droppableId = String(routeId);
+  const { setNodeRef: setOrdersNodeRef, isOver: isOrdersOver } = useDroppable({
+    id: droppableId,
+    disabled: !isRouteEditable() || !routeDateMatchesSelectedDate(),
+  });
+
+  const handleMenuClick = (event) => {
+    setMenuAnchor(event.currentTarget);
+  };
+
+  const handleMenuClose = () => {
+    setMenuAnchor(null);
+  };
+
+  const handleInfoClick = () => {
+    setInfoModalOpen(true);
+    handleMenuClose();
+  };
+
+  const handleChangeVehicleClick = () => {
+    setChangeVehicleModalOpen(true);
+    handleMenuClose();
+  };
+
+  // Create unique key for the row
+  const rowKey = route.isTemporary 
+    ? `temp-${route.tempId || routeId}` 
+    : `route-${routeId}-${scheduleId || routeId}`;
+
+  return (
+    <>
+      <TableRow key={rowKey} hover>
+        <TableCell padding="checkbox">
+          {isSelectable && (
+            <Checkbox
+              checked={isSelected}
+              onChange={onToggleSelection}
+              size="small"
+              sx={{
+                color: route.isTemporary ? 'warning.main' : 'primary.main',
+                '&.Mui-checked': {
+                  color: route.isTemporary ? 'warning.main' : 'primary.main',
+                },
+              }}
+            />
+          )}
+        </TableCell>
+        <TableCell>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 'bold', fontSize: '0.8rem' }}>
+              {getRouteName(route)}
+            </Typography>
+            {executed && (
+              <Typography 
+                variant="caption" 
+                sx={{ 
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: 'error.main',
+                  px: 0.5,
+                  py: 0.25,
+                  borderRadius: 0.5,
+                }}
+              >
+                EXECUTED
+              </Typography>
+            )}
+            {route.isTemporary && (
+              <Typography 
+                variant="caption" 
+                sx={{ 
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: 'orange',
+                  px: 0.5,
+                  py: 0.2,
+                  borderRadius: 0.5,
+                  lineHeight: 1
+                }}
+              >
+                TEMP
+              </Typography>
+            )}
+          </Box>
+        </TableCell>
+        <TableCell>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <LocalShippingIcon sx={{ color: '#053E7F', fontSize: 18 }} />
+            <Typography variant="body2">{getVehicleNo(route)}</Typography>
+          </Box>
+        </TableCell>
+        <TableCell>
+          <Typography variant="body2">{getDriver(route)}</Typography>
+        </TableCell>
+        <TableCell>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
+            <Typography variant="body2">
+              {branches.length} branch{branches.length !== 1 ? 'es' : ''}
+            </Typography>
+          </Box>
+        </TableCell>
+        <TableCell
+          ref={setOrdersNodeRef}
+          sx={{
+            bgcolor: isOrdersOver ? 'primary.light' : 'transparent',
+            minWidth: 200,
+            maxWidth: 300,
+            p: 1,
+          }}
+        >
+          <Box
+            sx={{
+              maxHeight: 200,
+              overflowY: transportOrders.length > 3 ? 'auto' : 'visible',
+              '&::-webkit-scrollbar': {
+                width: '4px',
+              },
+              '&::-webkit-scrollbar-track': {
+                background: '#f1f1f1',
+                borderRadius: '2px',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                background: '#c1c1c1',
+                borderRadius: '2px',
+              },
+              '&::-webkit-scrollbar-thumb:hover': {
+                background: '#a8a8a8',
+              },
+            }}
+          >
+            {transportOrders.length === 0 ? (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontStyle: 'italic', fontSize: '0.65rem' }}
+              >
+                No orders assigned
+              </Typography>
+            ) : (
+              transportOrders.map((transportOrder, index) => (
+                <Box
+                  key={transportOrder.id}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.5,
+                    position: 'relative',
+                    mb: 0.5,
+                    minHeight: 32,
+                  }}
+                >
+                  {/* Sequence Number */}
+                  <Typography
+                    sx={{
+                      minWidth: 16,
+                      height: 16,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '0.6rem',
+                      fontWeight: 'bold',
+                      flexShrink: 0,
+                      color: '#4A4A4A',
+                    }}
+                  >
+                    {index + 1}
+                  </Typography>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <TransportOrderItem transportOrder={transportOrder} selectedDate={selectedDate} />
+                  </Box>
+                  {/* Remove button for editable routes */}
+                  {isRouteEditable() && onRemoveTransportOrder && (
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveTransportOrder(route, transportOrder.id);
+                      }}
+                      sx={{
+                        width: 18,
+                        height: 18,
+                        bgcolor: 'background.paper',
+                        boxShadow: 1,
+                        '&:hover': {
+                          bgcolor: 'error.light',
+                          color: 'error.contrastText',
+                        },
+                      }}
+                    >
+                      <CloseIcon sx={{ fontSize: 10 }} />
+                    </IconButton>
+                  )}
+                </Box>
+              ))
+            )}
+          </Box>
+        </TableCell>
+        <TableCell>
+          <Box sx={{ width: '100%', maxWidth: 150 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                mb: 0.25,
+              }}
+            >
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem' }}>
+                Available: {capacityUsage.capacity !== 'N/A' ? capacityUsage.capacity - capacityUsage.totalQty : 'N/A'}
+              </Typography>
+              <Typography 
+                variant="caption" 
+                sx={{ 
+                  fontSize: '0.7rem',
+                  color: capacityUsage.isOverloaded ? 'error.main' : capacityUsage.percentage === 100 ? 'success.main' : 'warning.main'
+                }}
+              >
+                {capacityUsage.totalQty}/{capacityUsage.capacity !== 'N/A' ? capacityUsage.capacity : 'N/A'}
+                {capacityUsage.isOverloaded && (
+                  <span style={{ color: 'red', fontWeight: 'bold' }}>
+                    {' '}(+{capacityUsage.totalQty - capacityUsage.capacity})
+                  </span>
+                )}
+              </Typography>
+            </Box>
+            <LinearProgress
+              variant="determinate"
+              value={Math.min(capacityUsage.percentage, 100)}
+              color={capacityUsage.isOverloaded ? 'error' : capacityUsage.percentage === 100 ? 'success' : 'warning'}
+              sx={{ height: 4, borderRadius: 1 }}
+            />
+          </Box>
+        </TableCell>
+        <TableCell>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <Tooltip title="View Details">
+              <IconButton
+                size="small"
+                onClick={handleInfoClick}
+              >
+                <VisibilityIcon sx={{ color: '#4A4A4A', fontSize: 18 }} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="More actions">
+              <IconButton
+                size="small"
+                onClick={handleMenuClick}
+              >
+                <MoreVertIcon sx={{ color: '#4A4A4A', fontSize: 18 }} />
+              </IconButton>
+            </Tooltip>
+          </Box>
+        </TableCell>
+      </TableRow>
+
+      {/* Route Info Modal */}
+      {infoModalOpen && (
+        <RouteInfoModal
+          open={infoModalOpen}
+          onClose={() => setInfoModalOpen(false)}
+          route={route}
+        />
+      )}
+
+      {/* Change Vehicle Modal */}
+      {changeVehicleModalOpen && (
+        <ChangeVehicleModal
+          open={changeVehicleModalOpen}
+          onClose={() => setChangeVehicleModalOpen(false)}
+          route={route}
+          vehicles={vehicles}
+          assignedVehicleIds={assignedVehicleIds}
+          onVehicleChanged={(vehicleId, selectedVehicle) => {
+            if (onVehicleChanged) {
+              onVehicleChanged(route, vehicleId, selectedVehicle);
+            }
+            setChangeVehicleModalOpen(false);
+          }}
+        />
+      )}
+
+      {/* Actions Menu */}
+      <Menu
+        anchorEl={menuAnchor}
+        open={Boolean(menuAnchor)}
+        onClose={handleMenuClose}
+      >
+        <MenuItem onClick={handleInfoClick}>
+          <VisibilityIcon sx={{ mr: 1, fontSize: 16 }} />
+          View Details
+        </MenuItem>
+        {!executed && (
+          <>
+            <MenuItem onClick={handleChangeVehicleClick}>
+              <LocalShippingIcon sx={{ mr: 1, fontSize: 16 }} />
+              Change Vehicle
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                if (onDeleteRoute) {
+                  onDeleteRoute(route);
+                }
+                handleMenuClose();
+              }}
+            >
+              <DeleteIcon sx={{ mr: 1, fontSize: 16 }} />
+              Delete Route
+            </MenuItem>
+          </>
+        )}
+      </Menu>
+    </>
+  );
+};
 
 export default function RoutesTable({
   visibleRoutes,
@@ -53,61 +475,44 @@ export default function RoutesTable({
   showOutletsSection,
   routesLoading,
 }) {
-  const [infoModalRoute, setInfoModalRoute] = useState(null);
-  const [changeVehicleModalRoute, setChangeVehicleModalRoute] = useState(null);
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [selectedRouteForMenu, setSelectedRouteForMenu] = useState(null);
-
-  const handleMenuClick = (event, route) => {
-    setAnchorEl(event.currentTarget);
-    setSelectedRouteForMenu(route);
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-    setSelectedRouteForMenu(null);
-  };
-
-  const handleInfoClick = (route) => {
-    setInfoModalRoute(route);
-    handleMenuClose();
-  };
-
-  const handleChangeVehicleClick = (route) => {
-    setChangeVehicleModalRoute(route);
-    handleMenuClose();
-  };
 
   // Helper functions to extract route data
   const getRouteName = (route) => {
+    if (!route) return 'Unknown Route';
     return (
       route.routeDTO?.routeName ||
       route.name ||
       route.routeName ||
-      `Route ${route.id}`
+      (route.id ? `Route ${route.id}` : 'New Route')
     );
   };
 
   const getVehicleNo = (route) => {
+    if (!route) return 'N/A';
     return (
       route.transportJobDTO?.vehicleRegistration ||
+      route.vehicleRegistration ||
       route.vehicleNumber ||
       route.vehicle?.registrationPlate ||
       route.vehicle?.name ||
+      route.vehicleDTO?.registrationNumber ||
       'N/A'
     );
   };
 
   const getDriver = (route) => {
+    if (!route) return 'Unassigned';
     return (
       route.transportJobDTO?.driverName ||
       route.driverName ||
       route.driver?.name ||
+      route.driverDTO?.name ||
       'Unassigned'
     );
   };
 
   const getTransportOrders = (route) => {
+    if (!route) return [];
     return (
       route.transportJobDTO?.transportOrders ||
       route.transportOrderDTOS ||
@@ -117,11 +522,13 @@ export default function RoutesTable({
   };
 
   const getCapacity = (route) => {
+    if (!route) return 'N/A';
     const capacity =
       route.vehicleCapacity ??
       route.transportJobDTO?.vehicleCapacity ??
       route.capacity ??
-      route.vehicle?.capacity;
+      route.vehicle?.capacity ??
+      route.vehicleDTO?.capacity;
     return capacity !== undefined && capacity !== null ? capacity : 'N/A';
   };
 
@@ -176,18 +583,27 @@ export default function RoutesTable({
   };
 
   const calculateCapacityUsage = (route) => {
-    const transportOrders = getTransportOrders(route);
-    const totalQty = calculateTotalPackageQty(transportOrders);
-    const capacity = getCapacity(route);
-    
-    if (capacity === 'N/A' || capacity === null || capacity === undefined) {
-      return { percentage: 0, isOverloaded: false };
+    if (!route) {
+      return { percentage: 0, isOverloaded: false, totalQty: 0, capacity: 'N/A' };
     }
     
-    const percentage = Math.round((totalQty / capacity) * 100);
-    const isOverloaded = totalQty > capacity;
-    
-    return { percentage, isOverloaded, totalQty, capacity };
+    try {
+      const transportOrders = getTransportOrders(route);
+      const totalQty = calculateTotalPackageQty(transportOrders || []);
+      const capacity = getCapacity(route);
+      
+      if (capacity === 'N/A' || capacity === null || capacity === undefined) {
+        return { percentage: 0, isOverloaded: false, totalQty, capacity: 'N/A' };
+      }
+      
+      const percentage = Math.round((totalQty / capacity) * 100);
+      const isOverloaded = totalQty > capacity;
+      
+      return { percentage, isOverloaded, totalQty, capacity };
+    } catch (error) {
+      console.error('Error calculating capacity usage:', error, route);
+      return { percentage: 0, isOverloaded: false, totalQty: 0, capacity: 'N/A' };
+    }
   };
 
   return (
@@ -228,368 +644,51 @@ export default function RoutesTable({
                 </TableCell>
               </TableRow>
             )}
-            {visibleRoutes.map((route) => {
-              const routeId =
-                route.routeId ||
-                route.transportJobDTO?.routeId ||
-                route.transportJobDTO?.id ||
-                route.id;
-              const scheduleId = getScheduleId(route);
-
-              // Handle selection differently for temporary vs permanent routes
-              let isSelectable, isSelected, onToggleSelection;
-
-              if (route.isTemporary) {
-                isSelectable = isToday(selectedDate);
-                isSelected = selectedTempRouteIds.has(route.tempId);
-                onToggleSelection = () =>
-                  onToggleTempRouteSelection(route.tempId);
-              } else {
-                isSelectable = isPermanentRouteSelectable(route, selectedDate);
-                isSelected = selectedScheduleIds.has(scheduleId);
-                onToggleSelection = () =>
-                  onToggleRouteSelection(scheduleId);
-              }
-
-              const transportOrders = getTransportOrders(route);
-              const branches = getBranches(route);
-              const capacityUsage = calculateCapacityUsage(route);
-              const isExecuted = isRouteExecuted(route);
-
-              // Check if route is editable for drag and drop
-              const isRouteEditable = () => {
-                const routeDate = route.routeDate || route.transportJobDTO?.routeDate || route.routeDTO?.routeDate || route.date;
-                if (!routeDate) return !isExecuted;
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                const routeDateObj = new Date(routeDate);
-                routeDateObj.setHours(0, 0, 0, 0);
-                return !isExecuted && routeDateObj >= today;
-              };
-
-              // Check if route date matches selected date
-              const routeDateMatchesSelectedDate = () => {
-                if (!selectedDate) return true;
-                const routeDate = route.routeDate || route.transportJobDTO?.routeDate || route.routeDTO?.routeDate || route.date;
-                if (!routeDate) return true;
-                const normalizeDate = (date) => {
-                  if (!date) return null;
-                  const d = new Date(date);
-                  if (isNaN(d.getTime())) return null;
-                  d.setHours(0, 0, 0, 0);
-                  return d;
-                };
-                const routeDateObj = normalizeDate(routeDate);
-                const selected = normalizeDate(selectedDate);
-                if (!routeDateObj || !selected) return true;
-                return routeDateObj.getTime() === selected.getTime();
-              };
-
-              // Setup droppable for orders cell
-              const { setNodeRef: setOrdersNodeRef, isOver: isOrdersOver } = useDroppable({
-                id: routeId,
-                disabled: !isRouteEditable() || !routeDateMatchesSelectedDate(),
-              });
-
-              return (
-                <TableRow key={routeId} hover>
-                  <TableCell padding="checkbox">
-                    {isSelectable && (
-                      <Checkbox
-                        checked={isSelected}
-                        onChange={onToggleSelection}
-                        size="small"
-                        sx={{
-                          color: route.isTemporary ? 'warning.main' : 'primary.main',
-                          '&.Mui-checked': {
-                            color: route.isTemporary ? 'warning.main' : 'primary.main',
-                          },
-                        }}
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 'bold', fontSize: '0.8rem' }}>
-                        {getRouteName(route)}
-                      </Typography>
-                      {isExecuted && (
-                        <Typography 
-                          variant="caption" 
-                          sx={{ 
-                            fontSize: '0.6rem',
-                            fontWeight: 'bold',
-                            color: 'white',
-                            backgroundColor: 'error.main',
-                            px: 0.5,
-                            py: 0.25,
-                            borderRadius: 0.5,
-                          }}
-                        >
-                          EXECUTED
-                        </Typography>
-                      )}
-                      {route.isTemporary && (
-                        <Typography 
-                          variant="caption" 
-                          sx={{ 
-                            fontSize: '0.6rem',
-                            fontWeight: 'bold',
-                            color: 'white',
-                            backgroundColor: 'orange',
-                            px: 0.5,
-                            py: 0.2,
-                            borderRadius: 0.5,
-                            lineHeight: 1
-                          }}
-                        >
-                          TEMP
-                        </Typography>
-                      )}
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <LocalShippingIcon sx={{ color: '#053E7F', fontSize: 18 }} />
-                      <Typography variant="body2">{getVehicleNo(route)}</Typography>
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2">{getDriver(route)}</Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
-                      <Typography variant="body2">
-                        {branches.length} branch{branches.length !== 1 ? 'es' : ''}
-                      </Typography>
-                    </Box>
-                  </TableCell>
-                  <TableCell
-                    ref={setOrdersNodeRef}
-                    sx={{
-                      bgcolor: isOrdersOver ? 'primary.light' : 'transparent',
-                      minWidth: 200,
-                      maxWidth: 300,
-                      p: 1,
-                    }}
-                  >
-                    <Box
-                      sx={{
-                        maxHeight: 200,
-                        overflowY: transportOrders.length > 3 ? 'auto' : 'visible',
-                        '&::-webkit-scrollbar': {
-                          width: '4px',
-                        },
-                        '&::-webkit-scrollbar-track': {
-                          background: '#f1f1f1',
-                          borderRadius: '2px',
-                        },
-                        '&::-webkit-scrollbar-thumb': {
-                          background: '#c1c1c1',
-                          borderRadius: '2px',
-                        },
-                        '&::-webkit-scrollbar-thumb:hover': {
-                          background: '#a8a8a8',
-                        },
-                      }}
-                    >
-                      {transportOrders.length === 0 ? (
-                        <Typography
-                          variant="caption"
-                          color="text.secondary"
-                          sx={{ fontStyle: 'italic', fontSize: '0.65rem' }}
-                        >
-                          No orders assigned
-                        </Typography>
-                      ) : (
-                        transportOrders.map((transportOrder, index) => (
-                          <Box
-                            key={transportOrder.id}
-                            sx={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 0.5,
-                              position: 'relative',
-                              mb: 0.5,
-                              minHeight: 32,
-                            }}
-                          >
-                            {/* Sequence Number */}
-                            <Typography
-                              sx={{
-                                minWidth: 16,
-                                height: 16,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: '0.6rem',
-                                fontWeight: 'bold',
-                                flexShrink: 0,
-                                color: '#4A4A4A',
-                              }}
-                            >
-                              {index + 1}
-                            </Typography>
-                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <TransportOrderItem transportOrder={transportOrder} selectedDate={selectedDate} />
-                            </Box>
-                            {/* Remove button for editable routes */}
-                            {isRouteEditable() && onRemoveTransportOrder && (
-                              <IconButton
-                                size="small"
-                                color="error"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onRemoveTransportOrder(route, transportOrder.id);
-                                }}
-                                sx={{
-                                  width: 18,
-                                  height: 18,
-                                  bgcolor: 'background.paper',
-                                  boxShadow: 1,
-                                  '&:hover': {
-                                    bgcolor: 'error.light',
-                                    color: 'error.contrastText',
-                                  },
-                                }}
-                              >
-                                <CloseIcon sx={{ fontSize: 10 }} />
-                              </IconButton>
-                            )}
-                          </Box>
-                        ))
-                      )}
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Box sx={{ width: '100%', maxWidth: 150 }}>
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          mb: 0.25,
-                        }}
-                      >
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem' }}>
-                          Available: {capacityUsage.capacity !== 'N/A' ? capacityUsage.capacity - capacityUsage.totalQty : 'N/A'}
-                        </Typography>
-                        <Typography 
-                          variant="caption" 
-                          sx={{ 
-                            fontSize: '0.7rem',
-                            color: capacityUsage.isOverloaded ? 'error.main' : capacityUsage.percentage === 100 ? 'success.main' : 'warning.main'
-                          }}
-                        >
-                          {capacityUsage.totalQty}/{capacityUsage.capacity !== 'N/A' ? capacityUsage.capacity : 'N/A'}
-                          {capacityUsage.isOverloaded && (
-                            <span style={{ color: 'red', fontWeight: 'bold' }}>
-                              {' '}(+{capacityUsage.totalQty - capacityUsage.capacity})
-                            </span>
-                          )}
-                        </Typography>
-                      </Box>
-                      <LinearProgress
-                        variant="determinate"
-                        value={Math.min(capacityUsage.percentage, 100)}
-                        color={capacityUsage.isOverloaded ? 'error' : capacityUsage.percentage === 100 ? 'success' : 'warning'}
-                        sx={{ height: 4, borderRadius: 1 }}
-                      />
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <Tooltip title="Info">
-                        <IconButton
-                          size="small"
-                          onClick={() => handleInfoClick(route)}
-                        >
-                          <InfoIcon sx={{ color: '#4A4A4A', fontSize: 18 }} />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="More actions">
-                        <IconButton
-                          size="small"
-                          onClick={(e) => handleMenuClick(e, route)}
-                        >
-                          <MoreVertIcon sx={{ color: '#4A4A4A', fontSize: 18 }} />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+            {visibleRoutes
+              .filter((route) => {
+                // Filter out invalid routes
+                if (!route) return false;
+                const routeId =
+                  route.routeId ||
+                  route.transportJobDTO?.routeId ||
+                  route.transportJobDTO?.id ||
+                  route.id ||
+                  route.scheduleId;
+                return !!routeId; // Only include routes with valid IDs
+              })
+              .map((route) => (
+                <RouteTableRow
+                  key={route.isTemporary 
+                    ? `temp-${route.tempId || route.id}` 
+                    : `route-${route.id || route.scheduleId}-${getScheduleId(route) || route.id}`}
+                  route={route}
+                  selectedDate={selectedDate}
+                  selectedScheduleIds={selectedScheduleIds}
+                  selectedTempRouteIds={selectedTempRouteIds}
+                  onRemoveTransportOrder={onRemoveTransportOrder}
+                  onDeleteRoute={onDeleteRoute}
+                  onShowSnackbar={onShowSnackbar}
+                  onToggleRouteSelection={onToggleRouteSelection}
+                  onToggleTempRouteSelection={onToggleTempRouteSelection}
+                  vehicles={vehicles}
+                  onVehicleChanged={onVehicleChanged}
+                  assignedVehicleIds={assignedVehicleIds}
+                  getRouteName={getRouteName}
+                  getVehicleNo={getVehicleNo}
+                  getDriver={getDriver}
+                  getTransportOrders={getTransportOrders}
+                  getBranches={getBranches}
+                  getCapacity={getCapacity}
+                  calculateCapacityUsage={calculateCapacityUsage}
+                  isRouteExecuted={isRouteExecuted}
+                  getScheduleId={getScheduleId}
+                  isToday={isToday}
+                  isPermanentRouteSelectable={isPermanentRouteSelectable}
+                />
+              ))}
           </TableBody>
         </Table>
       </TableContainer>
-
-      {/* Actions Menu */}
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-      >
-        {selectedRouteForMenu && (
-          <>
-            <MenuItem onClick={() => handleInfoClick(selectedRouteForMenu)}>
-              <InfoIcon sx={{ mr: 1, fontSize: 16 }} />
-              View Details
-            </MenuItem>
-            {!isRouteExecuted(selectedRouteForMenu) && (
-              <>
-                <MenuItem
-                  onClick={() => {
-                    setChangeVehicleModalRoute(selectedRouteForMenu);
-                    handleMenuClose();
-                  }}
-                >
-                  <LocalShippingIcon sx={{ mr: 1, fontSize: 16 }} />
-                  Change Vehicle
-                </MenuItem>
-                <MenuItem
-                  onClick={() => {
-                    if (onDeleteRoute) {
-                      onDeleteRoute(selectedRouteForMenu);
-                    }
-                    handleMenuClose();
-                  }}
-                >
-                  <DeleteIcon sx={{ mr: 1, fontSize: 16 }} />
-                  Delete Route
-                </MenuItem>
-              </>
-            )}
-          </>
-        )}
-      </Menu>
-
-      {/* Route Info Modal */}
-      {infoModalRoute && (
-        <RouteInfoModal
-          open={Boolean(infoModalRoute)}
-          onClose={() => setInfoModalRoute(null)}
-          route={infoModalRoute}
-        />
-      )}
-
-      {/* Change Vehicle Modal */}
-      {changeVehicleModalRoute && (
-        <ChangeVehicleModal
-          open={Boolean(changeVehicleModalRoute)}
-          onClose={() => setChangeVehicleModalRoute(null)}
-          route={changeVehicleModalRoute}
-          vehicles={vehicles}
-          assignedVehicleIds={assignedVehicleIds}
-          onVehicleChanged={(vehicleId, selectedVehicle) => {
-            if (onVehicleChanged) {
-              onVehicleChanged(changeVehicleModalRoute, vehicleId, selectedVehicle);
-            }
-            setChangeVehicleModalRoute(null);
-          }}
-        />
-      )}
     </>
   );
 }

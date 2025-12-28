@@ -11,7 +11,7 @@ import {
   Checkbox,
   Tooltip,
 } from '@mui/material';
-import { Close, Info, LocationOn, Delete, LocalShipping } from '@mui/icons-material';
+import { Close, Visibility, LocationOn, Delete, LocalShipping } from '@mui/icons-material';
 import TransportOrderItem from './TransportOrderItem';
 import { useTranslation } from 'react-i18next';
 import { 
@@ -1074,7 +1074,7 @@ export default function RouteCard({
                 },
               }}
             >
-              <Info sx={{ fontSize: { xs: 12, sm: 13, md: 14 } }} />
+              <Visibility sx={{ fontSize: { xs: 12, sm: 13, md: 14 } }} />
             </IconButton>
 
             <IconButton

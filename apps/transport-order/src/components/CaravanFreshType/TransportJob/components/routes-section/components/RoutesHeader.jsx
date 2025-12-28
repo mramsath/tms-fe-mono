@@ -214,29 +214,28 @@ export default function RoutesHeader({
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            {/* View Toggle Buttons */}
-            <ToggleButtonGroup
-              value={viewMode}
-              exclusive
-              onChange={handleViewModeChange}
-              size="small"
-              sx={{
-                '& .MuiToggleButton-root': {
-                  px: 1.5,
-                  py: 0.5,
-                  fontSize: '0.75rem',
-                },
-              }}
-            >
-              <ToggleButton value="grid">
-                <ViewModule sx={{ mr: 0.5, fontSize: 16 }} />
-                Grid
-              </ToggleButton>
-              <ToggleButton value="table">
-                <ViewList sx={{ mr: 0.5, fontSize: 16 }} />
-                Table
-              </ToggleButton>
-            </ToggleButtonGroup>
+          {/* View Toggle Buttons */}
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={handleViewModeChange}
+            size="small"
+            sx={{
+              '& .MuiToggleButton-root': {
+                px: 1,
+                py: 0.75,
+                minWidth: 'auto',
+                height: '36px',
+              },
+            }}
+          >
+            <ToggleButton value="grid">
+              <ViewModule sx={{ fontSize: 18 }} />
+            </ToggleButton>
+            <ToggleButton value="table">
+              <ViewList sx={{ fontSize: 18 }} />
+            </ToggleButton>
+          </ToggleButtonGroup>
 
             <DatePickerSection
               selectedDate={selectedDate}
@@ -433,19 +432,18 @@ export default function RoutesHeader({
             size="small"
             sx={{
               '& .MuiToggleButton-root': {
-                px: 1.5,
-                py: 0.5,
-                fontSize: '0.75rem',
+                px: 1,
+                py: 0.75,
+                minWidth: 'auto',
+                height: '36px',
               },
             }}
           >
             <ToggleButton value="grid">
-              <ViewModule sx={{ mr: 0.5, fontSize: 16 }} />
-              Grid
+              <ViewModule sx={{ fontSize: 18 }} />
             </ToggleButton>
             <ToggleButton value="table">
-              <ViewList sx={{ mr: 0.5, fontSize: 16 }} />
-              Table
+              <ViewList sx={{ fontSize: 18 }} />
             </ToggleButton>
           </ToggleButtonGroup>
 
