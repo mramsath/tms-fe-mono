@@ -325,7 +325,11 @@
     "updatePlanBeforeExecute":"Update the plan before execute",
     "cannotExecuteOverloadedRoutes":"Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.",
     "executingRoutesTooltip":"Executing routes. Please wait...",
-    "selectRoutesToDelete":"Select routes to delete"
+    "selectRoutesToDelete":"Select routes to delete",
+    "runScheduler":"Run Scheduler",
+    "runningScheduler":"Running scheduler. Please wait...",
+    "schedulerRunSuccess":"Scheduler run successfully completed",
+    "schedulerRunError":"Failed to run scheduler. Please try again."
     
   },
   "packageTypes": {
