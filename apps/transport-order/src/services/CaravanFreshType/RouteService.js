@@ -556,3 +556,15 @@ export const updateVehicle = async (routeScheduleId, vehicleId) => {
         throw error;
     }
 }
+
+// Run scheduler to create route schedules from previous week (using core API client)
+export const runScheduler = async () => {
+    try {
+        const response = await coreApiClient.get('/route-schedules/create-from-previous-week');
+        console.log('runScheduler - Response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error running scheduler:', error);
+        throw error;
+    }
+}

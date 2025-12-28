@@ -52,6 +52,9 @@ export default function RoutesHeader({
   isExecutingRoutes,
   hasSelectedOverloadedRoutes,
   onCreateRoute,
+  // Run scheduler
+  onRunScheduler,
+  isRunningScheduler = false,
   viewMode = 'grid',
   onViewModeChange,
 }) {
@@ -472,6 +475,8 @@ export default function RoutesHeader({
           hasSelectedOverloadedRoutes={hasSelectedOverloadedRoutes}
           onCreateRoute={onCreateRoute}
           showOutletsSection={showOutletsSection}
+          onRunScheduler={onRunScheduler}
+          isRunningScheduler={isRunningScheduler}
         />
       </Box>
     </Box>
