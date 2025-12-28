@@ -5,8 +5,10 @@ import {
   Button,
   FormControlLabel,
   Checkbox,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
-import { Close, Menu } from '@mui/icons-material';
+import { Close, Menu, ViewList, ViewModule } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import DatePickerSection from './DatePickerSection';
 import RoutesActionButtons from './RoutesActionButtons';
@@ -50,8 +52,16 @@ export default function RoutesHeader({
   isExecutingRoutes,
   hasSelectedOverloadedRoutes,
   onCreateRoute,
+  viewMode = 'grid',
+  onViewModeChange,
 }) {
   const { t } = useTranslation('transportOrder');
+
+  const handleViewModeChange = (event, newMode) => {
+    if (newMode !== null && onViewModeChange) {
+      onViewModeChange(newMode);
+    }
+  };
 
   if (variant === 'compact') {
     // Two-row layout when outlets section is open
@@ -203,12 +213,37 @@ export default function RoutesHeader({
               )}
           </Box>
 
-          <DatePickerSection
-            selectedDate={selectedDate}
-            formatDate={formatDate}
-            onDateChange={onDateChange}
-            isToday={isToday}
-          />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {/* View Toggle Buttons */}
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={handleViewModeChange}
+            size="small"
+            sx={{
+              '& .MuiToggleButton-root': {
+                px: 1,
+                py: 0.75,
+                minWidth: 'auto',
+                height: '36px',
+              },
+            }}
+          >
+            <ToggleButton value="grid">
+              <ViewModule sx={{ fontSize: 18 }} />
+            </ToggleButton>
+            <ToggleButton value="table">
+              <ViewList sx={{ fontSize: 18 }} />
+            </ToggleButton>
+          </ToggleButtonGroup>
+
+            <DatePickerSection
+              selectedDate={selectedDate}
+              formatDate={formatDate}
+              onDateChange={onDateChange}
+              isToday={isToday}
+            />
+          </Box>
         </Box>
 
         {/* Second Row: Search, Use Template, Assign Route buttons */}
@@ -385,12 +420,37 @@ export default function RoutesHeader({
           justifyContent: { xs: 'flex-start', sm: 'flex-end' },
         }}
       >
-        <DatePickerSection
-          selectedDate={selectedDate}
-          formatDate={formatDate}
-          onDateChange={onDateChange}
-          isToday={isToday}
-        />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {/* View Toggle Buttons */}
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={handleViewModeChange}
+            size="small"
+            sx={{
+              '& .MuiToggleButton-root': {
+                px: 1,
+                py: 0.75,
+                minWidth: 'auto',
+                height: '36px',
+              },
+            }}
+          >
+            <ToggleButton value="grid">
+              <ViewModule sx={{ fontSize: 18 }} />
+            </ToggleButton>
+            <ToggleButton value="table">
+              <ViewList sx={{ fontSize: 18 }} />
+            </ToggleButton>
+          </ToggleButtonGroup>
+
+          <DatePickerSection
+            selectedDate={selectedDate}
+            formatDate={formatDate}
+            onDateChange={onDateChange}
+            isToday={isToday}
+          />
+        </Box>
 
         <RoutesActionButtons
           routeSearch={routeSearch}
