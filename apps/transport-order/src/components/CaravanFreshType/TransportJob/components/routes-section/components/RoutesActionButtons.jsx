@@ -27,6 +27,9 @@ export default function RoutesActionButtons({
   // Create route
   onCreateRoute,
   showOutletsSection,
+  // Run scheduler
+  onRunScheduler,
+  isRunningScheduler = false,
 }) {
   const { t } = useTranslation('transportOrder');
 
@@ -224,6 +227,14 @@ export default function RoutesActionButtons({
                 ? `Delete (${selectedScheduleIds.size})`
                 : `Delete Routes (${selectedScheduleIds.size})`
               : 'Delete'
+          }
+          onRunScheduler={onRunScheduler}
+          runSchedulerLabel={t('jobPlanner.runScheduler') || 'Run Scheduler'}
+          runSchedulerDisabled={isRunningScheduler}
+          runSchedulerDisabledTooltip={
+            isRunningScheduler
+              ? t('jobPlanner.runningScheduler') || 'Running scheduler. Please wait...'
+              : ''
           }
           sx={{
             minWidth: { xs: '150px', sm: '140px', md: '130px' },
