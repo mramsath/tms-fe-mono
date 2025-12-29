@@ -218,7 +218,7 @@ const GeofenceSelector = ({
   return (
     <Box>
       <Box display={'flex'} flexDirection={{ lg: 'row', md: 'row', sm: 'column', xs: 'column' }} alignItems="flex-end" gap={1} my={2}>
-        <Box width={{ lg: "60%", md: "50%", sm: "100%", xs: "100%" }} >
+        <Box width={{ lg: "57%", md: "47.5%", sm: "100%", xs: "100%" }} >
           <AutocompleteField
             label={t('geofence')}
             name="geofence"
@@ -233,7 +233,7 @@ const GeofenceSelector = ({
             valueKey="id"
           />
         </Box>
-        <Box display="flex" flexDirection="row" gap={1} alignItems="flex-end" flex={1}>
+        <Box display="flex" flexDirection="row" gap={1} justifyContent={{ lg: 'flex-end', md: 'flex-end', sm: 'flex-start', xs: 'flex-start' }} alignItems="flex-end" flex={1}>
           <Button
             variant="outlined"
             startIcon={<Add />}

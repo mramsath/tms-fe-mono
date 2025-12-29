@@ -46,7 +46,7 @@ const AddressSection = ({
       </Typography>
 
       <Box display="flex" gap={2}>
-        <Box mt={2} flex={1}>
+        <Box  flex={1}>
           {showGeofenceSelector && (
             <GeofenceSelector
               value={geofenceValue}
