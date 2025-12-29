@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Box, FormControlLabel, Switch, Button, Typography } from '@mui/material';
-import { CloudUpload } from '@mui/icons-material';
+import { Box, Button, Typography } from '@mui/material';
+import { CloudUpload, Add } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
-import { AutocompleteField } from '@tms/shared';
+import { AutocompleteField, ModalView } from '@tms/shared';
 import { dummyGeofences } from './dummyGeofences';
 import GeofenceDrawer from './GeofenceDrawer';
 import KmlPreviewModal from './KmlPreviewModal';
@@ -12,8 +12,6 @@ import { kml } from '@tmcw/togeojson';
 const GeofenceSelector = ({
   value,
   onChange,
-  addNewGeofence,
-  onToggleAddNew,
   disabled = false,
   customerId = null,
   onFetchGeofences,
@@ -29,6 +27,7 @@ const GeofenceSelector = ({
   const [selectedFile, setSelectedFile] = useState(null);
   const [showKmlModal, setShowKmlModal] = useState(false);
   const [parsedGeofenceData, setParsedGeofenceData] = useState(null);
+  const [showGeofenceModal, setShowGeofenceModal] = useState(false);
 
   const fetchGeofences = async (customerId, branchId, assignedGeofenceId) => {
     // console.log('Fetching geofences for customerId:', customerId);
@@ -91,11 +90,13 @@ const GeofenceSelector = ({
     onChange(newValue);
   };
 
-  const handleToggleChange = (e) => {
-    onToggleAddNew(e);
-    if (e.target.checked) {
-      onChange('');
-    }
+  const handleOpenGeofenceModal = () => {
+    setShowGeofenceModal(true);
+    onChange('');
+  };
+
+  const handleCloseGeofenceModal = () => {
+    setShowGeofenceModal(false);
   };
 
   const handleGeofenceCreated = async (response) => {
@@ -103,7 +104,7 @@ const GeofenceSelector = ({
 
     if (response.id) {
       setTimeout(async () => {
-        onToggleAddNew({ target: { checked: false } });
+        setShowGeofenceModal(false);
         
         // const updatedGeofences = await fetchGeofences(customerId);
         const normalizedGeofence = { ...response, geofenceType: response.type, geofencePoints: response.points };
@@ -216,8 +217,8 @@ const GeofenceSelector = ({
 
   return (
     <Box>
-      <Box display={'flex'} flexDirection={{ lg: 'row', md: 'row', sm: 'column', xs: 'column' }} alignItems="center" gap={2} my={2}>
-        <Box flex={1} width={{ lg: "50.5%", md: "50.5%", sm: "100%", xs: "100%" }} >
+      <Box display={'flex'} flexDirection={{ lg: 'row', md: 'row', sm: 'column', xs: 'column' }} alignItems="flex-end" gap={1} my={2}>
+        <Box width={{ lg: "60%", md: "50%", sm: "100%", xs: "100%" }} >
           <AutocompleteField
             label={t('geofence')}
             name="geofence"
@@ -226,25 +227,26 @@ const GeofenceSelector = ({
             value={value}
             onChange={handleGeofenceChange}
             placeholder="Select or enter geofence"
-            disabled={addNewGeofence || disabled}
+            disabled={disabled}
             getOptionLabel={(option) => typeof option === 'string' ? option : option.name}
             labelKey={"name"}
             valueKey="id"
           />
         </Box>
-        <Box width={{ lg: '49.5%', md: "49.5%", sm: "100%", xs: "100%" }} display="flex" flexDirection="row" gap={2} justifyContent={'space-around'}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={addNewGeofence}
-                onChange={handleToggleChange}
-                color="primary"
-                disabled={disabled}
-              />
-            }
-            label="Add new geofence"
-            labelPlacement="start"
-          />
+        <Box display="flex" flexDirection="row" gap={1} alignItems="flex-end" flex={1}>
+          <Button
+            variant="outlined"
+            startIcon={<Add />}
+            onClick={handleOpenGeofenceModal}
+            disabled={disabled}
+            sx={{ 
+              height: '40px',
+              minHeight: '40px',
+              fontSize: '12px',
+            }}
+          >
+           Geofence
+          </Button>
           <Box>
             <input
               accept=".kml"
@@ -260,7 +262,11 @@ const GeofenceSelector = ({
                 component="span"
                 startIcon={<CloudUpload />}
                 disabled={disabled}
-                size="small"
+                sx={{ 
+                  height: '40px',
+                  minHeight: '40px',
+                  fontSize: '12px',
+                }}
               >
                 Import KML
               </Button>
@@ -269,13 +275,18 @@ const GeofenceSelector = ({
         </Box>
       </Box>
 
-      {addNewGeofence && (
+      <ModalView
+        open={showGeofenceModal}
+        onClose={handleCloseGeofenceModal}
+        maxWidth="lg"
+        title="Add New Geofence"
+      >
         <GeofenceDrawer
           onGeofenceCreated={handleGeofenceCreated}
           customerId={customerId}
           existingGeofences={geofences}
         />
-      )}
+      </ModalView>
 
       <KmlPreviewModal
         open={showKmlModal}
