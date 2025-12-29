@@ -784,7 +784,7 @@ const InfoScreen = ({
                                   >
                                     🚚
                                   </span>
-                                  Dispatched At{orderDispatched}
+                                  {`Dispatched At ${orderDispatched}`}
                                 </Typography>
                               )}
                               {orderDelivered && (
@@ -809,7 +809,7 @@ const InfoScreen = ({
                                   >
                                     ✓
                                   </span>
-                                  Delivered At{orderDelivered}
+                                  {`Delivered At ${orderDelivered}`}
                                 </Typography>
                               )}
                             </Box>
