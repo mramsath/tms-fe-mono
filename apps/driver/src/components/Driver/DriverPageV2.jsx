@@ -541,6 +541,7 @@ const DriverPageV2 = ({ userEmail }) => {
             gap={2}
             overflow={'auto'}
             flex={1}
+            pt={1}
           >
             {drivers.map((driver) => (
               <DriverCard
