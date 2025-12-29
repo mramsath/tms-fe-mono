@@ -540,6 +540,12 @@ const InfoScreen = ({
               : 'Start';
 
           const toLabel = name;
+          
+          // Get next destination
+          const nextDestination = 
+            idx < deliveryPoints.length - 1 && deliveryPoints[idx + 1]?.name
+              ? deliveryPoints[idx + 1].name
+              : null;
 
           // Check if all orders are delivered
           const allOrdersDelivered = orders.every((order) => {
@@ -827,7 +833,27 @@ const InfoScreen = ({
                             }}
                             aria-label="View audit details"
                           >
-                            <InfoIcon fontSize="small" />
+                            {/* <InfoIcon fontSize="small" /> */}
+                            <svg
+  width="15"
+  height="15"
+  viewBox="0 0 16 16"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <rect
+    width="16"
+    height="16"
+    rx="8"
+    fill="#4A4A4A"
+    fillOpacity="0.7"
+  />
+  <path
+    d="M8 3.125C7.03582 3.125 6.09329 3.41091 5.2916 3.94659C4.48991 4.48226 3.86507 5.24363 3.49609 6.13442C3.12711 7.02521 3.03057 8.00541 3.21867 8.95107C3.40678 9.89672 3.87108 10.7654 4.55286 11.4471C5.23464 12.1289 6.10328 12.5932 7.04894 12.7813C7.99459 12.9694 8.97479 12.8729 9.86558 12.5039C10.7564 12.1349 11.5177 11.5101 12.0534 10.7084C12.5891 9.90671 12.875 8.96418 12.875 8C12.8736 6.70749 12.3596 5.46831 11.4456 4.55436C10.5317 3.64042 9.29251 3.12636 8 3.125ZM8 12.125C7.18415 12.125 6.38663 11.8831 5.70827 11.4298C5.02992 10.9766 4.50121 10.3323 4.189 9.57857C3.87679 8.82482 3.7951 7.99542 3.95426 7.19525C4.11343 6.39508 4.5063 5.66008 5.08319 5.08318C5.66008 4.50629 6.39508 4.11342 7.19525 3.95426C7.99543 3.7951 8.82483 3.87679 9.57857 4.189C10.3323 4.50121 10.9766 5.02992 11.4298 5.70827C11.8831 6.38663 12.125 7.18415 12.125 8C12.1238 9.09364 11.6888 10.1421 10.9154 10.9154C10.1421 11.6888 9.09364 12.1238 8 12.125ZM8.75 10.25C8.75 10.3495 8.71049 10.4448 8.64017 10.5152C8.56984 10.5855 8.47446 10.625 8.375 10.625C8.17609 10.625 7.98532 10.546 7.84467 10.4053C7.70402 10.2647 7.625 10.0739 7.625 9.875V8C7.52555 8 7.43016 7.96049 7.35984 7.89016C7.28951 7.81984 7.25 7.72446 7.25 7.625C7.25 7.52554 7.28951 7.43016 7.35984 7.35984C7.43016 7.28951 7.52555 7.25 7.625 7.25C7.82391 7.25 8.01468 7.32902 8.15533 7.46967C8.29598 7.61032 8.375 7.80109 8.375 8V9.875C8.47446 9.875 8.56984 9.91451 8.64017 9.98483C8.71049 10.0552 8.75 10.1505 8.75 10.25ZM7.25 5.9375C7.25 5.82625 7.28299 5.71749 7.3448 5.62499C7.40661 5.53249 7.49446 5.46039 7.59724 5.41782C7.70003 5.37524 7.81313 5.3641 7.92224 5.38581C8.03135 5.40751 8.13158 5.46109 8.21025 5.53975C8.28892 5.61842 8.34249 5.71865 8.36419 5.82776C8.3859 5.93688 8.37476 6.04998 8.33218 6.15276C8.28961 6.25554 8.21751 6.34339 8.12501 6.4052C8.03251 6.46701 7.92375 6.5 7.8125 6.5C7.66332 6.5 7.52024 6.44074 7.41475 6.33525C7.30927 6.22976 7.25 6.08668 7.25 5.9375Z"
+    fill="white"
+  />
+</svg>
+
                           </IconButton>
                         </Box>
                       </Box>
@@ -860,16 +886,22 @@ const InfoScreen = ({
               <Box
                 sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {fromLabel}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    →
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {toLabel}
-                  </Typography>
+                 {nextDestination && ( <Box sx={{ transform: 'rotate(180deg)', fontSize: '16px' }}>
+                  <span role="img" aria-label="refresh">
+                    ↺
+                  </span>
+                </Box>)}
+                <Box>
+                 
+                  {nextDestination && (
+                    <>
+                    <Typography variant="body2">{toLabel}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {nextDestination}
+                    </Typography>
+                    </>
+                     
+                  ) }
                 </Box>
                 <Box sx={{ ml: 'auto' }}>
                   <Button
