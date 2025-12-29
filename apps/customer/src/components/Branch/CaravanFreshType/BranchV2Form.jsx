@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Typography, Button } from '@mui/material';
-import { useTranslation } from 'react-i18next';
 import { InputField } from '@tms/shared';
 import BranchInfoList from '../BranchInfoList';
 import ContactSection from '../ContactSection';
@@ -15,7 +14,6 @@ const BranchV2Form = ({
   onUpdateBranch,
   userEmail,
 }) => {
-  const { t } = useTranslation('entity');
   const [editingBranch, setEditingBranch] = useState(null);
   const [branchNameError, setBranchNameError] = useState('');
   const themeColors = getTenantColors(userEmail);
@@ -30,10 +28,8 @@ const BranchV2Form = ({
     query,
     setQuery,
     handleLocationSelect,
-    addNewGeofence,
     selectedGeofence,
     handleGeofenceChange,
-    handleToggleAddNewGeofence,
     clearFormState,
   } = useBranchForm();
 
@@ -269,7 +265,7 @@ const BranchV2Form = ({
         )}
       </Box>
 
-      <AddressSection
+      {/* <AddressSection
         formValues={{
           addressLine1: branchForm.branchAddressLine1,
           addressLine2: branchForm.branchAddressLine2,
@@ -289,10 +285,8 @@ const BranchV2Form = ({
         setQuery={setQuery}
         geofenceValue={branchForm.branchGeofence}
         onGeofenceChange={handleGeofenceSelect}
-        addNewGeofence={addNewGeofence}
-        onToggleAddNewGeofence={handleToggleAddNewGeofence}
         selectedGeofence={selectedGeofence}
-      />
+      /> */}
 
       <ContactSection
         formValues={{
