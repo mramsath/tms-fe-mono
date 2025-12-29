@@ -5,7 +5,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import { useTranslation } from 'react-i18next';
-import { ThreeDotMenu } from '@tms/shared';
+import { ThreeDotMenu, getTenantColors } from '@tms/shared';
 import {
   dutyOptions,
   vehicleCategoryOptions,
@@ -34,6 +34,7 @@ const VehicleCard = ({
   onAssignDriver,
   isChecked,
   onCheckboxToggle,
+  userEmail,
 }) => {
   const {
     id,
@@ -49,7 +50,7 @@ const VehicleCard = ({
   } = vehicle;
 
   const { t } = useTranslation('vehicle');
-
+  const themeColors = getTenantColors(userEmail);
   const menuOptions = [
     {
       label: t('view'),
@@ -80,16 +81,24 @@ const VehicleCard = ({
     <Box
       sx={{
         width: { xs: '100%', sm: '48%', md: '31.8%', lg: '23.8%' },
-        // height: '240px', // Increased height to accommodate driver information
-        borderRadius: '8px',
-        backgroundColor: '#FFFFFF',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+        height: 'fit-content',
+        borderRadius: '12px',
+        border: `1px solid ${themeColors.borderColor}`,
+        backgroundColor: themeColors.cardBackground || '#FFFFFF',
         padding: '16px',
         display: 'flex',
         flexDirection: 'column',
         gap: '8px',
-        cursor: isExpired ? 'none' : 'pointer',
+        fontFamily: 'Lato, sans-serif',
         position: 'relative',
+        transition: 'all 0.3s ease-in-out',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        '&:hover': {
+          boxShadow: `0 8px 24px ${themeColors.shadow || 'rgba(0, 0, 0, 0.1)'}`,
+          transform: 'translateY(-2px)',
+          borderColor: themeColors.primary,
+        },
       }}
     >
       {/* Overlay for expired status */}

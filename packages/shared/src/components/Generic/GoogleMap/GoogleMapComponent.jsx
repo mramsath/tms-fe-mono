@@ -11,7 +11,7 @@ const GoogleMapComponent = ({
   setQuery,
   style = { width: '100%', height: '300px' },
   selectedGeofence,
-  mapHeight = '300px', // Add this prop
+  mapHeight = '385px', // Add this prop
 }) => {
   const mapRef = useRef(null);
   const inputRef = useRef(null);

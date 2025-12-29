@@ -83,14 +83,23 @@ const DriverCard = ({
       sx={{
         width: getWidth(),
         height: 'fit-content',
-        borderRadius: '8px',
+        borderRadius: '12px',
+        border: `1px solid ${themeColors.borderColor}`,
         backgroundColor: themeColors.cardBackground || '#FFFFFF',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
         padding: '16px',
         display: 'flex',
         flexDirection: 'column',
         gap: '8px',
         fontFamily: 'Lato, sans-serif',
+        position: 'relative',
+        transition: 'all 0.3s ease-in-out',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        '&:hover': {
+          boxShadow: `0 8px 24px ${themeColors.shadow || 'rgba(0, 0, 0, 0.1)'}`,
+          transform: 'translateY(-2px)',
+          borderColor: themeColors.primary,
+        },
       }}
     >
       {/* Driver Name and Status */}

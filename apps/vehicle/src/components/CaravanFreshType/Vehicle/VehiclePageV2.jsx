@@ -900,6 +900,7 @@ const VehiclePageV2 = ({ userEmail }) => {
             gap={2}
             overflow={'auto'}
             // padding={2}
+            pt={1}
             flex={1}
           >
             {vehicles.map((vehicle) => (

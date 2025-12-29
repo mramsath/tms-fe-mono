@@ -307,7 +307,7 @@ const RoutePageV2 = ({ userEmail }) => {
             marginRight:"10px"
           }}/>
         ) : (
-          <Box display="flex" flexWrap="wrap" gap={2}>
+          <Box display="flex" flexWrap="wrap" gap={2} pt={1}>
             {routes.length === 0 ? (
               <Box
                 sx={{
@@ -330,6 +330,7 @@ const RoutePageV2 = ({ userEmail }) => {
                   route={route}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
+                  userEmail={userEmail}
                 />
               ))
             )}

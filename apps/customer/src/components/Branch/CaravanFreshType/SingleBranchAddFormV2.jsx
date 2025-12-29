@@ -58,10 +58,8 @@ const SingleBranchAddFormV2 = ({
     query,
     setQuery,
     handleLocationSelect,
-    addNewGeofence,
     selectedGeofence,
     handleGeofenceChange,
-    handleToggleAddNewGeofence,
     clearFormState,
     setGeofences,
   } = useBranchForm();
@@ -444,8 +442,6 @@ const SingleBranchAddFormV2 = ({
               setQuery={setQuery}
               geofenceValue={formik.values.branchGeofence}
               onGeofenceChange={handleGeofenceSelect}
-              addNewGeofence={addNewGeofence}
-              onToggleAddNewGeofence={handleToggleAddNewGeofence}
               selectedGeofence={selectedGeofence}
               customerId={customerId}
               branchId={branch ? branch.branchId || branch.id : null}
