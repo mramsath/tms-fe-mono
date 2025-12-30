@@ -52,16 +52,6 @@ import {
 } from '@tms/shared';
 // Icons moved to DateNavigation component
 import dayjs from 'dayjs';
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Chip,
-  Stack,
-  Switch,
-  FormControlLabel,
-} from '@mui/material';
 import OrderExcelModal from './OrderExcelModal';
 import OrderExcelTable from './OrderExcelTable';
 import * as XLSX from 'xlsx';
@@ -92,6 +82,7 @@ import {
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { EXCEL_TEMPLATE_CONFIG } from '../../../constants/transportOrderConstants';
 import DateNavigation from './DateNavigation';
+import FieldSelectionDialog from './FieldSelectionDialog';
 
 // No fallback branch data - only use branches from backend
 
@@ -2557,51 +2548,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
-  // useEffect(() => {
-  //   const fetchStatusCounts = async () => {
-  //     try {
-  //       const params = {};
-  //       // Only add date range if both dates are valid
-  //       if (
-  //         Array.isArray(dateRange) &&
-  //         dateRange.length === 2 &&
-  //         dateRange[0] &&
-  //         dateRange[1]
-  //       ) {
-  //         params.fromDate = formatDate(dateRange[0]);
-  //         params.toDate = formatDate(dateRange[1]);
-  //       }
-
-  //       const res = await getOrderStatusCount(params);
-  //       // Always show All, Pending, Completed
-  //       const pendingCount = res.PENDING || 0;
-  //       const completedCount = res.COMPLETED || 0;
-  //       const totalCount = pendingCount + completedCount;
-  //       setOrderStatuses([
-  //         { status: 'All', count: totalCount },
-  //         { status: 'Pending', count: pendingCount },
-  //         { status: 'Completed', count: completedCount },
-  //       ]);
-  //     } catch (e) {
-  //       setOrderStatuses([
-  //         { status: 'All', count: 0 },
-  //         { status: 'Pending', count: 0 },
-  //         { status: 'Completed', count: 0 },
-  //       ]);
-  //     }
-  //   };
-  //   if (
-  //     selectedTab === 0 &&
-  //     (dateRange === null ||
-  //       (Array.isArray(dateRange) &&
-  //         dateRange.length === 2 &&
-  //         dateRange[0] &&
-  //         dateRange[1]))
-  //   ) {
-  //     fetchStatusCounts();
-  //   }
-  // }, [dateRange, selectedTab]);
-
   useEffect(() => {
     // When filters change, always reset to page 1 (but don't fetch here)
     if (selectedTab === 0) setCurrentPage(1);
@@ -2623,29 +2569,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
     // eslint-disable-next-line
   }, [selectedTab, currentPage, pageSize, selectedStatus, dateRange]);
-
-  // useEffect(() => {
-  //   if (
-  //     selectedTab === 0 &&
-  //     Array.isArray(dateRange) &&
-  //     dateRange.length === 2 &&
-  //     dateRange[0] &&
-  //     dateRange[1]
-  //   ) {
-  //     const fromDate = dayjs(dateRange[0]).format('YYYY-MM-DD');
-  //     const toDate = dayjs(dateRange[1]).format('YYYY-MM-DD');
-
-  //     const params = {
-  //       page: currentPage - 1,
-  //       size: pageSize,
-  //       sort: 'orderDate,desc',
-  //       fromDate,
-  //       toDate,
-  //     };
-
-  //     fetchTransportOrders(params);
-  //   }
-  // }, [dateRange, selectedTab]);
 
   useEffect(() => {
     // Only fetch when jobCurrentPage, jobPageSize, or selectedTab changes for Jobs
@@ -2859,34 +2782,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     return `Search by ${labels}`;
   };
 
-  // const tabs = [
-  //   {
-  //     label: t('orders.transportOrders'),
-  //     component: (
-  //       <TransportOrderPage
-  //         onSelectedOrdersChange={handleSelectedOrdersChange}
-  //         orders={transportOrders}
-  //         handleDelete={openConfirmation}
-  //         handleUpdate={handleUpdate}
-  //         loading={loading}
-  //       />
-  //     ),
-  //   },
-  //   {
-  //     label: t('jobs.transportJobs'),
-  //     component: <TransportJobPage jobs={transportJobs} />,
-  //   },
-  // ];
-
   const currentStatuses = selectedTab === 0 ? orderStatuses : jobStatuses;
 
-  // if (showForm) {
-  //   return formType === 'order' ? (
-  //     <OrderForm order={selectedItem} />
-  //   ) : (
-  //     <JobForm selectedOrders={selectedOrders} />
-  //   );
-  // }
   if (showForm) {
     return <OrderForm order={selectedItem} packageData={packageData} />;
   }
@@ -3122,28 +3019,28 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       {/* Filters, Search, and Action Buttons */}
 
       {/* <Box flex={1} overflow="auto"> */}
-        <TransportOrderPage
-          onSelectedOrdersChange={handleSelectedOrdersChange}
-          orders={transportOrders}
-          handleDelete={openConfirmation}
-          handleUpdate={handleUpdate}
-          loading={loading}
-          searchLoading={searchLoading}
-          searchQuery={searchQuery}
-          userEmail={userEmail}
-          onSearch={handleSearch}
-          isMobile={isMobile}
-          onFilterClick={() => setShowFieldDialog(true)}
-          searchPlaceholder={`${
-            selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
-          }`}
-          selectedOrders={selectedOrders}
-          onBulkDelete={handleBulkDelete}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          isSelectionMode={isSelectionMode}
-          onExitSelectionMode={handleExitSelectionMode}
-        />
+      <TransportOrderPage
+        onSelectedOrdersChange={handleSelectedOrdersChange}
+        orders={transportOrders}
+        handleDelete={openConfirmation}
+        handleUpdate={handleUpdate}
+        loading={loading}
+        searchLoading={searchLoading}
+        searchQuery={searchQuery}
+        userEmail={userEmail}
+        onSearch={handleSearch}
+        isMobile={isMobile}
+        onFilterClick={() => setShowFieldDialog(true)}
+        searchPlaceholder={`${
+          selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+        }`}
+        selectedOrders={selectedOrders}
+        onBulkDelete={handleBulkDelete}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        isSelectionMode={isSelectionMode}
+        onExitSelectionMode={handleExitSelectionMode}
+      />
       {/* </Box> */}
 
       <PaginationComponent
@@ -3179,103 +3076,23 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       />
 
       {/* Field Selection Dialog */}
-      <Dialog
+      <FieldSelectionDialog
         open={showFieldDialog}
         onClose={() => setShowFieldDialog(false)}
-        maxWidth="xs"
-        fullWidth
-        PaperProps={{
-          sx: { borderRadius: 3, p: 1.5 },
+        enabledFields={enabledFields}
+        searchFields={SEARCH_FIELDS}
+        onToggleField={handleToggleField}
+        onToggleAll={() => {
+          if (enabledFields.length === SEARCH_FIELDS.length) {
+            setEnabledFields([]);
+          } else {
+            setEnabledFields(SEARCH_FIELDS.map((f) => f.value));
+          }
         }}
-      >
-        <DialogTitle sx={{ fontWeight: 700, pb: 1.5 }}>
-          Search Options
-        </DialogTitle>
-        <DialogContent>
-          {/* --- Section 1: Customize Search Fields --- */}
-          <Box sx={{ mb: 3 }}>
-            <Box sx={{ fontWeight: 600, mb: 1, color: '#333', fontSize: 16 }}>
-              Customize Search Fields
-            </Box>
-            <Stack spacing={1}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={enabledFields.length === SEARCH_FIELDS.length}
-                    onChange={() => {
-                      if (enabledFields.length === SEARCH_FIELDS.length) {
-                        setEnabledFields([]);
-                      } else {
-                        setEnabledFields(SEARCH_FIELDS.map((f) => f.value));
-                      }
-                    }}
-                    color="primary"
-                  />
-                }
-                label="Select All"
-                sx={{ fontWeight: 600, pl: 1 }}
-              />
-              {SEARCH_FIELDS.map((field) => (
-                <FormControlLabel
-                  key={field.value}
-                  control={
-                    <Switch
-                      checked={enabledFields.includes(field.value)}
-                      onChange={() => handleToggleField(field.value)}
-                      color="primary"
-                    />
-                  }
-                  label={field.label}
-                  sx={{
-                    pl: 1,
-                    fontWeight: 500,
-                    bgcolor: enabledFields.includes(field.value)
-                      ? '#e3f2fd'
-                      : undefined,
-                    borderRadius: 2,
-                    transition: 'all 0.2s',
-                  }}
-                />
-              ))}
-            </Stack>
-            <Box sx={{ fontSize: 13, color: '#888', mt: 1 }}>
-              Enable one or more fields to include in search.
-            </Box>
-          </Box>
-          {/* --- Section 2: Group By --- */}
-          <Box>
-            <Box sx={{ fontWeight: 600, mb: 1, color: '#333', fontSize: 16 }}>
-              Group By
-            </Box>
-            <select
-              value={groupBy}
-              onChange={(e) => setGroupBy(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px',
-                borderRadius: 6,
-                border: '1px solid #ccc',
-                fontSize: 15,
-                background: '#f8f8f8',
-              }}
-            >
-              <option value="">None</option>
-              <option value="location">Location</option>
-              {/* Add more group by options as needed */}
-            </select>
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button
-            onClick={() => setShowFieldDialog(false)}
-            color="primary"
-            variant="contained"
-            sx={{ borderRadius: 2, minWidth: 100, fontWeight: 600 }}
-          >
-            Apply
-          </Button>
-        </DialogActions>
-      </Dialog>
+        groupBy={groupBy}
+        onGroupByChange={setGroupBy}
+        onApply={() => setShowFieldDialog(false)}
+      />
       <ModalView
         open={modalOpen}
         onClose={handleModalClose}
