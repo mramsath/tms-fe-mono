@@ -36,6 +36,11 @@ export const useRouteDialogs = () => {
     open: false,
   });
 
+  // Run scheduler confirmation dialog state
+  const [runSchedulerConfirmDialog, setRunSchedulerConfirmDialog] = useState({
+    open: false,
+  });
+
   return {
     confirmDialog,
     setConfirmDialog,
@@ -47,6 +52,8 @@ export const useRouteDialogs = () => {
     setExecuteConfirmDialog,
     previousWeekDialog,
     setPreviousWeekDialog,
+    runSchedulerConfirmDialog,
+    setRunSchedulerConfirmDialog,
   };
 };
 
