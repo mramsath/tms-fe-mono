@@ -611,23 +611,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               }}
             />
 
-            {/* View Toggle Buttons */}
-            <ToggleButtonGroup
-              value={viewMode}
-              exclusive
-              onChange={handleViewModeChange}
-              size="small"
-            >
-              <ToggleButton value="list" sx={{ px: 2 }}>
-                <ViewListIcon sx={{ mr: 1 }} />
-                List
-              </ToggleButton>
-              <ToggleButton value="grid" sx={{ px: 2 }}>
-                <ViewModuleIcon sx={{ mr: 1 }} />
-                Grid
-              </ToggleButton>
-            </ToggleButtonGroup>
-
             {/* Export Button */}
             <Button
               variant="contained"
@@ -640,6 +623,20 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             >
               Export
             </Button>
+            {/* View Toggle Buttons */}
+            <ToggleButtonGroup
+              value={viewMode}
+              exclusive
+              onChange={handleViewModeChange}
+              size="small"
+            >
+              <ToggleButton value="list" sx={{ px: 1 }}>
+                <ViewListIcon />
+              </ToggleButton>
+              <ToggleButton value="grid" sx={{ px: 1 }}>
+                <ViewModuleIcon />
+              </ToggleButton>
+            </ToggleButtonGroup>
           </Box>
         </Box>
 
