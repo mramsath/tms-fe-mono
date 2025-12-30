@@ -608,6 +608,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 '& .MuiOutlinedInput-root': {
                   borderRadius: 2,
                 },
+                borderRadius: 2,
               }}
             />
 
