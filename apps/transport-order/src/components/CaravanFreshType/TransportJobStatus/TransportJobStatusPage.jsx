@@ -87,40 +87,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
-  const [selectedJobStatus, setSelectedJobStatus] =
-    useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
+  const [selectedJobStatus, setSelectedJobStatus] = useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
-
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
 
-  // const getStatusCounts = () => {
-  //   const counts = {
-  //     'On-Route': 0,
-  //     'Dispatched': 0,
-  //     'Delayed': 0,
-  //     'Not Started': 0,
-  //     'Critical': 0,
-  //   };
-  //
-  //   transportJobs.forEach(job => {
-  //     if (counts[job.status] !== undefined) {
-  //       counts[job.status]++;
-  //     }
-  //   });
-  //
-  //   return [
-  //     { status: 'All', count: transportJobs.length, color: '#666666' },
-  //     { status: 'On-Route', count: counts['On-Route'], color: '#1976D2' },
-  //     { status: 'Dispatched', count: counts['Dispatched'], color: '#388E3C' },
-  //     { status: 'Delayed', count: counts['Delayed'], color: '#F57C00' },
-  //     { status: 'Not Started', count: counts['Not Started'], color: '#7B1FA2' },
-  //     { status: 'Critical', count: counts['Critical'], color: '#D32F2F' },
-  //   ];
-  // };
-
-  // const jobStatuses = getStatusCounts(); // Commented out - not used anymore
 
   // Debounce the search query to avoid excessive API calls
   useEffect(() => {
@@ -431,10 +403,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     }
   };
 
-  // const handleStatusClick = (status) => {
-  //   setSelectedStatus(status);
-  //   // Filter logic can be implemented here
-  // };
 
   // Keyboard navigation support
   useEffect(() => {
@@ -870,83 +838,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             </Stack>
           </Box>
         </Box>
-
-        {/* Alert Notification */}
-        {/* {showAlert && (
-        <Alert 
-          severity="warning" 
-          sx={{ 
-            mb: 3,
-            backgroundColor: '#FFF3E0',
-            color: '#E65100',
-            '& .MuiAlert-icon': { color: '#E65100' }
-          }}
-          action={
-            <IconButton
-              color="inherit"
-              size="small"
-              onClick={() => setShowAlert(false)}
-            >
-              <CloseIcon />
-            </IconButton>
-          }
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <WarningIcon />
-            2 vehicles delayed • 1 vehicle need attention
-          </Box>
-        </Alert>
-      )} */}
-
-        {/* Status Tabs and Search - Commented Out */}
-        {/* <Box sx={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center', 
-        mb: 1,
-        flexWrap: 'wrap',
-        gap: 2
-      }}>
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          {jobStatuses.map((statusItem) => (
-            <Button
-               key={statusItem.status}
-               variant={selectedStatus === statusItem.status ? "contained" : "outlined"}
-               size="small"
-               onClick={() => handleStatusClick(statusItem.status)}
-               sx={{
-                 borderRadius: 2,
-                 px: 1,
-                 py: 0.5,
-                 minWidth: 'auto',
-                 ...(selectedStatus === statusItem.status && {
-                   backgroundColor: '#1976D2',
-                   '&:hover': { backgroundColor: '#1565C0' }
-                 })
-               }}
-             >
-              {statusItem.status}
-              <Box
-                sx={{
-                  ml: 1,
-                  width: 20,
-                  height: 20,
-                  borderRadius: '50%',
-                  backgroundColor: 'white',
-                  color: statusItem.color,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '0.6rem',
-                  fontWeight: 'bold',
-                }}
-              >
-                {statusItem.count}
-              </Box>
-            </Button>
-          ))}
-        </Box>
-      </Box> */}
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
@@ -1659,26 +1550,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           </Box>
         )}
       </Box>
-
-      {/* Actions Menu - commented out */}
-      {/* <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-      >
-        <MenuItem onClick={() => { if (selectedJob) openDetails(selectedJob); handleMenuClose(); }}>
-          <VisibilityIcon sx={{ mr: 1, fontSize: 16 }} />
-          View Details
-        </MenuItem>
-        <MenuItem onClick={() => handleAction('Edit')}>
-          <EditIcon sx={{ mr: 1, fontSize: 16 }} />
-          Edit
-        </MenuItem>
-        <MenuItem onClick={() => handleAction('Delete')}>
-          <DeleteIcon sx={{ mr: 1, fontSize: 16 }} />
-          Delete
-        </MenuItem>
-      </Menu> */}
 
       {/* Right-side Details Drawer */}
       <Drawer
