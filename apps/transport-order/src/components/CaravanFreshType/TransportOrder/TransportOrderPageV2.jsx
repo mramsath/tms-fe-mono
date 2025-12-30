@@ -3,10 +3,7 @@ import { getTenantColors } from '@tms/shared';
 import TransportOrderCard from './TransportOrderCard';
 import TransportOrderTable from './TransportOrderTable';
 import { Box } from '@mui/material';
-import {
-  PageLoader,
-  BulkSelectionBar,
-} from '@tms/shared';
+import { PageLoader, BulkSelectionBar } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import TransportOrderViewDialog from './TransportOrderViewDialog';
 const TransportOrderPage = ({
@@ -64,12 +61,16 @@ const TransportOrderPage = ({
   };
 
   // Clear selection when exiting selection mode
+  // Note: we intentionally do NOT depend on onSelectedOrdersChange here
+  // to avoid re-running this effect on every render due to changing
+  // function identity in the parent, which can cause an update loop.
   useEffect(() => {
     if (!isSelectionMode) {
       setSelectedOrders([]);
       onSelectedOrdersChange([]);
     }
-  }, [isSelectionMode, onSelectedOrdersChange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSelectionMode]);
 
   const getTotalItems = (order) => {
     if (order?.packageDTOS) {
@@ -130,16 +131,16 @@ const TransportOrderPage = ({
     >
       {loading && (
         <PageLoader
-        message={`${t('loading')}...`}
-        height="400px"
-        backgroundColor={themeColors.cardBackground || '#fff'}
-        sx={{
-          borderRadius: '12px',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-          marginRight:"10px",
-          width:"100%"
-        }}
-      />
+          message={`${t('loading')}...`}
+          height="400px"
+          backgroundColor={themeColors.cardBackground || '#fff'}
+          sx={{
+            borderRadius: '12px',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+            marginRight: '10px',
+            width: '100%',
+          }}
+        />
       )}
 
       {!loading && (
