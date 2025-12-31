@@ -1,12 +1,12 @@
 import React from 'react';
-import { Box, Typography, Chip, useMediaQuery } from '@mui/material';
+import { Box, Typography, Chip, useMediaQuery, Checkbox } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import { ThreeDotMenu, getTenantColors } from '@tms/shared';
 
-const RouteCard = ({ route, onDelete, onUpdate, userEmail }) => {
+const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckboxToggle, showCheckboxes }) => {
   const { id, routeName, name, active, createdAt, description, stops, stopCount } = route;
 
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -68,6 +68,13 @@ const RouteCard = ({ route, onDelete, onUpdate, userEmail }) => {
       {/* Top Row: Route ID, Status Badge, and Three Dot Menu */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {showCheckboxes && onCheckboxToggle && (
+            <Checkbox
+              checked={isChecked || false}
+              onChange={() => onCheckboxToggle(id)}
+              sx={{ padding: 0 }}
+            />
+          )}
           <Chip
             label={`RT- ${id}`}
             sx={{
