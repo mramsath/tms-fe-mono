@@ -534,7 +534,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         // backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
       }}
     >
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: 2,pl:1 }}>
         {/* Header with Controls on same line */}
         <Box
           sx={{
@@ -841,7 +841,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
-      <Box sx={{ px: 2, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
+      <Box sx={{ px: 2,pl:1, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
         {loading ? (
           <PageLoader
             message="Loading transport job status..."
