@@ -211,6 +211,16 @@ export const getAllBranches = async (params = {}) => {
     }
 };
 
+export const getUnassignedBranches = async () => {
+    try {
+        const response = await adminApiClient.get('/branch-location/unassigned-to-route');
+        return response.data || [];
+    } catch (error) {
+        console.error('Error fetching unassigned branches:', error);
+        throw error;
+    }
+};
+
 export const getAllVehicles = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
@@ -363,6 +373,18 @@ export const deleteRoute = async (routeId) => {
         return response.data;
     } catch (error) {
         console.error('Error deleting route:', error);
+        throw error;
+    }
+};
+
+export const deleteBulkRoutes = async (routeIds) => {
+    try {
+        const response = await coreApiClient.delete('/routes/bulk', {
+            data: routeIds,
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting bulk routes:', error);
         throw error;
     }
 };

@@ -11,7 +11,7 @@ import {
   SnackbarComponentMUI,
   ConfirmationDialog,
 } from '@tms/shared';
-import { createRoute, updateRoute, getRoute, getAllBranches } from '../../../services/CaravanFreshType/RouteService';
+import { createRoute, updateRoute, getRoute, getAllBranches, getUnassignedBranches } from '../../../services/CaravanFreshType/RouteService';
 
 const RouteForm = ({ route, onSaved, onCancel }) => {
   const { t } = useTranslation('transportOrder');
@@ -71,10 +71,9 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
       setLoadingBranches(true);
       try {
         // Fetch all available branches
-        const branchesData = await getAllBranches({ size: 1000 });
+        const branchesData = await getUnassignedBranches();
         console.log('Fetched branches data:', branchesData);
-        console.log('Available branches content:', branchesData?.content);
-        setAvailableBranches(branchesData?.content || []);
+        setAvailableBranches(branchesData);
 
         // If editing existing route, fetch its associated branches
         if (route?.id) {
