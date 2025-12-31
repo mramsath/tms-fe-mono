@@ -841,7 +841,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
-      <Box sx={{ px: 3, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
+      <Box sx={{ px: 2, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
         {loading ? (
           <PageLoader
             message="Loading transport job status..."
