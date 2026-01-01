@@ -68,15 +68,21 @@ export default function TransportOrderItem({ transportOrder, selectedDate }) {
   });
 
   // Format delivery date for tooltip
-  const formatDeliveryDate = (dateString) => {
-    if (!dateString) return "No delivery date available";
-    const date = new Date(dateString);
-    return `Delivery Date: ${date.toLocaleDateString('en-US', { 
-      year: 'numeric',
-      month: 'long', 
-      day: 'numeric'
-    })}`;
-  };
+const formatDeliveryDate = (dateString) => {
+  if (!dateString) return "No delivery date available";
+
+  const date = new Date(dateString);
+
+  return date.toLocaleString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
+};
+
 
   // Determine tooltip message based on date status
   let deliveryDateTooltip;
