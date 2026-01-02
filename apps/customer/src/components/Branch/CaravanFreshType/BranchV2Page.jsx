@@ -19,7 +19,6 @@ import {
   SplitButton,
   ModalView,
   InputTextField,
-  SyncWialonButton,
   BulkSelectionBar,
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
@@ -107,7 +106,7 @@ const Branches = ({
     branchAltPhone: 'branchAltPhone',
     active: 'active',
   };
-  // Auto-refresh configuration 
+  // Auto-refresh configuration
   const AUTO_REFRESH_INTERVAL =
     Number(import.meta.env.VITE_AUTO_REFRESH_INTERVAL) || 21600000;
   const [customers, setCustomers] = useState([]);
@@ -205,116 +204,121 @@ const Branches = ({
   };
 
   // Function to fetch all branches for the selected customer
-  const fetchBranches = useCallback(async (customerId, isSearch = false) => {
-    if (!customerId) return;
+  const fetchBranches = useCallback(
+    async (customerId, isSearch = false) => {
+      if (!customerId) return;
 
-    if (isSearch) {
-      setSearchLoading(true);
-    } else {
-      setLoading(true);
-    }
-    try {
-      const params = {
-        page: currentPage - 1,
-        size: pageSize,
-        sort: 'id,desc',
-      };
-
-      // New API parameter names
-      if (searchQuery.trim()) {
-        params.globalSearch = searchQuery.trim();
+      if (isSearch) {
+        setSearchLoading(true);
+      } else {
+        setLoading(true);
       }
+      try {
+        const params = {
+          page: currentPage - 1,
+          size: pageSize,
+          sort: 'id,desc',
+        };
 
-      if (selectedStatus && selectedStatus !== 'All') {
-        params.statusSearch = `status,${String(selectedStatus).toUpperCase()}`;
-      }
+        // New API parameter names
+        if (searchQuery.trim()) {
+          params.globalSearch = searchQuery.trim();
+        }
 
-      const response = await getBranchesByCustomerId(customerId, params);
-      setAllBranches(response.content || []);
-      setFilteredBranches(response.content || []);
+        if (selectedStatus && selectedStatus !== 'All') {
+          params.statusSearch = `status,${String(
+            selectedStatus
+          ).toUpperCase()}`;
+        }
 
-      // Clear selection when data changes (pagination, search, filter)
-      setSelectedBranches([]);
+        const response = await getBranchesByCustomerId(customerId, params);
+        setAllBranches(response.content || []);
+        setFilteredBranches(response.content || []);
 
-      // Extract lastWialonSync directly from the API response
-      const syncTimestamp = response.lastWialonSync || null;
-      if (syncTimestamp) {
-        try {
-          const syncDate = new Date(syncTimestamp);
-          setLastWialonSyncTime(syncDate);
-        } catch (e) {
+        // Clear selection when data changes (pagination, search, filter)
+        setSelectedBranches([]);
+
+        // Extract lastWialonSync directly from the API response
+        const syncTimestamp = response.lastWialonSync || null;
+        if (syncTimestamp) {
+          try {
+            const syncDate = new Date(syncTimestamp);
+            setLastWialonSyncTime(syncDate);
+          } catch (e) {
+            setLastWialonSyncTime(null);
+          }
+        } else {
           setLastWialonSyncTime(null);
         }
-      } else {
-        setLastWialonSyncTime(null);
+
+        // Calculate consistent total count
+        let totalCount = response.totalElements || 0;
+        if (response.statusCounts && response.statusCounts.length > 0) {
+          const activeCount =
+            response.statusCounts.find((s) => s.status === 'Active')?.count ||
+            response.statusCounts.find((s) => s.active === true)?.count ||
+            0;
+          const inactiveCount =
+            response.statusCounts.find((s) => s.status === 'Inactive')?.count ||
+            response.statusCounts.find((s) => s.active === false)?.count ||
+            0;
+          totalCount = activeCount + inactiveCount;
+        } else if (
+          response.activeCount !== undefined ||
+          response.inactiveCount !== undefined
+        ) {
+          totalCount =
+            (response.activeCount || 0) + (response.inactiveCount || 0);
+        }
+
+        setTotalItems(totalCount);
+
+        // Extract and update status counts - ensure All = Active + Inactive
+        if (response.statusCounts && response.statusCounts.length > 0) {
+          // Use API-provided status counts if available
+          const activeCount =
+            response.statusCounts.find((s) => s.status === 'Active')?.count ||
+            response.statusCounts.find((s) => s.active === true)?.count ||
+            0;
+          const inactiveCount =
+            response.statusCounts.find((s) => s.status === 'Inactive')?.count ||
+            response.statusCounts.find((s) => s.active === false)?.count ||
+            0;
+          const totalCount = activeCount + inactiveCount;
+
+          // Update statuses with consistent counts
+          setStatuses([
+            { status: 'All', count: totalCount },
+            { status: 'Active', count: activeCount },
+            { status: 'Inactive', count: inactiveCount },
+          ]);
+        } else {
+          // Fallback: calculate from individual counts
+          const activeCount = response.activeCount ?? 0;
+          const inactiveCount = response.inactiveCount ?? 0;
+          const totalCount = activeCount + inactiveCount;
+
+          setStatuses([
+            { status: 'All', count: totalCount },
+            { status: 'Active', count: activeCount },
+            { status: 'Inactive', count: inactiveCount },
+          ]);
+        }
+      } catch (error) {
+        console.error('Error fetching branches:', error);
+        setAllBranches([]);
+        setFilteredBranches([]);
+        setTotalItems(0);
+      } finally {
+        if (isSearch) {
+          setSearchLoading(false);
+        } else {
+          setLoading(false);
+        }
       }
-
-      // Calculate consistent total count
-      let totalCount = response.totalElements || 0;
-      if (response.statusCounts && response.statusCounts.length > 0) {
-        const activeCount =
-          response.statusCounts.find((s) => s.status === 'Active')?.count ||
-          response.statusCounts.find((s) => s.active === true)?.count ||
-          0;
-        const inactiveCount =
-          response.statusCounts.find((s) => s.status === 'Inactive')?.count ||
-          response.statusCounts.find((s) => s.active === false)?.count ||
-          0;
-        totalCount = activeCount + inactiveCount;
-      } else if (
-        response.activeCount !== undefined ||
-        response.inactiveCount !== undefined
-      ) {
-        totalCount =
-          (response.activeCount || 0) + (response.inactiveCount || 0);
-      }
-
-      setTotalItems(totalCount);
-
-      // Extract and update status counts - ensure All = Active + Inactive
-      if (response.statusCounts && response.statusCounts.length > 0) {
-        // Use API-provided status counts if available
-        const activeCount =
-          response.statusCounts.find((s) => s.status === 'Active')?.count ||
-          response.statusCounts.find((s) => s.active === true)?.count ||
-          0;
-        const inactiveCount =
-          response.statusCounts.find((s) => s.status === 'Inactive')?.count ||
-          response.statusCounts.find((s) => s.active === false)?.count ||
-          0;
-        const totalCount = activeCount + inactiveCount;
-
-        // Update statuses with consistent counts
-        setStatuses([
-          { status: 'All', count: totalCount },
-          { status: 'Active', count: activeCount },
-          { status: 'Inactive', count: inactiveCount },
-        ]);
-      } else {
-        // Fallback: calculate from individual counts
-        const activeCount = response.activeCount ?? 0;
-        const inactiveCount = response.inactiveCount ?? 0;
-        const totalCount = activeCount + inactiveCount;
-
-        setStatuses([
-          { status: 'All', count: totalCount },
-          { status: 'Active', count: activeCount },
-          { status: 'Inactive', count: inactiveCount },
-        ]);
-      }
-    } catch (error) {
-      console.error('Error fetching branches:', error);
-      setAllBranches([]);
-      setFilteredBranches([]);
-      setTotalItems(0);
-    } finally {
-      if (isSearch) {
-        setSearchLoading(false);
-      } else {
-        setLoading(false);
-      }
-    }
-  }, [currentPage, pageSize, searchQuery, selectedStatus]);
+    },
+    [currentPage, pageSize, searchQuery, selectedStatus]
+  );
 
   // Initial fetch of all customers on mount
   useEffect(() => {
@@ -343,7 +347,6 @@ const Branches = ({
   //     }
   // }, [customers, selectedCustomerId]);
 
-
   // Branch operations
   const openConfirmation = (branchId) => {
     setSelectedBranchId(branchId);
@@ -361,7 +364,9 @@ const Branches = ({
 
       // Clear selection if deleted branch was selected
       setSelectedBranches((prev) =>
-        prev.filter((branch) => (branch.branchId || branch.id) !== selectedBranchId)
+        prev.filter(
+          (branch) => (branch.branchId || branch.id) !== selectedBranchId
+        )
       );
 
       // Refresh the customer data to update the branch list
@@ -375,7 +380,9 @@ const Branches = ({
       console.error('Error deleting branch:', error);
       setSnackbar({
         open: true,
-        message: error?.response?.data?.message || 'Error deleting branch. Please try again.',
+        message:
+          error?.response?.data?.message ||
+          'Error deleting branch. Please try again.',
         severity: 'error',
       });
       setShowConfirm(false);
@@ -429,9 +436,11 @@ const Branches = ({
   };
 
   const allSelected =
-    filteredBranches.length > 0 && selectedBranches.length === filteredBranches.length;
+    filteredBranches.length > 0 &&
+    selectedBranches.length === filteredBranches.length;
   const someSelected =
-    selectedBranches.length > 0 && selectedBranches.length < filteredBranches.length;
+    selectedBranches.length > 0 &&
+    selectedBranches.length < filteredBranches.length;
 
   const handleSelectAll = (checked) => {
     if (checked) {
@@ -465,12 +474,16 @@ const Branches = ({
         if (failedDeletions.length > 0) {
           // Extract the reason from the first failed deletion
           const firstFailure = failedDeletions[0];
-          let errorMessage = firstFailure?.reason || 'Cannot delete branch location.';
+          let errorMessage =
+            firstFailure?.reason || 'Cannot delete branch location.';
 
           // Format the message to be more user-friendly
           // Remove the branch ID and transport order IDs, keep the main message
           errorMessage = errorMessage
-            .replace(/Cannot delete branch location \(ID: \d+\): /, 'Cannot delete branch location, ')
+            .replace(
+              /Cannot delete branch location \(ID: \d+\): /,
+              'Cannot delete branch location, '
+            )
             .replace(/\. Transport Order IDs: \[.*?\]\./, '.')
             .trim();
 
@@ -522,21 +535,24 @@ const Branches = ({
       }
     } catch (error) {
       console.error('Error deleting bulk branches:', error);
-      
+
       // Try to extract error message from response
       let errorMessage = 'Error deleting branches. Please try again.';
-      
+
       if (error?.response?.data) {
         const errorData = error.response.data;
-        
+
         // Check if it's the structured response format
         if (errorData.failedDeletions && errorData.failedDeletions.length > 0) {
           const firstFailure = errorData.failedDeletions[0];
           errorMessage = firstFailure?.reason || errorMessage;
-          
+
           // Format the message
           errorMessage = errorMessage
-            .replace(/Cannot delete branch location \(ID: \d+\): /, 'Cannot delete branch location, ')
+            .replace(
+              /Cannot delete branch location \(ID: \d+\): /,
+              'Cannot delete branch location, '
+            )
             .replace(/\. Transport Order IDs: \[.*?\]\./, '.')
             .trim();
 
@@ -587,14 +603,12 @@ const Branches = ({
     try {
       await syncBranchesWithWialon(selectedCustomerId);
       await fetchBranches(selectedCustomerId);
-      
+
       setSnackbar({
         open: true,
         message: 'Wialon sync completed successfully',
         severity: 'success',
       });
-
-      
     } catch (error) {
       console.error('Error syncing with Wialon:', error);
       setSnackbar({
@@ -725,7 +739,12 @@ const Branches = ({
     }, AUTO_REFRESH_INTERVAL);
 
     return () => clearInterval(autoRefreshInterval);
-  }, [selectedCustomerId, initialLoadComplete, isSyncing, AUTO_REFRESH_INTERVAL]);
+  }, [
+    selectedCustomerId,
+    initialLoadComplete,
+    isSyncing,
+    AUTO_REFRESH_INTERVAL,
+  ]);
 
   // Pagination handlers
   const handlePageChange = (newPage) => {
@@ -1534,7 +1553,7 @@ const Branches = ({
           justifyContent: 'space-between',
           gap: '12px',
           flexWrap: 'wrap',
-          marginRight:"10px"
+          marginRight: '10px',
         }}
       >
         {/* Left Section: Back Button and Customer Select */}
@@ -1589,7 +1608,6 @@ const Branches = ({
           </Box>
         </Box>
 
-      
         <Box
           sx={{
             display: 'flex',
@@ -1624,14 +1642,6 @@ const Branches = ({
               </Box>
             )}
           </Box>
-          <SyncWialonButton
-            isSynced={isSynced}
-            lastSyncTime={lastWialonSyncTime}
-            onSync={handleSyncToggle}
-            label="Wialon"
-            isLoading={isSyncing}
-          />
-
           <SplitButton
             label={t('addNewOutlet')}
             onLabelClick={() => {
@@ -1642,6 +1652,11 @@ const Branches = ({
             onExport={handleExportBranches}
             onImport={() => setModalOpen(true)}
             onExecute={handleToggleSelectionMode}
+            onSync={handleSyncToggle}
+            isSyncing={isSyncing}
+            isSynced={isSynced}
+            lastSyncTime={lastWialonSyncTime}
+            syncLabel="Wialon"
             exportLabel="Export Branches"
             importLabel="Import Branches"
             executeLabel={
@@ -1667,7 +1682,6 @@ const Branches = ({
           }`,
           // padding: '16px',
           minHeight: 0, // Important for flex child to shrink
-         
         }}
       >
         {loading ? (
@@ -1680,7 +1694,7 @@ const Branches = ({
               boxShadow: `0 1px 3px ${
                 themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
               }`,
-              marginRight:"10px"
+              marginRight: '10px',
             }}
           />
         ) : customers.length === 0 ? (

@@ -18,6 +18,8 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import ScheduleIcon from '@mui/icons-material/Schedule';
+import SyncIcon from '@mui/icons-material/Sync';
+import CircularProgress from '@mui/material/CircularProgress';
 
 const SplitButton = ({
   label,
@@ -51,6 +53,13 @@ const SplitButton = ({
   runSchedulerLabel = 'Run Scheduler',
   runSchedulerDisabled = false,
   runSchedulerDisabledTooltip = 'Unable to run scheduler',
+  // new props for Wialon sync inside dropdown
+  onSync,
+  isSyncing = false,
+  isSynced = false,
+  lastSyncTime = null,
+  syncLabel = 'Wialon',
+  syncDisabledTooltip = 'Sync in progress',
 }) => {
   const isXs = useMediaQuery('(max-width:900px)');
   const [anchorEl, setAnchorEl] = useState(null);
@@ -277,10 +286,14 @@ const SplitButton = ({
               disableHoverListener={!deleteAllDisabled}
             >
               <MenuItem
-                onClick={deleteAllDisabled ? undefined : () => {
-                  handleMenuClose();
-                  onDeleteAll();
-                }}
+                onClick={
+                  deleteAllDisabled
+                    ? undefined
+                    : () => {
+                        handleMenuClose();
+                        onDeleteAll();
+                      }
+                }
                 sx={{
                   py: 1.5,
                   opacity: deleteAllDisabled ? 0.5 : 1,
@@ -293,7 +306,9 @@ const SplitButton = ({
                 }}
               >
                 <ListItemIcon>
-                  <DeleteForeverIcon sx={{ color: deleteAllDisabled ? '#999' : '#d32f2f' }} />
+                  <DeleteForeverIcon
+                    sx={{ color: deleteAllDisabled ? '#999' : '#d32f2f' }}
+                  />
                 </ListItemIcon>
                 <ListItemText
                   primary={deleteAllLabel}
@@ -316,7 +331,9 @@ const SplitButton = ({
               disableHoverListener={!runSchedulerDisabled}
             >
               <MenuItem
-                onClick={runSchedulerDisabled ? undefined : handleRunSchedulerClick}
+                onClick={
+                  runSchedulerDisabled ? undefined : handleRunSchedulerClick
+                }
                 sx={{
                   py: 1.5,
                   opacity: runSchedulerDisabled ? 0.5 : 1,
@@ -329,7 +346,9 @@ const SplitButton = ({
                 }}
               >
                 <ListItemIcon>
-                  <ScheduleIcon sx={{ color: runSchedulerDisabled ? '#999' : '#1976d2' }} />
+                  <ScheduleIcon
+                    sx={{ color: runSchedulerDisabled ? '#999' : '#1976d2' }}
+                  />
                 </ListItemIcon>
                 <ListItemText
                   primary={runSchedulerLabel}
@@ -338,6 +357,58 @@ const SplitButton = ({
                     fontWeight: 500,
                     color: runSchedulerDisabled ? '#999' : 'inherit',
                   }}
+                />
+              </MenuItem>
+            </Tooltip>
+          )}
+
+          {/* Sync Wialon option */}
+          {onSync && (
+            <Tooltip
+              title={isSyncing ? syncDisabledTooltip : ''}
+              placement="left"
+              arrow
+              disableHoverListener={!isSyncing}
+            >
+              <MenuItem
+                onClick={
+                  isSyncing
+                    ? undefined
+                    : () => {
+                        handleMenuClose();
+                        onSync();
+                      }
+                }
+                sx={{
+                  py: 1.5,
+                  opacity: isSyncing ? 0.5 : 1,
+                  cursor: isSyncing ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: isSyncing
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  {isSyncing ? (
+                    <CircularProgress size={18} />
+                  ) : (
+                    <SyncIcon sx={{ color: '#1976d2' }} />
+                  )}
+                </ListItemIcon>
+                <ListItemText
+                  primary={
+                    isSynced ? `Unsync ${syncLabel}` : `Sync ${syncLabel}`
+                  }
+                  secondary={
+                    lastSyncTime ? new Date(lastSyncTime).toLocaleString() : ''
+                  }
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                  }}
+                  secondaryTypographyProps={{ fontSize: 12 }}
                 />
               </MenuItem>
             </Tooltip>
