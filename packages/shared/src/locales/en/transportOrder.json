@@ -329,7 +329,9 @@
     "runScheduler":"Run Scheduler",
     "runningScheduler":"Running scheduler. Please wait...",
     "schedulerRunSuccess":"Scheduler run successfully completed",
-    "schedulerRunError":"Failed to run scheduler. Please try again."
+    "schedulerRunError":"Failed to run scheduler. Please try again.",
+    "clickToViewVehicle":"Click to view vehicle details",
+    "clickToViewDriver":"Click to view driver details"
     
   },
   "packageTypes": {
