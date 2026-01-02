@@ -31,7 +31,6 @@ import {
   StatusIndicators,
   PageLoader,
   LoadingSpinner,
-  SyncWialonButton,
   StatusDropdown,
   BulkSelectionBar,
 } from '@tms/shared';
@@ -453,14 +452,6 @@ const DriverPageV2 = ({ userEmail }) => {
             </Box>
           </Box>
 
-          <SyncWialonButton
-            isSynced={isSynced}
-            lastSyncTime={lastSyncTime}
-            onSync={handleSyncToggle}
-            label="Wialon"
-            isLoading={isSyncing}
-          />
-
           {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
             <Button
@@ -487,6 +478,11 @@ const DriverPageV2 = ({ userEmail }) => {
             onExport={handleExportDrivers}
             onImport={() => setModalOpen(true)}
             onExecute={handleToggleSelectionMode}
+            onSync={handleSyncToggle}
+            isSyncing={isSyncing}
+            isSynced={isSynced}
+            lastSyncTime={lastSyncTime}
+            syncLabel="Wialon"
             exportLabel="Export Drivers"
             importLabel="Import Drivers"
             executeLabel={
