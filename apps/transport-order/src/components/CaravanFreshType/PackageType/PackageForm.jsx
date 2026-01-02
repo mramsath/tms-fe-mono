@@ -16,15 +16,6 @@ import {
   SnackbarComponentMUI,
 } from '@tms/shared';
 
-const emptyCrate = {
-  crateName: '',
-  length: '',
-  width: '',
-  height: '',
-  maxWeight: '',
-  quantity: '',
-};
-
 const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -39,11 +30,12 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     initialValues: {
       name: packageType?.name || '',
       description: packageType?.description || '',
-      crateDefinitions: Array.isArray(packageType?.crateDefinitions)
-        ? packageType.crateDefinitions
-        : [emptyCrate],
+      length: packageType?.length || '',
+      width: packageType?.width || '',
+      height: packageType?.height || '',
+      maxWeight: packageType?.maxWeight || '',
+      quantity: packageType?.quantity || '',
     },
-    
     validationSchema: packageFormValidation,
     onSubmit: async (values) => {
       try {
@@ -91,19 +83,6 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     if (!formik.dirty || window.confirm('You have unsaved changes. Discard them?')) {
       navigateFn?.();
     }
-  };
-
-  const addCrate = () => {
-    formik.setFieldValue('crateDefinitions', [
-      ...formik.values.crateDefinitions,
-      emptyCrate,
-    ]);
-  };
-
-  const removeCrate = (index) => {
-    const updated = [...formik.values.crateDefinitions];
-    updated.splice(index, 1);
-    formik.setFieldValue('crateDefinitions', updated);
   };
 
   return (
@@ -157,98 +136,76 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
         />
       </Box>
 
- {/* CRATE DEFINITIONS */}
-<Typography variant="subtitle1">Crate Definitions</Typography>
+      {/* PACKAGE DIMENSIONS */}
+      <Typography variant="subtitle1">Package Dimensions</Typography>
 
-<Box display="flex" flexDirection="column" gap={1}>
-  {formik.values.crateDefinitions.map((crate, index) => (
-    <Box
-      key={index}
-      display="grid"
-      gridTemplateColumns={{
-        xs: '1fr',
-        sm: '2.5fr repeat(5,1fr) auto',
-      }}
-      gap={1}
-      alignItems="center"
-      px={1.5}
-      py={1}
-      // border="1px solid #E0E0E0"
-      borderRadius="6px"
-       bgcolor="#F7F7F7"
-    >
-      <InputField
-        label="Crate Name"
-        name={`crateDefinitions[${index}].crateName`}
-        value={crate.crateName}
-        onChange={formik.handleChange}
-        required
-      />
+      <Box
+        display="grid"
+        gridTemplateColumns={{ xs: '1fr', sm: 'repeat(5,1fr)' }}
+        gap={2}
+        p={2}
+        bgcolor="#F7F7F7"
+        borderRadius="8px"
+      >
+        <InputField
+          label="Length"
+          type="number"
+          name="length"
+          value={formik.values.length}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.length && Boolean(formik.errors.length)}
+          helperText={formik.touched.length && formik.errors.length}
+          required
+        />
 
-      <InputField
-        label="Length"
-        type="number"
-        name={`crateDefinitions[${index}].length`}
-        value={crate.length}
-        onChange={formik.handleChange}
-        required
-      />
+        <InputField
+          label="Width"
+          type="number"
+          name="width"
+          value={formik.values.width}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.width && Boolean(formik.errors.width)}
+          helperText={formik.touched.width && formik.errors.width}
+          required
+        />
 
-      <InputField
-        label="Width"
-        type="number"
-        name={`crateDefinitions[${index}].width`}
-        value={crate.width}
-        onChange={formik.handleChange}
-        required
-      />
+        <InputField
+          label="Height"
+          type="number"
+          name="height"
+          value={formik.values.height}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.height && Boolean(formik.errors.height)}
+          helperText={formik.touched.height && formik.errors.height}
+          required
+        />
 
-      <InputField
-        label="Height"
-        type="number"
-        name={`crateDefinitions[${index}].height`}
-        value={crate.height}
-        onChange={formik.handleChange}
-        required
-      />
+        <InputField
+          label="Max Weight"
+          type="number"
+          name="maxWeight"
+          value={formik.values.maxWeight}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.maxWeight && Boolean(formik.errors.maxWeight)}
+          helperText={formik.touched.maxWeight && formik.errors.maxWeight}
+          required
+        />
 
-      <InputField
-        label="Max Weight"
-        type="number"
-        name={`crateDefinitions[${index}].maxWeight`}
-        value={crate.maxWeight}
-        onChange={formik.handleChange}
-        required
-      />
-
-      <InputField
-        label="Quantity"
-        type="number"
-        name={`crateDefinitions[${index}].quantity`}
-        value={crate.quantity}
-        onChange={formik.handleChange}
-      />
-
-      {formik.values.crateDefinitions.length > 1 && (
-        <Button
-          color="error"
-          size="small"
-          onClick={() => removeCrate(index)}
-        >
-          ✕
-        </Button>
-      )}
-    </Box>
-  ))}
-</Box>
-
-<Box display="flex" justifyContent="flex-end" mt={1}>
-  <Button variant="contained" size="small" onClick={addCrate}>
-    + Add Crate
-  </Button>
-</Box>
-
-
+        <InputField
+          label="Quantity"
+          type="number"
+          name="quantity"
+          value={formik.values.quantity}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.quantity && Boolean(formik.errors.quantity)}
+          helperText={formik.touched.quantity && formik.errors.quantity}
+        />
+      </Box>
 
       {/* ACTIONS */}
       <ActionButtons
