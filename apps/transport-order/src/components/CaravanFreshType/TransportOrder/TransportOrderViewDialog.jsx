@@ -66,7 +66,7 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
           bgcolor: '#f5f7fa',
         }}
       >
-        <Typography variant="h6" sx={{ flexGrow: 1 }}>
+        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
           Order Details
         </Typography>
         <IconButton aria-label="close" onClick={onClose}>
@@ -236,9 +236,7 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                     border: '1px solid #e0e0e0',
                   }}
                 >
-                  <Box
-                    sx={{ mb: 1, pb: 1, borderBottom: '1px solid #e0e0e0' }}
-                  >
+                  <Box sx={{ mb: 1, pb: 1, borderBottom: '1px solid #e0e0e0' }}>
                     <Typography
                       variant="subtitle2"
                       fontWeight={600}
@@ -254,7 +252,9 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                         key={item.id}
                         sx={{
                           mb:
-                            itemIdx === pkg.transportItemDTOS.length - 1 ? 0 : 1,
+                            itemIdx === pkg.transportItemDTOS.length - 1
+                              ? 0
+                              : 1,
                           p: 1,
                           bgcolor: '#ffffff',
                           borderRadius: 1,
@@ -276,7 +276,8 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                           )}
                         </Typography>
                         <Typography variant="body2" sx={{ flex: '0 0 auto' }}>
-                          Qty: <b>{item.totalItemQty || item.qtyPerPack || 0}</b>
+                          Qty:{' '}
+                          <b>{item.totalItemQty || item.qtyPerPack || 0}</b>
                         </Typography>
                         <Typography variant="body2" sx={{ flex: '0 0 auto' }}>
                           UOM:{' '}
@@ -308,4 +309,3 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
 };
 
 export default TransportOrderViewDialog;
-
