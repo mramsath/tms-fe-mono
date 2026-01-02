@@ -6,6 +6,8 @@ import { Box } from '@mui/material';
 import { PageLoader, BulkSelectionBar } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import TransportOrderViewDialog from './TransportOrderViewDialog';
+import TransportOrderGridView from './TransportOrderGridView';
+
 const TransportOrderPage = ({
   onSelectedOrdersChange,
   orders,
@@ -159,43 +161,16 @@ const TransportOrderPage = ({
               No orders found
             </Box>
           ) : viewMode === 'grid' ? (
-            <Box
-              sx={{
-                display: 'flex',
-                gap: '16.5px',
-                flexWrap: 'wrap',
-                justifyContent: 'flex-start',
-              }}
-            >
-              {orders.map((item, index) => (
-                <TransportOrderCard
-                  key={index}
-                  orderId={item.id}
-                  order={item}
-                  customerName={item?.customerName || 'Unknown'}
-                  // branchName={item?.branchAddress?.street || 'Unknown'}
-                  branchName={item?.branchName || 'Unknown'}
-                  productCount={getTotalItems(item)}
-                  createdDateTime={
-                    item.orderDate ? item.orderDate : 'Invalid Date'
-                  }
-                  deliveryDateFrom={
-                    item.earliestDeliveryDate || item.deliveryDateFrom
-                  }
-                  status={item.orderStatus}
-                  isChecked={
-                    isSelectionMode &&
-                    selectedOrders.some((order) => order.id === item.id)
-                  }
-                  onCheckboxToggle={
-                    isSelectionMode ? handleCheckboxToggle : undefined
-                  }
-                  onDelete={handleDelete}
-                  onUpdate={handleUpdate}
-                  onView={handleView}
-                />
-              ))}
-            </Box>
+            <TransportOrderGridView
+              orders={orders}
+              selectedOrders={selectedOrders}
+              isSelectionMode={isSelectionMode}
+              handleCheckboxToggle={handleCheckboxToggle}
+              handleDelete={handleDelete}
+              handleUpdate={handleUpdate}
+              handleView={handleView}
+              getTotalItems={getTotalItems}
+            />
           ) : (
             <TransportOrderTable
               orders={orders}

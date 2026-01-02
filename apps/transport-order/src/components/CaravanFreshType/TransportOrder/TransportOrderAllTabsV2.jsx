@@ -2,9 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
-// import TransportJobPage from '../TransportJob/TransportJobPage';
 import OrderForm from './OrderForm';
-// import JobForm from '../TransportJob/JobForm';
 import {
   deleteTransportOrder,
   getAllCustomers,
@@ -123,19 +121,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [selectedOrders, setSelectedOrders] = useState([]);
   const [viewMode, setViewMode] = useState('list');
   const [isSelectionMode, setIsSelectionMode] = useState(false);
-
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
   const [orderStatuses, setOrderStatuses] = useState(getDefaultStatuses);
   const [jobStatuses, setJobStatuses] = useState([]);
   const [orderCountByStatus, setOrderCountByStatus] = useState([]);
-
   const [showForm, setShowForm] = useState(false);
   const [formType, setFormType] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
-
-  console.log({ orderStatuses, getDefaultStatuses: getDefaultStatuses() });
-
   const [dateRange, setDateRange] = useState(new Date());
   // Format a Date to YYYY-MM-DD using local time (avoid UTC off-by-one)
   const formatLocalYyyyMmDd = (date) => {
@@ -154,16 +147,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   };
 
   const [searchQuery, setSearchQuery] = useState('');
-
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
     severity: 'success',
   });
-
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(
     PAGINATION_DEFAULTS.DEFAULT_PAGE
@@ -171,7 +161,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [pageSize, setPageSize] = useState(
     PAGINATION_DEFAULTS.DEFAULT_PAGE_SIZE
   );
-
   const [totalJobItems, setTotalJobItems] = useState(0);
   const [jobCurrentPage, setJobCurrentPage] = useState(
     PAGINATION_DEFAULTS.DEFAULT_PAGE
@@ -2333,62 +2322,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       });
     }
   };
-
-  // const fetchTransportOrders = async () => {
-  //   try {
-  //     setLoading(true); // Start loader
-
-  //     const params = {
-  //       page: currentPage - 1,
-  //       size: pageSize,
-  //       sort: 'orderDate,desc',
-  //       search: searchQuery.trim() || undefined,
-  //     };
-
-  //     // Only add date range if both dates are valid
-  //     if (
-  //       Array.isArray(dateRange) &&
-  //       dateRange.length === 2 &&
-  //       dateRange[0] &&
-  //       dateRange[1]
-  //     ) {
-  //       params.fromDate = formatDate(dateRange[0]);
-  //       params.toDate = formatDate(dateRange[1]);
-  //     }
-
-  //     // Status
-  //     if (selectedStatus && selectedStatus !== 'All') {
-  //       params.status = selectedStatus;
-  //     }
-
-  //     // Use the new API for all cases
-  //     const response = await getAllTransportOrderData(params);
-  //     // console.log({ response });
-
-  //     setTransportOrders(response.content || []);
-  //     setTotalItems(response.totalElements || 0);
-  //     // const status = response.statusCounts;
-  //     // const pendingCount = status.PENDING || 0;
-  //     // const completedCount = status.COMPLETED || 0;
-  //     // const totalCount = pendingCount + completedCount;
-  //     // setOrderStatuses([
-  //     //   { status: 'All', count: totalCount },
-  //     //   { status: 'Pending', count: pendingCount },
-  //     //   { status: 'Completed', count: completedCount },
-  //     // ]);
-  //     // Optionally handle statusCounts if needed
-  //     // setOrderStatuses(response.statusCounts || []);
-  //   } catch (error) {
-  //     console.error('Error fetching transport orders:', error);
-  //     setSnackbar({
-  //       open: true,
-  //       message: 'Error fetching transport orders',
-  //       severity: 'error',
-  //     });
-  //   } finally {
-  //     setLoading(false); // Stop loader
-  //   }
-  // };
 
   const handleModalClose = () => {
     setModalOpen(false);
