@@ -132,7 +132,7 @@ const VehiclePageV2 = () => {
     setLoading(true);
     try {
       const params = {
-        page: currentPage - 1,
+        page: 0,
         size: pageSize,
       };
 
@@ -145,16 +145,18 @@ const VehiclePageV2 = () => {
       // setWialonVehicles(response.content);
       // setTotalItems(response.totalElements);
       if (response) {
+        // Reset search and page
+        setSearchQuery('');
+        setCurrentPage(1);
+        
+        // Always fetch the updated vehicle list after syncing
+        await fetchVehicles();
+        
         setSnackbar({
           open: true,
           message: t('vehicleWialoanFetched'),
           severity: 'success',
         });
-        if (currentPage === 1) {
-          fetchVehicles();
-        }
-        setSearchQuery('');
-        setCurrentPage(1);
       }
     } catch (error) {
       console.error('Error fetching wialon vehicles: ', error);

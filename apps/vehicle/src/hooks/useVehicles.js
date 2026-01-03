@@ -102,6 +102,10 @@ export default function useVehicles({ onSnack } = {}) {
         // After sync, reset and fetch fresh list
         setCurrentPage(1);
         setSearchQuery('');
+        
+        // Fetch the updated vehicle list using the filter endpoint
+        await fetchVehicles();
+        
         showSnack({
           message: 'Sync completed. Wialon data is now up to date',
           severity: 'success',
@@ -117,7 +121,7 @@ export default function useVehicles({ onSnack } = {}) {
       setLoading(false);
       setIsSyncing(false);
     }
-  }, [pageSize, showSnack]);
+  }, [pageSize, showSnack, fetchVehicles]);
 
   // Debounced search effect - wait for user to stop typing before fetching
   useEffect(() => {
