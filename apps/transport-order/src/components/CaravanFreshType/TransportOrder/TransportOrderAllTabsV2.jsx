@@ -85,6 +85,7 @@ import FieldSelectionDialog from './FieldSelectionDialog';
 // No fallback branch data - only use branches from backend
 
 import { getTenantColors } from '@tms/shared';
+import OrderExcelErpModal from './OrderExcelErpModal';
 const TransportOrderAllTabs = ({ userEmail }) => {
   // Transport order export configuration
   const orderExportHeaders = [
@@ -182,6 +183,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   ); // All enabled by default
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpenERP, setModalOpenERP] = useState(false);
   const [customers, setCustomers] = useState([]);
   const [defaultCustomerId, setDefaultCustomerId] = useState(null);
   const [masterData, setMasterData] = useState([]); // Store the master data from API
@@ -2332,6 +2334,15 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setTableData(null);
   };
 
+  const handleModalCloseERP = () => {
+    setModalOpenERP(false);
+    setUploading(false);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+  };
+
   const handleSearch = (query) => {
     setSearchQuery(query);
     // fetchTransportOrders(query); // explicitly pass query
@@ -2868,9 +2879,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               showDropdown={true}
               onExport={handleExportOrders}
               onImport={() => setModalOpen(true)}
+              onImportERP={() => setModalOpenERP(true)}
               onExecute={handleToggleSelectionMode}
               exportLabel="Export Orders"
               importLabel="Import Orders"
+              importERPLabel="Import Orders ERP"
               executeLabel={
                 isSelectionMode ? 'Cancel selection' : 'Select to delete'
               }
@@ -3065,6 +3078,29 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         </OrderExcelModal>
       </ModalView>
 
+<ModalView
+        open={modalOpenERP}
+        onClose={handleModalCloseERP}
+        maxWidth={tableData ? 'md' : 'sm'}
+        title="Import Orders ERP"
+      >
+        <OrderExcelErpModal  
+          handleFileUpload={handleFileUpload}
+          uploadStatus={uploadStatus}
+          uploadMessage={uploadMessage}
+          uploading={uploading}
+          tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
+        />
+          
+      </ModalView>  
       {/* Calendar Popover */}
       <Popover
         open={openCalendar}
