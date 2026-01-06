@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useFormik } from 'formik';
-import * as Yup from 'yup';
-import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Typography, useMediaQuery, useTheme, Button } from '@mui/material';
+
 import {
   createPackageType,
   updatePackageType,
 } from '../../../services/packageTypeService';
+
 import { formValidationSchema as packageFormValidation } from '../../../validation/packageValidation';
+
 import {
   ActionButtons,
   GenericHeader,
@@ -20,6 +22,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     message: '',
     severity: 'success',
   });
+
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -27,6 +30,11 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     initialValues: {
       name: packageType?.name || '',
       description: packageType?.description || '',
+      length: packageType?.length || '',
+      width: packageType?.width || '',
+      height: packageType?.height || '',
+      maxWeight: packageType?.maxWeight || '',
+      quantity: packageType?.quantity || '',
     },
     validationSchema: packageFormValidation,
     onSubmit: async (values) => {
@@ -39,10 +47,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             severity: 'success',
           });
         } else {
-          await createPackageType({
-            name: values.name,
-            description: values.description,
-          });
+          await createPackageType(values);
           setSnackbar({
             open: true,
             message: 'Package type created successfully!',
@@ -50,6 +55,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
           });
           formik.resetForm();
         }
+
         if (onSuccess) setTimeout(onSuccess, 1200);
       } catch (error) {
         setSnackbar({
@@ -61,8 +67,8 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     },
   });
 
-  // Warn on browser/tab close or refresh if there are unsaved changes
-  React.useEffect(() => {
+  // Warn before browser refresh / close
+  useEffect(() => {
     const handleBeforeUnload = (event) => {
       if (formik.dirty) {
         event.preventDefault();
@@ -74,73 +80,141 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   }, [formik.dirty]);
 
   const confirmAndNavigate = (navigateFn) => {
-    const canLeave =
-      !formik.dirty ||
-      window.confirm('You have unsaved changes. Discard them?');
-    if (canLeave && typeof navigateFn === 'function') navigateFn();
+    if (!formik.dirty || window.confirm('You have unsaved changes. Discard them?')) {
+      navigateFn?.();
+    }
   };
 
   return (
     <Box
-      bgcolor={'#FFFFFF'}
-      display={'flex'}
+      bgcolor="#FFFFFF"
+      display="flex"
       flexDirection="column"
       gap={2}
       flex={1}
-      padding={2}
+      p={2}
+      overflow="auto"
     >
       <GenericHeader
         title={packageType ? 'Edit Package Type' : 'New Package Type'}
         onBackClick={() => confirmAndNavigate(onBack)}
         isMobile={isMobile}
       />
-      <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
-        <Typography variant="subtitle1" gutterBottom>
-          Package Type Details
-        </Typography>
-        <Box
-          display={'grid'}
-          gridTemplateColumns={{
-            xs: '1fr',
-            sm: 'repeat(2,1fr)',
-            md: 'repeat(2, 1fr)',
-          }}
-          gap={2}
-          p={2}
-          style={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}
-        >
-          <InputField
-            label="Package Type Name"
-            name="name"
-            value={formik.values.name}
-            onChange={formik.handleChange}
-            onBlur={formik.handleBlur}
-            error={formik.touched.name && Boolean(formik.errors.name)}
-            required={true}
-            placeholder="Enter Package Type Name"
-            helperText={formik.touched.name && formik.errors.name}
-          />
-          <InputField
-            label="Description"
-            name="description"
-            value={formik.values.description}
-            onChange={formik.handleChange}
-            onBlur={formik.handleBlur}
-            error={
-              formik.touched.description && Boolean(formik.errors.description)
-            }
-            required={false}
-            placeholder="Enter Description"
-            helperText={formik.touched.description && formik.errors.description}
-          />
-        </Box>
+
+      {/* PACKAGE DETAILS */}
+      <Typography variant="subtitle1">Package Type Details</Typography>
+
+      <Box
+        display="grid"
+        gridTemplateColumns={{ xs: '1fr', sm: 'repeat(2,1fr)' }}
+        gap={2}
+        p={2}
+        bgcolor="#F7F7F7"
+        borderRadius="8px"
+      >
+        <InputField
+          label="Package Type Name"
+          name="name"
+          value={formik.values.name}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.name && Boolean(formik.errors.name)}
+          helperText={formik.touched.name && formik.errors.name}
+          required
+          placeholder="Enter Package Type Name"
+        />
+
+        <InputField
+          label="Description"
+          name="description"
+          value={formik.values.description}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.description && Boolean(formik.errors.description)}
+          helperText={formik.touched.description && formik.errors.description}
+          placeholder="Enter Description"
+        />
       </Box>
+
+      {/* PACKAGE DIMENSIONS */}
+      <Typography variant="subtitle1">Package Dimensions</Typography>
+
+      <Box
+        display="grid"
+        gridTemplateColumns={{ xs: '1fr', sm: 'repeat(5,1fr)' }}
+        gap={2}
+        p={2}
+        bgcolor="#F7F7F7"
+        borderRadius="8px"
+      >
+        <InputField
+          label="Length"
+          type="number"
+          name="length"
+          value={formik.values.length}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.length && Boolean(formik.errors.length)}
+          helperText={formik.touched.length && formik.errors.length}
+          required
+        />
+
+        <InputField
+          label="Width"
+          type="number"
+          name="width"
+          value={formik.values.width}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.width && Boolean(formik.errors.width)}
+          helperText={formik.touched.width && formik.errors.width}
+          required
+        />
+
+        <InputField
+          label="Height"
+          type="number"
+          name="height"
+          value={formik.values.height}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.height && Boolean(formik.errors.height)}
+          helperText={formik.touched.height && formik.errors.height}
+          required
+        />
+
+        <InputField
+          label="Max Weight"
+          type="number"
+          name="maxWeight"
+          value={formik.values.maxWeight}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.maxWeight && Boolean(formik.errors.maxWeight)}
+          helperText={formik.touched.maxWeight && formik.errors.maxWeight}
+          required
+        />
+
+        <InputField
+          label="Quantity"
+          type="number"
+          name="quantity"
+          value={formik.values.quantity}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.quantity && Boolean(formik.errors.quantity)}
+          helperText={formik.touched.quantity && formik.errors.quantity}
+        />
+      </Box>
+
+      {/* ACTIONS */}
       <ActionButtons
         onCancel={() => confirmAndNavigate(onBack)}
         onClear={() => formik.resetForm()}
         onSave={formik.handleSubmit}
-        isLastTab={true}
+        isLastTab
       />
+
       <SnackbarComponentMUI
         open={snackbar.open}
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
