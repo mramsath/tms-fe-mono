@@ -218,27 +218,7 @@ export default function RoutesHeader({
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {/* View Toggle Buttons */}
-          <ToggleButtonGroup
-            value={viewMode}
-            exclusive
-            onChange={handleViewModeChange}
-            size="small"
-            sx={{
-              '& .MuiToggleButton-root': {
-                px: 1,
-                py: 0.75,
-                minWidth: 'auto',
-                height: '36px',
-              },
-            }}
-          >
-            <ToggleButton value="grid">
-              <ViewModule sx={{ fontSize: 18 }} />
-            </ToggleButton>
-            <ToggleButton value="table">
-              <ViewList sx={{ fontSize: 18 }} />
-            </ToggleButton>
-          </ToggleButtonGroup>
+          
 
             <DatePickerSection
               selectedDate={selectedDate}
@@ -271,6 +251,27 @@ export default function RoutesHeader({
           onCreateRoute={onCreateRoute}
           showOutletsSection={showOutletsSection}
         />
+        <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={handleViewModeChange}
+            size="small"
+            sx={{
+              '& .MuiToggleButton-root': {
+                px: 1,
+                py: 0.75,
+                minWidth: 'auto',
+                height: '36px',
+              },
+            }}
+          >
+            <ToggleButton value="grid">
+              <ViewModule sx={{ fontSize: 18 }} />
+            </ToggleButton>
+            <ToggleButton value="table">
+              <ViewList sx={{ fontSize: 18 }} />
+            </ToggleButton>
+          </ToggleButtonGroup>
       </Box>
     );
   }
