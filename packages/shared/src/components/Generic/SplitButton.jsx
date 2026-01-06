@@ -32,17 +32,21 @@ const SplitButton = ({
   showDropdown = false,
   onExport,
   onImport,
+  onImportERP,
   onExecute,
   exportLabel = 'Export',
   importLabel = 'Import',
+  importERPLabel = 'Import ERP',
   executeLabel = 'Execute',
   executeIcon = <PlayArrowIcon />,
   // Props for controlling menu item states
   importDisabled = false,
   executeDisabled = false,
   deleteAllDisabled = false,
+  importERPDisabled = false,
   // Props for tooltip messages
   importDisabledTooltip = 'Select items to enable this option',
+  importERPDisabledTooltip = 'Select items to enable this option',
   executeDisabledTooltip = 'Select items to enable this option',
   deleteAllDisabledTooltip = 'Select items to enable this option',
   // new prop for delete all action
@@ -97,6 +101,13 @@ const SplitButton = ({
     handleMenuClose();
     if (onImport) {
       onImport();
+    }
+  };
+
+  const handleImportERPClick = () => {
+    handleMenuClose();
+    if (onImportERP) {
+      onImportERP();
     }
   };
 
@@ -271,6 +282,43 @@ const SplitButton = ({
                     fontSize: 14,
                     fontWeight: 500,
                     color: importDisabled ? '#999' : 'inherit',
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
+          )}
+
+          {onImportERP && (
+            <Tooltip
+              title={importERPDisabled ? importERPDisabledTooltip : ''}
+              placement="left"
+              arrow
+              disableHoverListener={!importERPDisabled}
+            >
+              <MenuItem
+                onClick={importERPDisabled ? undefined : handleImportERPClick}
+                sx={{
+                  py: 1.5,
+                  opacity: importERPDisabled ? 0.5 : 1,
+                  cursor: importERPDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: importERPDisabled
+                    ? 'transparent'
+                    : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  <FileUploadIcon
+                    sx={{ color: importERPDisabled ? '#999' : '#2196F3' }}
+                  />
+                </ListItemIcon>
+                <ListItemText
+                  primary={importERPLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: importERPDisabled ? '#999' : 'inherit',
                   }}
                 />
               </MenuItem>
