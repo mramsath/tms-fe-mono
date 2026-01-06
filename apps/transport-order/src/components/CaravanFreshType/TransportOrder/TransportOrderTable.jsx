@@ -201,7 +201,7 @@ const TransportOrderTable = ({
               <TableCell sx={{ fontWeight: 600 }}>Customer</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Branch</TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>Items</TableCell>
-              <TableCell align="center" sx={{ fontWeight: 600 }}>Packages</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>Crates</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Target Delivery Date</TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>Status</TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>Priority</TableCell>
