@@ -58,6 +58,7 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import {
   excelValidationSchema,
+  erpExcelValidationSchema,
   SEARCH_FIELDS,
   ORDER_STATUSES,
   ORDER_STATUS_DISPLAY_NAMES,
@@ -1421,6 +1422,225 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     } else {
       reader.readAsArrayBuffer(file);
     }
+  };
+
+  const getBranchIdByNameERP = (erpBranchName, branchData) => {
+    if (!erpBranchName || !branchData?.length) return null;
+
+    const normalizedERP = erpBranchName.toLowerCase();
+
+    const match = branchData.find((b) =>
+      normalizedERP.includes(b.branchName.toLowerCase())
+    );
+
+    return match?.id || null;
+  };
+
+  const handleFileUploadERP = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+
+    const reader = new FileReader();
+
+    reader.onload = async (e) => {
+      try {
+        let rows = [];
+
+        /* ---------------- READ FILE ---------------- */
+        if (file.name.endsWith('.csv')) {
+          const text = e.target.result;
+          rows = text.split('\n').map((r) => r.split(',').map((c) => c.trim()));
+        } else {
+          const workbook = XLSX.read(e.target.result, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        }
+
+        if (!rows.length) throw new Error('Empty file');
+
+        /* ======================================================
+           STEP 1: READ ERP META
+        ====================================================== */
+
+        const getMetaValue = (label) => {
+          const row = rows.find((r) => r?.[0]?.toString().trim() === label);
+          return row ? row[1] : undefined;
+        };
+
+        const erpMeta = {
+          orderDate: getMetaValue('Request Date'),
+          deliveryDate: getMetaValue('Production Date'),
+          restaurantName: getMetaValue('Restaurant Name'),
+          departmentName: getMetaValue('Department Name'),
+          shiftName: getMetaValue('Shift Name'),
+        };
+
+        /* ======================================================
+           STEP 2: FIND MATRIX
+        ====================================================== */
+
+        const matrixHeaderRowIndex = rows.findIndex(
+          (r) => r?.[0]?.toString().toUpperCase() === 'PRODUCTS'
+        );
+
+        if (matrixHeaderRowIndex === -1) {
+          throw new Error('PRODUCTS matrix not found');
+        }
+
+        const matrixHeaderRow = rows[matrixHeaderRowIndex];
+        const productNames = matrixHeaderRow.slice(1);
+
+        const matrixRows = rows.slice(matrixHeaderRowIndex + 1);
+
+        /* ======================================================
+           STEP 3: EXPLODE MATRIX
+        ====================================================== */
+
+        const explodedRows = [];
+
+        matrixRows.forEach((row) => {
+          const branchName = row[0];
+          if (!branchName) return;
+
+          row.slice(1).forEach((qty, idx) => {
+            const productName = productNames[idx];
+            const quantity = Number(qty);
+
+            if (!productName || isNaN(quantity) || quantity <= 0) return;
+
+            explodedRows.push({
+              branchName,
+              productName,
+              totalItemQty: quantity,
+              ...erpMeta,
+            });
+          });
+        });
+
+        const headers = [
+          'branchName',
+          'productName',
+          'totalItemQty',
+          'orderDate',
+          'deliveryDate',
+          'restaurantName',
+          'departmentName',
+          'shiftName',
+        ];
+
+        const effectiveRows = explodedRows.map((r) =>
+          headers.map((h) => r[h] ?? '')
+        );
+
+        /* ======================================================
+           STEP 4: ERP VALIDATION
+        ====================================================== */
+
+        let hasError = false;
+        const failedRows = [];
+
+        const validatedRows = await Promise.all(
+          effectiveRows.map(async (row, rowIndex) => {
+            const rowObj = {};
+            headers.forEach((h, i) => (rowObj[h] = row[i]));
+
+            const cleanRowObj = {};
+            Object.keys(rowObj).forEach((k) => {
+              cleanRowObj[k] =
+                rowObj[k] === '' || rowObj[k] == null ? undefined : rowObj[k];
+            });
+
+            const errors = {};
+            const warnings = {};
+
+            /* ---------- Yup validation ---------- */
+            try {
+              await erpExcelValidationSchema.validate(cleanRowObj, {
+                abortEarly: false,
+              });
+            } catch (err) {
+              hasError = true;
+              err.inner?.forEach((e) => {
+                errors[e.path] = e.message;
+              });
+            }
+
+            /* ---------- Branch (FUZZY MATCH) ---------- */
+            if (cleanRowObj.branchName) {
+              const branchId = getBranchIdByNameERP(
+                cleanRowObj.branchName,
+                branchData
+              );
+              if (!branchId) {
+                errors.branchName = `Invalid branch "${cleanRowObj.branchName}"`;
+                hasError = true;
+              }
+            }
+
+            /* ---------- Product ---------- */
+            if (cleanRowObj.productName) {
+              const productId = getProductIdByName(
+                cleanRowObj.productName,
+                masterData
+              );
+              if (!productId) {
+                errors.productName = `Invalid product "${cleanRowObj.productName}"`;
+                hasError = true;
+              }
+            }
+
+            if (Object.keys(errors).length) {
+              failedRows.push({
+                rowNumber: rowIndex + 2,
+                data: rowObj,
+                errors,
+                warnings,
+              });
+            }
+
+            return [...row, errors, warnings];
+          })
+        );
+
+        /* ======================================================
+           STEP 5: PREVIEW & STATUS
+        ====================================================== */
+
+        setPreviewData([headers, ...validatedRows]);
+        setTableData([headers, ...effectiveRows]);
+        setUploading(false);
+
+        if (hasError) {
+          setUploadStatus('error');
+          setUploadMessage(
+            `Validation errors found in ${failedRows.length} row(s).`
+          );
+        } else {
+          setUploadStatus('success');
+          setUploadMessage(
+            `ERP upload successful! ${effectiveRows.length} order row(s) validated.`
+          );
+        }
+      } catch (err) {
+        console.error(err);
+        setUploading(false);
+        setUploadStatus('error');
+        setUploadMessage('ERP upload failed. Please verify the Excel format.');
+        setPreviewData(null);
+        setTableData(null);
+      }
+    };
+
+    file.name.endsWith('.csv')
+      ? reader.readAsText(file)
+      : reader.readAsArrayBuffer(file);
   };
 
   // Edit row
@@ -3078,14 +3298,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         </OrderExcelModal>
       </ModalView>
 
-<ModalView
+      <ModalView
         open={modalOpenERP}
         onClose={handleModalCloseERP}
         maxWidth={tableData ? 'md' : 'sm'}
         title="Import Orders ERP"
       >
-        <OrderExcelErpModal  
-          handleFileUpload={handleFileUpload}
+        <OrderExcelErpModal
+          handleFileUpload={handleFileUploadERP}
           uploadStatus={uploadStatus}
           uploadMessage={uploadMessage}
           uploading={uploading}
@@ -3098,9 +3318,24 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setEditRowIdx(null);
             setEditRowData([]);
           }}
-        />
-          
-      </ModalView>  
+        >
+          <OrderExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+            masterData={masterData}
+            branchData={branchData}
+            packageData={packageData}
+            uploading={uploading}
+          />
+        </OrderExcelErpModal>
+      </ModalView>
       {/* Calendar Popover */}
       <Popover
         open={openCalendar}
