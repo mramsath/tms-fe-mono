@@ -9,6 +9,13 @@ import Grid from '@mui/material/Grid';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import Box from '@mui/material/Box';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import Paper from '@mui/material/Paper';
 import {
   STATUS_COLORS,
   ORDER_STATUS_DISPLAY_NAMES,
@@ -202,102 +209,35 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
           <Divider sx={{ my: 2 }} />
 
           <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
-            Products (
-            {(() => {
-              if (order.packageDTOS) {
-                return order.packageDTOS.reduce((total, pkg) => {
-                  if (pkg.transportItemDTOS) {
-                    return (
-                      total +
-                      pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-                        return (
-                          pkgTotal + (item.totalItemQty || item.qtyPerPack || 0)
-                        );
-                      }, 0)
-                    );
-                  }
-                  return total;
-                }, 0);
-              }
-              return 0;
-            })()}{' '}
-            total items in {order.packageDTOS?.length || 0} packages)
+            Products 
           </Typography>
           <Box sx={{ pl: 1 }}>
             {order.packageDTOS && order.packageDTOS.length > 0 ? (
-              order.packageDTOS.map((pkg, pkgIdx) => (
-                <Box
-                  key={pkg.id}
-                  sx={{
-                    mb: pkgIdx === order.packageDTOS.length - 1 ? 0 : 2,
-                    p: 1.5,
-                    bgcolor: '#f5f7fa',
-                    borderRadius: 1,
-                    border: '1px solid #e0e0e0',
-                  }}
-                >
-                  <Box sx={{ mb: 1, pb: 1, borderBottom: '1px solid #e0e0e0' }}>
-                    <Typography
-                      variant="subtitle2"
-                      fontWeight={600}
-                      color="primary"
-                    >
-                      Package {pkgIdx + 1}: {pkg.type} (Qty: {pkg.packageQty})
-                    </Typography>
-                  </Box>
-
-                  {pkg.transportItemDTOS && pkg.transportItemDTOS.length > 0 ? (
-                    pkg.transportItemDTOS.map((item, itemIdx) => (
-                      <Box
-                        key={item.id}
-                        sx={{
-                          mb:
-                            itemIdx === pkg.transportItemDTOS.length - 1
-                              ? 0
-                              : 1,
-                          p: 1,
-                          bgcolor: '#ffffff',
-                          borderRadius: 1,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 2,
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <Typography
-                          variant="body2"
-                          sx={{ flex: '1 1 200px', minWidth: 0 }}
-                        >
-                          <b>{item.product?.name || 'Unknown Product'}</b>
-                          {item.product?.itemCode && (
-                            <span style={{ color: '#888', marginLeft: 8 }}>
-                              ({item.product.itemCode})
-                            </span>
-                          )}
-                        </Typography>
-                        <Typography variant="body2" sx={{ flex: '0 0 auto' }}>
-                          Qty:{' '}
-                          <b>{item.totalItemQty || item.qtyPerPack || 0}</b>
-                        </Typography>
-                        <Typography variant="body2" sx={{ flex: '0 0 auto' }}>
-                          UOM:{' '}
-                          <b>
-                            {item.product?.uomData
-                              ? item.product.uomData.find(
-                                  (u) => u.id === item.uomId
-                                )?.uomName || 'Unknown'
-                              : item.product?.uom || 'Unknown'}
-                          </b>
-                        </Typography>
-                      </Box>
-                    ))
-                  ) : (
-                    <Typography variant="body2" color="text.secondary">
-                      No items in this package
-                    </Typography>
-                  )}
-                </Box>
-              ))
+              <TableContainer component={Paper}sx={{ borderRadius: 2 }}>
+                <Table>
+                  <TableHead sx={{ bgcolor: '#f5f7fa' }}>
+                    <TableRow>
+                      <TableCell><b>Product Name</b></TableCell>
+                      <TableCell><b>Item Quantity</b></TableCell>
+                      <TableCell><b>Crate</b></TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {order.packageDTOS.flatMap(pkg => 
+                      pkg.transportItemDTOS ? pkg.transportItemDTOS.map(item => ({ item, pkg })) : []
+                    ).map(({ item, pkg }) => (
+                      <TableRow key={item.id}>
+                        <TableCell>
+                          {item.product?.name || 'Unknown Product'}
+                          {item.product?.itemCode && ` (${item.product.itemCode})`}
+                        </TableCell>
+                        <TableCell>{item.totalItemQty || item.qtyPerPack || 0}</TableCell>
+                        <TableCell>{pkg.packageQty}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
             ) : (
               <Typography variant="body2">No packages found</Typography>
             )}
