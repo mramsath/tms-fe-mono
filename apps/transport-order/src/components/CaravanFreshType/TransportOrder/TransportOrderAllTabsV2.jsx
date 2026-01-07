@@ -87,6 +87,7 @@ import FieldSelectionDialog from './FieldSelectionDialog';
 
 import { getTenantColors } from '@tms/shared';
 import OrderExcelErpModal from './OrderExcelErpModal';
+import OrderExcelErpTable from './OrderExcelErpTable';
 const TransportOrderAllTabs = ({ userEmail }) => {
   // Transport order export configuration
   const orderExportHeaders = [
@@ -3550,7 +3551,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setEditRowData([]);
           }}
         >
-          <OrderExcelTable
+          <OrderExcelErpTable
             previewData={previewData}
             editRowIdx={editRowIdx}
             setEditRowData={setEditRowData}

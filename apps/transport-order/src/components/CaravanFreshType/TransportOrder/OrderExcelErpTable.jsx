@@ -23,6 +23,16 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
 import { LoadingButton } from '@tms/shared';
 
+const getAllProducts = (masterData = []) => {
+    return masterData.flatMap((cat) =>
+      cat.productLiteDTOS.map((prod) => ({
+        label: prod.name,
+        value: prod.name,
+      }))
+    );
+  };
+
+
 // Field configuration for different input types
 const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
   branchName: {
@@ -41,7 +51,11 @@ const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
     })),
     label: 'Category Name',
   },
-  productName: { type: 'dropdown', options: [], label: 'Product Name' },
+  productName: {
+    type: 'dropdown',
+    options: getAllProducts(masterData),
+    label: 'Product Name',
+  },  
   uomName: { type: 'dropdown', options: [], label: 'UOM Name' },
   packageType: {
     type: 'dropdown',
@@ -88,6 +102,7 @@ const getFieldConfigForField = (
   packageData = []
 ) => {
   const config = getFieldConfig(masterData, branchData, packageData);
+  console.log('config', config);
   return config[fieldName] || { type: 'text', label: fieldName };
 };
 
@@ -118,6 +133,8 @@ const getUOMsForProduct = (productName, masterData) => {
   return [];
 };
 
+
+  
 // Helper function to get display value for dropdown fields
 const getDisplayValue = (value, options) => {
   if (!value && value !== false) return '';
@@ -161,18 +178,9 @@ const DynamicInputField = ({
 
       // For product dropdown, filter based on selected category
       if (fieldName === 'productName') {
-        options = getProductsForCategory(
-          rowData['categoryName'] || '',
-          masterData
-        );
-        // If category changed, clear product selection
-        if (
-          value &&
-          !options.find((opt) => String(opt.value) === String(value))
-        ) {
-          onChange('');
-        }
+        options = getAllProducts(masterData);
       }
+      
 
       // For UOM dropdown, filter based on selected product
       if (fieldName === 'uomName') {
@@ -290,30 +298,11 @@ const OrderExcelErpTable = ({
       const newEditRowData = [...editRowData];
 
       // Check if category changed and clear product if needed
-      const categoryIndex = headers.findIndex((h) => h === 'categoryName');
+    
       const productIndex = headers.findIndex((h) => h === 'productName');
       const uomIndex = headers.findIndex((h) => h === 'uomName');
 
-      if (categoryIndex !== -1 && productIndex !== -1) {
-        const categoryName = editRowData[categoryIndex];
-        const productName = editRowData[productIndex];
-
-        if (categoryName && productName) {
-          const validProducts = getProductsForCategory(
-            categoryName,
-            masterData
-          );
-          const isValidProduct = validProducts.find(
-            (p) => p.value === productName
-          );
-
-          if (!isValidProduct) {
-            newEditRowData[productIndex] = '';
-            newEditRowData[uomIndex] = ''; // Also clear UOM
-            updated = true;
-          }
-        }
-      }
+     
 
       // Check if product changed and clear UOM if needed
       if (productIndex !== -1 && uomIndex !== -1) {
@@ -462,12 +451,10 @@ const OrderExcelErpTable = ({
                         if (config.type === 'dropdown' && safeCellValue) {
                           let options = config.options;
 
-                          // For product dropdown, filter based on selected category
+                          // For product dropdown, show all products
                           if (key === 'productName') {
-                            options = getProductsForCategory(
-                              rowData['categoryName'] || '',
-                              masterData
-                            );
+                            options = getAllProducts(masterData);
+                            console.log('options', options);
                           }
 
                           // For UOM dropdown, filter based on selected product
