@@ -39,9 +39,12 @@ import {
   markMessageAsRead 
 } from '../../services/MessageService';
 import { getTenantColors } from '@tms/shared';
+import useFakeNotifications from '../../hooks/useFakeNotifications';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const theme = useTheme();
+  const tempNotifications = useFakeNotifications(3000); // generate every 3 sec
+
   const tenantColors = getTenantColors(user?.tenantId);
   const [anchorEl, setAnchorEl] = useState(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState(null);
@@ -249,8 +252,8 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
           {!isMobile && (
             <>
               {/* Hidden: Messages and Notifications Icons */}
-              <Box sx={{ display: 'none' }}>
-                <Tooltip title={t('messages')}>
+              <Box >
+                {/* <Tooltip title={t('messages')}>
                   <IconButton
                     sx={{ color: tenantColors.primary }}
                     onClick={handleMessageOpen}
@@ -259,13 +262,13 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                       <ChatIcon />
                     </Badge>
                   </IconButton>
-                </Tooltip>
+                </Tooltip> */}
                 <Tooltip title={t('notifications')}>
                   <IconButton
                     sx={{ color: tenantColors.primary }}
                     onClick={handleNotificationOpen}
                   >
-                    <Badge badgeContent={notificationCount} color="error">
+                    <Badge badgeContent={tempNotifications.length} color="error">
                       <NotificationsIcon />
                     </Badge>
                   </IconButton>
