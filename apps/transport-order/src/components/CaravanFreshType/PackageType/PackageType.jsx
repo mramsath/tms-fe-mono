@@ -77,47 +77,48 @@ const PackageTypePageV2 = ({ userEmail }) => {
     { status: 'All', displayName: 'All', count: 0 },
   ]);
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
   const { t } = useTranslation('transportOrder');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+
+  const fetchPackageTypes = async () => {
+    try {
+      setLoading(true);
+      const params = {
+        page: currentPage - 1,
+        size: pageSize,
+      };
+      if (searchQuery.trim()) params.search = searchQuery.trim();
+      // if (dateRange && dateRange.length === 2) {
+      //   params.startDate = dateRange[0]?.toISOString().split('T')[0];
+      //   params.endDate = dateRange[1]?.toISOString().split('T')[0];
+      // }
+      const response = await getAllPackageTypes(params);
+
+      setPackageTypes(response.content);
+      setTotalItems(response.totalElements);
+      setPackageTypeStatuses((prev) =>
+        prev.map((item) =>
+          item.status === 'All'
+            ? { ...item, count: response.totalElements }
+            : item
+        )
+      );
+    } catch (error) {
+      setPackageTypes([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
 
   useEffect(() => {
-    const fetchPackageTypes = async () => {
-      try {
-        setLoading(true);
-        const params = {
-          page: currentPage - 1,
-          size: pageSize,
-        };
-        if (searchQuery.trim()) params.search = searchQuery.trim();
-        // if (dateRange && dateRange.length === 2) {
-        //   params.startDate = dateRange[0]?.toISOString().split('T')[0];
-        //   params.endDate = dateRange[1]?.toISOString().split('T')[0];
-        // }
-        const response = await getAllPackageTypes(params);
-
-        setPackageTypes(response.content);
-        setTotalItems(response.totalElements);
-        setPackageTypeStatuses((prev) =>
-          prev.map((item) =>
-            item.status === 'All'
-              ? { ...item, count: response.totalElements }
-              : item
-          )
-        );
-      } catch (error) {
-        setPackageTypes([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchPackageTypes();
-  }, [currentPage, pageSize, searchQuery]);
+  }, [currentPage, pageSize, searchQuery, refreshTrigger]);
 
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
@@ -143,7 +144,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
         message: 'Package type deleted successfully',
         severity: 'success',
       });
-      fetchPackageTypes();
+      setRefreshTrigger(prev => prev + 1);
     } catch (error) {
       setSnackbar({
         open: true,
@@ -588,6 +589,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
           setSelectedPackageType(null);
           setCurrentPage(1);
           setSearchQuery('');
+          setRefreshTrigger(prev => prev + 1);
         }}
       />
     );
