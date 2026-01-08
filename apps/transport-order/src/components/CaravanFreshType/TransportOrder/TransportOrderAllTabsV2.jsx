@@ -3330,12 +3330,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               onLabelClick={handleNewOrderClick}
               showDropdown={true}
               onExport={handleExportOrders}
-              onImport={() => setModalOpen(true)}
+              // onImport={() => setModalOpen(true)}
               onImportERP={() => setModalOpenERP(true)}
               onExecute={handleToggleSelectionMode}
               exportLabel="Export Orders"
               importLabel="Import Orders"
-              importERPLabel="Import Orders ERP"
+              importERPLabel="Import ERP Orders"
               executeLabel={
                 isSelectionMode ? 'Cancel selection' : 'Select to delete'
               }
