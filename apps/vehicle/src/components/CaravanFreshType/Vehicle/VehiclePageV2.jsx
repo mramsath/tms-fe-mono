@@ -130,7 +130,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     isSyncing,
     lastWialonSyncTime,
     initialLoadComplete,
-    setInitialLoadComplete,
+    // setInitialLoadComplete,
     vehicleCountByDuty,
     setVehicleCountByDuty,
   } = useVehicles({ onSnack: showSnackbar });
@@ -515,7 +515,7 @@ const VehiclePageV2 = ({ userEmail }) => {
         if (isMounted) {
           hasActivatedSearchClearRef.current = false;
           hasActivatedPaginationRef.current = false;
-          setInitialLoadComplete(true);
+          // setInitialLoadComplete(true);
         }
       }
     };
