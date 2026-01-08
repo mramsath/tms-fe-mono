@@ -186,26 +186,31 @@ export const useDrivers = ({ onSnack } = {}) => {
     return () => clearTimeout(delayedSearch);
   }, [searchQuery, fetchDrivers, currentPage, initialLoadComplete]);
 
+  
   useEffect(() => {
     if (!initialLoadComplete) return;
-    const trimmed = (searchQuery || '').trim();
-    if (trimmed) return;
+    setCurrentPage(1);
+  }, [selectedStatus, initialLoadComplete]);
+
+  useEffect(() => {
+    if (!initialLoadComplete) return;
+  
+    // ⛔ Skip first run after initial sync
     if (!hasActivatedPaginationRef.current) {
       hasActivatedPaginationRef.current = true;
       return;
     }
-    if (currentPage !== 1) {
-      setCurrentPage(1);
-    } else {
-      fetchDrivers();
-    }
+  
+    fetchDrivers(Boolean(searchQuery.trim()));
   }, [
-    selectedStatus,
     currentPage,
+    pageSize,
     fetchDrivers,
-    searchQuery,
     initialLoadComplete,
+    searchQuery,
   ]);
+  
+  
 
   useEffect(() => {
     if (!initialLoadComplete) return;
