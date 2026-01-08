@@ -87,6 +87,7 @@ import FieldSelectionDialog from './FieldSelectionDialog';
 
 import { getTenantColors } from '@tms/shared';
 import OrderExcelErpModal from './OrderExcelErpModal';
+import OrderExcelErpTable from './OrderExcelErpTable';
 const TransportOrderAllTabs = ({ userEmail }) => {
   // Transport order export configuration
   const orderExportHeaders = [
@@ -1439,41 +1440,45 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const handleFileUploadERP = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-
+  
     setUploading(true);
     setUploadStatus(null);
     setUploadMessage('');
     setPreviewData(null);
     setTableData(null);
-
+  
     const reader = new FileReader();
-
+  
     reader.onload = async (e) => {
       try {
         let rows = [];
-
+  
         /* ---------------- READ FILE ---------------- */
         if (file.name.endsWith('.csv')) {
           const text = e.target.result;
-          rows = text.split('\n').map((r) => r.split(',').map((c) => c.trim()));
+          rows = text
+            .split('\n')
+            .map((r) => r.split(',').map((c) => c.trim()));
         } else {
           const workbook = XLSX.read(e.target.result, { type: 'array' });
           const sheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[sheetName];
           rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
         }
-
+  
         if (!rows.length) throw new Error('Empty file');
-
+  
         /* ======================================================
            STEP 1: READ ERP META
         ====================================================== */
-
+  
         const getMetaValue = (label) => {
-          const row = rows.find((r) => r?.[0]?.toString().trim() === label);
+          const row = rows.find(
+            (r) => r?.[0]?.toString().trim() === label
+          );
           return row ? row[1] : undefined;
         };
-
+  
         const erpMeta = {
           orderDate: getMetaValue('Request Date'),
           deliveryDate: getMetaValue('Production Date'),
@@ -1481,40 +1486,43 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           departmentName: getMetaValue('Department Name'),
           shiftName: getMetaValue('Shift Name'),
         };
-
+  
         /* ======================================================
-           STEP 2: FIND MATRIX
+           STEP 2: FIND MATRIX HEADER
         ====================================================== */
-
+  
         const matrixHeaderRowIndex = rows.findIndex(
           (r) => r?.[0]?.toString().toUpperCase() === 'PRODUCTS'
         );
-
+  
         if (matrixHeaderRowIndex === -1) {
           throw new Error('PRODUCTS matrix not found');
         }
-
+  
         const matrixHeaderRow = rows[matrixHeaderRowIndex];
-        const productNames = matrixHeaderRow.slice(1);
-
-        const matrixRows = rows.slice(matrixHeaderRowIndex + 1);
-
+  
+        // Branch names are in columns (X-axis)
+        const branchNames = matrixHeaderRow.slice(1);
+  
+        // Product rows start after header
+        const productRows = rows.slice(matrixHeaderRowIndex + 1);
+  
         /* ======================================================
-           STEP 3: EXPLODE MATRIX
+           STEP 3: EXPLODE MATRIX (PRODUCT Y-AXIS)
         ====================================================== */
-
+  
         const explodedRows = [];
-
-        matrixRows.forEach((row) => {
-          const branchName = row[0];
-          if (!branchName) return;
-
-          row.slice(1).forEach((qty, idx) => {
-            const productName = productNames[idx];
+  
+        productRows.forEach((row) => {
+          const productName = row[0];
+          if (!productName) return;
+  
+          row.slice(1).forEach((qty, colIdx) => {
+            const branchName = branchNames[colIdx];
             const quantity = Number(qty);
-
-            if (!productName || isNaN(quantity) || quantity <= 0) return;
-
+  
+            if (!branchName || isNaN(quantity) || quantity <= 0) return;
+  
             explodedRows.push({
               branchName,
               productName,
@@ -1523,7 +1531,15 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             });
           });
         });
-
+  
+        if (!explodedRows.length) {
+          throw new Error('No valid order rows found');
+        }
+  
+        /* ======================================================
+           STEP 4: PREPARE TABLE
+        ====================================================== */
+  
         const headers = [
           'branchName',
           'productName',
@@ -1534,32 +1550,34 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           'departmentName',
           'shiftName',
         ];
-
+  
         const effectiveRows = explodedRows.map((r) =>
           headers.map((h) => r[h] ?? '')
         );
-
+  
         /* ======================================================
-           STEP 4: ERP VALIDATION
+           STEP 5: ERP VALIDATION
         ====================================================== */
-
+  
         let hasError = false;
         const failedRows = [];
-
+  
         const validatedRows = await Promise.all(
           effectiveRows.map(async (row, rowIndex) => {
             const rowObj = {};
             headers.forEach((h, i) => (rowObj[h] = row[i]));
-
+  
             const cleanRowObj = {};
             Object.keys(rowObj).forEach((k) => {
               cleanRowObj[k] =
-                rowObj[k] === '' || rowObj[k] == null ? undefined : rowObj[k];
+                rowObj[k] === '' || rowObj[k] == null
+                  ? undefined
+                  : rowObj[k];
             });
-
+  
             const errors = {};
             const warnings = {};
-
+  
             /* ---------- Yup validation ---------- */
             try {
               await erpExcelValidationSchema.validate(cleanRowObj, {
@@ -1571,7 +1589,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 errors[e.path] = e.message;
               });
             }
-
+  
             /* ---------- Branch (FUZZY MATCH) ---------- */
             if (cleanRowObj.branchName) {
               const branchId = getBranchIdByNameERP(
@@ -1583,7 +1601,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 hasError = true;
               }
             }
-
+  
             /* ---------- Product ---------- */
             if (cleanRowObj.productName) {
               const productId = getProductIdByName(
@@ -1595,7 +1613,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 hasError = true;
               }
             }
-
+  
             if (Object.keys(errors).length) {
               failedRows.push({
                 rowNumber: rowIndex + 2,
@@ -1604,19 +1622,19 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 warnings,
               });
             }
-
+  
             return [...row, errors, warnings];
           })
         );
-
+  
         /* ======================================================
-           STEP 5: PREVIEW & STATUS
+           STEP 6: PREVIEW & STATUS
         ====================================================== */
-
+  
         setPreviewData([headers, ...validatedRows]);
         setTableData([headers, ...effectiveRows]);
         setUploading(false);
-
+  
         if (hasError) {
           setUploadStatus('error');
           setUploadMessage(
@@ -1637,11 +1655,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         setTableData(null);
       }
     };
-
+  
     file.name.endsWith('.csv')
       ? reader.readAsText(file)
       : reader.readAsArrayBuffer(file);
   };
+  
 
   // Edit row
   const handleEditRow = (rowIdx) => {
@@ -2235,6 +2254,219 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         `Bulk upload successful! ${dataRows.length} data row(s) found and validated. All fields are correct.`
       );
     }
+  };
+
+  const handleSaveRowERP = async (rowIdx) => {
+    const headers = previewData[0];
+    const rowObj = {};
+  
+    headers.forEach((header, idx) => {
+      rowObj[header] = editRowData[idx];
+    });
+  
+    const hasData = Object.values(rowObj).some(
+      (v) => v && v.toString().trim() !== ''
+    );
+  
+    const errors = {};
+    const warnings = {};
+  
+    if (hasData) {
+      // Clean data
+      const cleanRowObj = {};
+      Object.keys(rowObj).forEach((key) => {
+        const val = rowObj[key];
+        cleanRowObj[key] =
+          val === '' || val === null || val === undefined ? undefined : val;
+      });
+  
+      /** ---------------- ERP REQUIRED FIELDS ---------------- */
+      if (!cleanRowObj.branchName) {
+        errors.branchName = 'Branch name is required';
+      }
+  
+      if (!cleanRowObj.productName) {
+        errors.productName = 'Product name is required';
+      }
+  
+      if (!cleanRowObj.totalItemQty || Number(cleanRowObj.totalItemQty) <= 0) {
+        errors.totalItemQty = 'Quantity must be greater than 0';
+      }
+  
+      if (!cleanRowObj.orderDate) {
+        errors.orderDate = 'Request date is required';
+      }
+  
+      if (!cleanRowObj.deliveryDate) {
+        errors.deliveryDate = 'Production date is required';
+      }
+  
+      if (!cleanRowObj.shiftName) {
+        errors.shiftName = 'Shift name is required';
+      }
+  
+      /** ---------------- DATE VALIDATION ---------------- */
+      if (cleanRowObj.orderDate && cleanRowObj.deliveryDate) {
+        const o = new Date(cleanRowObj.orderDate);
+        const d = new Date(cleanRowObj.deliveryDate);
+  
+        if (isNaN(o.getTime())) {
+          errors.orderDate = 'Invalid request date format';
+        }
+        if (isNaN(d.getTime())) {
+          errors.deliveryDate = 'Invalid production date format';
+        }
+        if (!errors.orderDate && !errors.deliveryDate && o > d) {
+          errors.orderDate =
+            'Request date cannot be later than production date';
+        }
+      }
+  
+      /** ---------------- BRANCH (FUZZY MATCH) ---------------- */
+      if (cleanRowObj.branchName && !errors.branchName) {
+        const branchId = getBranchIdByNameERP(
+          cleanRowObj.branchName,
+          branchData
+        );
+  
+        if (!branchId) {
+          errors.branchName = `Invalid branch "${cleanRowObj.branchName}"`;
+        }
+      }
+  
+      /** ---------------- PRODUCT VALIDATION ---------------- */
+      if (cleanRowObj.productName && !errors.productName) {
+        const productId = getProductIdByName(
+          cleanRowObj.productName,
+          masterData
+        );
+  
+        if (!productId) {
+          const validProducts = masterData
+            .flatMap((c) => c.productLiteDTOS)
+            .map((p) => p.name);
+  
+          errors.productName = `Invalid product "${cleanRowObj.productName}". Valid: ${validProducts.join(
+            ', '
+          )}`;
+        }
+      }
+    }
+  
+    /** ---------------- UPDATE PREVIEW ---------------- */
+    const updatedPreviewData = previewData.map((row, idx) => {
+      if (idx === rowIdx + 1) {
+        return [...editRowData, errors, warnings];
+      }
+      return row;
+    });
+  
+    setPreviewData(updatedPreviewData);
+  
+    const updatedTableData = tableData.map((row, idx) =>
+      idx === rowIdx + 1 ? editRowData : row
+    );
+    setTableData(updatedTableData);
+  
+    /** ---------------- STATUS UPDATE ---------------- */
+    const failedRows = updatedPreviewData
+      .slice(1)
+      .reduce((acc, row, index) => {
+        const rowErrors = row[row.length - 2];
+        if (rowErrors && Object.keys(rowErrors).length > 0) {
+          acc.push(index + 2);
+        }
+        return acc;
+      }, []);
+  
+    if (failedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${failedRows.length} row(s). (Rows: ${failedRows.join(
+          ', '
+        )})`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage('ERP upload successful. All rows are valid.');
+    }
+  
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+  
+  const revalidateRemainingDataERP = async (dataToValidate) => {
+    if (!dataToValidate || dataToValidate.length < 2) {
+      setUploadStatus('success');
+      setUploadMessage('All data is valid.');
+      return;
+    }
+  
+    const headers = dataToValidate[0];
+    const rows = dataToValidate.slice(1);
+  
+    let hasError = false;
+  
+    const validatedRows = rows.map((row, index) => {
+      const rowObj = {};
+      headers.forEach((h, i) => (rowObj[h] = row[i]));
+  
+      const errors = {};
+      const warnings = {};
+  
+      if (!rowObj.branchName) errors.branchName = 'Branch is required';
+      if (!rowObj.productName) errors.productName = 'Product is required';
+      if (!rowObj.totalItemQty || Number(rowObj.totalItemQty) <= 0)
+        errors.totalItemQty = 'Quantity must be greater than 0';
+      if (!rowObj.orderDate) errors.orderDate = 'Request date required';
+      if (!rowObj.deliveryDate)
+        errors.deliveryDate = 'Production date required';
+  
+      if (rowObj.branchName) {
+        const branchId = getBranchIdByNameERP(
+          rowObj.branchName,
+          branchData
+        );
+        if (!branchId) errors.branchName = 'Invalid branch';
+      }
+  
+      if (Object.keys(errors).length > 0) hasError = true;
+  
+      return [...row, errors, warnings];
+    });
+  
+    setPreviewData([headers, ...validatedRows]);
+  
+    if (hasError) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${validatedRows.filter(
+          (r) => Object.keys(r[r.length - 2]).length > 0
+        ).length} row(s).`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage(
+        `ERP upload successful! ${validatedRows.length} row(s) validated.`
+      );
+    }
+  };
+  
+   // Delete row
+   const handleDeleteRowERP = (rowIdx) => {
+    const updatedPreviewData = previewData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
+    setPreviewData(updatedPreviewData);
+
+    // Update tableData to remove the corresponding row
+    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+    setTableData(updatedTableData);
+
+    // Revalidate remaining data after row deletion
+    setTimeout(() => {
+      revalidateRemainingDataERP(updatedPreviewData);
+    }, 100);
   };
 
   // Convert local date + time into real UTC ISO (same as processTransportOrderPayload)
@@ -3098,12 +3330,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               onLabelClick={handleNewOrderClick}
               showDropdown={true}
               onExport={handleExportOrders}
-              onImport={() => setModalOpen(true)}
+              // onImport={() => setModalOpen(true)}
               onImportERP={() => setModalOpenERP(true)}
               onExecute={handleToggleSelectionMode}
               exportLabel="Export Orders"
               importLabel="Import Orders"
-              importERPLabel="Import Orders ERP"
+              importERPLabel="Import ERP Orders"
               executeLabel={
                 isSelectionMode ? 'Cancel selection' : 'Select to delete'
               }
@@ -3319,15 +3551,15 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setEditRowData([]);
           }}
         >
-          <OrderExcelTable
+          <OrderExcelErpTable
             previewData={previewData}
             editRowIdx={editRowIdx}
             setEditRowData={setEditRowData}
             editRowData={editRowData}
             onCancelEdit={handleCancelEdit}
-            onDeleteRow={handleDeleteRow}
+            onDeleteRow={handleDeleteRowERP}
             onEditRow={handleEditRow}
-            onSaveRow={handleSaveRow}
+            onSaveRow={handleSaveRowERP}
             onSendToBackend={handleSendToBackend}
             masterData={masterData}
             branchData={branchData}
