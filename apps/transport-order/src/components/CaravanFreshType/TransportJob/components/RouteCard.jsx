@@ -720,24 +720,44 @@ export default function RouteCard({
               </Typography>
             )}
           </Box>
-          {/* Selection indicator for selectable routes */}
-          {isSelectable && (
-            <Checkbox
-              checked={isSelected}
-              onChange={(e) => {
-                // Stop propagation to prevent double toggling
-                e.stopPropagation();
-                if (onToggleSelection) {
-                  onToggleSelection(scheduleId);
-                }
-              }}
-              size="small"
-              sx={{
-                padding: 0.5,
-                '& .MuiSvgIcon-root': { fontSize: 18 }
-              }}
-            />
-          )}
+          {/* Time Schedule Tag and Selection indicator */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            {/* Time Schedule Tag */}
+            {(route.timeSchedule || route.transportJobDTO?.timeSchedule) && (
+              <Typography 
+                variant="caption" 
+                sx={{ 
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: (route.timeSchedule || route.transportJobDTO?.timeSchedule) === 'MORNING' ? '#4CAF50' : '#FF9800',
+                  px: 0.5,
+                  py: 0.25,
+                  borderRadius: 0.5,
+                }}
+              >
+                {(route.timeSchedule || route.transportJobDTO?.timeSchedule) === 'MORNING' ? 'Morning' : 'Evening'}
+              </Typography>
+            )}
+            {/* Selection indicator for selectable routes */}
+            {isSelectable && (
+              <Checkbox
+                checked={isSelected}
+                onChange={(e) => {
+                  // Stop propagation to prevent double toggling
+                  e.stopPropagation();
+                  if (onToggleSelection) {
+                    onToggleSelection(scheduleId);
+                  }
+                }}
+                size="small"
+                sx={{
+                  padding: 0.5,
+                  '& .MuiSvgIcon-root': { fontSize: 18 }
+                }}
+              />
+            )}
+          </Box>
         </Box>
 
         {/* Branches Section */}
