@@ -218,7 +218,7 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                   <TableHead sx={{ bgcolor: '#f5f7fa' }}>
                     <TableRow>
                       <TableCell><b>Product Name</b></TableCell>
-                      <TableCell><b>Item Quantity</b></TableCell>
+                      <TableCell><b>Product Quantity</b></TableCell>
                       <TableCell><b>Crate</b></TableCell>
                     </TableRow>
                   </TableHead>
