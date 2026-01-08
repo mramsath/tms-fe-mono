@@ -303,8 +303,8 @@ const SplitButton = ({
                   cursor: importERPDisabled ? 'not-allowed' : 'pointer',
                   '&:hover': {
                     backgroundColor: importERPDisabled
-                    ? 'transparent'
-                    : 'rgba(0, 0, 0, 0.04)',
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
                   },
                 }}
               >
