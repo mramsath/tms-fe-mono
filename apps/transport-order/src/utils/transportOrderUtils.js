@@ -30,7 +30,7 @@ export const getProductIdByName = (productName, masterData) => {
 };
 
 export const getUomIdByName = (uomName, productName, masterData) => {
-  if (!uomName || !masterData) return null;
+  // if (!uomName || !masterData) return null;
   const targetName = String(uomName).trim().toLowerCase();
 
   // If product context is provided, resolve within that product only
@@ -40,11 +40,12 @@ export const getUomIdByName = (uomName, productName, masterData) => {
       const product = category.productLiteDTOS.find(
         (p) => String(p.name).trim().toLowerCase() === targetProductName
       );
+
       if (product) {
         const uom = product.uomData.find(
           (u) => String(u.uomName).trim().toLowerCase() === targetName
         );
-        return uom ? uom.id : null;
+        return uom ? uom.id : product.uomData[0].id;
       }
     }
     return null;
@@ -212,8 +213,13 @@ export const organizeBulkUploadData = (
           ? normalizedPriority
           : DEFAULT_VALUES.PRIORITY,
         orderStatus: 'PENDING', // Set orderStatus at code level
-        earliestDeliveryDate: row.deliveryDateFrom || row.earliestDeliveryDate || new Date().toISOString(),
-        ...(row.deliveryDateTo || row.latestDeliveryDate ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate } : {}),
+        earliestDeliveryDate:
+          row.deliveryDateFrom ||
+          row.earliestDeliveryDate ||
+          new Date().toISOString(),
+        ...(row.deliveryDateTo || row.latestDeliveryDate
+          ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate }
+          : {}),
         packageCreateDTOS: [],
       };
     }
@@ -225,11 +231,13 @@ export const organizeBulkUploadData = (
       packageQty: Number(row.packageQty) || DEFAULT_VALUES.PACKAGE_QUANTITY,
       transportItemCreateDTOS: [],
     };
+    console.log({ row, masterData });
 
     // Convert names to IDs and add transport item data
     const productId = getProductIdByName(row.productName, masterData);
+    console.log('productId', productId);
     const uomId = getUomIdByName(row.uomName, row.productName, masterData);
-
+    console.log('uomId', uomId);
     if (productId && uomId) {
       const transportItem = {
         productId: productId,
@@ -255,6 +263,101 @@ export const organizeBulkUploadData = (
   return Object.values(orderGroups);
 };
 
+export const organizeBulkUploadDataERP = (
+  rawData,
+  masterData,
+  branchData,
+  defaultCustomerId
+) => {
+  const orderGroups = {};
+
+  // Filter out rows with invalid branch IDs first
+  const validRows = rawData.filter((row) => {
+    const branchId = getBranchIdByName(row.branchName, branchData);
+    if (!branchId) {
+      console.error(
+        `No valid branch ID found for branch name: ${row.branchName}`
+      );
+      return false;
+    }
+    return true;
+  });
+
+  validRows.forEach((row) => {
+    // Create a unique key for each order based on branch and delivery date (single)
+    const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}`;
+
+    if (!orderGroups[orderKey]) {
+      const branchId = getBranchIdByName(row.branchName, branchData);
+
+      // Normalize and validate optional fields from Excel
+      const normalizedPriority =
+        typeof row.priority === 'string'
+          ? row.priority.trim().toUpperCase()
+          : undefined;
+      const allowedPriorities = ['LOW', 'MEDIUM', 'HIGH'];
+
+      orderGroups[orderKey] = {
+        customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
+        branchId: branchId,
+        orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
+        orderDate: new Date().toISOString(),
+        orderDateTime: row.orderDateTime || new Date().toISOString(),
+        pickupLocationId: 0,
+        deliveryLocationId: branchId,
+        priority: allowedPriorities.includes(normalizedPriority)
+          ? normalizedPriority
+          : DEFAULT_VALUES.PRIORITY,
+        orderStatus: 'PENDING', // Set orderStatus at code level
+        earliestDeliveryDate:
+          row.deliveryDateFrom ||
+          row.earliestDeliveryDate ||
+          new Date().toISOString(),
+        ...(row.deliveryDateTo || row.latestDeliveryDate
+          ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate }
+          : {}),
+        packageCreateDTOS: [],
+      };
+    }
+
+    // Create a package for each transport item with quantities from Excel
+    const packageData = {
+      // Don't include productPackageId for bulk upload creation
+      type: row.packageType || DEFAULT_VALUES.PACKAGE_TYPE,
+      // packageQty: Number(row.packageQty) || DEFAULT_VALUES.PACKAGE_QUANTITY,
+      transportItemCreateDTOS: [],
+    };
+    console.log({ row, masterData });
+
+    // Convert names to IDs and add transport item data
+    const productId = getProductIdByName(row.productName, masterData);
+    console.log('productId', productId);
+    const uomId = getUomIdByName(row.uomName, row.productName, masterData);
+    console.log('uomId', uomId);
+    if (productId && uomId) {
+      const transportItem = {
+        productId: productId,
+        totalItemQty:
+          Number(row.totalItemQty) || DEFAULT_VALUES.TOTAL_ITEM_QUANTITY,
+        uomId: uomId,
+      };
+      packageData.transportItemCreateDTOS.push(transportItem);
+    }
+
+    // Add new package for each row
+    orderGroups[orderKey].packageCreateDTOS.push(packageData);
+
+    // If an id is provided in the sheet, set it as orderId for update payloads
+    if (row.id && !orderGroups[orderKey].orderId) {
+      const parsedId = Number(row.id);
+      if (!Number.isNaN(parsedId) && parsedId > 0) {
+        orderGroups[orderKey].orderId = parsedId;
+      }
+    }
+  });
+
+  return Object.values(orderGroups);
+};
 
 export const formatDate = (date) => {
   if (!date) return null;
@@ -359,9 +462,7 @@ export const buildSearchPayload = (
   }
 
   // Handle date (single or array) OR default to today's date
-  const selectedDate = Array.isArray(dateRange)
-    ? dateRange?.[0]
-    : dateRange;
+  const selectedDate = Array.isArray(dateRange) ? dateRange?.[0] : dateRange;
 
   const baseDate =
     selectedDate instanceof Date
@@ -374,14 +475,20 @@ export const buildSearchPayload = (
     baseDate.getFullYear(),
     baseDate.getMonth(),
     baseDate.getDate(),
-    0, 0, 0, 0
+    0,
+    0,
+    0,
+    0
   );
 
   const endOfDay = new Date(
     baseDate.getFullYear(),
     baseDate.getMonth(),
     baseDate.getDate(),
-    23, 59, 59, 999
+    23,
+    59,
+    59,
+    999
   );
 
   // API expects fromDate / toDate
@@ -389,7 +496,7 @@ export const buildSearchPayload = (
   payload.toDate = endOfDay.toISOString();
 
   // Handle status
-  if (selectedStatus && selectedStatus !== "All") {
+  if (selectedStatus && selectedStatus !== 'All') {
     payload.orderStatus = selectedStatus;
   }
 
@@ -415,8 +522,7 @@ export const getFormInitialValues = (order) => {
   // Support both legacy and new delivery date fields from the API
   const deliveryFrom =
     order?.deliveryDateFrom || order?.earliestDeliveryDate || null;
-  const deliveryTo =
-    order?.deliveryDateTo || order?.latestDeliveryDate || null;
+  const deliveryTo = order?.deliveryDateTo || order?.latestDeliveryDate || null;
 
   // Derive Delivery Time (HH:mm) from deliveryDateFrom if present
   let derivedDeliveryTime = '';
@@ -619,7 +725,10 @@ export const formatDateTime = (dateTime) => {
     const minutes = String(date.getMinutes()).padStart(2, '0');
     const ampm = hours >= 12 ? 'PM' : 'AM';
     hours = hours % 12 || 12; // Convert to 12-hour format
-    const formattedTime = `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+    const formattedTime = `${String(hours).padStart(
+      2,
+      '0'
+    )}:${minutes} ${ampm}`;
 
     return `${month}/${day}/${year} | ${formattedTime}`;
   } catch (error) {

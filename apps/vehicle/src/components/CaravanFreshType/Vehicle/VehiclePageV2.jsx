@@ -38,7 +38,6 @@ import {
   StatusIndicators,
   ModalView,
   PageLoader,
-  SyncWialonButton,
   BulkSelectionBar,
 } from '@tms/shared';
 import {
@@ -131,7 +130,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     isSyncing,
     lastWialonSyncTime,
     initialLoadComplete,
-    setInitialLoadComplete,
+    // setInitialLoadComplete,
     vehicleCountByDuty,
     setVehicleCountByDuty,
   } = useVehicles({ onSnack: showSnackbar });
@@ -516,7 +515,7 @@ const VehiclePageV2 = ({ userEmail }) => {
         if (isMounted) {
           hasActivatedSearchClearRef.current = false;
           hasActivatedPaginationRef.current = false;
-          setInitialLoadComplete(true);
+          // setInitialLoadComplete(true);
         }
       }
     };
@@ -801,14 +800,6 @@ const VehiclePageV2 = ({ userEmail }) => {
             </Box>
           </Box>
 
-          <SyncWialonButton
-            isSynced={isSynced}
-            lastSyncTime={lastSyncTime}
-            onSync={handleSyncToggle}
-            label="Wialon"
-            isLoading={isSyncing}
-          />
-
           {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
             <Button
@@ -835,6 +826,11 @@ const VehiclePageV2 = ({ userEmail }) => {
             onExport={handleExportVehicles}
             onImport={() => setModalOpen(true)}
             onExecute={handleToggleSelectionMode}
+            onSync={handleSyncToggle}
+            isSyncing={isSyncing}
+            isSynced={isSynced}
+            lastSyncTime={lastSyncTime}
+            syncLabel="Wialon"
             exportLabel="Export Vehicles"
             importLabel="Import Vehicles"
             executeLabel={
@@ -900,6 +896,7 @@ const VehiclePageV2 = ({ userEmail }) => {
             gap={2}
             overflow={'auto'}
             // padding={2}
+            pt={1}
             flex={1}
           >
             {vehicles.map((vehicle) => (

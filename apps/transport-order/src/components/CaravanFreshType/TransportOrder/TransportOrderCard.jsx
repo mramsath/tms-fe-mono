@@ -251,7 +251,7 @@ const TransportOrderCard = ({
                 marginBottom: '4px',
               }}
             >
-              Package Qty
+              Crate Qty
             </Typography>
             <Box
               sx={{

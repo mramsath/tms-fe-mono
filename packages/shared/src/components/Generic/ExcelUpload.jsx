@@ -137,6 +137,7 @@ const ExcelUpload = ({
             )}
           </FormControl>
         )}
+        {handleDownloadTemplate && (
         <Box display="flex" gap={1} mb={1}>
           <Button
             variant="outlined"
@@ -156,6 +157,7 @@ const ExcelUpload = ({
             Download Template
           </Button>
         </Box>
+        )}
 
         <Button
           variant="contained"

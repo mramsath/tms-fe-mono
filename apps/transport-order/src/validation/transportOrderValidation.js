@@ -69,6 +69,29 @@ export const excelValidationSchema = Yup.object({
   // deliveryDateTo removed
 });
 
+
+export const erpExcelValidationSchema = Yup.object({
+  branchName: Yup.string().required('Branch name is required'),
+
+  productName: Yup.string().required('Product name is required'),
+
+  totalItemQty: Yup.number()
+    .typeError('Quantity must be greater than 0')
+    .moreThan(0, 'Quantity must be greater than 0')
+    .required('Quantity is required'),
+
+  orderDate: Yup.string().required('Request date is required'),
+
+  deliveryDate: Yup.string().required('Production date is required'),
+
+  restaurantName: Yup.string().required('Restaurant name is required'),
+
+  departmentName: Yup.string().required('Department name is required'),
+
+  shiftName: Yup.string().required('Shift name is required'),
+});
+
+
 // Bulk order validation schema
 export const bulkOrderValidationSchema = Yup.object({
   customerId: Yup.number()

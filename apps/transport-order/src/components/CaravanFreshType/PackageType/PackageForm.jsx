@@ -1,25 +1,70 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
+import {
+  Box,
+  Typography,
+  useMediaQuery,
+  useTheme,
+  Button,
+  IconButton,
+} from '@mui/material';
+import { Delete as DeleteIcon } from '@mui/icons-material';
+
 import {
   createPackageType,
   updatePackageType,
 } from '../../../services/packageTypeService';
-import { formValidationSchema as packageFormValidation } from '../../../validation/packageValidation';
+
 import {
   ActionButtons,
   GenericHeader,
   InputField,
   SnackbarComponentMUI,
+  CustomTabs,
+  AutocompleteField,
 } from '@tms/shared';
 
+const attributeTypeOptions = [
+  { label: 'Length', value: 'Length' },
+  { label: 'Width', value: 'Width' },
+  { label: 'Height', value: 'Height' },
+  { label: 'Maximum Width', value: 'Maximum Width' },
+  { label: 'Quantity', value: 'Quantity' },
+  { label: 'Color', value: 'Color' },
+];
+
+const colorOptions = [
+  { label: 'Green', value: 'Green' },
+  { label: 'Blue', value: 'Blue' },
+  { label: 'Red', value: 'Red' },
+];
+
+const unitOptions = [
+  { label: 'CM', value: 'CM' },
+  { label: 'M', value: 'M' },
+  { label: 'FT', value: 'FT' },
+  { label: 'INCH', value: 'INCH' },
+  { label: 'MM', value: 'MM' },
+];
+
+const validationSchema = Yup.object({
+  name: Yup.string().required('Package name is required'),
+  description: Yup.string(),
+  attributes: Yup.array(),
+});
+
 const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
+  const [tabIndex, setTabIndex] = useState(0);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
     severity: 'success',
   });
+  const [selectedAttributeType, setSelectedAttributeType] = useState('');
+  const [attributeValue, setAttributeValue] = useState('');
+  const [attributeUnit, setAttributeUnit] = useState('');
+
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -27,11 +72,15 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     initialValues: {
       name: packageType?.name || '',
       description: packageType?.description || '',
+      attributes: packageType?.attributes || [],
     },
-    validationSchema: packageFormValidation,
-    onSubmit: async (values) => {
+    validationSchema: validationSchema,
+    onSubmit: async (values, { setSubmitting }) => {
+      console.log('Submitting values:', values);
       try {
+        setSubmitting(true);
         if (packageType) {
+          console.log('Updating package type');
           await updatePackageType(packageType.packageTypeId, values);
           setSnackbar({
             open: true,
@@ -39,30 +88,97 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             severity: 'success',
           });
         } else {
-          await createPackageType({
-            name: values.name,
-            description: values.description,
-          });
+          console.log('Creating package type');
+          await createPackageType(values);
           setSnackbar({
             open: true,
             message: 'Package type created successfully!',
             severity: 'success',
           });
           formik.resetForm();
+          setTabIndex(0);
         }
         if (onSuccess) setTimeout(onSuccess, 1200);
       } catch (error) {
+        console.error('Error saving package type:', error);
         setSnackbar({
           open: true,
           message: 'Error saving package type. Please try again.',
           severity: 'error',
         });
+      } finally {
+        setSubmitting(false);
       }
     },
   });
 
-  // Warn on browser/tab close or refresh if there are unsaved changes
-  React.useEffect(() => {
+  const handleSaveWithValidation = async () => {
+    const errors = await formik.validateForm();
+    formik.setTouched({
+      name: true,
+      description: true,
+      attributes: true,
+    });
+    if (Object.keys(errors).length > 0) {
+      const firstErrorKey = Object.keys(errors)[0];
+      const errorMessage = errors[firstErrorKey];
+      setSnackbar({
+        open: true,
+        message: `Validation Error: ${errorMessage}`,
+        severity: 'error',
+      });
+      if (['name', 'description'].includes(firstErrorKey)) {
+        setTabIndex(0);
+      } else if (firstErrorKey === 'attributes') {
+        setTabIndex(1);
+      }
+      return;
+    }
+    formik.handleSubmit();
+  };
+
+  const tabs = [{ label: 'Package Information' }, { label: 'Attributes' }];
+
+  const handleTabChange = (event, newValue) => {
+    setTabIndex(newValue);
+  };
+
+  const handleNext = () => {
+    if (tabIndex < tabs.length - 1) {
+      setTabIndex(tabIndex + 1);
+    }
+  };
+
+  const isLastTab = tabIndex === tabs.length - 1;
+
+  const handleAddAttribute = () => {
+    if (!selectedAttributeType) return;
+    const newAttribute = { type: selectedAttributeType };
+    if (selectedAttributeType === 'Color') {
+      newAttribute.value = attributeValue;
+    } else {
+      newAttribute.value = parseFloat(attributeValue);
+      if (selectedAttributeType !== 'Quantity') {
+        newAttribute.unit = attributeUnit;
+      }
+    }
+    formik.setFieldValue('attributes', [
+      ...formik.values.attributes,
+      newAttribute,
+    ]);
+    setSelectedAttributeType('');
+    setAttributeValue('');
+    setAttributeUnit('');
+  };
+
+  const handleRemoveAttribute = (index) => {
+    const newAttributes = formik.values.attributes.filter(
+      (_, i) => i !== index
+    );
+    formik.setFieldValue('attributes', newAttributes);
+  };
+
+  useEffect(() => {
     const handleBeforeUnload = (event) => {
       if (formik.dirty) {
         event.preventDefault();
@@ -74,40 +190,40 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   }, [formik.dirty]);
 
   const confirmAndNavigate = (navigateFn) => {
-    const canLeave =
+    if (
       !formik.dirty ||
-      window.confirm('You have unsaved changes. Discard them?');
-    if (canLeave && typeof navigateFn === 'function') navigateFn();
+      window.confirm('You have unsaved changes. Discard them?')
+    ) {
+      navigateFn?.();
+    }
   };
 
   return (
     <Box
-      bgcolor={'#FFFFFF'}
-      display={'flex'}
+      bgcolor="#FFFFFF"
+      display="flex"
       flexDirection="column"
       gap={2}
       flex={1}
-      padding={2}
+      p={2}
+      overflow="auto"
     >
       <GenericHeader
         title={packageType ? 'Edit Package Type' : 'New Package Type'}
         onBackClick={() => confirmAndNavigate(onBack)}
         isMobile={isMobile}
       />
-      <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
-        <Typography variant="subtitle1" gutterBottom>
-          Package Type Details
-        </Typography>
+
+      <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
+
+      {tabIndex === 0 && (
         <Box
-          display={'grid'}
-          gridTemplateColumns={{
-            xs: '1fr',
-            sm: 'repeat(2,1fr)',
-            md: 'repeat(2, 1fr)',
-          }}
+          display="grid"
+          gridTemplateColumns={{ xs: '1fr', sm: 'repeat(2,1fr)' }}
           gap={2}
           p={2}
-          style={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}
+          bgcolor="#F7F7F7"
+          borderRadius="8px"
         >
           <InputField
             label="Package Type Name"
@@ -116,10 +232,11 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             error={formik.touched.name && Boolean(formik.errors.name)}
-            required={true}
-            placeholder="Enter Package Type Name"
             helperText={formik.touched.name && formik.errors.name}
+            required
+            placeholder="Enter Package Type Name"
           />
+
           <InputField
             label="Description"
             name="description"
@@ -129,18 +246,116 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             error={
               formik.touched.description && Boolean(formik.errors.description)
             }
-            required={false}
-            placeholder="Enter Description"
             helperText={formik.touched.description && formik.errors.description}
+            placeholder="Enter Description"
           />
         </Box>
-      </Box>
+      )}
+
+      {tabIndex === 1 && (
+        <Box p={2} bgcolor="#F7F7F7" borderRadius="8px">
+          <Box
+            display="flex"
+            alignItems="center"
+            justifyContent="space-between"
+          >
+            <Typography variant="subtitle1">Add Attributes</Typography>
+
+            <Button
+              variant="contained"
+              size="small"
+              onClick={handleAddAttribute}
+              disabled={
+                !selectedAttributeType ||
+                (selectedAttributeType !== 'Color' && !attributeValue) ||
+                (selectedAttributeType !== 'Color' &&
+                  selectedAttributeType !== 'Quantity' &&
+                  !attributeUnit)
+              }
+              sx={{ minWidth: 60, px: 1.5 }}
+            >
+              Add
+            </Button>
+          </Box>
+          <Box
+            display="grid"
+            gridTemplateColumns={{ xs: '1fr', sm: 'repeat(3,1fr)' }}
+            gap={2}
+            mt={2}
+          >
+            <AutocompleteField
+              label="Attribute Type"
+              options={attributeTypeOptions}
+              value={selectedAttributeType}
+              onChange={(event, value) => setSelectedAttributeType(value)}
+              placeholder="Select Attribute Type"
+            />
+            {selectedAttributeType === 'Color' ? (
+              <AutocompleteField
+                label="Color"
+                options={colorOptions}
+                value={attributeValue}
+                onChange={(event, value) => setAttributeValue(value)}
+                placeholder="Select Color"
+              />
+            ) : selectedAttributeType ? (
+              <>
+                <InputField
+                  label="Value"
+                  type="number"
+                  value={attributeValue}
+                  onChange={(e) => setAttributeValue(e.target.value)}
+                  placeholder="Enter Value"
+                />
+                {selectedAttributeType !== 'Quantity' && (
+                  <AutocompleteField
+                    label="Unit"
+                    options={unitOptions}
+                    value={attributeUnit}
+                    onChange={(event, value) => setAttributeUnit(value)}
+                    placeholder="Select Unit"
+                  />
+                )}
+              </>
+            ) : null}
+          </Box>
+          <Box mt={2}>
+            <Typography variant="subtitle1">Selected Attributes</Typography>
+            {formik.values.attributes.map((attr, index) => (
+              <Box
+                key={index}
+                display="flex"
+                alignItems="center"
+                gap={2}
+                mt={1}
+                p={1}
+                bgcolor="#E0E0E0"
+                borderRadius="4px"
+              >
+                <Typography>
+                  {attr.type}:{' '}
+                  {attr.type === 'Color'
+                    ? attr.value
+                    : `${attr.value} ${attr.unit || ''}`}
+                </Typography>
+                <IconButton onClick={() => handleRemoveAttribute(index)}>
+                  <DeleteIcon />
+                </IconButton>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      )}
+
       <ActionButtons
         onCancel={() => confirmAndNavigate(onBack)}
         onClear={() => formik.resetForm()}
-        onSave={formik.handleSubmit}
-        isLastTab={true}
+        onSave={handleSaveWithValidation}
+        isLastTab={isLastTab}
+        onNext={handleNext}
+        loading={formik.isSubmitting}
       />
+
       <SnackbarComponentMUI
         open={snackbar.open}
         handleClose={() => setSnackbar({ ...snackbar, open: false })}

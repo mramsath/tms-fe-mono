@@ -54,6 +54,20 @@ export const isFutureDate = (date) => {
 };
 
 /**
+ * Helper function to check if date is tomorrow
+ */
+export const isTomorrow = (date) => {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+
+  const compareDate = new Date(date);
+  compareDate.setHours(0, 0, 0, 0);
+
+  return compareDate.getTime() === tomorrow.getTime();
+};
+
+/**
  * Get route name helper
  */
 export const getRouteName = (route) => {

@@ -1,12 +1,12 @@
 import React from 'react';
-import { Box, Typography, Chip, useMediaQuery } from '@mui/material';
+import { Box, Typography, Chip, useMediaQuery, Checkbox } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
-import { ThreeDotMenu } from '@tms/shared';
+import { ThreeDotMenu, getTenantColors } from '@tms/shared';
 
-const RouteCard = ({ route, onDelete, onUpdate }) => {
+const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckboxToggle, showCheckboxes }) => {
   const { id, routeName, name, active, createdAt, description, stops, stopCount } = route;
 
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -38,15 +38,16 @@ const RouteCard = ({ route, onDelete, onUpdate }) => {
 
   const displayDescription = description || 'High-frequency route covering major downtown areas with optimized stops for maximum efficiency and customer satisfaction.';
   const displayStops = stops || stopCount || 0;
+  const themeColors = userEmail ? getTenantColors(userEmail) : {};
 
   return (
     <Box
       sx={{
         width: getWidth(),
         minHeight: '200px',
-        borderRadius: '8px',
-        backgroundColor: '#FFFFFF',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+        borderRadius: '12px',
+        border: `1px solid ${themeColors.borderColor || '#e0e0e0'}`,
+        backgroundColor: themeColors.cardBackground || '#FFFFFF',
         padding: '16px',
         display: 'flex',
         flexDirection: 'column',
@@ -54,15 +55,26 @@ const RouteCard = ({ route, onDelete, onUpdate }) => {
         position: 'relative',
         fontFamily: 'Lato, sans-serif',
         gap: '12px',
-        transition: 'box-shadow 0.2s ease',
+        transition: 'all 0.3s ease-in-out',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
         '&:hover': {
-          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+          boxShadow: `0 8px 24px ${themeColors.shadow || 'rgba(0, 0, 0, 0.1)'}`,
+          transform: 'translateY(-2px)',
+          borderColor: themeColors.primary || '#1976d2',
         },
       }}
     >
       {/* Top Row: Route ID, Status Badge, and Three Dot Menu */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {showCheckboxes && onCheckboxToggle && (
+            <Checkbox
+              checked={isChecked || false}
+              onChange={() => onCheckboxToggle(id)}
+              sx={{ padding: 0 }}
+            />
+          )}
           <Chip
             label={`RT- ${id}`}
             sx={{

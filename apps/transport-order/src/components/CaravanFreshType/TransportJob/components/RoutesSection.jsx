@@ -8,13 +8,13 @@ import { useTranslation } from 'react-i18next';
 
 // Import modular components
 import { RoutesHeader, RoutesActionButtons, RoutesGrid, RoutesTable, EmptyState } from './routes-section/components';
-import { DuplicateRoutesDialog, ClearTempRoutesDialog, ExecuteRoutesDialog, PreviousWeekDialog, BulkDeleteDialog } from './routes-section/dialogs';
+import { DuplicateRoutesDialog, ClearTempRoutesDialog, ExecuteRoutesDialog, PreviousWeekDialog, BulkDeleteDialog, RunSchedulerDialog } from './routes-section/dialogs';
 
 // Import hooks
 import { useRouteSelection, useRouteFilters, useTempRoutes, useRouteDialogs, useRouteEffects } from './routes-section/hooks';
 
 // Import utilities
-import { isRouteExecuted, getScheduleId, isToday, isPastDate, getRouteName, getPreviousWeekDate, formatDateForDisplay, getSelectableRouteScheduleIdsForTemplate, getSelectablePermanentRouteIds, getSelectableTempRouteIds, isAllTemplateSelected, isAllPermanentSelected, isAllTempSelected, isPermanentRouteSelectable, hasOverloadedRoutes, hasSelectedOverloadedRoutes } from './routes-section/utils';
+import { isRouteExecuted, getScheduleId, isToday, isTomorrow, isFutureDate, isPastDate, getRouteName, getPreviousWeekDate, formatDateForDisplay, getSelectableRouteScheduleIdsForTemplate, getSelectablePermanentRouteIds, getSelectableTempRouteIds, isAllTemplateSelected, isAllPermanentSelected, isAllTempSelected, isPermanentRouteSelectable, hasOverloadedRoutes, hasSelectedOverloadedRoutes } from './routes-section/utils';
 import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch, updateRouteSchedule, createFromPreviousWeek, getRouteSchedulesByDate, runScheduler } from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute, appendTempRoutes } from '../../../../utils/tempRouteStorage';
@@ -104,6 +104,8 @@ export default function RoutesSection({
     setExecuteConfirmDialog,
     previousWeekDialog,
     setPreviousWeekDialog,
+    runSchedulerConfirmDialog,
+    setRunSchedulerConfirmDialog,
   } = useRouteDialogs();
 
   // Track when Update Plan is currently being processed
@@ -427,8 +429,18 @@ export default function RoutesSection({
     }
   };
 
-  // Handle run scheduler action
-  const handleRunScheduler = async () => {
+  // Handle run scheduler action - show confirmation dialog first
+  const handleRunScheduler = () => {
+    if (isRunningScheduler) {
+      return;
+    }
+
+    // Show confirmation dialog
+    setRunSchedulerConfirmDialog({ open: true });
+  };
+
+  // Handle confirmed scheduler run
+  const handleConfirmedRunScheduler = async () => {
     if (isRunningScheduler) {
       return;
     }
@@ -436,6 +448,9 @@ export default function RoutesSection({
     setIsRunningScheduler(true);
 
     try {
+      // Close the confirmation dialog
+      setRunSchedulerConfirmDialog({ open: false });
+
       // Call the API to run scheduler
       await runScheduler();
 
@@ -465,6 +480,11 @@ export default function RoutesSection({
     } finally {
       setIsRunningScheduler(false);
     }
+  };
+
+  // Handle cancel scheduler confirmation
+  const handleCancelRunSchedulerConfirmation = () => {
+    setRunSchedulerConfirmDialog({ open: false });
   };
 
   // Helper function to check for duplicate routes for a target date
@@ -1081,6 +1101,9 @@ export default function RoutesSection({
               userEmail={userEmail}
               showOutletsSection={showOutletsSection}
               routesLoading={routesLoading}
+              isToday={isToday(selectedDate)}
+              isTomorrow={isTomorrow(selectedDate)}
+              isFutureDate={isFutureDate(selectedDate)}
             />
           ) : (
             <RoutesTable
@@ -1101,6 +1124,9 @@ export default function RoutesSection({
               userEmail={userEmail}
               showOutletsSection={showOutletsSection}
               routesLoading={routesLoading}
+              isToday={isToday(selectedDate)}
+              isTomorrow={isTomorrow(selectedDate)}
+              isFutureDate={isFutureDate(selectedDate)}
             />
           )}
         </Box>
@@ -1215,6 +1241,12 @@ export default function RoutesSection({
       onClose={handleCancelPreviousWeekDialog}
       onConfirm={handleConfirmedPreviousWeekSchedule}
       previousWeekDate={getPreviousWeekDate(selectedDate)}
+    />
+
+    <RunSchedulerDialog
+      open={runSchedulerConfirmDialog.open}
+      onClose={handleCancelRunSchedulerConfirmation}
+      onConfirm={handleConfirmedRunScheduler}
     />
 
     <AddRouteModal

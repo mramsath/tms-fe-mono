@@ -10,15 +10,18 @@ import {
   PageLoader,
   StatusIndicators,
   StatusDropdown,
+  BulkSelectionBar,
 } from '@tms/shared';
 import {
   getAllRoutes,
   deleteRoute,
+  deleteBulkRoutes,
 } from '../../../services/CaravanFreshType/RouteService';
 import RouteCard from './RouteCard';
 import RouteForm from './RouteForm';
 
 import { getTenantColors } from '@tms/shared';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 const RoutePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('transportOrder');
   const themeColors = getTenantColors(userEmail);
@@ -39,6 +42,10 @@ const RoutePageV2 = ({ userEmail }) => {
   });
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedRoutes, setSelectedRoutes] = useState([]);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [viewMode, setViewMode] = useState('normal');
+  const showCheckboxes = viewMode === 'select';
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [routeStatuses, setRouteStatuses] = useState([
     { status: 'All', displayName: 'All', count: 0 },
@@ -55,6 +62,8 @@ const RoutePageV2 = ({ userEmail }) => {
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
+
+  const bulkDeleteLabel = `Delete Route (${selectedRoutes.length})`;
 
   const formatDate = (date) => {
     if (!date) return null;
@@ -123,16 +132,18 @@ const RoutePageV2 = ({ userEmail }) => {
 
   useEffect(() => {
     const delayed = setTimeout(() => {
-      if (currentPage !== 1) setCurrentPage(1);
-      else fetchRoutes();
+      setCurrentPage(1);
     }, 500);
     return () => clearTimeout(delayed);
-  }, [searchQuery, currentPage, fetchRoutes]);
+  }, [searchQuery]);
 
   useEffect(() => {
-    if (currentPage !== 1) setCurrentPage(1);
-    else fetchRoutes();
-  }, [dateRange, currentPage, fetchRoutes]);
+    setCurrentPage(1);
+  }, [dateRange]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedStatus]);
 
   const handlePageChange = (newPage) => setCurrentPage(newPage);
   const handlePageSizeChange = (newSize) => {
@@ -171,14 +182,71 @@ const RoutePageV2 = ({ userEmail }) => {
   const handleSearch = (query) => setSearchQuery(query);
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
-    setCurrentPage(1);
   };
   const clearAllFilters = () => {
     setSearchQuery('');
     setDateRange(null);
     setSelectedStatus('All');
-    setCurrentPage(1);
   };
+
+  // Selection helpers for bulk delete
+  const handleCheckboxToggle = (routeId) => {
+    setSelectedRoutes((prev) =>
+      prev.some((r) => r.id === routeId)
+        ? prev.filter((r) => r.id !== routeId)
+        : [...prev, routes.find((r) => r.id === routeId)]
+    );
+  };
+
+  const handleSelectAll = () => {
+    if (selectedRoutes.length === routes.length) {
+      setSelectedRoutes([]);
+    } else {
+      setSelectedRoutes([...routes]);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedRoutes.length === 0) return;
+
+    const routeIds = selectedRoutes.map((r) => r.id);
+
+    try {
+      await deleteBulkRoutes(routeIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedRoutes.length} route(s) deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedRoutes([]);
+      setViewMode('normal');
+      setIsSelectionMode(false);
+      fetchRoutes();
+    } catch (error) {
+      console.error('Error deleting bulk routes:', error);
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Error deleting routes. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      setViewMode(next ? 'select' : 'normal');
+      if (!next) {
+        setSelectedRoutes([]);
+      }
+      return next;
+    });
+  };
+
+  const allSelected = selectedRoutes.length === routes.length && routes.length > 0;
+  const someSelected = selectedRoutes.length > 0 && selectedRoutes.length < routes.length;
 
   if (showForm) {
     return (
@@ -293,7 +361,12 @@ const RoutePageV2 = ({ userEmail }) => {
               setSelectedRoute(null);
               setShowForm(true);
             }}
-            showDropdown={false}
+            showDropdown={true}
+            onExecute={handleToggleSelectionMode}
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -307,7 +380,7 @@ const RoutePageV2 = ({ userEmail }) => {
             marginRight:"10px"
           }}/>
         ) : (
-          <Box display="flex" flexWrap="wrap" gap={2}>
+          <Box display="flex" flexWrap="wrap" gap={2} pt={1}>
             {routes.length === 0 ? (
               <Box
                 sx={{
@@ -330,12 +403,29 @@ const RoutePageV2 = ({ userEmail }) => {
                   route={route}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
+                  userEmail={userEmail}
+                  isChecked={selectedRoutes.some((r) => r.id === route.id)}
+                  onCheckboxToggle={handleCheckboxToggle}
+                  showCheckboxes={showCheckboxes}
                 />
               ))
             )}
           </Box>
         )}
       </Box>
+
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedRoutes.length}
+          totalCount={routes.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="route"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel={bulkDeleteLabel}
+        />
+      )}
 
       <PaginationComponent
         totalItems={totalItems}

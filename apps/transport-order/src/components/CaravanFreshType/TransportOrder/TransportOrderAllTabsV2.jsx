@@ -2,9 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
-// import TransportJobPage from '../TransportJob/TransportJobPage';
 import OrderForm from './OrderForm';
-// import JobForm from '../TransportJob/JobForm';
 import {
   deleteTransportOrder,
   getAllCustomers,
@@ -17,6 +15,7 @@ import {
   createBulkTransportOrders,
   updateBulkTransportOrders,
   deleteBulkTransportOrders,
+  createBulkTransportOrdersERP,
 } from '../../../services/TransportOrderService';
 import {
   deleteTransportJob,
@@ -52,16 +51,6 @@ import {
 } from '@tms/shared';
 // Icons moved to DateNavigation component
 import dayjs from 'dayjs';
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Chip,
-  Stack,
-  Switch,
-  FormControlLabel,
-} from '@mui/material';
 import OrderExcelModal from './OrderExcelModal';
 import OrderExcelTable from './OrderExcelTable';
 import * as XLSX from 'xlsx';
@@ -70,6 +59,7 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import {
   excelValidationSchema,
+  erpExcelValidationSchema,
   SEARCH_FIELDS,
   ORDER_STATUSES,
   ORDER_STATUS_DISPLAY_NAMES,
@@ -88,14 +78,18 @@ import {
   getProductIdByName,
   getUomIdByName,
   getBranchIdByName,
+  organizeBulkUploadDataERP,
 } from '../../../index';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { EXCEL_TEMPLATE_CONFIG } from '../../../constants/transportOrderConstants';
 import DateNavigation from './DateNavigation';
+import FieldSelectionDialog from './FieldSelectionDialog';
 
 // No fallback branch data - only use branches from backend
 
 import { getTenantColors } from '@tms/shared';
+import OrderExcelErpModal from './OrderExcelErpModal';
+import OrderExcelErpTable from './OrderExcelErpTable';
 const TransportOrderAllTabs = ({ userEmail }) => {
   // Transport order export configuration
   const orderExportHeaders = [
@@ -132,19 +126,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [selectedOrders, setSelectedOrders] = useState([]);
   const [viewMode, setViewMode] = useState('list');
   const [isSelectionMode, setIsSelectionMode] = useState(false);
-
   const [transportOrders, setTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
   const [orderStatuses, setOrderStatuses] = useState(getDefaultStatuses);
   const [jobStatuses, setJobStatuses] = useState([]);
   const [orderCountByStatus, setOrderCountByStatus] = useState([]);
-
   const [showForm, setShowForm] = useState(false);
   const [formType, setFormType] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
-
-  console.log({ orderStatuses, getDefaultStatuses: getDefaultStatuses() });
-
   const [dateRange, setDateRange] = useState(new Date());
   // Format a Date to YYYY-MM-DD using local time (avoid UTC off-by-one)
   const formatLocalYyyyMmDd = (date) => {
@@ -163,16 +152,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   };
 
   const [searchQuery, setSearchQuery] = useState('');
-
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
     severity: 'success',
   });
-
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(
     PAGINATION_DEFAULTS.DEFAULT_PAGE
@@ -180,7 +166,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [pageSize, setPageSize] = useState(
     PAGINATION_DEFAULTS.DEFAULT_PAGE_SIZE
   );
-
   const [totalJobItems, setTotalJobItems] = useState(0);
   const [jobCurrentPage, setJobCurrentPage] = useState(
     PAGINATION_DEFAULTS.DEFAULT_PAGE
@@ -202,6 +187,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   ); // All enabled by default
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpenERP, setModalOpenERP] = useState(false);
   const [customers, setCustomers] = useState([]);
   const [defaultCustomerId, setDefaultCustomerId] = useState(null);
   const [masterData, setMasterData] = useState([]); // Store the master data from API
@@ -1441,6 +1427,236 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
+  const getBranchIdByNameERP = (erpBranchName, branchData) => {
+    if (!erpBranchName || !branchData?.length) return null;
+
+    const normalizedERP = erpBranchName.toLowerCase();
+
+    const match = branchData.find((b) =>
+      normalizedERP.includes(b.branchName.toLowerCase())
+    );
+
+    return match?.id || null;
+  };
+
+  const handleFileUploadERP = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+
+    const reader = new FileReader();
+
+    reader.onload = async (e) => {
+      try {
+        let rows = [];
+
+        /* ---------------- READ FILE ---------------- */
+        if (file.name.endsWith('.csv')) {
+          const text = e.target.result;
+          rows = text.split('\n').map((r) => r.split(',').map((c) => c.trim()));
+        } else {
+          const workbook = XLSX.read(e.target.result, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        }
+
+        if (!rows.length) throw new Error('Empty file');
+
+        /* ======================================================
+           STEP 1: READ ERP META
+        ====================================================== */
+
+        const getMetaValue = (label) => {
+          const row = rows.find((r) => r?.[0]?.toString().trim() === label);
+          return row ? row[1] : undefined;
+        };
+
+        const erpMeta = {
+          orderDate: getMetaValue('Request Date'),
+          deliveryDate: getMetaValue('Production Date'),
+          restaurantName: getMetaValue('Restaurant Name'),
+          departmentName: getMetaValue('Department Name'),
+          shiftName: getMetaValue('Shift Name'),
+        };
+
+        /* ======================================================
+           STEP 2: FIND MATRIX HEADER
+        ====================================================== */
+
+        const matrixHeaderRowIndex = rows.findIndex(
+          (r) => r?.[0]?.toString().toUpperCase() === 'PRODUCTS'
+        );
+
+        if (matrixHeaderRowIndex === -1) {
+          throw new Error('PRODUCTS matrix not found');
+        }
+
+        const matrixHeaderRow = rows[matrixHeaderRowIndex];
+
+        // Branch names are in columns (X-axis)
+        const branchNames = matrixHeaderRow.slice(1);
+
+        // Product rows start after header
+        const productRows = rows.slice(matrixHeaderRowIndex + 1);
+
+        /* ======================================================
+           STEP 3: EXPLODE MATRIX (PRODUCT Y-AXIS)
+        ====================================================== */
+
+        const explodedRows = [];
+
+        productRows.forEach((row) => {
+          const productName = row[0];
+          if (!productName) return;
+
+          row.slice(1).forEach((qty, colIdx) => {
+            const branchName = branchNames[colIdx];
+            const quantity = Number(qty);
+
+            if (!branchName || isNaN(quantity) || quantity <= 0) return;
+
+            explodedRows.push({
+              branchName,
+              productName,
+              totalItemQty: quantity,
+              ...erpMeta,
+            });
+          });
+        });
+
+        if (!explodedRows.length) {
+          throw new Error('No valid order rows found');
+        }
+
+        /* ======================================================
+           STEP 4: PREPARE TABLE
+        ====================================================== */
+
+        const headers = [
+          'branchName',
+          'productName',
+          'totalItemQty',
+          'orderDate',
+          'deliveryDate',
+          'restaurantName',
+          'departmentName',
+          'shiftName',
+        ];
+
+        const effectiveRows = explodedRows.map((r) =>
+          headers.map((h) => r[h] ?? '')
+        );
+
+        /* ======================================================
+           STEP 5: ERP VALIDATION
+        ====================================================== */
+
+        let hasError = false;
+        const failedRows = [];
+
+        const validatedRows = await Promise.all(
+          effectiveRows.map(async (row, rowIndex) => {
+            const rowObj = {};
+            headers.forEach((h, i) => (rowObj[h] = row[i]));
+
+            const cleanRowObj = {};
+            Object.keys(rowObj).forEach((k) => {
+              cleanRowObj[k] =
+                rowObj[k] === '' || rowObj[k] == null ? undefined : rowObj[k];
+            });
+
+            const errors = {};
+            const warnings = {};
+
+            /* ---------- Yup validation ---------- */
+            try {
+              await erpExcelValidationSchema.validate(cleanRowObj, {
+                abortEarly: false,
+              });
+            } catch (err) {
+              hasError = true;
+              err.inner?.forEach((e) => {
+                errors[e.path] = e.message;
+              });
+            }
+
+            /* ---------- Branch (FUZZY MATCH) ---------- */
+            if (cleanRowObj.branchName) {
+              const branchId = getBranchIdByNameERP(
+                cleanRowObj.branchName,
+                branchData
+              );
+              if (!branchId) {
+                errors.branchName = `Invalid branch "${cleanRowObj.branchName}"`;
+                hasError = true;
+              }
+            }
+
+            /* ---------- Product ---------- */
+            if (cleanRowObj.productName) {
+              const productId = getProductIdByName(
+                cleanRowObj.productName,
+                masterData
+              );
+              if (!productId) {
+                errors.productName = `Invalid product "${cleanRowObj.productName}"`;
+                hasError = true;
+              }
+            }
+
+            if (Object.keys(errors).length) {
+              failedRows.push({
+                rowNumber: rowIndex + 2,
+                data: rowObj,
+                errors,
+                warnings,
+              });
+            }
+
+            return [...row, errors, warnings];
+          })
+        );
+
+        /* ======================================================
+           STEP 6: PREVIEW & STATUS
+        ====================================================== */
+
+        setPreviewData([headers, ...validatedRows]);
+        setTableData([headers, ...effectiveRows]);
+        setUploading(false);
+
+        if (hasError) {
+          setUploadStatus('error');
+          setUploadMessage(
+            `Validation errors found in ${failedRows.length} row(s).`
+          );
+        } else {
+          setUploadStatus('success');
+          setUploadMessage(
+            `ERP upload successful! ${effectiveRows.length} order row(s) validated.`
+          );
+        }
+      } catch (err) {
+        console.error(err);
+        setUploading(false);
+        setUploadStatus('error');
+        setUploadMessage('ERP upload failed. Please verify the Excel format.');
+        setPreviewData(null);
+        setTableData(null);
+      }
+    };
+
+    file.name.endsWith('.csv')
+      ? reader.readAsText(file)
+      : reader.readAsArrayBuffer(file);
+  };
+
   // Edit row
   const handleEditRow = (rowIdx) => {
     setEditRowIdx(rowIdx);
@@ -2035,6 +2251,215 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
+  const handleSaveRowERP = async (rowIdx) => {
+    const headers = previewData[0];
+    const rowObj = {};
+
+    headers.forEach((header, idx) => {
+      rowObj[header] = editRowData[idx];
+    });
+
+    const hasData = Object.values(rowObj).some(
+      (v) => v && v.toString().trim() !== ''
+    );
+
+    const errors = {};
+    const warnings = {};
+
+    if (hasData) {
+      // Clean data
+      const cleanRowObj = {};
+      Object.keys(rowObj).forEach((key) => {
+        const val = rowObj[key];
+        cleanRowObj[key] =
+          val === '' || val === null || val === undefined ? undefined : val;
+      });
+
+      /** ---------------- ERP REQUIRED FIELDS ---------------- */
+      if (!cleanRowObj.branchName) {
+        errors.branchName = 'Branch name is required';
+      }
+
+      if (!cleanRowObj.productName) {
+        errors.productName = 'Product name is required';
+      }
+
+      if (!cleanRowObj.totalItemQty || Number(cleanRowObj.totalItemQty) <= 0) {
+        errors.totalItemQty = 'Quantity must be greater than 0';
+      }
+
+      if (!cleanRowObj.orderDate) {
+        errors.orderDate = 'Request date is required';
+      }
+
+      if (!cleanRowObj.deliveryDate) {
+        errors.deliveryDate = 'Production date is required';
+      }
+
+      if (!cleanRowObj.shiftName) {
+        errors.shiftName = 'Shift name is required';
+      }
+
+      /** ---------------- DATE VALIDATION ---------------- */
+      if (cleanRowObj.orderDate && cleanRowObj.deliveryDate) {
+        const o = new Date(cleanRowObj.orderDate);
+        const d = new Date(cleanRowObj.deliveryDate);
+
+        if (isNaN(o.getTime())) {
+          errors.orderDate = 'Invalid request date format';
+        }
+        if (isNaN(d.getTime())) {
+          errors.deliveryDate = 'Invalid production date format';
+        }
+        if (!errors.orderDate && !errors.deliveryDate && o > d) {
+          errors.orderDate =
+            'Request date cannot be later than production date';
+        }
+      }
+
+      /** ---------------- BRANCH (FUZZY MATCH) ---------------- */
+      if (cleanRowObj.branchName && !errors.branchName) {
+        const branchId = getBranchIdByNameERP(
+          cleanRowObj.branchName,
+          branchData
+        );
+
+        if (!branchId) {
+          errors.branchName = `Invalid branch "${cleanRowObj.branchName}"`;
+        }
+      }
+
+      /** ---------------- PRODUCT VALIDATION ---------------- */
+      if (cleanRowObj.productName && !errors.productName) {
+        const productId = getProductIdByName(
+          cleanRowObj.productName,
+          masterData
+        );
+
+        if (!productId) {
+          const validProducts = masterData
+            .flatMap((c) => c.productLiteDTOS)
+            .map((p) => p.name);
+
+          errors.productName = `Invalid product "${
+            cleanRowObj.productName
+          }". Valid: ${validProducts.join(', ')}`;
+        }
+      }
+    }
+
+    /** ---------------- UPDATE PREVIEW ---------------- */
+    const updatedPreviewData = previewData.map((row, idx) => {
+      if (idx === rowIdx + 1) {
+        return [...editRowData, errors, warnings];
+      }
+      return row;
+    });
+
+    setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.map((row, idx) =>
+      idx === rowIdx + 1 ? editRowData : row
+    );
+    setTableData(updatedTableData);
+
+    /** ---------------- STATUS UPDATE ---------------- */
+    const failedRows = updatedPreviewData.slice(1).reduce((acc, row, index) => {
+      const rowErrors = row[row.length - 2];
+      if (rowErrors && Object.keys(rowErrors).length > 0) {
+        acc.push(index + 2);
+      }
+      return acc;
+    }, []);
+
+    if (failedRows.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${
+          failedRows.length
+        } row(s). (Rows: ${failedRows.join(', ')})`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage('ERP upload successful. All rows are valid.');
+    }
+
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const revalidateRemainingDataERP = async (dataToValidate) => {
+    if (!dataToValidate || dataToValidate.length < 2) {
+      setUploadStatus('success');
+      setUploadMessage('All data is valid.');
+      return;
+    }
+
+    const headers = dataToValidate[0];
+    const rows = dataToValidate.slice(1);
+
+    let hasError = false;
+
+    const validatedRows = rows.map((row, index) => {
+      const rowObj = {};
+      headers.forEach((h, i) => (rowObj[h] = row[i]));
+
+      const errors = {};
+      const warnings = {};
+
+      if (!rowObj.branchName) errors.branchName = 'Branch is required';
+      if (!rowObj.productName) errors.productName = 'Product is required';
+      if (!rowObj.totalItemQty || Number(rowObj.totalItemQty) <= 0)
+        errors.totalItemQty = 'Quantity must be greater than 0';
+      if (!rowObj.orderDate) errors.orderDate = 'Request date required';
+      if (!rowObj.deliveryDate)
+        errors.deliveryDate = 'Production date required';
+
+      if (rowObj.branchName) {
+        const branchId = getBranchIdByNameERP(rowObj.branchName, branchData);
+        if (!branchId) errors.branchName = 'Invalid branch';
+      }
+
+      if (Object.keys(errors).length > 0) hasError = true;
+
+      return [...row, errors, warnings];
+    });
+
+    setPreviewData([headers, ...validatedRows]);
+
+    if (hasError) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${
+          validatedRows.filter((r) => Object.keys(r[r.length - 2]).length > 0)
+            .length
+        } row(s).`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage(
+        `ERP upload successful! ${validatedRows.length} row(s) validated.`
+      );
+    }
+  };
+
+  // Delete row
+  const handleDeleteRowERP = (rowIdx) => {
+    const updatedPreviewData = previewData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
+    setPreviewData(updatedPreviewData);
+
+    // Update tableData to remove the corresponding row
+    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+    setTableData(updatedTableData);
+
+    // Revalidate remaining data after row deletion
+    setTimeout(() => {
+      revalidateRemainingDataERP(updatedPreviewData);
+    }, 100);
+  };
+
   // Convert local date + time into real UTC ISO (same as processTransportOrderPayload)
   const toLocalUtcIso = (dateStr, timeStr = '00:00') => {
     if (!dateStr) return null;
@@ -2279,6 +2704,238 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
+  const shiftTimeMap = {
+    MORNING: '06:00', // 6 AM
+    EVENING: '16:00', // 4 PM
+    NIGHT: '16:00', // or whatever your NIGHT shift is
+  };
+
+  const handleSendERPToBackend = async () => {
+    if (!tableData || tableData.length < 2) return;
+
+    // Set uploading state immediately when function is called
+    setUploading(true);
+
+    const headers = tableData[0];
+
+    // Convert table to raw object list
+    const rawData = tableData
+      .slice(1)
+      .map((row) => {
+        const obj = {};
+        headers.forEach((header, idx) => {
+          obj[header] = row[idx];
+        });
+        return obj;
+      })
+      .filter((obj) =>
+        Object.values(obj).some(
+          (value) => value && value.toString().trim() !== ''
+        )
+      );
+
+    // Merge date & time using a single reliable converter
+    const mergedRawData = rawData.map((row) => {
+      // Determine shift time
+      const shift = (row.shiftName || '').toUpperCase();
+      const shiftTime = shiftTimeMap[shift] || '00:00'; // default fallback
+
+      // Order DateTime
+      if (row.orderDate) {
+        row.orderDateTime = toLocalUtcIso(
+          row.orderDate.toString().trim(),
+          row.orderTime?.toString().trim() || shiftTime
+        );
+      }
+
+      // Delivery DateTime (deliveryDate or deliveryDateFrom)
+      const delDate = row.deliveryDate || row.deliveryDateFrom;
+      if (delDate) {
+        row.deliveryDateFrom = toLocalUtcIso(
+          delDate.toString().trim(),
+          row.deliveryTime?.toString().trim() || shiftTime
+        );
+      }
+
+      return row;
+    });
+
+    // Validate names before processing
+    const nameValidationErrors = [];
+    mergedRawData.forEach((row, index) => {
+      if (row.branchName && !getBranchIdByName(row.branchName, branchData)) {
+        const validBranches = branchData.map((b) => b.branchName).join(', ');
+        nameValidationErrors.push(
+          `Row ${index + 2}: Invalid branch name "${
+            row.branchName
+          }". Valid branches: ${validBranches || 'None available'}`
+        );
+      }
+
+      if (
+        row.categoryName &&
+        !getCategoryIdByName(row.categoryName, masterData)
+      ) {
+        nameValidationErrors.push(
+          `Row ${index + 2}: Invalid category name "${row.categoryName}"`
+        );
+      }
+
+      if (row.productName && !getProductIdByName(row.productName, masterData)) {
+        nameValidationErrors.push(
+          `Row ${index + 2}: Invalid product name "${row.productName}"`
+        );
+      }
+
+      if (
+        row.uomName &&
+        !getUomIdByName(row.uomName, row.productName, masterData)
+      ) {
+        nameValidationErrors.push(
+          `Row ${index + 2}: Invalid UOM name "${row.uomName}"`
+        );
+      }
+    });
+
+    if (nameValidationErrors.length > 0) {
+      setUploading(false);
+      setSnackbar({
+        open: true,
+        message: `Name validation errors found: ${nameValidationErrors.join(
+          '; '
+        )}`,
+        severity: 'error',
+      });
+      return;
+    }
+
+    // Organize data
+    const jsonData = organizeBulkUploadDataERP(
+      mergedRawData,
+      masterData,
+      branchData,
+      defaultCustomerId
+    );
+
+    // Validate organized data (unchanged)
+    const validationErrors = [];
+    jsonData.forEach((order, index) => {
+      if (!order.customerId || order.customerId <= 0) {
+        validationErrors.push(
+          `Order ${
+            index + 1
+          }: Customer ID is required and must be greater than 0`
+        );
+      }
+      if (!order.branchId || order.branchId <= 0) {
+        validationErrors.push(
+          `Order ${index + 1}: Branch ID is required and must be greater than 0`
+        );
+      }
+      if (!order.earliestDeliveryDate) {
+        validationErrors.push(`Order ${index + 1}: Delivery date is required`);
+      }
+      if (!order.packageCreateDTOS || order.packageCreateDTOS.length === 0) {
+        validationErrors.push(
+          `Order ${index + 1}: At least one package is required`
+        );
+      }
+
+      order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
+        if (!pkg.type) {
+          validationErrors.push(
+            `Order ${index + 1}, Package ${
+              pkgIndex + 1
+            }: Package type is required`
+          );
+        }
+        // if (!pkg.packageQty || pkg.packageQty <= 0) {
+        //   validationErrors.push(
+        //     `Order ${index + 1}, Package ${
+        //       pkgIndex + 1
+        //     }: Package quantity must be greater than 0`
+        //   );
+        // }
+
+        pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
+          if (!item.productId || item.productId <= 0) {
+            validationErrors.push(
+              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
+                itemIndex + 1
+              }: Product ID must be greater than 0`
+            );
+          }
+          if (!item.totalItemQty || item.totalItemQty <= 0) {
+            validationErrors.push(
+              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
+                itemIndex + 1
+              }: Total quantity must be greater than 0`
+            );
+          }
+          if (!item.uomId || item.uomId <= 0) {
+            validationErrors.push(
+              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
+                itemIndex + 1
+              }: UOM ID must be greater than 0`
+            );
+          }
+        });
+      });
+    });
+
+    if (validationErrors.length > 0) {
+      setUploading(false);
+      setSnackbar({
+        open: true,
+        message: `Validation errors found: ${validationErrors.join('; ')}`,
+        severity: 'error',
+      });
+      return;
+    }
+
+    try {
+      const hasUpdates = jsonData.some(
+        (o) => o.orderId && Number(o.orderId) > 0
+      );
+
+      const res = hasUpdates
+        ? await updateBulkTransportOrders(jsonData)
+        : await createBulkTransportOrdersERP(jsonData);
+
+      if (res && !res.error) {
+        setSnackbar({
+          open: true,
+          message: hasUpdates
+            ? 'Transport orders updated successfully!'
+            : 'Transport orders created successfully!',
+          severity: 'success',
+        });
+        fetchTransportOrders();
+        handleModalClose();
+      } else {
+        setSnackbar({
+          open: true,
+          message:
+            res?.message ||
+            (hasUpdates
+              ? 'Bulk transport order update failed.'
+              : 'Bulk transport order creation failed.'),
+          severity: 'error',
+        });
+      }
+    } catch (error) {
+      let message = 'Bulk transport order creation failed.';
+      if (error.response?.data?.message) {
+        message = error.response.data.message;
+      } else if (error.message) {
+        message = error.message;
+      }
+      setSnackbar({ open: true, message, severity: 'error' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const formatDate = (date) => {
     if (!date) return null;
     return date.toISOString().split('T')[0];
@@ -2343,64 +3000,17 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
-  // const fetchTransportOrders = async () => {
-  //   try {
-  //     setLoading(true); // Start loader
-
-  //     const params = {
-  //       page: currentPage - 1,
-  //       size: pageSize,
-  //       sort: 'orderDate,desc',
-  //       search: searchQuery.trim() || undefined,
-  //     };
-
-  //     // Only add date range if both dates are valid
-  //     if (
-  //       Array.isArray(dateRange) &&
-  //       dateRange.length === 2 &&
-  //       dateRange[0] &&
-  //       dateRange[1]
-  //     ) {
-  //       params.fromDate = formatDate(dateRange[0]);
-  //       params.toDate = formatDate(dateRange[1]);
-  //     }
-
-  //     // Status
-  //     if (selectedStatus && selectedStatus !== 'All') {
-  //       params.status = selectedStatus;
-  //     }
-
-  //     // Use the new API for all cases
-  //     const response = await getAllTransportOrderData(params);
-  //     // console.log({ response });
-
-  //     setTransportOrders(response.content || []);
-  //     setTotalItems(response.totalElements || 0);
-  //     // const status = response.statusCounts;
-  //     // const pendingCount = status.PENDING || 0;
-  //     // const completedCount = status.COMPLETED || 0;
-  //     // const totalCount = pendingCount + completedCount;
-  //     // setOrderStatuses([
-  //     //   { status: 'All', count: totalCount },
-  //     //   { status: 'Pending', count: pendingCount },
-  //     //   { status: 'Completed', count: completedCount },
-  //     // ]);
-  //     // Optionally handle statusCounts if needed
-  //     // setOrderStatuses(response.statusCounts || []);
-  //   } catch (error) {
-  //     console.error('Error fetching transport orders:', error);
-  //     setSnackbar({
-  //       open: true,
-  //       message: 'Error fetching transport orders',
-  //       severity: 'error',
-  //     });
-  //   } finally {
-  //     setLoading(false); // Stop loader
-  //   }
-  // };
-
   const handleModalClose = () => {
     setModalOpen(false);
+    setUploading(false);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+  };
+
+  const handleModalCloseERP = () => {
+    setModalOpenERP(false);
     setUploading(false);
     setUploadStatus(null);
     setUploadMessage('');
@@ -2557,51 +3167,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
-  // useEffect(() => {
-  //   const fetchStatusCounts = async () => {
-  //     try {
-  //       const params = {};
-  //       // Only add date range if both dates are valid
-  //       if (
-  //         Array.isArray(dateRange) &&
-  //         dateRange.length === 2 &&
-  //         dateRange[0] &&
-  //         dateRange[1]
-  //       ) {
-  //         params.fromDate = formatDate(dateRange[0]);
-  //         params.toDate = formatDate(dateRange[1]);
-  //       }
-
-  //       const res = await getOrderStatusCount(params);
-  //       // Always show All, Pending, Completed
-  //       const pendingCount = res.PENDING || 0;
-  //       const completedCount = res.COMPLETED || 0;
-  //       const totalCount = pendingCount + completedCount;
-  //       setOrderStatuses([
-  //         { status: 'All', count: totalCount },
-  //         { status: 'Pending', count: pendingCount },
-  //         { status: 'Completed', count: completedCount },
-  //       ]);
-  //     } catch (e) {
-  //       setOrderStatuses([
-  //         { status: 'All', count: 0 },
-  //         { status: 'Pending', count: 0 },
-  //         { status: 'Completed', count: 0 },
-  //       ]);
-  //     }
-  //   };
-  //   if (
-  //     selectedTab === 0 &&
-  //     (dateRange === null ||
-  //       (Array.isArray(dateRange) &&
-  //         dateRange.length === 2 &&
-  //         dateRange[0] &&
-  //         dateRange[1]))
-  //   ) {
-  //     fetchStatusCounts();
-  //   }
-  // }, [dateRange, selectedTab]);
-
   useEffect(() => {
     // When filters change, always reset to page 1 (but don't fetch here)
     if (selectedTab === 0) setCurrentPage(1);
@@ -2623,29 +3188,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
     // eslint-disable-next-line
   }, [selectedTab, currentPage, pageSize, selectedStatus, dateRange]);
-
-  // useEffect(() => {
-  //   if (
-  //     selectedTab === 0 &&
-  //     Array.isArray(dateRange) &&
-  //     dateRange.length === 2 &&
-  //     dateRange[0] &&
-  //     dateRange[1]
-  //   ) {
-  //     const fromDate = dayjs(dateRange[0]).format('YYYY-MM-DD');
-  //     const toDate = dayjs(dateRange[1]).format('YYYY-MM-DD');
-
-  //     const params = {
-  //       page: currentPage - 1,
-  //       size: pageSize,
-  //       sort: 'orderDate,desc',
-  //       fromDate,
-  //       toDate,
-  //     };
-
-  //     fetchTransportOrders(params);
-  //   }
-  // }, [dateRange, selectedTab]);
 
   useEffect(() => {
     // Only fetch when jobCurrentPage, jobPageSize, or selectedTab changes for Jobs
@@ -2859,34 +3401,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     return `Search by ${labels}`;
   };
 
-  // const tabs = [
-  //   {
-  //     label: t('orders.transportOrders'),
-  //     component: (
-  //       <TransportOrderPage
-  //         onSelectedOrdersChange={handleSelectedOrdersChange}
-  //         orders={transportOrders}
-  //         handleDelete={openConfirmation}
-  //         handleUpdate={handleUpdate}
-  //         loading={loading}
-  //       />
-  //     ),
-  //   },
-  //   {
-  //     label: t('jobs.transportJobs'),
-  //     component: <TransportJobPage jobs={transportJobs} />,
-  //   },
-  // ];
-
   const currentStatuses = selectedTab === 0 ? orderStatuses : jobStatuses;
 
-  // if (showForm) {
-  //   return formType === 'order' ? (
-  //     <OrderForm order={selectedItem} />
-  //   ) : (
-  //     <JobForm selectedOrders={selectedOrders} />
-  //   );
-  // }
   if (showForm) {
     return <OrderForm order={selectedItem} packageData={packageData} />;
   }
@@ -2986,7 +3502,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }}
         >
           {/* Search Section */}
-          <Box sx={{ position: 'relative', width: '240px' }}>
+          <Box sx={{ position: 'relative', width: '120px' }}>
             <GenericSearch
               placeholder={
                 selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
@@ -3037,10 +3553,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               onLabelClick={handleNewOrderClick}
               showDropdown={true}
               onExport={handleExportOrders}
-              onImport={() => setModalOpen(true)}
+              // onImport={() => setModalOpen(true)}
+              onImportERP={() => setModalOpenERP(true)}
               onExecute={handleToggleSelectionMode}
               exportLabel="Export Orders"
               importLabel="Import Orders"
+              importERPLabel="Import ERP Orders"
               executeLabel={
                 isSelectionMode ? 'Cancel selection' : 'Select to delete'
               }
@@ -3122,28 +3640,28 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       {/* Filters, Search, and Action Buttons */}
 
       {/* <Box flex={1} overflow="auto"> */}
-        <TransportOrderPage
-          onSelectedOrdersChange={handleSelectedOrdersChange}
-          orders={transportOrders}
-          handleDelete={openConfirmation}
-          handleUpdate={handleUpdate}
-          loading={loading}
-          searchLoading={searchLoading}
-          searchQuery={searchQuery}
-          userEmail={userEmail}
-          onSearch={handleSearch}
-          isMobile={isMobile}
-          onFilterClick={() => setShowFieldDialog(true)}
-          searchPlaceholder={`${
-            selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
-          }`}
-          selectedOrders={selectedOrders}
-          onBulkDelete={handleBulkDelete}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          isSelectionMode={isSelectionMode}
-          onExitSelectionMode={handleExitSelectionMode}
-        />
+      <TransportOrderPage
+        onSelectedOrdersChange={handleSelectedOrdersChange}
+        orders={transportOrders}
+        handleDelete={openConfirmation}
+        handleUpdate={handleUpdate}
+        loading={loading}
+        searchLoading={searchLoading}
+        searchQuery={searchQuery}
+        userEmail={userEmail}
+        onSearch={handleSearch}
+        isMobile={isMobile}
+        onFilterClick={() => setShowFieldDialog(true)}
+        searchPlaceholder={`${
+          selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+        }`}
+        selectedOrders={selectedOrders}
+        onBulkDelete={handleBulkDelete}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        isSelectionMode={isSelectionMode}
+        onExitSelectionMode={handleExitSelectionMode}
+      />
       {/* </Box> */}
 
       <PaginationComponent
@@ -3179,103 +3697,23 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       />
 
       {/* Field Selection Dialog */}
-      <Dialog
+      <FieldSelectionDialog
         open={showFieldDialog}
         onClose={() => setShowFieldDialog(false)}
-        maxWidth="xs"
-        fullWidth
-        PaperProps={{
-          sx: { borderRadius: 3, p: 1.5 },
+        enabledFields={enabledFields}
+        searchFields={SEARCH_FIELDS}
+        onToggleField={handleToggleField}
+        onToggleAll={() => {
+          if (enabledFields.length === SEARCH_FIELDS.length) {
+            setEnabledFields([]);
+          } else {
+            setEnabledFields(SEARCH_FIELDS.map((f) => f.value));
+          }
         }}
-      >
-        <DialogTitle sx={{ fontWeight: 700, pb: 1.5 }}>
-          Search Options
-        </DialogTitle>
-        <DialogContent>
-          {/* --- Section 1: Customize Search Fields --- */}
-          <Box sx={{ mb: 3 }}>
-            <Box sx={{ fontWeight: 600, mb: 1, color: '#333', fontSize: 16 }}>
-              Customize Search Fields
-            </Box>
-            <Stack spacing={1}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={enabledFields.length === SEARCH_FIELDS.length}
-                    onChange={() => {
-                      if (enabledFields.length === SEARCH_FIELDS.length) {
-                        setEnabledFields([]);
-                      } else {
-                        setEnabledFields(SEARCH_FIELDS.map((f) => f.value));
-                      }
-                    }}
-                    color="primary"
-                  />
-                }
-                label="Select All"
-                sx={{ fontWeight: 600, pl: 1 }}
-              />
-              {SEARCH_FIELDS.map((field) => (
-                <FormControlLabel
-                  key={field.value}
-                  control={
-                    <Switch
-                      checked={enabledFields.includes(field.value)}
-                      onChange={() => handleToggleField(field.value)}
-                      color="primary"
-                    />
-                  }
-                  label={field.label}
-                  sx={{
-                    pl: 1,
-                    fontWeight: 500,
-                    bgcolor: enabledFields.includes(field.value)
-                      ? '#e3f2fd'
-                      : undefined,
-                    borderRadius: 2,
-                    transition: 'all 0.2s',
-                  }}
-                />
-              ))}
-            </Stack>
-            <Box sx={{ fontSize: 13, color: '#888', mt: 1 }}>
-              Enable one or more fields to include in search.
-            </Box>
-          </Box>
-          {/* --- Section 2: Group By --- */}
-          <Box>
-            <Box sx={{ fontWeight: 600, mb: 1, color: '#333', fontSize: 16 }}>
-              Group By
-            </Box>
-            <select
-              value={groupBy}
-              onChange={(e) => setGroupBy(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px',
-                borderRadius: 6,
-                border: '1px solid #ccc',
-                fontSize: 15,
-                background: '#f8f8f8',
-              }}
-            >
-              <option value="">None</option>
-              <option value="location">Location</option>
-              {/* Add more group by options as needed */}
-            </select>
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button
-            onClick={() => setShowFieldDialog(false)}
-            color="primary"
-            variant="contained"
-            sx={{ borderRadius: 2, minWidth: 100, fontWeight: 600 }}
-          >
-            Apply
-          </Button>
-        </DialogActions>
-      </Dialog>
+        groupBy={groupBy}
+        onGroupByChange={setGroupBy}
+        onApply={() => setShowFieldDialog(false)}
+      />
       <ModalView
         open={modalOpen}
         onClose={handleModalClose}
@@ -3315,6 +3753,44 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         </OrderExcelModal>
       </ModalView>
 
+      <ModalView
+        open={modalOpenERP}
+        onClose={handleModalCloseERP}
+        maxWidth={tableData ? 'md' : 'sm'}
+        title="Import Orders ERP"
+      >
+        <OrderExcelErpModal
+          handleFileUpload={handleFileUploadERP}
+          uploadStatus={uploadStatus}
+          uploadMessage={uploadMessage}
+          uploading={uploading}
+          tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
+        >
+          <OrderExcelErpTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRowERP}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRowERP}
+            onSendToBackend={handleSendERPToBackend}
+            masterData={masterData}
+            branchData={branchData}
+            packageData={packageData}
+            uploading={uploading}
+          />
+        </OrderExcelErpModal>
+      </ModalView>
       {/* Calendar Popover */}
       <Popover
         open={openCalendar}

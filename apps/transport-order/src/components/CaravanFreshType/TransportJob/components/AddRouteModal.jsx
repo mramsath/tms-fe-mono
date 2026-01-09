@@ -40,12 +40,22 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
   const [selectedRoute, setSelectedRoute] = useState(null); // Track selected route object
   const [hasTempRoutes, setHasTempRoutes] = useState(false); // Track if temp routes exist for today
 const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
+
+  // Determine initial timeSchedule based on current time
+  const getInitialTimeSchedule = () => {
+    const now = new Date();
+    return now.getHours() < 12 ? 'MORNING' : 'EVENING';
+  };
+
   const validationSchema = Yup.object({
     routeName: Yup.string()
       .trim()
       .required(t('jobPlanner.routeNameRequired')),
     vehicleId: Yup.string()
       .required(t('jobPlanner.vehicleRequired')),
+    timeSchedule: Yup.string()
+      .oneOf(['MORNING', 'EVENING'], t('jobPlanner.timeScheduleRequired'))
+      .required(t('jobPlanner.timeScheduleRequired')),
     active: Yup.boolean()
   });
 
@@ -53,6 +63,7 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
     initialValues: {
       routeName: '',
       vehicleId: '',
+      timeSchedule: getInitialTimeSchedule(),
       active: true
     },
     validationSchema,
@@ -94,6 +105,7 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
           routeId: routeId,
           routeDate: formattedDate,
           vehicleId: parseInt(values.vehicleId),
+          timeSchedule: values.timeSchedule,
           branchIds: [] // Empty for now, can be populated later
         };
 
@@ -273,6 +285,8 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       setRoutes([]);
       setFilteredRoutes([]);
       setSelectedRoute(null);
+      // Reset timeSchedule to current time-based value
+      formik.setFieldValue('timeSchedule', getInitialTimeSchedule());
       onClose();
     }
   };
@@ -472,6 +486,46 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
               {formik.touched.vehicleId && formik.errors.vehicleId && (
                 <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
                   {formik.errors.vehicleId}
+                </Typography>
+              )}
+            </FormControl>
+
+            <FormControl
+              fullWidth
+              error={formik.touched.timeSchedule && Boolean(formik.errors.timeSchedule)}
+              variant="outlined"
+            >
+              <InputLabel>{'Time Schedule'}</InputLabel>
+              <Select
+                name="timeSchedule"
+                value={formik.values.timeSchedule}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                label={'Time Schedule'}
+                disabled={creatingRoute || hasTempRoutes}
+                sx={{
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: '#1976d2',
+                  },
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: '#1976d2',
+                  },
+                }}
+              >
+                <MenuItem value="MORNING">
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <Typography variant="body2">Morning</Typography>
+                  </Box>
+                </MenuItem>
+                <MenuItem value="EVENING">
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <Typography variant="body2">Evening</Typography>
+                  </Box>
+                </MenuItem>
+              </Select>
+              {formik.touched.timeSchedule && formik.errors.timeSchedule && (
+                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                  {formik.errors.timeSchedule}
                 </Typography>
               )}
             </FormControl>

@@ -23,6 +23,9 @@ export default function RoutesGrid({
   userEmail,
   showOutletsSection,
   routesLoading,
+  isToday: isTodayProp,
+  isTomorrow,
+  isFutureDate,
 }) {
   return (
     <Box
@@ -43,9 +46,11 @@ export default function RoutesGrid({
         minHeight: 0,
       }}
     >
-      {/* Empty state for today's routes */}
+      {/* Empty state for today's, tomorrow's, or future dates' routes */}
       <EmptyState
-        isToday={isToday(selectedDate)}
+        isToday={isTodayProp}
+        isTomorrow={isTomorrow}
+        isFutureDate={isFutureDate}
         routesLoading={routesLoading}
         visibleRoutesCount={visibleRoutes.length}
       />

@@ -1,9 +1,30 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 
-export default function EmptyState({ isToday, routesLoading, visibleRoutesCount = 0 }) {
-  if (!isToday || routesLoading || visibleRoutesCount > 0) {
+export default function EmptyState({ isToday, isTomorrow, isFutureDate, routesLoading, visibleRoutesCount = 0 }) {
+  // Don't show empty state if loading or there are routes
+  if (routesLoading || visibleRoutesCount > 0) {
     return null;
+  }
+
+  // Only show empty state for today, tomorrow, or future dates
+  if (!isToday && !isTomorrow && !isFutureDate) {
+    return null;
+  }
+
+  // Determine the message based on the date
+  let title = '';
+  let description = '';
+
+  if (isToday) {
+    title = 'No route plans found for today';
+    description = 'You can view and copy plans from any past date using the calendar.';
+  } else if (isTomorrow) {
+    title = 'No route plans found for tomorrow';
+    description = 'You can create new routes or copy plans from any past date using the calendar.';
+  } else if (isFutureDate) {
+    title = 'No route plans found for this date';
+    description = 'You can create new routes or copy plans from any past date using the calendar.';
   }
 
   return (
@@ -27,7 +48,7 @@ export default function EmptyState({ isToday, routesLoading, visibleRoutesCount 
           fontWeight: 600,
         }}
       >
-        {'No route plans found for today'}
+        {title}
       </Typography>
       <Typography
         variant="body1"
@@ -36,8 +57,7 @@ export default function EmptyState({ isToday, routesLoading, visibleRoutesCount 
           maxWidth: 520,
         }}
       >
-        {
-          `You can view and copy plans from any past date using the calendar.`}
+        {description}
       </Typography>
     </Box>
   );

@@ -474,6 +474,9 @@ export default function RoutesTable({
   userEmail,
   showOutletsSection,
   routesLoading,
+  isToday: isTodayProp,
+  isTomorrow,
+  isFutureDate,
 }) {
 
   // Helper functions to extract route data
@@ -637,7 +640,9 @@ export default function RoutesTable({
               <TableRow>
                 <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
                   <EmptyState
-                    isToday={isToday(selectedDate)}
+                    isToday={isTodayProp}
+                    isTomorrow={isTomorrow}
+                    isFutureDate={isFutureDate}
                     routesLoading={routesLoading}
                     visibleRoutesCount={visibleRoutes.length}
                   />

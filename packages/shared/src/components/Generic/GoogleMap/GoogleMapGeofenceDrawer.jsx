@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { Box, Typography, TextField, Button, Alert } from '@mui/material';
+import { Box, Typography, TextField, Button, Alert, CircularProgress } from '@mui/material';
 import { loadGoogleMapsAPI } from '../../../utils/googleMapsLoader';
 
 const GoogleMapGeofenceDrawer = ({
@@ -52,6 +52,7 @@ const GoogleMapGeofenceDrawer = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [nameError, setNameError] = useState('');
   const [searchMarker, setSearchMarker] = useState(null); // State for search location marker
+  const [isSaving, setIsSaving] = useState(false); // State for tracking save operation
 
   // Memoize polygon options to prevent recreating on every render
   const memoizedPolygonOptions = useMemo(() => ({
@@ -432,12 +433,17 @@ const GoogleMapGeofenceDrawer = ({
 
     // Call create callback
     if (onGeofenceCreate) {
+      setIsSaving(true);
+      setErrorMessage(''); // Clear previous errors
+      setSuccessMessage(''); // Clear previous success messages
+      
       const result = onGeofenceCreate(geofence);
       
       // Handle async callbacks
       if (result && typeof result.then === 'function') {
         result
           .then(() => {
+            setIsSaving(false);
             setErrorMessage(''); // Clear error first
             setSuccessMessage(`Geofence "${geofenceName}" saved successfully!`);
             
@@ -452,10 +458,12 @@ const GoogleMapGeofenceDrawer = ({
             }
           })
           .catch((error) => {
+            setIsSaving(false);
             setSuccessMessage(''); // Clear success message on error
             setErrorMessage(error.message || 'Failed to save geofence');
           });
       } else {
+        setIsSaving(false);
         setErrorMessage(''); // Clear error first
         setSuccessMessage(`Geofence "${geofenceName}" saved successfully!`);
         
@@ -632,10 +640,11 @@ const GoogleMapGeofenceDrawer = ({
                 variant="contained"
                 color="primary"
                 onClick={handleSaveGeofence}
-              disabled={drawnPolygon.length === 0 || (showNameField && validateName && !geofenceName.trim())}
+                disabled={isSaving || drawnPolygon.length === 0 || (showNameField && validateName && !geofenceName.trim())}
                 fullWidth
+                startIcon={isSaving ? <CircularProgress size={20} color="inherit" /> : null}
               >
-                {initialGeofence ? 'Update Geofence' : 'Save Geofence'}
+                {isSaving ? 'Saving...' : (initialGeofence ? 'Update Geofence' : 'Save Geofence')}
               </Button>
             )}
             
