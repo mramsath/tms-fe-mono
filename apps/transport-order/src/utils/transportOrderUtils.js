@@ -263,6 +263,102 @@ export const organizeBulkUploadData = (
   return Object.values(orderGroups);
 };
 
+export const organizeBulkUploadDataERP = (
+  rawData,
+  masterData,
+  branchData,
+  defaultCustomerId
+) => {
+  const orderGroups = {};
+
+  // Filter out rows with invalid branch IDs first
+  const validRows = rawData.filter((row) => {
+    const branchId = getBranchIdByName(row.branchName, branchData);
+    if (!branchId) {
+      console.error(
+        `No valid branch ID found for branch name: ${row.branchName}`
+      );
+      return false;
+    }
+    return true;
+  });
+
+  validRows.forEach((row) => {
+    // Create a unique key for each order based on branch and delivery date (single)
+    const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}`;
+
+    if (!orderGroups[orderKey]) {
+      const branchId = getBranchIdByName(row.branchName, branchData);
+
+      // Normalize and validate optional fields from Excel
+      const normalizedPriority =
+        typeof row.priority === 'string'
+          ? row.priority.trim().toUpperCase()
+          : undefined;
+      const allowedPriorities = ['LOW', 'MEDIUM', 'HIGH'];
+
+      orderGroups[orderKey] = {
+        customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
+        branchId: branchId,
+        orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
+        orderDate: new Date().toISOString(),
+        orderDateTime: row.orderDateTime || new Date().toISOString(),
+        pickupLocationId: 0,
+        deliveryLocationId: branchId,
+        priority: allowedPriorities.includes(normalizedPriority)
+          ? normalizedPriority
+          : DEFAULT_VALUES.PRIORITY,
+        orderStatus: 'PENDING', // Set orderStatus at code level
+        earliestDeliveryDate:
+          row.deliveryDateFrom ||
+          row.earliestDeliveryDate ||
+          new Date().toISOString(),
+        ...(row.deliveryDateTo || row.latestDeliveryDate
+          ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate }
+          : {}),
+        packageCreateDTOS: [],
+      };
+    }
+
+    // Create a package for each transport item with quantities from Excel
+    const packageData = {
+      // Don't include productPackageId for bulk upload creation
+      type: row.packageType || DEFAULT_VALUES.PACKAGE_TYPE,
+      // packageQty: Number(row.packageQty) || DEFAULT_VALUES.PACKAGE_QUANTITY,
+      transportItemCreateDTOS: [],
+    };
+    console.log({ row, masterData });
+
+    // Convert names to IDs and add transport item data
+    const productId = getProductIdByName(row.productName, masterData);
+    console.log('productId', productId);
+    const uomId = getUomIdByName(row.uomName, row.productName, masterData);
+    console.log('uomId', uomId);
+    if (productId && uomId) {
+      const transportItem = {
+        productId: productId,
+        totalItemQty:
+          Number(row.totalItemQty) || DEFAULT_VALUES.TOTAL_ITEM_QUANTITY,
+        uomId: uomId,
+      };
+      packageData.transportItemCreateDTOS.push(transportItem);
+    }
+
+    // Add new package for each row
+    orderGroups[orderKey].packageCreateDTOS.push(packageData);
+
+    // If an id is provided in the sheet, set it as orderId for update payloads
+    if (row.id && !orderGroups[orderKey].orderId) {
+      const parsedId = Number(row.id);
+      if (!Number.isNaN(parsedId) && parsedId > 0) {
+        orderGroups[orderKey].orderId = parsedId;
+      }
+    }
+  });
+
+  return Object.values(orderGroups);
+};
+
 export const formatDate = (date) => {
   if (!date) return null;
   return formatDateForAPI(date);
