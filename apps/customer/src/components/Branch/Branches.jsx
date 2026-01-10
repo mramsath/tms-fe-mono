@@ -270,7 +270,7 @@ const Branches = ({
       console.error('Error syncing with Wialon:', error);
       setSnackbar({
         open: true,
-        message: 'Error syncing with Wialon. Please try again.',
+        message: 'Error syncing with Wialon. Please try again later.',
         severity: 'error',
       });
     } finally {
