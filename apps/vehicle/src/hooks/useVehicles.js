@@ -137,10 +137,8 @@ export default function useVehicles({ onSnack } = {}) {
       showSnack({ message: 'Sync failed', severity: 'error' });
     } finally {
       setIsSyncing(false);
-      // Always fetch vehicles regardless of sync success/failure
-      fetchVehicles({ page: 1 });
     }
-  }, [pageSize, showSnack, fetchVehicles]);
+  }, [pageSize, showSnack]);
 
   /* --------------------------------------------
      Delete
