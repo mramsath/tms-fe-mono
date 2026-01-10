@@ -119,7 +119,6 @@ export const useDrivers = ({ onSnack } = {}) => {
       if (trimmedSearch) params.search = trimmedSearch.toLowerCase();
       const response = await getAllWialonDrivers(params);
       if (response) {
-        await fetchDrivers(Boolean(trimmedSearch));
         onSnack?.({
           message: 'Sync completed. Wialon data is now up to date',
           severity: 'success',
@@ -134,6 +133,8 @@ export const useDrivers = ({ onSnack } = {}) => {
     } finally {
       setLoading(false);
       setIsSyncing(false);
+      // Always fetch drivers regardless of sync success/failure
+      await fetchDrivers(Boolean(trimmedSearch));
     }
   }, [currentPage, pageSize, searchQuery, fetchDrivers, onSnack]);
 
