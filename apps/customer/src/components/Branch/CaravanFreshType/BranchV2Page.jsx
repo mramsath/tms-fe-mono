@@ -609,8 +609,6 @@ const Branches = ({
 
     try {
       await syncBranchesWithWialon(selectedCustomerId);
-      await fetchBranches(selectedCustomerId);
-
       setSnackbar({
         open: true,
         message: 'Wialon sync completed successfully',
@@ -624,6 +622,8 @@ const Branches = ({
         severity: 'error',
       });
     } finally {
+      // Always fetch branches regardless of sync success/failure
+      await fetchBranches(selectedCustomerId);
       setIsSyncing(false);
       setLoading(false);
     }

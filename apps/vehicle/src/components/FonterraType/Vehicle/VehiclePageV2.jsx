@@ -149,9 +149,6 @@ const VehiclePageV2 = () => {
         setSearchQuery('');
         setCurrentPage(1);
         
-        // Always fetch the updated vehicle list after syncing
-        await fetchVehicles();
-        
         setSnackbar({
           open: true,
           message: t('vehicleWialoanFetched'),
@@ -167,6 +164,8 @@ const VehiclePageV2 = () => {
       });
     } finally {
       setLoading(false);
+      // Always fetch vehicles regardless of sync success/failure
+      await fetchVehicles();
     }
   };
 
