@@ -493,7 +493,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   useEffect(() => {
     const vehicleFilter = sessionStorage.getItem('vehicleFilter');
     if (vehicleFilter) {
-      setSearchQuery(vehicleFilter);
+      handleSearchHook(vehicleFilter);
       // Clear the filter from session storage after using it
       sessionStorage.removeItem('vehicleFilter');
     }
