@@ -666,6 +666,14 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   // Track routes that have been auto-populated to trigger API updates
   const processedAutoRoutesRef = useRef(new Set());
 
+  const existingRouteOrderIds = new Set(
+    (routes || []).flatMap((r) =>
+      (r.transportJobDTO?.transportOrders || r.transportOrderDTOS || []).map(
+        (order) => order.id
+      )
+    )
+  );
+
   // Auto-populate routes with matching orders from outlets when outlets change
   const { routes: routesWithAutoOrders, modifiedRoutes } = useMemo(() => {
     const modifiedRoutesSet = new Set();
@@ -848,14 +856,17 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         modifiedRoutesSet.add(routeId);
       }
 
+      const filteredMatchingOrders = matchingOrders.filter(
+        (order) => !existingRouteOrderIds.has(order.id)
+      );
+
       const updatedRoute = {
         ...route,
-        transportOrderDTOS: matchingOrders,
-        // Also update nested structure if present
+        transportOrderDTOS: filteredMatchingOrders,
         transportJobDTO: route.transportJobDTO
           ? {
               ...route.transportJobDTO,
-              transportOrders: matchingOrders,
+              transportOrders: filteredMatchingOrders,
             }
           : route.transportJobDTO,
       };
