@@ -37,7 +37,7 @@ const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckbox
   ];
 
   const displayDescription = description || 'High-frequency route covering major downtown areas with optimized stops for maximum efficiency and customer satisfaction.';
-  const displayStops = stops || stopCount || 0;
+  const displayStops = route.defaultBranchLocationDTOS?.length || route.branches?.length || route.branchLocations?.length || route.defaultBranches?.length || route.branchLocationDTOList?.length || route.branchLocationDTOS?.length || stops || stopCount || 0;
   const themeColors = userEmail ? getTenantColors(userEmail) : {};
 
   return (
