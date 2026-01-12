@@ -138,7 +138,7 @@ const ProductPageV2 = ({ userEmail }) => {
       };
 
       // Add search query
-      if (searchQuery.trim()) {
+      if (searchQuery && searchQuery.trim()) {
         params.search = searchQuery.trim();
       }
 
@@ -192,15 +192,15 @@ const ProductPageV2 = ({ userEmail }) => {
   }, [fetchProducts]);
 
   // Debounced search - reset to first page when searching
-  useEffect(() => {
-    const delayedSearch = setTimeout(() => {
-      if (currentPage !== 1 && searchQuery) {
-        setCurrentPage(1);
-      }
-    }, 500);
+  // useEffect(() => {
+  //   const delayedSearch = setTimeout(() => {
+  //     if (currentPage !== 1 && searchQuery) {
+  //       setCurrentPage(1);
+  //     }
+  //   }, 500);
 
-    return () => clearTimeout(delayedSearch);
-  }, [searchQuery, currentPage]);
+  //   return () => clearTimeout(delayedSearch);
+  // }, [searchQuery, currentPage]);
 
   // Reset to first page when date range changes - COMMENTED OUT
   // useEffect(() => {
@@ -251,6 +251,7 @@ const ProductPageV2 = ({ userEmail }) => {
 
   const handleSearch = (query) => {
     setSearchQuery(query);
+    setCurrentPage(1);
   };
 
   const handleStatusClick = (status) => {
@@ -953,6 +954,20 @@ const ProductPageV2 = ({ userEmail }) => {
     return <ProductForm product={selectedProduct} />;
   }
 
+  // ✅ Frontend search filtering (fallback)
+const filteredProducts = products.filter((p) => {
+  if (!searchQuery) return true;
+
+  const q = searchQuery.toLowerCase();
+
+  return (
+    p.name?.toLowerCase().includes(q) ||
+    p.itemCode?.toLowerCase().includes(q) ||
+    String(p.id)?.includes(q)
+  );
+});
+
+
   return (
     <Box
       sx={{
@@ -1157,7 +1172,7 @@ const ProductPageV2 = ({ userEmail }) => {
               marginRight: '10px',
             }}
           />
-        ) : products.length === 0 ? (
+        ) : filteredProducts === 0 ? (
           <Box
             sx={{
               width: '100%',
@@ -1174,7 +1189,7 @@ const ProductPageV2 = ({ userEmail }) => {
           </Box>
         ) : displayMode === 'grid' ? (
           <Box display="flex" flexWrap="wrap" gap={2}>
-            {products.map((product) => (
+            {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
@@ -1188,7 +1203,7 @@ const ProductPageV2 = ({ userEmail }) => {
           </Box>
         ) : (
           <ProductTable
-            products={products}
+            products={filteredProducts}
             onView={(id) => {
               const product = products.find(p => p.id === id);
               if (product) handleUpdate(product);
