@@ -16,14 +16,20 @@ import {
   Switch,
   Autocomplete,
   TextField,
-  Alert
+  Alert,
 } from '@mui/material';
 import { LoadingSpinner } from '@tms/shared';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { createRoute, getAllRouteswithbranch, createRouteSchedule, getRouteSchedulesByDate, getAllRoutes } from '../../../../services/CaravanFreshType/RouteService';
+import {
+  createRoute,
+  getAllRouteswithbranch,
+  createRouteSchedule,
+  getRouteSchedulesByDate,
+  getAllRoutes,
+} from '../../../../services/CaravanFreshType/RouteService';
 import { getAllVehicles } from '../../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
 import { getTempRoutes } from '../../../../utils/tempRouteStorage';
@@ -39,7 +45,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
   const [creatingRoute, setCreatingRoute] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState(null); // Track selected route object
   const [hasTempRoutes, setHasTempRoutes] = useState(false); // Track if temp routes exist for today
-const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
+  const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
 
   // Determine initial timeSchedule based on current time
   const getInitialTimeSchedule = () => {
@@ -48,15 +54,12 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
   };
 
   const validationSchema = Yup.object({
-    routeName: Yup.string()
-      .trim()
-      .required(t('jobPlanner.routeNameRequired')),
-    vehicleId: Yup.string()
-      .required(t('jobPlanner.vehicleRequired')),
+    routeName: Yup.string().trim().required(t('jobPlanner.routeNameRequired')),
+    vehicleId: Yup.string().required(t('jobPlanner.vehicleRequired')),
     timeSchedule: Yup.string()
       .oneOf(['MORNING', 'EVENING'], t('jobPlanner.timeScheduleRequired'))
       .required(t('jobPlanner.timeScheduleRequired')),
-    active: Yup.boolean()
+    active: Yup.boolean(),
   });
 
   const formik = useFormik({
@@ -64,7 +67,7 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       routeName: '',
       vehicleId: '',
       timeSchedule: getInitialTimeSchedule(),
-      active: true
+      active: true,
     },
     validationSchema,
     onSubmit: async (values) => {
@@ -72,23 +75,24 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       try {
         // Check if the route name matches an existing route
         let routeId;
-        
+
         if (selectedRoute && selectedRoute.id) {
           // Use existing route ID from selected route
           routeId = selectedRoute.id;
         } else {
           // Check if typed name matches existing route (search in all routes, not just filtered)
-          const existingRoute = routes.find(route => 
-            (route.routeName || route.name) === values.routeName.trim()
+          const existingRoute = routes.find(
+            (route) =>
+              (route.routeName || route.name) === values.routeName.trim()
           );
-          
+
           if (existingRoute) {
             routeId = existingRoute.id;
           } else {
             // Create new route first
             const newRouteData = {
               routeName: values.routeName.trim(),
-              active: values.active
+              active: values.active,
             };
             const createdRoute = await createRoute(newRouteData);
             routeId = createdRoute.id;
@@ -106,7 +110,7 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
           routeDate: formattedDate,
           vehicleId: parseInt(values.vehicleId),
           timeSchedule: values.timeSchedule,
-          branchIds: [] // Empty for now, can be populated later
+          branchIds: [], // Empty for now, can be populated later
         };
 
         const createdSchedule = await createRouteSchedule(scheduleData);
@@ -125,7 +129,7 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       } finally {
         setCreatingRoute(false);
       }
-    }
+    },
   });
 
   // Fetch vehicles and routes when modal opens or selectedDate changes
@@ -149,7 +153,7 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       const [vehiclesData, routesData, todaySchedules] = await Promise.all([
         getAllVehicles({ size: 100 }),
         getAllRouteswithbranch({ size: 100 }),
-        getRouteSchedulesByDate(dateForSchedules)
+        getRouteSchedulesByDate(dateForSchedules),
       ]);
 
       console.log('=== API RESPONSE DEBUG ===');
@@ -159,18 +163,24 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       console.log('==========================');
 
       // Extract vehicles - handle different response structures
-      const allVehicles = Array.isArray(vehiclesData) 
-        ? vehiclesData 
-        : (vehiclesData?.content || vehiclesData?.data?.content || vehiclesData?.data || []);
-      
+      const allVehicles = Array.isArray(vehiclesData)
+        ? vehiclesData
+        : vehiclesData?.content ||
+          vehiclesData?.data?.content ||
+          vehiclesData?.data ||
+          [];
+
       // Extract routes - handle different response structures
-      const allRoutes = Array.isArray(routesData) 
-        ? routesData 
-        : (routesData?.content || routesData?.data?.content || routesData?.data || []);
-      
+      const allRoutes = Array.isArray(routesData)
+        ? routesData
+        : routesData?.content ||
+          routesData?.data?.content ||
+          routesData?.data ||
+          [];
+
       console.log('Extracted vehicles count:', allVehicles.length);
       console.log('Extracted routes count:', allRoutes.length);
-      
+
       // Validate that we have arrays
       if (!Array.isArray(allVehicles)) {
         console.error('Vehicles data is not an array:', allVehicles);
@@ -178,14 +188,14 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       if (!Array.isArray(allRoutes)) {
         console.error('Routes data is not an array:', allRoutes);
       }
-      
+
       // Extract route IDs that already have schedules for today
       const routeIdsWithSchedules = new Set();
       // Extract vehicle IDs that are already assigned to routes for today
       const vehicleIdsWithSchedules = new Set();
 
       if (Array.isArray(todaySchedules)) {
-        todaySchedules.forEach(schedule => {
+        todaySchedules.forEach((schedule) => {
           // Filter route IDs
           if (schedule.routeId) {
             routeIdsWithSchedules.add(schedule.routeId);
@@ -196,11 +206,12 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
 
           // Filter vehicle IDs - match the same extraction logic used in RouteCard
           // From getAllRouteSchedules API response: transportJobDTO.vehicleId is the most common
-          const vehicleId = schedule.transportJobDTO?.vehicleId || 
-                           schedule.vehicleId || 
-                           schedule.vehicle?.id ||
-                           schedule.vehicleDTO?.id;
-          
+          const vehicleId =
+            schedule.transportJobDTO?.vehicleId ||
+            schedule.vehicleId ||
+            schedule.vehicle?.id ||
+            schedule.vehicleDTO?.id;
+
           if (vehicleId != null) {
             // Store both string and number versions to handle type mismatches
             vehicleIdsWithSchedules.add(vehicleId);
@@ -209,48 +220,68 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
           }
         });
       }
-      
+
       // Filter out routes that already have schedules for today
-      // const availableRoutes = allRoutes.filter(route => 
+      // const availableRoutes = allRoutes.filter(route =>
       //   !routeIdsWithSchedules.has(route.id)
       // );
 
       // Filter out vehicles that are already assigned to routes for today
-      // const availableVehicles = allVehicles.filter(vehicle => 
+      // const availableVehicles = allVehicles.filter(vehicle =>
       //   !vehicleIdsWithSchedules.has(vehicle.id)
       // );
-      const availableVehicles = allVehicles
+      const availableVehicles = allVehicles;
       console.log('=== VEHICLE AND ROUTE FILTERING DEBUG ===');
       console.log('All vehicles:', allVehicles.length);
       console.log('All routes:', allRoutes.length);
-      console.log('Today schedules count:', Array.isArray(todaySchedules) ? todaySchedules.length : 'Not an array');
+      console.log(
+        'Today schedules count:',
+        Array.isArray(todaySchedules) ? todaySchedules.length : 'Not an array'
+      );
       console.log('Today schedules data:', todaySchedules);
-      
+
       // Log detailed vehicle ID extraction
       if (Array.isArray(todaySchedules)) {
         todaySchedules.forEach((schedule, index) => {
-          const vehicleId = schedule.transportJobDTO?.vehicleId || 
-                           schedule.vehicleId || 
-                           schedule.vehicle?.id ||
-                           schedule.vehicleDTO?.id;
+          const vehicleId =
+            schedule.transportJobDTO?.vehicleId ||
+            schedule.vehicleId ||
+            schedule.vehicle?.id ||
+            schedule.vehicleDTO?.id;
           console.log(`Schedule ${index}:`, {
             'transportJobDTO.vehicleId': schedule.transportJobDTO?.vehicleId,
-            'vehicleId': schedule.vehicleId,
+            vehicleId: schedule.vehicleId,
             'vehicle.id': schedule.vehicle?.id,
             'vehicleDTO.id': schedule.vehicleDTO?.id,
-            'extracted_vehicleId': vehicleId
+            extracted_vehicleId: vehicleId,
           });
         });
       }
-      
-      console.log('Vehicle IDs with schedules:', Array.from(vehicleIdsWithSchedules));
-      console.log('Route IDs with schedules:', Array.from(routeIdsWithSchedules));
+
+      console.log(
+        'Vehicle IDs with schedules:',
+        Array.from(vehicleIdsWithSchedules)
+      );
+      console.log(
+        'Route IDs with schedules:',
+        Array.from(routeIdsWithSchedules)
+      );
       console.log('Available vehicles (filtered):', availableVehicles.length);
       console.log('Available routes:', allRoutes.length);
-      console.log('Filtered out vehicles:', allVehicles.filter(v => vehicleIdsWithSchedules.has(v.id)).map(v => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`));
-      console.log('Available vehicles list:', availableVehicles.map(v => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`));
+      console.log(
+        'Filtered out vehicles:',
+        allVehicles
+          .filter((v) => vehicleIdsWithSchedules.has(v.id))
+          .map((v) => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`)
+      );
+      console.log(
+        'Available vehicles list:',
+        availableVehicles.map(
+          (v) => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`
+        )
+      );
       console.log('=======================================');
-      
+
       setVehicles(allVehicles);
       setFilteredVehicles(availableVehicles);
       setRoutes(allRoutes);
@@ -261,7 +292,7 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       console.error('Error details:', {
         message: error?.message,
         response: error?.response?.data,
-        status: error?.response?.status
+        status: error?.response?.status,
       });
       // Set empty arrays on error
       setVehicles([]);
@@ -274,8 +305,6 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       setLoadingRoutes(false);
     }
   };
-
-
 
   const handleClose = () => {
     if (!creatingRoute) {
@@ -300,17 +329,25 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
       PaperProps={{
         sx: {
           borderRadius: 2,
-          boxShadow: '0px 8px 32px rgba(0, 0, 0, 0.12)'
-        }
+          boxShadow: '0px 8px 32px rgba(0, 0, 0, 0.12)',
+        },
       }}
     >
       <form onSubmit={formik.handleSubmit}>
         <DialogTitle sx={{ p: 3, pb: 2 }}>
-          <Box display="flex" justifyContent="space-between" alignItems="center">
+          <Box
+            display="flex"
+            justifyContent="space-between"
+            alignItems="center"
+          >
             <Typography variant="h6" fontWeight={600}>
               {t('jobPlanner.assignRoute')}
             </Typography>
-            <IconButton onClick={handleClose} size="small" disabled={creatingRoute}>
+            <IconButton
+              onClick={handleClose}
+              size="small"
+              disabled={creatingRoute}
+            >
               <CloseIcon />
             </IconButton>
           </Box>
@@ -339,7 +376,10 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
                   formik.setFieldValue('routeName', newValue);
                   setSelectedRoute(null); // Clear selected route when typing
                 } else if (newValue) {
-                  const routeName = newValue.routeName || newValue.name || `Route ${newValue.id}`;
+                  const routeName =
+                    newValue.routeName ||
+                    newValue.name ||
+                    `Route ${newValue.id}`;
                   formik.setFieldValue('routeName', routeName);
                   setSelectedRoute(newValue); // Store the selected route object
                 } else {
@@ -350,8 +390,8 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
               onInputChange={(event, newInputValue) => {
                 formik.setFieldValue('routeName', newInputValue);
                 // If user is typing and input doesn't match any existing route, clear selectedRoute
-                const matchingRoute = filteredRoutes.find(route => 
-                  (route.routeName || route.name) === newInputValue
+                const matchingRoute = filteredRoutes.find(
+                  (route) => (route.routeName || route.name) === newInputValue
                 );
                 if (!matchingRoute) {
                   setSelectedRoute(null);
@@ -365,8 +405,12 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
                   label={t('jobPlanner.selectRoute')}
                   variant="outlined"
                   fullWidth
-                  error={formik.touched.routeName && Boolean(formik.errors.routeName)}
-                  helperText={formik.touched.routeName && formik.errors.routeName}
+                  error={
+                    formik.touched.routeName && Boolean(formik.errors.routeName)
+                  }
+                  helperText={
+                    formik.touched.routeName && formik.errors.routeName
+                  }
                   onBlur={formik.handleBlur}
                   name="routeName"
                   sx={{
@@ -396,8 +440,9 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
                 </Box>
               )}
               noOptionsText={
-                filteredRoutes.length === 0 && routes.length > 0 
-                  ? t('jobPlanner.allRoutesAlreadyScheduled') || 'All routes already have schedules for today'
+                filteredRoutes.length === 0 && routes.length > 0
+                  ? t('jobPlanner.allRoutesAlreadyScheduled') ||
+                    'All routes already have schedules for today'
                   : t('noRoutesAvailable') || 'No routes available'
               }
               sx={{
@@ -414,7 +459,9 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
 
             <FormControl
               fullWidth
-              error={formik.touched.vehicleId && Boolean(formik.errors.vehicleId)}
+              error={
+                formik.touched.vehicleId && Boolean(formik.errors.vehicleId)
+              }
               variant="outlined"
             >
               <InputLabel>{t('jobPlanner.selectVehicle')}</InputLabel>
@@ -437,7 +484,11 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
                 {loadingVehicles ? (
                   <MenuItem disabled>
                     <Box display="flex" alignItems="center" gap={1}>
-                      <LoadingSpinner variant="dotted-circle" size={16} color="#053E7F" />
+                      <LoadingSpinner
+                        variant="dotted-circle"
+                        size={16}
+                        color="#053E7F"
+                      />
                       <Typography variant="body2" color="text.secondary">
                         {t('common.loading')}...
                       </Typography>
@@ -446,45 +497,60 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
                 ) : filteredVehicles.length === 0 ? (
                   <MenuItem disabled>
                     <Typography variant="body2" color="text.secondary">
-                      {vehicles.length > 0 
-                        ? (t('jobPlanner.allVehiclesAlreadyAssigned') || 'All vehicles already assigned for today')
-                        : (t('jobPlanner.noVehiclesAvailable') || 'No vehicles available')
-                      }
+                      {vehicles.length > 0
+                        ? t('jobPlanner.allVehiclesAlreadyAssigned') ||
+                          'All vehicles already assigned for today'
+                        : t('jobPlanner.noVehiclesAvailable') ||
+                          'No vehicles available'}
                     </Typography>
                   </MenuItem>
                 ) : (
                   filteredVehicles.map((vehicle) => {
                     const isScheduled = scheduledVehicleIds.has(vehicle.id);
-                  
+
                     const baseLabel =
-                      (vehicle.name && vehicle.name !== "null" ? vehicle.name : null) ||
-                      (vehicle.registrationPlate && vehicle.registrationPlate !== "null" ? `Vehicle No: ${vehicle.registrationPlate}` : null) ||
-                      (vehicle.id ? `Vehicle ID: ${vehicle.id}` : "Unnamed Vehicle");
-                  
-                    const capacity = vehicle.capacity ?? vehicle.vehicleCapacity;
-                    const label = capacity ? `${baseLabel} (Capacity: ${capacity})` : baseLabel;
-                  
+                      (vehicle.name && vehicle.name !== 'null'
+                        ? vehicle.name
+                        : null) ||
+                      (vehicle.registrationPlate &&
+                      vehicle.registrationPlate !== 'null'
+                        ? `Vehicle No: ${vehicle.registrationPlate}`
+                        : null) ||
+                      (vehicle.id
+                        ? `Vehicle ID: ${vehicle.id}`
+                        : 'Unnamed Vehicle');
+
+                    const capacity =
+                      vehicle.capacity ?? vehicle.vehicleCapacity;
+                    const label = capacity
+                      ? `${baseLabel} (Capacity: ${capacity})`
+                      : baseLabel;
+
                     return (
                       <MenuItem key={vehicle.id} value={vehicle.id}>
                         {/* Colored dot for availability */}
                         <span
                           style={{
-                            display: "inline-block",
+                            display: 'inline-block',
                             width: 10,
                             height: 10,
-                            borderRadius: "50%",
-                            backgroundColor: isScheduled ? "red" : "green",
+                            borderRadius: '50%',
+                            backgroundColor: isScheduled ? 'red' : 'green',
                             marginRight: 8,
                           }}
                         ></span>
                         {label}
                       </MenuItem>
                     );
-                  })                  
+                  })
                 )}
               </Select>
               {formik.touched.vehicleId && formik.errors.vehicleId && (
-                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                <Typography
+                  variant="caption"
+                  color="error"
+                  sx={{ mt: 0.5, ml: 1.5 }}
+                >
                   {formik.errors.vehicleId}
                 </Typography>
               )}
@@ -492,7 +558,10 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
 
             <FormControl
               fullWidth
-              error={formik.touched.timeSchedule && Boolean(formik.errors.timeSchedule)}
+              error={
+                formik.touched.timeSchedule &&
+                Boolean(formik.errors.timeSchedule)
+              }
               variant="outlined"
             >
               <InputLabel>{'Time Schedule'}</InputLabel>
@@ -522,9 +591,18 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
                     <Typography variant="body2">Evening</Typography>
                   </Box>
                 </MenuItem>
+                <MenuItem value="ON_DEMAND">
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <Typography variant="body2">On Demand</Typography>
+                  </Box>
+                </MenuItem>
               </Select>
               {formik.touched.timeSchedule && formik.errors.timeSchedule && (
-                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>
+                <Typography
+                  variant="caption"
+                  color="error"
+                  sx={{ mt: 0.5, ml: 1.5 }}
+                >
                   {formik.errors.timeSchedule}
                 </Typography>
               )}
@@ -571,7 +649,9 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
           <Button
             type="submit"
             variant="contained"
-            disabled={loadingVehicles || loadingRoutes || creatingRoute || hasTempRoutes}
+            disabled={
+              loadingVehicles || loadingRoutes || creatingRoute || hasTempRoutes
+            }
             sx={{
               backgroundColor: '#1976d2',
               '&:hover': {
@@ -583,14 +663,26 @@ const [scheduledVehicleIds, setScheduledVehicleIds] = useState(new Set());
             }}
           >
             {creatingRoute ? (
-              <Box display="flex" alignItems="center" justifyContent="center" gap={1} sx={{ width: '100%' }}>
+              <Box
+                display="flex"
+                alignItems="center"
+                justifyContent="center"
+                gap={1}
+                sx={{ width: '100%' }}
+              >
                 {/* <LoadingSpinner variant="dotted-circle" size={16} color="inherit" /> */}
-                <Typography variant="button" sx={{ fontSize: '0.875rem', textTransform: 'none' }}>
+                <Typography
+                  variant="button"
+                  sx={{ fontSize: '0.875rem', textTransform: 'none' }}
+                >
                   {t('jobPlanner.processing')}...
                 </Typography>
               </Box>
             ) : (
-              <Typography variant="button" sx={{ fontSize: '0.875rem', textTransform: 'none' }}>
+              <Typography
+                variant="button"
+                sx={{ fontSize: '0.875rem', textTransform: 'none' }}
+              >
                 {t('jobPlanner.createRoute')}
               </Typography>
             )}
