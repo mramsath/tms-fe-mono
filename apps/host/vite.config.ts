@@ -78,6 +78,9 @@ export default defineConfig(() => ({
     port: 5173,
     host: 'localhost',
   },
+  define: {
+    global: 'window',
+  },
   plugins: [
     react(),
     federation({
