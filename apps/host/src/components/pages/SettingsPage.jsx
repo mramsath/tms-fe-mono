@@ -14,15 +14,16 @@ import {
   ListItemIcon,
   ListItemText,
   ListItemSecondaryAction,
+  useTheme,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import LanguageIcon from '@mui/icons-material/Language';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import { blue, grey } from '@mui/material/colors';
-import { useTheme } from '@tms/shared';
+import { useTheme as useAppTheme, getTenantColors } from '@tms/shared';
 
-const SettingsPage = () => {
+const SettingsPage = ({ userInfo }) => {
   const [notifications, setNotifications] = useState({
     email: true,
     push: false,
@@ -30,7 +31,10 @@ const SettingsPage = () => {
   });
   const [showSuccess, setShowSuccess] = useState(false);
   const { t } = useTranslation();
-  const { darkMode, toggleDarkMode } = useTheme();
+  const { darkMode, toggleDarkMode } = useAppTheme();
+  
+  const theme = useTheme();
+  const tenantColors = getTenantColors(userInfo?.tenantId);
 
   const handleNotificationChange = (key) => (e) => {
     setNotifications((prev) => ({ ...prev, [key]: e.target.checked }));
@@ -45,10 +49,10 @@ const SettingsPage = () => {
   const renderNotificationsSection = () => (
     <Card
       elevation={0}
-      sx={{ borderRadius: 3, border: `1px solid ${grey[200]}` }}
+      sx={{ borderRadius: 3, border: `1px solid ${tenantColors.borderColor || grey[200]}` }}
     >
       <CardContent sx={{ p: 4 }}>
-        <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>
+        <Typography variant="h6" sx={{ fontWeight: 600, mb: 3, color: tenantColors.textPrimary }}>
           Notification Preferences
         </Typography>
         <List>
@@ -71,14 +75,29 @@ const SettingsPage = () => {
           ].map((item) => (
             <ListItem key={item.key} sx={{ px: 0 }}>
               <ListItemIcon>
-                <NotificationsIcon color="primary" />
+                <NotificationsIcon sx={{ color: tenantColors.primary || 'primary.main' }} />
               </ListItemIcon>
-              <ListItemText primary={item.label} secondary={item.description} />
+              <ListItemText 
+                primary={item.label} 
+                secondary={item.description}
+                primaryTypographyProps={{ color: tenantColors.textPrimary }}
+                secondaryTypographyProps={{ color: tenantColors.textSecondary }}
+              />
               <ListItemSecondaryAction>
                 <Switch
                   checked={notifications[item.key]}
                   onChange={handleNotificationChange(item.key)}
-                  color="primary"
+                  sx={{
+                    '& .MuiSwitch-switchBase.Mui-checked': {
+                      color: tenantColors.primary,
+                      '&:hover': {
+                        backgroundColor: tenantColors.hover,
+                      },
+                    },
+                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                      backgroundColor: tenantColors.primary,
+                    },
+                  }}
                 />
               </ListItemSecondaryAction>
             </ListItem>
@@ -90,34 +109,46 @@ const SettingsPage = () => {
 
   const renderPreferencesSection = () => (
     <Stack spacing={4}>
-      <Card
+      {/* <Card
         elevation={0}
-        sx={{ borderRadius: 3, border: `1px solid ${grey[200]}` }}
-      >
-        <CardContent sx={{ p: 4 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>
+        sx={{ borderRadius: 3, border: `1px solid ${tenantColors.borderColor || grey[200]}` }}
+      > */}
+        {/* <CardContent sx={{ p: 4 }}> */}
+          {/* <Typography variant="h6" sx={{ fontWeight: 600, mb: 3, color: tenantColors.textPrimary }}>
             App Preferences
           </Typography>
           <List>
             <ListItem sx={{ px: 0 }}>
               <ListItemIcon>
-                <DarkModeIcon color="primary" />
+                <DarkModeIcon sx={{ color: tenantColors.primary || 'primary.main' }} />
               </ListItemIcon>
               <ListItemText
                 primary="Dark Mode"
                 secondary="Switch to dark theme"
+                primaryTypographyProps={{ color: tenantColors.textPrimary }}
+                secondaryTypographyProps={{ color: tenantColors.textSecondary }}
               />
               <ListItemSecondaryAction>
                 <Switch
                   checked={darkMode}
                   onChange={handleDarkModeChange}
-                  color="primary"
+                  sx={{
+                    '& .MuiSwitch-switchBase.Mui-checked': {
+                      color: tenantColors.primary,
+                      '&:hover': {
+                        backgroundColor: tenantColors.hover,
+                      },
+                    },
+                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                      backgroundColor: tenantColors.primary,
+                    },
+                  }}
                 />
               </ListItemSecondaryAction>
             </ListItem>
-          </List>
-        </CardContent>
-      </Card>
+          </List> */}
+        {/* </CardContent> */}
+      {/* </Card> */}
     </Stack>
   );
 
@@ -139,14 +170,14 @@ const SettingsPage = () => {
           sx={{
             fontWeight: 800,
             mb: 1,
-            background: `linear-gradient(135deg, ${blue[600]} 0%, ${blue[100]} 100%)`,
+            background: `linear-gradient(135deg, ${tenantColors.primary || blue[600]} 0%, ${tenantColors.primaryLight || blue[100]} 100%)`,
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
           }}
         >
           Settings
         </Typography>
-        <Typography variant="body1" color="text.secondary">
+        <Typography variant="body1" sx={{ color: tenantColors.textSecondary || 'text.secondary' }}>
           Customize your notifications and preferences
         </Typography>
       </Box>
