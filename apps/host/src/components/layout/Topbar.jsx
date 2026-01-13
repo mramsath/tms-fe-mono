@@ -39,16 +39,9 @@ import {
   markMessageAsRead,
 } from '../../services/MessageService';
 import { getTenantColors } from '@tms/shared';
-import useFakeNotifications from '../../hooks/useFakeNotifications';
-import useTopicSubscription from '../../hooks/useTopicSubscription';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const theme = useTheme();
-  // const tempNotifications = useFakeNotifications(3000); // generate every 3 sec
-  const temp_messages = useTopicSubscription(
-    'https://api.core.dev.tms.kainglobe.com/ws'
-  );
-  console.log({ temp_messages });
 
   const tenantColors = getTenantColors(user?.tenantId);
   const [anchorEl, setAnchorEl] = useState(null);
