@@ -1,52 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
 
-/**
- * Custom hook to subscribe to a WebSocket topic
- * @param {string} wsUrl - WebSocket URL (e.g., "ws://localhost:8085/ws")
- * @param {string} topic - topic name (e.g., "arrival")
- */
-const useWebSocketNotifications = (wsUrl, topic) => {
+const useTopicSubscription = (wsUrl, topic) => {
   const [notifications, setNotifications] = useState([]);
   const socketRef = useRef(null);
 
   useEffect(() => {
-    socketRef.current = new WebSocket(wsUrl);
+    if (!wsUrl) return;
 
-    socketRef.current.onopen = () => {
-      console.log('✅ Connected to WebSocket');
+    const socket = new WebSocket(wsUrl);
+    socketRef.current = socket;
 
-      // Subscribe to topic (if backend supports topic-based messages)
-      socketRef.current.send(
-        JSON.stringify({
-          action: 'subscribe',
-          topic: '/topic/arrival',
-        })
-      );
-    };
+    socket.onopen = () => {
+      console.log('✅ WebSocket connected');
 
-    socketRef.current.onmessage = (event) => {
-      try {
-        const notification = JSON.parse(event.data);
-        setNotifications((prev) => [notification, ...prev]);
-      } catch (err) {
-        console.error('Error parsing message:', event.data);
+      // OPTIONAL: only if backend supports topic-based subscription
+      if (topic) {
+        socket.send(
+          JSON.stringify({
+            action: 'subscribe',
+            topic,
+          })
+        );
       }
     };
 
-    socketRef.current.onerror = (err) => {
-      console.error('❌ WebSocket error:', err);
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        setNotifications((prev) => [data, ...prev]);
+      } catch {
+        console.warn('Non-JSON message:', event.data);
+      }
     };
 
-    socketRef.current.onclose = () => {
-      console.log('WebSocket disconnected');
+    socket.onerror = (error) => {
+      console.error('❌ WebSocket error:', error);
+    };
+
+    socket.onclose = () => {
+      console.log('🔌 WebSocket disconnected');
     };
 
     return () => {
-      socketRef.current.close();
+      if (socketRef.current?.readyState === WebSocket.OPEN) {
+        socketRef.current.close();
+      }
     };
   }, [wsUrl, topic]);
 
   return notifications;
 };
 
-export default useWebSocketNotifications;
+export default useTopicSubscription;
