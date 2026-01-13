@@ -423,6 +423,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
                       },
                     },
                   }}
+                  size="small"
                   InputProps={{
                     ...params.InputProps,
                     endAdornment: (
@@ -463,6 +464,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
                 formik.touched.vehicleId && Boolean(formik.errors.vehicleId)
               }
               variant="outlined"
+              size="small"
             >
               <InputLabel>{t('jobPlanner.selectVehicle')}</InputLabel>
               <Select
@@ -580,6 +582,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
                     borderColor: '#1976d2',
                   },
                 }}
+                size="small"
               >
                 <MenuItem value="MORNING">
                   <Box display="flex" alignItems="center" gap={1}>
