@@ -12,6 +12,7 @@ import {
   Alert,
   Box,
   Button,
+  IconButton,
   Typography,
   useMediaQuery,
   useTheme,
@@ -46,6 +47,11 @@ import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import GridViewIcon from '@mui/icons-material/GridView';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import ProductTable from './ProductTable';
+
 
 const ProductPageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
@@ -103,6 +109,7 @@ const ProductPageV2 = ({ userEmail }) => {
   const [editRowData, setEditRowData] = useState([]);
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [viewMode, setViewMode] = useState('normal'); // New state for view mode
+  const [displayMode, setDisplayMode] = useState('grid'); // New state for display mode
   const showCheckboxes = viewMode === 'select'; // Computed value
   const [isSelectionMode, setIsSelectionMode] = useState(false); // Add selection mode state
 
@@ -131,7 +138,7 @@ const ProductPageV2 = ({ userEmail }) => {
       };
 
       // Add search query
-      if (searchQuery.trim()) {
+      if (searchQuery && searchQuery.trim()) {
         params.search = searchQuery.trim();
       }
 
@@ -185,15 +192,15 @@ const ProductPageV2 = ({ userEmail }) => {
   }, [fetchProducts]);
 
   // Debounced search - reset to first page when searching
-  useEffect(() => {
-    const delayedSearch = setTimeout(() => {
-      if (currentPage !== 1 && searchQuery) {
-        setCurrentPage(1);
-      }
-    }, 500);
+  // useEffect(() => {
+  //   const delayedSearch = setTimeout(() => {
+  //     if (currentPage !== 1 && searchQuery) {
+  //       setCurrentPage(1);
+  //     }
+  //   }, 500);
 
-    return () => clearTimeout(delayedSearch);
-  }, [searchQuery, currentPage]);
+  //   return () => clearTimeout(delayedSearch);
+  // }, [searchQuery, currentPage]);
 
   // Reset to first page when date range changes - COMMENTED OUT
   // useEffect(() => {
@@ -244,6 +251,7 @@ const ProductPageV2 = ({ userEmail }) => {
 
   const handleSearch = (query) => {
     setSearchQuery(query);
+    setCurrentPage(1);
   };
 
   const handleStatusClick = (status) => {
@@ -946,6 +954,20 @@ const ProductPageV2 = ({ userEmail }) => {
     return <ProductForm product={selectedProduct} />;
   }
 
+  // ✅ Frontend search filtering (fallback)
+const filteredProducts = products.filter((p) => {
+  if (!searchQuery) return true;
+
+  const q = searchQuery.toLowerCase();
+
+  return (
+    p.name?.toLowerCase().includes(q) ||
+    p.itemCode?.toLowerCase().includes(q) ||
+    String(p.id)?.includes(q)
+  );
+});
+
+
   return (
     <Box
       sx={{
@@ -1065,6 +1087,75 @@ const ProductPageV2 = ({ userEmail }) => {
             }
             executeIcon={<DeleteForeverIcon />}
           />
+
+          {/* View Mode Toggle Buttons */}
+          <ToggleButtonGroup
+            value={displayMode}
+            exclusive
+            onChange={(event, nextMode) => {
+              if (nextMode) {
+                setDisplayMode(nextMode);
+              }
+            }}
+            size="small"
+            sx={{
+              '& .MuiToggleButton-root': {
+                border: '1px solid rgba(0, 0, 0, 0.12)',
+                px: {
+                  xs: 1,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                  sm: 1.5,
+                },
+                minWidth: {
+                  xs: 40,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                  sm: 44,
+                },
+                height: {
+                  xs: 36,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                  sm: 38,
+                },
+                '&.Mui-selected': {
+                  backgroundColor: 'primary.backgroundSecondary',
+                  borderColor: 'black',
+                  '&:hover': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'primary.backgroundSecondary',
+                  },
+                },
+                '&:hover': {
+                  backgroundColor: 'action.hover',
+                  borderColor: 'black',
+                },
+              },
+            }}
+          >
+            <ToggleButton value="grid" aria-label="grid view">
+              <GridViewIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)': '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+            <ToggleButton value="list" aria-label="list view">
+              <FormatListBulletedIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)': '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+          </ToggleButtonGroup>
         </Box>
       </Box>
 
@@ -1081,37 +1172,51 @@ const ProductPageV2 = ({ userEmail }) => {
               marginRight: '10px',
             }}
           />
-        ) : (
-          <Box display="flex" flexWrap="wrap" gap={2}>
-            {products.length === 0 ? (
-              <Box
-                sx={{
-                  width: '100%',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  color: '#666',
-                  fontSize: '1.1rem',
-                }}
-              >
-                {searchQuery
-                  ? 'No products found matching your criteria'
-                  : 'No products found'}
-              </Box>
-            ) : (
-              products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onDelete={openConfirmation}
-                  onUpdate={handleUpdate}
-                  isChecked={selectedProducts.some((p) => p.id === product.id)}
-                  onCheckboxToggle={handleCheckboxToggle}
-                  showCheckboxes={showCheckboxes} // Pass to conditionally show checkboxes
-                />
-              ))
-            )}
+        ) : filteredProducts === 0 ? (
+          <Box
+            sx={{
+              width: '100%',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              color: '#666',
+              fontSize: '1.1rem',
+            }}
+          >
+            {searchQuery
+              ? 'No products found matching your criteria'
+              : 'No products found'}
           </Box>
+        ) : displayMode === 'grid' ? (
+          <Box display="flex" flexWrap="wrap" gap={2}>
+            {filteredProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onDelete={openConfirmation}
+                onUpdate={handleUpdate}
+                isChecked={selectedProducts.some((p) => p.id === product.id)}
+                onCheckboxToggle={handleCheckboxToggle}
+                showCheckboxes={showCheckboxes} // Pass to conditionally show checkboxes
+              />
+            ))}
+          </Box>
+        ) : (
+          <ProductTable
+            products={filteredProducts}
+            onView={(id) => {
+              const product = products.find(p => p.id === id);
+              if (product) handleUpdate(product);
+            }}
+            onEdit={(id) => {
+              const product = products.find(p => p.id === id);
+              if (product) handleUpdate(product);
+            }}
+            onDelete={(id) => {
+              setSelectedId(id);
+              setShowConfirm(true);
+            }}
+          />
         )}
       </Box>
 
