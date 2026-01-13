@@ -28,31 +28,32 @@ import ListItemText from '@mui/material/ListItemText';
 import CircularProgress from '@mui/material/CircularProgress';
 import { getTenantLogo } from '@tms/shared';
 import { useTheme } from '@mui/material/styles';
-import { 
-  getAllNotifications, 
+import {
+  getAllNotifications,
   getUnreadNotificationCount,
-  markNotificationAsRead 
+  markNotificationAsRead,
 } from '../../services/NotificationService';
-import { 
-  getAllMessages, 
+import {
+  getAllMessages,
   getUnreadMessageCount,
-  markMessageAsRead 
+  markMessageAsRead,
 } from '../../services/MessageService';
 import { getTenantColors } from '@tms/shared';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const theme = useTheme();
+
   const tenantColors = getTenantColors(user?.tenantId);
   const [anchorEl, setAnchorEl] = useState(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState(null);
   const [messageAnchorEl, setMessageAnchorEl] = useState(null);
-  
+
   // State for notifications
   const [notifications, setNotifications] = useState([]);
   const [notificationCount, setNotificationCount] = useState(0);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState(null);
-  
+
   // State for messages
   const [messages, setMessages] = useState([]);
   const [messageCount, setMessageCount] = useState(0);
@@ -196,7 +197,6 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
     }
   };
 
-
   // All users of same tenant get same logo regardless of role
   const selectedLogo = getTenantLogo(user?.tenantId);
 
@@ -204,7 +204,8 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
     <AppBar
       position="fixed"
       sx={{
-        backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+        backgroundColor:
+          tenantColors.headerBackground || theme.palette.background.paper,
         color: tenantColors.textPrimary || theme.palette.text.primary,
         height: '64px',
         boxShadow: theme.shadows[1],
@@ -249,8 +250,8 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
           {!isMobile && (
             <>
               {/* Hidden: Messages and Notifications Icons */}
-              <Box sx={{ display: 'none' }}>
-                <Tooltip title={t('messages')}>
+              <Box>
+                {/* <Tooltip title={t('messages')}>
                   <IconButton
                     sx={{ color: tenantColors.primary }}
                     onClick={handleMessageOpen}
@@ -259,17 +260,20 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                       <ChatIcon />
                     </Badge>
                   </IconButton>
-                </Tooltip>
-                <Tooltip title={t('notifications')}>
+                </Tooltip> */}
+                {/* <Tooltip title={t('notifications')}>
                   <IconButton
                     sx={{ color: tenantColors.primary }}
                     onClick={handleNotificationOpen}
                   >
-                    <Badge badgeContent={notificationCount} color="error">
+                    <Badge
+                      badgeContent={tempNotifications.length}
+                      color="error"
+                    >
                       <NotificationsIcon />
                     </Badge>
                   </IconButton>
-                </Tooltip>
+                </Tooltip> */}
               </Box>
 
               {/* User Profile */}
@@ -279,7 +283,10 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
 
           {/* Three Dots Menu */}
           <Tooltip title={t('menu')}>
-            <IconButton sx={{ color: tenantColors.primary }} onClick={handleMenuOpen}>
+            <IconButton
+              sx={{ color: tenantColors.primary }}
+              onClick={handleMenuOpen}
+            >
               <MenuIcon />
             </IconButton>
           </Tooltip>
@@ -293,7 +300,9 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               elevation: 3,
               sx: {
                 minWidth: 200,
-                backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+                backgroundColor:
+                  tenantColors.headerBackground ||
+                  theme.palette.background.paper,
                 color: tenantColors.textPrimary || theme.palette.text.primary,
               },
             }}
@@ -333,7 +342,9 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               sx: {
                 width: 350,
                 maxHeight: 400,
-                backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+                backgroundColor:
+                  tenantColors.headerBackground ||
+                  theme.palette.background.paper,
                 color: tenantColors.textPrimary || theme.palette.text.primary,
               },
             }}
@@ -364,18 +375,22 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                 notifications.map((notification, index) => (
                   <ListItem
                     key={notification.id || index}
-                    sx={{ 
+                    sx={{
                       borderBottom: `1px solid ${theme.palette.divider}`,
                       cursor: 'pointer',
                       '&:hover': {
                         backgroundColor: theme.palette.action.hover,
-                      }
+                      },
                     }}
                     onClick={() => handleNotificationClick(notification.id)}
                   >
                     <ListItemText
                       primary={notification.title || notification.message}
-                      secondary={notification.createdAt ? new Date(notification.createdAt).toLocaleString() : ''}
+                      secondary={
+                        notification.createdAt
+                          ? new Date(notification.createdAt).toLocaleString()
+                          : ''
+                      }
                       primaryTypographyProps={{
                         fontSize: '0.875rem',
                         color: theme.palette.text.primary,
@@ -402,7 +417,9 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
               sx: {
                 width: 350,
                 maxHeight: 400,
-                backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+                backgroundColor:
+                  tenantColors.headerBackground ||
+                  theme.palette.background.paper,
                 color: tenantColors.textPrimary || theme.palette.text.primary,
               },
             }}
@@ -433,12 +450,12 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                 messages.map((message, index) => (
                   <ListItem
                     key={message.id || index}
-                    sx={{ 
+                    sx={{
                       borderBottom: `1px solid ${theme.palette.divider}`,
                       cursor: 'pointer',
                       '&:hover': {
                         backgroundColor: theme.palette.action.hover,
-                      }
+                      },
                     }}
                     onClick={() => handleMessageClick(message.id)}
                   >
@@ -459,7 +476,9 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                             variant="caption"
                             color={theme.palette.text.secondary}
                           >
-                            {message.createdAt ? new Date(message.createdAt).toLocaleString() : message.time}
+                            {message.createdAt
+                              ? new Date(message.createdAt).toLocaleString()
+                              : message.time}
                           </Typography>
                         </Box>
                       }
