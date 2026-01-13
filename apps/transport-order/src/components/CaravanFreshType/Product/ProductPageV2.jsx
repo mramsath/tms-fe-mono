@@ -52,14 +52,13 @@ import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ProductTable from './ProductTable';
 
-
 const ProductPageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
   // Product export configuration - only include specified keys
   const productExportHeaders = [
     'name',
     'itemCode',
-    'categoryId',
+    'categoryName',
     'uomData',
     'baseUom',
     'transportableVehicleCategory',
@@ -323,10 +322,31 @@ const ProductPageV2 = ({ userEmail }) => {
       if (format === 'csv') {
         // For CSV, flatten nested fields to match template structure
         const flattened = (allProductsForExport || []).map((p) => {
+          // Resolve category name for CSV
+          const categoryName = (() => {
+            if (p.categoryName) return p.categoryName;
+            const found = (categories || []).find(
+              (c) =>
+                (c.id && c.id === p.categoryId) ||
+                (c.name &&
+                  c.name.toLowerCase().trim() ===
+                    String(p.categoryName || '')
+                      .toLowerCase()
+                      .trim()) ||
+                (c.categoryId && c.categoryId === p.categoryId) ||
+                (c.categoryName &&
+                  c.categoryName.toLowerCase().trim() ===
+                    String(p.categoryName || '')
+                      .toLowerCase()
+                      .trim())
+            );
+            return found ? found.name || found.categoryName : '';
+          })();
+
           return {
             name: p.name || '',
             itemCode: p.itemCode || '',
-            categoryId: p.categoryId || '',
+            categoryName: categoryName || '',
             uomData: p.uomData ? JSON.stringify(p.uomData) : '',
             baseUom: p.baseUom || '',
             transportableVehicleCategory: p.transportableVehicleCategory || '',
@@ -379,7 +399,7 @@ const ProductPageV2 = ({ userEmail }) => {
       sheet.columns = [
         { header: 'name', key: 'name', width: 25 },
         { header: 'itemCode', key: 'itemCode', width: 20 },
-        { header: 'categoryId', key: 'categoryId', width: 15 },
+        { header: 'categoryName', key: 'categoryName', width: 20 },
         { header: 'uomData', key: 'uomData', width: 30 },
         { header: 'baseUom', key: 'baseUom', width: 15 },
         {
@@ -417,13 +437,16 @@ const ProductPageV2 = ({ userEmail }) => {
         categoriesSheet.addRow([5, 'Home & Garden']);
       }
 
+      // Last row index for categories (used in validation ranges)
+      const categoriesLastRow = categoriesSheet.lastRow?.number || 2;
+
       // Style header with required fields highlighted
       const headerRow = sheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
       const required = [
         'name',
         'itemCode',
-        'categoryId',
+        'categoryName',
         'baseUom',
         'transportableVehicleCategory',
         'height',
@@ -484,14 +507,16 @@ const ProductPageV2 = ({ userEmail }) => {
       // Apply validation to all rows including existing data and extra rows for editing
       const rowCount = Math.max(data.length + 10, 50); // Add extra rows for editing
       for (let row = 2; row <= rowCount; row++) {
-        // Category ID - numeric validation
+        // Category Name dropdown (choose from Categories hidden sheet)
+        sheet.getCell(`C${row}`).numFmt = '@';
         sheet.getCell(`C${row}`).dataValidation = {
-          type: 'whole',
-          operator: 'greaterThan',
-          formulae: [0],
+          type: 'list',
+          allowBlank: false,
+          formulae: [`=Categories!$B$2:$B$${categoriesLastRow}`],
           showErrorMessage: true,
-          errorTitle: 'Invalid Category ID',
-          error: 'Please enter a valid category ID (number greater than 0)',
+          errorStyle: 'warning',
+          errorTitle: 'Invalid Category',
+          error: 'Please select a valid category name from the list',
         };
 
         // Base UOM dropdown
@@ -564,10 +589,33 @@ const ProductPageV2 = ({ userEmail }) => {
       (data || []).forEach((p, index) => {
         // Add row at the correct position (row 2 + index)
         const rowNumber = 2 + index;
+        // Resolve category name for export (prefer explicit field, otherwise lookup by id)
+        const categoryNameVal = (() => {
+          if (p.categoryName) return p.categoryName;
+          const found = (categoryData || []).find(
+            (c) =>
+              (c.id && c.id === p.categoryId) ||
+              (c.name &&
+                c.name.toLowerCase().trim() ===
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim()) ||
+              (c.categoryId && c.categoryId === p.categoryId) ||
+              (c.categoryName &&
+                c.categoryName.toLowerCase().trim() ===
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim())
+          );
+          return found
+            ? found.name || found.categoryName
+            : p.categoryName || '';
+        })();
+
         sheet.getRow(rowNumber).values = [
           p.name || '',
           p.itemCode || '',
-          p.categoryId || '',
+          categoryNameVal || '',
           p.uomData ? JSON.stringify(p.uomData) : '',
           p.baseUom || '',
           p.transportableVehicleCategory || '',
@@ -955,18 +1003,17 @@ const ProductPageV2 = ({ userEmail }) => {
   }
 
   // ✅ Frontend search filtering (fallback)
-const filteredProducts = products.filter((p) => {
-  if (!searchQuery) return true;
+  const filteredProducts = products.filter((p) => {
+    if (!searchQuery) return true;
 
-  const q = searchQuery.toLowerCase();
+    const q = searchQuery.toLowerCase();
 
-  return (
-    p.name?.toLowerCase().includes(q) ||
-    p.itemCode?.toLowerCase().includes(q) ||
-    String(p.id)?.includes(q)
-  );
-});
-
+    return (
+      p.name?.toLowerCase().includes(q) ||
+      p.itemCode?.toLowerCase().includes(q) ||
+      String(p.id)?.includes(q)
+    );
+  });
 
   return (
     <Box
@@ -1137,7 +1184,8 @@ const filteredProducts = products.filter((p) => {
                 sx={{
                   fontSize: {
                     xs: '1.1rem',
-                    '@media (min-width: 820px) and (max-width: 1180px)': '1.15rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '1.15rem',
                     sm: '1.2rem',
                   },
                 }}
@@ -1149,7 +1197,8 @@ const filteredProducts = products.filter((p) => {
                 sx={{
                   fontSize: {
                     xs: '1.1rem',
-                    '@media (min-width: 820px) and (max-width: 1180px)': '1.15rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '1.15rem',
                     sm: '1.2rem',
                   },
                 }}
@@ -1205,11 +1254,11 @@ const filteredProducts = products.filter((p) => {
           <ProductTable
             products={filteredProducts}
             onView={(id) => {
-              const product = products.find(p => p.id === id);
+              const product = products.find((p) => p.id === id);
               if (product) handleUpdate(product);
             }}
             onEdit={(id) => {
-              const product = products.find(p => p.id === id);
+              const product = products.find((p) => p.id === id);
               if (product) handleUpdate(product);
             }}
             onDelete={(id) => {
