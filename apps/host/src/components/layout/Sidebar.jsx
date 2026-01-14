@@ -65,7 +65,7 @@ const Sidebar = ({
         display: 'flex',
         flexDirection: 'column',
         transition: 'width 0.3s ease',
-        borderRight: `1px solid ${theme.palette.divider}`,
+        borderRight: `1px solid ${tenantColors.borderColor || theme.palette.divider}`,
       }}
     >
       {/* Toggle Button */}
@@ -76,14 +76,17 @@ const Sidebar = ({
             sx={{
               position: 'absolute',
               top: '50%',
-              right: '-16px',
+              right: '-20px',
               transform: 'translateY(-50%)',
               backgroundColor: tenantColors.cardBackground || theme.palette.background.paper,
-              color: tenantColors.primary,
+              color: tenantColors.primary || theme.palette.primary.main,
               boxShadow: theme.shadows[2],
               zIndex: 1,
+              transition: 'all 0.3s ease',
               '&:hover': {
-                backgroundColor: theme.palette.action.hover,
+              backgroundColor: tenantColors.primary || theme.palette.primary.main,
+              color: tenantColors.cardBackground || theme.palette.background.paper,
+                border: `1px solid ${tenantColors.primary || theme.palette.primary.main}`,
               },
             }}
           >
