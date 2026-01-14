@@ -192,156 +192,163 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     handleFetchOutletsByDate(leftPanelDate, newTime);
   };
 
-  // Function to fetch outlets by specific date (for outlet date filter)
+  const normalizeOutlets = (data) => {
+    if (!data) return [];
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data.content)) return data.content;
+    if (Array.isArray(data.data)) return data.data;
+    if (Array.isArray(data.outlets)) return data.outlets;
+    return [];
+  };
+
+  const filterOutletsByDate = (outlets, formattedDate) => {
+    return outlets
+      .map((outlet) => {
+        const filteredOrders = (outlet.transportOrderDTOS || [])
+          .map((order) => {
+            const deliveryDateFrom =
+              order.deliveryDateFrom ||
+              order.earliestDeliveryDate ||
+              order.deliveryDate ||
+              order.orderDate;
+
+            return { ...order, deliveryDateFrom };
+          })
+          .filter((order) => {
+            if (!order.deliveryDateFrom) return false;
+            return order.deliveryDateFrom.split('T')[0] === formattedDate;
+          });
+
+        return {
+          ...outlet,
+          transportOrderDTOS: filteredOrders,
+        };
+      })
+      .filter(
+        (outlet) =>
+          outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0
+      );
+  };
+
+  const fetchOutlets = async ({ date, time, setLoading, onError }) => {
+    try {
+      setLoading(true);
+
+      const formattedDate = formatDateForAPI(date);
+
+      const outletsData = await getAllOutlets({
+        selectedDate: date,
+        selectedTime: time,
+      });
+
+      const normalized = normalizeOutlets(outletsData);
+      const filtered = filterOutletsByDate(normalized, formattedDate);
+
+      setOutlets(filtered);
+      setApiFailures((prev) => ({ ...prev, outlets: false }));
+    } catch (error) {
+      console.error('Failed to fetch outlets:', error);
+      onError?.(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleFetchOutletsByDate = useCallback(
     async (date, timeOverride = null) => {
-      try {
-        setOutletsDateLoading(true);
-        // Use the provided time override, or fall back to current state
-        const timeToUse = timeOverride || leftPanelTime;
-        // console.log('Fetching outlets by date:', date);
-        // console.log('Current left panel time:', timeToUse);
+      const timeToUse = timeOverride || leftPanelTime;
 
-        // Helper to normalize API response shapes into an array of outlets
-        const normalizeOutlets = (data) => {
-          if (!data) return [];
-          if (Array.isArray(data)) return data;
-          if (Array.isArray(data.content)) return data.content;
-          if (Array.isArray(data.data)) return data.data;
-          if (Array.isArray(data.outlets)) return data.outlets;
-          return [];
-        };
-
-        // Format date as YYYY-MM-DD using timezone-safe formatting
-        const formattedDate = formatDateForAPI(date);
-
-        // Try both single date and date range parameters, plus include time filtering
-        const outletsData = await getAllOutlets({
-          selectedDate: date,
-          selectedTime: timeToUse,
-        });
-        // console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
-
-        // Filter the data on frontend if backend filtering is not working properly
-        let filteredOutletsData = normalizeOutlets(outletsData);
-        if (Array.isArray(filteredOutletsData)) {
-          filteredOutletsData = filteredOutletsData
-            .map((outlet) => {
-              const normalizedOrders = (outlet.transportOrderDTOS || [])
-                .map((order) => {
-                  const deliveryDateFrom =
-                    order.deliveryDateFrom ||
-                    order.earliestDeliveryDate ||
-                    order.deliveryDate ||
-                    order.orderDate;
-                  return { ...order, deliveryDateFrom };
-                })
-                .filter((order) => {
-                  if (!order.deliveryDateFrom) return false;
-                  const orderDeliveryDate =
-                    order.deliveryDateFrom.split('T')[0];
-                  return orderDeliveryDate === formattedDate;
-                });
-
-              return {
-                ...outlet,
-                transportOrderDTOS: normalizedOrders,
-              };
-            })
-            .filter(
-              (outlet) =>
-                outlet.transportOrderDTOS &&
-                outlet.transportOrderDTOS.length > 0
-            );
-        }
-
-        // console.log('Filtered outlets by deliveryDateFrom:', filteredOutletsData);
-        setOutlets(filteredOutletsData);
-        setApiFailures((prev) => ({ ...prev, outlets: false }));
-      } catch (error) {
-        console.error('Failed to fetch outlets by date:', error);
-        handleShowSnackbar({
-          open: true,
-          message:
-            t('jobPlanner.outletsApiError') ||
-            'Failed to load outlets by date. Please check your connection and try again.',
-          severity: 'error',
-        });
-      } finally {
-        setOutletsDateLoading(false);
-      }
+      await fetchOutlets({
+        date,
+        time: timeToUse,
+        setLoading: setOutletsDateLoading,
+        onError: () =>
+          handleShowSnackbar({
+            open: true,
+            message:
+              t('jobPlanner.outletsApiError') ||
+              'Failed to load outlets by date. Please try again.',
+            severity: 'error',
+          }),
+      });
     },
-    [t, handleShowSnackbar, leftPanelTime]
+    [leftPanelTime, t, handleShowSnackbar]
   );
 
-  // Function to fetch routes by specific date (for route date filter)
+  const normalizeRoutes = (data) => {
+    if (!data) return [];
+
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data.content)) return data.content;
+    if (Array.isArray(data.data)) return data.data;
+
+    console.warn('Unexpected route schedules response structure:', data);
+    return [];
+  };
+
+  const fetchRoutes = async ({
+    date,
+    setLoading,
+    clearBeforeFetch = false,
+    onSuccess,
+    onError,
+  }) => {
+    try {
+      setLoading(true);
+
+      if (clearBeforeFetch) {
+        setRoutes([]);
+        setAssignedVehicleIds([]);
+      }
+
+      const response = await getRouteSchedulesByDate(date);
+      const routesArray = normalizeRoutes(response);
+
+      setRoutes(routesArray);
+
+      // Extract assigned vehicle IDs (only when needed)
+      if (onSuccess) {
+        onSuccess(routesArray);
+      }
+
+      setApiFailures((prev) => ({ ...prev, routes: false }));
+    } catch (error) {
+      console.error('Failed to fetch route schedules:', error);
+
+      setRoutes([]);
+      setAssignedVehicleIds([]);
+
+      onError?.(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleFetchRoutesByDate = useCallback(
     async (date) => {
-      try {
-        setRoutesDateLoading(true);
-        // console.log('Fetching routes by date:', date);
-
-        // Clear routes immediately when starting fetch to prevent stale data
-        setRoutes([]);
-
-        const routeSchedulesData = await getRouteSchedulesByDate(date);
-        // console.log('Fetched route schedules by date:', routeSchedulesData);
-
-        // Handle both direct array response and paginated response
-        let routesArray = []; // Default to empty array
-
-        if (Array.isArray(routeSchedulesData)) {
-          routesArray = routeSchedulesData;
-        } else if (routeSchedulesData && routeSchedulesData.content) {
-          routesArray = Array.isArray(routeSchedulesData.content)
-            ? routeSchedulesData.content
-            : [];
-        } else if (
-          routeSchedulesData &&
-          Array.isArray(routeSchedulesData.data)
-        ) {
-          routesArray = routeSchedulesData.data;
-        } else if (
-          routeSchedulesData === null ||
-          routeSchedulesData === undefined
-        ) {
-          // Explicitly handle null/undefined responses
-          routesArray = [];
-        } else {
-          // For any other response structure, default to empty
-          console.warn(
-            'Unexpected route schedules response structure:',
-            routeSchedulesData
-          );
-          routesArray = [];
-        }
-
-        // console.log('Routes array to set (by date):', routesArray);
-        // console.log('Routes array length:', routesArray.length);
-        const assigneduniqueVehicleIds = [
-          ...new Set(
-            routesArray.map((r) => r.transportJobDTO?.vehicleId).filter(Boolean)
-          ),
-        ];
-        // console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
-        // Always set the routes state, even if empty
-        setRoutes(routesArray);
-        setAssignedVehicleIds(assigneduniqueVehicleIds);
-      } catch (error) {
-        console.error('Failed to fetch route schedules by date:', error);
-        // On error, set routes to empty array to clear previous data
-        setRoutes([]);
-        setAssignedVehicleIds(new Set());
-        handleShowSnackbar({
-          open: true,
-          message:
-            t('jobPlanner.routesApiError') ||
-            'Failed to load routes by date. Please check your connection and try again.',
-          severity: 'error',
-        });
-      } finally {
-        setRoutesDateLoading(false);
-      }
+      await fetchRoutes({
+        date,
+        setLoading: setRoutesDateLoading,
+        clearBeforeFetch: true,
+        onSuccess: (routesArray) => {
+          const assignedVehicleIds = [
+            ...new Set(
+              routesArray
+                .map((r) => r.transportJobDTO?.vehicleId)
+                .filter(Boolean)
+            ),
+          ];
+          setAssignedVehicleIds(assignedVehicleIds);
+        },
+        onError: () =>
+          handleShowSnackbar({
+            open: true,
+            message:
+              t('jobPlanner.routesApiError') ||
+              'Failed to load routes by date. Please try again.',
+            severity: 'error',
+          }),
+      });
     },
     [t, handleShowSnackbar]
   );
@@ -1892,142 +1899,48 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       )
     : null;
 
-  // Fetch routes on component mount only (for initial load)
   useEffect(() => {
-    const fetchInitialRoutes = async () => {
-      try {
-        setRoutesLoading(true);
-        // Use today's date for initial load instead of selectedDate
-        const today = new Date();
-        const routeSchedulesData = await getRouteSchedulesByDate(today);
-        // console.log('Fetched route schedules for initial load:', routeSchedulesData);
-        // console.log('Route schedules data type:', typeof routeSchedulesData);
-        // console.log('Route schedules data content:', routeSchedulesData.content);
-        // console.log('Route schedules data length:', Array.isArray(routeSchedulesData) ? routeSchedulesData.length : 'Not an array');
+    const today = new Date();
 
-        // Handle both direct array response and paginated response
-        let routesArray;
-        if (Array.isArray(routeSchedulesData)) {
-          routesArray = routeSchedulesData;
-        } else if (routeSchedulesData && routeSchedulesData.content) {
-          routesArray = routeSchedulesData.content;
-        } else if (
-          routeSchedulesData &&
-          Array.isArray(routeSchedulesData.data)
-        ) {
-          routesArray = routeSchedulesData.data;
-        } else {
-          routesArray = [];
-        }
-
-        // console.log('Routes array to set:', routesArray);
-        // console.log('Routes array length:', Array.isArray(routesArray) ? routesArray.length : 'Not an array');
-
-        setRoutes(routesArray);
-        setApiFailures((prev) => ({ ...prev, routes: false }));
-      } catch (error) {
-        console.error('Failed to fetch route schedules:', error);
-        // Comment out fallback to vehicles data - show error instead
-        // setRoutes(vehicles);
+    fetchRoutes({
+      date: today,
+      setLoading: setRoutesLoading,
+      onError: () => {
         setApiFailures((prev) => ({ ...prev, routes: true }));
         setSnackbar({
           open: true,
           message:
             t('jobPlanner.routesApiError') ||
-            'Failed to load routes from server. Please check your connection and try again.',
+            'Failed to load routes from server. Please try again.',
           severity: 'error',
         });
-      } finally {
-        setRoutesLoading(false);
-      }
-    };
+      },
+    });
+  }, [t]);
 
-    fetchInitialRoutes();
-  }, [t]); // Only run on mount, not when selectedDate changes
-
-  // Fetch outlets on component mount only (for initial load)
   useEffect(() => {
-    const fetchInitialOutlets = async () => {
-      try {
-        setOutletsLoading(true);
+    const today = new Date();
 
-        const normalizeOutlets = (data) => {
-          if (!data) return [];
-          if (Array.isArray(data)) return data;
-          if (Array.isArray(data.content)) return data.content;
-          if (Array.isArray(data.data)) return data.data;
-          if (Array.isArray(data.outlets)) return data.outlets;
-          return [];
-        };
+    const defaultTime = new Date();
+    defaultTime.setHours(0, 0, 0, 0);
 
-        // Format today's date as YYYY-MM-DD using timezone-safe formatting
-        const today = new Date();
-        const formattedDate = formatDateForAPI(today);
-
-        // Try both single date and date range parameters, plus include default time for initial load
-        // Use a default time of 12:00 AM (midnight) for initial load to avoid dependency on leftPanelTime
-        const defaultTime = new Date();
-        defaultTime.setHours(0, 0, 0, 0);
-        const outletsData = await getAllOutlets({
-          selectedDate: today,
-          selectedTime: defaultTime,
-        });
-        // console.log('Fetched outlets for initial load:', formattedDate, outletsData);
-
-        // Filter the data on frontend if backend filtering is not working properly
-        let filteredOutletsData = normalizeOutlets(outletsData);
-        if (Array.isArray(filteredOutletsData)) {
-          filteredOutletsData = filteredOutletsData
-            .map((outlet) => {
-              const normalizedOrders = (outlet.transportOrderDTOS || [])
-                .map((order) => {
-                  const deliveryDateFrom =
-                    order.deliveryDateFrom ||
-                    order.earliestDeliveryDate ||
-                    order.deliveryDate ||
-                    order.orderDate;
-                  return { ...order, deliveryDateFrom };
-                })
-                .filter((order) => {
-                  if (!order.deliveryDateFrom) return false;
-                  const orderDeliveryDate =
-                    order.deliveryDateFrom.split('T')[0];
-                  return orderDeliveryDate === formattedDate;
-                });
-
-              return {
-                ...outlet,
-                transportOrderDTOS: normalizedOrders,
-              };
-            })
-            .filter(
-              (outlet) =>
-                outlet.transportOrderDTOS &&
-                outlet.transportOrderDTOS.length > 0
-            );
-        }
-
-        // console.log('Filtered outlets by deliveryDateFrom (initial):', filteredOutletsData);
-        setOutlets(filteredOutletsData);
-        setApiFailures((prev) => ({ ...prev, outlets: false }));
-      } catch (error) {
-        console.error('Failed to fetch outlets (initial load):', error);
+    fetchOutlets({
+      date: today,
+      time: defaultTime,
+      setLoading: setOutletsLoading,
+      onError: () => {
         setApiFailures((prev) => ({ ...prev, outlets: true }));
         setSnackbar((prev) => ({
           open: true,
           message: prev.open
-            ? `${prev.message}. Also failed to load outlets from server. Please check your connection and try again.`
+            ? `${prev.message}. Also failed to load outlets from server.`
             : t('jobPlanner.outletsApiError') ||
-              'Failed to load outlets from server. Please check your connection and try again.',
+              'Failed to load outlets from server.',
           severity: 'error',
         }));
-      } finally {
-        setOutletsLoading(false);
-      }
-    };
-
-    fetchInitialOutlets();
-  }, [t]); // Only run on mount, leftPanelTime handled by handleDropdownTimeSelection
+      },
+    });
+  }, [t]);
 
   // Fetch vehicles on component mount only (for vehicle capacity lookup)
   useEffect(() => {
