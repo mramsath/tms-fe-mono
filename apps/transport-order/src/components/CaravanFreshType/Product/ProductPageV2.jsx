@@ -248,10 +248,14 @@ const ProductPageV2 = ({ userEmail }) => {
     setShowProductForm(true);
   };
 
-  const handleSearch = (query) => {
-    setSearchQuery(query);
+const handleSearch = (query) => {
+  setSearchQuery((prev) => {
+    if (prev === query) return prev; // 🔒 prevent page reset
     setCurrentPage(1);
-  };
+    return query;
+  });
+};
+
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
