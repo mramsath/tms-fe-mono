@@ -16,6 +16,7 @@ import {
   Snackbar,
   Alert,
   InputAdornment,
+  useTheme,
 } from '@mui/material';
 import { blue, grey } from '@mui/material/colors';
 import EmailIcon from '@mui/icons-material/Email';
@@ -27,10 +28,13 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import { useFormik } from 'formik';
-import { InputField, CountryPhoneInput } from '@tms/shared';
+import { InputField, CountryPhoneInput, getTenantColors } from '@tms/shared';
 import { editUser, changePassword } from '@tms/shared';
 
 const ProfilePage = ({ userInfo }) => {
+  const theme = useTheme();
+  const tenantColors = getTenantColors(userInfo?.tenantId);
+  
   const [selectedImage, setSelectedImage] = useState(
     userInfo?.avatar ||
       'https://i.pinimg.com/564x/28/c5/54/28c55499f5401efd54ff75339bc63331.jpg'
@@ -188,7 +192,7 @@ const ProfilePage = ({ userInfo }) => {
         sx={{
           borderRadius: 4,
           p: 4,
-          background: blue[300],
+          background: tenantColors.headerBackground || theme.palette.grey[100],
           boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
         }}
       >
@@ -204,10 +208,10 @@ const ProfilePage = ({ userInfo }) => {
               <IconButton
                 component="label"
                 sx={{
-                  backgroundColor: '#1e3a8a',
+                  backgroundColor: tenantColors.primaryDark || theme.palette.primary.dark,
                   color: 'white',
                   border: '3px solid white',
-                  '&:hover': { backgroundColor: blue[600] },
+                  '&:hover': { backgroundColor: tenantColors.primary || theme.palette.primary.main },
                 }}
               >
                 <PhotoCamera />
@@ -225,13 +229,13 @@ const ProfilePage = ({ userInfo }) => {
               sx={{
                 width: 120,
                 height: 120,
-                border: `4px solid ${blue[100]}`,
+                border: `4px solid ${tenantColors.borderLight || theme.palette.divider}`,
                 boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
               }}
             />
           </Badge>
           <Box>
-            <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
+            <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5, color: tenantColors.textPrimary }}>
               {formik.values.firstName || 'User Name'}
             </Typography>
             <Chip
@@ -242,14 +246,21 @@ const ProfilePage = ({ userInfo }) => {
                     userInfo.roles[0].slice(1).toLowerCase()
                   : 'Administrator'
               }
-              color="primary"
+              sx={{ 
+                fontWeight: 600, 
+                mb: 1,
+                backgroundColor: tenantColors.primary + '20',
+                color: tenantColors.primary,
+                '& .MuiChip-icon': {
+                  color: tenantColors.primary
+                }
+              }}
               size="medium"
-              sx={{ fontWeight: 600, mb: 1 }}
             />
-            <Divider sx={{ width: '100%', my: 2 }} />
+            <Divider sx={{ width: '100%', my: 2, borderColor: tenantColors.borderColor }} />
             <Stack direction="row" spacing={2} alignItems="center">
-              <EmailIcon color="action" />
-              <Typography variant="body1" color="text.secondary">
+              <EmailIcon sx={{ color: tenantColors.textSecondary }} />
+              <Typography variant="body1" sx={{ color: tenantColors.textSecondary }}>
                 {userInfo.email || 'user@email.com'}
               </Typography>
             </Stack>
@@ -259,10 +270,10 @@ const ProfilePage = ({ userInfo }) => {
       {/* Editable Profile Info Section */}
       <Card
         elevation={0}
-        sx={{ mt: 4, borderRadius: 3, border: `1px solid ${grey[200]}` }}
+        sx={{ mt: 4, borderRadius: 3, border: `1px solid ${tenantColors.borderColor || grey[200]}` }}
       >
         <CardContent>
-          <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: tenantColors.textPrimary }}>
             Personal Information
           </Typography>
           <form onSubmit={formik.handleSubmit} autoComplete="off">
@@ -338,7 +349,7 @@ const ProfilePage = ({ userInfo }) => {
               </Grid> */}
             </Box>
             {/* Security Section */}
-            <Divider sx={{ my: 4 }} />
+            <Divider sx={{ my: 4, borderColor: tenantColors.borderColor }} />
             <Typography
               variant="h6"
               sx={{
@@ -347,9 +358,10 @@ const ProfilePage = ({ userInfo }) => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 1,
+                color: tenantColors.textPrimary,
               }}
             >
-              <SecurityIcon color="primary" /> Security
+              <SecurityIcon sx={{ color: tenantColors.primary }} /> Security
             </Typography>
             <Box
               display={'grid'}
@@ -472,11 +484,11 @@ const ProfilePage = ({ userInfo }) => {
                   borderRadius: 2,
                   px: 4,
                   py: 1.5,
-                  borderColor: blue[400],
-                  color: blue[700],
+                  borderColor: tenantColors.primary,
+                  color: tenantColors.primary,
                   '&:hover': {
-                    borderColor: blue[600],
-                    backgroundColor: blue[50],
+                    borderColor: tenantColors.primaryDark,
+                    backgroundColor: tenantColors.hover,
                   },
                 }}
               >
@@ -491,11 +503,11 @@ const ProfilePage = ({ userInfo }) => {
                   borderRadius: 2,
                   px: 4,
                   py: 1.5,
-                  background: `linear-gradient(135deg, ${blue[500]} 0%, ${blue[500]} 100%)`,
+                  background: tenantColors.primary || theme.palette.primary.main,
                   '&:hover': {
-                    background: `linear-gradient(135deg, ${blue[600]} 0%, ${blue[600]} 100%)`,
+                    background: tenantColors.primaryDark || theme.palette.primary.dark,
                   },
-                  '&:disabled': { background: grey[500] },
+                  '&:disabled': { background: theme.palette.action.disabled },
                 }}
               >
                 Save Changes
