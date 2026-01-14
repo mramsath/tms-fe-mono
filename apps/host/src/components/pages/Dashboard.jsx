@@ -98,9 +98,11 @@ const Dashboard = ({ userInfo }) => {
       <MainContent>
         <PageLoader 
           message="Loading dashboard data..." 
-          height="400px"
+          height="100%"
           variant="dotted-circle"
           size={60}
+          color={tenantColors.primary}
+          backgroundColor="transparent"
         />
       </MainContent>
     );
