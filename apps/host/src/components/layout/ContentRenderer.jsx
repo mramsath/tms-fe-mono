@@ -1,5 +1,10 @@
 import React, { Suspense, useEffect, useState } from 'react';
-import { getBusinessTypeByTenantId, isRouteAllowed, PageLoader, getTenantComponentType } from '@tms/shared';
+import {
+  getBusinessTypeByTenantId,
+  isRouteAllowed,
+  PageLoader,
+  getTenantComponentType,
+} from '@tms/shared';
 import Dashboard from '../pages/Dashboard';
 import SettingsPage from '../pages/SettingsPage';
 import ProfilePage from '../pages/ProfilePage';
@@ -10,6 +15,7 @@ import TenantPage from '../tenants/TenantPage';
 import BusinessTypePage from '../business-types/BusinessTypePage';
 import UITypePage from '../ui-types/UITypePage';
 import UIComponentPage from '../ui-components/UIComponentPage';
+import WebSocketTest from '../websocket-testing/WebSocketTest';
 // Remote component imports
 const RemoteDriverPage = React.lazy(() =>
   import('mfe_driver/DriverPage').catch(() => {
@@ -158,7 +164,9 @@ const RemoteTransportJobPageBt2 = React.lazy(() =>
 const RemoteTransportJobStatusPageBt1 = React.lazy(() =>
   import('mfe_transport_order/TransportJobStatusPage_bt1').catch(() => {
     return {
-      default: () => <div>Transport Job Status Page not found, please try again.</div>,
+      default: () => (
+        <div>Transport Job Status Page not found, please try again.</div>
+      ),
     };
   })
 );
@@ -166,7 +174,9 @@ const RemoteTransportJobStatusPageBt1 = React.lazy(() =>
 const RemoteTransportJobStatusPageBt2 = React.lazy(() =>
   import('mfe_transport_order/TransportJobStatusPage_bt2').catch(() => {
     return {
-      default: () => <div>Transport Job Status Page not found, please try again.</div>,
+      default: () => (
+        <div>Transport Job Status Page not found, please try again.</div>
+      ),
     };
   })
 );
@@ -182,7 +192,9 @@ const RemoteNewLoadScreen = React.lazy(() =>
 const RemoteDeliveryUpdateScreen = React.lazy(() =>
   import('mfe_transport_order/DeliveryUpdateScreen').catch(() => {
     return {
-      default: () => <div>Delivery Update Screen not found, please try again.</div>,
+      default: () => (
+        <div>Delivery Update Screen not found, please try again.</div>
+      ),
     };
   })
 );
@@ -190,11 +202,12 @@ const RemoteDeliveryUpdateScreen = React.lazy(() =>
 const RemoteFactoryExitUpdateScreen = React.lazy(() =>
   import('mfe_transport_order/FactoryExitUpdateScreen').catch(() => {
     return {
-      default: () => <div>Factory Exit Update Screen not found, please try again.</div>,
+      default: () => (
+        <div>Factory Exit Update Screen not found, please try again.</div>
+      ),
     };
   })
 );
-
 
 const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   // const [businessType, setBusinessType] = useState(null);
@@ -204,11 +217,11 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   const route = activeMenuItem.toLowerCase();
   const tenantId = userInfo?.tenantId;
   // Only check for 'standard' role if explicitly present, no fallback
-  const foundRole = userInfo?.roles?.find((role) => 
+  const foundRole = userInfo?.roles?.find((role) =>
     ['admin', 'superadmin', 'standard'].includes(role?.toLowerCase?.())
   );
   const userRole = foundRole?.toLowerCase();
-  
+
   // Helper function to get component type for a route
   const getComponentType = (routeName) => {
     if (tenantId) {
@@ -256,8 +269,8 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   }
 
   const loadingFallback = (
-    <PageLoader 
-      message="Loading remote module..." 
+    <PageLoader
+      message="Loading remote module..."
       variant="dotted-circle"
       size={60}
       color="#053E7F"
@@ -270,6 +283,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     switch (normalizedActive) {
       case 'Dashboard':
         return <Dashboard userInfo={userInfo} />;
+
+      case 'WebSocket Test':
+        return <WebSocketTest userInfo={userInfo} />;
       // case 'Customer Branches':
       //   return (
       //     <Suspense fallback={loadingFallback}>
@@ -280,9 +296,17 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('customers') === 'v2' ? (
-              <RemoteBranchV2Page token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteBranchV2Page
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             ) : (
-              <RemoteCustomerPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteCustomerPage
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             )}
           </Suspense>
         );
@@ -290,9 +314,17 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('customers') === 'v2' ? (
-              <RemoteBranchV2Page token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteBranchV2Page
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             ) : (
-              <RemoteCustomerPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteCustomerPage
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             )}
           </Suspense>
         );
@@ -300,9 +332,17 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('customers') === 'v2' ? (
-              <RemoteEntityV2Page token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteEntityV2Page
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             ) : (
-              <RemoteEntityPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteEntityPage
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             )}
           </Suspense>
         );
@@ -312,16 +352,28 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('vehicles') === 'v2' ? (
-              <RemoteVehiclePageV2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteVehiclePageV2
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             ) : (
-              <RemoteVehiclePage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteVehiclePage
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             )}
           </Suspense>
         );
       case 'Drivers':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteDriverPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            <RemoteDriverPage
+              token={token}
+              keycloak={keycloak}
+              userEmail={userInfo.email}
+            />
           </Suspense>
         );
       case 'create-user':
@@ -330,9 +382,17 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('transport-orders') === 'v2' ? (
-              <RemoteTransportOrderV2Page token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteTransportOrderV2Page
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             ) : (
-              <RemoteTransportOrderPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteTransportOrderPage
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             )}
           </Suspense>
         );
@@ -346,13 +406,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       //       )}
       //     </Suspense>
       //   );
-        case 'Transport Job Planning':
+      case 'Transport Job Planning':
         return (
           <Suspense fallback={loadingFallback}>
-            {getComponentType('transportJobPlanning') === 'v2' || getComponentType('transportJobs') === 'v2' ? (
-              <RemoteTransportJobPageBt2 
-                token={token} 
-                keycloak={keycloak} 
+            {getComponentType('transportJobPlanning') === 'v2' ||
+            getComponentType('transportJobs') === 'v2' ? (
+              <RemoteTransportJobPageBt2
+                token={token}
+                keycloak={keycloak}
                 userEmail={userInfo.email}
                 onNavigateToJobStatus={() => {
                   if (window.setActiveTab) {
@@ -361,25 +422,26 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
                 }}
               />
             ) : (
-              <RemoteTransportJobPageBt1 
-                token={token} 
-                keycloak={keycloak} 
+              <RemoteTransportJobPageBt1
+                token={token}
+                keycloak={keycloak}
                 userEmail={userInfo.email}
                 onNavigateToJobStatus={() => {
                   if (window.setActiveTab) {
                     window.setActiveTab('Transport Job Status');
                   }
                 }}
-              />)}
+              />
+            )}
           </Suspense>
         );
       case 'Transport Job':
         return (
           <Suspense fallback={loadingFallback}>
-            { getComponentType('transport-job') === 'v2' ? (
-              <RemoteTransportJobPageBt2 
-                token={token} 
-                keycloak={keycloak} 
+            {getComponentType('transport-job') === 'v2' ? (
+              <RemoteTransportJobPageBt2
+                token={token}
+                keycloak={keycloak}
                 userEmail={userInfo.email}
                 onNavigateToJobStatus={() => {
                   if (window.setActiveTab) {
@@ -388,45 +450,73 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
                 }}
               />
             ) : (
-              <RemoteTransportJobPageBt1 
-                token={token} 
-                keycloak={keycloak} 
+              <RemoteTransportJobPageBt1
+                token={token}
+                keycloak={keycloak}
                 userEmail={userInfo.email}
                 onNavigateToJobStatus={() => {
                   if (window.setActiveTab) {
                     window.setActiveTab('Transport Job Status');
                   }
                 }}
-              />)}
+              />
+            )}
           </Suspense>
         );
       case 'Transport Job Status':
         return (
           <Suspense fallback={loadingFallback}>
-            {getComponentType('transportJobStatus') === 'v2' || getComponentType('jobTracking') === 'v2' ? (
-              <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            {getComponentType('transportJobStatus') === 'v2' ||
+            getComponentType('jobTracking') === 'v2' ? (
+              <RemoteTransportJobStatusPageBt2
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             ) : (
-              <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteTransportJobStatusPageBt1
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             )}
           </Suspense>
         );
       case 'Job Tracking':
         return (
           <Suspense fallback={loadingFallback}>
-            { getComponentType('job-tracking') === 'v2' ? (
-              <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            {getComponentType('job-tracking') === 'v2' ? (
+              <RemoteTransportJobStatusPageBt2
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             ) : (
-              <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteTransportJobStatusPageBt1
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             )}
           </Suspense>
         );
       case 'Job Tracking/load':
         return (
           <Suspense fallback={loadingFallback}>
-            { getComponentType('job-tracking-load') === 'v2' ? (
-              <RemoteTransportJobStatusPageBt2 token={token} keycloak={keycloak} userEmail={userInfo.email} loadView={true} />
+            {getComponentType('job-tracking-load') === 'v2' ? (
+              <RemoteTransportJobStatusPageBt2
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+                loadView={true}
+              />
             ) : (
-              <RemoteTransportJobStatusPageBt1 token={token} keycloak={keycloak} userEmail={userInfo.email} loadView={true} />
+              <RemoteTransportJobStatusPageBt1
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+                loadView={true}
+              />
             )}
           </Suspense>
         );
@@ -448,14 +538,22 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             <RemoteFactoryExitUpdateScreen userEmail={userInfo.email} />
           </Suspense>
         );
-     
+
       case 'Categories':
         return (
           <Suspense fallback={loadingFallback}>
-             {getComponentType('categories') === 'v2' ? (
-              <RemoteCategoryPageV2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            {getComponentType('categories') === 'v2' ? (
+              <RemoteCategoryPageV2
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             ) : (
-              <RemoteCategoryPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteCategoryPage
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             )}
           </Suspense>
         );
@@ -463,9 +561,17 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('items') === 'v2' ? (
-              <RemoteItemPageV2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
-            ) : ( 
-              <RemoteItemPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteItemPageV2
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
+            ) : (
+              <RemoteItemPage
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             )}
           </Suspense>
         );
@@ -478,13 +584,21 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Warehouses':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteWarehousePage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            <RemoteWarehousePage
+              token={token}
+              keycloak={keycloak}
+              userEmail={userInfo.email}
+            />
           </Suspense>
         );
       case 'Routes':
         return (
           <Suspense fallback={loadingFallback}>
-            <RemoteRoutePage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+            <RemoteRoutePage
+              token={token}
+              keycloak={keycloak}
+              userEmail={userInfo.email}
+            />
           </Suspense>
         );
       case 'Tenant':
@@ -511,9 +625,17 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteCategoryPageV2 token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteCategoryPageV2
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             ) : (
-              <RemoteCategoryPage token={token} keycloak={keycloak} userEmail={userInfo.email} />
+              <RemoteCategoryPage
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+              />
             )}
           </Suspense>
         );
@@ -529,13 +651,13 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   };
 
   return (
-    <div 
-      style={{ 
-        height: '100%', 
-        width: '100%', 
+    <div
+      style={{
+        height: '100%',
+        width: '100%',
         overflow: 'auto',
         display: 'flex',
-        flexDirection: 'column'
+        flexDirection: 'column',
       }}
       className="custom-scrollbar"
     >

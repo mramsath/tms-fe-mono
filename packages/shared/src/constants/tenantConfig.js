@@ -13,6 +13,7 @@ export const TENANT_IDS = {
 // All available routes (master list)
 const ALL_ROUTES = [
   'dashboard',
+  'websocket test',
   'users',
   'create-user',
   'customers',
@@ -48,7 +49,14 @@ export const TENANT_CONFIG = {
   [TENANT_IDS.CARAVAN]: {
     // Caravan tenant (ID: 24)
     admin: {
-      excludeRoutes: ['customers', 'tenant', 'business-types', 'ui-types', 'ui-components', 'warehouses'],
+      excludeRoutes: [
+        'customers',
+        'tenant',
+        'business-types',
+        'ui-types',
+        'ui-components',
+        'warehouses',
+      ],
       componentTypes: {
         customers: 'v2',
         vehicles: 'v2',
@@ -58,11 +66,19 @@ export const TENANT_CONFIG = {
         'transport-job': 'v2',
         'job-tracking': 'v2',
         'job-tracking-load': 'v2',
-
       },
     },
     standard: {
-      excludeRoutes: ['customers', 'users', 'create-user', 'tenant', 'business-types', 'ui-types', 'ui-components', 'warehouses'],
+      excludeRoutes: [
+        'customers',
+        'users',
+        'create-user',
+        'tenant',
+        'business-types',
+        'ui-types',
+        'ui-components',
+        'warehouses',
+      ],
       componentTypes: {
         customers: 'v2',
         vehicles: 'v2',
@@ -75,18 +91,48 @@ export const TENANT_CONFIG = {
   [TENANT_IDS.TMS_ADMIN]: {
     // TMS Admin tenant (ID: 1)
     admin: {
-      excludeRoutes: ['tenant', 'business-types', 'ui-types', 'ui-components', 'warehouses'],
+      excludeRoutes: [
+        'tenant',
+        'business-types',
+        'ui-types',
+        'ui-components',
+        'warehouses',
+      ],
       componentTypes: {},
     },
     standard: {
-      excludeRoutes: ['users', 'create-user', 'tenant', 'business-types', 'ui-types', 'ui-components', 'warehouses'],
+      excludeRoutes: [
+        'users',
+        'create-user',
+        'tenant',
+        'business-types',
+        'ui-types',
+        'ui-components',
+        'warehouses',
+      ],
       componentTypes: {},
     },
   },
   [TENANT_IDS.SUPER_ADMIN]: {
     // Super Admin tenant (ID: 1000)
     superadmin: {
-      excludeRoutes: ['create-user', 'delivery-update', 'warehouses', 'branches', 'drivers', 'vehicles', 'transport-orders', 'transport-jobs-planning', 'transport-job-status', 'categories', 'items', 'packages', 'routes', 'customers', 'business-types' ],
+      excludeRoutes: [
+        'create-user',
+        'delivery-update',
+        'warehouses',
+        'branches',
+        'drivers',
+        'vehicles',
+        'transport-orders',
+        'transport-jobs-planning',
+        'transport-job-status',
+        'categories',
+        'items',
+        'packages',
+        'routes',
+        'customers',
+        'business-types',
+      ],
       componentTypes: {},
     },
   },
@@ -100,20 +146,28 @@ export const getAllowedRoutes = (tenantId, role) => {
   // Only check for 'standard' role if explicitly present, no fallback
   const normalizedRole = role?.toLowerCase();
   const roleKey = normalizedRole;
-  
+
   if (!config || !roleKey || !config[roleKey]) {
     // Default for unknown tenants or missing role
-    const defaultExcludes = roleKey === 'admin' 
-      ? ['tenant', 'business-types', 'ui-types', 'ui-components']
-      : ['users', 'create-user', 'tenant', 'business-types', 'ui-types', 'ui-components'];
-    
-    return ALL_ROUTES.filter(route => !defaultExcludes.includes(route));
+    const defaultExcludes =
+      roleKey === 'admin'
+        ? ['tenant', 'business-types', 'ui-types', 'ui-components']
+        : [
+            'users',
+            'create-user',
+            'tenant',
+            'business-types',
+            'ui-types',
+            'ui-components',
+          ];
+
+    return ALL_ROUTES.filter((route) => !defaultExcludes.includes(route));
   }
 
   const roleConfig = config[roleKey];
   const excludeRoutes = roleConfig?.excludeRoutes || [];
-  
-  return ALL_ROUTES.filter(route => !excludeRoutes.includes(route));
+
+  return ALL_ROUTES.filter((route) => !excludeRoutes.includes(route));
 };
 
 /**
@@ -145,9 +199,9 @@ export const isRouteAllowed = (tenantId, role, route) => {
 
   // normalize route
   const normalizedRoute = route.toLowerCase();
-console.log('normalizedRoute', normalizedRoute);
+  console.log('normalizedRoute', normalizedRoute);
   // remove trailing dynamic numeric id (/850)
   const baseRoute = normalizedRoute.replace(/\/\d+$/, '');
-  console.log('baseRoute', baseRoute,allowedRoutes.includes(baseRoute));
+  console.log('baseRoute', baseRoute, allowedRoutes.includes(baseRoute));
   return allowedRoutes.includes(baseRoute);
 };
