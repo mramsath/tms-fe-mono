@@ -872,14 +872,14 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       };
 
       // If this is a temporary route, update localStorage with the new assignments
-      if (route.isTemporary && filteredMatchingOrders.length > 0) {
-        const orderIds = filteredMatchingOrders.map((order) => order.id);
+      if (route.isTemporary && matchingOrders.length > 0) {
+        const orderIds = matchingOrders.map((order) => order.id);
         // console.log(`Updating localStorage for temporary route "${routeName}" with ${orderIds.length} order IDs and transport orders`);
         updateTempRouteTransportIds(
           route.tempId || route.id,
           orderIds,
           selectedDate,
-          filteredMatchingOrders
+          matchingOrders
         );
       }
 
@@ -1679,151 +1679,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         message: `Transport order "${transportOrder.branchName}" removed from route successfully!`,
         severity: 'info',
       });
-
-      // Also, prevent duplicate auto-population: mark all routes with the same name/date as manually modified
-      try {
-        const routeNameKey = (route && (route.routeName || route.name)) || '';
-        const routeDateKey = formatDateForAPI(
-          (route && (route.routeDate || route.transportJobDTO?.routeDate)) ||
-            selectedDate
-        );
-
-        // Add all duplicate route identifiers (same name & date) to manuallyModifiedRoutes
-        setManuallyModifiedRoutes((prev) => {
-          const newSet = new Set(prev);
-          (routesWithAutoOrders || []).forEach((r) => {
-            const rName = r.routeName || r.name || '';
-            const rDate = formatDateForAPI(
-              r.routeDate || r.transportJobDTO?.routeDate || selectedDate
-            );
-            if (rName === routeNameKey && rDate === routeDateKey) {
-              const id = r.id || r.routeId || r.tempId;
-              if (id) newSet.add(id);
-            }
-          });
-          return newSet;
-        });
-
-        // Remove the transport order from any other routes where it may exist (frontend state)
-        const otherRoutesWithOrder = (routesWithAutoOrders || []).filter((r) =>
-          getRouteTransportOrders(r).some((to) => to.id === transportOrderId)
-        );
-
-        if (otherRoutesWithOrder.length > 0) {
-          // Update local state to remove the transport order everywhere
-          setRoutes((prev) =>
-            prev.map((r) => {
-              const currentTransportOrders = getRouteTransportOrders(r);
-              if (
-                !currentTransportOrders ||
-                currentTransportOrders.length === 0
-              )
-                return r;
-
-              const hasOrder = currentTransportOrders.some(
-                (to) => to.id === transportOrderId
-              );
-              if (!hasOrder) return r;
-
-              const updatedTransportOrders = currentTransportOrders.filter(
-                (to) => to.id !== transportOrderId
-              );
-              const updatedIds = updatedTransportOrders.map((to) => to.id);
-
-              if (r.transportJobDTO) {
-                return {
-                  ...r,
-                  transportJobDTO: {
-                    ...r.transportJobDTO,
-                    transportOrders: updatedTransportOrders,
-                  },
-                  transportIds: updatedIds,
-                  transportOrderDTOS: updatedTransportOrders,
-                };
-              }
-
-              return {
-                ...r,
-                transportOrderDTOS: updatedTransportOrders,
-                transportIds: updatedIds,
-              };
-            })
-          );
-
-          // Persist removals for permanent routes (call API) and update temp routes storage
-          for (const otherRoute of otherRoutesWithOrder) {
-            const identifier =
-              otherRoute.routeId || otherRoute.id || otherRoute.tempId;
-            if (identifier === routeIdentifier) continue; // skip already-processed original route
-
-            // Build updated arrays
-            const currentTransportOrders = getRouteTransportOrders(otherRoute);
-            const updatedTransportOrders = currentTransportOrders.filter(
-              (to) => to.id !== transportOrderId
-            );
-            const updatedTransportIds = updatedTransportOrders.map(
-              (to) => to.id
-            );
-
-            if (otherRoute.isTemporary || otherRoute.tempId) {
-              // Update local storage for temporary route
-              try {
-                updateTempRouteTransportIds(
-                  otherRoute.tempId || otherRoute.id,
-                  updatedTransportIds,
-                  selectedDate,
-                  updatedTransportOrders
-                );
-                setTempRouteRefreshCounter((prev) => prev + 1);
-              } catch (e) {
-                console.error('Failed to update temp route storage:', e);
-              }
-            } else {
-              // Persist change via API for permanent routes
-              try {
-                const routeBranches = otherRoute.branches || [];
-                const branchIds =
-                  otherRoute.branchIds ||
-                  routeBranches.map((b) => b.id || b.branchId) ||
-                  [];
-
-                const routeSchedulePayload = {
-                  scheduleId: otherRoute.id || otherRoute.scheduleId,
-                  routeId:
-                    otherRoute.routeId ||
-                    otherRoute.transportJobDTO?.routeId ||
-                    otherRoute.id,
-                  routeDate: formatDateForAPI(selectedDate),
-                  vehicleId:
-                    otherRoute.vehicleId ||
-                    otherRoute.transportJobDTO?.vehicleId,
-                  transportIds: updatedTransportIds,
-                  branchIds: branchIds,
-                  branches: routeBranches,
-                  active:
-                    otherRoute.active !== undefined ? otherRoute.active : true,
-                };
-
-                await updateRouteSchedule(routeSchedulePayload);
-              } catch (e) {
-                console.error('Failed to persist removal for other route:', e);
-                // Non-blocking: user already saw the removed state in UI; show info
-                setSnackbar({
-                  open: true,
-                  message:
-                    'Removed transport order locally. Failed to persist change for some routes. Please refresh.',
-                  severity: 'warning',
-                });
-              }
-            }
-          }
-        }
-      } catch (e) {
-        console.error(
-          'Error while ensuring order removal across duplicates:',
-          e
-        );
-      }
     }
   };
 
