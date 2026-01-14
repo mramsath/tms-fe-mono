@@ -17,6 +17,7 @@ import {
   deleteBulkTransportOrders,
   createBulkTransportOrdersERP,
 } from '../../../services/TransportOrderService';
+import { getAllRouteswithbranch } from '../../../services/CaravanFreshType/RouteService';
 import {
   deleteTransportJob,
   getAllTransportJobs,
@@ -193,6 +194,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [masterData, setMasterData] = useState([]); // Store the master data from API
   const [branchData, setBranchData] = useState([]); // Store branch data from customers
   const [packageData, setPackageData] = useState([]); // Store package data from API
+  const [routeMap, setRouteMap] = useState({}); // Map branchId -> routeName
 
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
@@ -201,6 +203,33 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
+
+  // Fetch routes and build branch map
+  const fetchRoutes = async () => {
+    try {
+      const response = await getAllRouteswithbranch({ page: 0, size: 1000, status: true });
+      const routes = response.content || [];
+      const map = {};
+      routes.forEach(route => {
+        if (route.branches && Array.isArray(route.branches)) {
+          route.branches.forEach(branch => {
+            const branchId = typeof branch === 'object' ? branch.id : branch;
+            if (branchId) {
+              map[branchId] = route.routeName || route.name || 'Unknown Route';
+            }
+          });
+        }
+      });
+      setRouteMap(map);
+    } catch (error) {
+      console.error('Error fetching routes:', error);
+    }
+  };
+
+  useEffect(() => {
+    fetchRoutes();
+  }, []);
+
   // 🔹 Function: fetch customers and extract branches
   const fetchCustomers = async () => {
     try {
@@ -3642,7 +3671,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       {/* <Box flex={1} overflow="auto"> */}
       <TransportOrderPage
         onSelectedOrdersChange={handleSelectedOrdersChange}
-        orders={transportOrders}
+        orders={transportOrders.map(order => ({
+            ...order,
+            routeName: routeMap[order.branchId] || '-'
+        }))}
         handleDelete={openConfirmation}
         handleUpdate={handleUpdate}
         loading={loading}
