@@ -681,219 +681,141 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     )
   );
 
+  const getRouteId = (route) => route.id || route.routeId || route.tempId;
+
+  const getRouteDateKey = (route, selectedDate) => {
+    const rawDate =
+      route.routeDate ||
+      route.transportJobDTO?.routeDate ||
+      route.routeDTO?.routeDate ||
+      route.date ||
+      selectedDate;
+
+    try {
+      return formatDateForAPI(new Date(rawDate));
+    } catch {
+      return formatDateForAPI(selectedDate);
+    }
+  };
+
+  const isTodayRoute = (route, selectedDate) =>
+    getRouteDateKey(route, selectedDate) === formatDateForAPI(new Date());
+
+  const hasOrders = (route) => getRouteTransportOrders(route)?.length > 0;
+
+  const enhanceTempRoutesWithCapacity = (
+    tempRoutes,
+    getCurrentVehicleCapacity
+  ) =>
+    tempRoutes.map((route) => {
+      const vehicleId = route.vehicleId || route.transportJobDTO?.vehicleId;
+
+      if (!vehicleId) return route;
+
+      const capacity = getCurrentVehicleCapacity(vehicleId);
+      if (capacity == null) return route;
+
+      return {
+        ...route,
+        capacity,
+        vehicleCapacity: capacity,
+        transportJobDTO: route.transportJobDTO && {
+          ...route.transportJobDTO,
+          vehicleCapacity: capacity,
+          vehicleDTO: route.transportJobDTO.vehicleDTO && {
+            ...route.transportJobDTO.vehicleDTO,
+            capacity,
+          },
+        },
+      };
+    });
+
+  const dedupeRoutes = (routes, tempRoutes, selectedDate) => {
+    const tempKeys = new Set(
+      tempRoutes.map(
+        (r) => `${getRouteName(r)}__${getRouteDateKey(r, selectedDate)}`
+      )
+    );
+
+    return routes.filter((route) => {
+      if (route.isTemporary || route.tempId) return true;
+
+      const key = `${getRouteName(route)}__${getRouteDateKey(
+        route,
+        selectedDate
+      )}`;
+
+      return !tempKeys.has(key);
+    });
+  };
+
+  const shouldAutoPopulateRoute = ({
+    route,
+    selectedDate,
+    manuallyModifiedRoutes,
+  }) => {
+    if (!isTodayRoute(route, selectedDate) && !route.isTemporary) return false;
+
+    if (manuallyModifiedRoutes.has(getRouteId(route))) return false;
+
+    if (hasOrders(route)) return false;
+
+    return true;
+  };
+
   // Auto-populate routes with matching orders from outlets when outlets change
   const { routes: routesWithAutoOrders, modifiedRoutes } = useMemo(() => {
-    const modifiedRoutesSet = new Set();
+    const modified = new Set();
 
-    // Load temporary routes and combine with permanent routes
-    const tempRoutes = getTempRoutes(selectedDate);
+    const tempRoutes = enhanceTempRoutesWithCapacity(
+      getTempRoutes(selectedDate),
+      getCurrentVehicleCapacity
+    );
 
-    // Enhance temporary routes with current vehicle capacity
-    const enhancedTempRoutes = tempRoutes.map((tempRoute) => {
-      if (tempRoute.vehicleId || tempRoute.transportJobDTO?.vehicleId) {
-        const vehicleId =
-          tempRoute.vehicleId || tempRoute.transportJobDTO?.vehicleId;
-        const currentCapacity = getCurrentVehicleCapacity(vehicleId);
+    const combined = dedupeRoutes(
+      [...(routes || []), ...tempRoutes],
+      tempRoutes,
+      selectedDate
+    );
 
-        if (currentCapacity !== null) {
-          // console.log(`Updating capacity for temp route ${tempRoute.routeName}: ${tempRoute.capacity} → ${currentCapacity}`);
-
-          // Update the capacity in the temporary route object
-          const updatedTempRoute = {
-            ...tempRoute,
-            capacity: currentCapacity,
-            vehicleCapacity: currentCapacity,
-          };
-
-          // Also update in transportJobDTO if it exists
-          if (updatedTempRoute.transportJobDTO) {
-            updatedTempRoute.transportJobDTO = {
-              ...updatedTempRoute.transportJobDTO,
-              vehicleCapacity: currentCapacity,
-            };
-
-            // Update vehicleDTO if it exists
-            if (updatedTempRoute.transportJobDTO.vehicleDTO) {
-              updatedTempRoute.transportJobDTO.vehicleDTO = {
-                ...updatedTempRoute.transportJobDTO.vehicleDTO,
-                capacity: currentCapacity,
-              };
-            }
-          }
-
-          return updatedTempRoute;
-        }
-      }
-      return tempRoute;
-    });
-
-    const allRoutes = [...(routes || []), ...enhancedTempRoutes];
-
-    // If a temporary route exists for the same route name and date,
-    // hide the corresponding permanent route to avoid duplicate cards.
-    const tempRouteKeys = new Set();
-    const normalizeDateKey = (route) => {
-      const rawDate =
-        route.routeDate ||
-        route.transportJobDTO?.routeDate ||
-        route.routeDTO?.routeDate ||
-        route.date ||
-        selectedDate;
-      try {
-        return formatDateForAPI(new Date(rawDate));
-      } catch {
-        return formatDateForAPI(selectedDate);
-      }
-    };
-
-    enhancedTempRoutes.forEach((tempRoute) => {
-      const name = getRouteName(tempRoute);
-      const dateKey = normalizeDateKey(tempRoute);
-      tempRouteKeys.add(`${name}__${dateKey}`);
-    });
-
-    const dedupedRoutes = allRoutes.filter((route) => {
-      if (route.isTemporary || route.tempId) return true;
-      const name = getRouteName(route);
-      const dateKey = normalizeDateKey(route);
-      const key = `${name}__${dateKey}`;
-      // If a temp route exists for this name/date, hide the permanent one
-      return !tempRouteKeys.has(key);
-    });
-
-    // console.log('=== AUTO-POPULATION DEBUG ===');
-    // console.log('Permanent routes:', routes?.length || 0);
-    // console.log('Temporary routes loaded:', tempRoutes.length);
-    // console.log('Total routes (permanent + temporary):', allRoutes.length);
-    // console.log('Total routes after de-duplication:', dedupedRoutes.length);
-    // console.log('Available transport orders:', allTransportOrders.length);
-    // console.log('Manually modified routes:', Array.from(manuallyModifiedRoutes));
-
-    // Log temporary routes details
-    if (tempRoutes.length > 0) {
-      // console.log('Temporary routes details:');
-      tempRoutes.forEach((tempRoute) => {
-        const branches = tempRoute.branches || [];
-        const branchIds = branches.map((b) => b.id || b.branchId);
-        // console.log(`  - ${tempRoute.routeName}: branches = ${branchIds.join(', ')}, orders = ${tempRoute.transportOrderDTOS?.length || 0}`);
-      });
+    if (!combined.length || !allTransportOrders.length) {
+      return { routes: combined, modifiedRoutes: modified };
     }
 
-    if (
-      !dedupedRoutes ||
-      dedupedRoutes.length === 0 ||
-      !allTransportOrders ||
-      allTransportOrders.length === 0
-    ) {
-      // console.log('Skipping auto-population: no routes or orders');
-      return { routes: dedupedRoutes, modifiedRoutes: modifiedRoutesSet };
-    }
-
-    // console.log('Starting auto-population process...');
-
-    const result = dedupedRoutes.map((route) => {
-      // Check if this is today's date
-      const isToday = () => {
-        const today = formatDateForAPI(new Date());
-        const routeDate =
-          route.routeDate ||
-          (route.transportJobDTO &&
-            formatDateForAPI(new Date(route.transportJobDTO.routeDate))) ||
-          today;
-        return routeDate === today;
-      };
-
-      // Get route identifier for tracking manual modifications
-      const routeId = route.id || route.routeId || route.tempId;
-      const isManuallyModified = manuallyModifiedRoutes.has(routeId);
-
-      // Check if route has existing orders
-      const existingOrders = getRouteTransportOrders(route);
-      const hasExistingOrders = existingOrders && existingOrders.length > 0;
-
-      const routeName = route.routeName || route.name || `Route ${route.id}`;
-      // console.log(`Checking route "${routeName}" for auto-population...`);
-      // console.log(`  - Is temporary: ${route.isTemporary}`);
-      // console.log(`  - Is today: ${isToday()}`);
-      // console.log(`  - Has existing orders: ${hasExistingOrders} (${existingOrders?.length || 0} orders)`);
-      // console.log(`  - Is manually modified: ${isManuallyModified}`);
-
-      // Skip auto-population for past routes (unless temporary)
-      if (!isToday() && !route.isTemporary) {
-        // console.log(`  - Skipping past route "${routeName}"`);
-        return route; // Leave past routes unchanged
-      }
-
-      // Skip auto-population for routes that have been manually modified by the user
-      if (isManuallyModified) {
-        // console.log(`  - Skipping route "${routeName}" - manually modified by user`);
-        return route; // Don't auto-populate routes that user has manually modified
-      }
-
-      // Skip auto-population for routes that already have orders
-      if (hasExistingOrders) {
-        // console.log(`  - Skipping route "${routeName}" with existing orders (temporary: ${route.isTemporary})`);
-        return route; // Don't override existing orders for any route that has them
-      }
-
-      // Auto-populate with matching orders
-      const routeBranches = getRouteBranches(route);
-
-      if (!routeBranches || routeBranches.length === 0) {
-        // console.log(`  - No branches found for route "${routeName}", skipping auto-population`);
+    const updatedRoutes = combined.map((route) => {
+      if (
+        !shouldAutoPopulateRoute({
+          route,
+          selectedDate,
+          manuallyModifiedRoutes,
+        })
+      ) {
         return route;
       }
 
+      const branches = getRouteBranches(route);
+      if (!branches?.length) return route;
+
       const matchingOrders = getOrdersForRouteBranches(
         allTransportOrders,
-        routeBranches
-      );
+        branches
+      ).filter((o) => !existingRouteOrderIds.has(o.id));
 
-      // console.log(`  - Auto-populating route "${routeName}" with ${matchingOrders.length} matching orders`);
-      // console.log(`  - Route branches:`, routeBranches.map(b => ({ id: b.id || b.branchId, name: b.branchName || b.name })));
+      if (!matchingOrders.length) return route;
 
-      if (matchingOrders.length > 0) {
-        // console.log(`  - Matching orders:`, matchingOrders.map(o => ({
-        //   id: o.id,
-        //   branchId: o.deliveryLocationId || o.branchId,
-        //   branchName: o.deliveryLocationName || o.branchName
-        // })));
+      modified.add(getRouteId(route));
 
-        // Mark this route as modified for API update
-        modifiedRoutesSet.add(routeId);
-      }
-
-      const filteredMatchingOrders = matchingOrders.filter(
-        (order) => !existingRouteOrderIds.has(order.id)
-      );
-
-      const updatedRoute = {
+      return {
         ...route,
-        transportOrderDTOS: filteredMatchingOrders,
-        transportJobDTO: route.transportJobDTO
-          ? {
-              ...route.transportJobDTO,
-              transportOrders: filteredMatchingOrders,
-            }
-          : route.transportJobDTO,
+        transportOrderDTOS: matchingOrders,
+        transportJobDTO: route.transportJobDTO && {
+          ...route.transportJobDTO,
+          transportOrders: matchingOrders,
+        },
       };
-
-      // If this is a temporary route, update localStorage with the new assignments
-      if (route.isTemporary && matchingOrders.length > 0) {
-        const orderIds = matchingOrders.map((order) => order.id);
-        // console.log(`Updating localStorage for temporary route "${routeName}" with ${orderIds.length} order IDs and transport orders`);
-        updateTempRouteTransportIds(
-          route.tempId || route.id,
-          orderIds,
-          selectedDate,
-          matchingOrders
-        );
-      }
-
-      return updatedRoute;
     });
 
-    return { routes: result, modifiedRoutes: modifiedRoutesSet };
+    return { routes: updatedRoutes, modifiedRoutes: modified };
   }, [
     routes,
     allTransportOrders,
@@ -901,55 +823,65 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     tempRouteRefreshCounter,
     getCurrentVehicleCapacity,
     manuallyModifiedRoutes,
-  ]); // eslint-disable-line react-hooks/exhaustive-deps
+  ]);
+
+  useEffect(() => {
+    routesWithAutoOrders.forEach((route) => {
+      if (!route.isTemporary) return;
+
+      const orders = getRouteTransportOrders(route);
+      if (!orders?.length) return;
+
+      updateTempRouteTransportIds(
+        route.tempId || route.id,
+        orders.map((o) => o.id),
+        selectedDate,
+        orders
+      );
+    });
+  }, [routesWithAutoOrders, selectedDate]);
 
   // Call API for auto-populated routes
   useEffect(() => {
-    const toProcess = [];
-    modifiedRoutes.forEach((routeId) => {
-      if (!processedAutoRoutesRef.current.has(routeId)) {
-        toProcess.push(routeId);
-        processedAutoRoutesRef.current.add(routeId);
-      }
-    });
+    const pending = [...modifiedRoutes].filter(
+      (id) => !processedAutoRoutesRef.current.has(id)
+    );
 
-    if (toProcess.length > 0) {
-      const updateRoutes = async () => {
-        for (const routeId of toProcess) {
-          const route = routesWithAutoOrders.find(
-            (r) => (r.id || r.routeId || r.tempId) === routeId
-          );
-          if (route) {
-            const transportOrders = getRouteTransportOrders(route);
-            const payload = {
-              routeId: route.routeId || route.id,
-              routeDate: formatDateForAPI(selectedDate),
-              vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
-              transportIds: transportOrders.map((to) => to.id),
-              branchIds: route.branchIds || [],
-              branchIDs: route.branchIds || [],
-              branches: route.branches || [],
-              active: route.active !== undefined ? route.active : true,
-              scheduleId: route.id || route.scheduleId,
-            };
-            try {
-              if (route.isTemporary || route.tempId) {
-                await processJobInBulkForTemp([payload]);
-              } else {
-                await processJobInBulk([payload]);
-              }
-              // console.log(`Auto-updated route ${routeId} with API after auto-population`);
-            } catch (error) {
-              console.error(
-                'Error auto-updating route after auto-population:',
-                error
-              );
-            }
-          }
+    if (!pending.length) return;
+
+    pending.forEach((id) => processedAutoRoutesRef.current.add(id));
+
+    const syncRoutes = async () => {
+      for (const routeId of pending) {
+        const route = routesWithAutoOrders.find(
+          (r) => getRouteId(r) === routeId
+        );
+        if (!route) continue;
+
+        const orders = getRouteTransportOrders(route);
+
+        const payload = {
+          routeId: route.routeId || route.id,
+          routeDate: formatDateForAPI(selectedDate),
+          vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+          transportIds: orders.map((o) => o.id),
+          branchIds: route.branchIds || [],
+          branches: route.branches || [],
+          active: route.active ?? true,
+          scheduleId: route.id || route.scheduleId,
+        };
+
+        try {
+          route.isTemporary
+            ? await processJobInBulkForTemp([payload])
+            : await processJobInBulk([payload]);
+        } catch (e) {
+          console.error('Auto-update failed:', e);
         }
-      };
-      updateRoutes();
-    }
+      }
+    };
+
+    syncRoutes();
   }, [modifiedRoutes, routesWithAutoOrders, selectedDate]);
 
   // Track transport orders assigned on the currently selected routes date
