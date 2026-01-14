@@ -56,6 +56,7 @@ import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomize';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const theme = useTheme();
+
   const tenantColors = getTenantColors(user?.tenantId);
   const [anchorEl, setAnchorEl] = useState(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState(null);

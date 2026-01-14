@@ -177,7 +177,7 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
         <Box mt={2}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
             <Typography variant="subtitle1">
-              {'Associated Branches'}
+              {`Associated Branches (${selectedBranches.length})`}
             </Typography>
             
             {/* Add Branch Controls */}
