@@ -57,7 +57,10 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
     routeName: Yup.string().trim().required(t('jobPlanner.routeNameRequired')),
     vehicleId: Yup.string().required(t('jobPlanner.vehicleRequired')),
     timeSchedule: Yup.string()
-      .oneOf(['MORNING', 'EVENING'], t('jobPlanner.timeScheduleRequired'))
+      .oneOf(
+        ['MORNING', 'EVENING', 'ON_DEMAND'],
+        t('jobPlanner.timeScheduleRequired')
+      )
       .required(t('jobPlanner.timeScheduleRequired')),
     active: Yup.boolean(),
   });
