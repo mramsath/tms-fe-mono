@@ -1,29 +1,111 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Paper, Box, Backdrop, Button, IconButton, Tooltip, Typography, Checkbox, FormControlLabel, Popover } from '@mui/material';
+import {
+  Paper,
+  Box,
+  Backdrop,
+  Button,
+  IconButton,
+  Tooltip,
+  Typography,
+  Checkbox,
+  FormControlLabel,
+  Popover,
+} from '@mui/material';
 import { Calendar } from 'primereact/calendar';
-import { Menu, Close, ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
-import { PaginationComponent, LoadingSpinner, SplitButton, GenericSearch, getTenantColors } from '@tms/shared';
+import {
+  Menu,
+  Close,
+  ChevronLeft,
+  ChevronRight,
+  CalendarToday,
+} from '@mui/icons-material';
+import {
+  PaginationComponent,
+  LoadingSpinner,
+  SplitButton,
+  GenericSearch,
+  getTenantColors,
+} from '@tms/shared';
 import AddRouteModal from './AddRouteModal';
 import { useTranslation } from 'react-i18next';
 
 // Import modular components
-import { RoutesHeader, RoutesActionButtons, RoutesGrid, RoutesTable, EmptyState } from './routes-section/components';
-import { DuplicateRoutesDialog, ClearTempRoutesDialog, ExecuteRoutesDialog, PreviousWeekDialog, BulkDeleteDialog, RunSchedulerDialog } from './routes-section/dialogs';
+import {
+  RoutesHeader,
+  RoutesActionButtons,
+  RoutesGrid,
+  RoutesTable,
+  EmptyState,
+} from './routes-section/components';
+import {
+  DuplicateRoutesDialog,
+  ClearTempRoutesDialog,
+  ExecuteRoutesDialog,
+  PreviousWeekDialog,
+  BulkDeleteDialog,
+  RunSchedulerDialog,
+} from './routes-section/dialogs';
 
 // Import hooks
-import { useRouteSelection, useRouteFilters, useTempRoutes, useRouteDialogs, useRouteEffects } from './routes-section/hooks';
+import {
+  useRouteSelection,
+  useRouteFilters,
+  useTempRoutes,
+  useRouteDialogs,
+  useRouteEffects,
+} from './routes-section/hooks';
 
 // Import utilities
-import { isRouteExecuted, getScheduleId, isToday, isTomorrow, isFutureDate, isPastDate, getRouteName, getPreviousWeekDate, formatDateForDisplay, getSelectableRouteScheduleIdsForTemplate, getSelectablePermanentRouteIds, getSelectableTempRouteIds, isAllTemplateSelected, isAllPermanentSelected, isAllTempSelected, isPermanentRouteSelectable, hasOverloadedRoutes, hasSelectedOverloadedRoutes } from './routes-section/utils';
-import { createRouteScheduleTemplates, processJobInBulk, processJobInBulkForTemp, executeTodayRouteSchedules, deleteRouteSchedulesInBatch, updateRouteSchedule, createFromPreviousWeek, getRouteSchedulesByDate, runScheduler } from '../../../../services/CaravanFreshType/RouteService';
+import {
+  isRouteExecuted,
+  getScheduleId,
+  isToday,
+  isTomorrow,
+  isFutureDate,
+  isPastDate,
+  getRouteName,
+  getPreviousWeekDate,
+  formatDateForDisplay,
+  getSelectableRouteScheduleIdsForTemplate,
+  getSelectablePermanentRouteIds,
+  getSelectableTempRouteIds,
+  isAllTemplateSelected,
+  isAllPermanentSelected,
+  isAllTempSelected,
+  isPermanentRouteSelectable,
+  hasOverloadedRoutes,
+  hasSelectedOverloadedRoutes,
+} from './routes-section/utils';
+import {
+  createRouteScheduleTemplates,
+  processJobInBulk,
+  processJobInBulkForTemp,
+  executeTodayRouteSchedules,
+  deleteRouteSchedulesInBatch,
+  updateRouteSchedule,
+  createFromPreviousWeek,
+  getRouteSchedulesByDate,
+  runScheduler,
+} from '../../../../services/CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../../../../utils/dateUtils';
-import { getTempRoutes, clearTempRoutes, updateTempRouteTransportIds, removeTempRoute, appendTempRoutes } from '../../../../utils/tempRouteStorage';
+import {
+  getTempRoutes,
+  clearTempRoutes,
+  updateTempRouteTransportIds,
+  removeTempRoute,
+  appendTempRoutes,
+} from '../../../../utils/tempRouteStorage';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { debugBranchExtraction } from '../../../../utils/debugBranchExtraction';
 import { getOrdersForRouteBranches } from '../../../../utils/routeOrderMatching';
 
 // Import services
-import { checkForDuplicateRoutes as checkForDuplicateRoutesService, deleteDuplicateRoutesForTargetDate as deleteDuplicateRoutesForTargetDateService, executeTemplateCreation as executeTemplateCreationService, updateAllRoutes as updateAllRoutesService } from './routes-section/services';
+import {
+  checkForDuplicateRoutes as checkForDuplicateRoutesService,
+  deleteDuplicateRoutesForTargetDate as deleteDuplicateRoutesForTargetDateService,
+  executeTemplateCreation as executeTemplateCreationService,
+  updateAllRoutes as updateAllRoutesService,
+} from './routes-section/services';
 
 export default function RoutesSection({
   routes,
@@ -68,7 +150,11 @@ export default function RoutesSection({
   } = useRouteSelection();
 
   // Use temp routes hook
-  const { tempRoutes, setTempRoutes } = useTempRoutes(selectedDate, formatDate, isToday);
+  const { tempRoutes, setTempRoutes } = useTempRoutes(
+    selectedDate,
+    formatDate,
+    isToday
+  );
 
   // Use route filters hook
   const {
@@ -81,6 +167,8 @@ export default function RoutesSection({
     handlePageChange,
     handlePageSizeChange,
   } = useRouteFilters(routes, tempRoutes, selectedDate, formatDate, isToday);
+
+  console.log({ visibleRoutes });
 
   // Track initial routes data and modifications
   const [initialRoutesData, setInitialRoutesData] = useState(null);
@@ -131,11 +219,19 @@ export default function RoutesSection({
 
   // Wrapper functions for route selection that include snackbar notifications
   const handleToggleRouteSelection = (scheduleId) => {
-    baseHandleToggleRouteSelection(scheduleId, selectedTempRouteIds, onShowSnackbar);
+    baseHandleToggleRouteSelection(
+      scheduleId,
+      selectedTempRouteIds,
+      onShowSnackbar
+    );
   };
 
   const handleToggleTempRouteSelection = (tempId) => {
-    baseHandleToggleTempRouteSelection(tempId, selectedScheduleIds, onShowSnackbar);
+    baseHandleToggleTempRouteSelection(
+      tempId,
+      selectedScheduleIds,
+      onShowSnackbar
+    );
   };
 
   // Helper functions using utilities
@@ -168,7 +264,11 @@ export default function RoutesSection({
   }, [routes, tempRoutes]);
 
   const hasSelectedOverloadedRoutesFn = useCallback(() => {
-    return hasSelectedOverloadedRoutes(routes, selectedScheduleIds, getScheduleId);
+    return hasSelectedOverloadedRoutes(
+      routes,
+      selectedScheduleIds,
+      getScheduleId
+    );
   }, [routes, selectedScheduleIds]);
 
   // Handle select all toggle for template creation (past dates)
@@ -271,7 +371,9 @@ export default function RoutesSection({
   const executeRoutesLabel = isExecutingRoutes
     ? t('jobPlanner.executingRoutes') || 'Executing...'
     : selectedScheduleIds.size > 0
-    ? `${t('jobPlanner.executeRoutesLabel') || 'Execute Routes'} (${selectedScheduleIds.size})`
+    ? `${t('jobPlanner.executeRoutesLabel') || 'Execute Routes'} (${
+        selectedScheduleIds.size
+      })`
     : t('jobPlanner.executeRoutesLabel') || 'Execute Routes';
 
   // Handle execute routes action - show confirmation dialog first
@@ -284,7 +386,9 @@ export default function RoutesSection({
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
-          message: t('jobPlanner.cannotExecutePastRoutes') || 'Cannot execute routes for past dates',
+          message:
+            t('jobPlanner.cannotExecutePastRoutes') ||
+            'Cannot execute routes for past dates',
           severity: 'warning',
         });
       }
@@ -394,7 +498,7 @@ export default function RoutesSection({
     try {
       // Close the dialog
       setPreviousWeekDialog({ open: false });
-      
+
       // Set loading state
       setIsLoadingPreviousWeek(true);
 
@@ -405,7 +509,9 @@ export default function RoutesSection({
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
-          message: t('jobPlanner.previousWeekScheduleSuccess') || 'Successfully loaded previous week schedule',
+          message:
+            t('jobPlanner.previousWeekScheduleSuccess') ||
+            'Successfully loaded previous week schedule',
           severity: 'success',
         });
       }
@@ -420,7 +526,9 @@ export default function RoutesSection({
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
-          message: t('jobPlanner.previousWeekScheduleError') || 'Failed to load previous week schedule. Please try again.',
+          message:
+            t('jobPlanner.previousWeekScheduleError') ||
+            'Failed to load previous week schedule. Please try again.',
           severity: 'error',
         });
       }
@@ -458,7 +566,9 @@ export default function RoutesSection({
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
-          message: t('jobPlanner.schedulerRunSuccess') || 'Scheduler run successfully completed',
+          message:
+            t('jobPlanner.schedulerRunSuccess') ||
+            'Scheduler run successfully completed',
           severity: 'success',
         });
       }
@@ -473,7 +583,9 @@ export default function RoutesSection({
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
-          message: t('jobPlanner.schedulerRunError') || 'Failed to run scheduler. Please try again.',
+          message:
+            t('jobPlanner.schedulerRunError') ||
+            'Failed to run scheduler. Please try again.',
           severity: 'error',
         });
       }
@@ -527,8 +639,13 @@ export default function RoutesSection({
 
   // Handle vehicle change for a route
   const handleVehicleChanged = (route, vehicleId, selectedVehicle) => {
-    console.log('Vehicle changed for route:', route, vehicleId, selectedVehicle);
-    
+    console.log(
+      'Vehicle changed for route:',
+      route,
+      vehicleId,
+      selectedVehicle
+    );
+
     // Reload routes to reflect the vehicle change
     if (onFetchRoutesByDate) {
       onFetchRoutesByDate(selectedDate);
@@ -594,7 +711,7 @@ export default function RoutesSection({
         };
 
         // console.log(
-        //  
+        //
 
         // Call the API to update the temporary route schedule
         // awai 'Updating temporary route schedule via API:',
@@ -661,7 +778,10 @@ export default function RoutesSection({
   };
 
   // Function to delete existing duplicate routes for a target date and capture their transport orders
-  const deleteDuplicateRoutesForTargetDate = async (duplicateRouteNames, targetDate) => {
+  const deleteDuplicateRoutesForTargetDate = async (
+    duplicateRouteNames,
+    targetDate
+  ) => {
     return deleteDuplicateRoutesForTargetDateService(
       duplicateRouteNames,
       targetDate,
@@ -770,7 +890,9 @@ export default function RoutesSection({
           onConfirm: async () => {
             setConfirmDialog((prev) => ({ ...prev, open: false }));
             // Before executing, exclude routes whose names match executed duplicates
-            const executedNames = new Set(duplicateCheck.executedDuplicates || []);
+            const executedNames = new Set(
+              duplicateCheck.executedDuplicates || []
+            );
             const nonExecutedSelectedRoutes = selectedRoutes.filter((route) => {
               const routeName = getRouteName(route);
               return !executedNames.has(routeName);
@@ -1018,243 +1140,249 @@ export default function RoutesSection({
         }}
         ref={containerRef}
       >
-      <RoutesHeader
-        showOutletsSection={showOutletsSection}
-        onToggleOutletsSection={onToggleOutletsSection}
-        selectedDate={selectedDate}
-        formatDate={formatDate}
-        onDateChange={onDateChange}
-        isToday={isToday}
-        isPastDate={isPastDate}
-        getSelectableRouteScheduleIdsForTemplate={getSelectableRouteScheduleIdsForTemplateFn}
-        isAllTemplateSelected={isAllTemplateSelectedFn}
-        handleTemplateSelectAllToggle={handleTemplateSelectAllToggle}
-        selectedScheduleIds={selectedScheduleIds}
-        getSelectablePermanentRouteIds={getSelectablePermanentRouteIdsFn}
-        isAllPermanentSelected={isAllPermanentSelectedFn}
-        handlePermanentSelectAllToggle={handlePermanentSelectAllToggle}
-        selectedTempRouteIds={selectedTempRouteIds}
-        getSelectableTempRouteIds={getSelectableTempRouteIdsFn}
-        isAllTempSelected={isAllTempSelectedFn}
-        handleTempSelectAllToggle={handleTempSelectAllToggle}
-        variant={showOutletsSection ? 'compact' : 'default'}
-        routeSearch={routeSearch}
-        setRouteSearch={setRouteSearch}
-        hasPendingChanges={hasPendingChanges}
-        hasOverloadedRoutes={hasOverloadedRoutesFn}
-        lastUpdateSuccess={lastUpdateSuccess}
-        isUpdatingPlan={isUpdatingPlan}
-        onUpdateAllRoutes={handleUpdateAllRoutes}
-        onClearTemporaryRoutes={handleClearTemporaryRoutes}
-        onBulkDeletePermanentRoutes={handleBulkDeletePermanentRoutes}
-        onUseTemplate={handleUseTemplate}
-        isUsingTemplate={isUsingTemplate}
-        executeRoutesLabel={executeRoutesLabel}
-        onExecuteRoutes={handleExecuteRoutes}
-        isExecutingRoutes={isExecutingRoutes}
-        hasSelectedOverloadedRoutes={hasSelectedOverloadedRoutesFn}
-        onCreateRoute={() => !isPastDate(selectedDate) && setIsModalOpen(true)}
-        onRunScheduler={handleRunScheduler}
-        isRunningScheduler={isRunningScheduler}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-      />
+        <RoutesHeader
+          showOutletsSection={showOutletsSection}
+          onToggleOutletsSection={onToggleOutletsSection}
+          selectedDate={selectedDate}
+          formatDate={formatDate}
+          onDateChange={onDateChange}
+          isToday={isToday}
+          isPastDate={isPastDate}
+          getSelectableRouteScheduleIdsForTemplate={
+            getSelectableRouteScheduleIdsForTemplateFn
+          }
+          isAllTemplateSelected={isAllTemplateSelectedFn}
+          handleTemplateSelectAllToggle={handleTemplateSelectAllToggle}
+          selectedScheduleIds={selectedScheduleIds}
+          getSelectablePermanentRouteIds={getSelectablePermanentRouteIdsFn}
+          isAllPermanentSelected={isAllPermanentSelectedFn}
+          handlePermanentSelectAllToggle={handlePermanentSelectAllToggle}
+          selectedTempRouteIds={selectedTempRouteIds}
+          getSelectableTempRouteIds={getSelectableTempRouteIdsFn}
+          isAllTempSelected={isAllTempSelectedFn}
+          handleTempSelectAllToggle={handleTempSelectAllToggle}
+          variant={showOutletsSection ? 'compact' : 'default'}
+          routeSearch={routeSearch}
+          setRouteSearch={setRouteSearch}
+          hasPendingChanges={hasPendingChanges}
+          hasOverloadedRoutes={hasOverloadedRoutesFn}
+          lastUpdateSuccess={lastUpdateSuccess}
+          isUpdatingPlan={isUpdatingPlan}
+          onUpdateAllRoutes={handleUpdateAllRoutes}
+          onClearTemporaryRoutes={handleClearTemporaryRoutes}
+          onBulkDeletePermanentRoutes={handleBulkDeletePermanentRoutes}
+          onUseTemplate={handleUseTemplate}
+          isUsingTemplate={isUsingTemplate}
+          executeRoutesLabel={executeRoutesLabel}
+          onExecuteRoutes={handleExecuteRoutes}
+          isExecutingRoutes={isExecutingRoutes}
+          hasSelectedOverloadedRoutes={hasSelectedOverloadedRoutesFn}
+          onCreateRoute={() =>
+            !isPastDate(selectedDate) && setIsModalOpen(true)
+          }
+          onRunScheduler={handleRunScheduler}
+          isRunningScheduler={isRunningScheduler}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+        />
 
-      <Box
-        sx={{
-          position: 'relative',
-          flex: 1,
-          minHeight: 0,
-          overflow: 'hidden', // Prevent double scrollbars
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100%',
-        }}
-      >
         <Box
           sx={{
+            position: 'relative',
             flex: 1,
-            overflow: 'auto', // Allow scrolling only in the grid container
             minHeight: 0,
-            backgroundColor:
-              getTenantColors(userEmail).cardsContainerBackground,
-            borderRadius: 2,
-            p: { xs: 1.5, sm: 2, md: 2.5 },
+            overflow: 'hidden', // Prevent double scrollbars
+            display: 'flex',
+            flexDirection: 'column',
+            height: '100%',
           }}
         >
-          {viewMode === 'grid' ? (
-            <RoutesGrid
-              visibleRoutes={visibleRoutes}
-              selectedDate={selectedDate}
-              selectedScheduleIds={selectedScheduleIds}
-              selectedTempRouteIds={selectedTempRouteIds}
-              onRemoveTransportOrder={handleRemoveTransportOrder}
-              onDeleteRoute={handleDeleteRoute}
-              onShowSnackbar={onShowSnackbar}
-              availableTransportOrders={availableTransportOrders}
-              onAutoAssignOrders={onAutoAssignOrders}
-              vehicles={vehicles}
-              onVehicleChanged={handleVehicleChanged}
-              assignedVehicleIds={assignedVehicleIds}
-              onToggleRouteSelection={handleToggleRouteSelection}
-              onToggleTempRouteSelection={handleToggleTempRouteSelection}
-              userEmail={userEmail}
-              showOutletsSection={showOutletsSection}
-              routesLoading={routesLoading}
-              isToday={isToday(selectedDate)}
-              isTomorrow={isTomorrow(selectedDate)}
-              isFutureDate={isFutureDate(selectedDate)}
-            />
-          ) : (
-            <RoutesTable
-              visibleRoutes={visibleRoutes}
-              selectedDate={selectedDate}
-              selectedScheduleIds={selectedScheduleIds}
-              selectedTempRouteIds={selectedTempRouteIds}
-              onRemoveTransportOrder={handleRemoveTransportOrder}
-              onDeleteRoute={handleDeleteRoute}
-              onShowSnackbar={onShowSnackbar}
-              availableTransportOrders={availableTransportOrders}
-              onAutoAssignOrders={onAutoAssignOrders}
-              vehicles={vehicles}
-              onVehicleChanged={handleVehicleChanged}
-              assignedVehicleIds={assignedVehicleIds}
-              onToggleRouteSelection={handleToggleRouteSelection}
-              onToggleTempRouteSelection={handleToggleTempRouteSelection}
-              userEmail={userEmail}
-              showOutletsSection={showOutletsSection}
-              routesLoading={routesLoading}
-              isToday={isToday(selectedDate)}
-              isTomorrow={isTomorrow(selectedDate)}
-              isFutureDate={isFutureDate(selectedDate)}
-            />
+          <Box
+            sx={{
+              flex: 1,
+              overflow: 'auto', // Allow scrolling only in the grid container
+              minHeight: 0,
+              backgroundColor:
+                getTenantColors(userEmail).cardsContainerBackground,
+              borderRadius: 2,
+              p: { xs: 1.5, sm: 2, md: 2.5 },
+            }}
+          >
+            {viewMode === 'grid' ? (
+              <RoutesGrid
+                visibleRoutes={visibleRoutes}
+                selectedDate={selectedDate}
+                selectedScheduleIds={selectedScheduleIds}
+                selectedTempRouteIds={selectedTempRouteIds}
+                onRemoveTransportOrder={handleRemoveTransportOrder}
+                onDeleteRoute={handleDeleteRoute}
+                onShowSnackbar={onShowSnackbar}
+                availableTransportOrders={availableTransportOrders}
+                onAutoAssignOrders={onAutoAssignOrders}
+                vehicles={vehicles}
+                onVehicleChanged={handleVehicleChanged}
+                assignedVehicleIds={assignedVehicleIds}
+                onToggleRouteSelection={handleToggleRouteSelection}
+                onToggleTempRouteSelection={handleToggleTempRouteSelection}
+                userEmail={userEmail}
+                showOutletsSection={showOutletsSection}
+                routesLoading={routesLoading}
+                isToday={isToday(selectedDate)}
+                isTomorrow={isTomorrow(selectedDate)}
+                isFutureDate={isFutureDate(selectedDate)}
+              />
+            ) : (
+              <RoutesTable
+                visibleRoutes={visibleRoutes}
+                selectedDate={selectedDate}
+                selectedScheduleIds={selectedScheduleIds}
+                selectedTempRouteIds={selectedTempRouteIds}
+                onRemoveTransportOrder={handleRemoveTransportOrder}
+                onDeleteRoute={handleDeleteRoute}
+                onShowSnackbar={onShowSnackbar}
+                availableTransportOrders={availableTransportOrders}
+                onAutoAssignOrders={onAutoAssignOrders}
+                vehicles={vehicles}
+                onVehicleChanged={handleVehicleChanged}
+                assignedVehicleIds={assignedVehicleIds}
+                onToggleRouteSelection={handleToggleRouteSelection}
+                onToggleTempRouteSelection={handleToggleTempRouteSelection}
+                userEmail={userEmail}
+                showOutletsSection={showOutletsSection}
+                routesLoading={routesLoading}
+                isToday={isToday(selectedDate)}
+                isTomorrow={isTomorrow(selectedDate)}
+                isFutureDate={isFutureDate(selectedDate)}
+              />
+            )}
+          </Box>
+
+          {/* Loading overlay for routes section only */}
+          {(routesLoading || isExecutingRoutes) && (
+            <Backdrop
+              open={routesLoading || isExecutingRoutes}
+              sx={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: (theme) => theme.zIndex.drawer + 1,
+                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                borderRadius: 1,
+              }}
+            >
+              <LoadingSpinner
+                variant="dotted-circle"
+                size={60}
+                color="#053E7F"
+                message={
+                  routesLoading ? 'Loading routes...' : 'Executing routes...'
+                }
+              />
+            </Backdrop>
+          )}
+
+          {/* Loading overlay for template usage */}
+          {isUsingTemplate && (
+            <Backdrop
+              open={isUsingTemplate}
+              sx={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: (theme) => theme.zIndex.drawer + 2, // Higher z-index than routes loading
+                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                borderRadius: 1,
+              }}
+            >
+              <LoadingSpinner
+                variant="dotted-circle"
+                size={60}
+                color="#053E7F"
+                message={'Using template...'}
+              />
+            </Backdrop>
           )}
         </Box>
 
-        {/* Loading overlay for routes section only */}
-        {(routesLoading || isExecutingRoutes) && (
-          <Backdrop
-            open={routesLoading || isExecutingRoutes}
+        {/* Pagination Section - Fixed to bottom */}
+        {filteredRoutes.length > 0 && (
+          <Box
             sx={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              zIndex: (theme) => theme.zIndex.drawer + 1,
-              backgroundColor: 'rgba(255, 255, 255, 0.9)',
-              borderRadius: 1,
+              mt: 'auto',
+              pt: 2,
+              flexShrink: 0,
+              borderTop: '1px solid',
+              borderColor: 'grey.200',
+              bgcolor: 'background.paper',
             }}
           >
-            <LoadingSpinner
-              variant="dotted-circle"
-              size={60}
-              color="#053E7F"
-              message={routesLoading ? 'Loading routes...' : 'Executing routes...'}
+            <PaginationComponent
+              totalItems={filteredRoutes.length}
+              pageSize={pageSize}
+              currentPage={currentPage}
+              onPageChange={handlePageChange}
+              onPageSizeChange={handlePageSizeChange}
+              pageSizeOptions={[10, 20, 30, 50]}
+              first={currentPage === 1}
+              last={currentPage * pageSize >= filteredRoutes.length}
             />
-          </Backdrop>
+          </Box>
         )}
+      </Paper>
 
-        {/* Loading overlay for template usage */}
-        {isUsingTemplate && (
-          <Backdrop
-            open={isUsingTemplate}
-            sx={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              zIndex: (theme) => theme.zIndex.drawer + 2, // Higher z-index than routes loading
-              backgroundColor: 'rgba(255, 255, 255, 0.9)',
-              borderRadius: 1,
-            }}
-          >
-            <LoadingSpinner
-              variant="dotted-circle"
-              size={60}
-              color="#053E7F"
-              message={'Using template...'}
-            />
-          </Backdrop>
-        )}
-      </Box>
+      {/* Dialogs */}
+      <ExecuteRoutesDialog
+        open={executeConfirmDialog.open}
+        onClose={handleCancelExecuteConfirmation}
+        onConfirm={handleConfirmedExecuteRoutes}
+      />
 
-      {/* Pagination Section - Fixed to bottom */}
-      {filteredRoutes.length > 0 && (
-        <Box
-          sx={{
-            mt: 'auto',
-            pt: 2,
-            flexShrink: 0,
-            borderTop: '1px solid',
-            borderColor: 'grey.200',
-            bgcolor: 'background.paper',
-          }}
-        >
-          <PaginationComponent
-            totalItems={filteredRoutes.length}
-            pageSize={pageSize}
-            currentPage={currentPage}
-            onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
-            pageSizeOptions={[10, 20, 30, 50]}
-            first={currentPage === 1}
-            last={currentPage * pageSize >= filteredRoutes.length}
-          />
-        </Box>
-      )}
-    </Paper>
+      <BulkDeleteDialog
+        open={bulkDeleteDialog.open}
+        onClose={handleCloseBulkDeleteDialog}
+        onConfirm={handleConfirmBulkDeletePermanentRoutes}
+        routeCount={bulkDeleteDialog.routeCount}
+      />
 
-    {/* Dialogs */}
-    <ExecuteRoutesDialog
-      open={executeConfirmDialog.open}
-      onClose={handleCancelExecuteConfirmation}
-      onConfirm={handleConfirmedExecuteRoutes}
-    />
+      <ClearTempRoutesDialog
+        open={clearTempRoutesDialog.open}
+        onClose={handleCloseClearTemporaryRoutesDialog}
+        onConfirm={handleConfirmClearTemporaryRoutes}
+        routeCount={clearTempRoutesDialog.routeCount}
+      />
 
-    <BulkDeleteDialog
-      open={bulkDeleteDialog.open}
-      onClose={handleCloseBulkDeleteDialog}
-      onConfirm={handleConfirmBulkDeletePermanentRoutes}
-      routeCount={bulkDeleteDialog.routeCount}
-    />
+      <DuplicateRoutesDialog
+        open={confirmDialog.open}
+        onClose={() => setConfirmDialog({ open: false })}
+        onConfirm={confirmDialog.onConfirm}
+        duplicateRoutes={confirmDialog.duplicateRoutes}
+        executedDuplicates={confirmDialog.executedDuplicates}
+        hasExecutedDuplicates={confirmDialog.hasExecutedDuplicates}
+      />
 
-    <ClearTempRoutesDialog
-      open={clearTempRoutesDialog.open}
-      onClose={handleCloseClearTemporaryRoutesDialog}
-      onConfirm={handleConfirmClearTemporaryRoutes}
-      routeCount={clearTempRoutesDialog.routeCount}
-    />
+      <PreviousWeekDialog
+        open={previousWeekDialog.open}
+        onClose={handleCancelPreviousWeekDialog}
+        onConfirm={handleConfirmedPreviousWeekSchedule}
+        previousWeekDate={getPreviousWeekDate(selectedDate)}
+      />
 
-    <DuplicateRoutesDialog
-      open={confirmDialog.open}
-      onClose={() => setConfirmDialog({ open: false })}
-      onConfirm={confirmDialog.onConfirm}
-      duplicateRoutes={confirmDialog.duplicateRoutes}
-      executedDuplicates={confirmDialog.executedDuplicates}
-      hasExecutedDuplicates={confirmDialog.hasExecutedDuplicates}
-    />
+      <RunSchedulerDialog
+        open={runSchedulerConfirmDialog.open}
+        onClose={handleCancelRunSchedulerConfirmation}
+        onConfirm={handleConfirmedRunScheduler}
+      />
 
-    <PreviousWeekDialog
-      open={previousWeekDialog.open}
-      onClose={handleCancelPreviousWeekDialog}
-      onConfirm={handleConfirmedPreviousWeekSchedule}
-      previousWeekDate={getPreviousWeekDate(selectedDate)}
-    />
-
-    <RunSchedulerDialog
-      open={runSchedulerConfirmDialog.open}
-      onClose={handleCancelRunSchedulerConfirmation}
-      onConfirm={handleConfirmedRunScheduler}
-    />
-
-    <AddRouteModal
-      open={isModalOpen}
-      onClose={() => setIsModalOpen(false)}
-      onRouteCreated={onRouteCreated}
-      selectedDate={selectedDate}
-    />
+      <AddRouteModal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onRouteCreated={onRouteCreated}
+        selectedDate={selectedDate}
+      />
     </>
   );
 }

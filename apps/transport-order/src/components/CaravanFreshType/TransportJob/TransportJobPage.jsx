@@ -1501,11 +1501,16 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       return currentRouteId === routeId;
     });
 
+    console.log({ route });
+
     const routeTransportOrders = getRouteTransportOrders(route);
+    console.log({ routeTransportOrders });
+
     const transportOrder = routeTransportOrders?.find(
       (to) => to.id === transportOrderId
     );
 
+    console.log({ transportOrder });
     // Mark this route as manually modified to prevent auto-population
     const routeIdentifier = routeId || route?.id || route?.tempId;
     if (routeIdentifier) {
@@ -1556,8 +1561,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           active: route.active !== undefined ? route.active : true,
         };
 
-        // console.log('Updating route schedule via API:', routeSchedulePayload);
-
+        console.log('Updating route schedule via API:', routeSchedulePayload);
         // Call the API to update the route schedule
         await updateRouteSchedule(routeSchedulePayload);
 
@@ -1589,6 +1593,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
 
           // Handle both data structures
+          console.log({
+            transportJobDTO: r.transportJobDTO,
+            updatedTransportIds,
+          });
+
           if (r.transportJobDTO) {
             // For getAllRouteSchedules structure
             return {
@@ -1596,6 +1605,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
               transportJobDTO: {
                 ...r.transportJobDTO,
                 transportOrders: updatedTransportOrders,
+                transportIds: updatedTransportIds,
               },
               transportIds: updatedTransportIds,
             };
