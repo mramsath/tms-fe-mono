@@ -168,8 +168,6 @@ export default function RoutesSection({
     handlePageSizeChange,
   } = useRouteFilters(routes, tempRoutes, selectedDate, formatDate, isToday);
 
-  console.log({ visibleRoutes });
-
   // Track initial routes data and modifications
   const [initialRoutesData, setInitialRoutesData] = useState(null);
   const [hasModifications, setHasModifications] = useState(false);

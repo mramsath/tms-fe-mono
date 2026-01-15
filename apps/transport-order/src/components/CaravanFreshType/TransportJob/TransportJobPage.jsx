@@ -794,6 +794,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       }
 
       const branches = getRouteBranches(route);
+
       if (!branches?.length) return route;
 
       const matchingOrders = getOrdersForRouteBranches(
@@ -807,10 +808,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
       return {
         ...route,
-        transportOrderDTOS: matchingOrders,
+        transportOrderDTOS: [],
         transportJobDTO: route.transportJobDTO && {
           ...route.transportJobDTO,
-          transportOrders: matchingOrders,
+          transportOrders: [],
         },
       };
     });
@@ -872,6 +873,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         };
 
         try {
+          console.log({ payload });
+
           route.isTemporary
             ? await processJobInBulkForTemp([payload])
             : await processJobInBulk([payload]);
@@ -881,7 +884,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       }
     };
 
-    syncRoutes();
+    // syncRoutes();
   }, [modifiedRoutes, routesWithAutoOrders, selectedDate]);
 
   // Track transport orders assigned on the currently selected routes date
@@ -1593,12 +1596,12 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
 
           // Handle both data structures
-          console.log({
-            transportJobDTO: r.transportJobDTO,
-            updatedTransportIds,
-          });
 
           if (r.transportJobDTO) {
+            console.log({
+              transportJobDTO: r.transportJobDTO,
+              updatedTransportIds,
+            });
             // For getAllRouteSchedules structure
             return {
               ...r,
@@ -1610,6 +1613,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
               transportIds: updatedTransportIds,
             };
           } else {
+            console.log({
+              transportJobDTO: r.transportJobDTO,
+              updatedTransportIds,
+            });
             // For regular route structure
             return {
               ...r,
