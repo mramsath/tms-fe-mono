@@ -192,156 +192,163 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     handleFetchOutletsByDate(leftPanelDate, newTime);
   };
 
-  // Function to fetch outlets by specific date (for outlet date filter)
+  const normalizeOutlets = (data) => {
+    if (!data) return [];
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data.content)) return data.content;
+    if (Array.isArray(data.data)) return data.data;
+    if (Array.isArray(data.outlets)) return data.outlets;
+    return [];
+  };
+
+  const filterOutletsByDate = (outlets, formattedDate) => {
+    return outlets
+      .map((outlet) => {
+        const filteredOrders = (outlet.transportOrderDTOS || [])
+          .map((order) => {
+            const deliveryDateFrom =
+              order.deliveryDateFrom ||
+              order.earliestDeliveryDate ||
+              order.deliveryDate ||
+              order.orderDate;
+
+            return { ...order, deliveryDateFrom };
+          })
+          .filter((order) => {
+            if (!order.deliveryDateFrom) return false;
+            return order.deliveryDateFrom.split('T')[0] === formattedDate;
+          });
+
+        return {
+          ...outlet,
+          transportOrderDTOS: filteredOrders,
+        };
+      })
+      .filter(
+        (outlet) =>
+          outlet.transportOrderDTOS && outlet.transportOrderDTOS.length > 0
+      );
+  };
+
+  const fetchOutlets = async ({ date, time, setLoading, onError }) => {
+    try {
+      setLoading(true);
+
+      const formattedDate = formatDateForAPI(date);
+
+      const outletsData = await getAllOutlets({
+        selectedDate: date,
+        selectedTime: time,
+      });
+
+      const normalized = normalizeOutlets(outletsData);
+      const filtered = filterOutletsByDate(normalized, formattedDate);
+
+      setOutlets(filtered);
+      setApiFailures((prev) => ({ ...prev, outlets: false }));
+    } catch (error) {
+      console.error('Failed to fetch outlets:', error);
+      onError?.(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleFetchOutletsByDate = useCallback(
     async (date, timeOverride = null) => {
-      try {
-        setOutletsDateLoading(true);
-        // Use the provided time override, or fall back to current state
-        const timeToUse = timeOverride || leftPanelTime;
-        // console.log('Fetching outlets by date:', date);
-        // console.log('Current left panel time:', timeToUse);
+      const timeToUse = timeOverride || leftPanelTime;
 
-        // Helper to normalize API response shapes into an array of outlets
-        const normalizeOutlets = (data) => {
-          if (!data) return [];
-          if (Array.isArray(data)) return data;
-          if (Array.isArray(data.content)) return data.content;
-          if (Array.isArray(data.data)) return data.data;
-          if (Array.isArray(data.outlets)) return data.outlets;
-          return [];
-        };
-
-        // Format date as YYYY-MM-DD using timezone-safe formatting
-        const formattedDate = formatDateForAPI(date);
-
-        // Try both single date and date range parameters, plus include time filtering
-        const outletsData = await getAllOutlets({
-          selectedDate: date,
-          selectedTime: timeToUse,
-        });
-        // console.log('Fetched outlets by date (raw):', formattedDate, outletsData);
-
-        // Filter the data on frontend if backend filtering is not working properly
-        let filteredOutletsData = normalizeOutlets(outletsData);
-        if (Array.isArray(filteredOutletsData)) {
-          filteredOutletsData = filteredOutletsData
-            .map((outlet) => {
-              const normalizedOrders = (outlet.transportOrderDTOS || [])
-                .map((order) => {
-                  const deliveryDateFrom =
-                    order.deliveryDateFrom ||
-                    order.earliestDeliveryDate ||
-                    order.deliveryDate ||
-                    order.orderDate;
-                  return { ...order, deliveryDateFrom };
-                })
-                .filter((order) => {
-                  if (!order.deliveryDateFrom) return false;
-                  const orderDeliveryDate =
-                    order.deliveryDateFrom.split('T')[0];
-                  return orderDeliveryDate === formattedDate;
-                });
-
-              return {
-                ...outlet,
-                transportOrderDTOS: normalizedOrders,
-              };
-            })
-            .filter(
-              (outlet) =>
-                outlet.transportOrderDTOS &&
-                outlet.transportOrderDTOS.length > 0
-            );
-        }
-
-        // console.log('Filtered outlets by deliveryDateFrom:', filteredOutletsData);
-        setOutlets(filteredOutletsData);
-        setApiFailures((prev) => ({ ...prev, outlets: false }));
-      } catch (error) {
-        console.error('Failed to fetch outlets by date:', error);
-        handleShowSnackbar({
-          open: true,
-          message:
-            t('jobPlanner.outletsApiError') ||
-            'Failed to load outlets by date. Please check your connection and try again.',
-          severity: 'error',
-        });
-      } finally {
-        setOutletsDateLoading(false);
-      }
+      await fetchOutlets({
+        date,
+        time: timeToUse,
+        setLoading: setOutletsDateLoading,
+        onError: () =>
+          handleShowSnackbar({
+            open: true,
+            message:
+              t('jobPlanner.outletsApiError') ||
+              'Failed to load outlets by date. Please try again.',
+            severity: 'error',
+          }),
+      });
     },
-    [t, handleShowSnackbar, leftPanelTime]
+    [leftPanelTime, t, handleShowSnackbar]
   );
 
-  // Function to fetch routes by specific date (for route date filter)
+  const normalizeRoutes = (data) => {
+    if (!data) return [];
+
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data.content)) return data.content;
+    if (Array.isArray(data.data)) return data.data;
+
+    console.warn('Unexpected route schedules response structure:', data);
+    return [];
+  };
+
+  const fetchRoutes = async ({
+    date,
+    setLoading,
+    clearBeforeFetch = false,
+    onSuccess,
+    onError,
+  }) => {
+    try {
+      setLoading(true);
+
+      if (clearBeforeFetch) {
+        setRoutes([]);
+        setAssignedVehicleIds([]);
+      }
+
+      const response = await getRouteSchedulesByDate(date);
+      const routesArray = normalizeRoutes(response);
+
+      setRoutes(routesArray);
+
+      // Extract assigned vehicle IDs (only when needed)
+      if (onSuccess) {
+        onSuccess(routesArray);
+      }
+
+      setApiFailures((prev) => ({ ...prev, routes: false }));
+    } catch (error) {
+      console.error('Failed to fetch route schedules:', error);
+
+      setRoutes([]);
+      setAssignedVehicleIds([]);
+
+      onError?.(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleFetchRoutesByDate = useCallback(
     async (date) => {
-      try {
-        setRoutesDateLoading(true);
-        // console.log('Fetching routes by date:', date);
-
-        // Clear routes immediately when starting fetch to prevent stale data
-        setRoutes([]);
-
-        const routeSchedulesData = await getRouteSchedulesByDate(date);
-        // console.log('Fetched route schedules by date:', routeSchedulesData);
-
-        // Handle both direct array response and paginated response
-        let routesArray = []; // Default to empty array
-
-        if (Array.isArray(routeSchedulesData)) {
-          routesArray = routeSchedulesData;
-        } else if (routeSchedulesData && routeSchedulesData.content) {
-          routesArray = Array.isArray(routeSchedulesData.content)
-            ? routeSchedulesData.content
-            : [];
-        } else if (
-          routeSchedulesData &&
-          Array.isArray(routeSchedulesData.data)
-        ) {
-          routesArray = routeSchedulesData.data;
-        } else if (
-          routeSchedulesData === null ||
-          routeSchedulesData === undefined
-        ) {
-          // Explicitly handle null/undefined responses
-          routesArray = [];
-        } else {
-          // For any other response structure, default to empty
-          console.warn(
-            'Unexpected route schedules response structure:',
-            routeSchedulesData
-          );
-          routesArray = [];
-        }
-
-        // console.log('Routes array to set (by date):', routesArray);
-        // console.log('Routes array length:', routesArray.length);
-        const assigneduniqueVehicleIds = [
-          ...new Set(
-            routesArray.map((r) => r.transportJobDTO?.vehicleId).filter(Boolean)
-          ),
-        ];
-        // console.log('Unique vehicle ids:', assigneduniqueVehicleIds);
-        // Always set the routes state, even if empty
-        setRoutes(routesArray);
-        setAssignedVehicleIds(assigneduniqueVehicleIds);
-      } catch (error) {
-        console.error('Failed to fetch route schedules by date:', error);
-        // On error, set routes to empty array to clear previous data
-        setRoutes([]);
-        setAssignedVehicleIds(new Set());
-        handleShowSnackbar({
-          open: true,
-          message:
-            t('jobPlanner.routesApiError') ||
-            'Failed to load routes by date. Please check your connection and try again.',
-          severity: 'error',
-        });
-      } finally {
-        setRoutesDateLoading(false);
-      }
+      await fetchRoutes({
+        date,
+        setLoading: setRoutesDateLoading,
+        clearBeforeFetch: true,
+        onSuccess: (routesArray) => {
+          const assignedVehicleIds = [
+            ...new Set(
+              routesArray
+                .map((r) => r.transportJobDTO?.vehicleId)
+                .filter(Boolean)
+            ),
+          ];
+          setAssignedVehicleIds(assignedVehicleIds);
+        },
+        onError: () =>
+          handleShowSnackbar({
+            open: true,
+            message:
+              t('jobPlanner.routesApiError') ||
+              'Failed to load routes by date. Please try again.',
+            severity: 'error',
+          }),
+      });
     },
     [t, handleShowSnackbar]
   );
@@ -674,219 +681,141 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     )
   );
 
+  const getRouteId = (route) => route.id || route.routeId || route.tempId;
+
+  const getRouteDateKey = (route, selectedDate) => {
+    const rawDate =
+      route.routeDate ||
+      route.transportJobDTO?.routeDate ||
+      route.routeDTO?.routeDate ||
+      route.date ||
+      selectedDate;
+
+    try {
+      return formatDateForAPI(new Date(rawDate));
+    } catch {
+      return formatDateForAPI(selectedDate);
+    }
+  };
+
+  const isTodayRoute = (route, selectedDate) =>
+    getRouteDateKey(route, selectedDate) === formatDateForAPI(new Date());
+
+  const hasOrders = (route) => getRouteTransportOrders(route)?.length > 0;
+
+  const enhanceTempRoutesWithCapacity = (
+    tempRoutes,
+    getCurrentVehicleCapacity
+  ) =>
+    tempRoutes.map((route) => {
+      const vehicleId = route.vehicleId || route.transportJobDTO?.vehicleId;
+
+      if (!vehicleId) return route;
+
+      const capacity = getCurrentVehicleCapacity(vehicleId);
+      if (capacity == null) return route;
+
+      return {
+        ...route,
+        capacity,
+        vehicleCapacity: capacity,
+        transportJobDTO: route.transportJobDTO && {
+          ...route.transportJobDTO,
+          vehicleCapacity: capacity,
+          vehicleDTO: route.transportJobDTO.vehicleDTO && {
+            ...route.transportJobDTO.vehicleDTO,
+            capacity,
+          },
+        },
+      };
+    });
+
+  const dedupeRoutes = (routes, tempRoutes, selectedDate) => {
+    const tempKeys = new Set(
+      tempRoutes.map(
+        (r) => `${getRouteName(r)}__${getRouteDateKey(r, selectedDate)}`
+      )
+    );
+
+    return routes.filter((route) => {
+      if (route.isTemporary || route.tempId) return true;
+
+      const key = `${getRouteName(route)}__${getRouteDateKey(
+        route,
+        selectedDate
+      )}`;
+
+      return !tempKeys.has(key);
+    });
+  };
+
+  const shouldAutoPopulateRoute = ({
+    route,
+    selectedDate,
+    manuallyModifiedRoutes,
+  }) => {
+    if (!isTodayRoute(route, selectedDate) && !route.isTemporary) return false;
+
+    if (manuallyModifiedRoutes.has(getRouteId(route))) return false;
+
+    if (hasOrders(route)) return false;
+
+    return true;
+  };
+
   // Auto-populate routes with matching orders from outlets when outlets change
   const { routes: routesWithAutoOrders, modifiedRoutes } = useMemo(() => {
-    const modifiedRoutesSet = new Set();
+    const modified = new Set();
 
-    // Load temporary routes and combine with permanent routes
-    const tempRoutes = getTempRoutes(selectedDate);
+    const tempRoutes = enhanceTempRoutesWithCapacity(
+      getTempRoutes(selectedDate),
+      getCurrentVehicleCapacity
+    );
 
-    // Enhance temporary routes with current vehicle capacity
-    const enhancedTempRoutes = tempRoutes.map((tempRoute) => {
-      if (tempRoute.vehicleId || tempRoute.transportJobDTO?.vehicleId) {
-        const vehicleId =
-          tempRoute.vehicleId || tempRoute.transportJobDTO?.vehicleId;
-        const currentCapacity = getCurrentVehicleCapacity(vehicleId);
+    const combined = dedupeRoutes(
+      [...(routes || []), ...tempRoutes],
+      tempRoutes,
+      selectedDate
+    );
 
-        if (currentCapacity !== null) {
-          // console.log(`Updating capacity for temp route ${tempRoute.routeName}: ${tempRoute.capacity} → ${currentCapacity}`);
-
-          // Update the capacity in the temporary route object
-          const updatedTempRoute = {
-            ...tempRoute,
-            capacity: currentCapacity,
-            vehicleCapacity: currentCapacity,
-          };
-
-          // Also update in transportJobDTO if it exists
-          if (updatedTempRoute.transportJobDTO) {
-            updatedTempRoute.transportJobDTO = {
-              ...updatedTempRoute.transportJobDTO,
-              vehicleCapacity: currentCapacity,
-            };
-
-            // Update vehicleDTO if it exists
-            if (updatedTempRoute.transportJobDTO.vehicleDTO) {
-              updatedTempRoute.transportJobDTO.vehicleDTO = {
-                ...updatedTempRoute.transportJobDTO.vehicleDTO,
-                capacity: currentCapacity,
-              };
-            }
-          }
-
-          return updatedTempRoute;
-        }
-      }
-      return tempRoute;
-    });
-
-    const allRoutes = [...(routes || []), ...enhancedTempRoutes];
-
-    // If a temporary route exists for the same route name and date,
-    // hide the corresponding permanent route to avoid duplicate cards.
-    const tempRouteKeys = new Set();
-    const normalizeDateKey = (route) => {
-      const rawDate =
-        route.routeDate ||
-        route.transportJobDTO?.routeDate ||
-        route.routeDTO?.routeDate ||
-        route.date ||
-        selectedDate;
-      try {
-        return formatDateForAPI(new Date(rawDate));
-      } catch {
-        return formatDateForAPI(selectedDate);
-      }
-    };
-
-    enhancedTempRoutes.forEach((tempRoute) => {
-      const name = getRouteName(tempRoute);
-      const dateKey = normalizeDateKey(tempRoute);
-      tempRouteKeys.add(`${name}__${dateKey}`);
-    });
-
-    const dedupedRoutes = allRoutes.filter((route) => {
-      if (route.isTemporary || route.tempId) return true;
-      const name = getRouteName(route);
-      const dateKey = normalizeDateKey(route);
-      const key = `${name}__${dateKey}`;
-      // If a temp route exists for this name/date, hide the permanent one
-      return !tempRouteKeys.has(key);
-    });
-
-    // console.log('=== AUTO-POPULATION DEBUG ===');
-    // console.log('Permanent routes:', routes?.length || 0);
-    // console.log('Temporary routes loaded:', tempRoutes.length);
-    // console.log('Total routes (permanent + temporary):', allRoutes.length);
-    // console.log('Total routes after de-duplication:', dedupedRoutes.length);
-    // console.log('Available transport orders:', allTransportOrders.length);
-    // console.log('Manually modified routes:', Array.from(manuallyModifiedRoutes));
-
-    // Log temporary routes details
-    if (tempRoutes.length > 0) {
-      // console.log('Temporary routes details:');
-      tempRoutes.forEach((tempRoute) => {
-        const branches = tempRoute.branches || [];
-        const branchIds = branches.map((b) => b.id || b.branchId);
-        // console.log(`  - ${tempRoute.routeName}: branches = ${branchIds.join(', ')}, orders = ${tempRoute.transportOrderDTOS?.length || 0}`);
-      });
+    if (!combined.length || !allTransportOrders.length) {
+      return { routes: combined, modifiedRoutes: modified };
     }
 
-    if (
-      !dedupedRoutes ||
-      dedupedRoutes.length === 0 ||
-      !allTransportOrders ||
-      allTransportOrders.length === 0
-    ) {
-      // console.log('Skipping auto-population: no routes or orders');
-      return { routes: dedupedRoutes, modifiedRoutes: modifiedRoutesSet };
-    }
-
-    // console.log('Starting auto-population process...');
-
-    const result = dedupedRoutes.map((route) => {
-      // Check if this is today's date
-      const isToday = () => {
-        const today = formatDateForAPI(new Date());
-        const routeDate =
-          route.routeDate ||
-          (route.transportJobDTO &&
-            formatDateForAPI(new Date(route.transportJobDTO.routeDate))) ||
-          today;
-        return routeDate === today;
-      };
-
-      // Get route identifier for tracking manual modifications
-      const routeId = route.id || route.routeId || route.tempId;
-      const isManuallyModified = manuallyModifiedRoutes.has(routeId);
-
-      // Check if route has existing orders
-      const existingOrders = getRouteTransportOrders(route);
-      const hasExistingOrders = existingOrders && existingOrders.length > 0;
-
-      const routeName = route.routeName || route.name || `Route ${route.id}`;
-      // console.log(`Checking route "${routeName}" for auto-population...`);
-      // console.log(`  - Is temporary: ${route.isTemporary}`);
-      // console.log(`  - Is today: ${isToday()}`);
-      // console.log(`  - Has existing orders: ${hasExistingOrders} (${existingOrders?.length || 0} orders)`);
-      // console.log(`  - Is manually modified: ${isManuallyModified}`);
-
-      // Skip auto-population for past routes (unless temporary)
-      if (!isToday() && !route.isTemporary) {
-        // console.log(`  - Skipping past route "${routeName}"`);
-        return route; // Leave past routes unchanged
-      }
-
-      // Skip auto-population for routes that have been manually modified by the user
-      if (isManuallyModified) {
-        // console.log(`  - Skipping route "${routeName}" - manually modified by user`);
-        return route; // Don't auto-populate routes that user has manually modified
-      }
-
-      // Skip auto-population for routes that already have orders
-      if (hasExistingOrders) {
-        // console.log(`  - Skipping route "${routeName}" with existing orders (temporary: ${route.isTemporary})`);
-        return route; // Don't override existing orders for any route that has them
-      }
-
-      // Auto-populate with matching orders
-      const routeBranches = getRouteBranches(route);
-
-      if (!routeBranches || routeBranches.length === 0) {
-        // console.log(`  - No branches found for route "${routeName}", skipping auto-population`);
+    const updatedRoutes = combined.map((route) => {
+      if (
+        !shouldAutoPopulateRoute({
+          route,
+          selectedDate,
+          manuallyModifiedRoutes,
+        })
+      ) {
         return route;
       }
 
+      const branches = getRouteBranches(route);
+      if (!branches?.length) return route;
+
       const matchingOrders = getOrdersForRouteBranches(
         allTransportOrders,
-        routeBranches
-      );
+        branches
+      ).filter((o) => !existingRouteOrderIds.has(o.id));
 
-      // console.log(`  - Auto-populating route "${routeName}" with ${matchingOrders.length} matching orders`);
-      // console.log(`  - Route branches:`, routeBranches.map(b => ({ id: b.id || b.branchId, name: b.branchName || b.name })));
+      if (!matchingOrders.length) return route;
 
-      if (matchingOrders.length > 0) {
-        // console.log(`  - Matching orders:`, matchingOrders.map(o => ({
-        //   id: o.id,
-        //   branchId: o.deliveryLocationId || o.branchId,
-        //   branchName: o.deliveryLocationName || o.branchName
-        // })));
+      modified.add(getRouteId(route));
 
-        // Mark this route as modified for API update
-        modifiedRoutesSet.add(routeId);
-      }
-
-      const filteredMatchingOrders = matchingOrders.filter(
-        (order) => !existingRouteOrderIds.has(order.id)
-      );
-
-      const updatedRoute = {
+      return {
         ...route,
-        transportOrderDTOS: filteredMatchingOrders,
-        transportJobDTO: route.transportJobDTO
-          ? {
-              ...route.transportJobDTO,
-              transportOrders: filteredMatchingOrders,
-            }
-          : route.transportJobDTO,
+        transportOrderDTOS: matchingOrders,
+        transportJobDTO: route.transportJobDTO && {
+          ...route.transportJobDTO,
+          transportOrders: matchingOrders,
+        },
       };
-
-      // If this is a temporary route, update localStorage with the new assignments
-      if (route.isTemporary && matchingOrders.length > 0) {
-        const orderIds = matchingOrders.map((order) => order.id);
-        // console.log(`Updating localStorage for temporary route "${routeName}" with ${orderIds.length} order IDs and transport orders`);
-        updateTempRouteTransportIds(
-          route.tempId || route.id,
-          orderIds,
-          selectedDate,
-          matchingOrders
-        );
-      }
-
-      return updatedRoute;
     });
 
-    return { routes: result, modifiedRoutes: modifiedRoutesSet };
+    return { routes: updatedRoutes, modifiedRoutes: modified };
   }, [
     routes,
     allTransportOrders,
@@ -894,55 +823,65 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     tempRouteRefreshCounter,
     getCurrentVehicleCapacity,
     manuallyModifiedRoutes,
-  ]); // eslint-disable-line react-hooks/exhaustive-deps
+  ]);
+
+  useEffect(() => {
+    routesWithAutoOrders.forEach((route) => {
+      if (!route.isTemporary) return;
+
+      const orders = getRouteTransportOrders(route);
+      if (!orders?.length) return;
+
+      updateTempRouteTransportIds(
+        route.tempId || route.id,
+        orders.map((o) => o.id),
+        selectedDate,
+        orders
+      );
+    });
+  }, [routesWithAutoOrders, selectedDate]);
 
   // Call API for auto-populated routes
   useEffect(() => {
-    const toProcess = [];
-    modifiedRoutes.forEach((routeId) => {
-      if (!processedAutoRoutesRef.current.has(routeId)) {
-        toProcess.push(routeId);
-        processedAutoRoutesRef.current.add(routeId);
-      }
-    });
+    const pending = [...modifiedRoutes].filter(
+      (id) => !processedAutoRoutesRef.current.has(id)
+    );
 
-    if (toProcess.length > 0) {
-      const updateRoutes = async () => {
-        for (const routeId of toProcess) {
-          const route = routesWithAutoOrders.find(
-            (r) => (r.id || r.routeId || r.tempId) === routeId
-          );
-          if (route) {
-            const transportOrders = getRouteTransportOrders(route);
-            const payload = {
-              routeId: route.routeId || route.id,
-              routeDate: formatDateForAPI(selectedDate),
-              vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
-              transportIds: transportOrders.map((to) => to.id),
-              branchIds: route.branchIds || [],
-              branchIDs: route.branchIds || [],
-              branches: route.branches || [],
-              active: route.active !== undefined ? route.active : true,
-              scheduleId: route.id || route.scheduleId,
-            };
-            try {
-              if (route.isTemporary || route.tempId) {
-                await processJobInBulkForTemp([payload]);
-              } else {
-                await processJobInBulk([payload]);
-              }
-              // console.log(`Auto-updated route ${routeId} with API after auto-population`);
-            } catch (error) {
-              console.error(
-                'Error auto-updating route after auto-population:',
-                error
-              );
-            }
-          }
+    if (!pending.length) return;
+
+    pending.forEach((id) => processedAutoRoutesRef.current.add(id));
+
+    const syncRoutes = async () => {
+      for (const routeId of pending) {
+        const route = routesWithAutoOrders.find(
+          (r) => getRouteId(r) === routeId
+        );
+        if (!route) continue;
+
+        const orders = getRouteTransportOrders(route);
+
+        const payload = {
+          routeId: route.routeId || route.id,
+          routeDate: formatDateForAPI(selectedDate),
+          vehicleId: route.vehicleId || route.transportJobDTO?.vehicleId,
+          transportIds: orders.map((o) => o.id),
+          branchIds: route.branchIds || [],
+          branches: route.branches || [],
+          active: route.active ?? true,
+          scheduleId: route.id || route.scheduleId,
+        };
+
+        try {
+          route.isTemporary
+            ? await processJobInBulkForTemp([payload])
+            : await processJobInBulk([payload]);
+        } catch (e) {
+          console.error('Auto-update failed:', e);
         }
-      };
-      updateRoutes();
-    }
+      }
+    };
+
+    syncRoutes();
   }, [modifiedRoutes, routesWithAutoOrders, selectedDate]);
 
   // Track transport orders assigned on the currently selected routes date
@@ -1562,11 +1501,16 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       return currentRouteId === routeId;
     });
 
+    console.log({ route });
+
     const routeTransportOrders = getRouteTransportOrders(route);
+    console.log({ routeTransportOrders });
+
     const transportOrder = routeTransportOrders?.find(
       (to) => to.id === transportOrderId
     );
 
+    console.log({ transportOrder });
     // Mark this route as manually modified to prevent auto-population
     const routeIdentifier = routeId || route?.id || route?.tempId;
     if (routeIdentifier) {
@@ -1617,8 +1561,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           active: route.active !== undefined ? route.active : true,
         };
 
-        // console.log('Updating route schedule via API:', routeSchedulePayload);
-
+        console.log('Updating route schedule via API:', routeSchedulePayload);
         // Call the API to update the route schedule
         await updateRouteSchedule(routeSchedulePayload);
 
@@ -1650,6 +1593,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
 
           // Handle both data structures
+          console.log({
+            transportJobDTO: r.transportJobDTO,
+            updatedTransportIds,
+          });
+
           if (r.transportJobDTO) {
             // For getAllRouteSchedules structure
             return {
@@ -1657,6 +1605,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
               transportJobDTO: {
                 ...r.transportJobDTO,
                 transportOrders: updatedTransportOrders,
+                transportIds: updatedTransportIds,
               },
               transportIds: updatedTransportIds,
             };
@@ -1892,142 +1841,48 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       )
     : null;
 
-  // Fetch routes on component mount only (for initial load)
   useEffect(() => {
-    const fetchInitialRoutes = async () => {
-      try {
-        setRoutesLoading(true);
-        // Use today's date for initial load instead of selectedDate
-        const today = new Date();
-        const routeSchedulesData = await getRouteSchedulesByDate(today);
-        // console.log('Fetched route schedules for initial load:', routeSchedulesData);
-        // console.log('Route schedules data type:', typeof routeSchedulesData);
-        // console.log('Route schedules data content:', routeSchedulesData.content);
-        // console.log('Route schedules data length:', Array.isArray(routeSchedulesData) ? routeSchedulesData.length : 'Not an array');
+    const today = new Date();
 
-        // Handle both direct array response and paginated response
-        let routesArray;
-        if (Array.isArray(routeSchedulesData)) {
-          routesArray = routeSchedulesData;
-        } else if (routeSchedulesData && routeSchedulesData.content) {
-          routesArray = routeSchedulesData.content;
-        } else if (
-          routeSchedulesData &&
-          Array.isArray(routeSchedulesData.data)
-        ) {
-          routesArray = routeSchedulesData.data;
-        } else {
-          routesArray = [];
-        }
-
-        // console.log('Routes array to set:', routesArray);
-        // console.log('Routes array length:', Array.isArray(routesArray) ? routesArray.length : 'Not an array');
-
-        setRoutes(routesArray);
-        setApiFailures((prev) => ({ ...prev, routes: false }));
-      } catch (error) {
-        console.error('Failed to fetch route schedules:', error);
-        // Comment out fallback to vehicles data - show error instead
-        // setRoutes(vehicles);
+    fetchRoutes({
+      date: today,
+      setLoading: setRoutesLoading,
+      onError: () => {
         setApiFailures((prev) => ({ ...prev, routes: true }));
         setSnackbar({
           open: true,
           message:
             t('jobPlanner.routesApiError') ||
-            'Failed to load routes from server. Please check your connection and try again.',
+            'Failed to load routes from server. Please try again.',
           severity: 'error',
         });
-      } finally {
-        setRoutesLoading(false);
-      }
-    };
+      },
+    });
+  }, [t]);
 
-    fetchInitialRoutes();
-  }, [t]); // Only run on mount, not when selectedDate changes
-
-  // Fetch outlets on component mount only (for initial load)
   useEffect(() => {
-    const fetchInitialOutlets = async () => {
-      try {
-        setOutletsLoading(true);
+    const today = new Date();
 
-        const normalizeOutlets = (data) => {
-          if (!data) return [];
-          if (Array.isArray(data)) return data;
-          if (Array.isArray(data.content)) return data.content;
-          if (Array.isArray(data.data)) return data.data;
-          if (Array.isArray(data.outlets)) return data.outlets;
-          return [];
-        };
+    const defaultTime = new Date();
+    defaultTime.setHours(0, 0, 0, 0);
 
-        // Format today's date as YYYY-MM-DD using timezone-safe formatting
-        const today = new Date();
-        const formattedDate = formatDateForAPI(today);
-
-        // Try both single date and date range parameters, plus include default time for initial load
-        // Use a default time of 12:00 AM (midnight) for initial load to avoid dependency on leftPanelTime
-        const defaultTime = new Date();
-        defaultTime.setHours(0, 0, 0, 0);
-        const outletsData = await getAllOutlets({
-          selectedDate: today,
-          selectedTime: defaultTime,
-        });
-        // console.log('Fetched outlets for initial load:', formattedDate, outletsData);
-
-        // Filter the data on frontend if backend filtering is not working properly
-        let filteredOutletsData = normalizeOutlets(outletsData);
-        if (Array.isArray(filteredOutletsData)) {
-          filteredOutletsData = filteredOutletsData
-            .map((outlet) => {
-              const normalizedOrders = (outlet.transportOrderDTOS || [])
-                .map((order) => {
-                  const deliveryDateFrom =
-                    order.deliveryDateFrom ||
-                    order.earliestDeliveryDate ||
-                    order.deliveryDate ||
-                    order.orderDate;
-                  return { ...order, deliveryDateFrom };
-                })
-                .filter((order) => {
-                  if (!order.deliveryDateFrom) return false;
-                  const orderDeliveryDate =
-                    order.deliveryDateFrom.split('T')[0];
-                  return orderDeliveryDate === formattedDate;
-                });
-
-              return {
-                ...outlet,
-                transportOrderDTOS: normalizedOrders,
-              };
-            })
-            .filter(
-              (outlet) =>
-                outlet.transportOrderDTOS &&
-                outlet.transportOrderDTOS.length > 0
-            );
-        }
-
-        // console.log('Filtered outlets by deliveryDateFrom (initial):', filteredOutletsData);
-        setOutlets(filteredOutletsData);
-        setApiFailures((prev) => ({ ...prev, outlets: false }));
-      } catch (error) {
-        console.error('Failed to fetch outlets (initial load):', error);
+    fetchOutlets({
+      date: today,
+      time: defaultTime,
+      setLoading: setOutletsLoading,
+      onError: () => {
         setApiFailures((prev) => ({ ...prev, outlets: true }));
         setSnackbar((prev) => ({
           open: true,
           message: prev.open
-            ? `${prev.message}. Also failed to load outlets from server. Please check your connection and try again.`
+            ? `${prev.message}. Also failed to load outlets from server.`
             : t('jobPlanner.outletsApiError') ||
-              'Failed to load outlets from server. Please check your connection and try again.',
+              'Failed to load outlets from server.',
           severity: 'error',
         }));
-      } finally {
-        setOutletsLoading(false);
-      }
-    };
-
-    fetchInitialOutlets();
-  }, [t]); // Only run on mount, leftPanelTime handled by handleDropdownTimeSelection
+      },
+    });
+  }, [t]);
 
   // Fetch vehicles on component mount only (for vehicle capacity lookup)
   useEffect(() => {
