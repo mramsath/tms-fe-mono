@@ -219,6 +219,15 @@ export default function RouteCard({
 
   const transportOrders = getTransportOrders();
   const totalItems = calculateTotalPackageQty(transportOrders);
+  
+  // Calculate unique branches count from transport orders
+  const assignedBranchesCount = useMemo(() => {
+    const branchIds = new Set(
+      transportOrders.map((o) => o.branchId || o.deliveryLocationId).filter(Boolean)
+    );
+    return branchIds.size;
+  }, [transportOrders]);
+
   const capacity = getCapacity();
   const filledPercentage = (totalItems / capacity) * 100;
   const availableSpace = capacity - totalItems;
@@ -892,72 +901,17 @@ export default function RouteCard({
             {transportOrders.length > 0
               ? t('jobPlanner.branches')
               : 'Associated Branches'}{' '}
-            ({transportOrders.length}):
+            ({assignedBranchesCount}):
           </Typography>
 
-          {/* Show branch information for routes without orders */}
-          {transportOrders.length === 0 && branchesWithCounts.length > 0 ? (
-            <Box sx={{ mb: 1 }}>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ fontSize: '0.65rem', display: 'block' }}
-              >
-                Available orders by branch:
-              </Typography>
-              {branchesWithCounts.map((branch, index) => (
-                <Box
-                  key={branch.id || index}
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    px: 0.5,
-                    py: 0.25,
-                  }}
-                >
-                  <Typography variant="caption" sx={{ fontSize: '0.6rem' }}>
-                    {branch.branchName || branch.name || `Branch ${branch.id}`}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      fontSize: '0.6rem',
-                      fontWeight: 'bold',
-                      color:
-                        branch.orderCount > 0
-                          ? 'primary.main'
-                          : 'text.secondary',
-                    }}
-                  >
-                    {branch.orderCount} orders
-                  </Typography>
-                </Box>
-              ))}
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{
-                  fontStyle: 'italic',
-                  fontSize: '0.65rem',
-                  display: 'block',
-                  mt: 0.5,
-                }}
-              >
-                {totalAvailableOrdersForRoute > 0
-                  ? 'Drag orders or use "Update Plan" to auto-assign'
-                  : "No available orders for this route's branches"}
-              </Typography>
-            </Box>
-          ) : transportOrders.length === 0 ? (
+          {/* Show branch information only for routes with orders */}
+          {transportOrders.length === 0 ? (
             <Typography
               variant="caption"
               color="text.secondary"
               sx={{ fontStyle: 'italic', fontSize: '0.65rem' }}
             >
-              {branchesWithCounts.length > 0
-                ? 'No orders assigned yet'
-                : t('jobPlanner.dropBranchesHere')}
+              {t('jobPlanner.dropBranchesHere')}
             </Typography>
           ) : (
             <Box
