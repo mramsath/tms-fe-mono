@@ -159,11 +159,11 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
         getRouteSchedulesByDate(dateForSchedules),
       ]);
 
-      console.log('=== API RESPONSE DEBUG ===');
-      console.log('Vehicles response:', vehiclesData);
-      console.log('Routes response:', routesData);
-      console.log('Today schedules response:', todaySchedules);
-      console.log('==========================');
+      // console.log('=== API RESPONSE DEBUG ===');
+      // console.log('Vehicles response:', vehiclesData);
+      // console.log('Routes response:', routesData);
+      // console.log('Today schedules response:', todaySchedules);
+      // console.log('==========================');
 
       // Extract vehicles - handle different response structures
       const allVehicles = Array.isArray(vehiclesData)
@@ -181,8 +181,8 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
           routesData?.data ||
           [];
 
-      console.log('Extracted vehicles count:', allVehicles.length);
-      console.log('Extracted routes count:', allRoutes.length);
+      // console.log('Extracted vehicles count:', allVehicles.length);
+      // console.log('Extracted routes count:', allRoutes.length);
 
       // Validate that we have arrays
       if (!Array.isArray(allVehicles)) {
@@ -234,14 +234,14 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
       //   !vehicleIdsWithSchedules.has(vehicle.id)
       // );
       const availableVehicles = allVehicles;
-      console.log('=== VEHICLE AND ROUTE FILTERING DEBUG ===');
-      console.log('All vehicles:', allVehicles.length);
-      console.log('All routes:', allRoutes.length);
-      console.log(
-        'Today schedules count:',
-        Array.isArray(todaySchedules) ? todaySchedules.length : 'Not an array'
-      );
-      console.log('Today schedules data:', todaySchedules);
+      // console.log('=== VEHICLE AND ROUTE FILTERING DEBUG ===');
+      // console.log('All vehicles:', allVehicles.length);
+      // console.log('All routes:', allRoutes.length);
+      // console.log(
+      //   'Today schedules count:',
+      //   Array.isArray(todaySchedules) ? todaySchedules.length : 'Not an array'
+      // );
+      // console.log('Today schedules data:', todaySchedules);
 
       // Log detailed vehicle ID extraction
       if (Array.isArray(todaySchedules)) {
@@ -251,39 +251,39 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
             schedule.vehicleId ||
             schedule.vehicle?.id ||
             schedule.vehicleDTO?.id;
-          console.log(`Schedule ${index}:`, {
-            'transportJobDTO.vehicleId': schedule.transportJobDTO?.vehicleId,
-            vehicleId: schedule.vehicleId,
-            'vehicle.id': schedule.vehicle?.id,
-            'vehicleDTO.id': schedule.vehicleDTO?.id,
-            extracted_vehicleId: vehicleId,
-          });
+          // console.log(`Schedule ${index}:`, {
+          //   'transportJobDTO.vehicleId': schedule.transportJobDTO?.vehicleId,
+          //   vehicleId: schedule.vehicleId,
+          //   'vehicle.id': schedule.vehicle?.id,
+          //   'vehicleDTO.id': schedule.vehicleDTO?.id,
+          //   extracted_vehicleId: vehicleId,
+          // });
         });
       }
 
-      console.log(
-        'Vehicle IDs with schedules:',
-        Array.from(vehicleIdsWithSchedules)
-      );
-      console.log(
-        'Route IDs with schedules:',
-        Array.from(routeIdsWithSchedules)
-      );
-      console.log('Available vehicles (filtered):', availableVehicles.length);
-      console.log('Available routes:', allRoutes.length);
-      console.log(
-        'Filtered out vehicles:',
-        allVehicles
-          .filter((v) => vehicleIdsWithSchedules.has(v.id))
-          .map((v) => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`)
-      );
-      console.log(
-        'Available vehicles list:',
-        availableVehicles.map(
-          (v) => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`
-        )
-      );
-      console.log('=======================================');
+      // console.log(
+      //   'Vehicle IDs with schedules:',
+      //   Array.from(vehicleIdsWithSchedules)
+      // );
+      // console.log(
+      //   'Route IDs with schedules:',
+      //   Array.from(routeIdsWithSchedules)
+      // );
+      // console.log('Available vehicles (filtered):', availableVehicles.length);
+      // console.log('Available routes:', allRoutes.length);
+      // console.log(
+      //   'Filtered out vehicles:',
+      //   allVehicles
+      //     .filter((v) => vehicleIdsWithSchedules.has(v.id))
+      //     .map((v) => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`)
+      // );
+      // console.log(
+      //   'Available vehicles list:',
+      //   availableVehicles.map(
+      //     (v) => `${v.id}: ${v.name || v.registrationPlate || 'Unnamed'}`
+      //   )
+      // );
+      // console.log('=======================================');
 
       setVehicles(allVehicles);
       setFilteredVehicles(availableVehicles);
