@@ -230,13 +230,20 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       );
   };
 
-  const fetchOutlets = async ({ date, time, setLoading, onError }) => {
+  const fetchOutlets = async ({
+    status = 'PENDING',
+    date,
+    time,
+    setLoading,
+    onError,
+  }) => {
     try {
       setLoading(true);
 
       const formattedDate = formatDateForAPI(date);
 
       const outletsData = await getAllOutlets({
+        status,
         selectedDate: date,
         selectedTime: time,
       });
@@ -808,10 +815,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
       return {
         ...route,
-        transportOrderDTOS: [],
+        transportOrderDTOS: matchingOrders,
         transportJobDTO: route.transportJobDTO && {
           ...route.transportJobDTO,
-          transportOrders: [],
+          transportOrders: matchingOrders,
         },
       };
     });
@@ -1542,10 +1549,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       // For permanent routes, update via API immediately
       try {
         const currentTransportOrders = getRouteTransportOrders(route);
+        console.log(route, currentTransportOrders);
+
         const updatedTransportOrders = currentTransportOrders.filter(
           (to) => to.id !== transportOrderId
         );
         const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
+        console.log({ updatedTransportIds });
 
         // Get route branches for the API call
         const routeBranches = route.branches || [];
