@@ -116,6 +116,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
   // Main date filter state (shared with routes section)
   const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
+  const [manuallyRemovedOrderIds, setManuallyRemovedOrderIds] = useState(
+    () => new Set()
+  );
 
   // Left panel date and time filter state (independent)
   const [leftPanelDate, setLeftPanelDate] = useState(new Date());
@@ -310,8 +313,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
       const response = await getRouteSchedulesByDate(date);
       const routesArray = normalizeRoutes(response);
-      console.log({ response, routesArray });
-
       setRoutes(routesArray);
 
       // Extract assigned vehicle IDs (only when needed)
@@ -688,7 +689,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       )
     )
   );
-  console.log({ existingRouteOrderIds });
 
   const getRouteId = (route) => route.id || route.routeId || route.tempId;
 
@@ -806,7 +806,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       const matchingOrders = getOrdersForRouteBranches(
         allTransportOrders,
         branches
-      ).filter((o) => !assignedOrderIds.has(o.id));
+      ).filter(
+        (o) => !assignedOrderIds.has(o.id) && !manuallyRemovedOrderIds.has(o.id)
+      );
 
       if (!matchingOrders.length) return route;
 
@@ -833,6 +835,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     tempRouteRefreshCounter,
     getCurrentVehicleCapacity,
     manuallyModifiedRoutes,
+    manuallyRemovedOrderIds,
   ]);
 
   useEffect(() => {
@@ -882,8 +885,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         };
 
         try {
-          console.log({ payload });
-
           route.isTemporary
             ? await processJobInBulkForTemp([payload])
             : await processJobInBulk([payload]);
@@ -1503,6 +1504,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   };
 
   const removeTransportOrder = async (routeId, transportOrderId) => {
+    setManuallyRemovedOrderIds((prev) => {
+      const next = new Set(prev);
+      next.add(transportOrderId);
+      return next;
+    });
     // Find route in both permanent routes and auto-populated routes (which include temporary routes)
     const route = routesWithAutoOrders.find((r) => {
       const currentRouteId =
