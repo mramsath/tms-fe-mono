@@ -310,6 +310,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
       const response = await getRouteSchedulesByDate(date);
       const routesArray = normalizeRoutes(response);
+      console.log({ response, routesArray });
 
       setRoutes(routesArray);
 
@@ -687,6 +688,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       )
     )
   );
+  console.log({ existingRouteOrderIds });
 
   const getRouteId = (route) => route.id || route.routeId || route.tempId;
 
@@ -770,9 +772,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     return true;
   };
 
-  // Auto-populate routes with matching orders from outlets when outlets change
   const { routes: routesWithAutoOrders, modifiedRoutes } = useMemo(() => {
     const modified = new Set();
+
+    // ✅ CREATE IT HERE
+    const assignedOrderIds = new Set(existingRouteOrderIds);
 
     const tempRoutes = enhanceTempRoutesWithCapacity(
       getTempRoutes(selectedDate),
@@ -784,10 +788,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       tempRoutes,
       selectedDate
     );
-
-    if (!combined.length || !allTransportOrders.length) {
-      return { routes: combined, modifiedRoutes: modified };
-    }
 
     const updatedRoutes = combined.map((route) => {
       if (
@@ -801,15 +801,17 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       }
 
       const branches = getRouteBranches(route);
-
       if (!branches?.length) return route;
 
       const matchingOrders = getOrdersForRouteBranches(
         allTransportOrders,
         branches
-      ).filter((o) => !existingRouteOrderIds.has(o.id));
+      ).filter((o) => !assignedOrderIds.has(o.id));
 
       if (!matchingOrders.length) return route;
+
+      // ✅ MARK ORDERS AS USED
+      matchingOrders.forEach((o) => assignedOrderIds.add(o.id));
 
       modified.add(getRouteId(route));
 
@@ -1702,7 +1704,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   // Handle auto-assignment of orders to routes based on branch IDs
   const handleAutoAssignOrders = useCallback(
     (routeId, branchesWithCounts) => {
-      // console.log('Auto-assigning orders to route:', routeId, branchesWithCounts);
+      console.log(
+        'Auto-assigning orders to route:',
+        routeId,
+        branchesWithCounts
+      );
 
       // Find the target route
       const targetRoute = routesWithAutoOrders.find((route) => {
@@ -1719,6 +1725,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         console.error('Target route not found for auto-assignment:', routeId);
         return;
       }
+      console.log({ availableTransportOrders });
 
       // Get all orders that match the route's branches
       const ordersToAssign = [];
@@ -1731,6 +1738,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           ordersToAssign.push(...branchOrders);
         }
       });
+      console.log({ ordersToAssign });
 
       if (ordersToAssign.length === 0) {
         if (handleShowSnackbar) {
@@ -1795,6 +1803,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           return r;
         })
       );
+      console.log('routes - 1');
 
       // Also remove assigned orders from all other routes to enforce uniqueness across routes
       setRoutes((prev) =>
@@ -1832,7 +1841,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           };
         })
       );
-
+      console.log('routes - 2');
       if (handleShowSnackbar) {
         handleShowSnackbar({
           open: true,
