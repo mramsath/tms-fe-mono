@@ -10,7 +10,7 @@ import { ActionButtons, AutocompleteField, DateInputField, GenericHeader, InputF
 
 export const validationSchema = Yup.object({
     name: Yup.string().required('Category name is required'),
-    itemCode: Yup.string().required('Description is required'),
+    itemCode: Yup.string(),
     categoryId: Yup.number().required('Category ID is required'),
     uom: Yup.string().required('Unit of Measure is required'),
 })
