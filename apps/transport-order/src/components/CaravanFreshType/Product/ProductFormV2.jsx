@@ -297,7 +297,7 @@ const ProductForm = ({ product }) => {
                             onBlur={formik.handleBlur}
                             error={formik.touched.itemCode && Boolean(formik.errors.itemCode)}
                             helperText={formik.touched.itemCode && formik.errors.itemCode}
-                            required={true}
+                            required={false}
                             placeholder={t('products.enterItemCode')}
                         />
                     </Box>

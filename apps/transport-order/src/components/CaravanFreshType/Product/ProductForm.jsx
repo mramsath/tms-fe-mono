@@ -144,7 +144,7 @@ const ProductForm = ({ product }) => {
                             onChange={formik.handleChange}
                             onBlur={formik.handleBlur}
                             error={formik.touched.itemCode && Boolean(formik.errors.itemCode)}
-                            required={true}
+                            required={false}
                             placeholder={t('products.enterItemCode')}
                         />
 

@@ -3,7 +3,7 @@ import * as Yup from 'yup';
 // Base validation schema for product form
 export const baseValidationSchema = Yup.object({
   name: Yup.string().required('Product name is required'),
-  itemCode: Yup.string().required('Item code is required'),
+  itemCode: Yup.string(),
   categoryId: Yup.number().required('Category is required'),
   baseUom: Yup.string().required('Base unit of measure is required'),
   transportableVehicleCategory: Yup.string().required(
@@ -27,7 +27,7 @@ export const formValidationSchema = baseValidationSchema;
 // Bulk upload validation schema - only include specified keys
 export const bulkUploadValidationSchema = Yup.object({
   name: Yup.string().required('Product name is required'),
-  itemCode: Yup.string().required('Item code is required'),
+  itemCode: Yup.string(),
   // Use category name in the upload template instead of numeric ID
   categoryName: Yup.string()
     .required('Category is required')
