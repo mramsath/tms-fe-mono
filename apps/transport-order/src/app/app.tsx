@@ -1,12 +1,15 @@
 import { BrowserRouter as Router, Route, Routes, useSearchParams } from 'react-router-dom';
 // import LandingPage from 'mfe_host/LandingPage';
-import TransportOrderAllTabs from '../components/FonterraType/TransportOrderAllTabsV2';
-import LanguageSwitcher from '../components/FonterraType/LanguageSwitcher';
+// import TransportOrderAllTabs from '../components/FonterraType_old/TransportOrderAllTabsV2';
+import TransportOrderAllTabs from '../components/FonterraType/TransportOrder/TransportOrderAllTabsV2';
+import LanguageSwitcher from '../components/FonterraType_old/LanguageSwitcher';
 import { LogoutButton, useAuth, LandingPage, PageLoader } from '@tms/shared';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useState, useMemo, useEffect } from 'react';
 import { getTenantColors } from '@tms/shared';
+// import ProductPageV1 from '../components/FonterraType_old/Product/ProductPageV2';
 import ProductPageV1 from '../components/FonterraType/Product/ProductPageV2';
+// import CategoryPageV1 from '../components/FonterraType_old/Category/CategoryPageV2';
 import CategoryPageV1 from '../components/FonterraType/Category/CategoryPageV2';
 import ProductPageV2 from '../components/CaravanFreshType/Product/ProductPageV2';
 import CategoryPageV2 from '../components/CaravanFreshType/Category/CategoryPageV2';

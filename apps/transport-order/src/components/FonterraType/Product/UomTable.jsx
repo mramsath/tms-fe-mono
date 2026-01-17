@@ -58,7 +58,8 @@ const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
         { code: 'CARTON', name: 'Carton' },
         { code: 'PALLET', name: 'Pallet' },
         { code: 'BUNDLE', name: 'Bundle' },
-        { code: 'SET', name: 'Set' }
+        { code: 'SET', name: 'Set' },
+        {code: 'CRATE', name: 'Crate' }
     ];
 
     // Predefined conversion factors based on base UOM
