@@ -113,7 +113,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
           routeDate: formattedDate,
           vehicleId: parseInt(values.vehicleId),
           timeSchedule: values.timeSchedule,
-          branchIds: [], // Empty for now, can be populated later
+          branchIds: selectedRoute?.branchIds || [], // Include branch IDs from selected route for auto-assignment
         };
 
         const createdSchedule = await createRouteSchedule(scheduleData);
@@ -207,7 +207,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
             routeIdsWithSchedules.add(schedule.routeDTO.id);
           }
 
-          // Filter vehicle IDs - match the same extraction logic used in RouteCard
+          // Filter vehicle IDs - match the same extraction logic used in RouteScheduleCard
           // From getAllRouteSchedules API response: transportJobDTO.vehicleId is the most common
           const vehicleId =
             schedule.transportJobDTO?.vehicleId ||

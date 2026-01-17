@@ -21,7 +21,7 @@ export const isRouteOverloaded = (route) => {
   // Calculate total package quantity for this route
   const totalItems = calculateTotalPackageQty(transportOrders);
 
-  // Get route capacity (same logic as RouteCard component)
+  // Get route capacity (same logic as RouteScheduleCard component)
   const capacity =
     route.vehicleCapacity ??
     route.transportJobDTO?.vehicleCapacity ??

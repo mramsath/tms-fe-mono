@@ -765,7 +765,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   }) => {
     if (!isTodayRoute(route, selectedDate) && !route.isTemporary) return false;
 
-    if (manuallyModifiedRoutes.has(getRouteId(route))) return false;
+    // Use schedule ID for manual modification tracking (consistent with drag-and-drop)
+    const scheduleId = route.id || route.scheduleId || null;
+    if (scheduleId && manuallyModifiedRoutes.has(scheduleId)) return false;
 
     if (hasOrders(route)) return false;
 
@@ -815,7 +817,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       // ✅ MARK ORDERS AS USED
       matchingOrders.forEach((o) => assignedOrderIds.add(o.id));
 
-      modified.add(getRouteId(route));
+      // Use schedule ID for tracking auto-populated routes (consistent with schedule-based identification)
+      const scheduleId = route.id || route.scheduleId || null;
+      if (scheduleId) {
+        modified.add(scheduleId);
+      }
 
       return {
         ...route,
@@ -865,9 +871,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     pending.forEach((id) => processedAutoRoutesRef.current.add(id));
 
     const syncRoutes = async () => {
-      for (const routeId of pending) {
+      for (const scheduleId of pending) {
         const route = routesWithAutoOrders.find(
-          (r) => getRouteId(r) === routeId
+          (r) => (r.id || r.scheduleId || null) === scheduleId
         );
         if (!route) continue;
 
@@ -1058,14 +1064,15 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       const sourceRoute =
         routesContainingOrder.length > 0 ? routesContainingOrder[0] : null;
 
-      // Find target route - handle both route.id and route.routeId - use auto-populated routes
+      // Find target route - handle both route.id, route.routeId, and scheduleId - use auto-populated routes
       const targetRoute = routesWithAutoOrders.find((route) => {
         const currentRouteId =
           route.routeId ||
           route.transportJobDTO?.routeId ||
           route.transportJobDTO?.id ||
           route.id;
-        return currentRouteId === routeId;
+        const currentScheduleId = route.id || route.scheduleId || null;
+        return currentRouteId === routeId || currentScheduleId === routeId;
       });
 
       if (!targetRoute) {
@@ -1106,17 +1113,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
       // If source and target are the same route, don't do anything
       if (sourceRoute && targetRoute) {
-        const sourceRouteId =
-          sourceRoute.routeId ||
-          sourceRoute.transportJobDTO?.routeId ||
-          sourceRoute.transportJobDTO?.id ||
-          sourceRoute.id;
-        const targetRouteId =
-          targetRoute.routeId ||
-          targetRoute.transportJobDTO?.routeId ||
-          targetRoute.transportJobDTO?.id ||
-          targetRoute.id;
-        if (sourceRouteId === targetRouteId) {
+        const sourceScheduleId = sourceRoute.id || sourceRoute.scheduleId || null;
+        const targetScheduleId = targetRoute.id || targetRoute.scheduleId || null;
+        if (sourceScheduleId === targetScheduleId) {
           setActiveId(null);
           return;
         }
@@ -1288,8 +1287,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 r.transportJobDTO?.routeId ||
                 r.transportJobDTO?.id ||
                 r.id;
+              const currentScheduleId = r.id || r.scheduleId || null;
 
-              if (currentRouteId === routeId) {
+              if (currentRouteId === routeId || currentScheduleId === routeId) {
                 // console.log(`Adding order ${transportOrder.id} to permanent target route ${currentRouteId}`);
 
                 // Handle both data structures
@@ -1314,17 +1314,18 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             });
           });
 
-          // Mark both source and target routes as manually modified to prevent auto-population
-          if (sourceRoute) {
-            const sourceRouteIdentifier =
-              sourceRoute.id || sourceRoute.routeId || sourceRoute.tempId;
-            if (sourceRouteIdentifier) {
-              setManuallyModifiedRoutes(
-                (prev) => new Set([...prev, sourceRouteIdentifier])
-              );
-              // console.log(`Marking source route ${sourceRouteIdentifier} as manually modified`);
-            }
-          }
+          // Only mark the target route as manually modified (since we're manually adding to it)
+          // Don't mark source route as modified when moving between schedules to preserve auto-assignment
+          // if (sourceRoute) {
+          //   const sourceRouteIdentifier =
+          //     sourceRoute.id || sourceRoute.routeId || sourceRoute.tempId;
+          //   if (sourceRouteIdentifier) {
+          //     setManuallyModifiedRoutes(
+          //       (prev) => new Set([...prev, sourceRouteIdentifier])
+          //     );
+          //     // console.log(`Marking source route ${sourceRouteIdentifier} as manually modified`);
+          //   }
+          // }
 
           if (targetRoute) {
             const targetRouteIdentifier =
@@ -2083,12 +2084,12 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         });
       }
 
-      // Note: Success snackbar will be shown by RouteCard component
+      // Note: Success snackbar will be shown by RouteScheduleCard component
       // Don't show snackbar here to avoid duplicate messages
     } catch (error) {
       console.error('Error deleting route:', error);
-      // Error snackbar will be shown by RouteCard component
-      throw error; // Re-throw to let RouteCard handle the error snackbar
+      // Error snackbar will be shown by RouteScheduleCard component
+      throw error; // Re-throw to let RouteScheduleCard handle the error snackbar
     }
   };
 

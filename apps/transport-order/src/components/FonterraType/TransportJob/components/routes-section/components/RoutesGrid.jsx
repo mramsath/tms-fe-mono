@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box } from '@mui/material';
-import RouteCard from '../../RouteCard';
+import RouteScheduleCard from '../../RouteScheduleCard';
 import { isRouteExecuted, getScheduleId, isToday } from '../utils/routeHelpers';
 import { isPermanentRouteSelectable } from '../utils/routeSelectability';
 import EmptyState from './EmptyState';
@@ -57,18 +57,12 @@ export default function RoutesGrid({
 
       {/* Route cards */}
       {visibleRoutes.map((route) => {
-        const routeId =
-          route.routeId ||
-          route.transportJobDTO?.routeId ||
-          route.transportJobDTO?.id ||
-          route.id;
-
         const scheduleId = getScheduleId(route);
 
-        // ✅ FIX: Always generate a UNIQUE key
+        // ✅ Use scheduleId as primary unique identifier for route schedule instances
         const routeKey = route.isTemporary
           ? `temp-${route.tempId}`
-          : `perm-${scheduleId || routeId}`;
+          : `perm-${scheduleId}`;
 
         // Handle selection differently for temporary vs permanent routes
         let isSelectable, isSelected, onToggleSelection;
@@ -86,7 +80,7 @@ export default function RoutesGrid({
         }
 
         return (
-          <RouteCard
+          <RouteScheduleCard
             key={routeKey} // ✅ GUARANTEED UNIQUE
             route={route}
             onRemoveTransportOrder={onRemoveTransportOrder}
