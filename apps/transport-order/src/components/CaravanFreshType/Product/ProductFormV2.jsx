@@ -11,7 +11,7 @@ import { ActionButtons, AutocompleteField, CustomTabs, GenericHeader, InputField
 
 export const validationSchema = Yup.object({
     name: Yup.string().required('Product name is required'),
-    itemCode: Yup.string().required('Item code is required'),
+    itemCode: Yup.string(),
     categoryId: Yup.number().min(1, 'Category is required').required('Category is required'),
     baseUom: Yup.string().required('Base unit of measure is required'),
     uomData: Yup.array().min(1, 'At least one unit of measure is required'),
@@ -297,7 +297,7 @@ const ProductForm = ({ product }) => {
                             onBlur={formik.handleBlur}
                             error={formik.touched.itemCode && Boolean(formik.errors.itemCode)}
                             helperText={formik.touched.itemCode && formik.errors.itemCode}
-                            required={true}
+                            required={false}
                             placeholder={t('products.enterItemCode')}
                         />
                     </Box>
