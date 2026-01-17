@@ -88,6 +88,24 @@ const ProductExcelTable = ({
                         const hasError = errors && errors[key];
                         const cellValue = rowValues[cIdx] ?? '';
 
+                        // Ensure we don't render objects directly in React tree
+                        // Render empty objects/arrays as blank string, otherwise stringify
+                        const safeCellValue = (() => {
+                          if (cellValue === null || cellValue === undefined)
+                            return '';
+                          if (typeof cellValue === 'object') {
+                            if (Array.isArray(cellValue)) {
+                              return cellValue.length === 0
+                                ? ''
+                                : JSON.stringify(cellValue);
+                            }
+                            return Object.keys(cellValue).length === 0
+                              ? ''
+                              : JSON.stringify(cellValue);
+                          }
+                          return String(cellValue);
+                        })();
+
                         return (
                           <TableCell
                             key={cIdx}
@@ -118,11 +136,11 @@ const ProductExcelTable = ({
                                   }}
                                 >
                                   <span style={{ color: '#d32f2f' }}>⚠</span>
-                                  <span>{cellValue || ''}</span>
+                                  <span>{safeCellValue || ''}</span>
                                 </Box>
                               </Tooltip>
                             ) : (
-                              cellValue || ''
+                              safeCellValue || ''
                             )}
                           </TableCell>
                         );

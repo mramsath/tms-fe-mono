@@ -609,8 +609,6 @@ const Branches = ({
 
     try {
       await syncBranchesWithWialon(selectedCustomerId);
-      await fetchBranches(selectedCustomerId);
-
       setSnackbar({
         open: true,
         message: 'Wialon sync completed successfully',
@@ -620,10 +618,12 @@ const Branches = ({
       console.error('Error syncing with Wialon:', error);
       setSnackbar({
         open: true,
-        message: 'Error syncing with Wialon. Please try again.',
+        message: 'Error syncing with Wialon. Please try again later.',
         severity: 'error',
       });
     } finally {
+      // Always fetch branches regardless of sync success/failure
+      await fetchBranches(selectedCustomerId);
       setIsSyncing(false);
       setLoading(false);
     }

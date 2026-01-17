@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Box, Button, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Button, useMediaQuery, useTheme, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
   ConfirmationDialog,
@@ -11,14 +11,21 @@ import {
   StatusIndicators,
   StatusDropdown,
   BulkSelectionBar,
+  ModalView,
 } from '@tms/shared';
 import {
   getAllRoutes,
   deleteRoute,
   deleteBulkRoutes,
+  createRoute,
 } from '../../../services/CaravanFreshType/RouteService';
+import { processExcelFile } from '../../../utils/excelUtils';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
 import RouteCard from './RouteCard';
 import RouteForm from './RouteForm';
+import RouteExcelModal from './RouteExcelModal';
+import RouteExcelTable from './RouteExcelTable';
 
 import { getTenantColors } from '@tms/shared';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
@@ -42,6 +49,16 @@ const RoutePageV2 = ({ userEmail }) => {
   });
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  // Excel upload states
+  const [uploadStatus, setUploadStatus] = useState(null);
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [tableData, setTableData] = useState(null);
+  const [previewData, setPreviewData] = useState(null);
+  const [editRowIdx, setEditRowIdx] = useState(null);
+  const [editRowData, setEditRowData] = useState([]);
   const [selectedRoutes, setSelectedRoutes] = useState([]);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [viewMode, setViewMode] = useState('normal');
@@ -189,6 +206,23 @@ const RoutePageV2 = ({ userEmail }) => {
     setSelectedStatus('All');
   };
 
+  // Import routes (Excel)
+const handleImportRoutes = () => {
+  setModalOpen(true); // Route Excel modal
+};
+
+// Export routes - Excel
+const handleExportRoutesExcel = () => {
+  // route export logic (route folder)
+  console.log('Export Routes Excel');
+};
+
+// Export routes - CSV
+const handleExportRoutesCSV = () => {
+  console.log('Export Routes CSV');
+};
+
+
   // Selection helpers for bulk delete
   const handleCheckboxToggle = (routeId) => {
     setSelectedRoutes((prev) =>
@@ -232,6 +266,302 @@ const RoutePageV2 = ({ userEmail }) => {
         severity: 'error',
       });
     }
+  };
+
+  const handleExportRoutes = async (format = 'excel') => {
+    try {
+      // Fetch all routes for export
+      const exportParams = {
+        page: 0,
+        size: 1000,
+        search: searchQuery?.trim() || undefined,
+      };
+
+      const exportResponse = await getAllRoutes(exportParams);
+      const allRoutesForExport = exportResponse.content || [];
+
+      if (allRoutesForExport.length === 0) {
+        setSnackbar({
+          open: true,
+          message: 'No routes found to export',
+          severity: 'warning',
+        });
+        return;
+      }
+
+      if (format === 'csv') {
+        // Simple CSV export
+        const headers = ['ID', 'Name', 'Description', 'Active'];
+        const csvContent = [
+          headers.join(','),
+          ...allRoutesForExport.map(route => [
+            route.id,
+            `"${route.routeName || route.name || ''}"`,
+            `"${route.description || ''}"`,
+            route.active
+          ].join(','))
+        ].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'routes.csv';
+        link.click();
+      } else {
+        // Excel export
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('Routes');
+
+        // Define columns
+        worksheet.columns = [
+          { header: 'ID', key: 'id', width: 10 },
+          { header: 'Name', key: 'name', width: 30 },
+          { header: 'Description', key: 'description', width: 50 },
+          { header: 'Active', key: 'active', width: 10 },
+        ];
+
+        // Style header row
+        const headerRow = worksheet.getRow(1);
+        headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+        headerRow.eachCell((cell) => {
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: '4472C4' },
+          };
+        });
+
+        // Add data rows
+        allRoutesForExport.forEach((route) => {
+          worksheet.addRow({
+            id: route.id,
+            name: route.routeName || route.name || '',
+            description: route.description || '',
+            active: route.active ? 'Yes' : 'No',
+          });
+        });
+
+        // Generate Excel file
+        workbook.xlsx.writeBuffer().then((buffer) => {
+          const blob = new Blob([buffer], {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          });
+          saveAs(blob, 'routes.xlsx');
+        });
+      }
+    } catch (error) {
+      console.error('Error exporting routes:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error exporting routes. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
+  // Excel upload handlers
+  const handleDownloadTemplate = () => {
+    try {
+      // Create a simple CSV template for routes
+      const headers = ['name', 'description', 'active'];
+      const sampleData = [
+        ['Sample Route 1', 'Description for route 1', 'true'],
+        ['Sample Route 2', 'Description for route 2', 'false'],
+      ];
+
+      const csvContent = [
+        headers.join(','),
+        ...sampleData.map(row => row.map(cell => `"${cell}"`).join(','))
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'route_template.csv';
+      link.click();
+
+      setSnackbar({
+        open: true,
+        message: 'Route template downloaded successfully',
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Error generating template:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error generating template. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
+  const handleFileUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+
+    try {
+      const { headers, dataRows } = await processExcelFile(file);
+
+      let hasError = false;
+      const failedRows = [];
+
+      // Basic validation for routes - expecting columns: name, description, active
+      const validatedRows = dataRows.map((row, rowIndex) => {
+        const rowObj = {
+          name: row[0] || '',
+          description: row[1] || '',
+          active: row[2] !== undefined ? String(row[2]).toLowerCase() === 'true' : true,
+        };
+
+        const errors = {};
+        if (!rowObj.name || rowObj.name.trim() === '') {
+          errors.name = 'Route name is required';
+          hasError = true;
+        }
+
+        if (hasError) {
+          failedRows.push({
+            rowNumber: rowIndex + 2,
+            data: rowObj,
+            errors: { ...errors },
+          });
+        }
+
+        return [...row, errors];
+      });
+
+      const previewWithErrors = [headers, ...validatedRows];
+
+      setPreviewData(previewWithErrors);
+      setTableData([headers, ...dataRows]);
+      setUploading(false);
+
+      if (hasError) {
+        setUploadStatus('error');
+        setUploadMessage(
+          `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+        );
+      } else {
+        setUploadStatus('success');
+        setUploadMessage('Bulk upload successful! All fields are correct.');
+      }
+    } catch (err) {
+      console.error('Unexpected file upload error:', err);
+      setUploading(false);
+      setUploadStatus('error');
+      setUploadMessage(
+        'Bulk upload failed. Please check your file format.'
+      );
+      setPreviewData(null);
+      setTableData(null);
+    }
+  };
+
+  // Table editing functions
+  const handleEditRow = (rowIdx) => {
+    setEditRowIdx(rowIdx);
+    setEditRowData([
+      ...previewData[rowIdx + 1].slice(0, previewData[0].length),
+    ]);
+  };
+
+  const handleSaveRow = async (rowIdx) => {
+    // TODO: Implement row saving with validation
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const handleCancelEdit = () => {
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const handleDeleteRow = (rowIdx) => {
+    const updatedPreviewData = previewData.filter(
+      (_, idx) => idx !== rowIdx + 1
+    );
+    setPreviewData(updatedPreviewData);
+
+    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+    setTableData(updatedTableData);
+  };
+
+  const handleSendToBackend = async () => {
+    if (!tableData || tableData.length < 2) return;
+
+    // Convert table data to route objects
+    const routeData = tableData.slice(1).map(row => ({
+      routeName: row[0] || '',
+      description: row[1] || '',
+      active: row[2] !== undefined ? String(row[2]).toLowerCase() === 'true' : true,
+    }));
+
+    try {
+      setUploading(true);
+      const results = [];
+      for (const route of routeData) {
+        try {
+          const res = await createRoute(route);
+          results.push(res);
+        } catch (error) {
+          console.error('Error creating route:', route, error);
+          results.push({ error: error.message || 'Failed to create route' });
+        }
+      }
+
+      const successCount = results.filter(r => !r.error).length;
+      const errorCount = results.filter(r => r.error).length;
+
+      if (successCount > 0) {
+        setSnackbar({
+          open: true,
+          message: `${successCount} route(s) created successfully${errorCount > 0 ? `, ${errorCount} failed` : ''}!`,
+          severity: successCount === routeData.length ? 'success' : 'warning',
+        });
+        fetchRoutes();
+        handleModalClose();
+      } else {
+        setSnackbar({
+          open: true,
+          message: 'Failed to create any routes. Please try again.',
+          severity: 'error',
+        });
+      }
+    } catch (error) {
+      let message = 'Bulk route creation failed.';
+      if (
+        error.response &&
+        error.response.data &&
+        error.response.data.message
+      ) {
+        message = error.response.data.message;
+      } else if (error.message) {
+        message = error.message;
+      }
+      setSnackbar({
+        open: true,
+        message,
+        severity: 'error',
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleModalClose = () => {
+    setModalOpen(false);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setPreviewData(null);
+    setTableData(null);
+    setEditRowIdx(null);
+    setEditRowData([]);
   };
 
   const handleToggleSelectionMode = () => {
@@ -362,6 +692,10 @@ const RoutePageV2 = ({ userEmail }) => {
               setShowForm(true);
             }}
             showDropdown={true}
+            onExport={handleExportRoutes}
+            onImport={() => setModalOpen(true)}
+            exportLabel="Export Routes"
+            importLabel="Import Routes"
             onExecute={handleToggleSelectionMode}
             executeLabel={
               isSelectionMode ? 'Cancel selection' : 'Select to delete'
@@ -452,6 +786,39 @@ const RoutePageV2 = ({ userEmail }) => {
         message="Do you really want to delete this route?"
         header="Delete Confirmation"
       />
+
+      {/* Import Routes Modal */}
+      <ModalView
+        open={modalOpen}
+        onClose={handleModalClose}
+        title="Import Routes"
+      >
+        <RouteExcelModal
+          handleDownloadTemplate={handleDownloadTemplate}
+          handleFileUpload={handleFileUpload}
+          uploadStatus={uploadStatus}
+          uploadMessage={uploadMessage}
+          uploading={uploading}
+          tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+          }}
+        >
+          <RouteExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+            uploading={uploading}
+          />
+        </RouteExcelModal>
+      </ModalView>
     </Box>
   );
 };

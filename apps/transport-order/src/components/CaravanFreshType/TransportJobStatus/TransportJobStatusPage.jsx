@@ -623,7 +623,23 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               }}
             >
               Export
-            </Button>
+            </Button>{/* New Load Screen Button */}
+              <Button
+                variant="outlined"
+                startIcon={<LocalShippingIcon />}
+                onClick={openNewLoadScreen}
+                sx={{
+                  borderColor: '#1976D2',
+                  color: '#1976D2',
+                  height: '40px',
+                  '&:hover': {
+                    borderColor: '#1565C0',
+                    backgroundColor: '#E3F2FD',
+                  },
+                }}
+              >
+                Load
+              </Button>
             {/* View Toggle Buttons */}
             <ToggleButtonGroup
               value={viewMode}
@@ -818,23 +834,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 </Select>
               </FormControl>
 
-              {/* New Load Screen Button */}
-              <Button
-                variant="outlined"
-                startIcon={<LocalShippingIcon />}
-                onClick={openNewLoadScreen}
-                sx={{
-                  borderColor: '#1976D2',
-                  color: '#1976D2',
-                  height: '40px',
-                  '&:hover': {
-                    borderColor: '#1565C0',
-                    backgroundColor: '#E3F2FD',
-                  },
-                }}
-              >
-                Load
-              </Button>
+              
             </Stack>
           </Box>
         </Box>

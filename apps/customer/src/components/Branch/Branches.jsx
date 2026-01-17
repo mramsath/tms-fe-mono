@@ -266,16 +266,17 @@ const Branches = ({
         message: 'Wialon sync completed successfully',
         severity: 'success',
       });
-      fetchBranches(selectedCustomerId);
-      calculateStatusCounts(selectedCustomerId);
     } catch (error) {
       console.error('Error syncing with Wialon:', error);
       setSnackbar({
         open: true,
-        message: 'Error syncing with Wialon. Please try again.',
+        message: 'Error syncing with Wialon. Please try again later.',
         severity: 'error',
       });
     } finally {
+      // Always fetch branches regardless of sync success/failure
+      fetchBranches(selectedCustomerId);
+      calculateStatusCounts(selectedCustomerId);
       setIsSyncing(false);
     }
   };

@@ -62,28 +62,32 @@ export default function RoutesGrid({
           route.transportJobDTO?.routeId ||
           route.transportJobDTO?.id ||
           route.id;
+
         const scheduleId = getScheduleId(route);
+
+        // ✅ FIX: Always generate a UNIQUE key
+        const routeKey = route.isTemporary
+          ? `temp-${route.tempId}`
+          : `perm-${scheduleId || routeId}`;
 
         // Handle selection differently for temporary vs permanent routes
         let isSelectable, isSelected, onToggleSelection;
 
         if (route.isTemporary) {
-          // For temporary routes: always selectable when on today's date
+          // Temporary routes: selectable only for today
           isSelectable = isToday(selectedDate);
           isSelected = selectedTempRouteIds.has(route.tempId);
-          onToggleSelection = () =>
-            onToggleTempRouteSelection(route.tempId);
+          onToggleSelection = () => onToggleTempRouteSelection(route.tempId);
         } else {
-          // For permanent routes: selectable if not executed and not temporary
+          // Permanent routes
           isSelectable = isPermanentRouteSelectable(route, selectedDate);
           isSelected = selectedScheduleIds.has(scheduleId);
-          onToggleSelection = () =>
-            onToggleRouteSelection(scheduleId);
+          onToggleSelection = () => onToggleRouteSelection(scheduleId);
         }
 
         return (
           <RouteCard
-            key={routeId}
+            key={routeKey} // ✅ GUARANTEED UNIQUE
             route={route}
             onRemoveTransportOrder={onRemoveTransportOrder}
             onDeleteRoute={onDeleteRoute}
@@ -105,4 +109,3 @@ export default function RoutesGrid({
     </Box>
   );
 }
-

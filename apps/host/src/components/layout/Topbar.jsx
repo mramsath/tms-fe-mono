@@ -28,31 +28,47 @@ import ListItemText from '@mui/material/ListItemText';
 import CircularProgress from '@mui/material/CircularProgress';
 import { getTenantLogo } from '@tms/shared';
 import { useTheme } from '@mui/material/styles';
-import { 
-  getAllNotifications, 
+import {
+  getAllNotifications,
   getUnreadNotificationCount,
-  markNotificationAsRead 
+  markNotificationAsRead,
 } from '../../services/NotificationService';
-import { 
-  getAllMessages, 
+import {
+  getAllMessages,
   getUnreadMessageCount,
-  markMessageAsRead 
+  markMessageAsRead,
 } from '../../services/MessageService';
 import { getTenantColors } from '@tms/shared';
+import MiscellaneousServicesOutlinedIcon from '@mui/icons-material/MiscellaneousServicesOutlined';
+import PeopleIcon from '@mui/icons-material/Groups';
+import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
+import Groups3Icon from '@mui/icons-material/Groups3';
+import WarehouseIcon from '@mui/icons-material/Warehouse';
+import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
+import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
+import CategoryIcon from '@mui/icons-material/Category';
+import InventoryIcon from '@mui/icons-material/Inventory';
+import AltRouteIcon from '@mui/icons-material/AltRoute';
+import InsertInvitationOutlinedIcon from '@mui/icons-material/InsertInvitationOutlined';
+import EditCalendarOutlined from '@mui/icons-material/EditCalendarOutlined';
+import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
+import AirlineSeatReclineExtraOutlinedIcon from '@mui/icons-material/AirlineSeatReclineExtraOutlined';
+import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomize';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const theme = useTheme();
+
   const tenantColors = getTenantColors(user?.tenantId);
   const [anchorEl, setAnchorEl] = useState(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState(null);
   const [messageAnchorEl, setMessageAnchorEl] = useState(null);
-  
+
   // State for notifications
   const [notifications, setNotifications] = useState([]);
   const [notificationCount, setNotificationCount] = useState(0);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState(null);
-  
+
   // State for messages
   const [messages, setMessages] = useState([]);
   const [messageCount, setMessageCount] = useState(0);
@@ -196,15 +212,157 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
     }
   };
 
-
   // All users of same tenant get same logo regardless of role
   const selectedLogo = getTenantLogo(user?.tenantId);
+
+  const tabIcon = (() => {
+    switch (activeTab) {
+      case 'Settings':
+        return (
+          <SettingsIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Profile':
+        return (
+          <PersonIcon sx={{ fontSize: '24px', color: tenantColors.primary }} />
+        );
+      case 'Dashboard':
+        return (
+          <SpaceDashboardOutlinedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Vehicles':
+        return (
+          <LocalShippingOutlinedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Drivers':
+        return (
+          <AirlineSeatReclineExtraOutlinedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Transport Orders':
+        return (
+          <InsertInvitationOutlinedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Transport Job':
+        return (
+          <EditCalendarOutlined
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Job Tracking':
+        return (
+          <EventAvailableOutlinedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Warehouses':
+        return (
+          <WarehouseIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Tenant':
+        return (
+          <Groups3Icon sx={{ fontSize: '24px', color: tenantColors.primary }} />
+        );
+      case 'Categories':
+        return (
+          <CategoryIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Items':
+        return (
+          <DashboardCustomizeIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Routes':
+        return (
+          <AltRouteIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+
+      case 'Packages':
+        return (
+          <InventoryIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Users':
+        return (
+          <Groups3Icon sx={{ fontSize: '24px', color: tenantColors.primary }} />
+        );
+      case 'Business Types':
+        return (
+          <CategoryIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'UI Types':
+        return (
+          <CategoryIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'UI Components':
+        return (
+          <CategoryIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Customers':
+        return (
+          <AccountTreeOutlinedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Customer Branches':
+        return (
+          <AccountTreeOutlinedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Branches':
+        return (
+          <AccountTreeOutlinedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Entities':
+        return (
+          <MiscellaneousServicesOutlinedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Setup':
+        return (
+          <SettingsIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      default:
+        return (
+          <HomeIcon sx={{ fontSize: '24px', color: tenantColors.primary }} />
+        );
+    }
+  })();
 
   return (
     <AppBar
       position="fixed"
       sx={{
-        backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+        backgroundColor:
+          tenantColors.headerBackground || theme.palette.background.paper,
         color: tenantColors.textPrimary || theme.palette.text.primary,
         height: '64px',
         boxShadow: theme.shadows[1],
@@ -217,7 +375,12 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
           component="img"
           src={selectedLogo}
           alt="Logo"
-          sx={{ height: '38px', width: '120px', marginRight: 2 }}
+          sx={{
+            height: '38px',
+            width: '120px',
+            marginRight: 5,
+            borderRadius: '5px',
+          }}
         />
 
         {/* Active Tab Name */}
@@ -233,93 +396,264 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             color: tenantColors.textPrimary,
           }}
         >
-          <HomeIcon sx={{ fontSize: '24px', color: tenantColors.primary }} />
+          {tabIcon}
           {activeTab}
         </Typography>
 
         {/* Icons */}
+        {/* Right Section: User Actions */}
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
-            gap: '16px',
+            gap: { xs: 1, md: 2 },
             ml: 'auto',
           }}
         >
-          {!isMobile && (
-            <>
-              {/* Hidden: Messages and Notifications Icons */}
-              <Box sx={{ display: 'none' }}>
-                <Tooltip title={t('messages')}>
-                  <IconButton
-                    sx={{ color: tenantColors.primary }}
-                    onClick={handleMessageOpen}
-                  >
-                    <Badge badgeContent={messageCount} color="error">
-                      <ChatIcon />
-                    </Badge>
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title={t('notifications')}>
-                  <IconButton
-                    sx={{ color: tenantColors.primary }}
-                    onClick={handleNotificationOpen}
-                  >
-                    <Badge badgeContent={notificationCount} color="error">
-                      <NotificationsIcon />
-                    </Badge>
-                  </IconButton>
-                </Tooltip>
-              </Box>
+          {/* Hidden: Messages and Notifications (Preserved hidden state) */}
+          <Box sx={{ display: 'none' }}>
+            <Tooltip title={t('messages')}>
+              <IconButton
+                sx={{ color: tenantColors.primary }}
+                onClick={handleMessageOpen}
+              >
+                <Badge badgeContent={messageCount} color="error">
+                  <ChatIcon />
+                </Badge>
+              </IconButton>
+            </Tooltip>
+            <Tooltip title={t('notifications')}>
+              <IconButton
+                sx={{ color: tenantColors.primary }}
+                onClick={handleNotificationOpen}
+              >
+                <Badge badgeContent={notificationCount} color="error">
+                  <NotificationsIcon />
+                </Badge>
+              </IconButton>
+            </Tooltip>
+          </Box>
 
-              {/* User Profile */}
-              <UserProfile user={user} />
-            </>
-          )}
+          {/* User Menu Trigger Button */}
+          <Tooltip title={t('Account Settings')}>
+            <IconButton
+              onClick={handleMenuOpen}
+              disableRipple
+              sx={{
+                p: 0,
+                width: isMobile ? 40 : 'auto',
+                height: isMobile ? 40 : 'auto',
+                borderRadius: isMobile ? '50%' : '24px',
+                border: `1px solid ${theme.palette.divider}`,
+                padding: isMobile ? 0 : '4px 12px 4px 4px',
+                backgroundColor: 'transparent',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  backgroundColor: theme.palette.action.hover,
+                  borderColor: tenantColors.primary,
+                  boxShadow: `0 0 0 2px ${tenantColors.primary}20`,
+                },
+              }}
+            >
+              <Avatar
+                sx={{
+                  width: 32,
+                  height: 32,
+                  bgcolor: tenantColors.primary,
+                  color: tenantColors.cardBackground || '#fff',
+                  fontSize: '0.875rem',
+                  fontWeight: 'bold',
+                }}
+                src={user?.profilePicture}
+                alt={user?.firstName}
+              >
+                {user?.firstName ? (
+                  user.firstName.charAt(0).toUpperCase()
+                ) : (
+                  <PersonIcon fontSize="small" />
+                )}
+              </Avatar>
 
-          {/* Three Dots Menu */}
-          <Tooltip title={t('menu')}>
-            <IconButton sx={{ color: tenantColors.primary }} onClick={handleMenuOpen}>
-              <MenuIcon />
+              {/* Desktop: Show Name and Role */}
+              {!isMobile && (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    ml: 0.5,
+                  }}
+                >
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontWeight: 600,
+                      color: tenantColors.textPrimary,
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {user?.firstName && user?.lastName
+                      ? `${user.firstName} ${user.lastName}`
+                      : user?.name || t('user')}
+                  </Typography>
+                  {(user?.role?.name || user?.role) && (
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: theme.palette.text.secondary,
+                        lineHeight: 1,
+                        mt: 0.3,
+                      }}
+                    >
+                      {user?.role?.name || user?.role}
+                    </Typography>
+                  )}
+                </Box>
+              )}
             </IconButton>
           </Tooltip>
 
-          {/* Dropdown Menu */}
+          {/* Main Dropdown Menu */}
           <Menu
             anchorEl={anchorEl}
             open={Boolean(anchorEl)}
             onClose={handleMenuClose}
+            onClick={handleMenuClose}
+            transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+            anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
             PaperProps={{
-              elevation: 3,
+              elevation: 4,
               sx: {
-                minWidth: 200,
-                backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+                minWidth: 240,
+                mt: 1.5,
+                borderRadius: 2,
+                overflow: 'visible',
+                backgroundColor:
+                  tenantColors.headerBackground ||
+                  theme.palette.background.paper,
                 color: tenantColors.textPrimary || theme.palette.text.primary,
+                '&:before': {
+                  content: '""',
+                  display: 'block',
+                  position: 'absolute',
+                  top: 0,
+                  right: 20,
+                  width: 10,
+                  height: 10,
+                  bgcolor:
+                    tenantColors.headerBackground ||
+                    theme.palette.background.paper,
+                  transform: 'translateY(-50%) rotate(45deg)',
+                  zIndex: 0,
+                },
               },
             }}
           >
-            <MenuItem onClick={handleProfile}>
+            {/* Mobile: User Info Header */}
+            {isMobile && (
+              <Box
+                sx={{
+                  px: 2,
+                  py: 1.5,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 2,
+                }}
+              >
+                <Avatar
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    bgcolor: tenantColors.primary,
+                    color: '#fff',
+                  }}
+                  src={user?.profilePicture}
+                >
+                  {user?.firstName ? (
+                    user.firstName.charAt(0).toUpperCase()
+                  ) : (
+                    <PersonIcon />
+                  )}
+                </Avatar>
+                <Box sx={{ overflow: 'hidden' }}>
+                  <Typography
+                    variant="subtitle2"
+                    noWrap
+                    sx={{ fontWeight: 600 }}
+                  >
+                    {user?.firstName} {user?.lastName}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    noWrap
+                    display="block"
+                  >
+                    {user?.email}
+                  </Typography>
+                </Box>
+              </Box>
+            )}
+            {isMobile && <Divider />}
+
+            <MenuItem
+              onClick={handleProfile}
+              sx={{ py: 1.5, borderRadius: 1, mx: 1 }}
+            >
               <ListItemIcon>
-                <PersonIcon fontSize="small" />
+                <PersonIcon
+                  fontSize="small"
+                  sx={{ color: tenantColors.primary }}
+                />
               </ListItemIcon>
-              {t('profile')}
+              <ListItemText primary={t('profile')} />
             </MenuItem>
-            <MenuItem onClick={handleSettings}>
+
+            <MenuItem
+              onClick={handleSettings}
+              sx={{ py: 1.5, borderRadius: 1, mx: 1 }}
+            >
               <ListItemIcon>
-                <SettingsIcon fontSize="small" />
+                <SettingsIcon
+                  fontSize="small"
+                  sx={{ color: tenantColors.primary }}
+                />
               </ListItemIcon>
-              {t('settings')}
+              <ListItemText primary={t('settings')} />
             </MenuItem>
-            <Divider />
-            <Box sx={{ p: 1 }}>
+
+            <Divider sx={{ my: 1 }} />
+
+            <Box sx={{ px: 2, py: 1 }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ mb: 1, display: 'block', fontWeight: 600 }}
+              >
+                {t('language')}
+              </Typography>
               <LanguageSwitcher />
             </Box>
-            <Divider />
-            <MenuItem onClick={handleLogout}>
+
+            <Divider sx={{ my: 1 }} />
+
+            <MenuItem
+              onClick={handleLogout}
+              sx={{
+                py: 1.5,
+                borderRadius: 1,
+                mx: 1,
+                color: theme.palette.error.main,
+                '&:hover': { backgroundColor: theme.palette.error.main + '10' },
+              }}
+            >
               <ListItemIcon>
-                <LogoutIcon fontSize="small" />
+                <LogoutIcon fontSize="small" color="error" />
               </ListItemIcon>
-              {t('logout')}
+              <ListItemText primary={t('logout')} />
             </MenuItem>
           </Menu>
 
@@ -329,11 +663,15 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             open={Boolean(notificationAnchorEl)}
             onClose={handleNotificationClose}
             PaperProps={{
-              elevation: 3,
+              elevation: 4,
               sx: {
                 width: 350,
                 maxHeight: 400,
-                backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+                mt: 1.5,
+                borderRadius: 2,
+                backgroundColor:
+                  tenantColors.headerBackground ||
+                  theme.palette.background.paper,
                 color: tenantColors.textPrimary || theme.palette.text.primary,
               },
             }}
@@ -341,7 +679,9 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             <Box
               sx={{ p: 2, borderBottom: `1px solid ${theme.palette.divider}` }}
             >
-              <Typography variant="h6">{t('notifications')}</Typography>
+              <Typography variant="subtitle1" fontWeight="bold">
+                {t('notifications')}
+              </Typography>
             </Box>
             <List sx={{ p: 0 }}>
               {notificationsLoading ? (
@@ -364,18 +704,23 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                 notifications.map((notification, index) => (
                   <ListItem
                     key={notification.id || index}
-                    sx={{ 
+                    sx={{
                       borderBottom: `1px solid ${theme.palette.divider}`,
                       cursor: 'pointer',
+                      transition: 'background-color 0.2s',
                       '&:hover': {
                         backgroundColor: theme.palette.action.hover,
-                      }
+                      },
                     }}
                     onClick={() => handleNotificationClick(notification.id)}
                   >
                     <ListItemText
                       primary={notification.title || notification.message}
-                      secondary={notification.createdAt ? new Date(notification.createdAt).toLocaleString() : ''}
+                      secondary={
+                        notification.createdAt
+                          ? new Date(notification.createdAt).toLocaleString()
+                          : ''
+                      }
                       primaryTypographyProps={{
                         fontSize: '0.875rem',
                         color: theme.palette.text.primary,
@@ -398,11 +743,15 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             open={Boolean(messageAnchorEl)}
             onClose={handleMessageClose}
             PaperProps={{
-              elevation: 3,
+              elevation: 4,
               sx: {
                 width: 350,
                 maxHeight: 400,
-                backgroundColor: tenantColors.headerBackground || theme.palette.background.paper,
+                mt: 1.5,
+                borderRadius: 2,
+                backgroundColor:
+                  tenantColors.headerBackground ||
+                  theme.palette.background.paper,
                 color: tenantColors.textPrimary || theme.palette.text.primary,
               },
             }}
@@ -410,7 +759,9 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             <Box
               sx={{ p: 2, borderBottom: `1px solid ${theme.palette.divider}` }}
             >
-              <Typography variant="h6">{t('messages')}</Typography>
+              <Typography variant="subtitle1" fontWeight="bold">
+                {t('messages')}
+              </Typography>
             </Box>
             <List sx={{ p: 0 }}>
               {messagesLoading ? (
@@ -433,12 +784,13 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                 messages.map((message, index) => (
                   <ListItem
                     key={message.id || index}
-                    sx={{ 
+                    sx={{
                       borderBottom: `1px solid ${theme.palette.divider}`,
                       cursor: 'pointer',
+                      transition: 'background-color 0.2s',
                       '&:hover': {
                         backgroundColor: theme.palette.action.hover,
-                      }
+                      },
                     }}
                     onClick={() => handleMessageClick(message.id)}
                   >
@@ -459,7 +811,9 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                             variant="caption"
                             color={theme.palette.text.secondary}
                           >
-                            {message.createdAt ? new Date(message.createdAt).toLocaleString() : message.time}
+                            {message.createdAt
+                              ? new Date(message.createdAt).toLocaleString()
+                              : message.time}
                           </Typography>
                         </Box>
                       }

@@ -57,26 +57,54 @@ export const isAuthError = (error) => {
  * @returns {Function} - Response interceptor function
  */
 export const createAuthErrorInterceptor = (keycloak) => {
-  return (error) => {
+  return async (error) => {
     if (isAuthError(error)) {
       console.error('🚨 Authentication error detected:', error);
       console.log('Status:', error?.response?.status || error?.status);
       console.log('URL:', error?.config?.url);
       
-      // Clear auth data immediately
-      clearAuthData();
-      
-      // Force redirect to login
-      if (keycloak) {
+      // Try to refresh the token first before logging out
+      if (keycloak && keycloak.authenticated) {
         try {
-          keycloak.logout({
-            redirectUri: window.location.origin
-          });
-        } catch (logoutError) {
-          console.error('Error during keycloak logout:', logoutError);
-          window.location.reload();
+          console.log('🔄 Attempting token refresh before logout...');
+          const refreshed = await keycloak.updateToken(5); // Force refresh if less than 5 seconds validity
+          
+          if (refreshed) {
+            console.log('✅ Token refreshed successfully, retrying request...');
+            // Update localStorage with new token
+            localStorage.setItem('authToken', keycloak.token);
+            
+            // Retry the original request with new token
+            const config = error.config;
+            config.headers.Authorization = `Bearer ${keycloak.token}`;
+            
+            // Use a fresh axios instance to avoid interceptor loop
+            const axios = (await import('axios')).default;
+            return axios.request(config);
+          } else {
+            console.log('ℹ️ Token is still valid, but request failed with 401');
+            // Token is valid but still got 401 - this might be a permissions issue
+            // Don't logout, just reject the error
+            return Promise.reject(error);
+          }
+        } catch (refreshError) {
+          console.error('❌ Token refresh failed:', refreshError);
+          // Token refresh failed - session is truly expired
+          clearAuthData();
+          
+          try {
+            keycloak.logout({
+              redirectUri: window.location.origin
+            });
+          } catch (logoutError) {
+            console.error('Error during keycloak logout:', logoutError);
+            window.location.reload();
+          }
         }
       } else {
+        // No keycloak instance or not authenticated - clear auth and reload
+        console.log('⚠️ No valid Keycloak session, clearing auth data...');
+        clearAuthData();
         window.location.reload();
       }
     }
