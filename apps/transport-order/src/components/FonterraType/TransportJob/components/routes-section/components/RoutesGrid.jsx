@@ -57,18 +57,12 @@ export default function RoutesGrid({
 
       {/* Route cards */}
       {visibleRoutes.map((route) => {
-        const routeId =
-          route.routeId ||
-          route.transportJobDTO?.routeId ||
-          route.transportJobDTO?.id ||
-          route.id;
-
         const scheduleId = getScheduleId(route);
 
-        // ✅ FIX: Always generate a UNIQUE key
+        // ✅ Use scheduleId as primary unique identifier for route schedule instances
         const routeKey = route.isTemporary
           ? `temp-${route.tempId}`
-          : `perm-${scheduleId || routeId}`;
+          : `perm-${scheduleId}`;
 
         // Handle selection differently for temporary vs permanent routes
         let isSelectable, isSelected, onToggleSelection;

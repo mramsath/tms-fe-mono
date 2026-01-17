@@ -113,7 +113,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
           routeDate: formattedDate,
           vehicleId: parseInt(values.vehicleId),
           timeSchedule: values.timeSchedule,
-          branchIds: [], // Empty for now, can be populated later
+          branchIds: selectedRoute?.branchIds || [], // Include branch IDs from selected route for auto-assignment
         };
 
         const createdSchedule = await createRouteSchedule(scheduleData);

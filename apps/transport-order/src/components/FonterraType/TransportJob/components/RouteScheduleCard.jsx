@@ -56,13 +56,17 @@ export default function RouteScheduleCard({
 
   const { t } = useTranslation('transportOrder');
 
-  // Get route ID from either the schedule structure or regular route structure
+  // Get schedule ID first (primary identifier for route schedule instances)
+  const scheduleId = route.id || route.scheduleId || null;
+  
+  // Get route ID (underlying route template ID, fallback only)
   const routeId =
     route.routeId ||
     route.transportJobDTO?.routeId ||
     route.transportJobDTO?.id ||
-    route.id;
-  // console.log('RouteScheduleCard - Determined routeId:', routeId);
+    scheduleId; // fallback to scheduleId if no route template ID
+  
+  // console.log('RouteScheduleCard - Determined scheduleId:', scheduleId, 'routeId:', routeId);
 
   const getRouteDate = () => {
     // Extract route date from the route data - be more specific about fallbacks
@@ -134,7 +138,7 @@ export default function RouteScheduleCard({
   }, [route, selectedDate]);
 
   const { setNodeRef, isOver } = useDroppable({
-    id: routeId,
+    id: scheduleId, // Use scheduleId as primary unique identifier for route schedule instances
     disabled: !isRouteEditable() || !routeDateMatchesSelectedDate, // Disable if route is not editable or date doesn't match
   });
   const [isSaving, setIsSaving] = useState(false);
@@ -169,8 +173,8 @@ export default function RouteScheduleCard({
   };
 
   const getScheduleId = () => {
-    // The route schedule ID should be the main ID of the route schedule
-    return route.id || route.scheduleId || null;
+    // Return the pre-calculated scheduleId
+    return scheduleId;
   };
 
   const getDriver = () => {
@@ -214,7 +218,7 @@ export default function RouteScheduleCard({
   };
 
   // Get schedule ID for template creation (this is what the API needs)
-  const scheduleId = getScheduleId();
+  // scheduleId is already defined above
   // console.log('RouteScheduleCard - Determined scheduleId:', scheduleId);
 
   const transportOrders = getTransportOrders();
