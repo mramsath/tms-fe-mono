@@ -1,4 +1,4 @@
-// src/components/RouteCard.jsx
+// src/components/RouteScheduleCard.jsx
 import React, { useState, useEffect, useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import {
@@ -31,7 +31,7 @@ import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
 
-export default function RouteCard({
+export default function RouteScheduleCard({
   route,
   onRemoveTransportOrder,
   onShowInfo,
@@ -52,7 +52,7 @@ export default function RouteCard({
   selectedDate, // Selected date for date-aware drag and drop
   assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
 }) {
-  // console.log('RouteCard - Rendering with route:', route);
+  // console.log('RouteScheduleCard - Rendering with route:', route);
 
   const { t } = useTranslation('transportOrder');
 
@@ -62,7 +62,7 @@ export default function RouteCard({
     route.transportJobDTO?.routeId ||
     route.transportJobDTO?.id ||
     route.id;
-  // console.log('RouteCard - Determined routeId:', routeId);
+  // console.log('RouteScheduleCard - Determined routeId:', routeId);
 
   const getRouteDate = () => {
     // Extract route date from the route data - be more specific about fallbacks
@@ -77,7 +77,7 @@ export default function RouteCard({
   // Helper function to check if route is active
   const isRouteActive = () => {
     const active = route.active ?? route.routeDTO?.active ?? true;
-    // console.log('RouteCard - Route active status:', active);
+    // console.log('RouteScheduleCard - Route active status:', active);
     return active;
   };
 
@@ -215,7 +215,7 @@ export default function RouteCard({
 
   // Get schedule ID for template creation (this is what the API needs)
   const scheduleId = getScheduleId();
-  // console.log('RouteCard - Determined scheduleId:', scheduleId);
+  // console.log('RouteScheduleCard - Determined scheduleId:', scheduleId);
 
   const transportOrders = getTransportOrders();
   const totalItems = calculateTotalPackageQty(transportOrders);

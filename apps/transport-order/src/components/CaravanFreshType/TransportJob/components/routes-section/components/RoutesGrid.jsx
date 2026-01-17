@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box } from '@mui/material';
-import RouteCard from '../../RouteCard';
+import RouteScheduleCard from '../../RouteScheduleCard';
 import { isRouteExecuted, getScheduleId, isToday } from '../utils/routeHelpers';
 import { isPermanentRouteSelectable } from '../utils/routeSelectability';
 import EmptyState from './EmptyState';
@@ -86,7 +86,7 @@ export default function RoutesGrid({
         }
 
         return (
-          <RouteCard
+          <RouteScheduleCard
             key={routeKey} // ✅ GUARANTEED UNIQUE
             route={route}
             onRemoveTransportOrder={onRemoveTransportOrder}

@@ -2083,12 +2083,12 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         });
       }
 
-      // Note: Success snackbar will be shown by RouteCard component
+      // Note: Success snackbar will be shown by RouteScheduleCard component
       // Don't show snackbar here to avoid duplicate messages
     } catch (error) {
       console.error('Error deleting route:', error);
-      // Error snackbar will be shown by RouteCard component
-      throw error; // Re-throw to let RouteCard handle the error snackbar
+      // Error snackbar will be shown by RouteScheduleCard component
+      throw error; // Re-throw to let RouteScheduleCard handle the error snackbar
     }
   };
 
