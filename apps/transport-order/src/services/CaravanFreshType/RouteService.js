@@ -649,6 +649,21 @@ export const updateVehicle = async (routeScheduleId, vehicleId) => {
   }
 };
 
+// Update and execute route schedules in a single API call
+export const updateAndExecuteRoutes = async (routeSchedules) => {
+  try {
+    const response = await coreApiClient.post(
+      '/route-schedules/update-and-execute-routes',
+      routeSchedules
+    );
+    // console.log('updateAndExecuteRoutes - Response:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating and executing route schedules:', error);
+    throw error;
+  }
+};
+
 // Run scheduler to create route schedules from previous week (using core API client)
 export const runScheduler = async () => {
   try {

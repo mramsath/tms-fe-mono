@@ -1,4 +1,4 @@
-// src/components/RouteCard.jsx
+// src/components/RouteScheduleCard.jsx
 import React, { useState, useEffect, useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import {
@@ -31,7 +31,7 @@ import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
 
-export default function RouteCard({
+export default function RouteScheduleCard({
   route,
   onRemoveTransportOrder,
   onShowInfo,
@@ -52,17 +52,21 @@ export default function RouteCard({
   selectedDate, // Selected date for date-aware drag and drop
   assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
 }) {
-  // console.log('RouteCard - Rendering with route:', route);
+  // console.log('RouteScheduleCard - Rendering with route:', route);
 
   const { t } = useTranslation('transportOrder');
 
-  // Get route ID from either the schedule structure or regular route structure
+  // Get schedule ID first (primary identifier for route schedule instances)
+  const scheduleId = route.id || route.scheduleId || null;
+  
+  // Get route ID (underlying route template ID, fallback only)
   const routeId =
     route.routeId ||
     route.transportJobDTO?.routeId ||
     route.transportJobDTO?.id ||
-    route.id;
-  // console.log('RouteCard - Determined routeId:', routeId);
+    scheduleId; // fallback to scheduleId if no route template ID
+  
+  // console.log('RouteScheduleCard - Determined scheduleId:', scheduleId, 'routeId:', routeId);
 
   const getRouteDate = () => {
     // Extract route date from the route data - be more specific about fallbacks
@@ -77,7 +81,7 @@ export default function RouteCard({
   // Helper function to check if route is active
   const isRouteActive = () => {
     const active = route.active ?? route.routeDTO?.active ?? true;
-    // console.log('RouteCard - Route active status:', active);
+    // console.log('RouteScheduleCard - Route active status:', active);
     return active;
   };
 
@@ -134,7 +138,7 @@ export default function RouteCard({
   }, [route, selectedDate]);
 
   const { setNodeRef, isOver } = useDroppable({
-    id: routeId,
+    id: scheduleId, // Use scheduleId as primary unique identifier for route schedule instances
     disabled: !isRouteEditable() || !routeDateMatchesSelectedDate, // Disable if route is not editable or date doesn't match
   });
   const [isSaving, setIsSaving] = useState(false);
@@ -169,8 +173,8 @@ export default function RouteCard({
   };
 
   const getScheduleId = () => {
-    // The route schedule ID should be the main ID of the route schedule
-    return route.id || route.scheduleId || null;
+    // Return the pre-calculated scheduleId
+    return scheduleId;
   };
 
   const getDriver = () => {
@@ -214,8 +218,8 @@ export default function RouteCard({
   };
 
   // Get schedule ID for template creation (this is what the API needs)
-  const scheduleId = getScheduleId();
-  // console.log('RouteCard - Determined scheduleId:', scheduleId);
+  // scheduleId is already defined above
+  // console.log('RouteScheduleCard - Determined scheduleId:', scheduleId);
 
   const transportOrders = getTransportOrders();
   const totalItems = calculateTotalPackageQty(transportOrders);

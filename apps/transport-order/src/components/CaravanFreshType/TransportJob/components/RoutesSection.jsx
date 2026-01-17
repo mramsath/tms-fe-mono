@@ -81,6 +81,7 @@ import {
   processJobInBulk,
   processJobInBulkForTemp,
   executeTodayRouteSchedules,
+  updateAndExecuteRoutes,
   deleteRouteSchedulesInBatch,
   updateRouteSchedule,
   createFromPreviousWeek,
@@ -470,13 +471,8 @@ export default function RoutesSection({
         };
       });
 
-      // Call process-job-in-bulk API first
-      await processJobInBulk(processJobPayload);
-
-      // Only proceed with execute-routes if process-job-in-bulk succeeds
-      const response = await executeTodayRouteSchedules(
-        selectedScheduleIdsArray
-      );
+      // Call the single update-and-execute-routes API
+      const response = await updateAndExecuteRoutes(processJobPayload);
 
       // Clear selections for executed routes
       setSelectedScheduleIds(new Set());
