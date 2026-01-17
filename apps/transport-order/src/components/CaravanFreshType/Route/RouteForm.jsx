@@ -73,7 +73,13 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
         // Fetch all available branches
         const branchesData = await getUnassignedBranches();
         console.log('Fetched branches data:', branchesData);
-        setAvailableBranches(branchesData);
+        // Sort branches alphabetically by name
+        const sortedBranches = [...branchesData].sort((a, b) => {
+          const nameA = (a.name || a.branchName || '').toLowerCase();
+          const nameB = (b.name || b.branchName || '').toLowerCase();
+          return nameA.localeCompare(nameB);
+        });
+        setAvailableBranches(sortedBranches);
 
         // If editing existing route, fetch its associated branches
         if (route?.id) {

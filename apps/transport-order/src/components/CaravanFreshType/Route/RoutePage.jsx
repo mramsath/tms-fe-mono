@@ -26,6 +26,7 @@ import RouteCard from './RouteCard';
 import RouteForm from './RouteForm';
 import RouteExcelModal from './RouteExcelModal';
 import RouteExcelTable from './RouteExcelTable';
+import RouteDetailsDialog from './RouteDetailsDialog';
 
 import { getTenantColors } from '@tms/shared';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
@@ -50,6 +51,8 @@ const RoutePageV2 = ({ userEmail }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [routeToView, setRouteToView] = useState(null);
 
   // Excel upload states
   const [uploadStatus, setUploadStatus] = useState(null);
@@ -76,9 +79,40 @@ const RoutePageV2 = ({ userEmail }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
+
+  // Check for route filter from navigation on component mount
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const routeId = urlParams.get('routeId');
+    const search = urlParams.get('search');
+
+    let searchValue = '';
+
+    if (routeId) {
+      searchValue = routeId;
+    } else if (search) {
+      searchValue = search;
+    }
+
+    // Also check sessionStorage for route filter
+    const routeFilter = sessionStorage.getItem('routeFilter');
+    if (routeFilter) {
+      searchValue = routeFilter;
+      sessionStorage.removeItem('routeFilter');
+    }
+
+    // Set search query if we have a search value
+    // This will trigger the existing useEffect that resets currentPage,
+    // which will cause fetchRoutes to be called with the new searchQuery
+    if (searchValue) {
+      setSearchQuery(searchValue);
+      setCurrentPage(1); // Ensure we start from page 1 when filtering
+    }
+  }, []);
 
   const bulkDeleteLabel = `Delete Route (${selectedRoutes.length})`;
 
@@ -196,6 +230,23 @@ const RoutePageV2 = ({ userEmail }) => {
     setSelectedRoute(route);
     setShowForm(true);
   };
+
+  const handleView = (route) => {
+    setRouteToView(route);
+    setViewModalOpen(true);
+  };
+
+  const handleCloseViewModal = () => {
+    setViewModalOpen(false);
+    setRouteToView(null);
+  };
+
+  const handleEditFromView = () => {
+    setSelectedRoute(routeToView);
+    setShowForm(true);
+    setViewModalOpen(false);
+  };
+
   const handleSearch = (query) => setSearchQuery(query);
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -737,6 +788,7 @@ const handleExportRoutesCSV = () => {
                   route={route}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
+                  onView={handleView}
                   userEmail={userEmail}
                   isChecked={selectedRoutes.some((r) => r.id === route.id)}
                   onCheckboxToggle={handleCheckboxToggle}
@@ -785,6 +837,14 @@ const handleExportRoutesCSV = () => {
         onReject={() => setShowConfirm(false)}
         message="Do you really want to delete this route?"
         header="Delete Confirmation"
+      />
+
+      <RouteDetailsDialog
+        open={viewModalOpen}
+        onClose={handleCloseViewModal}
+        route={routeToView}
+        onEdit={handleEditFromView}
+        themeColors={themeColors}
       />
 
       {/* Import Routes Modal */}

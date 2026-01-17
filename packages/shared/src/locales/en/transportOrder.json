@@ -332,7 +332,9 @@
     "schedulerRunError": "Failed to run scheduler. Please try again.",
     "clickToViewVehicle": "Click to view vehicle details",
     "clickToViewDriver": "Click to view driver details",
-    "timeScheduleRequired": "Please select a time schedule"
+    "clickToViewRoute": "Click to view route details",
+    "timeScheduleRequired": "Please select a time schedule",
+    "noRoutesAvailable": "No routes available"
   },
   "packageTypes": {
     "package": "Package",

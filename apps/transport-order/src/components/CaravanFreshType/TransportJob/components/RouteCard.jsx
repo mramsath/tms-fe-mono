@@ -1,5 +1,6 @@
 // src/components/RouteCard.jsx
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useDroppable } from '@dnd-kit/core';
 import {
   Paper,
@@ -55,6 +56,8 @@ export default function RouteCard({
   // console.log('RouteCard - Rendering with route:', route);
 
   const { t } = useTranslation('transportOrder');
+
+  const navigate = useNavigate();
 
   // Get route ID from either the schedule structure or regular route structure
   const routeId =
@@ -175,12 +178,25 @@ export default function RouteCard({
 
   const getDriver = () => {
     // From getAllRouteSchedules API response: transportJobDTO.driverName
-    return (
+    const driverName =
       route.transportJobDTO?.driverName ||
       route.driverName ||
       route.driver?.name ||
-      'Unassigned'
-    );
+      null;
+
+    // Return 'Unassigned' if driverName is null, undefined, empty, or the string "null"
+    if (
+      !driverName ||
+      driverName === 'null' ||
+      driverName.toString().toLowerCase().trim() === 'null' ||
+      driverName.toString().trim() === ''
+    ) {
+      return 'Unassigned';
+    }
+
+    // Clean the driver name - remove any "null" substrings and trim
+    const cleaned = driverName.toString().replace(/null/gi, '').trim();
+    return cleaned || 'Unassigned';
   };
 
   const getRouteName = () => {
@@ -516,7 +532,36 @@ export default function RouteCard({
     }
   };
 
-  // Define menu options for ThreeDotMenu
+  // Handler for route name click - navigates to Route page with filtering
+  const handleRouteClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const routeName = getRouteName();
+
+    // Don't navigate if route name is empty
+    if (!routeName || routeName.trim() === '') {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'No route name available',
+          severity: 'info',
+        });
+      }
+      return;
+    }
+
+    // Navigate to Route page with search filter
+    navigate(`?tab=Route&search=${encodeURIComponent(routeName)}`);
+
+    if (onShowSnackbar) {
+      onShowSnackbar({
+        open: true,
+        message: `Navigating to route: ${routeName}`,
+        severity: 'info',
+      });
+    }
+  };
   const menuOptions = [
     {
       label: t('jobPlanner.changeVehicle') || 'Change Vehicle',
@@ -625,11 +670,19 @@ export default function RouteCard({
 
     const driverName = getDriver();
 
-    // Don't navigate if driver is unassigned or N/A
+    // Clean the driver name - remove null values and trim
+    const cleanDriverName = driverName
+      ? driverName.toString().replace(/null/gi, '').trim()
+      : '';
+
+    // Don't navigate if driver is unassigned, N/A, null, or empty after cleaning
     if (
       !driverName ||
+      !cleanDriverName ||
       driverName === 'Unassigned' ||
       driverName === 'N/A' ||
+      driverName.toLowerCase() === 'null' ||
+      cleanDriverName === '' ||
       driverName.trim() === ''
     ) {
       if (onShowSnackbar) {
@@ -646,8 +699,8 @@ export default function RouteCard({
 
     // Check if we're in a host environment with global navigation
     if (window.setActiveTab && typeof window.setActiveTab === 'function') {
-      // Store the driver filter for the Driver page
-      sessionStorage.setItem('driverFilter', driverName);
+      // Store the cleaned driver filter for the Driver page (without null values)
+      sessionStorage.setItem('driverFilter', cleanDriverName);
 
       // Navigate to Driver page
       window.setActiveTab('Drivers');
@@ -657,7 +710,7 @@ export default function RouteCard({
           open: true,
           message:
             t('jobPlanner.navigatingToDriver') ||
-            `Navigating to driver: ${driverName}`,
+            `Navigating to driver: ${cleanDriverName}`,
           severity: 'success',
         });
       }
@@ -684,7 +737,8 @@ export default function RouteCard({
       event.target.closest('input') ||
       event.target.closest('.MuiCheckbox-root') ||
       event.target.closest('.vehicle-link') ||
-      event.target.closest('.driver-link')
+      event.target.closest('.driver-link') ||
+      event.target.closest('.route-link')
     ) {
       return;
     }
@@ -763,7 +817,37 @@ export default function RouteCard({
                 lineHeight: 1.2,
               }}
             >
-              Route name : {getRouteName()}
+              Route name :{' '}
+              {getRouteName() && getRouteName().trim() !== '' ? (
+                <Tooltip
+                  title={
+                    t('jobPlanner.clickToViewRoute') ||
+                    'Click to view route details'
+                  }
+                  arrow
+                >
+                  <Typography
+                    component="span"
+                    variant="subtitle2"
+                    fontWeight="bold"
+                    color="primary"
+                    className="route-link"
+                    onClick={handleRouteClick}
+                    sx={{
+                      fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' },
+                      cursor: 'pointer',
+                      textDecoration: 'underline',
+                      '&:hover': {
+                        color: 'primary.dark',
+                      },
+                    }}
+                  >
+                    {getRouteName()}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <span>{getRouteName()}</span>
+              )}
             </Typography>
             {/* Show EXECUTED badge for executed routes */}
             {isExecuted && (
