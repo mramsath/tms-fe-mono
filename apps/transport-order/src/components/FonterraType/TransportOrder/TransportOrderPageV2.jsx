@@ -1,50 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { getTenantColors } from '@tms/shared';
 import TransportOrderCard from './TransportOrderCard';
+import TransportOrderTable from './TransportOrderTable';
 import { Box } from '@mui/material';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import IconButton from '@mui/material/IconButton';
-import CloseIcon from '@mui/icons-material/Close';
-import Typography from '@mui/material/Typography';
-import Grid from '@mui/material/Grid';
-import Chip from '@mui/material/Chip';
-import Divider from '@mui/material/Divider';
-import { LoadingSpinner } from '@tms/shared';
+import { PageLoader, BulkSelectionBar } from '@tms/shared';
+import { useTranslation } from 'react-i18next';
+import TransportOrderViewDialog from './TransportOrderViewDialog';
+import TransportOrderGridView from './TransportOrderGridView';
+
 const TransportOrderPage = ({
   onSelectedOrdersChange,
   orders,
   handleDelete,
   handleUpdate,
   loading = false, // Accept loading as a prop (default false)
+  userEmail,
+  searchQuery = '',
+  onSearch = () => undefined,
+  searchLoading = false,
+  isMobile = false,
+  onFilterClick = () => undefined,
+  searchPlaceholder = 'Search Orders',
+  selectedOrders: selectedOrdersProp = [],
+  onBulkDelete,
+  viewMode = 'grid',
+  onViewModeChange,
+  isSelectionMode = false,
+  onExitSelectionMode,
 }) => {
-  const [selectedOrders, setSelectedOrders] = useState([]); // Track selected orders
+  const [selectedOrders, setSelectedOrders] = useState(selectedOrdersProp); // Track selected orders
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [orderToView, setOrderToView] = useState(null);
-
-  const dummyorders = [
-    {
-      id: 'MC 1233019',
-      client: 'Maliban Ceylon Pvt LTD',
-      productCount: 3,
-      createdDateTime: '2025-04-02 10:15',
-      status: 'Delivered',
-    },
-    {
-      id: '12345',
-      client: 'John Doe',
-      productCount: 5,
-      createdDateTime: '2025-04-03 14:30',
-      status: 'Pending',
-    },
-    {
-      id: '67890',
-      client: 'Jane Smith',
-      productCount: 3,
-      createdDateTime: '2025-04-02 10:15',
-      status: 'Delivered',
-    },
-  ];
+  const { t } = useTranslation('transportOrder');
+  // Sync local state with prop when prop changes
+  useEffect(() => {
+    setSelectedOrders(selectedOrdersProp);
+  }, [selectedOrdersProp]);
 
   const handleCheckboxToggle = (id) => {
     setSelectedOrders((prevSelectedOrders) => {
@@ -61,9 +52,43 @@ const TransportOrderPage = ({
         updatedSelectedOrders.push(selectedOrder);
       }
 
+      // If nothing is selected anymore, exit selection mode
+      if (updatedSelectedOrders.length === 0 && onExitSelectionMode) {
+        onExitSelectionMode();
+      }
+
       onSelectedOrdersChange(updatedSelectedOrders); // Pass the updated list of selected orders
       return updatedSelectedOrders;
     });
+  };
+
+  // Clear selection when exiting selection mode
+  // Note: we intentionally do NOT depend on onSelectedOrdersChange here
+  // to avoid re-running this effect on every render due to changing
+  // function identity in the parent, which can cause an update loop.
+  useEffect(() => {
+    if (!isSelectionMode) {
+      setSelectedOrders([]);
+      onSelectedOrdersChange([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSelectionMode]);
+
+  const getTotalItems = (order) => {
+    if (order?.packageDTOS) {
+      return order.packageDTOS.reduce((total, pkg) => {
+        if (pkg.transportItemDTOS) {
+          return (
+            total +
+            pkg.transportItemDTOS.reduce((pkgTotal, item) => {
+              return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
+            }, 0)
+          );
+        }
+        return total;
+      }, 0);
+    }
+    return order?.productCount || 0;
   };
 
   const handleView = (order) => {
@@ -71,278 +96,117 @@ const TransportOrderPage = ({
     setViewModalOpen(true);
   };
 
+  const allSelected =
+    orders.length > 0 && selectedOrders.length === orders.length;
+  const someSelected =
+    selectedOrders.length > 0 && selectedOrders.length < orders.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedOrders(orders);
+      onSelectedOrdersChange(orders);
+    } else {
+      setSelectedOrders([]);
+      onSelectedOrdersChange([]);
+    }
+  };
+
   const handleCloseViewModal = () => {
     setViewModalOpen(false);
     setOrderToView(null);
   };
 
+  const themeColors = getTenantColors(userEmail);
   return (
     <Box
       sx={{
+        position: 'relative',
         display: 'flex',
         gap: '16.5px',
         flexWrap: 'wrap',
         justifyContent: 'flex-start',
         padding: { xs: 2, md: 0 },
-        bgcolor: '#F7F7F7',
+        // bgcolor: themeColors.backgroundTertiary || '#F7F7F7',
         overflowY: 'auto',
-        height: { xs: '60vh', md: '70vh' },
+        height: { xs: '65vh', md: '75vh' },
       }}
     >
-      {loading ? (
-        <Box
+      {loading && (
+        <PageLoader
+          message={`${t('loading')}...`}
+          height="400px"
+          backgroundColor={themeColors.cardBackground || '#fff'}
           sx={{
+            borderRadius: '12px',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+            marginRight: '10px',
             width: '100%',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
           }}
-        >
-          <LoadingSpinner variant="dotted-circle" size={60} />
-        </Box>
-      ) : orders.length === 0 ? (
-        <Box
-          sx={{
-            width: '100%',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            color: '#666',
-            fontSize: '1.1rem',
-          }}
-        >
-          No orders found
-        </Box>
-      ) : (
-        orders.map((item, index) => (
-          <TransportOrderCard
-            key={index}
-            orderId={item.id}
-            order={item}
-            customerName={item?.customerName || 'Unknown'}
-            branchName={item?.branchAddress?.street || 'Unknown'}
-            productCount={item.productCount || 0}
-            createdDateTime={item.orderDate ? item.orderDate : 'Invalid Date'}
-            status={item.orderStatus}
-            isChecked={selectedOrders.some((order) => order.id === item.id)}
-            onCheckboxToggle={handleCheckboxToggle}
-            onDelete={handleDelete}
-            onUpdate={handleUpdate}
-            onView={handleView}
-          />
-        ))
+        />
       )}
 
-      {/* View Order Dialog */}
-      <Dialog
-        open={viewModalOpen}
-        onClose={handleCloseViewModal}
-        maxWidth="md"
-        fullWidth
-      >
-        <DialogTitle
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            bgcolor: '#f5f7fa',
-          }}
-        >
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
-            Order Details
-          </Typography>
-          <IconButton aria-label="close" onClick={handleCloseViewModal}>
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent dividers sx={{ bgcolor: '#f9fbfd' }}>
-          {orderToView && (
-            <Box>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
-                Order No:{' '}
-                <span style={{ color: '#276CB9' }}>{orderToView.orderNo}</span>
-              </Typography>
-              <Grid container spacing={3} sx={{ mb: 2 }}>
-                <Grid item xs={12} sm={6}>
-                  <Typography
-                    variant="subtitle2"
-                    color="text.secondary"
-                    sx={{ mb: 0.5 }}
-                  >
-                    Customer
-                  </Typography>
-                  <Typography variant="body1" sx={{ mb: 1 }}>
-                    {orderToView.customerName}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography
-                    variant="subtitle2"
-                    color="text.secondary"
-                    sx={{ mb: 0.5 }}
-                  >
-                    Branch
-                  </Typography>
-                  <Typography variant="body1" sx={{ mb: 1 }}>
-                    {orderToView.branchName}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography
-                    variant="subtitle2"
-                    color="text.secondary"
-                    sx={{ mb: 0.5 }}
-                  >
-                    Status
-                  </Typography>
-                  <Chip
-                    label={orderToView.orderStatus}
-                    color={
-                      orderToView.orderStatus === 'PENDING'
-                        ? 'warning'
-                        : orderToView.orderStatus === 'PENDING'
-                        ? 'warning'
-                        : orderToView.orderStatus === 'CANCELLED'
-                        ? 'error'
-                        : 'default'
-                    }
-                    sx={{ fontWeight: 600, mb: 1, minWidth: 100 }}
-                  />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography
-                    variant="subtitle2"
-                    color="text.secondary"
-                    sx={{ mb: 0.5 }}
-                  >
-                    Priority
-                  </Typography>
-                  <Chip
-                    label={orderToView.priority}
-                    color={
-                      orderToView.priority === 'HIGH'
-                        ? 'error'
-                        : orderToView.priority === 'MEDIUM'
-                        ? 'warning'
-                        : 'default'
-                    }
-                    sx={{ fontWeight: 600, mb: 1, minWidth: 100 }}
-                  />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography
-                    variant="subtitle2"
-                    color="text.secondary"
-                    sx={{ mb: 0.5 }}
-                  >
-                    Created At
-                  </Typography>
-                  <Typography variant="body1" sx={{ mb: 1 }}>
-                    {orderToView.createdAt
-                      ? new Date(orderToView.createdAt).toLocaleString()
-                      : 'N/A'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography
-                    variant="subtitle2"
-                    color="text.secondary"
-                    sx={{ mb: 0.5 }}
-                  >
-                    Delivery Window
-                  </Typography>
-                  <Typography variant="body1" sx={{ mb: 1 }}>
-                    {orderToView.deliveryDateFrom ||
-                      orderToView.earliestDeliveryDate}{' '}
-                    -{' '}
-                    {orderToView.deliveryDateTo ||
-                      orderToView.latestDeliveryDate}
-                  </Typography>
-                </Grid>
-              </Grid>
-
-              {/* Branch Address Details */}
-              {orderToView.branchAddress && (
-                <Box
-                  sx={{
-                    mb: 2,
-                    p: 2,
-                    bgcolor: '#E3F2FD',
-                    borderRadius: 2,
-                    border: '1px solid #90CAF9',
-                  }}
-                >
-                  <Typography variant="subtitle2" fontWeight={600} gutterBottom>
-                    Branch Location Details
-                  </Typography>
-                  <Typography variant="body2">
-                    <strong>Address:</strong>
-                    <br />
-                    {orderToView.branchAddress.street},{' '}
-                    {orderToView.branchAddress.area},
-                    <br />
-                    {orderToView.branchAddress.city},{' '}
-                    {orderToView.branchAddress.state},
-                    <br />
-                    {orderToView.branchAddress.postalCode},{' '}
-                    {orderToView.branchAddress.country}
-                  </Typography>
-                </Box>
-              )}
-
-              <Divider sx={{ my: 2 }} />
-
-              <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
-                Products
-              </Typography>
-              <Box sx={{ pl: 1 }}>
-                {orderToView.transportItems &&
-                orderToView.transportItems.length > 0 ? (
-                  orderToView.transportItems.map((item, idx) => (
-                    <Box
-                      key={item.id}
-                      sx={{
-                        mb:
-                          idx === orderToView.transportItems.length - 1 ? 0 : 2, // 2 = theme.spacing(2)
-                        p: 1.5,
-                        bgcolor: '#f5f7fa',
-                        borderRadius: 1,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 2,
-                      }}
-                    >
-                      <Typography variant="body2" sx={{ flex: 2 }}>
-                        <b>{item.product?.name}</b>
-                        {item.product?.itemCode && (
-                          <span style={{ color: '#888', marginLeft: 8 }}>
-                            ({item.product.itemCode})
-                          </span>
-                        )}
-                      </Typography>
-                      <Typography variant="body2" sx={{ flex: 1 }}>
-                        Qty: <b>{item.quantity}</b>
-                      </Typography>
-                      <Typography variant="body2" sx={{ flex: 1 }}>
-                        UOM:{' '}
-                        <b>
-                          {item.product?.uomData
-                            ? item.product.uomData.find(
-                                (u) => u.id === item.uomId
-                              )?.uomName || ''
-                            : item.product?.uom || ''}
-                        </b>
-                      </Typography>
-                    </Box>
-                  ))
-                ) : (
-                  <Typography variant="body2">No products</Typography>
-                )}
-              </Box>
+      {!loading && (
+        <Box sx={{ width: '100%' }}>
+          {orders.length === 0 ? (
+            <Box
+              sx={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                color: '#666',
+                fontSize: '1.1rem',
+              }}
+            >
+              No orders found
             </Box>
+          ) : viewMode === 'grid' ? (
+            <TransportOrderGridView
+              orders={orders}
+              selectedOrders={selectedOrders}
+              isSelectionMode={isSelectionMode}
+              handleCheckboxToggle={handleCheckboxToggle}
+              handleDelete={handleDelete}
+              handleUpdate={handleUpdate}
+              handleView={handleView}
+              getTotalItems={getTotalItems}
+            />
+          ) : (
+            <TransportOrderTable
+              orders={orders}
+              selectedOrders={selectedOrders}
+              isSelectionMode={isSelectionMode}
+              allSelected={allSelected}
+              someSelected={someSelected}
+              handleSelectAll={handleSelectAll}
+              handleCheckboxToggle={handleCheckboxToggle}
+              handleView={handleView}
+              handleUpdate={handleUpdate}
+              handleDelete={handleDelete}
+            />
           )}
-        </DialogContent>
-      </Dialog>
+        </Box>
+      )}
+
+      <TransportOrderViewDialog
+        open={viewModalOpen}
+        order={orderToView}
+        onClose={handleCloseViewModal}
+      />
+
+      {/* Bulk selection actions - only visible in selection mode */}
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedOrders.length}
+          totalCount={orders.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="order"
+          onPrimaryAction={onBulkDelete}
+          primaryActionLabel="Delete selected"
+        />
+      )}
     </Box>
   );
 };

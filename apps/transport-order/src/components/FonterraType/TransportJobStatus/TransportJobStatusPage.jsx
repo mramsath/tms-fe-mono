@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Table,
@@ -12,8 +12,6 @@ import {
   Chip,
   LinearProgress,
   IconButton,
-  Menu,
-  MenuItem,
   Avatar,
   Alert,
   Button,
@@ -26,37 +24,52 @@ import {
   ToggleButtonGroup,
   Stack,
   Drawer,
-  Divider,
+  Tooltip,
+  Popover,
 } from '@mui/material';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { Calendar } from 'primereact/calendar';
 import {
-  MoreVert as MoreVertIcon,
   LocalShipping as LocalShippingIcon,
   LocationOn as LocationOnIcon,
-  Edit as EditIcon,
-  Visibility as VisibilityIcon,
-  Delete as DeleteIcon,
   ViewList as ViewListIcon,
   ViewModule as ViewModuleIcon,
   Download as DownloadIcon,
   Search as SearchIcon,
-  FilterList as FilterListIcon,
-  Warning as WarningIcon,
-  Close as CloseIcon,
-  CalendarToday as CalendarTodayIcon,
-  InfoOutlined as InfoOutlinedIcon,
   ArrowBack as ArrowBackIcon,
+  Refresh as RefreshIcon,
+  Visibility as VisibilityIcon,
 } from '@mui/icons-material';
-import { StatusIndicators, SnackbarComponentMUI, PageLoader } from '@tms/shared';
+import LoadScreenComponent from './LoadScreen';
+import InfoScreen from './InfoScreen';
+import {
+  SnackbarComponentMUI,
+  PageLoader,
+  LoadingSpinner,
+  StatusIndicators,
+} from '@tms/shared';
+import {
+  getAllVehicles,
+  getAllCustomers,
+} from '../../../services/TransportOrderService';
+import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
+import {
+  DEFAULT_JOB_STATUS,
+  JOB_STATUS_COLORS,
+  JOB_STATUS_LABELS,
+  JOB_STATUS_OPTIONS,
+  ROUTE_TYPE_COLORS,
+  STATUS_LEGEND,
+} from '../../../constants/transportJobStatusConstants';
+import DateNavigation from '../TransportOrder/DateNavigation';
+import JobStatusTable from './JobStatusTable';
+import JobStatusCard from './JobStatusCard';
+import JobStatusCardDetails from './JobStatusCardDetails';
 
-const TransportJobStatusPage = () => {
+const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedStatus, setSelectedStatus] = useState('All');
-  const [anchorEl, setAnchorEl] = useState(null);
+  // const [selectedStatus, setSelectedStatus] = useState('All'); // Commented out - not used anymore
   const [selectedJob, setSelectedJob] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [snackbar, setSnackbar] = useState({
@@ -66,196 +79,346 @@ const TransportJobStatusPage = () => {
   });
   const [viewMode, setViewMode] = useState('list');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showAlert, setShowAlert] = useState(true);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [globalFilters, setGlobalFilters] = useState({
     branch: 'All Branches',
     vehicle: 'All Vehicles',
     status: 'All Status',
-    date: new Date('2025-08-22'),
+    date: new Date(),
   });
+  const [vehicles, setVehicles] = useState([]); // loaded from API
+  const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
+  const [branches, setBranches] = useState([]);
+  const [selectedBranchId, setSelectedBranchId] = useState('ALL');
+  const [selectedJobStatus, setSelectedJobStatus] =
+    useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
+  const [refreshing, setRefreshing] = useState(false);
+  // Date navigation state
+  const [anchorEl, setAnchorEl] = useState(null);
+  const openCalendar = Boolean(anchorEl);
 
-  const getStatusCounts = () => {
-    const counts = {
-      'On-Route': 0,
-      'Dispatched': 0,
-      'Delayed': 0,
-      'Not Started': 0,
-      'Critical': 0,
-    };
-    
-    transportJobs.forEach(job => {
-      if (counts[job.status] !== undefined) {
-        counts[job.status]++;
-      }
-    });
-    
-    return [
-      { status: 'All', count: transportJobs.length, color: '#666666' },
-      { status: 'On-Route', count: counts['On-Route'], color: '#1976D2' },
-      { status: 'Dispatched', count: counts['Dispatched'], color: '#388E3C' },
-      { status: 'Delayed', count: counts['Delayed'], color: '#F57C00' },
-      { status: 'Not Started', count: counts['Not Started'], color: '#7B1FA2' },
-      { status: 'Critical', count: counts['Critical'], color: '#D32F2F' },
-    ];
-  };
-
-  const jobStatuses = getStatusCounts();
-
-  const statusLegend = [
-    { label: 'On-Route', color: '#1976D2' },
-    { label: 'Dispatched', color: '#388E3C' },
-    { label: 'Delayed', color: '#F57C00' },
-    { label: 'Not Started', color: '#7B1FA2' },
-    { label: 'Critical', color: '#D32F2F' },
-  ];
-
+  // Debounce the search query to avoid excessive API calls
   useEffect(() => {
-    const mockTransportJobs = [
-      {
-        id: 1,
-        vehicle: 'WPL 1234',
-        vehicleType: 'Heavy Truck',
-        route: 'Chatham Street',
-        destination: 'Slave Island',
-        progress: 60,
-        currentSteps: 3,
-        totalSteps: 5,
-        currentLocation: 'Kolonnawa',
-        driver: {
-          name: 'N.M Ramesh',
-          avatar: null,
-        },
-        status: 'Delayed',
-      },
-      {
-        id: 2,
-        vehicle: 'WPL 5678',
-        vehicleType: 'Heavy Truck',
-        route: 'Galle Road',
-        destination: 'Mount Lavinia',
-        progress: 80,
-        currentSteps: 4,
-        totalSteps: 5,
-        currentLocation: 'Dehiwala',
-        driver: {
-          name: 'K.S Silva',
-          avatar: null,
-        },
-        status: 'On-Route',
-      },
-      {
-        id: 3,
-        vehicle: 'WPL 9012',
-        vehicleType: 'Heavy Truck',
-        route: 'Kandy Road',
-        destination: 'Kandy',
-        progress: 20,
-        currentSteps: 1,
-        totalSteps: 5,
-        currentLocation: 'Kadawatha',
-        driver: {
-          name: 'P.L Fernando',
-          avatar: null,
-        },
-        status: 'Dispatched',
-      },
-      {
-        id: 4,
-        vehicle: 'WPL 3456',
-        vehicleType: 'Medium Truck',
-        route: 'Negombo Road',
-        destination: 'Negombo',
-        progress: 0,
-        currentSteps: 0,
-        totalSteps: 4,
-        currentLocation: 'Not Started',
-        driver: {
-          name: 'A.B Perera',
-          avatar: null,
-        },
-        status: 'Not Started',
-      },
-      {
-        id: 5,
-        vehicle: 'WPL 7890',
-        vehicleType: 'Heavy Truck',
-        route: 'Colombo-Galle',
-        destination: 'Galle',
-        progress: 45,
-        currentSteps: 2,
-        totalSteps: 6,
-        currentLocation: 'Panadura',
-        driver: {
-          name: 'M.D Gamage',
-          avatar: null,
-        },
-        status: 'On-Route',
-      },
-      {
-        id: 6,
-        vehicle: 'WPL 2468',
-        vehicleType: 'Medium Truck',
-        route: 'Kurunegala Road',
-        destination: 'Kurunegala',
-        progress: 90,
-        currentSteps: 5,
-        totalSteps: 5,
-        currentLocation: 'Kurunegala',
-        driver: {
-          name: 'S.P Wijesinghe',
-          avatar: null,
-        },
-        status: 'Delayed',
-      },
-    ];
+    const handler = setTimeout(
+      () => setDebouncedSearch(searchQuery.trim()),
+      400
+    );
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
 
-    const fetchTransportJobs = async () => {
+  // Fetch transport jobs function - moved outside useEffect to be accessible by handleRefresh
+  const fetchTransportJobs = useCallback(
+    async (isRefresh = false) => {
+      console.log({ globalFilters });
       try {
-        setLoading(true);
-        // For now using mock data, but you can replace with API call
-        // const response = await getAllTransportJobs();
-        // setTransportJobs(response.content || []);
-        
-        // Simulate API delay
-        setTimeout(() => {
-          setTransportJobs(mockTransportJobs);
-          setLoading(false);
-        }, 1000);
+        if (!isRefresh) {
+          setLoading(true);
+        }
+        const body = {
+          filterFields: [],
+          page: 0,
+          size: 20,
+          sort: 'id,desc',
+          ...(debouncedSearch ? { allSearchValue: debouncedSearch } : {}),
+        };
+        if (globalFilters?.date) {
+          // const range = formatAssignedAtRange(globalFilters.date);
+          // if (range) {
+          //   body.filterFields.push({ key: 'createdAt', keyValue: range });
+          // }
+          const jobDate = new Date(globalFilters.date)
+            .toISOString()
+            .split('T')[0]; // YYYY-MM-DD
+          body.filterFields.push({ key: 'jobDate', keyValue: jobDate });
+        }
+        if (selectedVehicleId && selectedVehicleId !== 'ALL') {
+          body.filterFields.push({
+            key: 'vehicleId',
+            keyValue: String(selectedVehicleId),
+          });
+        }
+        if (selectedBranchId && selectedBranchId !== 'ALL') {
+          body.filterFields.push({
+            key: 'branchId',
+            keyValue: String(selectedBranchId),
+          });
+        }
+        if (selectedJobStatus && selectedJobStatus !== 'ALL') {
+          body.filterFields.push({
+            key: 'transportJobStatus',
+            keyValue: selectedJobStatus,
+          });
+        }
+        const response = await getAllTransportJobsByFilter(body, {});
+        const content = response.data || [];
+        // Map API fields to UI model
+        const mapped = content.map((job) => {
+          // Calculate progress based on order status
+          const orders = job.transportOrders || [];
+          const totalOrders = orders.length;
+          const completedOrders = orders.filter((order) => {
+            const status = order.orderStatus?.toUpperCase();
+            return status === 'DELIVERED';
+          }).length;
+          const progressPercentage =
+            totalOrders > 0
+              ? Math.round((completedOrders / totalOrders) * 100)
+              : 0;
+
+          // Group orders by delivery point to get accurate delivery point count
+          const deliveryPointGroups = {};
+          orders.forEach((order) => {
+            const deliveryPointName =
+              order?.branchName ||
+              order?.deliveryLocationName ||
+              order?.orderName ||
+              'Unknown Delivery Point';
+            const key = deliveryPointName.toLowerCase();
+
+            if (!deliveryPointGroups[key]) {
+              deliveryPointGroups[key] = {
+                name: deliveryPointName,
+                orders: [],
+              };
+            }
+            deliveryPointGroups[key].orders.push(order);
+          });
+
+          const deliveryPoints = Object.values(deliveryPointGroups);
+          const totalDeliveryPoints = deliveryPoints.length;
+
+          return {
+            id: job.id,
+            vehicle: job.vehicleRegistration || job.vehicleName || '-',
+            vehicleType: job.vehicleType || 'Truck',
+            route: job.routeName || '-',
+            destination: job.endLocation || '-',
+            deliveryPoint:
+              job.deliveryPoint ||
+              job.deliveryLocation ||
+              job.branchName ||
+              '-',
+            progress: progressPercentage,
+            currentSteps: completedOrders,
+            totalSteps: totalOrders,
+            currentLocation: job.startLocation || '-',
+            driver: { name: job.driverName || '-', avatar: null },
+            status: job.transportJobStatus || 'PENDING',
+            routeType: 'Standard',
+            transportOrders: orders,
+            deliveryPoints: deliveryPoints, // Add delivery points for tooltip
+            totalDeliveryPoints: totalDeliveryPoints, // Add delivery point count
+            // Preserve original properties for Wialon notification
+            vehicleId: job.vehicleId,
+            vehicleName: job.vehicleName,
+            vehicleRegistration: job.vehicleRegistration,
+            routeName: job.routeName,
+            driverName: job.driverName,
+            tenantId: job.tenantId,
+            deliveredAt: job.deliveredAt,
+            dispatchedAt: job.dispatchedAt,
+          };
+        });
+        setTransportJobs(mapped);
       } catch (error) {
         console.error('Error fetching transport jobs:', error);
         setError('Failed to fetch transport jobs');
-        setLoading(false);
+      } finally {
+        if (!isRefresh) {
+          setLoading(false);
+        }
+      }
+    },
+    [
+      debouncedSearch,
+      globalFilters.date,
+      selectedVehicleId,
+      selectedBranchId,
+      selectedJobStatus,
+    ]
+  );
+
+  useEffect(() => {
+    // No need for URL detection - the host application handles routing
+    // and passes loadView prop when needed
+
+    const fetchVehicles = async () => {
+      try {
+        const res = await getAllVehicles({ page: 0, size: 1000 });
+        const list = res.content || [];
+        setVehicles(list);
+      } catch (e) {
+        console.error('Error fetching vehicles:', e);
+        setVehicles([]);
       }
     };
 
+    const fetchBranches = async () => {
+      try {
+        const res = await getAllCustomers({ page: 0, size: 1000 });
+        const customersList = res.content || [];
+        const allBranches = [];
+        customersList.forEach((customer) => {
+          if (
+            customer.branchLocations &&
+            Array.isArray(customer.branchLocations)
+          ) {
+            customer.branchLocations.forEach((branch) => {
+              if (branch && branch.id && branch.branchName) {
+                allBranches.push({
+                  id: branch.id,
+                  branchName: branch.branchName,
+                });
+              }
+            });
+          }
+        });
+        // dedupe by id
+        const unique = allBranches.filter(
+          (b, i, self) => i === self.findIndex((x) => x.id === b.id)
+        );
+        setBranches(unique);
+      } catch (e) {
+        console.error('Error fetching branches:', e);
+        setBranches([]);
+      }
+    };
+
+    fetchVehicles();
+    fetchBranches();
     fetchTransportJobs();
+  }, [
+    selectedVehicleId,
+    selectedBranchId,
+    selectedJobStatus,
+    debouncedSearch,
+    globalFilters.date,
+    fetchTransportJobs,
+  ]);
+
+  const openDetails = (job) => {
+    setSelectedJob(job);
+    setDetailsOpen(true);
+  };
+
+  const closeDetails = () => {
+    setDetailsOpen(false);
+  };
+
+  const formatDrawerDate = (date) => {
+    try {
+      const d = date instanceof Date ? date : new Date(date);
+      return d.toLocaleDateString(undefined, {
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      });
+    } catch {
+      return '';
+    }
+  };
+
+  const formatSelectedDate = (date) => {
+    try {
+      const d = date instanceof Date ? date : new Date(date);
+      return d.toLocaleDateString(undefined, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    } catch {
+      return '';
+    }
+  };
+
+  const formatAssignedAtRange = (date) => {
+    try {
+      const d = date instanceof Date ? date : new Date(date);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd} 00:00:00&${yyyy}-${mm}-${dd} 23:59:59`;
+    } catch {
+      return '';
+    }
+  };
+
+  // Date navigation functions
+  const navigateDate = useCallback((direction) => {
+    setGlobalFilters((prev) => {
+      const newDate = new Date(prev.date);
+
+      if (direction === 'left') {
+        newDate.setDate(newDate.getDate() - 1);
+      } else {
+        newDate.setDate(newDate.getDate() + 1);
+      }
+
+      return { ...prev, date: newDate };
+    });
   }, []);
 
-  const handleStatusClick = (status) => {
-    setSelectedStatus(status);
-    // Filter logic can be implemented here
-  };
-
-  const handleMenuClick = (event, job) => {
+  const handleCalendarClick = (event) => {
     setAnchorEl(event.currentTarget);
-    setSelectedJob(job);
   };
 
-  const handleMenuClose = () => {
+  const handleCalendarClose = () => {
     setAnchorEl(null);
-    setSelectedJob(null);
   };
 
-  const handleAction = (action) => {
-    if (selectedJob) {
-      setSnackbar({
-        open: true,
-        message: `${action} action performed on job ${selectedJob.id}`,
-        severity: 'success',
+  const handleDateSelect = (date) => {
+    setGlobalFilters({ ...globalFilters, date: date });
+    handleCalendarClose();
+  };
+
+  // Format date for display (similar to transport job page)
+  const formatDateDisplay = (date) => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+
+    // Reset time to compare only dates
+    const compareDate = new Date(date);
+    compareDate.setHours(0, 0, 0, 0);
+    const compareToday = new Date(today);
+    compareToday.setHours(0, 0, 0, 0);
+    const compareYesterday = new Date(yesterday);
+    compareYesterday.setHours(0, 0, 0, 0);
+    const compareTomorrow = new Date(tomorrow);
+    compareTomorrow.setHours(0, 0, 0, 0);
+
+    if (compareDate.getTime() === compareToday.getTime()) {
+      return 'Today';
+    } else if (compareDate.getTime() === compareYesterday.getTime()) {
+      return 'Yesterday';
+    } else if (compareDate.getTime() === compareTomorrow.getTime()) {
+      return 'Tomorrow';
+    } else {
+      return date.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
       });
     }
-    handleMenuClose();
   };
+
+  // Keyboard navigation support
+  useEffect(() => {
+    const handleKeyPress = (event) => {
+      if (event.key === 'ArrowLeft') {
+        navigateDate('left');
+      } else if (event.key === 'ArrowRight') {
+        navigateDate('right');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [navigateDate]);
 
   const handleViewModeChange = (event, newMode) => {
     if (newMode !== null) {
@@ -271,69 +434,83 @@ const TransportJobStatusPage = () => {
     });
   };
 
-  const openDetails = (job) => {
-    setSelectedJob(job);
-    setDetailsOpen(true);
-  };
-
-  const closeDetails = () => {
-    setDetailsOpen(false);
-  };
-
-  const formatDrawerDate = (date) => {
+  const handleRefresh = async () => {
+    // console.log('Refresh button clicked');
+    setRefreshing(true);
     try {
-      const d = date instanceof Date ? date : new Date(date);
-      return d.toLocaleDateString(undefined, {
-        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+      // console.log('Calling fetchTransportJobs with isRefresh=true');
+      await fetchTransportJobs(true); // Pass true to indicate it's a refresh
+      // console.log('Refresh successful');
+      setSnackbar({
+        open: true,
+        message: 'Transport jobs data refreshed successfully',
+        severity: 'success',
       });
-    } catch {
-      return '';
+    } catch (error) {
+      console.error('Refresh failed:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to refresh transport jobs data',
+        severity: 'error',
+      });
+    } finally {
+      setRefreshing(false);
     }
+  };
+
+  const normalizeStatusKey = (status) =>
+    typeof status === 'string' ? status.toUpperCase() : status;
+
+  const formatStatus = (status) => {
+    const key = normalizeStatusKey(status);
+    return JOB_STATUS_LABELS[key] || status || 'Unknown';
   };
 
   const getStatusColor = (status) => {
-    switch (status) {
-      case 'On-Route':
-        return { backgroundColor: '#E3F2FD', color: '#1976D2' };
-      case 'Dispatched':
-        return { backgroundColor: '#E8F5E9', color: '#388E3C' };
-      case 'Delayed':
-        return { backgroundColor: '#FFF3E0', color: '#F57C00' };
-      case 'Not Started':
-        return { backgroundColor: '#F3E5F5', color: '#7B1FA2' };
-      case 'Critical':
-        return { backgroundColor: '#FFEBEE', color: '#D32F2F' };
-      default:
-        return { backgroundColor: '#F5F5F5', color: '#666666' };
-    }
+    const key = normalizeStatusKey(status);
+    return JOB_STATUS_COLORS[key] || JOB_STATUS_COLORS.DEFAULT;
   };
 
-  const filteredJobs = selectedStatus === 'All' 
-    ? transportJobs.filter(job => 
-        !searchQuery || 
-        job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : transportJobs.filter(job => 
-        job.status === selectedStatus &&
-        (!searchQuery || 
-         job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase())
-        )
-      );
+  const getRouteTypeColor = (routeType) =>
+    ROUTE_TYPE_COLORS[routeType] || ROUTE_TYPE_COLORS.DEFAULT;
+  console.log({ transportJobs });
 
-  if (loading) {
-    return (
-      <PageLoader 
-        message="Loading transport job status..." 
-        height="100vh"
-      />
-    );
-  }
+  const filteredJobs = transportJobs.filter(
+    (job) =>
+      !searchQuery ||
+      job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (job.transportOrders &&
+        job.transportOrders.some(
+          (order) =>
+            (order.branchName &&
+              order.branchName
+                .toLowerCase()
+                .includes(searchQuery.toLowerCase())) ||
+            (order.deliveryLocationName &&
+              order.deliveryLocationName
+                .toLowerCase()
+                .includes(searchQuery.toLowerCase()))
+        ))
+  );
+
+  const openNewLoadScreen = () => {
+    try {
+      sessionStorage.setItem('tms_new_load_jobs', JSON.stringify(filteredJobs));
+    } catch (error) {
+      console.error('Error storing transport jobs for new load screen:', error);
+    }
+
+    if (typeof window !== 'undefined' && window.setActiveTab) {
+      window.setActiveTab('Job Tracking/new-load');
+      return;
+    }
+
+    window.location.href = '/new-load';
+  };
 
   if (error) {
     return (
@@ -343,766 +520,418 @@ const TransportJobStatusPage = () => {
     );
   }
 
+  if (loadView) {
+    return <LoadScreenComponent />;
+  }
+
   return (
-    <Box sx={{ 
-      display: 'flex', 
-      flexDirection: 'column', 
-      height: '100vh', 
-      backgroundColor: '#f7f7f7',
-      overflow: 'hidden'
-    }}>
-      <Box sx={{ p: 3, flex: '0 0 auto' }}>
-      {/* Header with Controls on same line */}
-      <Box sx={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'flex-start', 
-        mb: 3,
-        flexWrap: 'wrap',
-        gap: 2
-      }}>
-        {/* Header Left Side */}
-        <Box>
-        <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 1 }}>
-          Transport Jobs Status
-        </Typography>
-        <Typography variant="subtitle1" color="text.secondary">
-            Monday, August 22nd 2025 • {transportJobs.length} active jobs
-        </Typography>
-      </Box>
-
-        {/* Search Bar - Right Side */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <TextField
-            size="small"
-            placeholder="Search here"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }}
-            sx={{ 
-              backgroundColor: 'white',
-              minWidth: 200,
-              '& .MuiOutlinedInput-root': {
-                borderRadius: 2,
-              }
-            }}
-          />
-          <IconButton
-            size="small"
-            sx={{ 
-              backgroundColor: 'white',
-              border: '1px solid #ddd',
-              '&:hover': { backgroundColor: '#f5f5f5' }
-            }}
-          >
-            <FilterListIcon />
-          </IconButton>
-        </Box>
-      </Box>
-
-
-
-      {/* Global Filters */}
-      <Box sx={{ mb: 3 }}>
-        <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', gap: 2 }}>
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <Select
-              value={globalFilters.branch}
-              onChange={(e) => setGlobalFilters({ ...globalFilters, branch: e.target.value })}
-              displayEmpty
-              sx={{ backgroundColor: 'white' }}
-            >
-              <SelectMenuItem value="All Branches">All Branches</SelectMenuItem>
-              <SelectMenuItem value="Branch 1">Branch 1</SelectMenuItem>
-              <SelectMenuItem value="Branch 2">Branch 2</SelectMenuItem>
-            </Select>
-          </FormControl>
-
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <Select
-              value={globalFilters.vehicle}
-              onChange={(e) => setGlobalFilters({ ...globalFilters, vehicle: e.target.value })}
-              displayEmpty
-              sx={{ backgroundColor: 'white' }}
-            >
-              <SelectMenuItem value="All Vehicles">All Vehicles</SelectMenuItem>
-              <SelectMenuItem value="Heavy Truck">Heavy Truck</SelectMenuItem>
-              <SelectMenuItem value="Medium Truck">Medium Truck</SelectMenuItem>
-            </Select>
-          </FormControl>
-
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <Select
-              value={globalFilters.status}
-              onChange={(e) => setGlobalFilters({ ...globalFilters, status: e.target.value })}
-              displayEmpty
-              sx={{ backgroundColor: 'white' }}
-            >
-              <SelectMenuItem value="All Status">All Status</SelectMenuItem>
-              <SelectMenuItem value="On-Route">On-Route</SelectMenuItem>
-              <SelectMenuItem value="Dispatched">Dispatched</SelectMenuItem>
-              <SelectMenuItem value="Delayed">Delayed</SelectMenuItem>
-              <SelectMenuItem value="Not Started">Not Started</SelectMenuItem>
-              <SelectMenuItem value="Critical">Critical</SelectMenuItem>
-            </Select>
-          </FormControl>
-
-                     {/* Date Picker */}
-           <LocalizationProvider dateAdapter={AdapterDateFns}>
-             <DatePicker
-               value={globalFilters.date}
-               onChange={(newDate) => setGlobalFilters({ ...globalFilters, date: newDate })}
-               renderInput={(params) => (
-                 <TextField
-                   {...params}
-                   size="small"
-                   placeholder="Select Date"
-                   startAdornment={<CalendarTodayIcon sx={{ mr: 1, color: '#666' }} />}
-                   inputFormat="dd/MM/yyyy"
-                   sx={{ 
-                     backgroundColor: 'white',
-                     minWidth: 150,
-                     '& .MuiOutlinedInput-root': {
-                       borderRadius: 2,
-                       height: '32px',
-                     },
-                     '& .MuiInputBase-input': {
-                       height: '32px',
-                       padding: '6px 14px',
-                     }
-                   }}
-                 />
-               )}
-               openTo="day"
-               views={['year', 'month', 'day']}
-               showDaysOutsideCurrentMonth
-               disableFuture={false}
-             />
-           </LocalizationProvider>
-        </Stack>
-      </Box>
-
-      {/* Status Legend and Global Filters on same line */}
-      <Box sx={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center', 
-        mb: 3,
-        flexWrap: 'wrap',
-        gap: 2
-      }}>
-        {/* Status Legend - Left side */}
-        <Box>
-          <Stack direction="row" spacing={3} sx={{ flexWrap: 'wrap', gap: 2 }}>
-            {statusLegend.map((item) => (
-              <Box key={item.label} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box
-                  sx={{
-                    width: 12,
-                    height: 12,
-                    borderRadius: '50%',
-                    backgroundColor: item.color,
-                  }}
-                />
-                <Typography variant="body2" color="text.secondary">
-                  {item.label}
-                </Typography>
-              </Box>
-            ))}
-          </Stack>
-        </Box>
-
-        {/* Global Filters - Right side */}
-        <Box>
-          <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', gap: 2 }}>
-            <FormControl size="small" sx={{ minWidth: 150 }}>
-              <Select
-                value={globalFilters.branch}
-                onChange={(e) => setGlobalFilters({ ...globalFilters, branch: e.target.value })}
-                displayEmpty
-                sx={{ backgroundColor: 'white' }}
-              >
-                <SelectMenuItem value="All Branches">All Branches</SelectMenuItem>
-                <SelectMenuItem value="Branch 1">Branch 1</SelectMenuItem>
-                <SelectMenuItem value="Branch 2">Branch 2</SelectMenuItem>
-              </Select>
-            </FormControl>
-
-            {/* Date Picker - moved next to All Branches */}
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
-              <DatePicker
-                value={globalFilters.date}
-                onChange={(newDate) => setGlobalFilters({ ...globalFilters, date: newDate })}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    size="small"
-                    placeholder="Select Date"
-                    startAdornment={<CalendarTodayIcon sx={{ mr: 1, color: '#666' }} />}
-                    inputFormat="dd/MM/yyyy"
-                    sx={{ 
-                      backgroundColor: 'white',
-                      minWidth: 150,
-                      '& .MuiOutlinedInput-root': {
-                        borderRadius: 2,
-                        height: '32px',
-                      },
-                      '& .MuiInputBase-input': {
-                        height: '32px',
-                        padding: '6px 14px',
-                      }
-                    }}
-                  />
-                )}
-                openTo="day"
-                views={['year', 'month', 'day']}
-                showDaysOutsideCurrentMonth
-                disableFuture={false}
-              />
-            </LocalizationProvider>
-
-            <FormControl size="small" sx={{ minWidth: 150 }}>
-              <Select
-                value={globalFilters.vehicle}
-                onChange={(e) => setGlobalFilters({ ...globalFilters, vehicle: e.target.value })}
-                displayEmpty
-                sx={{ backgroundColor: 'white' }}
-              >
-                <SelectMenuItem value="All Vehicles">All Vehicles</SelectMenuItem>
-                <SelectMenuItem value="Heavy Truck">Heavy Truck</SelectMenuItem>
-                <SelectMenuItem value="Medium Truck">Medium Truck</SelectMenuItem>
-              </Select>
-            </FormControl>
-
-            <FormControl size="small" sx={{ minWidth: 150 }}>
-              <Select
-                value={globalFilters.status}
-                onChange={(e) => setGlobalFilters({ ...globalFilters, status: e.target.value })}
-                displayEmpty
-                sx={{ backgroundColor: 'white' }}
-              >
-                <SelectMenuItem value="All Status">All Status</SelectMenuItem>
-                <SelectMenuItem value="On-Route">On-Route</SelectMenuItem>
-                <SelectMenuItem value="Dispatched">Dispatched</SelectMenuItem>
-                <SelectMenuItem value="Delayed">Delayed</SelectMenuItem>
-                <SelectMenuItem value="Not Started">Not Started</SelectMenuItem>
-                <SelectMenuItem value="Critical">Critical</SelectMenuItem>
-              </Select>
-            </FormControl>
-          </Stack>
-        </Box>
-      </Box>
-
-      {/* Alert Notification */}
-      {showAlert && (
-        <Alert 
-          severity="warning" 
-          sx={{ 
-            mb: 3,
-            backgroundColor: '#FFF3E0',
-            color: '#E65100',
-            '& .MuiAlert-icon': { color: '#E65100' }
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '90vh',
+        overflow: 'hidden',
+        // backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
+      }}
+    >
+      <Box sx={{ p: 2,pl:1 }}>
+        {/* Header with Controls on same line */}
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            mb: 1,
+            flexWrap: 'wrap',
+            gap: 2,
           }}
-          action={
-            <IconButton
-              color="inherit"
-              size="small"
-              onClick={() => setShowAlert(false)}
-            >
-              <CloseIcon />
-            </IconButton>
-          }
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <WarningIcon />
-          2 vehicles delayed • 1 vehicle need attention
-          </Box>
-        </Alert>
-      )}
-
-      {/* Status Tabs and Search */}
-      <Box sx={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center', 
-        mb: 3,
-        flexWrap: 'wrap',
-        gap: 2
-      }}>
-        {/* Status Tabs */}
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          {jobStatuses.map((statusItem) => (
-            <Button
-              key={statusItem.status}
-              variant={selectedStatus === statusItem.status ? "contained" : "outlined"}
-              size="small"
-              onClick={() => handleStatusClick(statusItem.status)}
+          {/* Header Left Side */}
+          <Box>
+            <Typography
+              variant="h5"
               sx={{
-                borderRadius: 2,
-                px: 2,
-                py: 1,
-                minWidth: 'auto',
-                ...(selectedStatus === statusItem.status && {
-                  backgroundColor: '#1976D2',
-                  '&:hover': { backgroundColor: '#1565C0' }
-                })
+                fontWeight: 600,
+                color: 'text.primary',
               }}
             >
-              {statusItem.status}
-              <Box
+              Transport Jobs Status
+            </Typography>
+            <Typography variant="subtitle1" color="text.secondary">
+              {formatSelectedDate(globalFilters.date)} • {transportJobs.length}{' '}
+              active jobs
+            </Typography>
+          </Box>
+
+          {/* Search Bar with Refresh, View Toggle and Export - Right Side */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            {/* Refresh Button */}
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={
+                refreshing ? (
+                  <LoadingSpinner
+                    variant="dotted-circle"
+                    size={16}
+                    color="#053E7F"
+                    showMessage={false}
+                  />
+                ) : (
+                  <RefreshIcon />
+                )
+              }
+              onClick={handleRefresh}
+              disabled={refreshing}
+              sx={{
+                minWidth: '120px',
+                height: '40px',
+              }}
+            >
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </Button>
+            <TextField
+              size="small"
+              placeholder="Search here"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon />
+                  </InputAdornment>
+                ),
+              }}
+              sx={{
+                backgroundColor: 'white',
+                minWidth: 200,
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                },
+                borderRadius: 2,
+              }}
+            />
+
+            {/* Export Button */}
+            <Button
+              variant="contained"
+              startIcon={<DownloadIcon />}
+              onClick={handleExport}
+              sx={{
+                backgroundColor: '#1976D2',
+                '&:hover': { backgroundColor: '#1565C0' },
+              }}
+            >
+              Export
+            </Button>{/* New Load Screen Button */}
+              <Button
+                variant="outlined"
+                startIcon={<LocalShippingIcon />}
+                onClick={openNewLoadScreen}
                 sx={{
-                  ml: 1,
-                  width: 20,
-                  height: 20,
-                  borderRadius: '50%',
-                  backgroundColor: 'white',
-                  color: statusItem.color,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '0.75rem',
-                  fontWeight: 'bold',
+                  borderColor: '#1976D2',
+                  color: '#1976D2',
+                  height: '40px',
+                  '&:hover': {
+                    borderColor: '#1565C0',
+                    backgroundColor: '#E3F2FD',
+                  },
                 }}
               >
-                {statusItem.count}
-              </Box>
-            </Button>
-          ))}
+                Load
+              </Button>
+            {/* View Toggle Buttons */}
+            <ToggleButtonGroup
+              value={viewMode}
+              exclusive
+              onChange={handleViewModeChange}
+              size="small"
+            >
+              <ToggleButton value="list" sx={{ px: 1 }}>
+                <ViewListIcon />
+              </ToggleButton>
+              <ToggleButton value="grid" sx={{ px: 1 }}>
+                <ViewModuleIcon />
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
         </Box>
 
-        {/* View Toggle and Export Buttons */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          {/* View Toggle Buttons */}
-          <ToggleButtonGroup
-            value={viewMode}
-            exclusive
-            onChange={handleViewModeChange}
-            size="small"
-          >
-            <ToggleButton value="list" sx={{ px: 2 }}>
-              <ViewListIcon sx={{ mr: 1 }} />
-              List
-            </ToggleButton>
-            <ToggleButton value="grid" sx={{ px: 2 }}>
-              <ViewModuleIcon sx={{ mr: 1 }} />
-              Grid
-            </ToggleButton>
-          </ToggleButtonGroup>
+        {/* Status Legend and Global Filters on same line */}
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            mb: 1,
+            flexWrap: 'wrap',
+            gap: 2,
+          }}
+        >
+          {/* Status Legend - Left side */}
+          <Box>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ flexWrap: 'wrap', gap: 1 }}
+            >
+              {STATUS_LEGEND.map((item) => (
+                <Box
+                  key={item.label}
+                  sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+                >
+                  <Box
+                    sx={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: '50%',
+                      backgroundColor: item.color,
+                    }}
+                  />
+                  <Typography variant="body2" color="text.secondary">
+                    {item.label}
+                  </Typography>
+                </Box>
+              ))}
+            </Stack>
+          </Box>
 
-          {/* Export Button */}
-          <Button
-            variant="contained"
-            startIcon={<DownloadIcon />}
-            onClick={handleExport}
-            sx={{ 
-              backgroundColor: '#1976D2',
-              '&:hover': { backgroundColor: '#1565C0' }
-            }}
-          >
-            Export
-          </Button>
+          {/* Global Filters - Right side */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Stack
+              direction="row"
+              spacing={0.5}
+              sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}
+            >
+              {/* Date Navigation with Left/Right Arrows */}
+              <DateNavigation
+                label={formatDateDisplay(globalFilters.date)}
+                onPrev={() => navigateDate('left')}
+                onNext={() => navigateDate('right')}
+                onLabelClick={handleCalendarClick}
+              />
+
+              <FormControl
+                size="small"
+                sx={{
+                  minWidth: 160,
+                  width: 160,
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                    height: '40px',
+                    '& fieldset': {
+                      border: '1px solid #E0E0E0',
+                    },
+                    '&:hover fieldset': {
+                      border: '1px solid #E0E0E0',
+                    },
+                    '&.Mui-focused fieldset': {
+                      border: '1px solid #1976D2',
+                    },
+                  },
+                  '& .MuiInputBase-input': {
+                    padding: '8px 12px',
+                    fontSize: '0.875rem',
+                  },
+                }}
+              >
+                <Select
+                  value={selectedBranchId}
+                  onChange={(e) => setSelectedBranchId(e.target.value)}
+                  displayEmpty
+                  sx={{ backgroundColor: 'white' }}
+                >
+                  <SelectMenuItem value="ALL">All Branches</SelectMenuItem>
+                  {branches.map((b) => (
+                    <SelectMenuItem key={b.id} value={b.id}>
+                      {b.branchName}
+                    </SelectMenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              <FormControl
+                size="small"
+                sx={{
+                  minWidth: 160,
+                  width: 160,
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                    height: '40px',
+                    '& fieldset': {
+                      border: '1px solid #E0E0E0',
+                    },
+                    '&:hover fieldset': {
+                      border: '1px solid #E0E0E0',
+                    },
+                    '&.Mui-focused fieldset': {
+                      border: '1px solid #1976D2',
+                    },
+                  },
+                  '& .MuiInputBase-input': {
+                    padding: '8px 12px',
+                    fontSize: '0.875rem',
+                  },
+                }}
+              >
+                <Select
+                  value={selectedVehicleId}
+                  onChange={(e) => setSelectedVehicleId(e.target.value)}
+                  displayEmpty
+                  sx={{ backgroundColor: 'white' }}
+                >
+                  <SelectMenuItem value="ALL">All Vehicles</SelectMenuItem>
+                  {vehicles.map((v) => (
+                    <SelectMenuItem key={v.id} value={v.id}>
+                      {v.registrationNumber ||
+                        v.vehicleRegistration ||
+                        v.name ||
+                        v.id}
+                    </SelectMenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              <FormControl
+                size="small"
+                sx={{
+                  minWidth: 160,
+                  width: 160,
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                    height: '40px',
+                    '& fieldset': {
+                      border: '1px solid #E0E0E0',
+                    },
+                    '&:hover fieldset': {
+                      border: '1px solid #E0E0E0',
+                    },
+                    '&.Mui-focused fieldset': {
+                      border: '1px solid #1976D2',
+                    },
+                  },
+                  '& .MuiInputBase-input': {
+                    padding: '8px 12px',
+                    fontSize: '0.875rem',
+                  },
+                }}
+              >
+                <Select
+                  value={selectedJobStatus}
+                  onChange={(e) => setSelectedJobStatus(e.target.value)}
+                  displayEmpty
+                  sx={{ backgroundColor: 'white' }}
+                >
+                  <SelectMenuItem value="ALL">All Status</SelectMenuItem>
+                  {JOB_STATUS_OPTIONS.map((statusOption) => (
+                    <SelectMenuItem
+                      key={statusOption.value}
+                      value={statusOption.value}
+                    >
+                      {statusOption.label}
+                    </SelectMenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              
+            </Stack>
+          </Box>
         </Box>
-      </Box>
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
-      <Box sx={{ flex: 1, overflow: 'hidden', px: 3, pb: 3 }}>
-       {viewMode === 'list' ? (
-         <TableContainer component={Paper} sx={{ borderRadius: 2, height: '100%', overflow: 'auto' }}>
-           <Table stickyHeader>
-          <TableHead>
-            <TableRow sx={{ backgroundColor: '#fafafa' }}>
-              <TableCell sx={{ fontWeight: 'bold' }}>Vehicle</TableCell>
-              <TableCell sx={{ fontWeight: 'bold' }}>Route</TableCell>
-              <TableCell sx={{ fontWeight: 'bold' }}>Progress</TableCell>
-              <TableCell sx={{ fontWeight: 'bold' }}>Current Location</TableCell>
-              <TableCell sx={{ fontWeight: 'bold' }}>Driver</TableCell>
-              <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
-              <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filteredJobs.map((job) => (
-              <TableRow key={job.id} hover>
-                <TableCell>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <LocalShippingIcon sx={{ color: '#053E7F' }} />
-                    <Box>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
-                        {job.vehicle}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {job.vehicleType}
-                      </Typography>
-                    </Box>
-                  </Box>
-                </TableCell>
-                
-                <TableCell>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ transform: 'rotate(180deg)' }}>
-                      ↺
-                    </Box>
-                    <Box>
-                      <Typography variant="subtitle2">
-                        {job.route}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {job.destination}
-                      </Typography>
-                    </Box>
-                  </Box>
-                </TableCell>
-                
-                <TableCell>
-                  <Box sx={{ width: '100%', maxWidth: 120 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                      <Typography variant="caption">{job.progress}%</Typography>
-                    </Box>
-                    <LinearProgress 
-                      variant="determinate" 
-                      value={job.progress}
-                      sx={{
-                        height: 6,
-                        borderRadius: 3,
-                        backgroundColor: '#e0e0e0',
-                        '& .MuiLinearProgress-bar': {
-                          backgroundColor: job.status === 'Delayed' ? '#F57C00' : '#1976D2',
-                        },
-                      }}
-                    />
-                    <Typography variant="caption" color="text.secondary">
-                      {job.currentSteps} of {job.totalSteps} stops
-                    </Typography>
-                  </Box>
-                </TableCell>
-                
-                <TableCell>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
-                    <Typography variant="body2">
-                      {job.currentLocation}
-                    </Typography>
-                  </Box>
-                </TableCell>
-                
-                <TableCell>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Avatar sx={{ width: 24, height: 24, fontSize: 12 }}>
-                      {job.driver.name.split(' ').map(n => n[0]).join('')}
-                    </Avatar>
-                    <Typography variant="body2">
-                      {job.driver.name}
-                    </Typography>
-                  </Box>
-                </TableCell>
-                
-                <TableCell>
-                  <Chip
-                    label={job.status}
-                    size="small"
-                    sx={{
-                      ...getStatusColor(job.status),
-                      fontWeight: 'medium',
-                    }}
-                  />
-                </TableCell>
-                
-                <TableCell>
-                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                       <IconButton size="small" onClick={() => openDetails(job)} title="Info">
-                         <InfoOutlinedIcon />
-                       </IconButton>
-                  <IconButton
-                    size="small"
-                    onClick={(event) => handleMenuClick(event, job)}
-                         title="Actions"
-                  >
-                    <MoreVertIcon />
-                  </IconButton>
-                     </Box>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-       ) : (
-         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: 2 }}>
-           {filteredJobs.map((job) => (
-             <Paper key={job.id} sx={{ p: 2, borderRadius: 2 }}>
-               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                   <LocalShippingIcon sx={{ color: '#053E7F' }} />
-                   <Box>
-                     <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                       {job.vehicle}
-                     </Typography>
-                     <Typography variant="caption" color="text.secondary">
-                       {job.vehicleType}
-                     </Typography>
-                   </Box>
-                 </Box>
-                 <IconButton
-                   size="small"
-                   onClick={(event) => handleMenuClick(event, job)}
-                 >
-                   <MoreVertIcon />
-                 </IconButton>
-               </Box>
-               
-               <Box sx={{ mb: 2 }}>
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                   <Box sx={{ transform: 'rotate(180deg)' }}>↺</Box>
-                   <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                     {job.route}
-                   </Typography>
-                 </Box>
-                 <Typography variant="caption" color="text.secondary">
-                   {job.destination}
-                 </Typography>
-               </Box>
-               
-               <Box sx={{ mb: 2 }}>
-                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                   <Typography variant="caption">{job.progress}%</Typography>
-                 </Box>
-                 <LinearProgress 
-                   variant="determinate" 
-                   value={job.progress}
-                   sx={{
-                     height: 6,
-                     borderRadius: 3,
-                     backgroundColor: '#e0e0e0',
-                     '& .MuiLinearProgress-bar': {
-                       backgroundColor: job.status === 'Delayed' ? '#F57C00' : '#1976D2',
-                     },
-                   }}
-                 />
-                 <Typography variant="caption" color="text.secondary">
-                   {job.currentSteps} of {job.totalSteps} stops
-                 </Typography>
-               </Box>
-               
-               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                   <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
-                   <Typography variant="body2">
-                     {job.currentLocation}
-                   </Typography>
-                 </Box>
-                 
-                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                   <Avatar sx={{ width: 24, height: 24, fontSize: 12 }}>
-                     {job.driver.name.split(' ').map(n => n[0]).join('')}
-                   </Avatar>
-                   <Typography variant="body2">
-                     {job.driver.name}
-                   </Typography>
-                 </Box>
-               </Box>
-               
-               <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>
-                 <Chip
-                   label={job.status}
-                   size="small"
-                   sx={{
-                     ...getStatusColor(job.status),
-                     fontWeight: 'medium',
-                   }}
-                 />
-               </Box>
-             </Paper>
-           ))}
-         </Box>
-       )}
+      <Box sx={{ px: 2,pl:1, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
+        {loading ? (
+          <PageLoader
+            message="Loading transport job status..."
+            height="100%"
+            sx={{
+              borderRadius: 2,
+              backgroundColor: '#fff',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+            }}
+          />
+        ) : viewMode === 'list' ? (
+          <JobStatusTable
+            filteredJobs={filteredJobs}
+            getRouteTypeColor={getRouteTypeColor}
+            formatStatus={formatStatus}
+            getStatusColor={getStatusColor}
+            openDetails={openDetails}
+          />
+        ) : (
+          <JobStatusCardDetails
+            filteredJobs={filteredJobs}
+            getRouteTypeColor={getRouteTypeColor}
+            formatStatus={formatStatus}
+            getStatusColor={getStatusColor}
+            openDetails={openDetails}
+          />
+        )}
       </Box>
 
-      {/* Actions Menu */}
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-      >
-        <MenuItem onClick={() => { if (selectedJob) openDetails(selectedJob); handleMenuClose(); }}>
-          <VisibilityIcon sx={{ mr: 1, fontSize: 16 }} />
-          View Details
-        </MenuItem>
-        <MenuItem onClick={() => handleAction('Edit')}>
-          <EditIcon sx={{ mr: 1, fontSize: 16 }} />
-          Edit
-        </MenuItem>
-        <MenuItem onClick={() => handleAction('Delete')}>
-          <DeleteIcon sx={{ mr: 1, fontSize: 16 }} />
-          Delete
-        </MenuItem>
-      </Menu>
-
       {/* Right-side Details Drawer */}
-      <Drawer anchor="right" open={detailsOpen} onClose={closeDetails} PaperProps={{ sx: { width: 520 } }}>
+      <Drawer
+        anchor="right"
+        open={detailsOpen}
+        onClose={closeDetails}
+        PaperProps={{ sx: { width: 520 } }}
+      >
         {/* Drawer Header */}
-        <Box sx={{ p: 2, borderBottom: '1px solid #E6EEF6', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box
+          sx={{
+            p: 2,
+            borderBottom: '1px solid #E6EEF6',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton onClick={closeDetails} size="small"><ArrowBackIcon /></IconButton>
-            <Typography variant="body1" color="text.secondary">Details</Typography>
+            <IconButton onClick={closeDetails} size="small">
+              <ArrowBackIcon />
+            </IconButton>
+            <Typography variant="body1" color="text.secondary">
+              Details
+            </Typography>
           </Box>
-          <Typography variant="body2" color="text.secondary">{formatDrawerDate(globalFilters.date)}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {formatDrawerDate(globalFilters.date)}
+          </Typography>
         </Box>
 
-        {selectedJob && (
-          <Box sx={{ p: 2 }}>
-            {/* Vehicle + Driver Row with Profile Images */}
-            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 4, mb: 3 }}>
-              {/* Vehicle Profile Image - Larger and more prominent */}
-              <Box sx={{ textAlign: 'center' }}>
-                <Box sx={{ 
-                  width: 60, 
-                  height: 60, 
-                  backgroundColor: '#f8f9fa', 
-                  borderRadius: 2, 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  border: '2px solid #e9ecef',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                  mb: 1
-                }}>
-                  <LocalShippingIcon sx={{ color: '#053E7F', fontSize: 32 }} />
-                </Box>
-                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium', mb: 0.5, textAlign: 'center' }}>
-                  Heavy Truck
-                </Typography>
-                <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#212529', textAlign: 'center' }}>
-                  {selectedJob.vehicle}
-                </Typography>
-              </Box>
-              
-              {/* Driver Profile Image - Larger and more prominent */}
-              <Box sx={{ textAlign: 'center' }}>
-                <Box sx={{ 
-                  width: 60, 
-                  height: 60, 
-                  backgroundColor: '#f8f9fa', 
-                  borderRadius: '50%', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  border: '2px solid #e9ecef',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                  mb: 1
-                }}>
-                  <Avatar sx={{ width: 56, height: 56, fontSize: 18, backgroundColor: '#6c757d', fontWeight: 'bold' }}>
-                    {selectedJob.driver.name.split(' ').map(n => n[0]).join('')}
-                  </Avatar>
-                </Box>
-                <Typography variant="body1" sx={{ fontWeight: 'medium', color: '#212529', textAlign: 'center' }}>
-                  {selectedJob.driver.name}
-                </Typography>
-              </Box>
-              
-              {/* Delivery Points Summary - Near user profile */}
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
-                <Box sx={{ 
-                  px: 2, 
-                  py: 1, 
-                  backgroundColor: '#f8f9fa', 
-                  borderRadius: 2,
-                  border: '1px solid #e9ecef'
-                }}>
-                  <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
-                    Total delivery points: 4
-                  </Typography>
-                </Box>
-                <Box sx={{ 
-                  px: 2, 
-                  py: 1, 
-                  backgroundColor: '#f8f9fa', 
-                  borderRadius: 2,
-                  border: '1px solid #e9ecef'
-                }}>
-                  <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 'medium' }}>
-                    Pending deliver points: 3
-                  </Typography>
-                </Box>
-              </Box>
-            </Box>
-
-            {/* Route Cards (mocked segments using selectedJob data) */}
-            {[
-              { name: 'Bambalapitiya', id: '456', status: 'Dispatched', progress: 100, arrival: '10:00 am', dispatched: '12.30 pm', from: 'Chatham Street', to: 'Bambalapitiya' },
-              { name: 'Horana', id: '467', status: 'In Progress', progress: 60, arrival: '10:00 am', dispatched: '-', from: 'Bambalapitiya', to: 'Horana' },
-              { name: 'Wellawatte', id: '567', status: 'Not Started', progress: 0, arrival: '10:00 am', dispatched: '-', from: 'Horana', to: 'Wellawatte' },
-              { name: 'Slave Island', id: '678', status: 'Not Started', progress: 0, arrival: '10:00 am', dispatched: '-', from: 'Wellawatte', to: 'Slave Island' }
-            ].map((seg, idx) => (
-              <Paper key={idx} variant="outlined" sx={{ 
-                p: 2, 
-                mb: 2, 
-                borderRadius: 2, 
-                borderColor: idx === 1 ? '#2979FF' : '#E6EEF6', 
-                boxShadow: 'none',
-                backgroundColor: idx === 0 ? '#F8F9FF' : 'white'
-              }}>
-                
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <LocalShippingIcon sx={{ color: '#2979FF' }} />
-                    <Box>
-                      <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{seg.name}</Typography>
-                      <Typography variant="caption" color="text.secondary">#{seg.id}</Typography>
-                    </Box>
-                    {seg.status === 'Dispatched' && (
-                      <Chip label="Dispatched" size="small" sx={{ backgroundColor: '#E8F5E9', color: '#388E3C' }} />
-                    )}
-                    {seg.status === 'In Progress' && (
-                      <Chip label="In Progress" size="small" sx={{ backgroundColor: '#E3F2FD', color: '#1976D2' }} />
-                    )}
-                    {seg.status === 'Not Started' && (
-                      <Chip label="Not Started" size="small" sx={{ backgroundColor: '#F5F5F5', color: '#666' }} />
-                    )}
-                  </Box>
-                  <Box>
-                    <Typography variant="caption" color="text.secondary" align="right">Arrival time {seg.arrival}</Typography>
-                    <Typography variant="caption" color="text.secondary" align="right" sx={{ display: 'block', mt: 0.5 }}>Dispatched time {seg.dispatched}</Typography>
-                  </Box>
-                </Box>
-
-                <Box sx={{ mt: 2 }}>
-                  <LinearProgress 
-                    variant="determinate" 
-                    value={seg.progress} 
-                    sx={{ 
-                      height: 8, 
-                      borderRadius: 4,
-                      backgroundColor: seg.progress === 0 ? '#E0E0E0' : '#E3F2FD',
-                      '& .MuiLinearProgress-bar': {
-                        backgroundColor: seg.progress === 100 ? '#4CAF50' : '#2979FF'
-                      }
-                    }} 
-                  />
-                  <Typography variant="caption" color="text.secondary" sx={{ float: 'right' }}>{seg.progress}%</Typography>
-                </Box>
-
-                <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Box sx={{ transform: 'rotate(180deg)', fontSize: '16px' }}>↺</Box>
-                  <Box>
-                    <Typography variant="body2">{seg.from}</Typography>
-                    <Typography variant="caption" color="text.secondary">{seg.to}</Typography>
-                  </Box>
-                  <Box sx={{ ml: 'auto' }}>
-                    <Button size="small" variant="contained" color="primary" sx={{ textTransform: 'none', px: 2 }}>Details</Button>
-                  </Box>
-                </Box>
-              </Paper>
-            ))}
-          </Box>
-        )}
+        <InfoScreen
+          selectedJob={selectedJob}
+          globalFilters={globalFilters}
+          closeDetails={closeDetails}
+          formatDrawerDate={formatDrawerDate}
+        />
       </Drawer>
+
+      {/* Date Calendar Popover */}
+      <Popover
+        open={openCalendar}
+        anchorEl={anchorEl}
+        onClose={handleCalendarClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'center',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'center',
+        }}
+      >
+        <Box sx={{ p: 2 }}>
+          <Calendar
+            value={globalFilters.date}
+            onChange={(e) => handleDateSelect(e.value)}
+            inline
+            showButtonBar
+          />
+        </Box>
+      </Popover>
 
       {/* Snackbar */}
       <SnackbarComponentMUI
