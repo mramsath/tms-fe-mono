@@ -425,7 +425,35 @@ export default function RoutesSection({
         return;
       }
 
-      // Call the execute-today API with only selected routes
+      // Get selected routes data for processJobInBulk
+      const selectedRoutes = routes.filter(route => {
+        const scheduleId = getScheduleId(route);
+        return selectedScheduleIdsArray.includes(scheduleId);
+      });
+
+      // Build payload for processJobInBulk
+      const processJobPayload = selectedRoutes.map(route => {
+        const scheduleId = getScheduleId(route);
+        const routeId = route.routeId || route.transportJobDTO?.routeId || route.id;
+        const routeDate = route.routeDate || route.transportJobDTO?.routeDate || formatDateForAPI(selectedDate);
+        const vehicleId = route.transportJobDTO?.vehicleId;
+        const transportIds = route.transportIds || route.transportJobDTO?.transportIds || [];
+        const active = route.active ?? route.transportJobDTO?.active ?? true;
+
+        return {
+          scheduleId,
+          routeId,
+          routeDate,
+          vehicleId,
+          transportIds,
+          active,
+        };
+      });
+
+      // Call process-job-in-bulk API first
+      await processJobInBulk(processJobPayload);
+
+      // Only proceed with execute-routes if process-job-in-bulk succeeds
       const response = await executeTodayRouteSchedules(
         selectedScheduleIdsArray
       );
