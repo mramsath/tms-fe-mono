@@ -437,7 +437,27 @@ export default function RoutesSection({
         const routeId = route.routeId || route.transportJobDTO?.routeId || route.id;
         const routeDate = route.routeDate || route.transportJobDTO?.routeDate || formatDateForAPI(selectedDate);
         const vehicleId = route.transportJobDTO?.vehicleId;
-        const transportIds = route.transportIds || route.transportJobDTO?.transportIds || [];
+        
+        // Extract transportIds from transportOrderDTOS or transportJobDTO.transportOrders
+        let transportIds = [];
+        let transportIdsSource = 'none';
+        
+        if (route.transportOrderDTOS && Array.isArray(route.transportOrderDTOS)) {
+          transportIds = route.transportOrderDTOS.map(order => order.id);
+          transportIdsSource = 'transportOrderDTOS';
+        } else if (route.transportJobDTO?.transportOrders && Array.isArray(route.transportJobDTO.transportOrders)) {
+          transportIds = route.transportJobDTO.transportOrders.map(order => order.id);
+          transportIdsSource = 'transportJobDTO.transportOrders';
+        } else if (route.transportIds && Array.isArray(route.transportIds)) {
+          transportIds = route.transportIds;
+          transportIdsSource = 'transportIds';
+        } else if (route.transportJobDTO?.transportIds && Array.isArray(route.transportJobDTO.transportIds)) {
+          transportIds = route.transportJobDTO.transportIds;
+          transportIdsSource = 'transportJobDTO.transportIds';
+        }
+        
+        console.log(`Route ${routeId} (${scheduleId}): transportIds found in ${transportIdsSource}, count: ${transportIds.length}`, transportIds);
+        
         const active = route.active ?? route.transportJobDTO?.active ?? true;
 
         return {
