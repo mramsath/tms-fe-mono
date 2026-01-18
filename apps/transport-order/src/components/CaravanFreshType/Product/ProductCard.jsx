@@ -202,36 +202,7 @@ const ProductCard = ({
         </Typography>
       </Box>
 
-      <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
-        {/* Created At */}
-        <Box
-          sx={{
-            width: 'fit-content',
-            height: 'fit-content',
-          }}
-        >
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: '400',
-              color: '#4A4A4A',
-              fontSize: '12px',
-            }}
-          >
-            {t('products.createdAt')}
-          </Typography>
-          <Typography
-            variant="body1"
-            sx={{
-              fontWeight: '600',
-              color: '#1F1E1E',
-              fontSize: '12px',
-            }}
-          >
-            {createdAt ? new Date(createdAt).toLocaleString() : '-'}
-          </Typography>
-        </Box>
-
+      <Box display={'flex'} justifyContent={'flex-end'} alignItems={'end'}>
         {/* Three Dots Menu */}
         <ThreeDotMenu options={menuOptions} />
       </Box>

@@ -1,0 +1,372 @@
+import React from 'react';
+import {
+  Box,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Checkbox,
+  Tooltip,
+  Stack,
+  IconButton,
+  Chip,
+} from '@mui/material';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import {
+  STATUS_COLORS,
+  ORDER_STATUS_DISPLAY_NAMES,
+  PRIORITY_COLORS,
+  ORDER_PRIORITY_DISPLAY_NAMES,
+} from '../../../constants/transportOrderConstants';
+import { formatDateTime } from '../../../utils/transportOrderUtils';
+
+/**
+ * Helper function to calculate total items in an order
+ */
+const getTotalItems = (order) => {
+  if (order?.packageDTOS) {
+    return order.packageDTOS.reduce((total, pkg) => {
+      if (pkg.transportItemDTOS) {
+        return (
+          total +
+          pkg.transportItemDTOS.reduce((pkgTotal, item) => {
+            return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
+          }, 0)
+        );
+      }
+      return total;
+    }, 0);
+  }
+  return order?.productCount || 0;
+};
+
+/**
+ * Helper function to calculate total packages in an order
+ */
+const getTotalPackages = (order) => {
+  if (order?.packageDTOS) {
+    return order.packageDTOS.reduce(
+      (total, pkg) => total + (pkg.packageQty || 0),
+      0
+    );
+  }
+  return 0;
+};
+
+/**
+ * Helper function to format status label
+ */
+const formatStatusLabel = (value) => {
+  if (!value) return 'Unknown';
+  const key = value.toString().toUpperCase();
+  return (
+    ORDER_STATUS_DISPLAY_NAMES[key] ||
+    ORDER_STATUS_DISPLAY_NAMES[value] ||
+    value ||
+    'Unknown'
+  );
+};
+
+/**
+ * Helper function to get status colors
+ */
+const getStatusColors = (status) => {
+  const resolvedStatus = (status || 'UNKNOWN').toUpperCase();
+  return (
+    STATUS_COLORS[resolvedStatus] || {
+      backgroundColor: '#E3F2FD',
+      color: '#1976D2',
+    }
+  );
+};
+
+/**
+ * Helper function to format priority label
+ */
+const formatPriorityLabel = (value) => {
+  const key = (value || '').toString().toUpperCase();
+  return ORDER_PRIORITY_DISPLAY_NAMES[key] || value || 'Unknown';
+};
+
+/**
+ * Helper function to get priority colors
+ */
+const getPriorityColors = (priority) => {
+  const resolvedPriority = (priority || 'LOW').toUpperCase();
+  return (
+    PRIORITY_COLORS[resolvedPriority] || {
+      backgroundColor: '#E8F1FC',
+      color: '#1565C0',
+    }
+  );
+};
+
+/**
+ * TransportOrderTable Component
+ * Displays transport orders in a table format with selection, actions, and responsive design
+ *
+ * @param {Object} props - Component props
+ * @param {Array} props.orders - Array of order objects to display
+ * @param {Array} props.selectedOrders - Array of selected order objects
+ * @param {boolean} props.isSelectionMode - Whether selection mode is active
+ * @param {boolean} props.allSelected - Whether all orders are selected
+ * @param {boolean} props.someSelected - Whether some orders are selected
+ * @param {Function} props.handleSelectAll - Handler for select all checkbox
+ * @param {Function} props.handleCheckboxToggle - Handler for individual checkbox toggle
+ * @param {Function} props.handleView - Handler for view action
+ * @param {Function} props.handleUpdate - Handler for edit action
+ * @param {Function} props.handleDelete - Handler for delete action
+ */
+const TransportOrderTable = ({
+  orders,
+  selectedOrders,
+  isSelectionMode,
+  allSelected,
+  someSelected,
+  handleSelectAll,
+  handleCheckboxToggle,
+  handleView,
+  handleUpdate,
+  handleDelete,
+}) => {
+  return (
+    <Box
+      sx={{
+        width: '100%',
+        overflowX: 'auto',
+        pr: { xs: 1, sm: 2 },
+        // iPad Air responsive styling (820px - 1180px width range)
+        '@media (min-width: 820px) and (max-width: 1180px)': {
+          pr: 3,
+          overflowX: 'auto',
+          '&::-webkit-scrollbar': {
+            height: '8px',
+          },
+          '&::-webkit-scrollbar-track': {
+            background: '#f1f1f1',
+            borderRadius: '4px',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            background: '#888',
+            borderRadius: '4px',
+            '&:hover': {
+              background: '#555',
+            },
+          },
+        },
+      }}
+    >
+      <TableContainer
+        component={Paper}
+        sx={{
+          boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+          borderRadius: 2,
+          overflow: 'auto',
+          width: '100%',
+          maxHeight: 'calc(75vh - 100px)',
+          minWidth: {
+            xs: '100%',
+            '@media (min-width: 820px) and (max-width: 1180px)': '800px',
+          },
+        }}
+      >
+        <Table size="small" stickyHeader>
+          <TableHead
+            sx={{
+              backgroundColor: '#f7f9fb',
+              '& .MuiTableCell-root': {
+                backgroundColor: '#f7f9fb',
+              },
+            }}
+          >
+            <TableRow>
+              {isSelectionMode && (
+                <TableCell padding="checkbox" sx={{ backgroundColor: '#f7f9fb' }}>
+                  <Checkbox
+                    sx={{
+                      color: '#0E4E97',
+                    }}
+                    checked={allSelected}
+                    indeterminate={someSelected}
+                    onChange={(e) => handleSelectAll(e.target.checked)}
+                  />
+                </TableCell>
+              )}
+              <TableCell sx={{ fontWeight: 600 }}>Order No</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Customer</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Branch</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Route</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>Items</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>Crates</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Target Delivery Date</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>Status</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>Priority</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>Order Date & Time</TableCell>
+              <TableCell
+                align="center"
+                sx={{
+                  pr: { xs: 2, sm: 2 },
+                  '@media (min-width: 820px) and (max-width: 1180px)': {
+                    pr: 4,
+                  },
+                  fontWeight: 600,
+                }}
+              >
+                Actions
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {orders.map((order) => {
+              const isChecked = selectedOrders.some(
+                (item) => item.id === order.id
+              );
+              const statusColors = getStatusColors(order.orderStatus);
+              const priorityColors = getPriorityColors(order.priority);
+              return (
+                <TableRow
+                  key={order.id}
+                  hover
+                  onClick={() => handleView(order)}
+                  sx={{ cursor: 'pointer' }}
+                >
+                  {isSelectionMode && (
+                    <TableCell padding="checkbox">
+                      <Checkbox
+                        sx={{
+                          color: '#0E4E97',
+                        }}
+                        checked={isChecked}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={() => handleCheckboxToggle(order.id)}
+                      />
+                    </TableCell>
+                  )}
+                  <TableCell>{order.orderNo || order.id}</TableCell>
+                  <TableCell>{order.customerName || 'Unknown'}</TableCell>
+                  <TableCell>{order.branchName || 'Unknown'}</TableCell>
+                  <TableCell>{order.routeName || '-'}</TableCell>
+                  <TableCell align="center">
+                    <Box
+                      sx={{
+                        backgroundColor: '#DDEDFF',
+                        color: '#053E7F',
+                        px: 1,
+                        py: 0.5,
+                        borderRadius: '4px',
+                        display: 'inline-flex',
+                        minWidth: 60,
+                        justifyContent: 'center',
+                        fontWeight: 600,
+                        fontSize: '12px',
+                      }}
+                    >
+                      {getTotalItems(order)}
+                    </Box>
+                  </TableCell>
+                  <TableCell align="center">
+                    <Box
+                      sx={{
+                        backgroundColor: '#EAF7EE',
+                        color: '#0B6B2D',
+                        px: 1,
+                        py: 0.5,
+                        borderRadius: '4px',
+                        display: 'inline-flex',
+                        minWidth: 60,
+                        justifyContent: 'center',
+                        fontWeight: 600,
+                        fontSize: '12px',
+                      }}
+                    >
+                      {getTotalPackages(order)}
+                    </Box>
+                  </TableCell>
+                  <TableCell>
+                    {formatDateTime(order.earliestDeliveryDate)}
+                  </TableCell>
+                  <TableCell>
+                    <Chip
+                      label={formatStatusLabel(order.orderStatus)}
+                      size="small"
+                      sx={{
+                        fontWeight: 600,
+                        minWidth: 90,
+                        backgroundColor: statusColors.backgroundColor,
+                        color: statusColors.color,
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Chip
+                      label={formatPriorityLabel(order.priority)}
+                      size="small"
+                      sx={{
+                        fontWeight: 600,
+                        minWidth: 90,
+                        backgroundColor: priorityColors.backgroundColor,
+                        color: priorityColors.color,
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    {formatDateTime(order?.orderDateTime)}
+                  </TableCell>
+                  <TableCell
+                    align="right"
+                    sx={{
+                      pr: { xs: 2, sm: 2 },
+                      '@media (min-width: 820px) and (max-width: 1180px)': {
+                        pr: 4,
+                      },
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      justifyContent="flex-end"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Tooltip title="View">
+                        <IconButton
+                          size="small"
+                          onClick={() => handleView(order)}
+                        >
+                          <VisibilityIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Edit">
+                        <IconButton
+                          size="small"
+                          onClick={() => handleUpdate(order)}
+                        >
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Delete">
+                        <IconButton
+                          size="small"
+                          onClick={() => handleDelete(order.id)}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Stack>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Box>
+  );
+};
+
+export default TransportOrderTable;
+
