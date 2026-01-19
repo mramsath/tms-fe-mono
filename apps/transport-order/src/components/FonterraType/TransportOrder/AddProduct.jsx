@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { Box, Button, TextField, Typography, MenuItem } from '@mui/material';
-import Autocomplete from '@mui/material/Autocomplete';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AutocompleteField, InputField } from '@tms/shared';
+import { validateProductFields } from '../../../index';
 
 const AddProduct = ({
   formik,
@@ -13,33 +13,66 @@ const AddProduct = ({
   isMobile,
   categories = [],
   products = [],
+  allProducts = [],
+  packageType,
+  packageQuantity,
+  selectedPackageId,
 }) => {
+  // Debug logs removed to prevent noisy console and potential reflows
+  
   const { t } = useTranslation('transportOrder');
 
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('');
   const [uom, setUom] = useState('');
   const [errors, setErrors] = useState({});
+  const prefillKeyRef = useRef(null);
 
   // Find selected product and its uomData
   const selectedProduct = products.find((prod) => prod.id === productId);
   const uomOptions = selectedProduct?.uomData || [];
 
+  const handleClear = useCallback(() => {
+    setProductCategoryId(null);
+    setProductId('');
+    setQuantity('');
+    setUom('');
+    setErrors({});
+    setEditingProductIndex(null);
+  }, [setProductCategoryId, setEditingProductIndex]);
+
   // Populate fields when editingProductIndex changes
   useEffect(() => {
     if (editingProductIndex !== null) {
       const product =
-        formik.values.transportItemCreateDTOList[editingProductIndex];
+        formik.values.packageCreateDTOS[editingProductIndex.packageIndex]
+          ?.transportItemCreateDTOS[editingProductIndex.productIndex];
 
       if (product) {
-        const product_data = products.find(
-          (prod) => prod.id === product.productId
-        );
+        const newKey = `${editingProductIndex.packageIndex}-${editingProductIndex.productIndex}`;
+        if (prefillKeyRef.current === newKey) {
+          return;
+        }
+        // Prefer master list to resolve categoryId by productId
+        const product_data = (allProducts || []).find((p) => p.id === product.productId) ||
+          (products || []).find((p) => p.id === product.productId);
 
-        setProductCategoryId(product.categoryId || null);
-        setProductId(product.productId);
-        setQuantity(product.quantity.toString());
-        setUom(product.uomId || '');
+        const resolvedCategoryId = (product_data && product_data.categoryId) || product.categoryId || null;
+        if (resolvedCategoryId !== productCategoryId) {
+          setProductCategoryId(resolvedCategoryId);
+        }
+        if (product.productId !== productId) {
+          setProductId(product.productId);
+        }
+        const resolvedQty = ((product.totalItemQty ?? product.quantity) ?? '').toString();
+        if (resolvedQty !== quantity) {
+          setQuantity(resolvedQty);
+        }
+        const resolvedUom = product.uomId || '';
+        if (resolvedUom !== uom) {
+          setUom(resolvedUom);
+        }
+        prefillKeyRef.current = newKey;
       }
     } else if (
       editingProductIndex === null &&
@@ -47,18 +80,20 @@ const AddProduct = ({
       quantity === ''
     ) {
       handleClear();
+      prefillKeyRef.current = null;
     }
-  }, [editingProductIndex, formik.values.transportItemCreateDTOList]);
+  }, [editingProductIndex, handleClear]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const validateFields = () => {
-    const newErrors = {};
-    if (!productCategoryId)
-      newErrors.productCategory = 'Product Category is required';
-    if (!productId) newErrors.productId = 'Product is required';
-    if (!quantity) newErrors.quantity = 'Quantity is required';
-    else if (!/^\d+$/.test(quantity))
-      newErrors.quantity = 'Quantity must be a number';
-    if (uomOptions.length > 0 && !uom) newErrors.uom = 'UOM is required';
+    const validationValues = {
+      productCategoryId,
+      productId,
+      quantity,
+      uom,
+      uomOptions
+    };
+    
+    const newErrors = validateProductFields(validationValues);
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -68,36 +103,85 @@ const AddProduct = ({
 
     const newProduct = {
       productId: productId,
-      quantity: parseInt(quantity, 10),
-      uomId: uomOptions.length > 0 ? uom : selectedProduct?.uom || '',
+      totalItemQty: parseInt(quantity, 10),
+      // Auto-select first available UOM if options exist; otherwise fall back to product default
+      uomId: uomOptions.length > 0 ? (uom || uomOptions[0]?.id) : (selectedProduct?.uom || ''),
     };
 
+    // If editing an existing item, preserve the transportItemId
     if (editingProductIndex !== null) {
-      const updatedList = [...formik.values.transportItemCreateDTOList];
-      updatedList[editingProductIndex] = newProduct;
-      formik.setFieldValue('transportItemCreateDTOList', updatedList);
-      setEditingProductIndex(null);
-    } else {
-      formik.setFieldValue('transportItemCreateDTOList', [
-        ...formik.values.transportItemCreateDTOList,
-        newProduct,
-      ]);
+      const existingItem = formik.values.packageCreateDTOS[editingProductIndex.packageIndex]
+        ?.transportItemCreateDTOS[editingProductIndex.productIndex];
+      if (existingItem?.transportItemId) {
+        newProduct.transportItemId = existingItem.transportItemId;
+      }
     }
+
+    // If packageType is passed via props or exists in initialValues
+    if (packageType) {
+      const updatedPackages = [...formik.values.packageCreateDTOS];
+      const packageIndex = updatedPackages.findIndex(
+        (pkg) => pkg.type === packageType
+      );
+
+      if (packageIndex > -1) {
+        // Package exists - update the productPackageId if it's not set
+        if (!updatedPackages[packageIndex].productPackageId && selectedPackageId) {
+          updatedPackages[packageIndex].productPackageId = selectedPackageId;
+        }
+        
+        const updatedTransportList = [
+          ...updatedPackages[packageIndex].transportItemCreateDTOS,
+        ];
+
+        if (editingProductIndex !== null) {
+          updatedTransportList[editingProductIndex.productIndex] = newProduct;
+          setEditingProductIndex(null);
+        } else {
+          updatedTransportList.push(newProduct);
+        }
+
+        updatedPackages[packageIndex].transportItemCreateDTOS =
+          updatedTransportList;
+      } else {
+        // Package doesn't exist — create it
+        // For new packages, don't set productPackageId (will be handled by payload processing)
+        const newPackage = {
+          type: packageType,
+          packageQty: packageQuantity, // or default value
+          transportItemCreateDTOS: [newProduct],
+        };
+        
+        // Only set productPackageId if we're editing an existing package
+        if (editingProductIndex !== null && selectedPackageId) {
+          newPackage.productPackageId = selectedPackageId;
+        }
+        
+        updatedPackages.push(newPackage);
+      }
+
+      formik.setFieldValue('packageCreateDTOS', updatedPackages);
+    }
+    // else {
+    //   // Fallback: old logic without packageType
+    //   if (editingProductIndex !== null) {
+    //     const updatedList = [...formik.values.transportItemCreateDTOS];
+    //     updatedList[editingProductIndex] = newProduct;
+    //     formik.setFieldValue('transportItemCreateDTOS', updatedList);
+    //     setEditingProductIndex(null);
+    //   } else {
+    //     formik.setFieldValue('transportItemCreateDTOS', [
+    //       ...formik.values.transportItemCreateDTOS,
+    //       newProduct,
+    //     ]);
+    //   }
+    // }
 
     handleClear();
   };
 
-  const handleClear = () => {
-    setProductCategoryId(null);
-    setProductId('');
-    setQuantity('');
-    setUom('');
-    setErrors({});
-    setEditingProductIndex(null);
-  };
-
   return (
-    <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
+    <Box display={'flex'} flexDirection="column" flex={1}>
       <Typography variant="subtitle1" gutterBottom fontWeight={600}>
         {t('orders.addProducts')}
       </Typography>
@@ -121,7 +205,7 @@ const AddProduct = ({
               onChange={(event, value) => setProductCategoryId(value)}
               placeholder={t('orders.selectCategory')}
               error={!!errors.productCategory}
-              required
+              // required
               labelKey="name"
               valueKey="id"
             />
@@ -137,7 +221,7 @@ const AddProduct = ({
               }}
               placeholder={t('orders.selectProduct')}
               error={!!errors.productId}
-              required
+              // required
               disabled={!productCategoryId}
               labelKey="name"
               valueKey="id"
@@ -163,61 +247,12 @@ const AddProduct = ({
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               error={!!errors.quantity}
-              required
+              // required
               placeholder={t('orders.enterQuantity')}
               allowOnlyNumbers
             />
           </Box>
-          <Box flex={1}>
-            {/* {uomOptions.length > 0 ? ( */}
-            <AutocompleteField
-              label={t('orders.uom')}
-              options={uomOptions}
-              value={uom}
-              onChange={(event, value) => setUom(value)}
-              placeholder={t('orders.selectUom')}
-              error={!!errors.uom}
-              required
-              labelKey="uomCode"
-              valueKey="id"
-            />
-            {/* <TextField
-              select
-              label={t('orders.uom')}
-              name="uom"
-              value={uom}
-              onChange={(e) => setUom(e.target.value)}
-              error={!!errors.uom}
-              helperText={errors.uom}
-              required
-              fullWidth
-              placeholder={t('orders.selectUom')}
-              sx={{ backgroundColor: '#FFFFFF', borderRadius: '8px' }}
-              size="small"
-            >
-              <MenuItem value="">-- {t('orders.selectUom')} --</MenuItem>
-              {uomOptions.map((u) => (
-                <MenuItem key={u.id} value={u.uomCode}>
-                  {u.uomName}
-                </MenuItem>
-              ))}
-            </TextField> */}
-            {/* ) : (
-              <InputField
-                label={t('orders.uom')}
-                name="uom"
-                size="small"
-                value={
-                  productId
-                    ? products.find((prod) => prod.id === productId)?.uom ||
-                      'Not Found'
-                    : ''
-                }
-                disabled
-                placeholder={t('orders.selectAProduct1st')}
-              />
-            )} */}
-          </Box>
+          {/* UOM input hidden intentionally */}
         </Box>
 
         <Box display="flex" justifyContent="flex-end" gap={2}>
@@ -228,6 +263,13 @@ const AddProduct = ({
             variant="contained"
             color="primary"
             onClick={handleAddProduct}
+            disabled={
+              !productCategoryId ||
+              !productId ||
+              !quantity ||
+              packageType === '' ||
+              packageQuantity === ''
+            }
           >
             {editingProductIndex !== null ? 'Update' : 'Add'}
           </Button>

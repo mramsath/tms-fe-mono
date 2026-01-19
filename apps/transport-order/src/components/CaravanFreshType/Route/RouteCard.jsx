@@ -2,7 +2,6 @@ import React from 'react';
 import { Box, Typography, Chip, useMediaQuery, Checkbox } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import VisibilityIcon from '@mui/icons-material/Visibility';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import { ThreeDotMenu, getTenantColors } from '@tms/shared';
@@ -134,22 +133,8 @@ const RouteCard = ({ route, onDelete, onUpdate, onView, userEmail, isChecked, on
         {displayDescription}
       </Typography>
 
-      {/* Bottom Row: Created Date and Stops Count */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 'auto' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <CalendarTodayIcon sx={{ fontSize: '16px', color: '#276CB9' }} />
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: '400',
-              color: '#276CB9',
-              fontSize: '12px',
-              fontFamily: 'Lato, sans-serif',
-            }}
-          >
-            Created : {formatDate(createdAt)}
-          </Typography>
-        </Box>
+      {/* Bottom Row: Stops Count */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', mt: 'auto' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <LocationOnIcon sx={{ fontSize: '16px', color: '#6B7280' }} />
           <Typography

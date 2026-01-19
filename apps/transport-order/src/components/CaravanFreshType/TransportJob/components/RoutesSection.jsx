@@ -81,6 +81,7 @@ import {
   processJobInBulk,
   processJobInBulkForTemp,
   executeTodayRouteSchedules,
+  updateAndExecuteRoutes,
   deleteRouteSchedulesInBatch,
   updateRouteSchedule,
   createFromPreviousWeek,
@@ -425,10 +426,53 @@ export default function RoutesSection({
         return;
       }
 
-      // Call the execute-today API with only selected routes
-      const response = await executeTodayRouteSchedules(
-        selectedScheduleIdsArray
-      );
+      // Get selected routes data for processJobInBulk
+      const selectedRoutes = routes.filter(route => {
+        const scheduleId = getScheduleId(route);
+        return selectedScheduleIdsArray.includes(scheduleId);
+      });
+
+      // Build payload for processJobInBulk
+      const processJobPayload = selectedRoutes.map(route => {
+        const scheduleId = getScheduleId(route);
+        const routeId = route.routeId || route.transportJobDTO?.routeId || route.id;
+        const routeDate = route.routeDate || route.transportJobDTO?.routeDate || formatDateForAPI(selectedDate);
+        const vehicleId = route.transportJobDTO?.vehicleId;
+        
+        // Extract transportIds from transportOrderDTOS or transportJobDTO.transportOrders
+        let transportIds = [];
+        let transportIdsSource = 'none';
+        
+        if (route.transportOrderDTOS && Array.isArray(route.transportOrderDTOS)) {
+          transportIds = route.transportOrderDTOS.map(order => order.id);
+          transportIdsSource = 'transportOrderDTOS';
+        } else if (route.transportJobDTO?.transportOrders && Array.isArray(route.transportJobDTO.transportOrders)) {
+          transportIds = route.transportJobDTO.transportOrders.map(order => order.id);
+          transportIdsSource = 'transportJobDTO.transportOrders';
+        } else if (route.transportIds && Array.isArray(route.transportIds)) {
+          transportIds = route.transportIds;
+          transportIdsSource = 'transportIds';
+        } else if (route.transportJobDTO?.transportIds && Array.isArray(route.transportJobDTO.transportIds)) {
+          transportIds = route.transportJobDTO.transportIds;
+          transportIdsSource = 'transportJobDTO.transportIds';
+        }
+        
+        console.log(`Route ${routeId} (${scheduleId}): transportIds found in ${transportIdsSource}, count: ${transportIds.length}`, transportIds);
+        
+        const active = route.active ?? route.transportJobDTO?.active ?? true;
+
+        return {
+          scheduleId,
+          routeId,
+          routeDate,
+          vehicleId,
+          transportIds,
+          active,
+        };
+      });
+
+      // Call the single update-and-execute-routes API
+      const response = await updateAndExecuteRoutes(processJobPayload);
 
       // Clear selections for executed routes
       setSelectedScheduleIds(new Set());

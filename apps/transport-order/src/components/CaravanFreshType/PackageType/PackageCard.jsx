@@ -96,22 +96,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
           {description}
         </Typography>
       </Box>
-      <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
-        {/* Created At */}
-        <Box>
-          <Typography
-            variant="body2"
-            sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
-          >
-            Created At
-          </Typography>
-          <Typography
-            variant="body1"
-            sx={{ fontWeight: 600, color: '#1F1E1E', fontSize: '12px' }}
-          >
-            {createdAt ? new Date(createdAt).toLocaleString() : '-'}
-          </Typography>
-        </Box>
+      <Box display={'flex'} justifyContent={'flex-end'} alignItems={'end'}>
         <ThreeDotMenu options={menuOptions} />
       </Box>
     </Box>

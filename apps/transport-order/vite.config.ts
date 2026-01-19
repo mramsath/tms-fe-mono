@@ -32,25 +32,31 @@ export default defineConfig(() => ({
       filename: 'remoteEntry.js',
       exposes: {
         './TransportOrderPage':
-          './src/components/FonterraType/TransportOrderAllTabsV2.jsx',
+          // './src/components/FonterraType/TransportOrderAllTabsV2.jsx',
+          './src/components/FonterraType/TransportOrder/TransportOrderAllTabsV2.jsx',
         './TransportOrderV2Page':
           './src/components/CaravanFreshType/TransportOrder/TransportOrderAllTabsV2.jsx',
         './TransportJobPage_bt1':
+          // './src/components/FonterraType/TransportJob/TransportJobPage.jsx',
           './src/components/FonterraType/TransportJob/TransportJobPage.jsx',
         './TransportJobStatusPage_bt1':
+          // './src/components/FonterraType/TransportJobStatus/TransportJobStatusPage.jsx',
           './src/components/FonterraType/TransportJobStatus/TransportJobStatusPage.jsx',
         './ProductPage':
+          // './src/components/FonterraType/Product/ProductPageV2.jsx',
           './src/components/FonterraType/Product/ProductPageV2.jsx',
         './CategoryPage':
+          // './src/components/FonterraType/Category/CategoryPageV2.jsx',
           './src/components/FonterraType/Category/CategoryPageV2.jsx',
-          './ProductPageV2':
+        './ProductPageV2':
           './src/components/CaravanFreshType/Product/ProductPageV2.jsx',
         './CategoryPageV2':
           './src/components/CaravanFreshType/Category/CategoryPageV2.jsx',
         './RoutePage':
           './src/components/CaravanFreshType/Route/RoutePage.jsx',
-        './WarehousePage':
-          './src/components/FonterraType/Warehouse/WarehousePage.jsx',
+        // './WarehousePage':
+          // './src/components/FonterraType/Warehouse/WarehousePage.jsx',
+          // './src/components/FonterraType/Warehouse/WarehousePage.jsx',
 
         './TransportJobPage_bt2':
           './src/components/CaravanFreshType/TransportJob/TransportJobPage.jsx',
