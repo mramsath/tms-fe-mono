@@ -250,6 +250,11 @@ export default function RoutesHeader({
           showOutletsSection={showOutletsSection}
           onRunScheduler={onRunScheduler}
           isRunningScheduler={isRunningScheduler}
+          onUpdateAllRoutes={onUpdateAllRoutes}
+          isUpdatingPlan={isUpdatingPlan}
+          updateAllRouteLabel={
+            isUpdatingPlan ? 'Saving routes...' : 'Save Routes'
+          }
         />
         <ToggleButtonGroup
           value={viewMode}
@@ -457,6 +462,11 @@ export default function RoutesHeader({
           showOutletsSection={showOutletsSection}
           onRunScheduler={onRunScheduler}
           isRunningScheduler={isRunningScheduler}
+          onUpdateAllRoutes={onUpdateAllRoutes}
+          isUpdatingPlan={isUpdatingPlan}
+          updateAllRouteLabel={
+            isUpdatingPlan ? 'Saving routes...' : 'Save Routes'
+          }
         />
         <ToggleButtonGroup
           value={viewMode}

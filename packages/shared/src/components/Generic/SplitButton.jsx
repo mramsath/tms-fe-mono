@@ -15,12 +15,14 @@ import AddIcon from '@mui/icons-material/Add';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import DescriptionIcon from '@mui/icons-material/Description';
+import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
+import BeenhereIcon from '@mui/icons-material/Beenhere';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import SyncIcon from '@mui/icons-material/Sync';
 import CircularProgress from '@mui/material/CircularProgress';
-import { on } from 'events';
 
 const SplitButton = ({
   label,
@@ -62,6 +64,10 @@ const SplitButton = ({
   onExecuteRoutes,
   executeRoutesLabel,
   executeRoutesDisabled,
+
+  onUpdateAllRoutes,
+  updateRoutesDisabled,
+  updateAllRouteLabel,
   // new props for Wialon sync inside dropdown
   onSync,
   isSyncing = false,
@@ -414,6 +420,38 @@ const SplitButton = ({
               </MenuItem>
             </Tooltip>
           )}
+          {onUpdateAllRoutes && onExecuteRoutes && <Divider />}
+          {onUpdateAllRoutes && (
+            <Tooltip title={updateRoutesDisabled ? 'Cannot save routes' : ''}>
+              <MenuItem
+                onClick={updateRoutesDisabled ? undefined : onUpdateAllRoutes}
+                sx={{
+                  py: 1.5,
+                  opacity: updateRoutesDisabled ? 0.5 : 1,
+                  cursor: updateRoutesDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: updateRoutesDisabled
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  <BeenhereIcon
+                    sx={{ color: updateRoutesDisabled ? '#999' : '#1976d2' }}
+                  />
+                </ListItemIcon>
+                <ListItemText
+                  primary={updateAllRouteLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: updateRoutesDisabled ? '#999' : 'inherit',
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
+          )}
           {onExecuteRoutes && (
             <Tooltip
               title={executeRoutesDisabled ? 'Cannot execute routes' : ''}
@@ -432,7 +470,7 @@ const SplitButton = ({
                 }}
               >
                 <ListItemIcon>
-                  <PlayArrowIcon
+                  <PlayCircleOutlineIcon
                     sx={{ color: executeRoutesDisabled ? '#999' : '#2E7D32' }}
                   />
                 </ListItemIcon>
@@ -447,6 +485,7 @@ const SplitButton = ({
               </MenuItem>
             </Tooltip>
           )}
+
           {/* Sync Wialon option */}
           {onSync && (
             <Tooltip

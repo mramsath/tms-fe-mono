@@ -24,6 +24,10 @@ export default function RoutesActionButtons({
   onExecuteRoutes,
   isExecutingRoutes,
   hasSelectedOverloadedRoutes,
+
+  onUpdateAllRoutes,
+  isUpdatingPlan,
+  updateAllRouteLabel,
   // Create route
   onCreateRoute,
   showOutletsSection,
@@ -245,6 +249,11 @@ export default function RoutesActionButtons({
             hasSelectedOverloadedRoutes() ||
             isExecutingRoutes
           }
+          onUpdateAllRoutes={onUpdateAllRoutes}
+          updateRoutesDisabled={
+            isUpdatingPlan || selectedScheduleIds.size === 0
+          }
+          updateAllRouteLabel={updateAllRouteLabel}
           sx={{
             minWidth: { xs: '150px', sm: '140px', md: '130px' },
             '& .MuiButton-root': {
