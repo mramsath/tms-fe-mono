@@ -841,11 +841,15 @@ const handleExportRoutesCSV = () => {
       </Box>
 
       <Box sx={{ flex: 1, overflow: 'auto' }}>
-        <Tabs value={selectedTab} onChange={(event, newValue) => setSelectedTab(newValue)}>
-          <Tab label="Routes" />
-          <Tab label="Branches" disabled={!selectedRouteForTab} />
-        </Tabs>
-        {selectedTab === 0 && (
+        {/* Only show tabs in list view */}
+        {displayMode === 'list' && (
+          <Tabs value={selectedTab} onChange={(event, newValue) => setSelectedTab(newValue)}>
+            <Tab label="Routes" />
+            <Tab label="Branches" disabled={!selectedRouteForTab} />
+          </Tabs>
+        )}
+        {/* In grid view, always show routes. In list view, show based on selected tab */}
+        {(displayMode === 'grid' || selectedTab === 0) && (
           loading ? (
             <PageLoader message="Loading routes..." height="400px"   backgroundColor={themeColors.cardBackground || '#fff'}
             sx={{
