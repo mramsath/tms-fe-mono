@@ -113,7 +113,7 @@ export default function RoutesActionButtons({
         // For today's and future dates: Show Execute button and Clear Temp Routes button
         <>
           {/* Execute Routes button - always visible, disabled until routes are selected */}
-          <Tooltip
+          {/* <Tooltip
             title={
               selectedScheduleIds.size === 0
                 ? t('jobPlanner.selectRoutesToExecute') || 'Select routes to execute'
@@ -158,7 +158,7 @@ export default function RoutesActionButtons({
                 {executeRoutesLabel}
               </Button>
             </span>
-          </Tooltip>
+          </Tooltip> */}
 
           {/* Clear Temporary Routes button - only show when temporary routes are selected */}
           {selectedTempRouteIds.size > 0 && (
@@ -199,7 +199,8 @@ export default function RoutesActionButtons({
             height: { xs: '40px', sm: '38px', md: '36px' },
             fontSize: { xs: '9px', sm: '10px', md: '11px' },
             px: { xs: 2, sm: 1.5, md: 1.25 },
-            opacity: selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
+            opacity:
+              selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
           }}
         >
           {isUsingTemplate
@@ -233,8 +234,16 @@ export default function RoutesActionButtons({
           runSchedulerDisabled={isRunningScheduler}
           runSchedulerDisabledTooltip={
             isRunningScheduler
-              ? t('jobPlanner.runningScheduler') || 'Running scheduler. Please wait...'
+              ? t('jobPlanner.runningScheduler') ||
+                'Running scheduler. Please wait...'
               : ''
+          }
+          onExecuteRoutes={onExecuteRoutes}
+          executeRoutesLabel={executeRoutesLabel}
+          executeRoutesDisabled={
+            selectedScheduleIds.size === 0 ||
+            hasSelectedOverloadedRoutes() ||
+            isExecutingRoutes
           }
           sx={{
             minWidth: { xs: '150px', sm: '140px', md: '130px' },
@@ -275,4 +284,3 @@ export default function RoutesActionButtons({
     </Box>
   );
 }
-

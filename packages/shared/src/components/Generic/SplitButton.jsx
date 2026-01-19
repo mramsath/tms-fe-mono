@@ -20,6 +20,7 @@ import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import SyncIcon from '@mui/icons-material/Sync';
 import CircularProgress from '@mui/material/CircularProgress';
+import { on } from 'events';
 
 const SplitButton = ({
   label,
@@ -57,6 +58,10 @@ const SplitButton = ({
   runSchedulerLabel = 'Run Scheduler',
   runSchedulerDisabled = false,
   runSchedulerDisabledTooltip = 'Unable to run scheduler',
+
+  onExecuteRoutes,
+  executeRoutesLabel,
+  executeRoutesDisabled,
   // new props for Wialon sync inside dropdown
   onSync,
   isSyncing = false,
@@ -409,7 +414,39 @@ const SplitButton = ({
               </MenuItem>
             </Tooltip>
           )}
-
+          {onExecuteRoutes && (
+            <Tooltip
+              title={executeRoutesDisabled ? 'Cannot execute routes' : ''}
+            >
+              <MenuItem
+                onClick={executeRoutesDisabled ? undefined : onExecuteRoutes}
+                sx={{
+                  py: 1.5,
+                  opacity: executeRoutesDisabled ? 0.5 : 1,
+                  cursor: executeRoutesDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: executeRoutesDisabled
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  <PlayArrowIcon
+                    sx={{ color: executeRoutesDisabled ? '#999' : '#2E7D32' }}
+                  />
+                </ListItemIcon>
+                <ListItemText
+                  primary={executeRoutesLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: executeRoutesDisabled ? '#999' : 'inherit',
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
+          )}
           {/* Sync Wialon option */}
           {onSync && (
             <Tooltip
