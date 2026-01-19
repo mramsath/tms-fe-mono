@@ -566,16 +566,35 @@ export default function RouteScheduleCard({
       return;
     }
 
-    // Navigate to Route page with search filter
-    navigate(`?tab=Route&search=${encodeURIComponent(routeName)}`);
+    // Persist filter for RoutePage (it reads from URL `search` and/or sessionStorage `routeFilter`)
+    try {
+      sessionStorage.setItem('routeFilter', routeName);
+    } catch (e) {
+      // ignore (e.g. storage blocked)
+    }
 
-    if (onShowSnackbar) {
-      onShowSnackbar({
-        open: true,
-        message: `Navigating to route: ${routeName}`,
-        severity: 'info',
+    // In host/preview environments, navigation is controlled by the container
+    if (window.setActiveTab && typeof window.setActiveTab === 'function') {
+      // Also update URL search params for RoutePage to pick up the filter
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('tab', 'Routes');
+      currentUrl.searchParams.set('search', routeName);
+      window.history.replaceState({}, '', currentUrl.toString());
+      
+      window.setActiveTab('Routes');
+    } else {
+      // Standalone fallback: drive tab selection through URL (AppContent reads `tab`)
+      navigate({
+        pathname: '/',
+        search: `?tab=Routes&search=${encodeURIComponent(routeName)}`,
       });
     }
+
+    onShowSnackbar?.({
+      open: true,
+      message: `Navigating to route: ${routeName}`,
+      severity: 'info',
+    });
   };
   const menuOptions = [
     {
