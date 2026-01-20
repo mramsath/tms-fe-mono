@@ -266,6 +266,16 @@ export default function RoutesActionButtons({
             isUpdatingPlan || selectedScheduleIds.size === 0
           }
           updateAllRouteLabel={updateAllRouteLabel}
+          onUpdateAllRoutesTooltip={
+            isUpdatingPlan
+              ? 'Updating plan. Please wait...'
+              : selectedScheduleIds.size === 0
+              ? 'Select routes to update'
+              : updateAllRouteLabel
+          }
+          isExecutingRoutes={isExecutingRoutes}
+          isRunningScheduler={isRunningScheduler}
+          isUpdatingPlan={isUpdatingPlan}
           sx={{
             minWidth: { xs: '150px', sm: '140px', md: '130px' },
             '& .MuiButton-root': {

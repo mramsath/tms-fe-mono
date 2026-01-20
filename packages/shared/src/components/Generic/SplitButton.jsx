@@ -68,6 +68,7 @@ const SplitButton = ({
   onUpdateAllRoutes,
   updateRoutesDisabled,
   updateAllRouteLabel,
+  onUpdateAllRoutesTooltip,
   // new props for Wialon sync inside dropdown
   onSync,
   isSyncing = false,
@@ -422,7 +423,9 @@ const SplitButton = ({
           )}
           {onUpdateAllRoutes && onExecuteRoutes && <Divider />}
           {onUpdateAllRoutes && (
-            <Tooltip title={updateRoutesDisabled ? 'Cannot save routes' : ''}>
+            <Tooltip
+              title={onUpdateAllRoutesTooltip ? onUpdateAllRoutesTooltip : ''}
+            >
               <MenuItem
                 onClick={updateRoutesDisabled ? undefined : onUpdateAllRoutes}
                 sx={{
