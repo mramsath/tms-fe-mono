@@ -664,13 +664,24 @@ export const updateAndExecuteRoutes = async (routeSchedules) => {
   }
 };
 
-// Run scheduler to create route schedules from previous week (using core API client)
-export const runScheduler = async () => {
+const getRouteTimeSchedule = (date = new Date()) => {
+  const hour = date.getHours();
+  return hour < 12 ? 'MORNING' : 'EVENING';
+};
+
+export const runScheduler = async ({ routeScheduleTime } = {}) => {
   try {
+    const schedule = routeScheduleTime || getRouteTimeSchedule(new Date());
+
     const response = await coreApiClient.get(
-      '/route-schedules/create-from-previous-week'
+      '/route-schedules/create-from-previous-week',
+      {
+        params: {
+          routeScheduleTime: schedule,
+        },
+      }
     );
-    // console.log('runScheduler - Response:', response.data);
+
     return response.data;
   } catch (error) {
     console.error('Error running scheduler:', error);
