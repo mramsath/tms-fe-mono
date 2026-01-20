@@ -58,14 +58,14 @@ export default function RouteScheduleCard({
 
   // Get schedule ID first (primary identifier for route schedule instances)
   const scheduleId = route.id || route.scheduleId || null;
-  
+
   // Get route ID (underlying route template ID, fallback only)
   const routeId =
     route.routeId ||
     route.transportJobDTO?.routeId ||
     route.transportJobDTO?.id ||
     scheduleId; // fallback to scheduleId if no route template ID
-  
+
   // console.log('RouteScheduleCard - Determined scheduleId:', scheduleId, 'routeId:', routeId);
 
   const getRouteDate = () => {
@@ -223,11 +223,13 @@ export default function RouteScheduleCard({
 
   const transportOrders = getTransportOrders();
   const totalItems = calculateTotalPackageQty(transportOrders);
-  
+
   // Calculate unique branches count from transport orders
   const assignedBranchesCount = useMemo(() => {
     const branchIds = new Set(
-      transportOrders.map((o) => o.branchId || o.deliveryLocationId).filter(Boolean)
+      transportOrders
+        .map((o) => o.branchId || o.deliveryLocationId)
+        .filter(Boolean)
     );
     return branchIds.size;
   }, [transportOrders]);
@@ -818,7 +820,8 @@ export default function RouteScheduleCard({
           {/* Time Schedule Tag and Selection indicator */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             {/* Time Schedule Tag */}
-            {(route.timeSchedule || route.transportJobDTO?.timeSchedule) && (
+            {(route.routeScheduleTime ||
+              route.transportJobDTO?.routeScheduleTime) && (
               <Typography
                 variant="caption"
                 sx={{
@@ -827,7 +830,8 @@ export default function RouteScheduleCard({
                   color: 'white',
                   backgroundColor: (() => {
                     const schedule =
-                      route.timeSchedule || route.transportJobDTO?.timeSchedule;
+                      route.routeScheduleTime ||
+                      route.transportJobDTO?.routeScheduleTime;
 
                     switch (schedule) {
                       case 'MORNING':
@@ -847,7 +851,8 @@ export default function RouteScheduleCard({
               >
                 {(() => {
                   const schedule =
-                    route.timeSchedule || route.transportJobDTO?.timeSchedule;
+                    route.routeScheduleTime ||
+                    route.transportJobDTO?.routeScheduleTime;
 
                   switch (schedule) {
                     case 'MORNING':
