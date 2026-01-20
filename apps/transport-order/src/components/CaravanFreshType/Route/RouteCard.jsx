@@ -2,10 +2,12 @@ import React from 'react';
 import { Box, Typography, Chip, useMediaQuery, Checkbox } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import { ThreeDotMenu, getTenantColors } from '@tms/shared';
 
-const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckboxToggle, showCheckboxes }) => {
+const RouteCard = ({ route, onDelete, onUpdate, onView, userEmail, isChecked, onCheckboxToggle, showCheckboxes }) => {
   const { id, routeName, name, active, createdAt, description, stops, stopCount } = route;
 
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -31,6 +33,7 @@ const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckbox
   };
 
   const menuOptions = [
+    { label: 'View', action: () => onView && onView(route), icon: <VisibilityIcon fontSize="small" /> },
     { label: 'Update', action: () => onUpdate(route), icon: <EditIcon fontSize="small" /> },
     { label: 'Delete', action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
   ];

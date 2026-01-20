@@ -180,6 +180,9 @@
     "schedulerRunSuccess": "அட்டவணைப்படுத்தி இயக்கம் வெற்றிகரமாக முடிக்கப்பட்டது",
     "schedulerRunError": "அட்டவணைப்படுத்தியை இயக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
     "clickToViewVehicle": "வாகனத்தைப் பார்க்கவும்",
-    "clickToViewDriver": "இயக்குனரைப் பார்க்கவும்"
+    "clickToViewDriver": "இயக்குனரைப் பார்க்கவும்",
+    "clickToViewRoute": "பாதையைப் பார்க்கவும்",
+    "timeScheduleRequired": "தயவுசெய்து ஒரு நேர அட்டவணையைத் தேர்ந்தெடுக்கவும்",
+    "noRoutesAvailable": "பாதைகள் கிடைக்கவில்லை"
   }
 }

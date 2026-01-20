@@ -13,7 +13,7 @@ import {
 } from '@tms/shared';
 import { createRoute, updateRoute, getRoute, getAllBranches, getUnassignedBranches } from '../../../services/CaravanFreshType/RouteService';
 
-const RouteForm = ({ route, onSaved, onCancel }) => {
+const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
   const { t } = useTranslation('transportOrder');
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const [showConfirm, setShowConfirm] = useState(false);
@@ -73,7 +73,13 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
         // Fetch all available branches
         const branchesData = await getUnassignedBranches();
         console.log('Fetched branches data:', branchesData);
-        setAvailableBranches(branchesData);
+        // Sort branches alphabetically by name
+        const sortedBranches = [...branchesData].sort((a, b) => {
+          const nameA = (a.name || a.branchName || '').toLowerCase();
+          const nameB = (b.name || b.branchName || '').toLowerCase();
+          return nameA.localeCompare(nameB);
+        });
+        setAvailableBranches(sortedBranches);
 
         // If editing existing route, fetch its associated branches
         if (route?.id) {
@@ -138,7 +144,11 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
   return (
     <Box bgcolor={'#FFFFFF'} display={'flex'} flexDirection="column" gap={2} flex={1} padding={2}>
       <GenericHeader
-        title={route?.id ? (t('routes.editRoute') || 'Edit Route') : (t('routes.newRoute') || 'New Route')}
+        title={
+          viewOnlyMode 
+            ? (t('routes.viewRoute') || 'View Route')
+            : route?.id ? (t('routes.editRoute') || 'Edit Route') : (t('routes.newRoute') || 'New Route')
+        }
         onBackClick={() => confirmAndNavigate(() => onCancel && onCancel())}
         isMobile={isMobile}
       />
@@ -153,8 +163,9 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
             label={t('routes.name') || 'Route Name'}
             name="routeName"
             value={formik.values.routeName}
-            onChange={formik.handleChange}
-            onBlur={formik.handleBlur}
+            onChange={viewOnlyMode ? undefined : formik.handleChange}
+            onBlur={viewOnlyMode ? undefined : formik.handleBlur}
+            disabled={viewOnlyMode}
             required={true}
             error={formik.touched.routeName && Boolean(formik.errors.routeName)}
             helperText={formik.touched.routeName && formik.errors.routeName}
@@ -167,7 +178,7 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
               Status
             </Typography>
             <FormControlLabel
-              control={<Checkbox name="active" checked={formik.values.active} onChange={handleActiveChange} />}
+              control={<Checkbox name="active" checked={formik.values.active} onChange={viewOnlyMode ? undefined : handleActiveChange} disabled={viewOnlyMode} />}
               label={t('routes.active') || 'Active'}
             />
           </Box>
@@ -180,53 +191,54 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
               {`Associated Branches (${selectedBranches.length})`}
             </Typography>
             
-            {/* Add Branch Controls */}
-            <Box display="flex" gap={1} alignItems="center">
-              <Select
-                multiple
-                value={selectedBranchesToAdd}
-                onChange={(e) => setSelectedBranchesToAdd(e.target.value)}
-                displayEmpty
-                size="small"
-                sx={{ minWidth: 250 }}
-                disabled={loadingBranches}
-                renderValue={(selected) => {
-                  if (selected.length === 0) {
-                    return 'Select branches to add';
+            {/* Add Branch Controls - Only show when not in view-only mode */}
+            {!viewOnlyMode && (
+              <Box display="flex" gap={1} alignItems="center">
+                <Select
+                  multiple
+                  value={selectedBranchesToAdd}
+                  onChange={(e) => setSelectedBranchesToAdd(e.target.value)}
+                  displayEmpty
+                  size="small"
+                  sx={{ minWidth: 250 }}
+                  disabled={loadingBranches}
+                  renderValue={(selected) => {
+                    if (selected.length === 0) {
+                      return 'Select branches to add';
+                    }
+                    return `${selected.length} branch(es) selected`;
+                  }}
+                >
+                  {availableBranches
+                    .filter(branch => !selectedBranches.some(sb => (sb.id || sb.branchId) === (branch.id || branch.branchId)))
+                    .map((branch) => (
+                      <MenuItem key={branch.id || branch.branchId} value={branch.id || branch.branchId}>
+                        <Checkbox 
+                          checked={selectedBranchesToAdd.indexOf(branch.id || branch.branchId) > -1}
+                          sx={{ padding: '4px' }}
+                        />
+                      </MenuItem>
+                    ))
                   }
-                  return `${selected.length} branch(es) selected`;
-                }}
-              >
-                {availableBranches
-                  .filter(branch => !selectedBranches.some(sb => (sb.id || sb.branchId) === (branch.id || branch.branchId)))
-                  .map((branch) => (
-                    <MenuItem key={branch.id || branch.branchId} value={branch.id || branch.branchId}>
-                      <Checkbox 
-                        checked={selectedBranchesToAdd.indexOf(branch.id || branch.branchId) > -1}
-                        sx={{ padding: '4px' }}
-                      />
-                      <ListItemText primary={`${branch.name || branch.branchName} (${branch.id || branch.branchId})`} />
-                    </MenuItem>
-                  ))
-                }
-              </Select>
-              <Button
-                variant="contained"
-                size="small"
-                onClick={() => {
-                  if (selectedBranchesToAdd.length > 0) {
-                    const branchesToAdd = availableBranches.filter(b => 
-                      selectedBranchesToAdd.includes(b.id || b.branchId)
-                    );
-                    setSelectedBranches([...selectedBranches, ...branchesToAdd]);
-                    setSelectedBranchesToAdd([]);
-                  }
-                }}
-                disabled={selectedBranchesToAdd.length === 0 || loadingBranches}
-              >
-                Add ({selectedBranchesToAdd.length})
-              </Button>
-            </Box>
+                </Select>
+                <Button
+                  variant="contained"
+                  size="small"
+                  onClick={() => {
+                    if (selectedBranchesToAdd.length > 0) {
+                      const branchesToAdd = availableBranches.filter(b => 
+                        selectedBranchesToAdd.includes(b.id || b.branchId)
+                      );
+                      setSelectedBranches([...selectedBranches, ...branchesToAdd]);
+                      setSelectedBranchesToAdd([]);
+                    }
+                  }}
+                  disabled={selectedBranchesToAdd.length === 0 || loadingBranches}
+                >
+                  Add ({selectedBranchesToAdd.length})
+                </Button>
+              </Box>
+            )}
           </Box>
             
           <TableContainer component={Paper} sx={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}>
@@ -235,13 +247,13 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
                 <TableRow>
                   <TableCell><strong>Branch ID</strong></TableCell>
                   <TableCell><strong>Branch Name</strong></TableCell>
-                  <TableCell align="center"><strong>Actions</strong></TableCell>
+                  {!viewOnlyMode && <TableCell align="center"><strong>Actions</strong></TableCell>}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loadingBranches ? (
                   <TableRow>
-                    <TableCell colSpan={3} align="center">
+                    <TableCell colSpan={viewOnlyMode ? 2 : 3} align="center">
                       <Typography variant="body2" color="text.secondary">
                         Loading branches...
                       </Typography>
@@ -252,23 +264,25 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
                     <TableRow key={branch.id || branch.branchId || index}>
                       <TableCell>{branch.id || branch.branchId || 'N/A'}</TableCell>
                       <TableCell>{branch.name || branch.branchName || 'N/A'}</TableCell>
-                      <TableCell align="center">
-                        <IconButton
-                          size="small"
-                          color="error"
-                          onClick={() => {
-                            setSelectedBranches(selectedBranches.filter((_, i) => i !== index));
-                          }}
-                          title="Remove branch"
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </TableCell>
+                      {!viewOnlyMode && (
+                        <TableCell align="center">
+                          <IconButton
+                            size="small"
+                            color="error"
+                            onClick={() => {
+                              setSelectedBranches(selectedBranches.filter((_, i) => i !== index));
+                            }}
+                            title="Remove branch"
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={3} align="center">
+                    <TableCell colSpan={viewOnlyMode ? 2 : 3} align="center">
                       <Typography variant="body2" color="text.secondary">
                         No branches associated with this route
                       </Typography>
@@ -281,12 +295,20 @@ const RouteForm = ({ route, onSaved, onCancel }) => {
         </Box>
       </Box>
 
-      <ActionButtons
-        onCancel={() => confirmAndNavigate(() => onCancel && onCancel())}
-        onClear={() => formik.resetForm()}
-        onSave={formik.handleSubmit}
-        isLastTab={true}
-      />
+      {viewOnlyMode ? (
+        <Box display="flex" gap={2} p={2} bgcolor={'#F7F7F7'}>
+          <Button variant="outlined" color="error" onClick={() => confirmAndNavigate(() => onCancel && onCancel())}>
+            Cancel
+          </Button>
+        </Box>
+      ) : (
+        <ActionButtons
+          onCancel={() => confirmAndNavigate(() => onCancel && onCancel())}
+          onClear={() => formik.resetForm()}
+          onSave={formik.handleSubmit}
+          isLastTab={true}
+        />
+      )}
       <SnackbarComponentMUI open={snackbar.open} handleClose={() => setSnackbar({ ...snackbar, open: false })} message={snackbar.message} severity={snackbar.severity} />
       
       <ConfirmationDialog

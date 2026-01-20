@@ -81,6 +81,7 @@ export default defineConfig(() => ({
         '@mui/icons-material',
         'react-i18next',
         'i18next',
+        'react-router-dom',
       ],
     }),
   ],
