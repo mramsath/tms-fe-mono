@@ -64,7 +64,7 @@ const SplitButton = ({
   onExecuteRoutes,
   executeRoutesLabel,
   executeRoutesDisabled,
-
+  executeRoutesTooltip,
   onUpdateAllRoutes,
   updateRoutesDisabled,
   updateAllRouteLabel,
@@ -453,9 +453,7 @@ const SplitButton = ({
             </Tooltip>
           )}
           {onExecuteRoutes && (
-            <Tooltip
-              title={executeRoutesDisabled ? 'Cannot execute routes' : ''}
-            >
+            <Tooltip title={executeRoutesDisabled ? executeRoutesTooltip : ''}>
               <MenuItem
                 onClick={executeRoutesDisabled ? undefined : onExecuteRoutes}
                 sx={{

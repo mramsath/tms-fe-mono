@@ -249,6 +249,18 @@ export default function RoutesActionButtons({
             hasSelectedOverloadedRoutes() ||
             isExecutingRoutes
           }
+          executeRoutesTooltip={
+            selectedScheduleIds.size === 0
+              ? t('jobPlanner.selectRoutesToExecute') ||
+                'Select routes to execute'
+              : hasSelectedOverloadedRoutes()
+              ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
+                'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
+              : isExecutingRoutes
+              ? t('jobPlanner.executingRoutesTooltip') ||
+                'Executing routes. Please wait...'
+              : executeRoutesLabel
+          }
           onUpdateAllRoutes={onUpdateAllRoutes}
           updateRoutesDisabled={
             isUpdatingPlan || selectedScheduleIds.size === 0
