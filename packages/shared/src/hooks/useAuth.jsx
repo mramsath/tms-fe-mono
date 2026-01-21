@@ -4,6 +4,7 @@ import { jwtDecode } from 'jwt-decode';
 import { de } from 'date-fns/locale';
 import { getTenantById } from '../services/TenentService';
 import { handleSessionTimeout, clearAuthData } from '../utils/authUtils';
+import axios from 'axios';
 
 const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
   const isRun = useRef(false);
@@ -31,15 +32,31 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
     return relevantRoles;
   };
 
-  const fetchAndLogTenantDetails = async (tenantId) => {
+  /**
+   * Fetch tenant details using a direct axios call without interceptors.
+   * This is used during login flow to avoid triggering logout on 401 errors.
+   * @param {number|string} tenantId - The tenant ID to fetch
+   * @param {string} authToken - The authentication token to use
+   */
+  const fetchAndLogTenantDetails = async (tenantId, authToken) => {
     try {
-      if (tenantId) {
-        const tenantDetails = await getTenantById(tenantId);
-        console.log('Tenant details fetched successfully:', tenantDetails);
-        return tenantDetails;
+      if (tenantId && authToken) {
+        // Use direct axios call without the interceptor to avoid logout on error
+        const response = await axios.get(
+          `${import.meta.env.VITE_AUTH_API}/tenant/${tenantId}`,
+          {
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${authToken}`,
+            },
+          }
+        );
+        console.log('Tenant details fetched successfully:', response.data);
+        return response.data;
       }
     } catch (error) {
-      console.error('Failed to fetch tenant details:', error);
+      // Log the error but don't trigger logout - this is a non-critical call
+      console.warn('Failed to fetch tenant details (non-critical):', error?.message || error);
     }
     return null;
   };
@@ -83,8 +100,8 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
           const tenantId = decodedToken.tenant_id;
           console.log('User logged in successfully. Tenant ID:', tenantId);
           
-          // Fetch and log tenant details
-          await fetchAndLogTenantDetails(tenantId);
+          // Fetch and log tenant details (using direct axios to avoid interceptor during login)
+          await fetchAndLogTenantDetails(tenantId, kc.token);
           
           const userRoles = processUserRoles(decodedToken);
 
@@ -118,8 +135,8 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                   const tenantId = decoded.tenant_id;
                   console.log('Token refreshed. Tenant ID:', tenantId);
                   
-                  // Fetch and log tenant details during token refresh
-                  await fetchAndLogTenantDetails(tenantId);
+                  // Fetch and log tenant details during token refresh (using direct axios)
+                  await fetchAndLogTenantDetails(tenantId, kc.token);
                   
                   const updatedRoles = processUserRoles(decoded);
 

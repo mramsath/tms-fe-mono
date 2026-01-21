@@ -2,11 +2,12 @@ import React from 'react';
 import { Box, Typography, Chip, useMediaQuery, Checkbox } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import { ThreeDotMenu, getTenantColors } from '@tms/shared';
 
-const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckboxToggle, showCheckboxes }) => {
+const RouteCard = ({ route, onDelete, onUpdate, onView, userEmail, isChecked, onCheckboxToggle, showCheckboxes }) => {
   const { id, routeName, name, active, createdAt, description, stops, stopCount } = route;
 
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -32,12 +33,13 @@ const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckbox
   };
 
   const menuOptions = [
+    { label: 'View', action: () => onView && onView(route), icon: <VisibilityIcon fontSize="small" /> },
     { label: 'Update', action: () => onUpdate(route), icon: <EditIcon fontSize="small" /> },
     { label: 'Delete', action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
   ];
 
   const displayDescription = description || 'High-frequency route covering major downtown areas with optimized stops for maximum efficiency and customer satisfaction.';
-  const displayStops = stops || stopCount || 0;
+  const displayStops = route.defaultBranchLocationDTOS?.length || route.branches?.length || route.branchLocations?.length || route.defaultBranches?.length || route.branchLocationDTOList?.length || route.branchLocationDTOS?.length || stops || stopCount || 0;
   const themeColors = userEmail ? getTenantColors(userEmail) : {};
 
   return (
@@ -132,22 +134,8 @@ const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckbox
         {displayDescription}
       </Typography>
 
-      {/* Bottom Row: Created Date and Stops Count */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 'auto' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <CalendarTodayIcon sx={{ fontSize: '16px', color: '#276CB9' }} />
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: '400',
-              color: '#276CB9',
-              fontSize: '12px',
-              fontFamily: 'Lato, sans-serif',
-            }}
-          >
-            Created : {formatDate(createdAt)}
-          </Typography>
-        </Box>
+      {/* Bottom Row: Stops Count */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', mt: 'auto' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <LocationOnIcon sx={{ fontSize: '16px', color: '#6B7280' }} />
           <Typography

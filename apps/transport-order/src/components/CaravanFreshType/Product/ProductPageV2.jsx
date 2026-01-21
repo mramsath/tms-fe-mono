@@ -12,6 +12,7 @@ import {
   Alert,
   Box,
   Button,
+  IconButton,
   Typography,
   useMediaQuery,
   useTheme,
@@ -46,6 +47,10 @@ import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import GridViewIcon from '@mui/icons-material/GridView';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import ProductTable from './ProductTable';
 
 const ProductPageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
@@ -53,7 +58,7 @@ const ProductPageV2 = ({ userEmail }) => {
   const productExportHeaders = [
     'name',
     'itemCode',
-    'categoryId',
+    'categoryName',
     'uomData',
     'baseUom',
     'transportableVehicleCategory',
@@ -103,6 +108,7 @@ const ProductPageV2 = ({ userEmail }) => {
   const [editRowData, setEditRowData] = useState([]);
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [viewMode, setViewMode] = useState('normal'); // New state for view mode
+  const [displayMode, setDisplayMode] = useState('grid'); // New state for display mode
   const showCheckboxes = viewMode === 'select'; // Computed value
   const [isSelectionMode, setIsSelectionMode] = useState(false); // Add selection mode state
 
@@ -131,7 +137,7 @@ const ProductPageV2 = ({ userEmail }) => {
       };
 
       // Add search query
-      if (searchQuery.trim()) {
+      if (searchQuery && searchQuery.trim()) {
         params.search = searchQuery.trim();
       }
 
@@ -185,15 +191,15 @@ const ProductPageV2 = ({ userEmail }) => {
   }, [fetchProducts]);
 
   // Debounced search - reset to first page when searching
-  useEffect(() => {
-    const delayedSearch = setTimeout(() => {
-      if (currentPage !== 1 && searchQuery) {
-        setCurrentPage(1);
-      }
-    }, 500);
+  // useEffect(() => {
+  //   const delayedSearch = setTimeout(() => {
+  //     if (currentPage !== 1 && searchQuery) {
+  //       setCurrentPage(1);
+  //     }
+  //   }, 500);
 
-    return () => clearTimeout(delayedSearch);
-  }, [searchQuery, currentPage]);
+  //   return () => clearTimeout(delayedSearch);
+  // }, [searchQuery, currentPage]);
 
   // Reset to first page when date range changes - COMMENTED OUT
   // useEffect(() => {
@@ -242,9 +248,14 @@ const ProductPageV2 = ({ userEmail }) => {
     setShowProductForm(true);
   };
 
-  const handleSearch = (query) => {
-    setSearchQuery(query);
-  };
+const handleSearch = (query) => {
+  setSearchQuery((prev) => {
+    if (prev === query) return prev; // 🔒 prevent page reset
+    setCurrentPage(1);
+    return query;
+  });
+};
+
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -315,10 +326,31 @@ const ProductPageV2 = ({ userEmail }) => {
       if (format === 'csv') {
         // For CSV, flatten nested fields to match template structure
         const flattened = (allProductsForExport || []).map((p) => {
+          // Resolve category name for CSV
+          const categoryName = (() => {
+            if (p.categoryName) return p.categoryName;
+            const found = (categories || []).find(
+              (c) =>
+                (c.id && c.id === p.categoryId) ||
+                (c.name &&
+                  c.name.toLowerCase().trim() ===
+                    String(p.categoryName || '')
+                      .toLowerCase()
+                      .trim()) ||
+                (c.categoryId && c.categoryId === p.categoryId) ||
+                (c.categoryName &&
+                  c.categoryName.toLowerCase().trim() ===
+                    String(p.categoryName || '')
+                      .toLowerCase()
+                      .trim())
+            );
+            return found ? found.name || found.categoryName : '';
+          })();
+
           return {
             name: p.name || '',
             itemCode: p.itemCode || '',
-            categoryId: p.categoryId || '',
+            categoryName: categoryName || '',
             uomData: p.uomData ? JSON.stringify(p.uomData) : '',
             baseUom: p.baseUom || '',
             transportableVehicleCategory: p.transportableVehicleCategory || '',
@@ -371,7 +403,7 @@ const ProductPageV2 = ({ userEmail }) => {
       sheet.columns = [
         { header: 'name', key: 'name', width: 25 },
         { header: 'itemCode', key: 'itemCode', width: 20 },
-        { header: 'categoryId', key: 'categoryId', width: 15 },
+        { header: 'categoryName', key: 'categoryName', width: 20 },
         { header: 'uomData', key: 'uomData', width: 30 },
         { header: 'baseUom', key: 'baseUom', width: 15 },
         {
@@ -409,13 +441,16 @@ const ProductPageV2 = ({ userEmail }) => {
         categoriesSheet.addRow([5, 'Home & Garden']);
       }
 
+      // Last row index for categories (used in validation ranges)
+      const categoriesLastRow = categoriesSheet.lastRow?.number || 2;
+
       // Style header with required fields highlighted
       const headerRow = sheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
       const required = [
         'name',
         'itemCode',
-        'categoryId',
+        'categoryName',
         'baseUom',
         'transportableVehicleCategory',
         'height',
@@ -476,14 +511,16 @@ const ProductPageV2 = ({ userEmail }) => {
       // Apply validation to all rows including existing data and extra rows for editing
       const rowCount = Math.max(data.length + 10, 50); // Add extra rows for editing
       for (let row = 2; row <= rowCount; row++) {
-        // Category ID - numeric validation
+        // Category Name dropdown (choose from Categories hidden sheet)
+        sheet.getCell(`C${row}`).numFmt = '@';
         sheet.getCell(`C${row}`).dataValidation = {
-          type: 'whole',
-          operator: 'greaterThan',
-          formulae: [0],
+          type: 'list',
+          allowBlank: false,
+          formulae: [`=Categories!$B$2:$B$${categoriesLastRow}`],
           showErrorMessage: true,
-          errorTitle: 'Invalid Category ID',
-          error: 'Please enter a valid category ID (number greater than 0)',
+          errorStyle: 'warning',
+          errorTitle: 'Invalid Category',
+          error: 'Please select a valid category name from the list',
         };
 
         // Base UOM dropdown
@@ -556,10 +593,33 @@ const ProductPageV2 = ({ userEmail }) => {
       (data || []).forEach((p, index) => {
         // Add row at the correct position (row 2 + index)
         const rowNumber = 2 + index;
+        // Resolve category name for export (prefer explicit field, otherwise lookup by id)
+        const categoryNameVal = (() => {
+          if (p.categoryName) return p.categoryName;
+          const found = (categoryData || []).find(
+            (c) =>
+              (c.id && c.id === p.categoryId) ||
+              (c.name &&
+                c.name.toLowerCase().trim() ===
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim()) ||
+              (c.categoryId && c.categoryId === p.categoryId) ||
+              (c.categoryName &&
+                c.categoryName.toLowerCase().trim() ===
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim())
+          );
+          return found
+            ? found.name || found.categoryName
+            : p.categoryName || '';
+        })();
+
         sheet.getRow(rowNumber).values = [
           p.name || '',
           p.itemCode || '',
-          p.categoryId || '',
+          categoryNameVal || '',
           p.uomData ? JSON.stringify(p.uomData) : '',
           p.baseUom || '',
           p.transportableVehicleCategory || '',
@@ -946,6 +1006,19 @@ const ProductPageV2 = ({ userEmail }) => {
     return <ProductForm product={selectedProduct} />;
   }
 
+  // ✅ Frontend search filtering (fallback)
+  const filteredProducts = products.filter((p) => {
+    if (!searchQuery) return true;
+
+    const q = searchQuery.toLowerCase();
+
+    return (
+      p.name?.toLowerCase().includes(q) ||
+      p.itemCode?.toLowerCase().includes(q) ||
+      String(p.id)?.includes(q)
+    );
+  });
+
   return (
     <Box
       sx={{
@@ -1065,6 +1138,77 @@ const ProductPageV2 = ({ userEmail }) => {
             }
             executeIcon={<DeleteForeverIcon />}
           />
+
+          {/* View Mode Toggle Buttons */}
+          <ToggleButtonGroup
+            value={displayMode}
+            exclusive
+            onChange={(event, nextMode) => {
+              if (nextMode) {
+                setDisplayMode(nextMode);
+              }
+            }}
+            size="small"
+            sx={{
+              '& .MuiToggleButton-root': {
+                border: '1px solid rgba(0, 0, 0, 0.12)',
+                px: {
+                  xs: 1,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                  sm: 1.5,
+                },
+                minWidth: {
+                  xs: 40,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                  sm: 44,
+                },
+                height: {
+                  xs: 36,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                  sm: 38,
+                },
+                '&.Mui-selected': {
+                  backgroundColor: 'primary.backgroundSecondary',
+                  borderColor: 'black',
+                  '&:hover': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'primary.backgroundSecondary',
+                  },
+                },
+                '&:hover': {
+                  backgroundColor: 'action.hover',
+                  borderColor: 'black',
+                },
+              },
+            }}
+          >
+            <ToggleButton value="grid" aria-label="grid view">
+              <GridViewIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+            <ToggleButton value="list" aria-label="list view">
+              <FormatListBulletedIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+          </ToggleButtonGroup>
         </Box>
       </Box>
 
@@ -1081,37 +1225,51 @@ const ProductPageV2 = ({ userEmail }) => {
               marginRight: '10px',
             }}
           />
-        ) : (
-          <Box display="flex" flexWrap="wrap" gap={2}>
-            {products.length === 0 ? (
-              <Box
-                sx={{
-                  width: '100%',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  color: '#666',
-                  fontSize: '1.1rem',
-                }}
-              >
-                {searchQuery
-                  ? 'No products found matching your criteria'
-                  : 'No products found'}
-              </Box>
-            ) : (
-              products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onDelete={openConfirmation}
-                  onUpdate={handleUpdate}
-                  isChecked={selectedProducts.some((p) => p.id === product.id)}
-                  onCheckboxToggle={handleCheckboxToggle}
-                  showCheckboxes={showCheckboxes} // Pass to conditionally show checkboxes
-                />
-              ))
-            )}
+        ) : filteredProducts === 0 ? (
+          <Box
+            sx={{
+              width: '100%',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              color: '#666',
+              fontSize: '1.1rem',
+            }}
+          >
+            {searchQuery
+              ? 'No products found matching your criteria'
+              : 'No products found'}
           </Box>
+        ) : displayMode === 'grid' ? (
+          <Box display="flex" flexWrap="wrap" gap={2}>
+            {filteredProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onDelete={openConfirmation}
+                onUpdate={handleUpdate}
+                isChecked={selectedProducts.some((p) => p.id === product.id)}
+                onCheckboxToggle={handleCheckboxToggle}
+                showCheckboxes={showCheckboxes} // Pass to conditionally show checkboxes
+              />
+            ))}
+          </Box>
+        ) : (
+          <ProductTable
+            products={filteredProducts}
+            onView={(id) => {
+              const product = products.find((p) => p.id === id);
+              if (product) handleUpdate(product);
+            }}
+            onEdit={(id) => {
+              const product = products.find((p) => p.id === id);
+              if (product) handleUpdate(product);
+            }}
+            onDelete={(id) => {
+              setSelectedId(id);
+              setShowConfirm(true);
+            }}
+          />
         )}
       </Box>
 

@@ -4,6 +4,7 @@ import {
   isRouteAllowed,
   PageLoader,
   getTenantComponentType,
+  getTenantColors,
 } from '@tms/shared';
 import Dashboard from '../pages/Dashboard';
 import SettingsPage from '../pages/SettingsPage';
@@ -262,22 +263,29 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   //   fetchBusinessType();
   // }, [userInfo?.tenantId]);
 
+  const tenantColors = getTenantColors(userInfo?.tenantId);
+
+  const loadingFallback = (
+    <PageLoader
+      message="Loading..."
+      variant="dotted-circle"
+      size={60}
+      color={tenantColors.primary || '#053E7F'}
+      height="100%"
+      backgroundColor="transparent"
+    />
+  );
+
+  // Show loading while userInfo is being populated
+  if (!userInfo?.tenantId) {
+    return loadingFallback;
+  }
+
   // Simple tenant + role check
   // Only allow access if user has a valid role (admin, superadmin, or standard)
   if (!tenantId || !userRole || !isRouteAllowed(tenantId, userRole, route)) {
     return <div>Unauthorized Access</div>;
   }
-
-  const loadingFallback = (
-    <PageLoader
-      message="Loading remote module..."
-      variant="dotted-circle"
-      size={60}
-      color="#053E7F"
-      height="100vh"
-      backgroundColor="#f5f5f5"
-    />
-  );
 
   const renderContent = () => {
     switch (normalizedActive) {

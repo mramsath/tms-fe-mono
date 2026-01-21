@@ -130,7 +130,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     isSyncing,
     lastWialonSyncTime,
     initialLoadComplete,
-    setInitialLoadComplete,
+    // setInitialLoadComplete,
     vehicleCountByDuty,
     setVehicleCountByDuty,
   } = useVehicles({ onSnack: showSnackbar });
@@ -147,6 +147,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   const hasActivatedSearchClearRef = useRef(false);
   const hasActivatedPaginationRef = useRef(false);
   const handleSyncToggleRef = useRef(null);
+  const initialFilterAppliedRef = useRef(false);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
 
@@ -493,7 +494,8 @@ const VehiclePageV2 = ({ userEmail }) => {
   useEffect(() => {
     const vehicleFilter = sessionStorage.getItem('vehicleFilter');
     if (vehicleFilter) {
-      setSearchQuery(vehicleFilter);
+      handleSearchHook(vehicleFilter);
+      initialFilterAppliedRef.current = true;
       // Clear the filter from session storage after using it
       sessionStorage.removeItem('vehicleFilter');
     }
@@ -504,6 +506,9 @@ const VehiclePageV2 = ({ userEmail }) => {
   }, [handleSyncToggle]);
 
   useEffect(() => {
+    // Skip initial sync if we just applied a navigation filter
+    if (initialFilterAppliedRef.current) return;
+
     let isMounted = true;
 
     const runInitialSync = async () => {
@@ -515,7 +520,7 @@ const VehiclePageV2 = ({ userEmail }) => {
         if (isMounted) {
           hasActivatedSearchClearRef.current = false;
           hasActivatedPaginationRef.current = false;
-          setInitialLoadComplete(true);
+          // setInitialLoadComplete(true);
         }
       }
     };

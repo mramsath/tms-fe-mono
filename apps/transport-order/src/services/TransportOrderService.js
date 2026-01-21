@@ -294,11 +294,11 @@ export const searchTransportOrder = async (params, transportOrderData) => {
         params: queryParams,
       }
     );
-    
+
     // Return the complete response structure including orderCountByStatusDTOS
     return {
       ...getPaginatedContentV2(response.data.orderDTOS),
-      orderCountByStatusDTOS: response.data.orderCountByStatusDTOS || []
+      orderCountByStatusDTOS: response.data.orderCountByStatusDTOS || [],
     };
   } catch (error) {
     console.error('Error creating transport order:', error);
@@ -310,6 +310,19 @@ export const createBulkTransportOrders = async (transportOrderData) => {
   try {
     const response = await coreApiClient.post(
       '/transport-orders/bulk-creation',
+      transportOrderData
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error creating bulk transport orders:', error);
+    throw error;
+  }
+};
+
+export const createBulkTransportOrdersERP = async (transportOrderData) => {
+  try {
+    const response = await coreApiClient.post(
+      '/transport-orders/erp-order-bulk-insertion',
       transportOrderData
     );
     return response.data;

@@ -25,11 +25,9 @@ coreApiClient.interceptors.request.use(
     const token = localStorage.getItem('authToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      // console.log('Authorization header set:', config.headers.Authorization);
     } else {
       console.warn('No token found in localStorage for core API');
     }
-    // console.log('Request config:', config);
     return config;
   },
   (error) => {

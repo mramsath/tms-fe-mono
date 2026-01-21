@@ -1,3 +1,4 @@
+import { getTenantColors, StatusDropdown } from '@tms/shared';
 import React, { useEffect, useState } from 'react';
 import CategoryCard from './CategoryCard';
 import {
@@ -6,39 +7,44 @@ import {
   updateCategory,
   createBulkCategories,
   updateBulkCategories,
+  deleteBulkCategories,
 } from '../../../services/CategoryService';
-import { Box, Button, useMediaQuery } from '@mui/material';
-import { Calendar } from 'primereact/calendar';
+import {
+  Alert,
+  Box,
+  Button,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import CategoryForm from './CategoryForm';
-import AddIcon from '@mui/icons-material/Add';
 import {
   ConfirmationDialog,
   GenericSearch,
   SplitButton,
   PaginationComponent,
-  SnackbarComponent,
   SnackbarComponentMUI,
   ModalView,
-  ExcelUpload,
   PageLoader,
+  StatusIndicators,
+  BulkSelectionBar,
 } from '@tms/shared';
 import CategoryExcelTable from './CategoryExcelTable';
+import CategoryExcelModal from './CategoryExcelModal';
 import {
   generateCategoryExcelTemplate,
   processExcelFile,
 } from '../../../utils/excelUtils';
-import {
-  convertExcelDataToJson,
-  normalizeCategoryData,
-} from '../../../utils/categoryUtils';
+import { convertExcelDataToJson } from '../../../utils/categoryUtils';
 import { bulkUploadValidationSchema } from '../../../validation/categoryValidation';
-import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
-// bulk create/update handled above
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 
-const CategoryPageV2 = () => {
+const CategoryPageV2 = ({ userEmail }) => {
+  const themeColors = getTenantColors(userEmail);
   // Category export configuration
   const categoryExportHeaders = ['id', 'name', 'description'];
 
@@ -53,6 +59,10 @@ const CategoryPageV2 = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState('All');
+  const [categoryStatuses, setCategoryStatuses] = useState([
+    { status: 'All', displayName: 'All', count: 0 },
+  ]);
   const [dateRange, setDateRange] = useState(null);
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -66,7 +76,11 @@ const CategoryPageV2 = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
 
-  // Excel upload states
+  // Selection mode states
+  const [selectedCategories, setSelectedCategories] = useState([]);
+  const [viewMode, setViewMode] = useState('normal');
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const showCheckboxes = viewMode === 'select';
   const [modalOpen, setModalOpen] = useState(false);
   const [uploadStatus, setUploadStatus] = useState(null);
   const [uploadMessage, setUploadMessage] = useState('');
@@ -76,8 +90,14 @@ const CategoryPageV2 = () => {
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
 
-  const isMobile = useMediaQuery('(max-width: 885px)');
   const { t } = useTranslation('transportOrder');
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+
+  useEffect(() => {
+    setIsStatusDropdown(isMobile);
+  }, [isMobile]);
 
   // Helper function to format date
   const formatDate = (date) => {
@@ -85,68 +105,74 @@ const CategoryPageV2 = () => {
     return date.toISOString().split('T')[0]; // Format as YYYY-MM-DD
   };
 
-  const fetchCategories = async () => {
-    try {
-      setLoading(true);
-      const params = {
-        page: currentPage - 1, // Convert to 0-based for API
-        size: pageSize,
-        sort: 'id,desc',
-      };
-
-      // Add search query
-      if (searchQuery.trim()) {
-        params.search = searchQuery.trim();
-      }
-
-      // Add date range filter
-      if (dateRange && dateRange.length === 2) {
-        params.startDate = formatDate(dateRange[0]);
-        params.endDate = formatDate(dateRange[1]);
-      }
-
-      const response = await getAllCategories(params);
-      setCategories(response.content);
-      setTotalItems(response.totalElements);
-      // Don't update currentPage here to avoid loops
-    } catch (error) {
-      console.error('Error fetching categories:', error);
-      // setSnackbar({
-      //     open: true,
-      //     message: 'Error fetching categories',
-      //     severity: 'error',
-      // });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Main effect - fetch categories when page or pageSize changes
+  // Main effect - fetch categories when page, pageSize, search, or dateRange changes
   useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        setLoading(true);
+        const params = {
+          page: currentPage - 1, // Convert to 0-based for API
+          size: pageSize,
+          sort: 'id,desc',
+        };
+
+        // Add search query
+        if (searchQuery.trim()) {
+          params.search = searchQuery.trim();
+        }
+
+        // Add date range filter
+        // if (dateRange && dateRange.length === 2) {
+        //     params.startDate = formatDate(dateRange[0]);
+        //     params.endDate = formatDate(dateRange[1]);
+        // }
+
+        const response = await getAllCategories(params);
+        setCategories(response.content);
+        setTotalItems(response.totalElements);
+        setCategoryStatuses((prev) =>
+          prev.map((item) =>
+            item.status === 'All'
+              ? { ...item, count: response.totalElements }
+              : item
+          )
+        );
+
+        // Don't update currentPage here to avoid loops
+      } catch (error) {
+        console.error('Error fetching categories:', error);
+        // setSnackbar({
+        //     open: true,
+        //     message: 'Error fetching categories',
+        //     severity: 'error',
+        // });
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchCategories();
-  }, [currentPage, pageSize]);
+  }, [currentPage, pageSize, searchQuery]);
 
   // Debounced search effect
   useEffect(() => {
     const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) {
         setCurrentPage(1); // This will trigger fetchCategories via the main effect
-      } else {
-        fetchCategories(); // If already on page 1, fetch directly
       }
     }, 500);
 
     return () => clearTimeout(delayedSearch);
   }, [searchQuery]);
 
-  // Date range effect
-  useEffect(() => {
-    if (currentPage !== 1) {
-      setCurrentPage(1); // This will trigger fetchCategories via the main effect
-    } else {
-      fetchCategories(); // If already on page 1, fetch directly
-    }
-  }, [dateRange]);
+  // Date range effect - COMMENTED OUT
+  // useEffect(() => {
+  //     if (currentPage !== 1) {
+  //         setCurrentPage(1); // This will trigger fetchCategories via the main effect
+  //     } else {
+  //         fetchCategories(); // If already on page 1, fetch directly
+  //     }
+  // }, [dateRange]);
 
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
@@ -170,7 +196,8 @@ const CategoryPageV2 = () => {
         message: 'Category deleted successfully',
         severity: 'success',
       });
-      fetchCategories();
+      setCurrentPage(1);
+      setSearchQuery('');
     } catch (error) {
       console.error('Error deleting category:', error.response.data.message);
 
@@ -204,14 +231,101 @@ const CategoryPageV2 = () => {
     setSearchQuery(query);
   };
 
+  const handleStatusClick = (status) => {
+    setSelectedStatus(status);
+    setCurrentPage(1);
+  };
+
   const handleDateRangeChange = (e) => {
     setDateRange(e.value);
   };
 
   const clearAllFilters = () => {
     setSearchQuery('');
-    setDateRange(null);
+    // setDateRange(null);
+    setSelectedStatus('All');
     setCurrentPage(1);
+  };
+
+  // Selection mode handlers
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      setViewMode(next ? 'select' : 'normal');
+      if (!next) {
+        setSelectedCategories([]);
+      }
+      return next;
+    });
+  };
+
+  const handleCheckboxToggle = (id) => {
+    setSelectedCategories((prevSelected) => {
+      let updatedSelected = [...prevSelected];
+      const selectedCategory = categories.find(
+        (category) => category.id === id
+      );
+
+      if (updatedSelected.some((category) => category.id === id)) {
+        // Remove the category if it is already selected
+        updatedSelected = updatedSelected.filter(
+          (category) => category.id !== id
+        );
+      } else if (selectedCategory) {
+        // Add the full category object if it is not already selected
+        updatedSelected.push(selectedCategory);
+      }
+
+      // If no categories selected, switch back to normal view
+      if (updatedSelected.length === 0) {
+        setViewMode('normal');
+        setIsSelectionMode(false);
+      }
+
+      return updatedSelected;
+    });
+  };
+
+  const allSelected =
+    categories.length > 0 && selectedCategories.length === categories.length;
+  const someSelected =
+    selectedCategories.length > 0 &&
+    selectedCategories.length < categories.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedCategories(categories);
+    } else {
+      setSelectedCategories([]);
+      // Switch back to normal view when unchecking select all
+      setViewMode('normal');
+      setIsSelectionMode(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    try {
+      const categoryIds = selectedCategories.map((category) => category.id);
+      await deleteBulkCategories(categoryIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedCategories.length} categories deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedCategories([]);
+      setViewMode('normal');
+      setIsSelectionMode(false);
+      // Refresh the categories list
+      setCurrentPage(1);
+      setSearchQuery('');
+    } catch (error) {
+      console.error('Error deleting categories:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error deleting categories',
+        severity: 'error',
+      });
+    }
   };
 
   // Excel upload handlers
@@ -239,14 +353,14 @@ const CategoryPageV2 = () => {
       };
 
       // Add date range if set
-      if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
-        const fromDate = formatDate(dateRange[0]);
-        const toDate = formatDate(dateRange[1]);
-        if (fromDate && toDate) {
-          exportParams.startDate = fromDate;
-          exportParams.endDate = toDate;
-        }
-      }
+      // if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
+      //     const fromDate = formatDate(dateRange[0]);
+      //     const toDate = formatDate(dateRange[1]);
+      //     if (fromDate && toDate) {
+      //         exportParams.startDate = fromDate;
+      //         exportParams.endDate = toDate;
+      //     }
+      // }
 
       // Fetch all categories for export
       const exportResponse = await getAllCategories(exportParams);
@@ -588,7 +702,8 @@ const CategoryPageV2 = () => {
         message: `Successfully processed ${jsonData.length} category record(s)!`,
         severity: 'success',
       });
-      fetchCategories();
+      setCurrentPage(1);
+      setSearchQuery('');
       handleModalClose();
     } catch (error) {
       let message = 'Bulk category creation failed.';
@@ -619,7 +734,7 @@ const CategoryPageV2 = () => {
     <Box
       sx={{
         height: '84vh',
-        backgroundColor: '#F7F7F7',
+        // backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -627,63 +742,107 @@ const CategoryPageV2 = () => {
     >
       {/* Header Section with Tabs and Controls */}
       <Box
-        display="flex"
-        flexWrap={'wrap'}
-        justifyContent="space-between"
-        alignItems="center"
-        gap={2}
-        style={{
-          height: 'auto',
-          position: 'sticky',
-          top: 0,
-          zIndex: 10,
-          backgroundColor: '#F7F7F7',
+        sx={{
+          backgroundColor: themeColors?.cardBackground || '#fff',
+          padding: '16px',
+          marginTop: '8px',
+          marginRight: '10px',
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
         }}
       >
         {/* Left side - empty for now */}
-        <Box></Box>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
+        >
+          <Box sx={{ minWidth: 120 }}>
+            {isStatusDropdown ? (
+              <StatusDropdown
+                value={selectedStatus}
+                onChange={(e) => handleStatusClick(e.target.value)}
+                options={categoryStatuses}
+              />
+            ) : (
+              <StatusIndicators
+                statuses={categoryStatuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
+                selectedStatus={
+                  selectedStatus === 'All'
+                    ? 'All'
+                    : categoryStatuses.find((s) => s.status === selectedStatus)
+                        ?.displayName || selectedStatus
+                }
+                handleStatusClick={(displayName) => {
+                  const statusObj = categoryStatuses.find(
+                    (s) =>
+                      s.displayName === displayName || s.status === displayName
+                  );
+                  handleStatusClick(statusObj?.status || displayName);
+                }}
+              />
+            )}
+          </Box>
+        </Box>
 
         {/* Right side - Controls Section */}
         <Box
-          display="flex"
-          alignItems="center"
-          width={isMobile ? '100%' : 'auto'}
-          gap={isMobile ? 1 : '16px'}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            minWidth: 'fit-content',
+          }}
         >
-          <Calendar
-            value={dateRange}
-            onChange={handleDateRangeChange}
-            selectionMode="range"
-            placeholder="Select Date Range"
-            showIcon
-            style={{
-              width: isMobile ? '50%' : '250px',
-              borderColor: '#0056b3',
-              color: '#0056b3',
-              backgroundColor: 'transparent',
-            }}
-            inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
-          />
-
+          {/* <Calendar
+                        value={dateRange}
+                        onChange={handleDateRangeChange}
+                        selectionMode="range"
+                        placeholder="Select Date Range"
+                        showIcon
+                        style={{
+                            width: isMobile ? '50%' : '250px',
+                            borderColor: '#0056b3',
+                            color: '#0056b3',
+                            backgroundColor: 'transparent',
+                        }}
+                        inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
+                    /> */}
           <GenericSearch
             onSearch={handleSearch}
             placeholder="Search Categories"
             isMobile={isMobile}
             value={searchQuery}
           />
-
           {/* Clear Filters Button */}
-          {(searchQuery || dateRange) && (
+          {(searchQuery || selectedStatus !== 'All') && (
             <Button
               variant="outlined"
               onClick={clearAllFilters}
-              size="small"
-              sx={{ whiteSpace: 'nowrap' }}
+              sx={{
+                whiteSpace: 'nowrap',
+                minWidth: '120px',
+                height: '40px',
+                borderRadius: '8px',
+                fontWeight: 600,
+                fontSize: '13px',
+                padding: '0 16px',
+              }}
             >
               Clear Filters
             </Button>
-          )}
-
+          )}{' '}
           <SplitButton
             label={t('categories.newCategory')}
             onLabelClick={() => setShowCategoryForm(true)}
@@ -692,6 +851,11 @@ const CategoryPageV2 = () => {
             onImport={() => setModalOpen(true)}
             exportLabel="Export Categories"
             importLabel="Import Categories"
+            onExecute={handleToggleSelectionMode}
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
         </Box>
       </Box>
@@ -699,9 +863,18 @@ const CategoryPageV2 = () => {
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
-          <PageLoader message="Loading categories..." height="400px" />
+          <PageLoader
+            message="Loading categories..."
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight: '10px',
+            }}
+          />
         ) : (
-          <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
+          <Box display="flex" flexWrap="wrap" gap={2}>
             {categories.length === 0 ? (
               <Box
                 sx={{
@@ -713,7 +886,7 @@ const CategoryPageV2 = () => {
                   fontSize: '1.1rem',
                 }}
               >
-                {searchQuery || dateRange
+                {searchQuery || selectedStatus !== 'All'
                   ? 'No categories found matching your criteria'
                   : 'No categories found'}
               </Box>
@@ -724,12 +897,30 @@ const CategoryPageV2 = () => {
                   category={category}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
+                  isChecked={selectedCategories.some(
+                    (c) => c.id === category.id
+                  )}
+                  onCheckboxToggle={handleCheckboxToggle}
+                  showCheckboxes={showCheckboxes}
                 />
               ))
             )}
           </Box>
         )}
       </Box>
+
+      {isSelectionMode && (
+        <BulkSelectionBar
+          selectedCount={selectedCategories.length}
+          totalCount={categories.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="categorie"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel="Delete Selected Categories"
+        />
+      )}
 
       <PaginationComponent
         totalItems={totalItems}
@@ -761,32 +952,37 @@ const CategoryPageV2 = () => {
       <ModalView
         open={modalOpen}
         onClose={handleModalClose}
-        maxWidth={previewData ? 'md' : 'sm'}
+        maxWidth={tableData ? 'md' : 'sm'}
       >
-        <ExcelUpload
+        <CategoryExcelModal
           handleDownloadTemplate={handleDownloadTemplate}
           handleFileUpload={handleFileUpload}
           uploadStatus={uploadStatus}
           uploadMessage={uploadMessage}
           uploading={uploading}
-        />
-        {/* Editable Preview Table - Show when there's data */}
-        {previewData &&
-          previewData.length > 0 &&
-          (uploadStatus === 'error' || uploadStatus === 'success') && (
-            <CategoryExcelTable
-              previewData={previewData}
-              editRowIdx={editRowIdx}
-              setEditRowData={setEditRowData}
-              editRowData={editRowData}
-              onCancelEdit={handleCancelEdit}
-              onDeleteRow={handleDeleteRow}
-              onEditRow={handleEditRow}
-              onSaveRow={handleSaveRow}
-              onSendToBackend={handleSendToBackend}
-              uploading={uploading}
-            />
-          )}
+          tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
+        >
+          <CategoryExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+            uploading={uploading}
+          />
+        </CategoryExcelModal>
       </ModalView>
     </Box>
   );

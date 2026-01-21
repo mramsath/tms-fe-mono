@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box } from '@mui/material';
-import RouteCard from '../../RouteCard';
+import RouteScheduleCard from '../../RouteScheduleCard';
 import { isRouteExecuted, getScheduleId, isToday } from '../utils/routeHelpers';
 import { isPermanentRouteSelectable } from '../utils/routeSelectability';
 import EmptyState from './EmptyState';
@@ -57,33 +57,31 @@ export default function RoutesGrid({
 
       {/* Route cards */}
       {visibleRoutes.map((route) => {
-        const routeId =
-          route.routeId ||
-          route.transportJobDTO?.routeId ||
-          route.transportJobDTO?.id ||
-          route.id;
         const scheduleId = getScheduleId(route);
+
+        // ✅ Use scheduleId as primary unique identifier for route schedule instances
+        const routeKey = route.isTemporary
+          ? `temp-${route.tempId}`
+          : `perm-${scheduleId}`;
 
         // Handle selection differently for temporary vs permanent routes
         let isSelectable, isSelected, onToggleSelection;
 
         if (route.isTemporary) {
-          // For temporary routes: always selectable when on today's date
+          // Temporary routes: selectable only for today
           isSelectable = isToday(selectedDate);
           isSelected = selectedTempRouteIds.has(route.tempId);
-          onToggleSelection = () =>
-            onToggleTempRouteSelection(route.tempId);
+          onToggleSelection = () => onToggleTempRouteSelection(route.tempId);
         } else {
-          // For permanent routes: selectable if not executed and not temporary
+          // Permanent routes
           isSelectable = isPermanentRouteSelectable(route, selectedDate);
           isSelected = selectedScheduleIds.has(scheduleId);
-          onToggleSelection = () =>
-            onToggleRouteSelection(scheduleId);
+          onToggleSelection = () => onToggleRouteSelection(scheduleId);
         }
 
         return (
-          <RouteCard
-            key={routeId}
+          <RouteScheduleCard
+            key={routeKey} // ✅ GUARANTEED UNIQUE
             route={route}
             onRemoveTransportOrder={onRemoveTransportOrder}
             onDeleteRoute={onDeleteRoute}
@@ -105,4 +103,3 @@ export default function RoutesGrid({
     </Box>
   );
 }
-

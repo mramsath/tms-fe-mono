@@ -1,13 +1,24 @@
+import { getTenantColors, StatusDropdown } from '@tms/shared';
 import React, { useEffect, useState, useCallback } from 'react';
 import ProductCard from './ProductCard';
 import {
   getAllProducts,
   deleteProduct,
   createBulkProducts,
+  deleteBulkProducts,
 } from '../../../services/ProductService';
 import { getAllCategories } from '../../../services/CategoryService';
-import { Box, Button, useMediaQuery } from '@mui/material';
-import { Calendar } from 'primereact/calendar';
+import {
+  Alert,
+  Box,
+  Button,
+  IconButton,
+  Typography,
+  useMediaQuery,
+  useTheme,
+  Select,
+  MenuItem,
+} from '@mui/material';
 import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
 import {
@@ -17,10 +28,12 @@ import {
   PaginationComponent,
   SnackbarComponentMUI,
   ModalView,
-  ExcelUpload,
   PageLoader,
+  StatusIndicators,
+  BulkSelectionBar,
 } from '@tms/shared';
 import ProductExcelTable from './ProductExcelTable';
+import ProductExcelModal from './ProductExcelModal';
 import {
   generateProductExcelTemplate,
   processExcelFile,
@@ -33,13 +46,19 @@ import { bulkUploadValidationSchema } from '../../../validation/productValidatio
 import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import GridViewIcon from '@mui/icons-material/GridView';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import ProductTable from './ProductTable';
 
-const ProductPageV2 = () => {
+const ProductPageV2 = ({ userEmail }) => {
+  const themeColors = getTenantColors(userEmail);
   // Product export configuration - only include specified keys
   const productExportHeaders = [
     'name',
     'itemCode',
-    'categoryId',
+    'categoryName',
     'uomData',
     'baseUom',
     'transportableVehicleCategory',
@@ -59,6 +78,11 @@ const ProductPageV2 = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState('All');
+  const [productStatuses, setProductStatuses] = useState([
+    { status: 'All', displayName: 'All', count: 0 },
+    // Remove the 'select' option from here
+  ]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [dateRange, setDateRange] = useState(null);
   const [showProductForm, setShowProductForm] = useState(false);
@@ -82,9 +106,20 @@ const ProductPageV2 = () => {
   const [previewData, setPreviewData] = useState(null);
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
+  const [selectedProducts, setSelectedProducts] = useState([]);
+  const [viewMode, setViewMode] = useState('normal'); // New state for view mode
+  const [displayMode, setDisplayMode] = useState('grid'); // New state for display mode
+  const showCheckboxes = viewMode === 'select'; // Computed value
+  const [isSelectionMode, setIsSelectionMode] = useState(false); // Add selection mode state
 
-  const isMobile = useMediaQuery('(max-width: 885px)');
   const { t } = useTranslation('transportOrder');
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  const bulkDeleteLabel = `Delete Product (${selectedProducts.length})`;
+  useEffect(() => {
+    setIsStatusDropdown(isMobile);
+  }, [isMobile]);
 
   // Helper function to format date
   const formatDate = (date) => {
@@ -102,24 +137,29 @@ const ProductPageV2 = () => {
       };
 
       // Add search query
-      if (searchQuery.trim()) {
+      if (searchQuery && searchQuery.trim()) {
         params.search = searchQuery.trim();
       }
 
       // Add date range filter
-      if (dateRange && dateRange.length === 2) {
-        params.startDate = formatDate(dateRange[0]);
-        params.endDate = formatDate(dateRange[1]);
-      }
+      // if (dateRange && dateRange.length === 2) {
+      //     params.startDate = formatDate(dateRange[0]);
+      //     params.endDate = formatDate(dateRange[1]);
+      // }
 
       const response = await getAllProducts(params);
       // Filter products to show only active ones
-      const activeProducts = response.content.filter(
-        (product) => product.active === true
-      );
-      setProducts(activeProducts);
-      setTotalItems(activeProducts.length);
+
+      setProducts(response.content);
+      setTotalItems(response.totalElements);
       setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
+      setProductStatuses((prev) =>
+        prev.map((item) =>
+          item.status === 'All'
+            ? { ...item, count: response.totalElements }
+            : item
+        )
+      );
     } catch (error) {
       console.error('Error fetching products:', error);
       // setSnackbar({
@@ -130,7 +170,7 @@ const ProductPageV2 = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, searchQuery, dateRange]);
+  }, [currentPage, pageSize, searchQuery]);
 
   // Fetch categories on component mount
   useEffect(() => {
@@ -151,22 +191,22 @@ const ProductPageV2 = () => {
   }, [fetchProducts]);
 
   // Debounced search - reset to first page when searching
-  useEffect(() => {
-    const delayedSearch = setTimeout(() => {
-      if (currentPage !== 1 && searchQuery) {
-        setCurrentPage(1);
-      }
-    }, 500);
+  // useEffect(() => {
+  //   const delayedSearch = setTimeout(() => {
+  //     if (currentPage !== 1 && searchQuery) {
+  //       setCurrentPage(1);
+  //     }
+  //   }, 500);
 
-    return () => clearTimeout(delayedSearch);
-  }, [searchQuery, currentPage]);
+  //   return () => clearTimeout(delayedSearch);
+  // }, [searchQuery, currentPage]);
 
-  // Reset to first page when date range changes
-  useEffect(() => {
-    if (dateRange && currentPage !== 1) {
-      setCurrentPage(1);
-    }
-  }, [dateRange, currentPage]);
+  // Reset to first page when date range changes - COMMENTED OUT
+  // useEffect(() => {
+  //     if (dateRange && currentPage !== 1) {
+  //         setCurrentPage(1);
+  //     }
+  // }, [dateRange, currentPage]);
 
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
@@ -190,6 +230,8 @@ const ProductPageV2 = () => {
         message: 'Product deleted successfully',
         severity: 'success',
       });
+      // Clear selection if deleted product was selected
+      setSelectedProducts((prev) => prev.filter((p) => p.id !== id));
       fetchProducts();
     } catch (error) {
       console.error('Error deleting product:', error);
@@ -206,17 +248,27 @@ const ProductPageV2 = () => {
     setShowProductForm(true);
   };
 
-  const handleSearch = (query) => {
-    setSearchQuery(query);
-  };
+const handleSearch = (query) => {
+  setSearchQuery((prev) => {
+    if (prev === query) return prev; // 🔒 prevent page reset
+    setCurrentPage(1);
+    return query;
+  });
+};
 
+
+  const handleStatusClick = (status) => {
+    setSelectedStatus(status);
+    setCurrentPage(1);
+  };
   const handleDateRangeChange = (e) => {
     setDateRange(e.value);
   };
 
   const clearAllFilters = () => {
     setSearchQuery('');
-    setDateRange(null);
+    // setDateRange(null);
+    setSelectedStatus('All');
     setCurrentPage(1);
   };
 
@@ -245,14 +297,14 @@ const ProductPageV2 = () => {
       };
 
       // Add date range if set
-      if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
-        const fromDate = formatDate(dateRange[0]);
-        const toDate = formatDate(dateRange[1]);
-        if (fromDate && toDate) {
-          exportParams.startDate = fromDate;
-          exportParams.endDate = toDate;
-        }
-      }
+      // if (dateRange && dateRange.length === 2 && dateRange[0] && dateRange[1]) {
+      //     const fromDate = formatDate(dateRange[0]);
+      //     const toDate = formatDate(dateRange[1]);
+      //     if (fromDate && toDate) {
+      //         exportParams.startDate = fromDate;
+      //         exportParams.endDate = toDate;
+      //     }
+      // }
 
       // Fetch all products for export
       const exportResponse = await getAllProducts(exportParams);
@@ -274,10 +326,31 @@ const ProductPageV2 = () => {
       if (format === 'csv') {
         // For CSV, flatten nested fields to match template structure
         const flattened = (allProductsForExport || []).map((p) => {
+          // Resolve category name for CSV
+          const categoryName = (() => {
+            if (p.categoryName) return p.categoryName;
+            const found = (categories || []).find(
+              (c) =>
+                (c.id && c.id === p.categoryId) ||
+                (c.name &&
+                  c.name.toLowerCase().trim() ===
+                    String(p.categoryName || '')
+                      .toLowerCase()
+                      .trim()) ||
+                (c.categoryId && c.categoryId === p.categoryId) ||
+                (c.categoryName &&
+                  c.categoryName.toLowerCase().trim() ===
+                    String(p.categoryName || '')
+                      .toLowerCase()
+                      .trim())
+            );
+            return found ? found.name || found.categoryName : '';
+          })();
+
           return {
             name: p.name || '',
             itemCode: p.itemCode || '',
-            categoryId: p.categoryId || '',
+            categoryName: categoryName || '',
             uomData: p.uomData ? JSON.stringify(p.uomData) : '',
             baseUom: p.baseUom || '',
             transportableVehicleCategory: p.transportableVehicleCategory || '',
@@ -330,7 +403,7 @@ const ProductPageV2 = () => {
       sheet.columns = [
         { header: 'name', key: 'name', width: 25 },
         { header: 'itemCode', key: 'itemCode', width: 20 },
-        { header: 'categoryId', key: 'categoryId', width: 15 },
+        { header: 'categoryName', key: 'categoryName', width: 20 },
         { header: 'uomData', key: 'uomData', width: 30 },
         { header: 'baseUom', key: 'baseUom', width: 15 },
         {
@@ -368,13 +441,16 @@ const ProductPageV2 = () => {
         categoriesSheet.addRow([5, 'Home & Garden']);
       }
 
+      // Last row index for categories (used in validation ranges)
+      const categoriesLastRow = categoriesSheet.lastRow?.number || 2;
+
       // Style header with required fields highlighted
       const headerRow = sheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
       const required = [
         'name',
         'itemCode',
-        'categoryId',
+        'categoryName',
         'baseUom',
         'transportableVehicleCategory',
         'height',
@@ -435,14 +511,16 @@ const ProductPageV2 = () => {
       // Apply validation to all rows including existing data and extra rows for editing
       const rowCount = Math.max(data.length + 10, 50); // Add extra rows for editing
       for (let row = 2; row <= rowCount; row++) {
-        // Category ID - numeric validation
+        // Category Name dropdown (choose from Categories hidden sheet)
+        sheet.getCell(`C${row}`).numFmt = '@';
         sheet.getCell(`C${row}`).dataValidation = {
-          type: 'whole',
-          operator: 'greaterThan',
-          formulae: [0],
+          type: 'list',
+          allowBlank: false,
+          formulae: [`=Categories!$B$2:$B$${categoriesLastRow}`],
           showErrorMessage: true,
-          errorTitle: 'Invalid Category ID',
-          error: 'Please enter a valid category ID (number greater than 0)',
+          errorStyle: 'warning',
+          errorTitle: 'Invalid Category',
+          error: 'Please select a valid category name from the list',
         };
 
         // Base UOM dropdown
@@ -515,10 +593,33 @@ const ProductPageV2 = () => {
       (data || []).forEach((p, index) => {
         // Add row at the correct position (row 2 + index)
         const rowNumber = 2 + index;
+        // Resolve category name for export (prefer explicit field, otherwise lookup by id)
+        const categoryNameVal = (() => {
+          if (p.categoryName) return p.categoryName;
+          const found = (categoryData || []).find(
+            (c) =>
+              (c.id && c.id === p.categoryId) ||
+              (c.name &&
+                c.name.toLowerCase().trim() ===
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim()) ||
+              (c.categoryId && c.categoryId === p.categoryId) ||
+              (c.categoryName &&
+                c.categoryName.toLowerCase().trim() ===
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim())
+          );
+          return found
+            ? found.name || found.categoryName
+            : p.categoryName || '';
+        })();
+
         sheet.getRow(rowNumber).values = [
           p.name || '',
           p.itemCode || '',
-          p.categoryId || '',
+          categoryNameVal || '',
           p.uomData ? JSON.stringify(p.uomData) : '',
           p.baseUom || '',
           p.transportableVehicleCategory || '',
@@ -821,15 +922,108 @@ const ProductPageV2 = () => {
     }
   };
 
+  // Selection helpers for bulk delete
+  const handleCheckboxToggle = (id) => {
+    setSelectedProducts((prevSelected) => {
+      let updatedSelected = [...prevSelected];
+      const selectedProduct = products.find((product) => product.id === id);
+
+      if (updatedSelected.some((product) => product.id === id)) {
+        // Remove the product if it is already selected
+        updatedSelected = updatedSelected.filter(
+          (product) => product.id !== id
+        );
+      } else if (selectedProduct) {
+        // Add the full product object if it is not already selected
+        updatedSelected.push(selectedProduct);
+      }
+
+      // If no products selected, switch back to normal view
+      if (updatedSelected.length === 0) {
+        setViewMode('normal');
+        setIsSelectionMode(false); // Also exit selection mode
+      }
+
+      return updatedSelected;
+    });
+  };
+
+  const allSelected =
+    products.length > 0 && selectedProducts.length === products.length;
+  const someSelected =
+    selectedProducts.length > 0 && selectedProducts.length < products.length;
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedProducts(products);
+    } else {
+      setSelectedProducts([]);
+      // Switch back to normal view when unchecking select all
+      setViewMode('normal');
+      setIsSelectionMode(false); // Exit selection mode
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedProducts.length === 0) return;
+
+    const productIds = selectedProducts.map((p) => p.id);
+
+    try {
+      await deleteBulkProducts(productIds);
+      setSnackbar({
+        open: true,
+        message: `${selectedProducts.length} product(s) deleted successfully`,
+        severity: 'success',
+      });
+      setSelectedProducts([]);
+      setViewMode('normal'); // Reset to normal view after delete
+      fetchProducts();
+    } catch (error) {
+      console.error('Error deleting bulk products:', error);
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Error deleting products. Please try again.',
+        severity: 'error',
+      });
+    }
+  };
+
+  const handleToggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      setViewMode(next ? 'select' : 'normal');
+      if (!next) {
+        setSelectedProducts([]);
+      }
+      return next;
+    });
+  };
+
   if (showProductForm) {
     return <ProductForm product={selectedProduct} />;
   }
+
+  // ✅ Frontend search filtering (fallback)
+  const filteredProducts = products.filter((p) => {
+    if (!searchQuery) return true;
+
+    const q = searchQuery.toLowerCase();
+
+    return (
+      p.name?.toLowerCase().includes(q) ||
+      p.itemCode?.toLowerCase().includes(q) ||
+      String(p.id)?.includes(q)
+    );
+  });
 
   return (
     <Box
       sx={{
         height: '84vh',
-        backgroundColor: '#F7F7F7',
+        // backgroundColor: themeColors?.backgroundTertiary || '#F7F7F7',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -837,43 +1031,72 @@ const ProductPageV2 = () => {
     >
       {/* Header Section with Tabs and Controls */}
       <Box
-        display="flex"
-        flexWrap={'wrap'}
-        justifyContent="space-between"
-        alignItems="center"
-        gap={2}
-        style={{
-          height: 'auto',
-          position: 'sticky',
-          top: 0,
-          zIndex: 10,
-          backgroundColor: '#F7F7F7',
+        sx={{
+          backgroundColor: themeColors?.cardBackground || '#fff',
+          padding: '16px',
+          marginTop: '8px',
+          marginRight: '10px',
+          borderRadius: '12px',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
         }}
       >
         {/* Left side - empty for now */}
-        <Box></Box>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            minWidth: 'fit-content',
+          }}
+        >
+          <Box sx={{ minWidth: 120 }}>
+            {isStatusDropdown ? (
+              <StatusDropdown
+                value={selectedStatus}
+                onChange={(e) => handleStatusClick(e.target.value)}
+                options={productStatuses}
+              />
+            ) : (
+              <StatusIndicators
+                statuses={productStatuses.map((s) => ({
+                  ...s,
+                  status: s.displayName || s.status,
+                }))}
+                selectedStatus={selectedStatus}
+                handleStatusClick={handleStatusClick}
+              />
+            )}
+          </Box>
+        </Box>
 
         {/* Right side - Controls Section */}
         <Box
-          display="flex"
-          alignItems="center"
-          width={isMobile ? '100%' : 'auto'}
-          gap={isMobile ? 1 : '16px'}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            minWidth: 'fit-content',
+          }}
         >
-          <Calendar
-            value={dateRange}
-            onChange={handleDateRangeChange}
-            selectionMode="range"
-            placeholder="Select Date Range"
-            showIcon
-            style={{
-              width: isMobile ? '50%' : '250px',
-              borderColor: '#0056b3',
-              color: '#0056b3',
-              backgroundColor: 'transparent',
-            }}
-            inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
-          />
+          {/* <Calendar
+                        value={dateRange}
+                        onChange={handleDateRangeChange}
+                        selectionMode="range"
+                        placeholder="Select Date Range"
+                        showIcon
+                        style={{
+                            width: isMobile ? '50%' : '250px',
+                            borderColor: '#0056b3',
+                            color: '#0056b3',
+                            backgroundColor: 'transparent',
+                        }}
+                        inputStyle={{ backgroundColor: '#ffffff', color: '#276CB9' }}
+                    /> */}
 
           <GenericSearch
             onSearch={handleSearch}
@@ -883,12 +1106,19 @@ const ProductPageV2 = () => {
           />
 
           {/* Clear Filters Button */}
-          {(searchQuery || dateRange) && (
+          {(searchQuery || selectedStatus !== 'All') && (
             <Button
               variant="outlined"
               onClick={clearAllFilters}
-              size="small"
-              sx={{ whiteSpace: 'nowrap' }}
+              sx={{
+                whiteSpace: 'nowrap',
+                minWidth: '120px',
+                height: '40px',
+                borderRadius: '8px',
+                fontWeight: 600,
+                fontSize: '13px',
+                padding: '0 16px',
+              }}
             >
               Clear Filters
             </Button>
@@ -902,44 +1132,159 @@ const ProductPageV2 = () => {
             onImport={() => setModalOpen(true)}
             exportLabel="Export Products"
             importLabel="Import Products"
+            onExecute={handleToggleSelectionMode}
+            executeLabel={
+              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+            }
+            executeIcon={<DeleteForeverIcon />}
           />
+
+          {/* View Mode Toggle Buttons */}
+          <ToggleButtonGroup
+            value={displayMode}
+            exclusive
+            onChange={(event, nextMode) => {
+              if (nextMode) {
+                setDisplayMode(nextMode);
+              }
+            }}
+            size="small"
+            sx={{
+              '& .MuiToggleButton-root': {
+                border: '1px solid rgba(0, 0, 0, 0.12)',
+                px: {
+                  xs: 1,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                  sm: 1.5,
+                },
+                minWidth: {
+                  xs: 40,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                  sm: 44,
+                },
+                height: {
+                  xs: 36,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                  sm: 38,
+                },
+                '&.Mui-selected': {
+                  backgroundColor: 'primary.backgroundSecondary',
+                  borderColor: 'black',
+                  '&:hover': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'primary.backgroundSecondary',
+                  },
+                },
+                '&:hover': {
+                  backgroundColor: 'action.hover',
+                  borderColor: 'black',
+                },
+              },
+            }}
+          >
+            <ToggleButton value="grid" aria-label="grid view">
+              <GridViewIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+            <ToggleButton value="list" aria-label="list view">
+              <FormatListBulletedIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+          </ToggleButtonGroup>
         </Box>
       </Box>
 
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
-          <PageLoader message="Loading products..." height="400px" />
-        ) : (
-          <Box display="flex" flexWrap="wrap" gap={2} padding={2}>
-            {products.length === 0 ? (
-              <Box
-                sx={{
-                  width: '100%',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  color: '#666',
-                  fontSize: '1.1rem',
-                }}
-              >
-                {searchQuery || dateRange
-                  ? 'No products found matching your criteria'
-                  : 'No products found'}
-              </Box>
-            ) : (
-              products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onDelete={openConfirmation}
-                  onUpdate={handleUpdate}
-                />
-              ))
-            )}
+          <PageLoader
+            message="Loading products..."
+            height="400px"
+            backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight: '10px',
+            }}
+          />
+        ) : filteredProducts === 0 ? (
+          <Box
+            sx={{
+              width: '100%',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              color: '#666',
+              fontSize: '1.1rem',
+            }}
+          >
+            {searchQuery
+              ? 'No products found matching your criteria'
+              : 'No products found'}
           </Box>
+        ) : displayMode === 'grid' ? (
+          <Box display="flex" flexWrap="wrap" gap={2}>
+            {filteredProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onDelete={openConfirmation}
+                onUpdate={handleUpdate}
+                isChecked={selectedProducts.some((p) => p.id === product.id)}
+                onCheckboxToggle={handleCheckboxToggle}
+                showCheckboxes={showCheckboxes} // Pass to conditionally show checkboxes
+              />
+            ))}
+          </Box>
+        ) : (
+          <ProductTable
+            products={filteredProducts}
+            onView={(id) => {
+              const product = products.find((p) => p.id === id);
+              if (product) handleUpdate(product);
+            }}
+            onEdit={(id) => {
+              const product = products.find((p) => p.id === id);
+              if (product) handleUpdate(product);
+            }}
+            onDelete={(id) => {
+              setSelectedId(id);
+              setShowConfirm(true);
+            }}
+          />
         )}
       </Box>
+
+      {isSelectionMode && ( // Conditionally render BulkSelectionBar
+        <BulkSelectionBar
+          selectedCount={selectedProducts.length}
+          totalCount={products.length}
+          allSelected={allSelected}
+          someSelected={someSelected}
+          onToggleAll={handleSelectAll}
+          itemLabel="product"
+          onPrimaryAction={handleBulkDelete}
+          primaryActionLabel={bulkDeleteLabel}
+        />
+      )}
 
       <PaginationComponent
         totalItems={totalItems}
@@ -971,32 +1316,37 @@ const ProductPageV2 = () => {
       <ModalView
         open={modalOpen}
         onClose={handleModalClose}
-        maxWidth={previewData ? 'md' : 'sm'}
+        maxWidth={tableData ? 'md' : 'sm'}
       >
-        <ExcelUpload
+        <ProductExcelModal
           handleDownloadTemplate={handleDownloadTemplate}
           handleFileUpload={handleFileUpload}
           uploadStatus={uploadStatus}
           uploadMessage={uploadMessage}
           uploading={uploading}
-        />
-        {/* Editable Preview Table - Show when there's data */}
-        {previewData &&
-          previewData.length > 0 &&
-          (uploadStatus === 'error' || uploadStatus === 'success') && (
-            <ProductExcelTable
-              previewData={previewData}
-              editRowIdx={editRowIdx}
-              setEditRowData={setEditRowData}
-              editRowData={editRowData}
-              onCancelEdit={handleCancelEdit}
-              onDeleteRow={handleDeleteRow}
-              onEditRow={handleEditRow}
-              onSaveRow={handleSaveRow}
-              onSendToBackend={handleSendToBackend}
-              uploading={uploading}
-            />
-          )}
+          tableData={tableData}
+          onBack={() => {
+            setPreviewData(null);
+            setTableData(null);
+            setUploadStatus(null);
+            setUploadMessage('');
+            setEditRowIdx(null);
+            setEditRowData([]);
+          }}
+        >
+          <ProductExcelTable
+            previewData={previewData}
+            editRowIdx={editRowIdx}
+            setEditRowData={setEditRowData}
+            editRowData={editRowData}
+            onCancelEdit={handleCancelEdit}
+            onDeleteRow={handleDeleteRow}
+            onEditRow={handleEditRow}
+            onSaveRow={handleSaveRow}
+            onSendToBackend={handleSendToBackend}
+            uploading={uploading}
+          />
+        </ProductExcelModal>
       </ModalView>
     </Box>
   );

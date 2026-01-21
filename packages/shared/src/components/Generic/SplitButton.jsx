@@ -15,7 +15,10 @@ import AddIcon from '@mui/icons-material/Add';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import DescriptionIcon from '@mui/icons-material/Description';
+import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
+import BeenhereIcon from '@mui/icons-material/Beenhere';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import SyncIcon from '@mui/icons-material/Sync';
@@ -57,6 +60,15 @@ const SplitButton = ({
   runSchedulerLabel = 'Run Scheduler',
   runSchedulerDisabled = false,
   runSchedulerDisabledTooltip = 'Unable to run scheduler',
+
+  onExecuteRoutes,
+  executeRoutesLabel,
+  executeRoutesDisabled,
+  executeRoutesTooltip,
+  onUpdateAllRoutes,
+  updateRoutesDisabled,
+  updateAllRouteLabel,
+  onUpdateAllRoutesTooltip,
   // new props for Wialon sync inside dropdown
   onSync,
   isSyncing = false,
@@ -303,8 +315,8 @@ const SplitButton = ({
                   cursor: importERPDisabled ? 'not-allowed' : 'pointer',
                   '&:hover': {
                     backgroundColor: importERPDisabled
-                    ? 'transparent'
-                    : 'rgba(0, 0, 0, 0.04)',
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
                   },
                 }}
               >
@@ -404,6 +416,71 @@ const SplitButton = ({
                     fontSize: 14,
                     fontWeight: 500,
                     color: runSchedulerDisabled ? '#999' : 'inherit',
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
+          )}
+          {onUpdateAllRoutes && onExecuteRoutes && <Divider />}
+          {onUpdateAllRoutes && (
+            <Tooltip
+              title={updateRoutesDisabled ? onUpdateAllRoutesTooltip : ''}
+            >
+              <MenuItem
+                onClick={updateRoutesDisabled ? undefined : onUpdateAllRoutes}
+                sx={{
+                  py: 1.5,
+                  opacity: updateRoutesDisabled ? 0.5 : 1,
+                  cursor: updateRoutesDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: updateRoutesDisabled
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  <BeenhereIcon
+                    sx={{ color: updateRoutesDisabled ? '#999' : '#1976d2' }}
+                  />
+                </ListItemIcon>
+                <ListItemText
+                  primary={updateAllRouteLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: updateRoutesDisabled ? '#999' : 'inherit',
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
+          )}
+          {onExecuteRoutes && (
+            <Tooltip title={executeRoutesDisabled ? executeRoutesTooltip : ''}>
+              <MenuItem
+                onClick={executeRoutesDisabled ? undefined : onExecuteRoutes}
+                sx={{
+                  py: 1.5,
+                  opacity: executeRoutesDisabled ? 0.5 : 1,
+                  cursor: executeRoutesDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: executeRoutesDisabled
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  <PlayCircleOutlineIcon
+                    sx={{ color: executeRoutesDisabled ? '#999' : '#2E7D32' }}
+                  />
+                </ListItemIcon>
+                <ListItemText
+                  primary={executeRoutesLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: executeRoutesDisabled ? '#999' : 'inherit',
                   }}
                 />
               </MenuItem>

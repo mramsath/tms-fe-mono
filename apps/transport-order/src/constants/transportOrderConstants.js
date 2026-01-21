@@ -22,7 +22,7 @@ export const ORDER_STATUS_DISPLAY_NAMES = {
   [ORDER_STATUSES.COMPLETED]: 'Completed',
   [ORDER_STATUSES.CONFIRMED]: 'Confirmed',
   [ORDER_STATUSES.CANCELLED]: 'Cancelled',
-  [ORDER_STATUSES.ALL]: 'All'
+  [ORDER_STATUSES.ALL]: 'All',
 };
 
 // Recommended status order for display
@@ -35,7 +35,7 @@ export const STATUS_DISPLAY_ORDER = [
   ORDER_STATUSES.DISPATCHED,
   ORDER_STATUSES.DELIVERED,
   ORDER_STATUSES.CONFIRMED,
-  ORDER_STATUSES.CANCELLED
+  ORDER_STATUSES.CANCELLED,
 ];
 
 export const HIDDEN_FRONTEND_STATUSES = [
@@ -46,13 +46,13 @@ export const HIDDEN_FRONTEND_STATUSES = [
 export const ORDER_PRIORITIES = {
   HIGH: 'HIGH',
   MEDIUM: 'MEDIUM',
-  LOW: 'LOW'
+  LOW: 'LOW',
 };
 
 export const ORDER_PRIORITY_DISPLAY_NAMES = {
   [ORDER_PRIORITIES.HIGH]: 'High',
   [ORDER_PRIORITIES.MEDIUM]: 'Medium',
-  [ORDER_PRIORITIES.LOW]: 'Low'
+  [ORDER_PRIORITIES.LOW]: 'Low',
 };
 
 // Default package types (fallback when API data is not available)
@@ -69,29 +69,45 @@ export const DEFAULT_PACKAGE_TYPES = [
   'Piece',
   'Carton',
   'Can',
-  'Bottle'
+  'Bottle',
 ];
 
 // Excel template configuration
 export const EXCEL_TEMPLATE_CONFIG = {
   MAX_ROWS: 50,
   REQUIRED_FIELDS: ['branchName', 'deliveryDateFrom'],
-  OPTIONAL_FIELDS: ['categoryName', 'productName', 'uomName', 'packageType', 'packageQty', 'totalItemQty'],
-  ALL_FIELDS: ['branchName', 'categoryName', 'productName', 'uomName', 'packageType', 'packageQty', 'totalItemQty', 'deliveryDateFrom']
+  OPTIONAL_FIELDS: [
+    'categoryName',
+    'productName',
+    'uomName',
+    'packageType',
+    'packageQty',
+    'totalItemQty',
+  ],
+  ALL_FIELDS: [
+    'branchName',
+    'categoryName',
+    'productName',
+    'uomName',
+    'packageType',
+    'packageQty',
+    'totalItemQty',
+    'deliveryDateFrom',
+  ],
 };
 
 // Search field configuration
 export const SEARCH_FIELDS = [
   { label: 'Order ID', value: 'id' },
   { label: 'Customer Name', value: 'customerName' },
-  { label: 'Branch Name', value: 'branchName' }
+  { label: 'Branch Name', value: 'branchName' },
 ];
 
 // Pagination defaults
 export const PAGINATION_DEFAULTS = {
   DEFAULT_PAGE_SIZE: 10,
   DEFAULT_PAGE: 1,
-  SORT_ORDER: 'id,desc'
+  SORT_ORDER: 'id,desc',
 };
 
 // Form field names
@@ -105,7 +121,7 @@ export const FORM_FIELDS = {
   PRIORITY: 'priority',
   PACKAGE_CREATE_DTOS: 'packageCreateDTOS',
   DELIVERY_DATE_FROM: 'deliveryDateFrom',
-  DELIVERY_DATE_TO: 'deliveryDateTo'
+  DELIVERY_DATE_TO: 'deliveryDateTo',
 };
 
 // Product form fields
@@ -115,7 +131,7 @@ export const PRODUCT_FORM_FIELDS = {
   QUANTITY: 'quantity',
   UOM: 'uom',
   PACKAGE_TYPE: 'packageType',
-  PACKAGE_QUANTITY: 'packageQuantity'
+  PACKAGE_QUANTITY: 'packageQuantity',
 };
 
 // Validation error messages
@@ -124,7 +140,8 @@ export const VALIDATION_MESSAGES = {
   BRANCH_REQUIRED: 'Branch is required',
   DELIVERY_DATE_FROM_REQUIRED: 'Start delivery date is required',
   DELIVERY_DATE_TO_REQUIRED: 'End delivery date is required',
-  DELIVERY_DATE_TO_AFTER_FROM: 'End delivery date must be after start delivery date',
+  DELIVERY_DATE_TO_AFTER_FROM:
+    'End delivery date must be after start delivery date',
   PRODUCT_CATEGORY_REQUIRED: 'Product Category is required',
   PRODUCT_REQUIRED: 'Product is required',
   QUANTITY_REQUIRED: 'Quantity is required',
@@ -138,63 +155,64 @@ export const VALIDATION_MESSAGES = {
   INVALID_BRANCH: 'Invalid branch name',
   INVALID_CATEGORY: 'Invalid category name',
   INVALID_PRODUCT: 'Invalid product name',
-  INVALID_UOM: 'Invalid UOM name'
+  INVALID_UOM: 'Invalid UOM name',
 };
 
 // Status color mapping
 export const STATUS_COLORS = {
   [ORDER_STATUSES.PLANNED]: {
-    backgroundColor: '#4A70A9', color: '#FFFFFF'
+    backgroundColor: '#4A70A9',
+    color: '#FFFFFF',
   },
   [ORDER_STATUSES.LOADED]: {
     backgroundColor: '#1A73E8',
-    color: '#FFFFFF'
+    color: '#FFFFFF',
   },
   [ORDER_STATUSES.PENDING]: {
-    backgroundColor: '#666666', color: '#FFFFFF'
+    backgroundColor: '#666666',
+    color: '#FFFFFF',
   },
   [ORDER_STATUSES.IN_PROGRESS]: {
     backgroundColor: '#E3F2FD',
-    color: '#1976D2'
+    color: '#1976D2',
   },
   [ORDER_STATUSES.DISPATCHED]: {
     backgroundColor: '#ebb30c',
-    color: '#FFFFFF'
+    color: '#FFFFFF',
   },
   [ORDER_STATUSES.DELIVERED]: {
     backgroundColor: '#2E7D32',
-    color: '#FFFFFF'
+    color: '#FFFFFF',
   },
   [ORDER_STATUSES.COMPLETED]: {
     backgroundColor: '#0B3B89',
-    color: '#FFFFFF'
+    color: '#FFFFFF',
   },
   [ORDER_STATUSES.CONFIRMED]: {
     backgroundColor: '#4CAF50',
-    color: '#FFFFFF'
+    color: '#FFFFFF',
   },
   [ORDER_STATUSES.CANCELLED]: {
     backgroundColor: '#8B322C',
-    color: '#FFEBEA'
-  }
+    color: '#FFEBEA',
+  },
 };
 
 // Priority color mapping
 export const PRIORITY_COLORS = {
   [ORDER_PRIORITIES.HIGH]: {
     backgroundColor: '#FDECEA',
-    color: '#B71C1C'
+    color: '#B71C1C',
   },
   [ORDER_PRIORITIES.MEDIUM]: {
     backgroundColor: '#FFF4E5',
-    color: '#EF6C00'
+    color: '#EF6C00',
   },
   [ORDER_PRIORITIES.LOW]: {
     backgroundColor: '#E8F1FC',
-    color: '#1565C0'
-  }
+    color: '#1565C0',
+  },
 };
-
 
 // Mobile breakpoints
 export const MOBILE_BREAKPOINTS = {
@@ -202,14 +220,14 @@ export const MOBILE_BREAKPOINTS = {
   MEDIUM: 850,
   LARGE: 1050,
   EXTRA_LARGE: 1320,
-  STATUS_DROPDOWN: 1550
+  STATUS_DROPDOWN: 1550,
 };
 
 // Default values
 export const DEFAULT_VALUES = {
   CUSTOMER_ID: 59,
   PRIORITY: ORDER_PRIORITIES.MEDIUM,
-  PACKAGE_TYPE: 'Box',
+  PACKAGE_TYPE: 'CRATE',
   PACKAGE_QUANTITY: 1,
-  TOTAL_ITEM_QUANTITY: 1
+  TOTAL_ITEM_QUANTITY: 1,
 };

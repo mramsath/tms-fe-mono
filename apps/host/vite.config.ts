@@ -78,6 +78,9 @@ export default defineConfig(() => ({
     port: 5173,
     host: 'localhost',
   },
+  define: {
+    global: 'window',
+  },
   plugins: [
     react(),
     federation({
@@ -93,6 +96,7 @@ export default defineConfig(() => ({
         '@mui/icons-material',
         'react-i18next',
         'i18next',
+        'react-router-dom',
       ],
     }),
   ],
