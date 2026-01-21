@@ -263,14 +263,18 @@ export default function RoutesActionButtons({
           }
           onUpdateAllRoutes={onUpdateAllRoutes}
           updateRoutesDisabled={
-            isUpdatingPlan || selectedScheduleIds.size === 0
+            isUpdatingPlan ||
+            hasSelectedOverloadedRoutes() ||
+            selectedScheduleIds.size === 0
           }
           updateAllRouteLabel={updateAllRouteLabel}
           onUpdateAllRoutesTooltip={
-            isUpdatingPlan
-              ? 'Updating plan. Please wait...'
-              : selectedScheduleIds.size === 0
+            selectedScheduleIds.size === 0
               ? 'Select routes to update'
+              : hasSelectedOverloadedRoutes()
+              ? 'Cannot save routes with overloaded capacity. Please fix the overloaded routes before saving.'
+              : isUpdatingPlan
+              ? 'Updating plan. Please wait...'
               : updateAllRouteLabel
           }
           isExecutingRoutes={isExecutingRoutes}

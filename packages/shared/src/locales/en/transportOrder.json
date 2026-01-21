@@ -294,7 +294,7 @@
     "bulkDeleteMessage": "Are you sure you want to delete the selected jobs? This action cannot be undone",
     "bulkDeleteWarning": "Deleting these jobs will permanently remove them from the system",
     "bulkDeleteConfirm": "Confirm",
-    "selectRoutesToExecute": "Select routes and execute",
+    "selectRoutesToExecute": "Select routes to execute",
     "executeRoutesLabel": "Execute Routes",
     "executingRoutes": "Executing routes...",
     "assignRouteWarning": "Please update the temporary routes to permanent before assigning new routes. Route and vehicle selection are disabled until temporary routes are resolved.",
