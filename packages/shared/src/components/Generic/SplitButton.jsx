@@ -424,7 +424,7 @@ const SplitButton = ({
           {onUpdateAllRoutes && onExecuteRoutes && <Divider />}
           {onUpdateAllRoutes && (
             <Tooltip
-              title={onUpdateAllRoutesTooltip ? onUpdateAllRoutesTooltip : ''}
+              title={updateRoutesDisabled ? onUpdateAllRoutesTooltip : ''}
             >
               <MenuItem
                 onClick={updateRoutesDisabled ? undefined : onUpdateAllRoutes}

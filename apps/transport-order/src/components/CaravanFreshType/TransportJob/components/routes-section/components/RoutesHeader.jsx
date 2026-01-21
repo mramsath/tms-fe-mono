@@ -253,7 +253,11 @@ export default function RoutesHeader({
           onUpdateAllRoutes={onUpdateAllRoutes}
           isUpdatingPlan={isUpdatingPlan}
           updateAllRouteLabel={
-            isUpdatingPlan ? 'Saving routes...' : 'Save Routes'
+            isUpdatingPlan
+              ? 'Saving routes...'
+              : selectedScheduleIds.size > 0
+              ? `Save Routes (${selectedScheduleIds.size})`
+              : 'Save Routes'
           }
         />
         <ToggleButtonGroup
@@ -465,7 +469,11 @@ export default function RoutesHeader({
           onUpdateAllRoutes={onUpdateAllRoutes}
           isUpdatingPlan={isUpdatingPlan}
           updateAllRouteLabel={
-            isUpdatingPlan ? 'Saving routes...' : 'Save Routes'
+            isUpdatingPlan
+              ? 'Saving routes...'
+              : selectedScheduleIds.size > 0
+              ? `Save Routes (${selectedScheduleIds.size})`
+              : 'Save Routes'
           }
         />
         <ToggleButtonGroup
