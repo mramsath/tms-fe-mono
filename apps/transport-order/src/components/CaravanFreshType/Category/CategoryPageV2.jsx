@@ -874,7 +874,7 @@ const CategoryPageV2 = ({ userEmail }) => {
             }}
           />
         ) : (
-          <Box display="flex" flexWrap="wrap" gap={2}>
+          <Box display="flex" flexWrap="wrap" gap={2} pt={1}>
             {categories.length === 0 ? (
               <Box
                 sx={{
@@ -902,6 +902,7 @@ const CategoryPageV2 = ({ userEmail }) => {
                   )}
                   onCheckboxToggle={handleCheckboxToggle}
                   showCheckboxes={showCheckboxes}
+                  userEmail={userEmail}
                 />
               ))
             )}

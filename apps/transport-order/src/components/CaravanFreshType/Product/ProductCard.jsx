@@ -1,9 +1,9 @@
 import React from 'react';
-import { Box, Typography, useMediaQuery, Checkbox } from '@mui/material';
+import { Box, Typography, Chip, useMediaQuery, Checkbox } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useTranslation } from 'react-i18next';
-import { ThreeDotMenu } from '@tms/shared';
+import { ThreeDotMenu, getTenantColors } from '@tms/shared';
 
 const ProductCard = ({
   product,
@@ -11,9 +11,10 @@ const ProductCard = ({
   onUpdate,
   isChecked,
   onCheckboxToggle,
-  showCheckboxes, // New prop to control checkbox visibility
+  showCheckboxes,
+  userEmail,
 }) => {
-  const { id, name, itemCode, categoryId, categoryName, createdAt } = product;
+  const { id, name, itemCode, categoryId, categoryName } = product;
 
   const { t } = useTranslation('transportOrder');
 
@@ -44,168 +45,95 @@ const ProductCard = ({
     },
   ];
 
+  const themeColors = userEmail ? getTenantColors(userEmail) : {};
+  const displayDescription = (
+    <>
+      {t('products.itemCode')}: {itemCode}
+      <br />
+      {t('products.category')}: {categoryName || categoryId || '-'}
+    </>
+  );
+
   return (
     <Box
       sx={{
         width: getWidth(),
-        height: 'fit-content',
-        borderRadius: '8px',
-        backgroundColor: '#FFFFFF',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+        minHeight: '200px',
+        borderRadius: '12px',
+        border: `1px solid ${themeColors.borderColor || '#e0e0e0'}`,
+        backgroundColor: themeColors.cardBackground || '#FFFFFF',
         padding: '16px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
         position: 'relative',
         fontFamily: 'Lato, sans-serif',
-        gap: '8px',
+        gap: '12px',
+        transition: 'all 0.3s ease-in-out',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        '&:hover': {
+          boxShadow: `0 8px 24px ${themeColors.shadow || 'rgba(0, 0, 0, 0.1)'}`,
+          transform: 'translateY(-2px)',
+          borderColor: themeColors.primary || '#1976d2',
+        },
       }}
     >
-      {/* ID */}
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-        }}
-      >
-        <Box
-          sx={{
-            width: 'fit-content',
-            height: 'fit-content',
-          }}
-        >
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: '400',
-              color: '#4A4A4A',
-              fontSize: '12px',
-            }}
-          >
-            {t('products.productId')}
-          </Typography>
-          <Typography
-            variant="body1"
-            sx={{
-              fontWeight: '600',
-              color: '#276CB9',
-              fontSize: '12px',
-            }}
-          >
-            {id}
-          </Typography>
-        </Box>
-        {showCheckboxes &&
-          onCheckboxToggle && ( // Conditionally render checkbox
+      {/* Top Row: ID and Three Dot Menu */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {showCheckboxes && onCheckboxToggle && (
             <Checkbox
               checked={isChecked || false}
               onChange={() => onCheckboxToggle(id)}
               onClick={(e) => e.stopPropagation()}
-              sx={{
-                color: 'rgba(0, 119, 25, 1)',
-                '&.Mui-checked': {
-                  color: 'rgba(0, 119, 25, 1)',
-                },
-                padding: 0,
-                margin: 0,
-                marginTop: '-2px',
-              }}
+              sx={{ padding: 0 }}
             />
           )}
-      </Box>
-
-      {/* Product Name */}
-      <Box
-        sx={{
-          width: 'fit-content',
-          height: 'fit-content',
-        }}
-      >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('products.name')}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-          }}
-        >
-          {name}
-        </Typography>
-      </Box>
-
-      {/* Item Code */}
-      <Box
-        sx={{
-          width: 'fit-content',
-          height: 'fit-content',
-        }}
-      >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('products.itemCode')}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-          }}
-        >
-          {itemCode}
-        </Typography>
-      </Box>
-
-      {/* Category */}
-      <Box
-        sx={{
-          width: 'fit-content',
-          height: 'fit-content',
-        }}
-      >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('products.category')}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-          }}
-        >
-          {categoryName || categoryId || '-'}
-        </Typography>
-      </Box>
-
-      <Box display={'flex'} justifyContent={'flex-end'} alignItems={'end'}>
-        {/* Three Dots Menu */}
+          <Chip
+            label={`PRD- ${id}`}
+            sx={{
+              backgroundColor: '#E5E7EB',
+              color: '#1F1E1E',
+              fontSize: '12px',
+              fontWeight: '600',
+              height: '24px',
+              borderRadius: '4px',
+              fontFamily: 'Lato, sans-serif',
+            }}
+          />
+        </Box>
         <ThreeDotMenu options={menuOptions} />
       </Box>
+
+      {/* Name */}
+      <Typography
+        variant="h6"
+        sx={{
+          fontWeight: '600',
+          color: '#1F1E1E',
+          fontSize: '16px',
+          fontFamily: 'Lato, sans-serif',
+          lineHeight: '1.5',
+        }}
+      >
+        {name}
+      </Typography>
+
+      {/* Description / Details */}
+      <Typography
+        variant="body2"
+        sx={{
+          fontWeight: '400',
+          color: '#6B7280',
+          fontSize: '13px',
+          fontFamily: 'Lato, sans-serif',
+          lineHeight: '1.6',
+          flex: 1,
+        }}
+      >
+        {displayDescription}
+      </Typography>
     </Box>
   );
 };
