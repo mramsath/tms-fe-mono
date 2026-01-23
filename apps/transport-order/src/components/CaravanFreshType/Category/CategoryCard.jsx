@@ -1,9 +1,9 @@
 import React from 'react';
-import { Box, Typography, Chip, useMediaQuery, Checkbox } from '@mui/material';
+import { Box, Typography, useMediaQuery, Checkbox } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useTranslation } from 'react-i18next';
-import { ThreeDotMenu, getTenantColors } from '@tms/shared';
+import { ThreeDotMenu } from '@tms/shared';
 
 const CategoryCard = ({
   category,
@@ -12,9 +12,8 @@ const CategoryCard = ({
   isChecked,
   onCheckboxToggle,
   showCheckboxes,
-  userEmail,
 }) => {
-  const { id, name, description } = category;
+  const { id, name, description, createdAt } = category;
 
   const { t } = useTranslation('transportOrder');
 
@@ -45,88 +44,140 @@ const CategoryCard = ({
     },
   ];
 
-  const themeColors = userEmail ? getTenantColors(userEmail) : {};
-
   return (
     <Box
       sx={{
         width: getWidth(),
-        minHeight: '200px',
-        borderRadius: '12px',
-        border: `1px solid ${themeColors.borderColor || '#e0e0e0'}`,
-        backgroundColor: themeColors.cardBackground || '#FFFFFF',
+        // height: 'auto',
+        maxHeight: '200px',
+        borderRadius: '8px',
+        backgroundColor: '#FFFFFF',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
         padding: '16px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
         position: 'relative',
         fontFamily: 'Lato, sans-serif',
-        gap: '12px',
-        transition: 'all 0.3s ease-in-out',
-        boxSizing: 'border-box',
-        overflow: 'hidden',
-        '&:hover': {
-          boxShadow: `0 8px 24px ${themeColors.shadow || 'rgba(0, 0, 0, 0.1)'}`,
-          transform: 'translateY(-2px)',
-          borderColor: themeColors.primary || '#1976d2',
-        },
+        gap: '8px',
+        // alignItems: 'flex-start',
       }}
     >
-      {/* Top Row: ID and Three Dot Menu */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {showCheckboxes && onCheckboxToggle && (
-            <Checkbox
-              checked={isChecked || false}
-              onChange={() => onCheckboxToggle(id)}
-              onClick={(e) => e.stopPropagation()}
-              sx={{ padding: 0 }}
-            />
-          )}
-          <Chip
-            label={`CAT- ${id}`}
+      {/* ID */}
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+        }}
+      >
+        <Box
+          sx={{
+            width: 'fit-content',
+            height: 'fit-content',
+          }}
+        >
+          <Typography
+            variant="body2"
             sx={{
-              backgroundColor: '#E5E7EB',
-              color: '#1F1E1E',
+              fontWeight: '400',
+              color: '#4A4A4A',
               fontSize: '12px',
+            }}
+          >
+            {t('categories.categoryId')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
               fontWeight: '600',
-              height: '24px',
-              borderRadius: '4px',
-              fontFamily: 'Lato, sans-serif',
+              color: '#276CB9',
+              fontSize: '12px',
+            }}
+          >
+            {id}
+          </Typography>
+        </Box>
+        {showCheckboxes && onCheckboxToggle && (
+          <Checkbox
+            checked={isChecked || false}
+            onChange={() => onCheckboxToggle(id)}
+            onClick={(e) => e.stopPropagation()}
+            sx={{
+              color: 'rgba(0, 119, 25, 1)',
+              '&.Mui-checked': {
+                color: 'rgba(0, 119, 25, 1)',
+              },
+              padding: 0,
+              margin: 0,
+              marginTop: '-2px',
             }}
           />
-        </Box>
-        <ThreeDotMenu options={menuOptions} />
+        )}
       </Box>
 
-      {/* Name */}
-      <Typography
-        variant="h6"
+      {/* Category Name */}
+      <Box
         sx={{
-          fontWeight: '600',
-          color: '#1F1E1E',
-          fontSize: '16px',
-          fontFamily: 'Lato, sans-serif',
-          lineHeight: '1.5',
+          width: 'fit-content',
+          height: 'fit-content',
         }}
       >
-        {name}
-      </Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: '400',
+            color: '#4A4A4A',
+            fontSize: '12px',
+          }}
+        >
+          {t('categories.name')}
+        </Typography>
+        <Typography
+          variant="body1"
+          sx={{
+            fontWeight: '600',
+            color: '#1F1E1E',
+            fontSize: '12px',
+          }}
+        >
+          {name}
+        </Typography>
+      </Box>
 
-      {/* Description */}
-      <Typography
-        variant="body2"
+      {/* Category Description */}
+      <Box
         sx={{
-          fontWeight: '400',
-          color: '#6B7280',
-          fontSize: '13px',
-          fontFamily: 'Lato, sans-serif',
-          lineHeight: '1.6',
-          flex: 1,
+          width: 'fit-content',
+          height: '100%',
         }}
       >
-        {description || 'No description available'}
-      </Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: '400',
+            color: '#4A4A4A',
+            fontSize: '12px',
+          }}
+        >
+          {t('categories.description')}
+        </Typography>
+        <Typography
+          variant="body1"
+          sx={{
+            fontWeight: '600',
+            color: '#1F1E1E',
+            fontSize: '12px',
+          }}
+        >
+          {description}
+        </Typography>
+      </Box>
+
+      <Box display={'flex'} justifyContent={'flex-end'} alignItems={'end'}>
+        {/* Three Dots Menu */}
+        <ThreeDotMenu options={menuOptions} />
+      </Box>
     </Box>
   );
 };

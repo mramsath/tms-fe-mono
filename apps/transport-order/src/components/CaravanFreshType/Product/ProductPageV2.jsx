@@ -1225,7 +1225,7 @@ const handleSearch = (query) => {
               marginRight: '10px',
             }}
           />
-        ) : filteredProducts.length === 0 ? (
+        ) : filteredProducts === 0 ? (
           <Box
             sx={{
               width: '100%',
@@ -1241,7 +1241,7 @@ const handleSearch = (query) => {
               : 'No products found'}
           </Box>
         ) : displayMode === 'grid' ? (
-          <Box display="flex" flexWrap="wrap" gap={2} pt={1}>
+          <Box display="flex" flexWrap="wrap" gap={2}>
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
@@ -1251,7 +1251,6 @@ const handleSearch = (query) => {
                 isChecked={selectedProducts.some((p) => p.id === product.id)}
                 onCheckboxToggle={handleCheckboxToggle}
                 showCheckboxes={showCheckboxes} // Pass to conditionally show checkboxes
-                userEmail={userEmail}
               />
             ))}
           </Box>

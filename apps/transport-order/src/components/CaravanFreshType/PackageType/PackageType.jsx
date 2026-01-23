@@ -730,7 +730,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
             }}
           />
         ) : (
-          <Box display="flex" flexWrap="wrap" gap={2} pt={1}>
+          <Box display="flex" flexWrap="wrap" gap={2}>
             {packageTypes.length === 0 ? (
               <Box
                 sx={{
@@ -753,7 +753,6 @@ const PackageTypePageV2 = ({ userEmail }) => {
                   packageType={packageType}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
-                  userEmail={userEmail}
                 />
               ))
             )}

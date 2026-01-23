@@ -1,19 +1,11 @@
 import React from 'react';
-import { Box, Typography, useMediaQuery, Checkbox } from '@mui/material';
-import { ThreeDotMenu, getTenantColors } from '@tms/shared';
+import { Box, Typography, useMediaQuery } from '@mui/material';
+import { ThreeDotMenu } from '@tms/shared';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 
-const PackageTypeCard = ({
-  packageType,
-  onDelete,
-  onUpdate,
-  userEmail,
-  isChecked,
-  onCheckboxToggle,
-  showCheckboxes,
-}) => {
-  const { packageTypeId, name, description } = packageType;
+const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
+  const { packageTypeId, name, description, createdAt } = packageType;
 
   // Responsive width logic (reuse from CategoryCard)
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -42,131 +34,70 @@ const PackageTypeCard = ({
     },
   ];
 
-  const themeColors = userEmail ? getTenantColors(userEmail) : {};
-
   return (
     <Box
       sx={{
         width: getWidth(),
-        minHeight: '200px',
-        borderRadius: '12px',
-        border: `1px solid ${themeColors.borderColor || '#e0e0e0'}`,
-        backgroundColor: themeColors.cardBackground || '#FFFFFF',
+        maxHeight: '200px',
+        borderRadius: '8px',
+        backgroundColor: '#FFFFFF',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
         padding: '16px',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'flex-start',
+        justifyContent: 'space-between',
         position: 'relative',
         fontFamily: 'Lato, sans-serif',
-        gap: '12px',
-        transition: 'all 0.3s ease-in-out',
-        boxSizing: 'border-box',
-        overflow: 'hidden',
-        '&:hover': {
-          boxShadow: `0 8px 24px ${themeColors.shadow || 'rgba(0, 0, 0, 0.1)'}`,
-          transform: 'translateY(-2px)',
-          borderColor: themeColors.primary || '#1976d2',
-        },
+        gap: '8px',
       }}
     >
-      {/* Top Row: Checkbox and Three Dot Menu */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Box sx={{ height: '24px', display: 'flex', alignItems: 'center' }}>
-          {showCheckboxes && onCheckboxToggle && (
-            <Checkbox
-              checked={isChecked || false}
-              onChange={() => onCheckboxToggle(packageTypeId)}
-              sx={{ padding: 0 }}
-            />
-          )}
-        </Box>
-        <ThreeDotMenu options={menuOptions} />
+      {/* ID */}
+      <Box>
+        <Typography
+          variant="body2"
+          sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
+        >
+          Package Type ID
+        </Typography>
+        <Typography
+          variant="body1"
+          sx={{ fontWeight: 600, color: '#276CB9', fontSize: '12px' }}
+        >
+          {packageTypeId}
+        </Typography>
       </Box>
-
-      {/* Content Fields */}
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-
-        {/* Package Type ID */}
-        <Box>
-          <Typography
-            sx={{
-              fontWeight: '600',
-              color: '#9CA3AF',
-              fontSize: '12px',
-              fontFamily: 'Lato, sans-serif',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Package Type ID
-          </Typography>
-          <Typography
-            sx={{
-              fontWeight: '700',
-              color: '#1F1E1E',
-              fontSize: '14px',
-              fontFamily: 'Lato, sans-serif',
-              mt: '4px',
-            }}
-          >
-            {packageTypeId}
-          </Typography>
-        </Box>
-
-        {/* Name */}
-        <Box>
-          <Typography
-            sx={{
-              fontWeight: '600',
-              color: '#9CA3AF',
-              fontSize: '12px',
-              fontFamily: 'Lato, sans-serif',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Name
-          </Typography>
-          <Typography
-            sx={{
-              fontWeight: '700',
-              color: '#1F1E1E',
-              fontSize: '16px',
-              fontFamily: 'Lato, sans-serif',
-              mt: '4px',
-            }}
-          >
-            {name}
-          </Typography>
-        </Box>
-
-        {/* Description */}
-        <Box>
-          <Typography
-            sx={{
-              fontWeight: '600',
-              color: '#9CA3AF',
-              fontSize: '12px',
-              fontFamily: 'Lato, sans-serif',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Description
-          </Typography>
-          <Typography
-            sx={{
-              fontWeight: '400',
-              color: '#6B7280',
-              fontSize: '14px',
-              fontFamily: 'Lato, sans-serif',
-              mt: '4px',
-              lineHeight: '1.5',
-            }}
-          >
-            {description || 'No description available'}
-          </Typography>
-        </Box>
+      {/* Name */}
+      <Box>
+        <Typography
+          variant="body2"
+          sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
+        >
+          Name
+        </Typography>
+        <Typography
+          variant="body1"
+          sx={{ fontWeight: 600, color: '#1F1E1E', fontSize: '12px' }}
+        >
+          {name}
+        </Typography>
+      </Box>
+      {/* Description */}
+      <Box>
+        <Typography
+          variant="body2"
+          sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
+        >
+          Description
+        </Typography>
+        <Typography
+          variant="body1"
+          sx={{ fontWeight: 600, color: '#1F1E1E', fontSize: '12px' }}
+        >
+          {description}
+        </Typography>
+      </Box>
+      <Box display={'flex'} justifyContent={'flex-end'} alignItems={'end'}>
+        <ThreeDotMenu options={menuOptions} />
       </Box>
     </Box>
   );
