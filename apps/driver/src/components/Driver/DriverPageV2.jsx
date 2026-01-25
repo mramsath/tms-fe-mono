@@ -42,6 +42,10 @@ import CloseIcon from '@mui/icons-material/Close';
 import PersonIcon from '@mui/icons-material/Person';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import GridViewIcon from '@mui/icons-material/GridView';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import DriverTable from './DriverTable';
 import DriverExcelModal from './DriverExcelModal';
 import DriverExcelTable from './DriverExcelTable';
 import { bulkUploadValidationSchema } from '../../validation/driverValidation';
@@ -76,6 +80,7 @@ const DriverPageV2 = ({ userEmail }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('grid');
 
   const [dateRange] = useState(null);
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -292,9 +297,8 @@ const DriverPageV2 = ({ userEmail }) => {
 
       setSnackbar({
         open: true,
-        message: `${
-          allDriversForExport.length
-        } drivers exported successfully to ${format.toUpperCase()}!`,
+        message: `${allDriversForExport.length
+          } drivers exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -471,25 +475,101 @@ const DriverPageV2 = ({ userEmail }) => {
             </Button>
           )}
 
-          <SplitButton
-            label={t('addDriver')}
-            onLabelClick={() => setShowNewDriverPage(true)}
-            showDropdown={true}
-            onExport={handleExportDrivers}
-            onImport={() => setModalOpen(true)}
-            onExecute={handleToggleSelectionMode}
-            onSync={handleSyncToggle}
-            isSyncing={isSyncing}
-            isSynced={isSynced}
-            lastSyncTime={lastSyncTime}
-            syncLabel="Wialon"
-            exportLabel="Export Drivers"
-            importLabel="Import Drivers"
-            executeLabel={
-              isSelectionMode ? 'Cancel selection' : 'Select to delete'
-            }
-            executeIcon={<DeleteForeverIcon />}
-          />
+          <Box
+            display="flex"
+            gap={1}
+            alignItems="center"
+            justifyContent={isMobile ? 'space-between' : 'flex-end'}
+          >
+            <SplitButton
+              label={t('addDriver')}
+              onLabelClick={() => setShowNewDriverPage(true)}
+              showDropdown={true}
+              onExport={handleExportDrivers}
+              onImport={() => setModalOpen(true)}
+              onExecute={handleToggleSelectionMode}
+              onSync={handleSyncToggle}
+              isSyncing={isSyncing}
+              isSynced={isSynced}
+              lastSyncTime={lastSyncTime}
+              syncLabel="Wialon"
+              exportLabel="Export Drivers"
+              importLabel="Import Drivers"
+              executeLabel={
+                isSelectionMode ? 'Cancel selection' : 'Select to delete'
+              }
+              executeIcon={<DeleteForeverIcon />}
+            />
+            <ToggleButtonGroup
+              value={viewMode}
+              exclusive
+              onChange={(event, nextMode) => {
+                if (nextMode) {
+                  setViewMode(nextMode);
+                }
+              }}
+              size="small"
+              sx={{
+                '& .MuiToggleButton-root': {
+                  border: '1px solid rgba(0, 0, 0, 0.12)',
+                  px: {
+                    xs: 1,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                    sm: 1.5,
+                  },
+                  minWidth: {
+                    xs: 40,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                    sm: 44,
+                  },
+                  height: {
+                    xs: 36,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                    sm: 38,
+                  },
+                  '&.Mui-selected': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'black',
+                    '&:hover': {
+                      backgroundColor: 'primary.backgroundSecondary',
+                      borderColor: 'primary.backgroundSecondary',
+                    },
+                  },
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                    borderColor: 'black',
+                  },
+                },
+              }}
+            >
+              <ToggleButton value="list" aria-label="list view">
+                <FormatListBulletedIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
+              </ToggleButton>
+              <ToggleButton value="grid" aria-label="grid view">
+                <GridViewIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
         </Box>
       </Box>
 
@@ -530,7 +610,7 @@ const DriverPageV2 = ({ userEmail }) => {
                 : 'No drivers available'}
             </Typography>
           </Box>
-        ) : (
+        ) : viewMode === 'grid' ? (
           <Box
             display="flex"
             flexWrap="wrap"
@@ -557,6 +637,20 @@ const DriverPageV2 = ({ userEmail }) => {
               />
             ))}
           </Box>
+        ) : (
+          <DriverTable
+            drivers={drivers}
+            selectedDrivers={selectedDrivers}
+            isSelectionMode={isSelectionMode}
+            allSelected={allSelected}
+            someSelected={someSelected}
+            handleSelectAll={handleSelectAll}
+            handleCheckboxToggle={handleCheckboxToggle}
+            handleView={handleView}
+            handleUpdate={handleUpdate}
+            handleDelete={openConfirmation}
+            userEmail={userEmail}
+          />
         )}
       </Box>
 

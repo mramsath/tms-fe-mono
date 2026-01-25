@@ -119,6 +119,20 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                 color="text.secondary"
                 sx={{ mb: 0.5 }}
               >
+                Route
+              </Typography>
+              <Typography variant="body1" sx={{ mb: 1 }}>
+                {order.routeNames && order.routeNames.length > 0
+                  ? order.routeNames.join(', ')
+                  : order.routeName || '-'}
+              </Typography>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <Typography
+                variant="subtitle2"
+                color="text.secondary"
+                sx={{ mb: 0.5 }}
+              >
                 Status
               </Typography>
               <Chip
@@ -209,11 +223,11 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
           <Divider sx={{ my: 2 }} />
 
           <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
-            Products 
+            Products
           </Typography>
           <Box sx={{ pl: 1 }}>
             {order.packageDTOS && order.packageDTOS.length > 0 ? (
-              <TableContainer component={Paper}sx={{ borderRadius: 2 }}>
+              <TableContainer component={Paper} sx={{ borderRadius: 2 }}>
                 <Table>
                   <TableHead sx={{ bgcolor: '#f5f7fa' }}>
                     <TableRow>
@@ -223,7 +237,7 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {order.packageDTOS.flatMap(pkg => 
+                    {order.packageDTOS.flatMap(pkg =>
                       pkg.transportItemDTOS ? pkg.transportItemDTOS.map(item => ({ item, pkg })) : []
                     ).map(({ item, pkg }) => (
                       <TableRow key={item.id}>

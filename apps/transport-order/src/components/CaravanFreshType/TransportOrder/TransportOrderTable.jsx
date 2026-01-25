@@ -250,7 +250,11 @@ const TransportOrderTable = ({
                   <TableCell>{order.orderNo || order.id}</TableCell>
                   <TableCell>{order.customerName || 'Unknown'}</TableCell>
                   <TableCell>{order.branchName || 'Unknown'}</TableCell>
-                  <TableCell>{order.routeName || '-'}</TableCell>
+                  <TableCell>
+                    {order.routeNames && order.routeNames.length > 0
+                      ? order.routeNames.join(', ')
+                      : order.routeName || '-'}
+                  </TableCell>
                   <TableCell align="center">
                     <Box
                       sx={{
