@@ -54,6 +54,7 @@ import EditCalendarOutlined from '@mui/icons-material/EditCalendarOutlined';
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import AirlineSeatReclineExtraOutlinedIcon from '@mui/icons-material/AirlineSeatReclineExtraOutlined';
 import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomize';
+import NotificationBell from '../websocket-testing/NotificationBell';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const theme = useTheme();
@@ -411,8 +412,8 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
           }}
         >
           {/* Hidden: Messages and Notifications (Preserved hidden state) */}
-          <Box sx={{ display: 'none' }}>
-            <Tooltip title={t('messages')}>
+          <Box>
+            {/* <Tooltip title={t('messages')}>
               <IconButton
                 sx={{ color: tenantColors.primary }}
                 onClick={handleMessageOpen}
@@ -431,7 +432,8 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                   <NotificationsIcon />
                 </Badge>
               </IconButton>
-            </Tooltip>
+            </Tooltip> */}
+            <NotificationBell wsUrl="https://api.core.dev.tms.kainglobe.com/ws" />
           </Box>
 
           {/* User Menu Trigger Button */}
