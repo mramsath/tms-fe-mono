@@ -67,7 +67,7 @@ const GenericSearch = ({
             color: '#6c757d',
             borderTopRightRadius: 0,
             borderBottomRightRadius: 0,
-            borderRight: 'none',
+            // borderRight: 'none',
           },
         }}
         sx={{
@@ -76,10 +76,10 @@ const GenericSearch = ({
             '& fieldset': {
               borderTopRightRadius: 0,
               borderBottomRightRadius: 0,
-              borderRight: 'none',
+              // borderRight: 'none',
             },
             '&:hover fieldset': {
-              borderRight: 'none',
+              // borderRight: 'none',
             },
             '&.Mui-focused fieldset': {
               borderRight: 'none',

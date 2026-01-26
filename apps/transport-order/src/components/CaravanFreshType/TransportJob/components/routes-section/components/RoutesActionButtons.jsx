@@ -56,8 +56,8 @@ export default function RoutesActionButtons({
       {/* Route search */}
       <Box
         sx={{
-          width: { xs: 160, sm: 180, md: 160 },
-          height: { xs: '40px', sm: '40px', md: '36px' },
+          width: { xs: 160, sm: 180, md: 240 },
+          height: { xs: '36px', sm: '36px', md: '36px' },
           // Target the GenericSearch container
           '& > div': {
             height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
@@ -71,7 +71,7 @@ export default function RoutesActionButtons({
             minHeight: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
           },
           '& .MuiOutlinedInput-input': {
-            height: 'auto !important',
+            // height: 'auto !important',
             padding:
               { xs: '8px 12px', sm: '8px 12px', md: '6px 12px' } +
               ' !important',
@@ -93,10 +93,10 @@ export default function RoutesActionButtons({
             '& fieldset': {
               borderTopRightRadius: '4px !important',
               borderBottomRightRadius: '4px !important',
-              borderRight: '1px solid rgba(0, 0, 0, 0.23) !important',
+              // borderRight: '1px solid rgba(0, 0, 0, 0.23) !important',
             },
             '&:hover fieldset': {
-              borderRight: '1px solid rgba(0, 0, 0, 0.23) !important',
+              // borderRight: '1px solid rgba(0, 0, 0, 0.23) !important',
             },
             '&.Mui-focused fieldset': {
               borderRight: '2px solid #1976d2 !important',
