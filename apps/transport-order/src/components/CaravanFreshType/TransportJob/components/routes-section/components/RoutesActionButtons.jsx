@@ -117,7 +117,7 @@ export default function RoutesActionButtons({
         // For today's and future dates: Show Execute button and Clear Temp Routes button
         <>
           {/* Execute Routes button - always visible, disabled until routes are selected */}
-          {/* <Tooltip
+          <Tooltip
             title={
               selectedScheduleIds.size === 0
                 ? t('jobPlanner.selectRoutesToExecute') || 'Select routes to execute'
@@ -162,7 +162,7 @@ export default function RoutesActionButtons({
                 {executeRoutesLabel}
               </Button>
             </span>
-          </Tooltip> */}
+          </Tooltip>
 
           {/* Clear Temporary Routes button - only show when temporary routes are selected */}
           {selectedTempRouteIds.size > 0 && (
