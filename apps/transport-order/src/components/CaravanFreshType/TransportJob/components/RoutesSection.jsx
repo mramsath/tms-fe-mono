@@ -1,29 +1,12 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useCallback } from 'react';
 import {
   Paper,
   Box,
   Backdrop,
-  Button,
-  IconButton,
-  Tooltip,
-  Typography,
-  Checkbox,
-  FormControlLabel,
-  Popover,
 } from '@mui/material';
-import { Calendar } from 'primereact/calendar';
-import {
-  Menu,
-  Close,
-  ChevronLeft,
-  ChevronRight,
-  CalendarToday,
-} from '@mui/icons-material';
 import {
   PaginationComponent,
   LoadingSpinner,
-  SplitButton,
-  GenericSearch,
   getTenantColors,
 } from '@tms/shared';
 import AddRouteModal from './AddRouteModal';
@@ -370,10 +353,9 @@ export default function RoutesSection({
   const executeRoutesLabel = isExecutingRoutes
     ? t('jobPlanner.executingRoutes') || 'Executing...'
     : selectedScheduleIds.size > 0
-    ? `${t('jobPlanner.executeRoutesLabel') || 'Execute Routes'} (${
-        selectedScheduleIds.size
+      ? `${t('jobPlanner.executeRoutesLabel') || 'Execute Routes'} (${selectedScheduleIds.size
       })`
-    : t('jobPlanner.executeRoutesLabel') || 'Execute Routes';
+      : t('jobPlanner.executeRoutesLabel') || 'Execute Routes';
 
   // Handle execute routes action - show confirmation dialog first
   const handleExecuteRoutes = () => {
@@ -1068,8 +1050,7 @@ export default function RoutesSection({
           open: true,
           message:
             t('jobPlanner.tempRoutesCleared') ||
-            `${tempRoutesToClear.length} temporary route${
-              tempRoutesToClear.length === 1 ? '' : 's'
+            `${tempRoutesToClear.length} temporary route${tempRoutesToClear.length === 1 ? '' : 's'
             } cleared successfully`,
           severity: 'success',
         });

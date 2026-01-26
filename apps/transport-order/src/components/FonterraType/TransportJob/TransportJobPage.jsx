@@ -1088,9 +1088,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       const orderDate = normalizeDateOnly(transportOrder.deliveryDateFrom);
       const routeDate = normalizeDateOnly(
         targetRoute.routeDate ||
-          targetRoute.transportJobDTO?.routeDate ||
-          targetRoute.routeDTO?.routeDate ||
-          selectedDate
+        targetRoute.transportJobDTO?.routeDate ||
+        targetRoute.routeDTO?.routeDate ||
+        selectedDate
       );
 
       if (
@@ -1870,8 +1870,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   // Find the active dragging item for overlay
   const activeTransportOrder = activeId
     ? allTransportOrders.find(
-        (transportOrder) => `transportOrder-${transportOrder.id}` === activeId
-      )
+      (transportOrder) => `transportOrder-${transportOrder.id}` === activeId
+    )
     : null;
 
   useEffect(() => {
@@ -1910,7 +1910,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           message: prev.open
             ? `${prev.message}. Also failed to load outlets from server.`
             : t('jobPlanner.outletsApiError') ||
-              'Failed to load outlets from server.',
+            'Failed to load outlets from server.',
           severity: 'error',
         }));
       },
@@ -1996,11 +1996,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
             {apiFailures.routes && apiFailures.outlets
               ? t('jobPlanner.bothApisFailedMessage') ||
-                'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
+              'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
               : apiFailures.routes
-              ? t('jobPlanner.routesApiFailedMessage') ||
+                ? t('jobPlanner.routesApiFailedMessage') ||
                 'Routes service is currently unavailable. Please check your connection and try again.'
-              : t('jobPlanner.outletsApiFailedMessage') ||
+                : t('jobPlanner.outletsApiFailedMessage') ||
                 'Outlets service is currently unavailable. Please check your connection and try again.'}
           </Typography>
           <Box sx={{ display: 'flex', gap: 2 }}>

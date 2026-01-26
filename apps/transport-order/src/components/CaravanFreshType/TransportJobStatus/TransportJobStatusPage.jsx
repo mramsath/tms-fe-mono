@@ -31,8 +31,8 @@ import { Calendar } from 'primereact/calendar';
 import {
   LocalShipping as LocalShippingIcon,
   LocationOn as LocationOnIcon,
-  ViewList as ViewListIcon,
-  ViewModule as ViewModuleIcon,
+  FormatListBulleted as ViewListIcon,
+  GridView as ViewModuleIcon,
   Download as DownloadIcon,
   Search as SearchIcon,
   ArrowBack as ArrowBackIcon,
@@ -46,6 +46,7 @@ import {
   PageLoader,
   LoadingSpinner,
   StatusIndicators,
+  GenericSearch,
 } from '@tms/shared';
 import {
   getAllVehicles,
@@ -534,7 +535,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         // backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
       }}
     >
-      <Box sx={{ p: 2,pl:1 }}>
+      <Box sx={{ p: 2, pl: 1 }}>
         {/* Header with Controls on same line */}
         <Box
           sx={{
@@ -590,27 +591,48 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             >
               {refreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
-            <TextField
-              size="small"
-              placeholder="Search here"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon />
-                  </InputAdornment>
-                ),
-              }}
+            <Box
               sx={{
-                backgroundColor: 'white',
-                minWidth: 200,
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: 2,
+                width: { xs: 160, sm: 180, md: 200 },
+                '& > div': {
+                  height: { xs: '40px', sm: '38px', md: '36px' },
                 },
-                borderRadius: 2,
+                '& .MuiTextField-root': {
+                  height: { xs: '40px', sm: '38px', md: '36px' },
+                  width: '100% !important',
+                },
+                '& .MuiInputBase-root': {
+                  height: { xs: '40px', sm: '38px', md: '36px' },
+                  minHeight: { xs: '40px', sm: '38px', md: '36px' },
+                },
+                '& .MuiOutlinedInput-input': {
+                  padding: {
+                    xs: '8px 12px',
+                    sm: '7px 12px',
+                    md: '6px 12px',
+                  },
+                  fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' },
+                },
+                '& > div > div:last-child': {
+                  display: 'none',
+                },
+                '& .MuiOutlinedInput-root': {
+                  height: { xs: '40px', sm: '38px', md: '36px' },
+                  backgroundColor: 'white',
+                  borderRadius: '8px !important',
+                  '& fieldset': {
+                    borderRadius: '8px !important',
+                  },
+                },
               }}
-            />
+            >
+              <GenericSearch
+                placeholder="Search jobs..."
+                onSearch={setSearchQuery}
+                value={searchQuery}
+                isMobile={false}
+              />
+            </Box>
 
             {/* Export Button */}
             <Button
@@ -624,34 +646,86 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             >
               Export
             </Button>{/* New Load Screen Button */}
-              <Button
-                variant="outlined"
-                startIcon={<LocalShippingIcon />}
-                onClick={openNewLoadScreen}
-                sx={{
-                  borderColor: '#1976D2',
-                  color: '#1976D2',
-                  height: '40px',
-                  '&:hover': {
-                    borderColor: '#1565C0',
-                    backgroundColor: '#E3F2FD',
-                  },
-                }}
-              >
-                Load
-              </Button>
+            <Button
+              variant="outlined"
+              startIcon={<LocalShippingIcon />}
+              onClick={openNewLoadScreen}
+              sx={{
+                borderColor: '#1976D2',
+                color: '#1976D2',
+                height: '40px',
+                '&:hover': {
+                  borderColor: '#1565C0',
+                  backgroundColor: '#E3F2FD',
+                },
+              }}
+            >
+              Load
+            </Button>
             {/* View Toggle Buttons */}
             <ToggleButtonGroup
               value={viewMode}
               exclusive
               onChange={handleViewModeChange}
               size="small"
+              sx={{
+                '& .MuiToggleButton-root': {
+                  border: '1px solid rgba(0, 0, 0, 0.12)',
+                  px: {
+                    xs: 1,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                    sm: 1.5,
+                  },
+                  minWidth: {
+                    xs: 40,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                    sm: 44,
+                  },
+                  height: {
+                    xs: 36,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                    sm: 38,
+                  },
+                  '&.Mui-selected': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'black',
+                    '&:hover': {
+                      backgroundColor: 'primary.backgroundSecondary',
+                      borderColor: 'primary.backgroundSecondary',
+                    },
+                  },
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                    borderColor: 'black',
+                  },
+                },
+              }}
             >
-              <ToggleButton value="list" sx={{ px: 1 }}>
-                <ViewListIcon />
+              <ToggleButton value="list" aria-label="list view">
+                <ViewListIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
               </ToggleButton>
-              <ToggleButton value="grid" sx={{ px: 1 }}>
-                <ViewModuleIcon />
+              <ToggleButton value="grid" aria-label="grid view">
+                <ViewModuleIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
               </ToggleButton>
             </ToggleButtonGroup>
           </Box>
@@ -834,14 +908,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 </Select>
               </FormControl>
 
-              
+
             </Stack>
           </Box>
         </Box>
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
-      <Box sx={{ px: 2,pl:1, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
+      <Box sx={{ px: 2, pl: 1, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
         {loading ? (
           <PageLoader
             message="Loading transport job status..."
