@@ -56,7 +56,7 @@ export default function RoutesActionButtons({
       {/* Route search */}
       <Box
         sx={{
-          width: { xs: 160, sm: 180, md: 240 },
+          width: { xs: 160, sm: 180, md: 180 },
           height: { xs: '36px', sm: '36px', md: '36px' },
           // Target the GenericSearch container
           '& > div': {
