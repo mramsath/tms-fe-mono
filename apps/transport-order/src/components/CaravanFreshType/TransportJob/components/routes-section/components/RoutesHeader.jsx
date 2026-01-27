@@ -79,157 +79,122 @@ export default function RoutesHeader({
           mb: { xs: 0.5, sm: 0.75, md: 1 },
           flexShrink: 0,
           display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
-          gap: { xs: 1, sm: 0.75, md: 0.5 },
+          flexDirection: {
+            xs: 'column',
+            sm: 'row',
+            md: 'row',
+          },
+          gap: { xs: 1, sm: 0.25, md: 0.5 },
+          alignItems: 'center',
+          flexWrap: 'nowrap',
+          width: '100%',
+          overflowX: 'auto',
+          '&::-webkit-scrollbar': { display: 'none' },
+          msOverflowStyle: 'none',
+          scrollbarWidth: 'none',
         }}
       >
-        {/* First Row: Toggle Button, Title, Select All, Date Picker */}
-        <Box
-          display={'flex'}
+        {/* Toggle Button for Outlets Section */}
+        <Button
+          variant="outlined"
+          startIcon={showOutletsSection ? <Close sx={{ fontSize: '1rem' }} /> : <Menu sx={{ fontSize: '1rem' }} />}
+          onClick={onToggleOutletsSection}
           sx={{
-            flex: { xs: 'auto', md: '1' },
-            flexDirection: { xs: 'column', sm: 'row' },
-            gap: { xs: 1, sm: 0.5, md: 0.25 },
-            alignItems: { xs: 'stretch', sm: 'center' },
-            justifyContent: 'space-between',
-            minWidth: 0,
+            textTransform: 'none',
+            borderRadius: 2,
+            px: { xs: 1, sm: 0.5, md: 0.75 },
+            py: { xs: 0.25, sm: 0.25, md: 0.25 },
+            borderColor: 'primary.main',
+            color: 'primary.main',
+            fontSize: { xs: '0.65rem', sm: '0.65rem', md: '0.65rem' },
+            minWidth: 'auto',
+            height: { xs: '40px', sm: '36px', md: '36px' },
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+            '&:hover': {
+              backgroundColor: 'primary.main',
+              color: 'white',
+            },
           }}
         >
-          <Box
-            display={'flex'}
-            alignItems={'center'}
-            flexWrap={'nowrap'}
-            gap={{ xs: 1, sm: 0.75, md: 0.5 }}
-          >
-            {/* Toggle Button for Outlets Section */}
-            <Button
-              variant="outlined"
-              startIcon={showOutletsSection ? <Close /> : <Menu />}
-              onClick={onToggleOutletsSection}
-              sx={{
-                textTransform: 'none',
-                borderRadius: 2,
-                px: { xs: 1, sm: 1, md: 0.75 },
-                py: { xs: 0.25, sm: 0.375, md: 0.25 },
-                borderColor: 'primary.main',
-                color: 'primary.main',
-                fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.65rem' },
-                minWidth: 'auto',
-                height: { xs: '40px', sm: '40px', md: '36px' },
-                '&:hover': {
-                  backgroundColor: 'primary.main',
-                  color: 'white',
-                },
-              }}
-            >
-              {showOutletsSection ? 'Hide' : 'Show'}
-            </Button>
+          {showOutletsSection ? 'Hide' : 'Show'}
+        </Button>
 
-            <Typography
-              fontWeight={600}
-              sx={{
-                fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
-              }}
-            >
-              {/* {t('jobPlanner.planYourRoute')} */}
-            </Typography>
+        {/* Date Picker */}
+        <Box sx={{ flexShrink: 0 }}>
+          <DatePickerSection
+            selectedDate={selectedDate}
+            formatDate={formatDate}
+            onDateChange={onDateChange}
+            isToday={isToday}
+          />
+        </Box>
 
-            {/* Select All Checkboxes */}
-            {isPastDate(selectedDate) &&
-              getSelectableRouteScheduleIdsForTemplate().length > 0 && (
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={isAllTemplateSelected()}
-                      onChange={handleTemplateSelectAllToggle}
-                      size="small"
-                      sx={{
-                        color: 'primary.main',
-                        '&.Mui-checked': {
-                          color: 'primary.main',
-                        },
-                      }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      variant="body2"
-                      sx={{ fontSize: '0.875rem', color: 'text.secondary' }}
-                    >
-                      {t('jobPlanner.selectAllRoutes') || 'Select All Routes'}
-                    </Typography>
-                  }
-                />
-              )}
+        {/* Select All Checkboxes (conditionally shown, now in the main flow) */}
+        <Box
+          display={'flex'}
+          alignItems={'center'}
+          gap={0.5}
+          sx={{ flexShrink: 0 }}
+        >
+          {isPastDate(selectedDate) &&
+            getSelectableRouteScheduleIdsForTemplate().length > 0 && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isAllTemplateSelected()}
+                    onChange={handleTemplateSelectAllToggle}
+                    size="small"
+                  />
+                }
+                label={
+                  <Typography variant="caption" sx={{ whiteSpace: 'nowrap' }}>
+                    {t('jobPlanner.selectAllRoutes') || 'Routes'}
+                  </Typography>
+                }
+                sx={{ mr: 0, '& .MuiFormControlLabel-label': { ml: -0.5 } }}
+              />
+            )}
 
-            {!isPastDate(selectedDate) &&
-              selectedScheduleIds.size > 0 &&
-              getSelectablePermanentRouteIds().length > 0 && (
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={isAllPermanentSelected()}
-                      onChange={handlePermanentSelectAllToggle}
-                      size="small"
-                      sx={{
-                        color: 'secondary.main',
-                        '&.Mui-checked': {
-                          color: 'secondary.main',
-                        },
-                      }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      variant="body2"
-                      sx={{ fontSize: '0.875rem', color: 'text.secondary' }}
-                    >
-                      {t('jobPlanner.selectAllPermanentRoutes') ||
-                        'Select All Permanent'}
-                    </Typography>
-                  }
-                />
-              )}
+          {!isPastDate(selectedDate) &&
+            selectedScheduleIds.size > 0 &&
+            getSelectablePermanentRouteIds().length > 0 && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isAllPermanentSelected()}
+                    onChange={handlePermanentSelectAllToggle}
+                    size="small"
+                  />
+                }
+                label={
+                  <Typography variant="caption" sx={{ whiteSpace: 'nowrap' }}>
+                    {t('jobPlanner.selectAllPermanentRoutes') || 'Perm'}
+                  </Typography>
+                }
+                sx={{ mr: 0, '& .MuiFormControlLabel-label': { ml: -0.5 } }}
+              />
+            )}
 
-            {!isPastDate(selectedDate) &&
-              selectedTempRouteIds.size > 0 &&
-              getSelectableTempRouteIds().length > 0 && (
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={isAllTempSelected()}
-                      onChange={handleTempSelectAllToggle}
-                      size="small"
-                      sx={{
-                        color: 'warning.main',
-                        '&.Mui-checked': {
-                          color: 'warning.main',
-                        },
-                      }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      variant="body2"
-                      sx={{ fontSize: '0.875rem', color: 'text.secondary' }}
-                    >
-                      {t('jobPlanner.selectAllTempRoutes') || 'Select All Temp'}
-                    </Typography>
-                  }
-                />
-              )}
-          </Box>
-
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            {/* View Toggle Buttons */}
-
-            <DatePickerSection
-              selectedDate={selectedDate}
-              formatDate={formatDate}
-              onDateChange={onDateChange}
-              isToday={isToday}
-            />
-          </Box>
+          {!isPastDate(selectedDate) &&
+            selectedTempRouteIds.size > 0 &&
+            getSelectableTempRouteIds().length > 0 && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isAllTempSelected()}
+                    onChange={handleTempSelectAllToggle}
+                    size="small"
+                  />
+                }
+                label={
+                  <Typography variant="caption" sx={{ whiteSpace: 'nowrap' }}>
+                    {t('jobPlanner.selectAllTempRoutes') || 'Temp'}
+                  </Typography>
+                }
+                sx={{ mr: 0, '& .MuiFormControlLabel-label': { ml: -0.5 } }}
+              />
+            )}
         </Box>
 
         {/* Second Row: Search, Use Template, Assign Route buttons */}
@@ -265,12 +230,16 @@ export default function RoutesHeader({
                 : 'Save Routes'
           }
         />
+
+        {/* View Toggle Buttons */}
         <ToggleButtonGroup
           value={viewMode}
           exclusive
           onChange={handleViewModeChange}
           size="small"
           sx={{
+            flexShrink: 0,
+            alignSelf: 'center',
             '& .MuiToggleButton-root': {
               border: '1px solid rgba(0, 0, 0, 0.12)',
               px: {
@@ -340,8 +309,14 @@ export default function RoutesHeader({
         mb: { xs: 1, sm: 1.5, md: 2 },
         flexShrink: 0,
         flexDirection: { xs: 'column', sm: 'row' },
-        gap: { xs: 1, sm: 0 },
-        alignItems: { xs: 'stretch', sm: 'center' },
+        gap: { xs: 1, sm: 0.25 },
+        alignItems: 'center',
+        flexWrap: 'nowrap',
+        width: '100%',
+        overflowX: 'auto',
+        '&::-webkit-scrollbar': { display: 'none' },
+        msOverflowStyle: 'none',
+        scrollbarWidth: 'none',
       }}
       justifyContent={'space-between'}
     >
@@ -356,7 +331,8 @@ export default function RoutesHeader({
             borderRadius: 2,
             px: { xs: 1, sm: 1, md: 0.75 },
             py: { xs: 0.25, sm: 0.375, md: 0.25 },
-            height: { xs: '40px', sm: '40px', md: '36px' },
+            height: { xs: '40px', sm: '38px', md: '36px' },
+            whiteSpace: 'nowrap',
             mr: { xs: 1, sm: 1.5, md: 2 },
             borderColor: 'primary.main',
             color: 'primary.main',
@@ -474,10 +450,11 @@ export default function RoutesHeader({
         sx={{
           width: { xs: '100%', sm: 'auto' },
           display: 'flex',
-          gap: { xs: 0.5, sm: 0.75, md: 1 },
+          gap: { xs: 0.5, sm: 0.25, md: 1 },
           alignItems: 'center',
-          flexWrap: { xs: 'wrap', sm: 'nowrap' },
+          flexWrap: 'nowrap',
           justifyContent: { xs: 'flex-start', sm: 'flex-end' },
+          flexShrink: 0,
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

@@ -41,22 +41,24 @@ export default function RoutesActionButtons({
     <Box
       sx={{
         display: 'flex',
-        gap: { xs: 0.5, sm: 0.75, md: 0.5 },
+        gap: { xs: 0.5, sm: 0.5, md: 0.5 },
         alignItems: 'center',
-        flexWrap: 'wrap',
+        flexWrap: 'nowrap',
         justifyContent: {
           xs: 'flex-start',
-          sm: 'flex-start',
+          sm: 'flex-end',
           md: 'flex-end',
         },
-        flex: { xs: '1 1 auto', md: '0 0 auto' },
+        flex: '0 0 auto',
         minWidth: 0,
       }}
     >
       {/* Route search */}
       <Box
         sx={{
-          width: { xs: 160, sm: 180, md: 180 },
+          width: showOutletsSection
+            ? { xs: 140, sm: 120, md: 150 }
+            : { xs: 160, sm: 150, md: 180 },
           height: { xs: '36px', sm: '36px', md: '36px' },
           // Target the GenericSearch container
           '& > div': {
@@ -141,10 +143,12 @@ export default function RoutesActionButtons({
                   isExecutingRoutes
                 }
                 sx={{
-                  minWidth: { xs: '140px', sm: '130px', md: '120px' },
-                  height: { xs: '40px', sm: '38px', md: '36px' },
-                  fontSize: { xs: '9px', sm: '10px', md: '11px' },
-                  px: { xs: 2, sm: 1.5, md: 1.25 },
+                  minWidth: showOutletsSection
+                    ? { xs: '120px', sm: '85px', md: '100px' }
+                    : { xs: '140px', sm: '100px', md: '120px' },
+                  height: { xs: '40px', sm: '36px', md: '36px' },
+                  fontSize: { xs: '9px', sm: '8.5px', md: '11px' },
+                  px: { xs: 2, sm: 1, md: 1.25 },
                   opacity:
                     selectedScheduleIds.size === 0 ||
                       hasPendingChanges ||
@@ -274,16 +278,18 @@ export default function RoutesActionButtons({
           isRunningScheduler={isRunningScheduler}
           isUpdatingPlan={isUpdatingPlan}
           sx={{
-            minWidth: { xs: '150px', sm: '140px', md: '130px' },
+            minWidth: showOutletsSection
+              ? { xs: '130px', sm: '110px', md: '120px' }
+              : { xs: '150px', sm: '125px', md: '130px' },
             '& .MuiButton-root': {
               textTransform: 'none',
               height: {
                 xs: '40px !important',
-                sm: '38px !important',
+                sm: '36px !important',
                 md: '36px !important',
               },
-              fontSize: { xs: '9px', sm: '10px', md: '11px' },
-              px: { xs: 1.5, sm: 1.25, md: 1 },
+              fontSize: { xs: '9px', sm: '8.5px', md: '11px' },
+              px: { xs: 1.5, sm: 1, md: 1 },
             },
           }}
         />
