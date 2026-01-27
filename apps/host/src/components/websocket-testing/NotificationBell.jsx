@@ -1,6 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
-import SockJS from 'sockjs-client';
-import Stomp from 'stompjs';
+import React, { useEffect, useState } from 'react';
 import {
   Badge,
   IconButton,
@@ -14,6 +12,7 @@ import {
   Tooltip,
 } from '@mui/material';
 import NotificationsIcon from '@mui/icons-material/Notifications';
+import { websocketService } from '../../services/websocketService';
 
 const NotificationBell = ({ wsUrl }) => {
   const [notifications, setNotifications] = useState([]);
@@ -22,32 +21,15 @@ const NotificationBell = ({ wsUrl }) => {
   const [error, setError] = useState(null);
   const [anchorEl, setAnchorEl] = useState(null);
 
-  const stompClientRef = useRef(null);
-
-  // Connect to WebSocket
-  const connect = () => {
-    setLoading(true);
-
-    if (stompClientRef.current && stompClientRef.current.connected) {
-      stompClientRef.current.disconnect();
-    }
-
-    const socket = new SockJS(wsUrl);
-    const stompClient = Stomp.over(socket);
-    stompClientRef.current = stompClient;
-
-    stompClient.connect(
-      {},
-      () => {
-        console.log('✅ Connected to WebSocket');
+  useEffect(() => {
+    try {
+      websocketService.connect(wsUrl, () => {
         setLoading(false);
 
-        stompClient.subscribe('/topic/arrival', (message) => {
-          const notification = JSON.parse(message.body);
-
+        websocketService.subscribe('/topic/arrival', (notification) => {
           setNotifications((prev) => [
             {
-              id: notification.jobId + '_' + notification.orderId,
+              id: `${notification.jobId}_${notification.orderId}`,
               title: `Job ${notification.jobId}, Order ${notification.orderId}`,
               message: notification.message,
               distance: notification.distanceInKm,
@@ -59,22 +41,17 @@ const NotificationBell = ({ wsUrl }) => {
 
           setNotificationCount((prev) => prev + 1);
         });
-      },
-      (err) => {
-        console.error('❌ WebSocket connection error:', err);
-        setError('Failed to connect to WebSocket');
-        setLoading(false);
-      }
-    );
-  };
-
-  useEffect(() => {
-    connect();
+      });
+    } catch (e) {
+      console.error(e);
+      setError('Failed to connect to WebSocket');
+      setLoading(false);
+    }
 
     return () => {
-      if (stompClientRef.current && stompClientRef.current.connected) {
-        stompClientRef.current.disconnect();
-      }
+      websocketService.unsubscribe('/topic/arrival');
+      // Do NOT disconnect globally unless this is the only WS user
+      // websocketService.disconnect();
     };
   }, [wsUrl]);
 
@@ -82,7 +59,9 @@ const NotificationBell = ({ wsUrl }) => {
     setAnchorEl(event.currentTarget);
 
     // Mark all as read
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    setNotifications((prev) =>
+      prev.map((n) => ({ ...n, isRead: true }))
+    );
     setNotificationCount(0);
   };
 
@@ -109,7 +88,6 @@ const NotificationBell = ({ wsUrl }) => {
             maxHeight: 400,
             mt: 1.5,
             borderRadius: 2,
-            backgroundColor: 'background.paper',
           },
         }}
       >
