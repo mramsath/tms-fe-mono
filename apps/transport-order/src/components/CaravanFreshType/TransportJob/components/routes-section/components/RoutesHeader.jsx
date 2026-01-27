@@ -8,7 +8,12 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from '@mui/material';
-import { Close, Menu, ViewList, ViewModule } from '@mui/icons-material';
+import {
+  Close,
+  Menu,
+  FormatListBulleted as ViewList,
+  GridView as ViewModule,
+} from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import DatePickerSection from './DatePickerSection';
 import RoutesActionButtons from './RoutesActionButtons';
@@ -76,15 +81,15 @@ export default function RoutesHeader({
           mb: { xs: 0.5, sm: 0.75, md: 1 },
           flexShrink: 0,
           display: 'flex',
-          flexDirection: { xs: 'column', sm: 'column', md: 'row', lg: 'row' },
-          gap: { xs: 1, sm: 1, md: 0.5 },
+          flexDirection: { xs: 'column', md: 'row' },
+          gap: { xs: 1, sm: 0.75, md: 0.5 },
         }}
       >
         {/* First Row: Toggle Button, Title, Select All, Date Picker */}
         <Box
           display={'flex'}
           sx={{
-            flex: { xs: 'auto', sm: 'auto', md: '1' },
+            flex: { xs: 'auto', md: '1' },
             flexDirection: { xs: 'column', sm: 'row' },
             gap: { xs: 1, sm: 0.5, md: 0.25 },
             alignItems: { xs: 'stretch', sm: 'center' },
@@ -269,10 +274,34 @@ export default function RoutesHeader({
           size="small"
           sx={{
             '& .MuiToggleButton-root': {
-              px: 1,
-              py: 0.75,
-              minWidth: 'auto',
-              height: '36px',
+              border: '1px solid rgba(0, 0, 0, 0.12)',
+              px: {
+                xs: 1,
+                '@media (min-width: 820px) and (max-width: 1180px)': 1,
+                sm: 1,
+              },
+              minWidth: {
+                xs: 40,
+                '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                sm: 44,
+              },
+              height: {
+                xs: 36,
+                '@media (min-width: 820px) and (max-width: 1180px)': 36,
+                sm: 36,
+              },
+              '&.Mui-selected': {
+                backgroundColor: 'primary.backgroundSecondary',
+                borderColor: 'black',
+                '&:hover': {
+                  backgroundColor: 'primary.backgroundSecondary',
+                  borderColor: 'primary.backgroundSecondary',
+                },
+              },
+              '&:hover': {
+                backgroundColor: 'action.hover',
+                borderColor: 'black',
+              },
             },
           }}
         >
@@ -508,10 +537,34 @@ export default function RoutesHeader({
           size="small"
           sx={{
             '& .MuiToggleButton-root': {
-              px: 1,
-              py: 0.75,
-              minWidth: 'auto',
-              height: '36px',
+              border: '1px solid rgba(0, 0, 0, 0.12)',
+              px: {
+                xs: 1,
+                '@media (min-width: 820px) and (max-width: 1180px)': 1,
+                sm: 1,
+              },
+              minWidth: {
+                xs: 40,
+                '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                sm: 44,
+              },
+              height: {
+                xs: 36,
+                '@media (min-width: 820px) and (max-width: 1180px)': 36,
+                sm: 36,
+              },
+              '&.Mui-selected': {
+                backgroundColor: 'primary.backgroundSecondary',
+                borderColor: 'black',
+                '&:hover': {
+                  backgroundColor: 'primary.backgroundSecondary',
+                  borderColor: 'primary.backgroundSecondary',
+                },
+              },
+              '&:hover': {
+                backgroundColor: 'action.hover',
+                borderColor: 'black',
+              },
             },
           }}
         >

@@ -19,6 +19,10 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import CategoryForm from './CategoryForm';
+import GridViewIcon from '@mui/icons-material/GridView';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import CategoryTable from './CategoryTable';
 import {
   ConfirmationDialog,
   GenericSearch,
@@ -81,6 +85,7 @@ const CategoryPageV2 = ({ userEmail }) => {
   const [viewMode, setViewMode] = useState('normal');
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const showCheckboxes = viewMode === 'select';
+  const [displayMode, setDisplayMode] = useState('grid');
   const [modalOpen, setModalOpen] = useState(false);
   const [uploadStatus, setUploadStatus] = useState(null);
   const [uploadMessage, setUploadMessage] = useState('');
@@ -391,9 +396,8 @@ const CategoryPageV2 = ({ userEmail }) => {
 
       setSnackbar({
         open: true,
-        message: `${
-          allCategoriesForExport.length
-        } categories exported successfully to ${format.toUpperCase()}!`,
+        message: `${allCategoriesForExport.length
+          } categories exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -455,8 +459,7 @@ const CategoryPageV2 = ({ userEmail }) => {
       const buffer = await workbook.xlsx.writeBuffer();
       saveAs(
         new Blob([buffer]),
-        `Category_Upload_Template_Filled_${
-          new Date().toISOString().split('T')[0]
+        `Category_Upload_Template_Filled_${new Date().toISOString().split('T')[0]
         }.xlsx`
       );
     } catch (error) {
@@ -581,8 +584,8 @@ const CategoryPageV2 = ({ userEmail }) => {
       // Always include the field in validation, even if empty
       rowObj[key] =
         idx !== -1 &&
-        editRowData[idx] !== undefined &&
-        editRowData[idx] !== null
+          editRowData[idx] !== undefined &&
+          editRowData[idx] !== null
           ? editRowData[idx]
           : '';
     });
@@ -782,7 +785,7 @@ const CategoryPageV2 = ({ userEmail }) => {
                   selectedStatus === 'All'
                     ? 'All'
                     : categoryStatuses.find((s) => s.status === selectedStatus)
-                        ?.displayName || selectedStatus
+                      ?.displayName || selectedStatus
                 }
                 handleStatusClick={(displayName) => {
                   const statusObj = categoryStatuses.find(
@@ -857,6 +860,77 @@ const CategoryPageV2 = ({ userEmail }) => {
             }
             executeIcon={<DeleteForeverIcon />}
           />
+
+          {/* View Mode Toggle Buttons */}
+          <ToggleButtonGroup
+            value={displayMode}
+            exclusive
+            onChange={(event, nextMode) => {
+              if (nextMode) {
+                setDisplayMode(nextMode);
+              }
+            }}
+            size="small"
+            sx={{
+              '& .MuiToggleButton-root': {
+                border: '1px solid rgba(0, 0, 0, 0.12)',
+                px: {
+                  xs: 1,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                  sm: 1.5,
+                },
+                minWidth: {
+                  xs: 40,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                  sm: 44,
+                },
+                height: {
+                  xs: 36,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                  sm: 38,
+                },
+                '&.Mui-selected': {
+                  backgroundColor: 'primary.backgroundSecondary',
+                  borderColor: 'black',
+                  '&:hover': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'primary.backgroundSecondary',
+                  },
+                },
+                '&:hover': {
+                  backgroundColor: 'action.hover',
+                  borderColor: 'black',
+                },
+              },
+            }}
+          >
+            <ToggleButton value="grid" aria-label="grid view">
+              <GridViewIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+            <ToggleButton value="list" aria-label="list view">
+              <FormatListBulletedIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+          </ToggleButtonGroup>
         </Box>
       </Box>
 
@@ -873,7 +947,7 @@ const CategoryPageV2 = ({ userEmail }) => {
               marginRight: '10px',
             }}
           />
-        ) : (
+        ) : displayMode === 'grid' ? (
           <Box display="flex" flexWrap="wrap" gap={2}>
             {categories.length === 0 ? (
               <Box
@@ -906,6 +980,16 @@ const CategoryPageV2 = ({ userEmail }) => {
               ))
             )}
           </Box>
+        ) : (
+          <CategoryTable
+            categories={categories}
+            onView={(id) => {
+              const category = categories.find((c) => c.id === id);
+              if (category) handleUpdate(category);
+            }}
+            onEdit={(category) => handleUpdate(category)}
+            onDelete={(id) => openConfirmation(id)}
+          />
         )}
       </Box>
 

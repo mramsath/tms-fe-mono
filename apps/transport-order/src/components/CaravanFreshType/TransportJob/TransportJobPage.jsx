@@ -26,6 +26,8 @@ import {
   ChevronRight,
   CalendarToday,
   AccessTime,
+  FormatListBulleted as FormatListBulletedIcon,
+  GridView as GridViewIcon,
 } from '@mui/icons-material';
 import { Calendar } from 'primereact/calendar';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
@@ -1088,9 +1090,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       const orderDate = normalizeDateOnly(transportOrder.deliveryDateFrom);
       const routeDate = normalizeDateOnly(
         targetRoute.routeDate ||
-          targetRoute.transportJobDTO?.routeDate ||
-          targetRoute.routeDTO?.routeDate ||
-          selectedDate
+        targetRoute.transportJobDTO?.routeDate ||
+        targetRoute.routeDTO?.routeDate ||
+        selectedDate
       );
 
       if (
@@ -1870,8 +1872,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   // Find the active dragging item for overlay
   const activeTransportOrder = activeId
     ? allTransportOrders.find(
-        (transportOrder) => `transportOrder-${transportOrder.id}` === activeId
-      )
+      (transportOrder) => `transportOrder-${transportOrder.id}` === activeId
+    )
     : null;
 
   useEffect(() => {
@@ -1910,7 +1912,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           message: prev.open
             ? `${prev.message}. Also failed to load outlets from server.`
             : t('jobPlanner.outletsApiError') ||
-              'Failed to load outlets from server.',
+            'Failed to load outlets from server.',
           severity: 'error',
         }));
       },
@@ -1996,11 +1998,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
             {apiFailures.routes && apiFailures.outlets
               ? t('jobPlanner.bothApisFailedMessage') ||
-                'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
+              'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
               : apiFailures.routes
-              ? t('jobPlanner.routesApiFailedMessage') ||
+                ? t('jobPlanner.routesApiFailedMessage') ||
                 'Routes service is currently unavailable. Please check your connection and try again.'
-              : t('jobPlanner.outletsApiFailedMessage') ||
+                : t('jobPlanner.outletsApiFailedMessage') ||
                 'Outlets service is currently unavailable. Please check your connection and try again.'}
           </Typography>
           <Box sx={{ display: 'flex', gap: 2 }}>
@@ -2122,7 +2124,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
               overflow: 'hidden',
               minHeight: 0,
               // Responsive flex direction for mobile
-              flexDirection: { xs: 'column', md: 'row' },
+              flexDirection: { xs: 'column', sm: 'row' },
             }}
           >
             {/* Left Panel: Outlets with Transport Orders - Conditionally rendered */}
@@ -2132,10 +2134,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 flexDirection={'column'}
                 sx={{
                   minHeight: 0,
-                  flex: { xs: '1 1 auto', md: '0 0 auto' },
-                  width: { xs: '100%', sm: '280px', md: '240px' },
-                  maxWidth: { xs: '100%', sm: '280px', md: '240px' },
-                  minWidth: { xs: 'auto', sm: '280px', md: '240px' },
+                  flex: { xs: '1 1 auto', sm: '0 0 auto' },
+                  width: { xs: '100%', sm: '280px' },
+                  maxWidth: { xs: '100%', sm: '280px' },
+                  minWidth: { xs: 'auto', sm: '280px' },
                 }}
               >
                 <Box sx={{ mb: 0.5 }}>
@@ -2395,7 +2397,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
               sx={{
                 flex: 1.2,
                 minHeight: 0,
-                width: { xs: '100%', md: 'auto' },
+                width: { xs: '100%', sm: 'auto' },
                 minWidth: 0, // Allow shrinking
                 overflow: 'hidden', // Prevent horizontal overflow
               }}
