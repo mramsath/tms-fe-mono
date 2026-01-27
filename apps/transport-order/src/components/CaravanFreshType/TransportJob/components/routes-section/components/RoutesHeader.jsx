@@ -17,6 +17,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import DatePickerSection from './DatePickerSection';
 import RoutesActionButtons from './RoutesActionButtons';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import GridViewIcon from '@mui/icons-material/GridView';
 
 export default function RoutesHeader({
   showOutletsSection,
@@ -244,8 +246,8 @@ export default function RoutesHeader({
               border: '1px solid rgba(0, 0, 0, 0.12)',
               px: {
                 xs: 1,
-                '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
-                sm: 1.5,
+                '@media (min-width: 820px) and (max-width: 1180px)': 1,
+                sm: 1,
               },
               minWidth: {
                 xs: 40,
@@ -254,8 +256,8 @@ export default function RoutesHeader({
               },
               height: {
                 xs: 36,
-                '@media (min-width: 820px) and (max-width: 1180px)': 37,
-                sm: 38,
+                '@media (min-width: 820px) and (max-width: 1180px)': 36,
+                sm: 36,
               },
               '&.Mui-selected': {
                 backgroundColor: 'primary.backgroundSecondary',
@@ -272,29 +274,34 @@ export default function RoutesHeader({
             },
           }}
         >
-          <ToggleButton value="grid" aria-label="grid view">
-            <ViewModule
+          <ToggleButton value="grid">
+            <GridViewIcon
               fontSize="small"
               sx={{
                 fontSize: {
                   xs: '1.1rem',
-                  '@media (min-width: 820px) and (max-width: 1180px)': '1.15rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
                   sm: '1.2rem',
                 },
               }}
             />
+            {/* <ViewModule sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
-          <ToggleButton value="table" aria-label="list view">
-            <ViewList
+          <ToggleButton value="table">
+
+            <FormatListBulletedIcon
               fontSize="small"
               sx={{
                 fontSize: {
                   xs: '1.1rem',
-                  '@media (min-width: 820px) and (max-width: 1180px)': '1.15rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
                   sm: '1.2rem',
                 },
               }}
             />
+            {/* <ViewList sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
         </ToggleButtonGroup>
       </Box>
@@ -510,8 +517,8 @@ export default function RoutesHeader({
               border: '1px solid rgba(0, 0, 0, 0.12)',
               px: {
                 xs: 1,
-                '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
-                sm: 1.5,
+                '@media (min-width: 820px) and (max-width: 1180px)': 1,
+                sm: 1,
               },
               minWidth: {
                 xs: 40,
@@ -520,8 +527,8 @@ export default function RoutesHeader({
               },
               height: {
                 xs: 36,
-                '@media (min-width: 820px) and (max-width: 1180px)': 37,
-                sm: 38,
+                '@media (min-width: 820px) and (max-width: 1180px)': 36,
+                sm: 36,
               },
               '&.Mui-selected': {
                 backgroundColor: 'primary.backgroundSecondary',
@@ -538,29 +545,35 @@ export default function RoutesHeader({
             },
           }}
         >
-          <ToggleButton value="grid" aria-label="grid view">
-            <ViewModule
+
+          <ToggleButton value="grid">
+            <GridViewIcon
               fontSize="small"
               sx={{
                 fontSize: {
                   xs: '1.1rem',
-                  '@media (min-width: 820px) and (max-width: 1180px)': '1.15rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
                   sm: '1.2rem',
                 },
               }}
             />
+            {/* <ViewModule sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
-          <ToggleButton value="table" aria-label="list view">
-            <ViewList
+          <ToggleButton value="table">
+
+            <FormatListBulletedIcon
               fontSize="small"
               sx={{
                 fontSize: {
                   xs: '1.1rem',
-                  '@media (min-width: 820px) and (max-width: 1180px)': '1.15rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
                   sm: '1.2rem',
                 },
               }}
             />
+            {/* <ViewList sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
         </ToggleButtonGroup>
       </Box>
