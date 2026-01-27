@@ -12,6 +12,8 @@ import { Close, Menu, ViewList, ViewModule } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import DatePickerSection from './DatePickerSection';
 import RoutesActionButtons from './RoutesActionButtons';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import GridViewIcon from '@mui/icons-material/GridView';
 
 export default function RoutesHeader({
   showOutletsSection,
@@ -256,8 +258,8 @@ export default function RoutesHeader({
             isUpdatingPlan
               ? 'Saving routes...'
               : selectedScheduleIds.size > 0
-              ? `Save Routes (${selectedScheduleIds.size})`
-              : 'Save Routes'
+                ? `Save Routes (${selectedScheduleIds.size})`
+                : 'Save Routes'
           }
         />
         <ToggleButtonGroup
@@ -275,10 +277,33 @@ export default function RoutesHeader({
           }}
         >
           <ToggleButton value="grid">
-            <ViewModule sx={{ fontSize: 18 }} />
+            <GridViewIcon
+              fontSize="small"
+              sx={{
+                fontSize: {
+                  xs: '1.1rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
+                  sm: '1.2rem',
+                },
+              }}
+            />
+            {/* <ViewModule sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
           <ToggleButton value="table">
-            <ViewList sx={{ fontSize: 18 }} />
+
+            <FormatListBulletedIcon
+              fontSize="small"
+              sx={{
+                fontSize: {
+                  xs: '1.1rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
+                  sm: '1.2rem',
+                },
+              }}
+            />
+            {/* <ViewList sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
         </ToggleButtonGroup>
       </Box>
@@ -472,8 +497,8 @@ export default function RoutesHeader({
             isUpdatingPlan
               ? 'Saving routes...'
               : selectedScheduleIds.size > 0
-              ? `Save Routes (${selectedScheduleIds.size})`
-              : 'Save Routes'
+                ? `Save Routes (${selectedScheduleIds.size})`
+                : 'Save Routes'
           }
         />
         <ToggleButtonGroup
@@ -490,11 +515,35 @@ export default function RoutesHeader({
             },
           }}
         >
+
           <ToggleButton value="grid">
-            <ViewModule sx={{ fontSize: 18 }} />
+            <GridViewIcon
+              fontSize="small"
+              sx={{
+                fontSize: {
+                  xs: '1.1rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
+                  sm: '1.2rem',
+                },
+              }}
+            />
+            {/* <ViewModule sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
           <ToggleButton value="table">
-            <ViewList sx={{ fontSize: 18 }} />
+
+            <FormatListBulletedIcon
+              fontSize="small"
+              sx={{
+                fontSize: {
+                  xs: '1.1rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
+                  sm: '1.2rem',
+                },
+              }}
+            />
+            {/* <ViewList sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
         </ToggleButtonGroup>
       </Box>
