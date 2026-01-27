@@ -159,6 +159,13 @@ const Dashboard = ({ userInfo }) => {
     alertIndicators
   } = dashboardData;
 
+  // Check if backend is down (all data is empty/zero)
+  const isBackendDown = summary?.activeOrders === 0 && 
+    vehicles?.totalVehicles === 0 && 
+    drivers?.totalDrivers === 0 &&
+    (!orderStatusBreakdown || orderStatusBreakdown.length === 0) &&
+    (!branchDistribution || branchDistribution.length === 0);
+
   const deliveryPerformanceData = {
     labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
     datasets: [
@@ -282,6 +289,23 @@ const Dashboard = ({ userInfo }) => {
 
   return (
     <MainContent scrollable={true}>
+      {/* Backend Down Warning */}
+      {isBackendDown && (
+        <Box sx={{ 
+          width: '100%',
+          maxWidth: '100%',
+          boxSizing: 'border-box',
+          mt: 0.5,
+          px: { xs: 0.75, sm: 1, md: 1 },
+          position: 'relative',
+          zIndex: 1
+        }}>
+          <Alert severity="warning" sx={{ mb: 0.75 }}>
+            Backend service is currently unavailable.
+          </Alert>
+        </Box>
+      )}
+
       {/* Summary Cards */}
       <Box sx={{ 
         display: 'flex', 
@@ -320,17 +344,19 @@ const Dashboard = ({ userInfo }) => {
             >
               Dashboard Overview
             </Typography>
-            <Chip 
-              label="Live Data" 
-              sx={{ 
-                backgroundColor: tenantColors.success,
-                color: 'white',
-                border: `1px solid ${tenantColors.success}`,
-                transition: 'all 0.3s ease'
-              }}
-              size="small" 
-              variant="filled"
-            />
+            {!isBackendDown && (
+              <Chip 
+                label="Live Data" 
+                sx={{ 
+                  backgroundColor: tenantColors.success,
+                  color: 'white',
+                  border: `1px solid ${tenantColors.success}`,
+                  transition: 'all 0.3s ease'
+                }}
+                size="small" 
+                variant="filled"
+              />
+            )}
             {/* <Chip 
               label="Mixed Data" 
               sx={{ 
