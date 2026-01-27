@@ -433,7 +433,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                 </Badge>
               </IconButton>
             </Tooltip> */}
-            <NotificationBell wsUrl="https://api.core.dev.tms.kainglobe.com/ws" />
+            <NotificationBell />
           </Box>
 
           {/* User Menu Trigger Button */}

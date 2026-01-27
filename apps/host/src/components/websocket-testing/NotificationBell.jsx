@@ -14,19 +14,20 @@ import {
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import { websocketService } from '../../services/websocketService';
 
-const NotificationBell = ({ wsUrl }) => {
+const NotificationBell = () => {
   const [notifications, setNotifications] = useState([]);
   const [notificationCount, setNotificationCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [anchorEl, setAnchorEl] = useState(null);
-
+  const wsUrl = "https://api.core.dev.tms.kainglobe.com/ws"
   useEffect(() => {
     try {
+
       websocketService.connect(wsUrl, () => {
         setLoading(false);
 
-        websocketService.subscribe('/topic/arrival', (notification) => {
+        websocketService.subscribe('/topic/factory-entered', (notification) => {
           setNotifications((prev) => [
             {
               id: `${notification.jobId}_${notification.orderId}`,
@@ -49,7 +50,7 @@ const NotificationBell = ({ wsUrl }) => {
     }
 
     return () => {
-      websocketService.unsubscribe('/topic/arrival');
+      websocketService.unsubscribe('/topic/factory-entered');
       // Do NOT disconnect globally unless this is the only WS user
       // websocketService.disconnect();
     };
