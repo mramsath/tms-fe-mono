@@ -183,6 +183,90 @@ export const getRealDashboardMetrics = async () => {
 };
 
 /**
+ * Get empty dashboard data structure
+ * Returns empty data structure when backend is unavailable
+ * @param {Object} params - Parameters for dashboard data
+ * @returns {Object} Empty dashboard data structure
+ */
+const getEmptyDashboardData = (params = {}) => {
+  return {
+    summary: {
+      activeOrders: 0,
+      pendingOrders: 0,
+      completedOrders: 0,
+      cancelledOrders: 0,
+      totalOrders: 0
+    },
+    vehicles: {
+      totalVehicles: 0,
+      availableVehicles: 0,
+      activeVehicles: 0,
+      vehiclesInUse: 0,
+      utilizationRate: 0
+    },
+    drivers: {
+      totalDrivers: 0,
+      availableDrivers: 0,
+      activeDrivers: 0,
+      driversOnDuty: 0,
+      utilizationRate: 0
+    },
+    performance: {
+      onTimeDelivery: 0,
+      delayedDelivery: 0,
+      averageDeliveryTime: 0,
+      customerSatisfaction: 0
+    },
+    orderStatusBreakdown: [],
+    timeBasedStats: {
+      ordersCreatedToday: 0,
+      ordersCreatedThisWeek: 0,
+      ordersCreatedThisMonth: 0
+    },
+    priorityDistribution: {
+      highPriorityCount: 0,
+      mediumPriorityCount: 0,
+      lowPriorityCount: 0
+    },
+    deliveryMetrics: {
+      upcomingDeliveries24h: 0,
+      upcomingDeliveries7Days: 0,
+      overdueOrders: 0,
+      scheduledForToday: 0,
+      scheduledForThisWeek: 0
+    },
+    transportJobMetrics: {
+      totalJobs: 0,
+      activeJobs: 0,
+      completedJobsToday: 0,
+      pendingJobs: 0,
+      inProgressJobs: 0
+    },
+    branchDistribution: [],
+    customerMetrics: {
+      totalUniqueCustomers: 0,
+      customersWithActiveOrders: 0
+    },
+    performanceMetrics: {
+      ordersCompletedToday: 0,
+      totalOrders: 0,
+      completionRate: 0
+    },
+    alertIndicators: {
+      overdueOrdersCount: 0,
+      highPriorityPendingCount: 0,
+      ordersRequiringAttention: 0
+    },
+    recentOrders: [],
+    notifications: [],
+    trends: [],
+    alerts: [],
+    lastUpdated: new Date().toISOString(),
+    dateRange: params.dateRange || '30d'
+  };
+};
+
+/**
  * Get comprehensive dashboard data (all-in-one endpoint)
  * This endpoint aggregates all dashboard data in a single call for better performance
  * @param {Object} params - Parameters for dashboard data
@@ -291,13 +375,10 @@ export const getDashboardData = async (params = {}) => {
     return transformedData;
   } catch (error) {
     console.error('Error fetching dashboard data:', error);
-    // Fallback to mock data if real API fails
-    console.log('Falling back to mock data due to API error');
-    const mockData = { ...dashboardDataMock.data };
-    if (params.recentOrdersLimit) {
-      mockData.recentOrders = mockData.recentOrders.slice(0, params.recentOrdersLimit);
-    }
-    return mockData;
+    // Return empty data structure instead of mock data when backend is down
+    console.log('Backend unavailable - returning empty data structure');
+    const emptyData = getEmptyDashboardData(params);
+    return emptyData;
   }
 };
 
