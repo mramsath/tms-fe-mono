@@ -1,22 +1,53 @@
-import React, { useEffect, useState } from 'react';
-import { Box, IconButton, Tooltip } from '@mui/material';
+import React, { useEffect, useState, useMemo } from 'react';
+import {
+  Box,
+  IconButton,
+  Tooltip,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Chip,
+  Typography,
+  Avatar,
+  InputBase,
+  useTheme,
+  Button,
+  Stack,
+  Divider,
+} from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import { 
-  getAllUsers, 
+import SearchIcon from '@mui/icons-material/Search';
+import AddIcon from '@mui/icons-material/Add';
+import PersonIcon from '@mui/icons-material/Person';
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
+import {
+  getAllUsers,
   deleteUser,
-  SnackbarComponentMUI, 
+  SnackbarComponentMUI,
   PageLoader,
-  ConfirmationDialog 
+  ConfirmationDialog,
+  getTenantColors,
 } from '@tms/shared';
 import AdminCreateUser from './AdminCreateUser';
 
 const AllUsersPage = ({ userInfo, onUserCreated }) => {
+  const theme = useTheme();
+  const tenantColors = getTenantColors(userInfo?.email);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState({ open: false, userId: null, userName: '' });
+  const [searchQuery, setSearchQuery] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState({
+    open: false,
+    userId: null,
+    userName: '',
+  });
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -27,10 +58,10 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
     setLoading(true);
     try {
       const response = await getAllUsers({ page: 0, size: 1000 });
-      const userArray = Array.isArray(response?.data) 
-        ? response.data 
-        : Array.isArray(response?.data?.content) 
-        ? response.data.content 
+      const userArray = Array.isArray(response?.data)
+        ? response.data
+        : Array.isArray(response?.data?.content)
+        ? response.data.content
         : Array.isArray(response?.data?.data)
         ? response.data.data
         : [];
@@ -60,7 +91,6 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
     setShowCreateForm(false);
     setEditingUser(null);
     fetchUsers();
-    // Don't show snackbar here - AdminCreateUser already handles it with the correct message
     if (onUserCreated) onUserCreated();
   };
 
@@ -73,7 +103,7 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
     setDeleteConfirm({
       open: true,
       userId: user.id || user.userId,
-      userName: user.username || user.email || 'this user'
+      userName: user.username || user.userName || user.email || 'this user',
     });
   };
 
@@ -82,14 +112,75 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
 
     try {
       await deleteUser(deleteConfirm.userId);
-      setUsers(users.filter(user => (user.id || user.userId) !== deleteConfirm.userId));
+      setUsers(
+        users.filter(
+          (user) => (user.id || user.userId) !== deleteConfirm.userId
+        )
+      );
       handleShowSnackbar('User deleted successfully', 'success');
     } catch (error) {
       console.error('Error deleting user:', error);
-      handleShowSnackbar(error?.response?.data?.message || 'Failed to delete user', 'error');
+      handleShowSnackbar(
+        error?.response?.data?.message || 'Failed to delete user',
+        'error'
+      );
     } finally {
       setDeleteConfirm({ open: false, userId: null, userName: '' });
     }
+  };
+
+  // Helper function to format roles
+  const formatRoles = (user) => {
+    const roles = user.realmRoles || user.roles || [];
+    if (!Array.isArray(roles)) return [];
+    return roles.filter(
+      (role) => role && role.toLowerCase() !== 'default-roles-tms_dev'
+    );
+  };
+
+  // Filter users based on search
+  const filteredUsers = useMemo(() => {
+    if (!searchQuery) return users;
+    const query = searchQuery.toLowerCase();
+    return users.filter(
+      (user) =>
+        (user.username?.toLowerCase() || '').includes(query) ||
+        (user.userName?.toLowerCase() || '').includes(query) ||
+        (user.firstName?.toLowerCase() || '').includes(query) ||
+        (user.lastName?.toLowerCase() || '').includes(query) ||
+        (user.email?.toLowerCase() || '').includes(query)
+    );
+  }, [users, searchQuery]);
+
+  // Helper function to get initials for avatar
+  const getInitials = (user) => {
+    if (user.firstName && user.lastName)
+      return `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
+    if (user.firstName) return user.firstName[0].toUpperCase();
+    const name = user.username || user.userName;
+    if (name) return name[0].toUpperCase();
+    return <PersonIcon />;
+  };
+
+  const getRoleColor = (role) => {
+    const r = role.toLowerCase();
+    if (r === 'admin' || r === 'superadmin')
+      return { bg: '#FEE2E2', text: '#991B1B', border: '#FECACA' };
+    if (r.includes('manager'))
+      return { bg: '#FEF3C7', text: '#92400E', border: '#FDE68A' };
+    return { bg: '#E0F2FE', text: '#075985', border: '#BAE6FD' };
+  };
+
+  const getPermissionsCount = (user) => {
+    const perms = user?.permissions;
+    if (Array.isArray(perms)) return perms.length;
+    return 0;
+  };
+
+  const getPermissionsList = (user) => {
+    const perms = user?.permissions;
+    if (Array.isArray(perms)) return perms.filter(Boolean);
+    return [];
   };
 
   if (showCreateForm) {
@@ -107,92 +198,573 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
   }
 
   if (loading) {
-    return <PageLoader message="Loading all users..." />;
+    return (
+      <PageLoader
+        message="Loading all users..."
+        color={tenantColors.primary}
+        backgroundColor={tenantColors.background}
+      />
+    );
   }
 
   return (
-    <Box>
-      {users.length === 0 ? (
-        <Box display="flex" justifyContent="center" alignItems="center" height="400px">
-          <div>No users found.</div>
+    <Box
+      sx={{
+        width: '100%',
+        p: { xs: 2, sm: 2.5, md: 3 },
+        bgcolor: tenantColors.background,
+        minHeight: '100%',
+      }}
+    >
+      {/* Header Section */}
+      <Box sx={{ mb: { xs: 3, sm: 3.5, md: 4 } }}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          justifyContent="space-between"
+          alignItems={{ xs: 'flex-start', sm: 'center' }}
+          spacing={{ xs: 1.5, sm: 2, md: 2 }}
+        >
+          <Box>
+            <Typography
+              variant="h4"
+              sx={{
+                fontWeight: 700,
+                color: tenantColors.textPrimary,
+                mb: 0.5,
+                display: 'flex',
+                alignItems: 'center',
+                gap: { xs: 0.75, sm: 1, md: 1.5 },
+                fontSize: { xs: '1.5rem', sm: '1.875rem', md: '2.125rem' },
+              }}
+            >
+              <AdminPanelSettingsIcon
+                sx={{
+                  fontSize: { xs: 24, sm: 28, md: 32 },
+                  color: tenantColors.primary,
+                }}
+              />
+              Global User Directory
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{
+                color: tenantColors.textMuted,
+                fontWeight: 500,
+                fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              }}
+            >
+              Viewing all registered users across all tenants (Super Admin
+              View).
+            </Typography>
+          </Box>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => setShowCreateForm(true)}
+            sx={{
+              bgcolor: tenantColors.primary,
+              '&:hover': {
+                bgcolor: tenantColors.primaryDark || tenantColors.primary,
+              },
+              textTransform: 'none',
+              borderRadius: '10px',
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontWeight: 600,
+              fontSize: { xs: '0.85rem', sm: '0.95rem' },
+              boxShadow:
+                '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Create New User
+          </Button>
+        </Stack>
+      </Box>
+
+      {/* Search & Meta Section */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 1.5, sm: 2, md: 2.5 },
+          mb: { xs: 2.5, sm: 3, md: 3 },
+          borderRadius: '16px',
+          border: `1px solid ${tenantColors.borderColor}`,
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: { xs: 'stretch', sm: 'center' },
+          gap: { xs: 1.5, sm: 2, md: 2 },
+          bgcolor: tenantColors.cardBackground,
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            bgcolor: tenantColors.backgroundTertiary,
+            px: { xs: 1.5, sm: 2 },
+            py: { xs: 0.75, sm: 1 },
+            borderRadius: '12px',
+            width: { xs: '100%', sm: '100%', md: '450px' },
+            border: '2px solid transparent',
+            transition: 'all 0.2s',
+            '&:focus-within': {
+              borderColor: tenantColors.primary,
+              bgcolor: tenantColors.cardBackground,
+              boxShadow: `0 0 0 4px ${tenantColors.shadowLight}`,
+            },
+          }}
+        >
+          <SearchIcon
+            sx={{
+              color: tenantColors.textMuted,
+              mr: 1,
+              fontSize: { xs: '1.25rem', sm: '1.5rem' },
+            }}
+          />
+          <InputBase
+            placeholder="Search across all users..."
+            fullWidth
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            sx={{
+              fontSize: { xs: '0.8rem', sm: '0.875rem', md: '0.9rem' },
+              fontWeight: 500,
+              '& input::placeholder': {
+                color: tenantColors.textMuted,
+                opacity: 1,
+              },
+            }}
+          />
         </Box>
-      ) : (
-        <Box>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ borderBottom: '2px solid #e0e0e0', backgroundColor: '#f5f5f5' }}>
-                <th style={{ padding: '12px', textAlign: 'left', fontWeight: 'bold' }}>Username</th>
-                <th style={{ padding: '12px', textAlign: 'left', fontWeight: 'bold' }}>First Name</th>
-                <th style={{ padding: '12px', textAlign: 'left', fontWeight: 'bold' }}>Last Name</th>
-                <th style={{ padding: '12px', textAlign: 'left', fontWeight: 'bold' }}>Email</th>
-                <th style={{ padding: '12px', textAlign: 'left', fontWeight: 'bold' }}>Tenant ID</th>
-                <th style={{ padding: '12px', textAlign: 'left', fontWeight: 'bold' }}>Roles</th>
-                <th style={{ padding: '12px', textAlign: 'center', fontWeight: 'bold' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((user, index) => (
-                <tr 
-                  key={user.id || index} 
-                  style={{ 
-                    borderBottom: '1px solid #e0e0e0',
+        <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
+        <Stack
+          direction="row"
+          spacing={{ xs: 2, sm: 3, md: 3 }}
+          sx={{ width: { xs: '100%', md: 'auto' } }}
+        >
+          <Box align="center">
+            <Typography
+              variant="caption"
+              sx={{
+                color: tenantColors.textMuted,
+                fontWeight: 600,
+                display: 'block',
+                mb: 0.5,
+                fontSize: { xs: '0.65rem', sm: '0.75rem' },
+              }}
+            >
+              TOTAL USERS
+            </Typography>
+            <Chip
+              label={users.length}
+              size="small"
+              sx={{
+                fontWeight: 700,
+                bgcolor: tenantColors.backgroundTertiary,
+                color: tenantColors.primary,
+                borderRadius: '8px',
+                fontSize: { xs: '0.75rem', sm: '0.85rem' },
+              }}
+            />
+          </Box>
+        </Stack>
+      </Paper>
+
+      {/* Global User Table */}
+      <TableContainer
+        component={Paper}
+        elevation={0}
+        sx={{
+          borderRadius: '16px',
+          border: `1px solid ${tenantColors.borderColor}`,
+          overflow: 'auto',
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1)',
+        }}
+      >
+        <Table stickyHeader sx={{ minWidth: { xs: 500, sm: 700, md: 'auto' } }}>
+          <TableHead>
+            <TableRow>
+              <TableCell
+                sx={{
+                  bgcolor: tenantColors.backgroundTertiary,
+                  color: tenantColors.textMuted,
+                  fontWeight: 600,
+                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  px: { xs: 1, sm: 1.5, md: 2 },
+                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+                }}
+              >
+                FULL NAME / USERNAME
+              </TableCell>
+              <TableCell
+                sx={{
+                  bgcolor: tenantColors.backgroundTertiary,
+                  color: tenantColors.textMuted,
+                  fontWeight: 600,
+                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  px: { xs: 1, sm: 1.5, md: 2 },
+                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+                  display: { xs: 'none', sm: 'table-cell' },
+                }}
+              >
+                EMAIL ADDRESS
+              </TableCell>
+              <TableCell
+                sx={{
+                  bgcolor: tenantColors.backgroundTertiary,
+                  color: tenantColors.textMuted,
+                  fontWeight: 600,
+                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  px: { xs: 1, sm: 1.5, md: 2 },
+                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+                  display: { xs: 'none', md: 'table-cell' },
+                }}
+              >
+                TENANT ID
+              </TableCell>
+              <TableCell
+                sx={{
+                  bgcolor: tenantColors.backgroundTertiary,
+                  color: tenantColors.textMuted,
+                  fontWeight: 600,
+                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  px: { xs: 1, sm: 1.5, md: 2 },
+                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+                  display: { xs: 'none', sm: 'table-cell' },
+                }}
+              >
+                SYSTEM ROLES
+              </TableCell>
+              <TableCell
+                sx={{
+                  bgcolor: tenantColors.backgroundTertiary,
+                  color: tenantColors.textMuted,
+                  fontWeight: 600,
+                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  px: { xs: 1, sm: 1.5, md: 2 },
+                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+                  display: { xs: 'none', md: 'table-cell' },
+                }}
+              >
+                PERMISSIONS
+              </TableCell>
+              <TableCell
+                align="right"
+                sx={{
+                  bgcolor: tenantColors.backgroundTertiary,
+                  color: tenantColors.textMuted,
+                  fontWeight: 600,
+                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  px: { xs: 1, sm: 1.5, md: 2 },
+                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+                }}
+              >
+                ACTIONS
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filteredUsers.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  align="center"
+                  sx={{ py: { xs: 6, sm: 8, md: 12 } }}
+                >
+                  <Box sx={{ opacity: 0.4 }}>
+                    <SearchIcon
+                      sx={{ fontSize: { xs: 40, sm: 44, md: 48 }, mb: 1 }}
+                    />
+                    <Typography
+                      variant="body1"
+                      sx={{
+                        fontSize: { xs: '0.9rem', sm: '0.95rem', md: '1rem' },
+                      }}
+                    >
+                      No matching users found in directory
+                    </Typography>
+                  </Box>
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredUsers.map((user, index) => (
+                <TableRow
+                  key={user.id || user.userId || index}
+                  sx={{
+                    '&:hover': { bgcolor: tenantColors.backgroundTertiary },
+                    transition: 'background-color 0.2s',
                   }}
                 >
-                  <td style={{ padding: '12px' }}>{user.username || '-'}</td>
-                  <td style={{ padding: '12px' }}>{user.firstName || '-'}</td>
-                  <td style={{ padding: '12px' }}>{user.lastName || '-'}</td>
-                  <td style={{ padding: '12px' }}>{user.email || '-'}</td>
-                  <td style={{ padding: '12px' }}>
-                    {user.attributes?.tenet_id 
-                      ? (Array.isArray(user.attributes.tenet_id) 
-                          ? user.attributes.tenet_id.join(', ') 
-                          : user.attributes.tenet_id)
-                      : user.tenantId || '-'}
-                  </td>
-                  <td style={{ padding: '12px' }}>
-                    {user.realmRoles 
-                      ? (Array.isArray(user.realmRoles) 
-                          ? user.realmRoles
-                              .filter(role => role !== 'default-roles-tms_dev')
-                              .join(', ') 
-                          : user.realmRoles !== 'default-roles-tms_dev' ? user.realmRoles : '-')
-                      : '-'}
-                  </td>
-                  <td style={{ padding: '12px', textAlign: 'center' }}>
-                    <Box display="flex" gap={1} justifyContent="center" alignItems="center">
-                      <Tooltip title="Edit User">
+                  <TableCell
+                    sx={{
+                      py: { xs: 1.25, sm: 1.5, md: 2 },
+                      px: { xs: 1, sm: 1.5, md: 2 },
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      spacing={{ xs: 1, sm: 1.5, md: 2 }}
+                      alignItems="center"
+                    >
+                      <Avatar
+                        sx={{
+                          width: { xs: 36, sm: 38, md: 42 },
+                          height: { xs: 36, sm: 38, md: 42 },
+                          bgcolor:
+                            index % 3 === 0
+                              ? tenantColors.backgroundTertiary
+                              : index % 3 === 1
+                              ? '#D1FAE5'
+                              : '#FEF3C7',
+                          color:
+                            index % 3 === 0
+                              ? tenantColors.primary
+                              : index % 3 === 1
+                              ? '#065F46'
+                              : '#92400E',
+                          fontWeight: 700,
+                          fontSize: {
+                            xs: '0.8rem',
+                            sm: '0.85rem',
+                            md: '0.9rem',
+                          },
+                        }}
+                      >
+                        {getInitials(user)}
+                      </Avatar>
+                      <Box>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            fontWeight: 600,
+                            color: tenantColors.textPrimary,
+                            fontSize: {
+                              xs: '0.8rem',
+                              sm: '0.875rem',
+                              md: '0.95rem',
+                            },
+                          }}
+                        >
+                          {user.firstName && user.lastName
+                            ? `${user.firstName} ${user.lastName}`
+                            : user.firstName || user.lastName || '-'}
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: tenantColors.textMuted,
+                            fontWeight: 500,
+                            fontSize: {
+                              xs: '0.65rem',
+                              sm: '0.7rem',
+                              md: '0.75rem',
+                            },
+                          }}
+                        >
+                          @{user.username || user.userName}
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  </TableCell>
+                  <TableCell
+                    sx={{
+                      py: { xs: 1.25, sm: 1.5, md: 2 },
+                      px: { xs: 1, sm: 1.5, md: 2 },
+                      display: { xs: 'none', sm: 'table-cell' },
+                    }}
+                  >
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: tenantColors.textPrimary,
+                        fontWeight: 500,
+                        fontSize: {
+                          xs: '0.75rem',
+                          sm: '0.8rem',
+                          md: '0.875rem',
+                        },
+                      }}
+                    >
+                      {user.email || 'N/A'}
+                    </Typography>
+                  </TableCell>
+                  <TableCell
+                    sx={{
+                      py: { xs: 1.25, sm: 1.5, md: 2 },
+                      px: { xs: 1, sm: 1.5, md: 2 },
+                      display: { xs: 'none', md: 'table-cell' },
+                    }}
+                  >
+                    <Chip
+                      label={
+                        user.attributes?.tenet_id
+                          ? Array.isArray(user.attributes.tenet_id)
+                            ? user.attributes.tenet_id[0]
+                            : user.attributes.tenet_id
+                          : user.tenantId || '-'
+                      }
+                      size="small"
+                      sx={{
+                        borderRadius: '6px',
+                        fontWeight: 600,
+                        bgcolor: tenantColors.backgroundTertiary,
+                        color: tenantColors.primary,
+                        fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.8rem' },
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell
+                    sx={{
+                      py: { xs: 1.25, sm: 1.5, md: 2 },
+                      px: { xs: 1, sm: 1.5, md: 2 },
+                      display: { xs: 'none', sm: 'table-cell' },
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      spacing={0.5}
+                      flexWrap="wrap"
+                      gap={0.5}
+                    >
+                      {formatRoles(user).length > 0 ? (
+                        formatRoles(user).map((role, idx) => {
+                          const colors = getRoleColor(role);
+                          return (
+                            <Chip
+                              key={idx}
+                              label={role}
+                              size="small"
+                              sx={{
+                                height: '22px',
+                                fontSize: {
+                                  xs: '0.6rem',
+                                  sm: '0.65rem',
+                                  md: '0.7rem',
+                                },
+                                fontWeight: 700,
+                                bgcolor: colors.bg,
+                                color: colors.text,
+                                border: `1px solid ${colors.border}`,
+                                borderRadius: '6px',
+                              }}
+                            />
+                          );
+                        })
+                      ) : (
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ fontSize: { xs: '0.65rem', sm: '0.7rem' } }}
+                        >
+                          No Roles
+                        </Typography>
+                      )}
+                    </Stack>
+                  </TableCell>
+                  <TableCell
+                    sx={{
+                      py: { xs: 1.25, sm: 1.5, md: 2 },
+                      px: { xs: 1, sm: 1.5, md: 2 },
+                      display: { xs: 'none', md: 'table-cell' },
+                    }}
+                  >
+                    <Tooltip
+                      title={
+                        getPermissionsCount(user) > 0 ? (
+                          <Box sx={{ maxWidth: 360, maxHeight: 240, overflow: 'auto', p: 0.5 }}>
+                            {getPermissionsList(user).map((p) => (
+                              <Typography
+                                key={p}
+                                variant="caption"
+                                sx={{ display: 'block', fontFamily: 'monospace' }}
+                              >
+                                {p}
+                              </Typography>
+                            ))}
+                          </Box>
+                        ) : (
+                          'No permissions'
+                        )
+                      }
+                      arrow
+                      placement="top"
+                    >
+                      <Chip
+                        label={`${getPermissionsCount(user)}`}
+                        size="small"
+                        sx={{
+                          bgcolor: tenantColors.backgroundTertiary,
+                          color: tenantColors.primary,
+                          fontWeight: 700,
+                          borderRadius: '6px',
+                          fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.8rem' },
+                          cursor: 'help',
+                        }}
+                      />
+                    </Tooltip>
+                  </TableCell>
+                  <TableCell
+                    align="right"
+                    sx={{
+                      py: { xs: 1.25, sm: 1.5, md: 2 },
+                      px: { xs: 0.5, sm: 1, md: 2 },
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      spacing={0.5}
+                      justifyContent="flex-end"
+                    >
+                      <Tooltip title="Edit Global User">
                         <IconButton
-                          color="primary"
                           size="small"
                           onClick={() => handleEdit(user)}
+                          sx={{
+                            color: tenantColors.textMuted,
+                            '&:hover': {
+                              bgcolor: tenantColors.backgroundTertiary,
+                              color: tenantColors.primary,
+                            },
+                            padding: { xs: '4px', sm: '6px', md: '8px' },
+                          }}
                         >
                           <EditIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Delete User">
+                      <Tooltip title="Delete Permanently">
                         <IconButton
-                          color="error"
                           size="small"
                           onClick={() => handleDelete(user)}
+                          sx={{
+                            color: tenantColors.textMuted,
+                            '&:hover': {
+                              bgcolor: '#FEE2E2',
+                              color: tenantColors.error || '#EF4444',
+                            },
+                            padding: { xs: '4px', sm: '6px', md: '8px' },
+                          }}
                         >
                           <DeleteIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                    </Box>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Box>
-      )}
+                    </Stack>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
 
       <ConfirmationDialog
         visible={deleteConfirm.open}
         onAccept={confirmDelete}
-        onReject={() => setDeleteConfirm({ open: false, userId: null, userName: '' })}
-        message={`Are you sure you want to delete user "${deleteConfirm.userName}"? This action cannot be undone.`}
-        header="Delete User"
+        onReject={() =>
+          setDeleteConfirm({ open: false, userId: null, userName: '' })
+        }
+        message={`Are you sure you want to delete user "${deleteConfirm.userName}"? This action cannot be undone and will remove the user globally.`}
+        header="Global User Deletion"
       />
 
       <SnackbarComponentMUI
@@ -206,4 +778,3 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
 };
 
 export default AllUsersPage;
-
