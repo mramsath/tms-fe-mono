@@ -14,10 +14,8 @@ import {
   Typography,
   Avatar,
   InputBase,
-  useTheme,
   Button,
   Stack,
-  Divider,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -36,7 +34,6 @@ import {
 import AdminCreateUser from './AdminCreateUser';
 
 const AllUsersPage = ({ userInfo, onUserCreated }) => {
-  const theme = useTheme();
   const tenantColors = getTenantColors(userInfo?.email);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -259,6 +256,7 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
           </Box>
           <Button
             variant="contained"
+            size="small"
             startIcon={<AddIcon />}
             onClick={() => setShowCreateForm(true)}
             sx={{
@@ -268,16 +266,16 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
               },
               textTransform: 'none',
               borderRadius: '10px',
-              px: { xs: 2, sm: 3 },
-              py: { xs: 0.75, sm: 1 },
+              px: { xs: 1.5, sm: 2 },
+              py: { xs: 0.4, sm: 0.5 },
               fontWeight: 600,
-              fontSize: { xs: '0.85rem', sm: '0.95rem' },
+              fontSize: { xs: '0.75rem', sm: '0.8rem' },
               boxShadow:
                 '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
               whiteSpace: 'nowrap',
             }}
           >
-            Create New User
+            Create User
           </Button>
         </Stack>
       </Box>
@@ -286,14 +284,14 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 1.5, sm: 2, md: 2.5 },
-          mb: { xs: 2.5, sm: 3, md: 3 },
-          borderRadius: '16px',
+          p: { xs: 1.25, sm: 1.5, md: 1.75 },
+          mb: { xs: 2, sm: 2.25, md: 2.5 },
+          borderRadius: '14px',
           border: `1px solid ${tenantColors.borderColor}`,
           display: 'flex',
           flexDirection: { xs: 'column', sm: 'row' },
           alignItems: { xs: 'stretch', sm: 'center' },
-          gap: { xs: 1.5, sm: 2, md: 2 },
+          gap: { xs: 1, sm: 1.25, md: 1.5 },
           bgcolor: tenantColors.cardBackground,
         }}
       >
@@ -302,10 +300,10 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
             display: 'flex',
             alignItems: 'center',
             bgcolor: tenantColors.backgroundTertiary,
-            px: { xs: 1.5, sm: 2 },
-            py: { xs: 0.75, sm: 1 },
-            borderRadius: '12px',
-            width: { xs: '100%', sm: '100%', md: '450px' },
+            px: { xs: 1.25, sm: 1.5 },
+            py: { xs: 0.5, sm: 0.6 },
+            borderRadius: '10px',
+            width: { xs: '100%', sm: '100%', md: '380px' },
             border: '2px solid transparent',
             transition: 'all 0.2s',
             '&:focus-within': {
@@ -319,7 +317,7 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
             sx={{
               color: tenantColors.textMuted,
               mr: 1,
-              fontSize: { xs: '1.25rem', sm: '1.5rem' },
+              fontSize: { xs: '1.1rem', sm: '1.25rem' },
             }}
           />
           <InputBase
@@ -328,7 +326,7 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             sx={{
-              fontSize: { xs: '0.8rem', sm: '0.875rem', md: '0.9rem' },
+              fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.8rem' },
               fontWeight: 500,
               '& input::placeholder': {
                 color: tenantColors.textMuted,
@@ -340,8 +338,8 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
         <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
         <Stack
           direction="row"
-          spacing={{ xs: 2, sm: 3, md: 3 }}
-          sx={{ width: { xs: '100%', md: 'auto' } }}
+          spacing={{ xs: 1.5, sm: 2, md: 2 }}
+          sx={{ width: { xs: '100%', md: 'auto' }, alignItems: 'center' }}
         >
           <Box align="center">
             <Typography
@@ -351,7 +349,7 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                 fontWeight: 600,
                 display: 'block',
                 mb: 0.5,
-                fontSize: { xs: '0.65rem', sm: '0.75rem' },
+                fontSize: { xs: '0.6rem', sm: '0.7rem' },
               }}
             >
               TOTAL USERS
@@ -364,10 +362,33 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                 bgcolor: tenantColors.backgroundTertiary,
                 color: tenantColors.primary,
                 borderRadius: '8px',
-                fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                fontSize: { xs: '0.7rem', sm: '0.8rem' },
               }}
             />
           </Box>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon fontSize="small" />}
+            onClick={() => setShowCreateForm(true)}
+            sx={{
+              ml: 'auto',
+              bgcolor: tenantColors.primary,
+              '&:hover': {
+                bgcolor: tenantColors.primaryDark || tenantColors.primary,
+              },
+              textTransform: 'none',
+              borderRadius: '10px',
+              px: { xs: 1.75, sm: 2 },
+              height: { xs: 36, sm: 38, md: 40 },
+              fontWeight: 600,
+              fontSize: { xs: '0.75rem', sm: '0.8rem' },
+              boxShadow:
+                '0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.08)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Create User
+          </Button>
         </Stack>
       </Paper>
 
@@ -538,7 +559,7 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                           variant="body2"
                           sx={{
                             fontWeight: 600,
-                            color: tenantColors.textPrimary,
+                            color: '#000',
                             fontSize: {
                               xs: '0.8rem',
                               sm: '0.875rem',
@@ -553,7 +574,7 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                         <Typography
                           variant="caption"
                           sx={{
-                            color: tenantColors.textMuted,
+                            color: '#000',
                             fontWeight: 500,
                             fontSize: {
                               xs: '0.65rem',
@@ -577,7 +598,7 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                     <Typography
                       variant="body2"
                       sx={{
-                        color: tenantColors.textPrimary,
+                        color: '#000',
                         fontWeight: 500,
                         fontSize: {
                           xs: '0.75rem',
