@@ -39,7 +39,7 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
           active: values.active,
           defaultBranchesIds: selectedBranches.map(branch => branch.id || branch.branchId)
         };
-        
+
         if (route?.id) {
           await updateRoute(route.id, payload);
           setSnackbar({ open: true, message: 'Route updated successfully!', severity: 'success' });
@@ -72,7 +72,7 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
       try {
         // Fetch all available branches
         const branchesData = await getUnassignedBranches();
-        console.log('Fetched branches data:', branchesData);
+        // console.log('Fetched branches data:', branchesData);
         // Sort branches alphabetically by name
         const sortedBranches = [...branchesData].sort((a, b) => {
           const nameA = (a.name || a.branchName || '').toLowerCase();
@@ -84,19 +84,19 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
         // If editing existing route, fetch its associated branches
         if (route?.id) {
           const routeData = await getRoute(route.id);
-          console.log('Route data:', routeData);
-          console.log('Route data keys:', Object.keys(routeData || {}));
-          
+          // console.log('Route data:', routeData);
+          // console.log('Route data keys:', Object.keys(routeData || {}));
+
           // Try multiple possible field names for branches
           const associatedBranches = routeData?.defaultBranchLocationDTOS ||
-                                    routeData?.branches || 
-                                    routeData?.branchLocations || 
-                                    routeData?.defaultBranches ||
-                                    routeData?.branchLocationDTOList ||
-                                    routeData?.branchLocationDTOS ||
-                                    [];
-          console.log('Associated branches:', associatedBranches);
-          console.log('Associated branches length:', associatedBranches.length);
+            routeData?.branches ||
+            routeData?.branchLocations ||
+            routeData?.defaultBranches ||
+            routeData?.branchLocationDTOList ||
+            routeData?.branchLocationDTOS ||
+            [];
+          // console.log('Associated branches:', associatedBranches);
+          // console.log('Associated branches length:', associatedBranches.length);
           setSelectedBranches(associatedBranches);
         }
       } catch (error) {
@@ -117,7 +117,7 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
 
   const handleActiveChange = (event) => {
     const newValue = event.target.checked;
-    
+
     // If trying to uncheck (set to false), show confirmation
     if (!newValue) {
       setPendingActiveValue(newValue);
@@ -145,7 +145,7 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
     <Box bgcolor={'#FFFFFF'} display={'flex'} flexDirection="column" gap={2} flex={1} padding={2}>
       <GenericHeader
         title={
-          viewOnlyMode 
+          viewOnlyMode
             ? (t('routes.viewRoute') || 'View Route')
             : route?.id ? (t('routes.editRoute') || 'Edit Route') : (t('routes.newRoute') || 'New Route')
         }
@@ -174,7 +174,7 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
           />
 
           <Box>
-            <Typography  variant="subtitle2" >
+            <Typography variant="subtitle2" >
               Status
             </Typography>
             <FormControlLabel
@@ -190,7 +190,6 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
             <Typography variant="subtitle1">
               {`Associated Branches (${selectedBranches.length})`}
             </Typography>
-            
             {/* Add Branch Controls - Only show when not in view-only mode */}
             {!viewOnlyMode && (
               <Box display="flex" gap={1} alignItems="center">
@@ -213,10 +212,11 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
                     .filter(branch => !selectedBranches.some(sb => (sb.id || sb.branchId) === (branch.id || branch.branchId)))
                     .map((branch) => (
                       <MenuItem key={branch.id || branch.branchId} value={branch.id || branch.branchId}>
-                        <Checkbox 
+                        <Checkbox
                           checked={selectedBranchesToAdd.indexOf(branch.id || branch.branchId) > -1}
                           sx={{ padding: '4px' }}
                         />
+                        <ListItemText primary={`${branch.name || branch.branchName} (${branch.id || branch.branchId})`} />
                       </MenuItem>
                     ))
                   }
@@ -226,7 +226,7 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
                   size="small"
                   onClick={() => {
                     if (selectedBranchesToAdd.length > 0) {
-                      const branchesToAdd = availableBranches.filter(b => 
+                      const branchesToAdd = availableBranches.filter(b =>
                         selectedBranchesToAdd.includes(b.id || b.branchId)
                       );
                       setSelectedBranches([...selectedBranches, ...branchesToAdd]);
@@ -240,7 +240,7 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
               </Box>
             )}
           </Box>
-            
+
           <TableContainer component={Paper} sx={{ backgroundColor: '#F7F7F7', borderRadius: '8px' }}>
             <Table size="small">
               <TableHead>
@@ -310,7 +310,7 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
         />
       )}
       <SnackbarComponentMUI open={snackbar.open} handleClose={() => setSnackbar({ ...snackbar, open: false })} message={snackbar.message} severity={snackbar.severity} />
-      
+
       <ConfirmationDialog
         visible={showConfirm}
         onAccept={handleConfirmActiveChange}
