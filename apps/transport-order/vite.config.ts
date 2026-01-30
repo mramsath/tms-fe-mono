@@ -1,5 +1,6 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
+import path from 'path';
 import react from '@vitejs/plugin-react';
 import federation from '@originjs/vite-plugin-federation';
 
@@ -9,6 +10,9 @@ export default defineConfig(() => ({
   resolve: {
     conditions: ['development'],
     dedupe: ['react', 'react-dom', '@emotion/react', '@emotion/styled'],
+    alias: {
+      '@tms/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),
+    },
   },
   server: {
     port: 4176,

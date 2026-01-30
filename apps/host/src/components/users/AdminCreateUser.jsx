@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Button,
@@ -24,12 +24,12 @@ import {
   editUser,
   LoadingOverlay,
   getTenantColors,
+  getRoles,
+  getAllBranches,
 } from '@tms/shared';
 
-const roleOptions = [
-  { label: 'Admin', value: 'admin' },
-  { label: 'Standard', value: 'standard' },
-];
+// roleOptions moved to component state as availableRoles
+
 
 // Common permissions list based on API documentation, grouped by resource
 const permissionsByResource = {
@@ -101,6 +101,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
     permissions: initialUser?.permissions || [],
     tenantId: initialTenantId || initialUser?.tenantId || userInfo?.tenantId || '',
     userId: initialUser?.id || initialUser?.userId || null,
+    managedBranchIds: initialUser?.managedBranchIds || [],
   });
   const [submitting, setSubmitting] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
@@ -110,6 +111,46 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   const [permissionSearch, setPermissionSearch] = useState('');
   const [rolesDialogOpen, setRolesDialogOpen] = useState(false);
   const [tempRoles, setTempRoles] = useState([]);
+  const [availableRoles, setAvailableRoles] = useState([]);
+  const [branchesDialogOpen, setBranchesDialogOpen] = useState(false);
+  const [tempBranches, setTempBranches] = useState([]);
+  const [availableBranches, setAvailableBranches] = useState([]);
+
+  // Fetch roles and branches
+  useEffect(() => {
+    const fetchRefData = async () => {
+      try {
+        const [rolesData, branchesData] = await Promise.allSettled([
+          getRoles(),
+          getAllBranches({ tenantId: userInfo?.tenantId || initialTenantId })
+        ]);
+
+        if (rolesData.status === 'fulfilled' && Array.isArray(rolesData.value)) {
+          const formatted = rolesData.value.map(r => {
+            const val = typeof r === 'string' ? r : r.name;
+            return {
+              label: val.charAt(0).toUpperCase() + val.slice(1),
+              value: val
+            };
+          }).sort((a, b) => a.label.localeCompare(b.label));
+          setAvailableRoles(formatted);
+        } else {
+          // Fallback
+          setAvailableRoles([
+            { label: 'Admin', value: 'admin' },
+            { label: 'Standard', value: 'standard' },
+          ]);
+        }
+
+        if (branchesData.status === 'fulfilled' && Array.isArray(branchesData.value)) {
+          setAvailableBranches(branchesData.value);
+        }
+      } catch (err) {
+        console.error("Failed to fetch reference data", err);
+      }
+    };
+    fetchRefData();
+  }, []);
 
   const tabs = [
     { label: 'Details' },
@@ -162,11 +203,11 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   };
 
   const handleSelectAllRoles = () => {
-    const allSelected = roleOptions.every((option) => tempRoles.includes(option.value));
+    const allSelected = availableRoles.every((option) => tempRoles.includes(option.value));
     if (allSelected) {
       setTempRoles([]);
     } else {
-      setTempRoles(roleOptions.map((option) => option.value));
+      setTempRoles(availableRoles.map((option) => option.value));
     }
   };
 
@@ -236,6 +277,40 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
     });
 
     return filteredByResource;
+  };
+
+  // Branch dialog handlers
+  const handleOpenBranchesDialog = () => {
+    setTempBranches([...form.managedBranchIds]);
+    setBranchesDialogOpen(true);
+  };
+
+  const handleCloseBranchesDialog = () => {
+    setBranchesDialogOpen(false);
+  };
+
+  const handleSaveBranches = () => {
+    setForm((prev) => ({ ...prev, managedBranchIds: tempBranches }));
+    handleCloseBranchesDialog();
+  };
+
+  const handleToggleBranch = (branchId) => {
+    setTempBranches((prev) => {
+      if (prev.includes(branchId)) {
+        return prev.filter((id) => id !== branchId);
+      } else {
+        return [...prev, branchId];
+      }
+    });
+  };
+
+  const handleSelectAllBranches = () => {
+    const allSelected = availableBranches.every((b) => tempBranches.includes(b.branchId || b.id));
+    if (allSelected) {
+      setTempBranches([]);
+    } else {
+      setTempBranches(availableBranches.map((b) => b.branchId || b.id));
+    }
   };
 
   const handleSubmit = async () => {
@@ -315,6 +390,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
         tenantId: Number(form.tenantId),
         ...(form.roles.length > 0 && { roles: form.roles }),
         ...(form.permissions.length > 0 && { permissions: form.permissions }),
+        ...(form.roles.includes('branch-manager') && form.managedBranchIds.length > 0 && { managedBranchIds: form.managedBranchIds }),
       };
 
       if (isEditMode) {
@@ -352,11 +428,16 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
           confirmPassword: '',
           roles: [],
           permissions: [],
+          managedBranchIds: [],
         }));
       }
     } catch (error) {
+      console.error('Error submitting form:', error);
+      if (error.response?.status === 409) {
+        console.error('Conflict Details:', error.response.data);
+      }
       const message =
-        error?.response?.data?.message || error?.message || `Failed to ${isEditMode ? 'update' : 'create'} user`;
+        error?.response?.data?.message || (error.response?.status === 409 ? 'User already exists' : error?.message) || `Failed to ${isEditMode ? 'update' : 'create'} user`;
       setSnackbar({ open: true, message, severity: 'error' });
     } finally {
       setSubmitting(false);
@@ -364,6 +445,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   };
 
   const isAdminRole = form.roles.includes('admin');
+  const isBranchManager = form.roles.includes('branch-manager');
 
   const handleClear = () => {
     if (!isEditMode) {
@@ -376,6 +458,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
         confirmPassword: '',
         roles: [],
         permissions: [],
+        managedBranchIds: [],
         tenantId: initialTenantId || userInfo?.tenantId || '',
         userId: null,
       });
@@ -631,6 +714,32 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                   </Typography>
                 )}
               </Box>
+              {isBranchManager && (
+                <Box>
+                  <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 500 }}>
+                    Managed Branches
+                  </Typography>
+                  <Button
+                    variant="outlined"
+                    onClick={handleOpenBranchesDialog}
+                    fullWidth
+                    sx={{
+                      justifyContent: 'flex-start',
+                      padding: { xs: '8px 12px', sm: '10px 16px' },
+                      textTransform: 'none',
+                      borderColor: form.managedBranchIds.length > 0 ? (tenantColors?.primary || '#1976d2') : '#ccc',
+                      color: form.managedBranchIds.length > 0 ? (tenantColors?.primary || '#1976d2') : 'inherit',
+                    }}
+                  >
+                    {form.managedBranchIds.length > 0
+                      ? `${form.managedBranchIds.length} branch(es) selected`
+                      : 'Select Branches'}
+                  </Button>
+                  <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                    Select branches this user will manage
+                  </Typography>
+                </Box>
+              )}
             </Box>
           </Box>
         )}
@@ -651,6 +760,100 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
           handleClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
         />
 
+        />
+
+        {/* Branches Selection Dialog */}
+        <Dialog
+          open={branchesDialogOpen}
+          onClose={handleCloseBranchesDialog}
+          maxWidth="sm"
+          fullWidth
+          PaperProps={{
+            sx: { borderRadius: '8px' },
+          }}
+        >
+          <DialogTitle
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: { xs: '16px', sm: '20px' },
+              borderBottom: '1px solid #E0E0E0',
+            }}
+          >
+            <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
+              Select Branches
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {tempBranches.length} selected
+            </Typography>
+          </DialogTitle>
+          <DialogContent sx={{ padding: { xs: '16px', sm: '20px' } }}>
+            <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Button
+                size="small"
+                onClick={handleSelectAllBranches}
+                sx={{ textTransform: 'none' }}
+              >
+                {availableBranches.every((b) => tempBranches.includes(b.branchId || b.id))
+                  ? 'Deselect All'
+                  : 'Select All'}
+              </Button>
+            </Box>
+            <Divider sx={{ mb: 2 }} />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, maxHeight: '300px', overflowY: 'auto' }}>
+              {availableBranches.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" align="center" sx={{ py: 2 }}>
+                  No branches found
+                </Typography>
+              ) : (
+                availableBranches.map((branch) => {
+                  const branchId = branch.branchId || branch.id;
+                  const branchName = branch.branchName || branch.name || `Branch ${branchId}`;
+                  return (
+                    <FormControlLabel
+                      key={branchId}
+                      control={
+                        <Checkbox
+                          checked={tempBranches.includes(branchId)}
+                          onChange={() => handleToggleBranch(branchId)}
+                          size="small"
+                          sx={{ padding: '4px' }}
+                        />
+                      }
+                      label={
+                        <Typography variant="body1" sx={{ fontWeight: 500, fontSize: '0.9375rem' }}>
+                          {branchName}
+                        </Typography>
+                      }
+                      sx={{
+                        margin: 0,
+                        padding: '8px 12px',
+                        borderRadius: '4px',
+                        border: '1px solid #E0E0E0',
+                        '&:hover': {
+                          backgroundColor: '#F5F5F5',
+                          borderColor: '#1976d2',
+                        },
+                      }}
+                    />
+                  );
+                })
+              )}
+            </Box>
+          </DialogContent>
+          <DialogActions
+            sx={{
+              padding: { xs: '12px 16px', sm: '16px 20px' },
+              borderTop: '1px solid #E0E0E0',
+              gap: 1,
+            }}
+          >
+            <Button onClick={handleCloseBranchesDialog} variant="outlined" sx={{ textTransform: 'none' }}>Cancel</Button>
+            <Button onClick={handleSaveBranches} variant="contained" sx={{ textTransform: 'none' }}>Save ({tempBranches.length})</Button>
+          </DialogActions>
+        </Dialog>
+
         {/* Roles Selection Dialog */}
         <Dialog
           open={rolesDialogOpen}
@@ -663,266 +866,266 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
             },
           }}
         >
-        <DialogTitle
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: { xs: '16px', sm: '20px' },
-            borderBottom: '1px solid #E0E0E0',
-          }}
-        >
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Select Roles
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {tempRoles.length} selected
-          </Typography>
-        </DialogTitle>
-        <DialogContent sx={{ padding: { xs: '16px', sm: '20px' } }}>
-          {/* Select All Button */}
-          <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Button
-              size="small"
-              onClick={handleSelectAllRoles}
-              sx={{ textTransform: 'none' }}
-            >
-              {roleOptions.every((option) => tempRoles.includes(option.value))
-                ? 'Deselect All'
-                : 'Select All'}
-            </Button>
-          </Box>
-
-          <Divider sx={{ mb: 2 }} />
-
-          {/* Roles List */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            {roleOptions.map((option) => (
-              <FormControlLabel
-                key={option.value}
-                control={
-                  <Checkbox
-                    checked={tempRoles.includes(option.value)}
-                    onChange={() => handleToggleRole(option.value)}
-                    size="small"
-                    sx={{
-                      padding: '4px',
-                    }}
-                  />
-                }
-                label={
-                  <Box>
-                    <Typography variant="body1" sx={{ fontWeight: 500, fontSize: '0.9375rem' }}>
-                      {option.label}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
-                      {option.value === 'admin'
-                        ? 'Full system access, bypasses all permission checks'
-                        : 'Standard user role, needs permissions'}
-                    </Typography>
-                  </Box>
-                }
-                sx={{
-                  margin: 0,
-                  padding: '8px 12px',
-                  borderRadius: '4px',
-                  border: '1px solid #E0E0E0',
-                  '&:hover': {
-                    backgroundColor: '#F5F5F5',
-                    borderColor: '#1976d2',
-                  },
-                }}
-              />
-            ))}
-          </Box>
-        </DialogContent>
-        <DialogActions
-          sx={{
-            padding: { xs: '12px 16px', sm: '16px 20px' },
-            borderTop: '1px solid #E0E0E0',
-            gap: 1,
-          }}
-        >
-          <Button
-            onClick={handleCloseRolesDialog}
-            variant="outlined"
+          <DialogTitle
             sx={{
-              textTransform: 'none',
-              padding: { xs: '6px 16px', sm: '8px 20px' },
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: { xs: '16px', sm: '20px' },
+              borderBottom: '1px solid #E0E0E0',
             }}
           >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleSaveRoles}
-            variant="contained"
-            sx={{
-              textTransform: 'none',
-              padding: { xs: '6px 16px', sm: '8px 20px' },
-            }}
-          >
-            Save ({tempRoles.length})
-          </Button>
-        </DialogActions>
-      </Dialog>
+            <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
+              Select Roles
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {tempRoles.length} selected
+            </Typography>
+          </DialogTitle>
+          <DialogContent sx={{ padding: { xs: '16px', sm: '20px' } }}>
+            {/* Select All Button */}
+            <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Button
+                size="small"
+                onClick={handleSelectAllRoles}
+                sx={{ textTransform: 'none' }}
+              >
+                {availableRoles.every((option) => tempRoles.includes(option.value))
+                  ? 'Deselect All'
+                  : 'Select All'}
+              </Button>
+            </Box>
 
-      {/* Permissions Selection Dialog */}
-      <Dialog
-        open={permissionsDialogOpen}
-        onClose={handleClosePermissionsDialog}
-        maxWidth="md"
-        fullWidth
-        PaperProps={{
-          sx: {
-            borderRadius: '8px',
-            maxHeight: '80vh',
-          },
-        }}
-      >
-        <DialogTitle
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: { xs: '16px', sm: '20px' },
-            borderBottom: '1px solid #E0E0E0',
-          }}
-        >
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Select Permissions
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {tempPermissions.length} selected
-          </Typography>
-        </DialogTitle>
-        <DialogContent sx={{ padding: { xs: '16px', sm: '20px' } }}>
-          {/* Search Field */}
-          <TextField
-            fullWidth
-            size="small"
-            placeholder="Search permissions..."
-            value={permissionSearch}
-            onChange={(e) => setPermissionSearch(e.target.value)}
-            sx={{ mb: 2 }}
-            InputProps={{
-              sx: {
-                borderRadius: '4px',
-              },
-            }}
-          />
+            <Divider sx={{ mb: 2 }} />
 
-          {/* Select All Button */}
-          <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Button
-              size="small"
-              onClick={handleSelectAllPermissions}
-              sx={{ textTransform: 'none' }}
-            >
-              {getFilteredPermissions().every((p) => tempPermissions.includes(p))
-                ? 'Deselect All'
-                : 'Select All'}
-            </Button>
-          </Box>
-
-          <Divider sx={{ mb: 2 }} />
-
-          {/* Permissions by Resource */}
-          <Box
-            sx={{
-              maxHeight: '400px',
-              overflowY: 'auto',
-              pr: 1,
-            }}
-            className="custom-scrollbar"
-          >
-            {Object.entries(getFilteredPermissionsByResource()).map(([resource, perms]) => (
-              <Box key={resource} sx={{ mb: 3 }}>
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    fontWeight: 600,
-                    mb: 1,
-                    color: '#1976d2',
-                    fontSize: '0.9375rem',
-                  }}
-                >
-                  {resource}
-                </Typography>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                  {perms.map((permission) => (
-                    <FormControlLabel
-                      key={permission}
-                      control={
-                        <Checkbox
-                          checked={tempPermissions.includes(permission)}
-                          onChange={() => handleTogglePermission(permission)}
-                          size="small"
-                          sx={{
-                            padding: '4px',
-                          }}
-                        />
-                      }
-                      label={
-                        <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
-                          {permission}
-                        </Typography>
-                      }
+            {/* Roles List */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              {availableRoles.map((option) => (
+                <FormControlLabel
+                  key={option.value}
+                  control={
+                    <Checkbox
+                      checked={tempRoles.includes(option.value)}
+                      onChange={() => handleToggleRole(option.value)}
+                      size="small"
                       sx={{
-                        margin: 0,
-                        padding: '4px 8px',
-                        borderRadius: '4px',
-                        '&:hover': {
-                          backgroundColor: '#F5F5F5',
-                        },
+                        padding: '4px',
                       }}
                     />
-                  ))}
-                </Box>
-              </Box>
-            ))}
-            {Object.keys(getFilteredPermissionsByResource()).length === 0 && (
-              <Box
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  padding: 4,
-                  color: 'text.secondary',
-                }}
-              >
-                <Typography variant="body2">No permissions found</Typography>
-              </Box>
-            )}
-          </Box>
-        </DialogContent>
-        <DialogActions
-          sx={{
-            padding: { xs: '12px 16px', sm: '16px 20px' },
-            borderTop: '1px solid #E0E0E0',
-            gap: 1,
+                  }
+                  label={
+                    <Box>
+                      <Typography variant="body1" sx={{ fontWeight: 500, fontSize: '0.9375rem' }}>
+                        {option.label}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
+                        {option.value === 'admin'
+                          ? 'Full system access, bypasses all permission checks'
+                          : option.description || 'User role'}
+                      </Typography>
+                    </Box>
+                  }
+                  sx={{
+                    margin: 0,
+                    padding: '8px 12px',
+                    borderRadius: '4px',
+                    border: '1px solid #E0E0E0',
+                    '&:hover': {
+                      backgroundColor: '#F5F5F5',
+                      borderColor: '#1976d2',
+                    },
+                  }}
+                />
+              ))}
+            </Box>
+          </DialogContent>
+          <DialogActions
+            sx={{
+              padding: { xs: '12px 16px', sm: '16px 20px' },
+              borderTop: '1px solid #E0E0E0',
+              gap: 1,
+            }}
+          >
+            <Button
+              onClick={handleCloseRolesDialog}
+              variant="outlined"
+              sx={{
+                textTransform: 'none',
+                padding: { xs: '6px 16px', sm: '8px 20px' },
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveRoles}
+              variant="contained"
+              sx={{
+                textTransform: 'none',
+                padding: { xs: '6px 16px', sm: '8px 20px' },
+              }}
+            >
+              Save ({tempRoles.length})
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Permissions Selection Dialog */}
+        <Dialog
+          open={permissionsDialogOpen}
+          onClose={handleClosePermissionsDialog}
+          maxWidth="md"
+          fullWidth
+          PaperProps={{
+            sx: {
+              borderRadius: '8px',
+              maxHeight: '80vh',
+            },
           }}
         >
-          <Button
-            onClick={handleClosePermissionsDialog}
-            variant="outlined"
+          <DialogTitle
             sx={{
-              textTransform: 'none',
-              padding: { xs: '6px 16px', sm: '8px 20px' },
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: { xs: '16px', sm: '20px' },
+              borderBottom: '1px solid #E0E0E0',
             }}
           >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleSavePermissions}
-            variant="contained"
+            <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
+              Select Permissions
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {tempPermissions.length} selected
+            </Typography>
+          </DialogTitle>
+          <DialogContent sx={{ padding: { xs: '16px', sm: '20px' } }}>
+            {/* Search Field */}
+            <TextField
+              fullWidth
+              size="small"
+              placeholder="Search permissions..."
+              value={permissionSearch}
+              onChange={(e) => setPermissionSearch(e.target.value)}
+              sx={{ mb: 2 }}
+              InputProps={{
+                sx: {
+                  borderRadius: '4px',
+                },
+              }}
+            />
+
+            {/* Select All Button */}
+            <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Button
+                size="small"
+                onClick={handleSelectAllPermissions}
+                sx={{ textTransform: 'none' }}
+              >
+                {getFilteredPermissions().every((p) => tempPermissions.includes(p))
+                  ? 'Deselect All'
+                  : 'Select All'}
+              </Button>
+            </Box>
+
+            <Divider sx={{ mb: 2 }} />
+
+            {/* Permissions by Resource */}
+            <Box
+              sx={{
+                maxHeight: '400px',
+                overflowY: 'auto',
+                pr: 1,
+              }}
+              className="custom-scrollbar"
+            >
+              {Object.entries(getFilteredPermissionsByResource()).map(([resource, perms]) => (
+                <Box key={resource} sx={{ mb: 3 }}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{
+                      fontWeight: 600,
+                      mb: 1,
+                      color: '#1976d2',
+                      fontSize: '0.9375rem',
+                    }}
+                  >
+                    {resource}
+                  </Typography>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    {perms.map((permission) => (
+                      <FormControlLabel
+                        key={permission}
+                        control={
+                          <Checkbox
+                            checked={tempPermissions.includes(permission)}
+                            onChange={() => handleTogglePermission(permission)}
+                            size="small"
+                            sx={{
+                              padding: '4px',
+                            }}
+                          />
+                        }
+                        label={
+                          <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
+                            {permission}
+                          </Typography>
+                        }
+                        sx={{
+                          margin: 0,
+                          padding: '4px 8px',
+                          borderRadius: '4px',
+                          '&:hover': {
+                            backgroundColor: '#F5F5F5',
+                          },
+                        }}
+                      />
+                    ))}
+                  </Box>
+                </Box>
+              ))}
+              {Object.keys(getFilteredPermissionsByResource()).length === 0 && (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    padding: 4,
+                    color: 'text.secondary',
+                  }}
+                >
+                  <Typography variant="body2">No permissions found</Typography>
+                </Box>
+              )}
+            </Box>
+          </DialogContent>
+          <DialogActions
             sx={{
-              textTransform: 'none',
-              padding: { xs: '6px 16px', sm: '8px 20px' },
+              padding: { xs: '12px 16px', sm: '16px 20px' },
+              borderTop: '1px solid #E0E0E0',
+              gap: 1,
             }}
           >
-            Save ({tempPermissions.length})
-          </Button>
-        </DialogActions>
+            <Button
+              onClick={handleClosePermissionsDialog}
+              variant="outlined"
+              sx={{
+                textTransform: 'none',
+                padding: { xs: '6px 16px', sm: '8px 20px' },
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSavePermissions}
+              variant="contained"
+              sx={{
+                textTransform: 'none',
+                padding: { xs: '6px 16px', sm: '8px 20px' },
+              }}
+            >
+              Save ({tempPermissions.length})
+            </Button>
+          </DialogActions>
         </Dialog>
       </Box>
     </LoadingOverlay>

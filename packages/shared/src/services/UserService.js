@@ -44,7 +44,7 @@ export const createUser = async (userData) => {
     // Filter roles to only include allowed values (admin, standard)
     const filteredData = {
       ...userData,
-      ...(userData.roles && { roles: filterAllowedRoles(userData.roles) }),
+      ...(userData.roles && { roles: userData.roles }),
     };
     const response = await authApiClient.post('/create', filteredData);
     return response.data;
@@ -87,7 +87,7 @@ export const editUser = async (userData) => {
     // Filter roles to only include allowed values (admin, standard)
     const filteredData = {
       ...userData,
-      ...(userData.roles && { roles: filterAllowedRoles(userData.roles) }),
+      ...(userData.roles && { roles: userData.roles }),
     };
     const response = await authApiClient.put('/update', filteredData);
     return response.data;
@@ -197,7 +197,7 @@ export const updateUser = async (userData) => {
     // Filter roles to only include allowed values (admin, standard)
     const filteredData = {
       ...userData,
-      ...(userData.roles && { roles: filterAllowedRoles(userData.roles) }),
+      ...(userData.roles && { roles: userData.roles }),
     };
     const response = await authApiClient.put('/update', filteredData);
     return response.data;
@@ -218,6 +218,16 @@ export const deleteUser = async (userId) => {
     return response.data;
   } catch (error) {
     console.error('Error deleting user:', error);
+    throw error;
+  }
+};
+
+export const getRoles = async () => {
+  try {
+    const response = await authApiClient.get('/roles');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching roles:', error);
     throw error;
   }
 };

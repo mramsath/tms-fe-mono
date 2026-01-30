@@ -131,6 +131,7 @@ export * from './utils/payloadUtils.js';
 export * from './services/UserService.js';
 export * from './services/BusinessTypeServices.js';
 export * from './services/TenentService.js';
+export * from './services/BranchService.js';
 export * from './utils/tenantTheme.js';
 export {
   getTenantColors,
