@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Button,
@@ -22,14 +22,16 @@ import {
   CustomTabs,
   createUser,
   editUser,
+  getAllBranches,
+  InputSelectField,
   LoadingOverlay,
   getTenantColors,
-  getRoles,
-  getAllBranches,
 } from '@tms/shared';
 
-// roleOptions moved to component state as availableRoles
-
+const roleOptions = [
+  { label: 'Admin', value: 'admin' },
+  { label: 'Standard', value: 'standard' },
+];
 
 // Common permissions list based on API documentation, grouped by resource
 const permissionsByResource = {
@@ -101,8 +103,11 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
     permissions: initialUser?.permissions || [],
     tenantId: initialTenantId || initialUser?.tenantId || userInfo?.tenantId || '',
     userId: initialUser?.id || initialUser?.userId || null,
-    managedBranchIds: initialUser?.managedBranchIds || [],
+    branchId: initialUser?.branchId || '',
+    branchName: initialUser?.branchName || '',
   });
+  const [branches, setBranches] = useState([]);
+  const [loadingBranches, setLoadingBranches] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const [errors, setErrors] = useState({});
@@ -111,46 +116,6 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   const [permissionSearch, setPermissionSearch] = useState('');
   const [rolesDialogOpen, setRolesDialogOpen] = useState(false);
   const [tempRoles, setTempRoles] = useState([]);
-  const [availableRoles, setAvailableRoles] = useState([]);
-  const [branchesDialogOpen, setBranchesDialogOpen] = useState(false);
-  const [tempBranches, setTempBranches] = useState([]);
-  const [availableBranches, setAvailableBranches] = useState([]);
-
-  // Fetch roles and branches
-  useEffect(() => {
-    const fetchRefData = async () => {
-      try {
-        const [rolesData, branchesData] = await Promise.allSettled([
-          getRoles(),
-          getAllBranches({ tenantId: userInfo?.tenantId || initialTenantId })
-        ]);
-
-        if (rolesData.status === 'fulfilled' && Array.isArray(rolesData.value)) {
-          const formatted = rolesData.value.map(r => {
-            const val = typeof r === 'string' ? r : r.name;
-            return {
-              label: val.charAt(0).toUpperCase() + val.slice(1),
-              value: val
-            };
-          }).sort((a, b) => a.label.localeCompare(b.label));
-          setAvailableRoles(formatted);
-        } else {
-          // Fallback
-          setAvailableRoles([
-            { label: 'Admin', value: 'admin' },
-            { label: 'Standard', value: 'standard' },
-          ]);
-        }
-
-        if (branchesData.status === 'fulfilled' && Array.isArray(branchesData.value)) {
-          setAvailableBranches(branchesData.value);
-        }
-      } catch (err) {
-        console.error("Failed to fetch reference data", err);
-      }
-    };
-    fetchRefData();
-  }, []);
 
   const tabs = [
     { label: 'Details' },
@@ -160,6 +125,31 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
 
   const handleTabChange = (event, newValue) => {
     setTabIndex(newValue);
+  };
+
+  useEffect(() => {
+    const fetchBranches = async () => {
+      setLoadingBranches(true);
+      try {
+        const data = await getAllBranches();
+        setBranches(data || []);
+      } catch (err) {
+        console.error('Failed to fetch branches:', err);
+      } finally {
+        setLoadingBranches(false);
+      }
+    };
+    fetchBranches();
+  }, []);
+
+  const handleBranchChange = (event) => {
+    const selectedId = event.target.value;
+    const selectedBranch = branches.find(b => String(b.id) === String(selectedId));
+    setForm((prev) => ({
+      ...prev,
+      branchId: selectedId ? String(selectedId) : '',
+      branchName: selectedBranch ? selectedBranch.branchName : '',
+    }));
   };
 
   const handleInputChange = (field) => (eventOrValue) => {
@@ -203,11 +193,11 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   };
 
   const handleSelectAllRoles = () => {
-    const allSelected = availableRoles.every((option) => tempRoles.includes(option.value));
+    const allSelected = roleOptions.every((option) => tempRoles.includes(option.value));
     if (allSelected) {
       setTempRoles([]);
     } else {
-      setTempRoles(availableRoles.map((option) => option.value));
+      setTempRoles(roleOptions.map((option) => option.value));
     }
   };
 
@@ -277,40 +267,6 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
     });
 
     return filteredByResource;
-  };
-
-  // Branch dialog handlers
-  const handleOpenBranchesDialog = () => {
-    setTempBranches([...form.managedBranchIds]);
-    setBranchesDialogOpen(true);
-  };
-
-  const handleCloseBranchesDialog = () => {
-    setBranchesDialogOpen(false);
-  };
-
-  const handleSaveBranches = () => {
-    setForm((prev) => ({ ...prev, managedBranchIds: tempBranches }));
-    handleCloseBranchesDialog();
-  };
-
-  const handleToggleBranch = (branchId) => {
-    setTempBranches((prev) => {
-      if (prev.includes(branchId)) {
-        return prev.filter((id) => id !== branchId);
-      } else {
-        return [...prev, branchId];
-      }
-    });
-  };
-
-  const handleSelectAllBranches = () => {
-    const allSelected = availableBranches.every((b) => tempBranches.includes(b.branchId || b.id));
-    if (allSelected) {
-      setTempBranches([]);
-    } else {
-      setTempBranches(availableBranches.map((b) => b.branchId || b.id));
-    }
   };
 
   const handleSubmit = async () => {
@@ -388,9 +344,10 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
         tenantId: Number(form.tenantId),
+        branchId: form.branchId,
+        branchName: form.branchName,
         ...(form.roles.length > 0 && { roles: form.roles }),
         ...(form.permissions.length > 0 && { permissions: form.permissions }),
-        ...(form.roles.includes('branch-manager') && form.managedBranchIds.length > 0 && { managedBranchIds: form.managedBranchIds }),
       };
 
       if (isEditMode) {
@@ -428,16 +385,11 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
           confirmPassword: '',
           roles: [],
           permissions: [],
-          managedBranchIds: [],
         }));
       }
     } catch (error) {
-      console.error('Error submitting form:', error);
-      if (error.response?.status === 409) {
-        console.error('Conflict Details:', error.response.data);
-      }
       const message =
-        error?.response?.data?.message || (error.response?.status === 409 ? 'User already exists' : error?.message) || `Failed to ${isEditMode ? 'update' : 'create'} user`;
+        error?.response?.data?.message || error?.message || `Failed to ${isEditMode ? 'update' : 'create'} user`;
       setSnackbar({ open: true, message, severity: 'error' });
     } finally {
       setSubmitting(false);
@@ -445,7 +397,6 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   };
 
   const isAdminRole = form.roles.includes('admin');
-  const isBranchManager = form.roles.includes('branch-manager');
 
   const handleClear = () => {
     if (!isEditMode) {
@@ -458,7 +409,6 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
         confirmPassword: '',
         roles: [],
         permissions: [],
-        managedBranchIds: [],
         tenantId: initialTenantId || userInfo?.tenantId || '',
         userId: null,
       });
@@ -576,6 +526,19 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                 allowOnlyNumbers
                 placeholder="Enter tenant ID"
               />
+              <Box>
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                  Branch (Optional)
+                </Typography>
+                <InputSelectField
+                  name="branchId"
+                  value={form.branchId}
+                  onChange={handleBranchChange}
+                  optionList={branches.map(b => ({ label: `${b.branchName} (ID: ${b.id})`, value: String(b.id) }))}
+                  isDisabled={loadingBranches}
+                  helperText={loadingBranches ? "Loading branches..." : "Select branch for branch manager"}
+                />
+              </Box>
             </Box>
           </Box>
         )}
@@ -714,32 +677,6 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                   </Typography>
                 )}
               </Box>
-              {isBranchManager && (
-                <Box>
-                  <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 500 }}>
-                    Managed Branches
-                  </Typography>
-                  <Button
-                    variant="outlined"
-                    onClick={handleOpenBranchesDialog}
-                    fullWidth
-                    sx={{
-                      justifyContent: 'flex-start',
-                      padding: { xs: '8px 12px', sm: '10px 16px' },
-                      textTransform: 'none',
-                      borderColor: form.managedBranchIds.length > 0 ? (tenantColors?.primary || '#1976d2') : '#ccc',
-                      color: form.managedBranchIds.length > 0 ? (tenantColors?.primary || '#1976d2') : 'inherit',
-                    }}
-                  >
-                    {form.managedBranchIds.length > 0
-                      ? `${form.managedBranchIds.length} branch(es) selected`
-                      : 'Select Branches'}
-                  </Button>
-                  <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                    Select branches this user will manage
-                  </Typography>
-                </Box>
-              )}
             </Box>
           </Box>
         )}
@@ -759,100 +696,6 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
           severity={snackbar.severity}
           handleClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
         />
-
-        />
-
-        {/* Branches Selection Dialog */}
-        <Dialog
-          open={branchesDialogOpen}
-          onClose={handleCloseBranchesDialog}
-          maxWidth="sm"
-          fullWidth
-          PaperProps={{
-            sx: { borderRadius: '8px' },
-          }}
-        >
-          <DialogTitle
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              padding: { xs: '16px', sm: '20px' },
-              borderBottom: '1px solid #E0E0E0',
-            }}
-          >
-            <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
-              Select Branches
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {tempBranches.length} selected
-            </Typography>
-          </DialogTitle>
-          <DialogContent sx={{ padding: { xs: '16px', sm: '20px' } }}>
-            <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Button
-                size="small"
-                onClick={handleSelectAllBranches}
-                sx={{ textTransform: 'none' }}
-              >
-                {availableBranches.every((b) => tempBranches.includes(b.branchId || b.id))
-                  ? 'Deselect All'
-                  : 'Select All'}
-              </Button>
-            </Box>
-            <Divider sx={{ mb: 2 }} />
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, maxHeight: '300px', overflowY: 'auto' }}>
-              {availableBranches.length === 0 ? (
-                <Typography variant="body2" color="text.secondary" align="center" sx={{ py: 2 }}>
-                  No branches found
-                </Typography>
-              ) : (
-                availableBranches.map((branch) => {
-                  const branchId = branch.branchId || branch.id;
-                  const branchName = branch.branchName || branch.name || `Branch ${branchId}`;
-                  return (
-                    <FormControlLabel
-                      key={branchId}
-                      control={
-                        <Checkbox
-                          checked={tempBranches.includes(branchId)}
-                          onChange={() => handleToggleBranch(branchId)}
-                          size="small"
-                          sx={{ padding: '4px' }}
-                        />
-                      }
-                      label={
-                        <Typography variant="body1" sx={{ fontWeight: 500, fontSize: '0.9375rem' }}>
-                          {branchName}
-                        </Typography>
-                      }
-                      sx={{
-                        margin: 0,
-                        padding: '8px 12px',
-                        borderRadius: '4px',
-                        border: '1px solid #E0E0E0',
-                        '&:hover': {
-                          backgroundColor: '#F5F5F5',
-                          borderColor: '#1976d2',
-                        },
-                      }}
-                    />
-                  );
-                })
-              )}
-            </Box>
-          </DialogContent>
-          <DialogActions
-            sx={{
-              padding: { xs: '12px 16px', sm: '16px 20px' },
-              borderTop: '1px solid #E0E0E0',
-              gap: 1,
-            }}
-          >
-            <Button onClick={handleCloseBranchesDialog} variant="outlined" sx={{ textTransform: 'none' }}>Cancel</Button>
-            <Button onClick={handleSaveBranches} variant="contained" sx={{ textTransform: 'none' }}>Save ({tempBranches.length})</Button>
-          </DialogActions>
-        </Dialog>
 
         {/* Roles Selection Dialog */}
         <Dialog
@@ -875,7 +718,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
               borderBottom: '1px solid #E0E0E0',
             }}
           >
-            <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Select Roles
             </Typography>
             <Typography variant="body2" color="text.secondary">
@@ -890,7 +733,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                 onClick={handleSelectAllRoles}
                 sx={{ textTransform: 'none' }}
               >
-                {availableRoles.every((option) => tempRoles.includes(option.value))
+                {roleOptions.every((option) => tempRoles.includes(option.value))
                   ? 'Deselect All'
                   : 'Select All'}
               </Button>
@@ -900,7 +743,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
 
             {/* Roles List */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-              {availableRoles.map((option) => (
+              {roleOptions.map((option) => (
                 <FormControlLabel
                   key={option.value}
                   control={
@@ -921,7 +764,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                       <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
                         {option.value === 'admin'
                           ? 'Full system access, bypasses all permission checks'
-                          : option.description || 'User role'}
+                          : 'Standard user role, needs permissions'}
                       </Typography>
                     </Box>
                   }
@@ -991,7 +834,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
               borderBottom: '1px solid #E0E0E0',
             }}
           >
-            <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Select Permissions
             </Typography>
             <Typography variant="body2" color="text.secondary">
