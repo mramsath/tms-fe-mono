@@ -176,7 +176,7 @@ const ProductPageV2 = ({ userEmail }) => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await getAllCategories();
+        const response = await getAllCategories({ page: 0, size: 100 });
         setCategories(response.content || response);
       } catch (error) {
         console.error('Error fetching categories:', error);
@@ -248,14 +248,13 @@ const ProductPageV2 = ({ userEmail }) => {
     setShowProductForm(true);
   };
 
-const handleSearch = (query) => {
-  setSearchQuery((prev) => {
-    if (prev === query) return prev; // 🔒 prevent page reset
-    setCurrentPage(1);
-    return query;
-  });
-};
-
+  const handleSearch = (query) => {
+    setSearchQuery((prev) => {
+      if (prev === query) return prev; // 🔒 prevent page reset
+      setCurrentPage(1);
+      return query;
+    });
+  };
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
