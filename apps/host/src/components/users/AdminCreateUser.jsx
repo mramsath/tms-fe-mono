@@ -101,7 +101,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
     permissions: initialUser?.permissions || [],
     tenantId: initialTenantId || initialUser?.tenantId || userInfo?.tenantId || '',
     userId: initialUser?.id || initialUser?.userId || null,
-    managedBranchIds: initialUser?.managedBranchIds || [],
+    managedBranchIds: initialUser?.managedBranchIds || (initialUser?.branchId ? [initialUser.branchId] : []),
   });
   const [submitting, setSubmitting] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
@@ -392,6 +392,20 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
         ...(form.permissions.length > 0 && { permissions: form.permissions }),
         ...(form.roles.includes('branch-manager') && form.managedBranchIds.length > 0 && { managedBranchIds: form.managedBranchIds }),
       };
+
+      // Map branch info from managedBranchIds for Keycloak attributes
+      if (form.managedBranchIds.length > 0) {
+        const firstBranchId = form.managedBranchIds[0];
+        userData.branchId = firstBranchId.toString();
+
+        const selectedBranch = availableBranches.find(b => (b.branchId || b.id)?.toString() === firstBranchId?.toString());
+        if (selectedBranch) {
+          userData.branchName = selectedBranch.branchName || selectedBranch.name || `Branch ${firstBranchId}`;
+        } else if (initialUser && (initialUser.branchId?.toString() === firstBranchId?.toString())) {
+          // Use branch name from initial user if not found in available branches yet
+          userData.branchName = initialUser.branchName;
+        }
+      }
 
       if (isEditMode) {
         // Use editUser API for updates
@@ -758,8 +772,6 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
           message={snackbar.message}
           severity={snackbar.severity}
           handleClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
-        />
-
         />
 
         {/* Branches Selection Dialog */}
