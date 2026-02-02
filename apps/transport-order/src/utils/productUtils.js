@@ -14,70 +14,74 @@ export const convertExcelDataToJson = (tableData) => {
   return jsonData;
 };
 
-// Normalize product data for backend submission
 export const normalizeProductData = (productData, categories = []) => {
   const normalized = { ...productData };
 
-  // If categoryName provided in the Excel row, resolve it to categoryId using provided categories list
-  if (
-    !normalized.categoryId &&
-    normalized.categoryName &&
-    categories &&
-    categories.length
-  ) {
+  // =========================
+  // Category resolution
+  // =========================
+  if (!normalized.categoryId && normalized.categoryName && categories?.length) {
     const found = categories.find(
       (c) =>
-        (c.id && String(c.id) === String(normalized.categoryName)) ||
-        (c.name &&
-          c.name.toLowerCase().trim() ===
-            String(normalized.categoryName).toLowerCase().trim()) ||
-        (c.categoryId &&
-          String(c.categoryId) === String(normalized.categoryName)) ||
-        (c.categoryName &&
-          c.categoryName.toLowerCase().trim() ===
-            String(normalized.categoryName).toLowerCase().trim())
+        String(c.id) === String(normalized.categoryName) ||
+        c.name?.toLowerCase().trim() ===
+          String(normalized.categoryName).toLowerCase().trim()
     );
-    if (found) normalized.categoryId = found.id || found.categoryId;
-    // Remove categoryName to avoid sending both
+
+    if (found) normalized.categoryId = Number(found.id);
     delete normalized.categoryName;
   }
 
-  // Convert categoryId to number if it's a string
-  if (normalized.categoryId && typeof normalized.categoryId === 'string') {
-    normalized.categoryId = parseInt(normalized.categoryId, 10);
+  if (typeof normalized.categoryId === 'string') {
+    normalized.categoryId = Number(normalized.categoryId);
   }
 
-  // Parse uomData if it's a JSON string
-  if (normalized.uomData && typeof normalized.uomData === 'string') {
-    try {
-      normalized.uomData = JSON.parse(normalized.uomData);
-    } catch (error) {
-      console.error('Error parsing uomData:', error);
-      normalized.uomData = [];
-    }
-  }
-
-  // Convert numeric fields to numbers if they're strings
-  const numericFields = ['height', 'weight', 'volume'];
-  numericFields.forEach((field) => {
-    if (normalized[field] && typeof normalized[field] === 'string') {
-      normalized[field] = parseFloat(normalized[field]);
+  // =========================
+  // Numeric conversions
+  // =========================
+  ['height', 'weight', 'volume'].forEach((field) => {
+    if (normalized[field] !== '' && normalized[field] !== null) {
+      normalized[field] = Number(normalized[field]);
     }
   });
 
-  // Convert boolean fields to boolean if they're strings
-  const booleanFields = ['isPerishable'];
-  booleanFields.forEach((field) => {
-    if (
-      normalized[field] !== undefined &&
-      normalized[field] !== null &&
-      normalized[field] !== ''
-    ) {
-      if (typeof normalized[field] === 'string') {
-        normalized[field] = normalized[field].toLowerCase() === 'true';
-      }
-    }
-  });
+  // =========================
+  // Boolean conversion
+  // =========================
+  if (typeof normalized.isPerishable === 'string') {
+    normalized.isPerishable = normalized.isPerishable.toLowerCase() === 'true';
+  }
+
+  // =========================
+  // UOM TRANSFORMATION (IMPORTANT)
+  // =========================
+  const hasUom =
+    normalized.uomCode ||
+    normalized.uomName ||
+    normalized.type ||
+    normalized.factor;
+
+  normalized.uomData = hasUom
+    ? [
+        {
+          uomCode: normalized.uomCode || '',
+          uomName: normalized.uomName || '',
+          type: normalized.type ? [normalized.type] : [],
+          factor:
+            normalized.factor !== '' && normalized.factor !== null
+              ? Number(normalized.factor)
+              : 1,
+          preview: '',
+          isEditing: false,
+        },
+      ]
+    : [];
+
+  // Remove flat UOM fields (backend should not receive these)
+  delete normalized.uomCode;
+  delete normalized.uomName;
+  delete normalized.type;
+  delete normalized.factor;
 
   return normalized;
 };
