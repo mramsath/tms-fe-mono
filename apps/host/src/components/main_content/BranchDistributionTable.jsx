@@ -67,12 +67,15 @@ const BranchDistributionTable = ({ data = [], userEmail }) => {
             <TableRow>
               <TableCell
                 sx={{
-                  backgroundColor: tenantColors.hover,
+                  backgroundColor: tenantColors.cardBackground,
                   color: tenantColors.textPrimary,
                   fontWeight: 600,
                   borderBottom: `1px solid ${tenantColors.borderLight}`,
                   fontSize: '0.7rem',
-                  py: 0.5
+                  py: 0.5,
+                  position: 'sticky',
+                  top: 0,
+                  zIndex: 10,
                 }}
               >
                 Branch Name
@@ -80,12 +83,15 @@ const BranchDistributionTable = ({ data = [], userEmail }) => {
               <TableCell
                 align="right"
                 sx={{
-                  backgroundColor: tenantColors.hover,
+                  backgroundColor: tenantColors.cardBackground,
                   color: tenantColors.textPrimary,
                   fontWeight: 600,
                   borderBottom: `1px solid ${tenantColors.borderLight}`,
                   fontSize: '0.7rem',
-                  py: 0.5
+                  py: 0.5,
+                  position: 'sticky',
+                  top: 0,
+                  zIndex: 10,
                 }}
               >
                 Total Orders
@@ -93,12 +99,15 @@ const BranchDistributionTable = ({ data = [], userEmail }) => {
               <TableCell
                 align="right"
                 sx={{
-                  backgroundColor: tenantColors.hover,
+                  backgroundColor: tenantColors.cardBackground,
                   color: tenantColors.textPrimary,
                   fontWeight: 600,
                   borderBottom: `1px solid ${tenantColors.borderLight}`,
                   fontSize: '0.7rem',
-                  py: 0.5
+                  py: 0.5,
+                  position: 'sticky',
+                  top: 0,
+                  zIndex: 10,
                 }}
               >
                 Active Orders
