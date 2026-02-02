@@ -109,12 +109,14 @@ const VehicleForm = ({ vehicle, userEmail, onSaveComplete }) => {
             message: 'Vehicle created successfully!',
             severity: 'success',
           });
-          // Clear the form after successful creation
-          formik.resetForm();
-          setTabIndex(0); // Reset to first tab
-          setVehicleType('vehicle'); // Reset radio button state
-          // Reset vehicle category to default via formik
-          formik.setFieldValue('vehicleCategory', 'pickup');
+          // Navigate to list view after successful creation (consistent with driver module)
+          setTimeout(() => {
+            if (onSaveComplete) {
+              onSaveComplete();
+            } else {
+              setShowVehiclePage(true);
+            }
+          }, 1500); // Give time to show success message
         }
       } catch (error) {
         console.error('Error saving vehicle:', error);
