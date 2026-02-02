@@ -498,13 +498,14 @@ export const generateProductExcelTemplate = async (categoryData = []) => {
       categoryData.forEach((category) => {
         categoriesSheet.addRow([category.id, category.name]);
       });
-    } else {
-      categoriesSheet.addRow([1, 'Electronics']);
-      categoriesSheet.addRow([2, 'Clothing']);
-      categoriesSheet.addRow([3, 'Food']);
-      categoriesSheet.addRow([4, 'Books']);
-      categoriesSheet.addRow([5, 'Home & Garden']);
     }
+    // else {
+    //   categoriesSheet.addRow([1, 'Electronics']);
+    //   categoriesSheet.addRow([2, 'Clothing']);
+    //   categoriesSheet.addRow([3, 'Food']);
+    //   categoriesSheet.addRow([4, 'Books']);
+    //   categoriesSheet.addRow([5, 'Home & Garden']);
+    // }
 
     const categoriesLastRow = categoriesSheet.lastRow?.number || 2;
 
