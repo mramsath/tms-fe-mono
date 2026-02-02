@@ -63,8 +63,8 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
       const userArray = Array.isArray(usersData)
         ? usersData
         : Array.isArray(usersData?.data)
-          ? usersData.data
-          : [];
+        ? usersData.data
+        : [];
       setUsers(userArray);
     } catch (error) {
       console.error('Error fetching users:', error);
@@ -435,19 +435,6 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                   display: { xs: 'none', md: 'table-cell' },
                 }}
               >
-                BRANCH
-              </TableCell>
-              <TableCell
-                sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1.5, sm: 2, md: 2.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
-                  display: { xs: 'none', md: 'table-cell' },
-                }}
-              >
                 PERMISSIONS
               </TableCell>
               <TableCell
@@ -566,9 +553,9 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                           {user.firstName && user.lastName
                             ? `${user.firstName} ${user.lastName}`
                             : user.firstName ||
-                            user.lastName ||
-                            user.userName ||
-                            '-'}
+                              user.lastName ||
+                              user.userName ||
+                              '-'}
                         </Typography>
                         <Typography
                           variant="caption"
@@ -657,34 +644,6 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                         </Typography>
                       )}
                     </Stack>
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
-                      display: { xs: 'none', md: 'table-cell' },
-                    }}
-                  >
-                    <Box>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: '#000',
-                          fontWeight: 500,
-                          fontSize: '0.875rem',
-                        }}
-                      >
-                        {user.branchName || '-'}
-                      </Typography>
-                      {user.branchId && (
-                        <Typography
-                          variant="caption"
-                          sx={{ color: tenantColors.textMuted, fontSize: '0.7rem' }}
-                        >
-                          ID: {user.branchId}
-                        </Typography>
-                      )}
-                    </Box>
                   </TableCell>
                   <TableCell
                     sx={{

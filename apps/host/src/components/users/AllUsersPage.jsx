@@ -58,10 +58,10 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
       const userArray = Array.isArray(response?.data)
         ? response.data
         : Array.isArray(response?.data?.content)
-          ? response.data.content
-          : Array.isArray(response?.data?.data)
-            ? response.data.data
-            : [];
+        ? response.data.content
+        : Array.isArray(response?.data?.data)
+        ? response.data.data
+        : [];
       setUsers(userArray);
     } catch (error) {
       console.error('Error fetching all users:', error);
@@ -452,19 +452,6 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                   py: { xs: 1.5, sm: 2, md: 2.5 },
                   px: { xs: 1, sm: 1.5, md: 2 },
                   fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
-                  display: { xs: 'none', md: 'table-cell' },
-                }}
-              >
-                BRANCH
-              </TableCell>
-              <TableCell
-                sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1.5, sm: 2, md: 2.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
                   display: { xs: 'none', sm: 'table-cell' },
                 }}
               >
@@ -549,14 +536,14 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                             index % 3 === 0
                               ? tenantColors.backgroundTertiary
                               : index % 3 === 1
-                                ? '#D1FAE5'
-                                : '#FEF3C7',
+                              ? '#D1FAE5'
+                              : '#FEF3C7',
                           color:
                             index % 3 === 0
                               ? tenantColors.primary
                               : index % 3 === 1
-                                ? '#065F46'
-                                : '#92400E',
+                              ? '#065F46'
+                              : '#92400E',
                           fontWeight: 700,
                           fontSize: {
                             xs: '0.8rem',
@@ -647,34 +634,6 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                         fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.8rem' },
                       }}
                     />
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
-                      display: { xs: 'none', md: 'table-cell' },
-                    }}
-                  >
-                    <Box>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: '#000',
-                          fontWeight: 500,
-                          fontSize: '0.875rem',
-                        }}
-                      >
-                        {user.branchName || '-'}
-                      </Typography>
-                      {user.branchId && (
-                        <Typography
-                          variant="caption"
-                          sx={{ color: tenantColors.textMuted, fontSize: '0.7rem' }}
-                        >
-                          ID: {user.branchId}
-                        </Typography>
-                      )}
-                    </Box>
                   </TableCell>
                   <TableCell
                     sx={{
