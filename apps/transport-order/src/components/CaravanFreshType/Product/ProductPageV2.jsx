@@ -398,13 +398,14 @@ const ProductPageV2 = ({ userEmail }) => {
       const workbook = new ExcelJS.Workbook();
       const sheet = workbook.addWorksheet('Product Upload');
 
-      // Define columns
+      // =========================
+      // Columns
+      // =========================
       sheet.columns = [
         { header: 'name', key: 'name', width: 25 },
         { header: 'itemCode', key: 'itemCode', width: 20 },
         { header: 'categoryName', key: 'categoryName', width: 20 },
 
-        // UPDATED UOM COLUMNS
         { header: 'uomCode', key: 'uomCode', width: 15 },
         { header: 'uomName', key: 'uomName', width: 20 },
         { header: 'type', key: 'type', width: 20 },
@@ -427,7 +428,9 @@ const ProductPageV2 = ({ userEmail }) => {
         { header: 'volumeUnit', key: 'volumeUnit', width: 12 },
       ];
 
-      // -------------------- Categories Sheet --------------------
+      // =========================
+      // Categories Sheet
+      // =========================
       const categoriesSheet = workbook.addWorksheet('Categories');
       categoriesSheet.state = 'veryHidden';
       categoriesSheet.addRow(['CategoryID', 'CategoryName']);
@@ -440,7 +443,22 @@ const ProductPageV2 = ({ userEmail }) => {
 
       const categoriesLastRow = categoriesSheet.lastRow?.number || 2;
 
-      // -------------------- Header Styling --------------------
+      // =========================
+      // UOM Type Sheet
+      // =========================
+      const uomTypeSheet = workbook.addWorksheet('UOM Types');
+      uomTypeSheet.state = 'veryHidden';
+      uomTypeSheet.addRow(['Type']);
+
+      ['Sales', 'Purchase'].forEach((t) => {
+        uomTypeSheet.addRow([t]);
+      });
+
+      const uomTypeLastRow = uomTypeSheet.lastRow?.number || 2;
+
+      // =========================
+      // Header Styling
+      // =========================
       const headerRow = sheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
 
@@ -448,10 +466,6 @@ const ProductPageV2 = ({ userEmail }) => {
         'name',
         'itemCode',
         'categoryName',
-        // 'uomCode',
-        // 'uomName',
-        // 'type',
-        // 'factor',
         'baseUom',
         'transportableVehicleCategory',
       ];
@@ -465,15 +479,27 @@ const ProductPageV2 = ({ userEmail }) => {
         };
       });
 
-      // -------------------- Data Validations --------------------
+      // =========================
+      // Data Validations
+      // =========================
       const rowCount = Math.max((data?.length || 0) + 10, 50);
 
       for (let row = 2; row <= rowCount; row++) {
-        // Category dropdown
+        // Category
         sheet.getCell(`C${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: [`=Categories!$B$2:$B$${categoriesLastRow}`],
+        };
+
+        // UOM Type dropdown
+        sheet.getCell(`F${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: true,
+          formulae: [`='UOM Types'!$A$2:$A$${uomTypeLastRow}`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Type',
+          error: 'Please select a valid UOM type',
         };
 
         // Base UOM
@@ -504,10 +530,11 @@ const ProductPageV2 = ({ userEmail }) => {
         sheet.getCell(`Q${row}`).numFmt = '0.00'; // volume
       }
 
-      // -------------------- Populate Product Data --------------------
+      // =========================
+      // Populate Data
+      // =========================
       (data || []).forEach((p, index) => {
         const rowNumber = 2 + index;
-
         const uom =
           Array.isArray(p.uomData) && p.uomData.length ? p.uomData[0] : {};
 
@@ -516,10 +543,9 @@ const ProductPageV2 = ({ userEmail }) => {
           p.itemCode || '',
           p.categoryName || '',
 
-          // UOM FIELDS
           uom.uomCode || '',
           uom.uomName || '',
-          Array.isArray(uom.type) ? uom.type.join(', ') : '',
+          Array.isArray(uom.type) ? uom.type[0] : '',
           uom.factor ?? '',
 
           p.baseUom || '',
@@ -540,7 +566,9 @@ const ProductPageV2 = ({ userEmail }) => {
         ];
       });
 
-      // -------------------- Download --------------------
+      // =========================
+      // Export
+      // =========================
       const buffer = await workbook.xlsx.writeBuffer();
       saveAs(
         new Blob([buffer]),
