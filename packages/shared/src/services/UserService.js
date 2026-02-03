@@ -169,12 +169,19 @@ export const getUserByUsername = async (username) => {
   }
 };
 
-export const getUsersByTenantId = async (tenantId) => {
+export const getUsersByTenantId = async (tenantId, params = {}) => {
   try {
+    const queryParams = createPaginationParams(params);
+    queryParams.tenantId = tenantId;
+
+    if (params.search) {
+      queryParams.search = params.search;
+    }
+
     const response = await authApiClient.get('/usersByTenantId', {
-      params: { tenantId },
+      params: queryParams,
     });
-    return response.data;
+    return response;
   } catch (error) {
     console.error('Error getting users by tenant ID:', error);
     throw error;
