@@ -17,6 +17,7 @@ import {
   Button,
   Stack,
   Divider,
+  CircularProgress,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -30,6 +31,7 @@ import {
   PageLoader,
   ConfirmationDialog,
   getTenantColors,
+  PaginationComponent,
 } from '@tms/shared';
 import AdminCreateUser from './AdminCreateUser';
 
@@ -50,6 +52,9 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
     message: '',
     severity: 'success',
   });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalItems, setTotalItems] = useState(0);
 
   const fetchUsers = useCallback(async () => {
     if (!userInfo?.tenantId) {
@@ -59,13 +64,32 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
 
     setLoading(true);
     try {
-      const usersData = await getUsersByTenantId(userInfo.tenantId);
-      const userArray = Array.isArray(usersData)
-        ? usersData
-        : Array.isArray(usersData?.data)
-        ? usersData.data
-        : [];
+      const response = await getUsersByTenantId(userInfo.tenantId, {
+        page: currentPage - 1,
+        size: pageSize,
+      });
+      const data = response?.data;
+      let userArray = [];
+      let total = 0;
+
+      if (data?.content && Array.isArray(data.content)) {
+        // Server-side pagination (Page object)
+        userArray = data.content;
+        total = data.totalElements;
+      } else if (Array.isArray(data)) {
+        // Flat list - likely backend ignoring pagination params or returning all records
+        userArray = data;
+        total = data.length;
+      } else if (Array.isArray(data?.data)) {
+        // Some other wrapper format
+        userArray = data.data;
+        total = data.total || userArray.length;
+      }
+
       setUsers(userArray);
+      // For server-side pagination, we set the total from response.
+      // For client-side (flat list), we set it initially, but the render logic will override for filtered views
+      setTotalItems(total);
     } catch (error) {
       console.error('Error fetching users:', error);
       setUsers([]);
@@ -77,13 +101,29 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
     } finally {
       setLoading(false);
     }
-  }, [userInfo?.tenantId]);
+  }, [userInfo?.tenantId, currentPage, pageSize]);
 
   useEffect(() => {
     if (userInfo?.tenantId) {
       fetchUsers();
     }
-  }, [userInfo?.tenantId, fetchUsers]);
+  }, [userInfo?.tenantId, fetchUsers, currentPage, pageSize, searchQuery]);
+
+  // Reset to first page when search query changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
+  const handlePageChange = (event, newPage) => {
+    // Handle both signatures: (page) or (event, page)
+    const page = typeof event === 'number' ? event : newPage;
+    setCurrentPage(page);
+  };
+
+  const handlePageSizeChange = (newSize) => {
+    setPageSize(newSize);
+    setCurrentPage(1); // Reset to first page when page size changes
+  };
 
   const handleShowSnackbar = (message, severity = 'success') => {
     setSnackbar({ open: true, message, severity });
@@ -141,7 +181,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
     );
   };
 
-  // Filter users based on search
+  // Client-side filtering
   const filteredUsers = useMemo(() => {
     if (!searchQuery) return users;
     const query = searchQuery.toLowerCase();
@@ -153,6 +193,18 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
         (user.email?.toLowerCase() || '').includes(query)
     );
   }, [users, searchQuery]);
+
+  // Determine if we are doing client-side pagination (flat list)
+  // If users.length is significantly larger than pageSize, we have a flat list.
+  const isClientSidePagination = users.length > pageSize;
+
+  // Calculate the slice for display
+  const displayUsers = isClientSidePagination
+    ? filteredUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    : filteredUsers;
+
+  // Update effective total items for pagination component
+  const effectiveTotalItems = isClientSidePagination ? filteredUsers.length : totalItems;
 
   // Helper function to get initials for avatar
   const getInitials = (user) => {
@@ -197,7 +249,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
     );
   }
 
-  if (loading) {
+  if (loading && !users.length && !searchQuery) {
     return (
       <PageLoader
         message="Loading users..."
@@ -211,24 +263,28 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
     <Box
       sx={{
         width: '100%',
-        p: { xs: 2, sm: 2.5, md: 3 },
+        p: { xs: 2, sm: 2.5, md: 1 },
         bgcolor: tenantColors.background,
-        minHeight: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        gap: 2, // Added gap to handle vertical spacing consistently
       }}
     >
-      {/* Stats & Search Section */}
+      {/* Header Section */}
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 1.25, sm: 1.5, md: 1.75 },
-          mb: { xs: 2, sm: 2.25, md: 2.5 },
-          borderRadius: '14px',
+          borderRadius: '12px', // Matched to Branches.jsx
           border: `1px solid ${tenantColors.borderColor}`,
+          p: 2, // Standardized padding
+          bgcolor: tenantColors.cardBackground,
+          flexShrink: 0,
           display: 'flex',
           flexDirection: { xs: 'column', sm: 'row', md: 'row' },
           alignItems: { xs: 'stretch', sm: 'center', md: 'center' },
           gap: { xs: 1, sm: 1.25, md: 1.5 },
-          bgcolor: tenantColors.cardBackground,
         }}
       >
         <Box
@@ -363,11 +419,12 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
         component={Paper}
         elevation={0}
         sx={{
-          borderRadius: '16px',
+          borderRadius: '12px', // Matched to Branches.jsx
           border: `1px solid ${tenantColors.borderColor}`,
           overflow: 'auto',
           boxShadow:
             '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          flex: 1,
         }}
       >
         <Table stickyHeader sx={{ minWidth: { xs: 600, sm: 800, md: 'auto' } }}>
@@ -378,7 +435,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                   bgcolor: tenantColors.backgroundTertiary,
                   color: tenantColors.textMuted,
                   fontWeight: 600,
-                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  py: { xs: 1, sm: 1.25, md: 1.5 },
                   px: { xs: 1, sm: 1.5, md: 2 },
                   fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
                 }}
@@ -390,7 +447,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                   bgcolor: tenantColors.backgroundTertiary,
                   color: tenantColors.textMuted,
                   fontWeight: 600,
-                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  py: { xs: 1, sm: 1.25, md: 1.5 },
                   px: { xs: 1, sm: 1.5, md: 2 },
                   fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
                   display: { xs: 'none', sm: 'table-cell' },
@@ -403,7 +460,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                   bgcolor: tenantColors.backgroundTertiary,
                   color: tenantColors.textMuted,
                   fontWeight: 600,
-                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  py: { xs: 1, sm: 1.25, md: 1.5 },
                   px: { xs: 1, sm: 1.5, md: 2 },
                   fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
                   display: { xs: 'none', md: 'table-cell' },
@@ -416,7 +473,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                   bgcolor: tenantColors.backgroundTertiary,
                   color: tenantColors.textMuted,
                   fontWeight: 600,
-                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  py: { xs: 1, sm: 1.25, md: 1.5 },
                   px: { xs: 1, sm: 1.5, md: 2 },
                   fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
                   display: { xs: 'none', sm: 'table-cell' },
@@ -429,7 +486,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                   bgcolor: tenantColors.backgroundTertiary,
                   color: tenantColors.textMuted,
                   fontWeight: 600,
-                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  py: { xs: 1, sm: 1.25, md: 1.5 },
                   px: { xs: 1, sm: 1.5, md: 2 },
                   fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
                   display: { xs: 'none', md: 'table-cell' },
@@ -442,7 +499,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                   bgcolor: tenantColors.backgroundTertiary,
                   color: tenantColors.textMuted,
                   fontWeight: 600,
-                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  py: { xs: 1, sm: 1.25, md: 1.5 },
                   px: { xs: 1, sm: 1.5, md: 2 },
                   fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
                 }}
@@ -455,7 +512,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                   bgcolor: tenantColors.backgroundTertiary,
                   color: tenantColors.textMuted,
                   fontWeight: 600,
-                  py: { xs: 1.5, sm: 2, md: 2.5 },
+                  py: { xs: 1, sm: 1.25, md: 1.5 },
                   px: { xs: 1, sm: 1.5, md: 2 },
                   fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
                 }}
@@ -465,7 +522,23 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {filteredUsers.length === 0 ? (
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 10 }}>
+                  <CircularProgress
+                    size={40}
+                    thickness={4}
+                    sx={{ color: tenantColors.primary }}
+                  />
+                  <Typography
+                    variant="body2"
+                    sx={{ mt: 2, color: tenantColors.textMuted, fontWeight: 500 }}
+                  >
+                    Loading data...
+                  </Typography>
+                </TableCell>
+              </TableRow>
+            ) : displayUsers.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={7}
@@ -502,7 +575,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                 </TableCell>
               </TableRow>
             ) : (
-              filteredUsers.map((user, index) => (
+              displayUsers.map((user, index) => (
                 <TableRow
                   key={user.userId || user.id || index}
                   sx={{
@@ -525,12 +598,8 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                         sx={{
                           width: { xs: 32, sm: 36, md: 40 },
                           height: { xs: 32, sm: 36, md: 40 },
-                          bgcolor:
-                            index % 2 === 0
-                              ? tenantColors.backgroundTertiary
-                              : tenantColors.primaryLight || '#EDE9FE',
-                          color:
-                            index % 2 === 0 ? tenantColors.primary : '#7C3AED',
+                          bgcolor: tenantColors.primary,
+                          color: '#fff',
                           fontSize: '0.875rem',
                           fontWeight: 700,
                         }}
@@ -553,9 +622,9 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                           {user.firstName && user.lastName
                             ? `${user.firstName} ${user.lastName}`
                             : user.firstName ||
-                              user.lastName ||
-                              user.userName ||
-                              '-'}
+                            user.lastName ||
+                            user.userName ||
+                            '-'}
                         </Typography>
                         <Typography
                           variant="caption"
@@ -603,7 +672,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                       size="small"
                       sx={{
                         bgcolor: tenantColors.backgroundTertiary,
-                        color: tenantColors.primary,
+                        color: '#000',
                         fontWeight: 600,
                         borderRadius: '6px',
                         fontSize: { xs: '0.65rem', sm: '0.75rem' },
@@ -639,12 +708,13 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                           );
                         })
                       ) : (
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" color="#000">
                           -
                         </Typography>
                       )}
                     </Stack>
                   </TableCell>
+
                   <TableCell
                     sx={{
                       py: { xs: 1.25, sm: 1.5, md: 2 },
@@ -678,7 +748,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                         size="small"
                         sx={{
                           bgcolor: tenantColors.backgroundTertiary,
-                          color: tenantColors.primary,
+                          color: '#000',
                           fontWeight: 700,
                           borderRadius: '6px',
                           fontSize: { xs: '0.65rem', sm: '0.75rem' },
@@ -708,9 +778,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                         variant="body2"
                         sx={{
                           fontWeight: 600,
-                          color: user.enabled
-                            ? tenantColors.success || '#059669'
-                            : tenantColors.error || '#DC2626',
+                          color: '#000',
                           fontSize: {
                             xs: '0.75rem',
                             sm: '0.8rem',
@@ -774,6 +842,17 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
           </TableBody>
         </Table>
       </TableContainer>
+
+      <PaginationComponent
+        totalItems={effectiveTotalItems}
+        pageSize={pageSize}
+        currentPage={currentPage}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+        first={currentPage === 1}
+        last={currentPage >= Math.ceil(effectiveTotalItems / pageSize)}
+        empty={effectiveTotalItems === 0}
+      />
 
       <ConfirmationDialog
         visible={deleteConfirm.open}

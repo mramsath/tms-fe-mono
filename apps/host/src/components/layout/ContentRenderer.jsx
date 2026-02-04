@@ -16,7 +16,7 @@ import TenantPage from '../tenants/TenantPage';
 import BusinessTypePage from '../business-types/BusinessTypePage';
 import UITypePage from '../ui-types/UITypePage';
 import UIComponentPage from '../ui-components/UIComponentPage';
-import WebSocketTest from '../websocket-testing/WebSocketTest';
+import WebSocketTest from '../websocket/WebSocketTest';
 // Remote component imports
 const RemoteDriverPage = React.lazy(() =>
   import('mfe_driver/DriverPage').catch(() => {

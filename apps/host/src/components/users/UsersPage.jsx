@@ -51,8 +51,11 @@ const UsersPage = ({ userInfo }) => {
     <Box
       sx={{
         bgcolor: tenantColors.background,
-        minHeight: '100vh',
+        height: '100%',
         width: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
       }}
     >
       {isSuperAdmin && (
@@ -63,6 +66,7 @@ const UsersPage = ({ userInfo }) => {
             px: { xs: 2, sm: 3, md: 4 },
             pt: { xs: 1.5, sm: 2, md: 2 },
             pb: { xs: 1, sm: 1.5, md: 1.5 },
+            flexShrink: 0, // Prevent tabs from shrinking
           }}
         >
           <Tabs
@@ -106,7 +110,7 @@ const UsersPage = ({ userInfo }) => {
         </Box>
       )}
 
-      <Box sx={{ mt: isSuperAdmin ? 0 : 0 }}>
+      <Box sx={{ mt: 0, flex: 1, overflow: 'hidden' }}>
         {activeTab === 0 && <TenantUsersPage userInfo={userInfo} />}
         {activeTab === 1 && isSuperAdmin && (
           <AllUsersPage userInfo={userInfo} />

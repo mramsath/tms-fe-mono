@@ -65,53 +65,55 @@ const GenericSearch = ({
           style: {
             backgroundColor: '#ffffff',
             color: '#6c757d',
-            borderTopRightRadius: 0,
-            borderBottomRightRadius: 0,
+            borderTopRightRadius: onFilterClick ? 0 : undefined,
+            borderBottomRightRadius: onFilterClick ? 0 : undefined,
             // borderRight: 'none',
           },
         }}
         sx={{
-          width: { xs: '90%', md: '90%' },
+          width: onFilterClick ? { xs: '90%', md: '90%' } : '100%',
           '& .MuiOutlinedInput-root': {
             '& fieldset': {
-              borderTopRightRadius: 0,
-              borderBottomRightRadius: 0,
+              borderTopRightRadius: onFilterClick ? 0 : undefined,
+              borderBottomRightRadius: onFilterClick ? 0 : undefined,
               // borderRight: 'none',
             },
             '&:hover fieldset': {
               // borderRight: 'none',
             },
             '&.Mui-focused fieldset': {
-              borderRight: 'none',
+              borderRight: onFilterClick ? 'none' : undefined,
             },
           },
         }}
       />
-      <Box
-        sx={{
-          width: { xs: '40px', md: '40px' },
-          height: '40px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: '#313131',
-          borderTopRightRadius: '4px',
-          borderBottomRightRadius: '4px',
-          padding: '0 8px',
-          cursor: 'pointer',
-          '&:hover': {
-            backgroundColor: '#424242',
-          },
-        }}
-        onClick={onFilterClick} // <-- Call parent handler
-      >
-        <TuneIcon
+      {onFilterClick && (
+        <Box
           sx={{
-            color: 'white',
-            fontSize: { xs: '20px', md: '24px' },
+            width: { xs: '40px', md: '40px' },
+            height: '40px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: '#313131',
+            borderTopRightRadius: '4px',
+            borderBottomRightRadius: '4px',
+            padding: '0 8px',
+            cursor: 'pointer',
+            '&:hover': {
+              backgroundColor: '#424242',
+            },
           }}
-        />
-      </Box>
+          onClick={onFilterClick} // <-- Call parent handler
+        >
+          <TuneIcon
+            sx={{
+              color: 'white',
+              fontSize: { xs: '20px', md: '24px' },
+            }}
+          />
+        </Box>
+      )}
     </Box>
   );
 };

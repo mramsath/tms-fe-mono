@@ -50,24 +50,6 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
   const themeColors = getTenantColors(userEmail);
 
-  const formatAssignedAtRange = useCallback((date) => {
-    try {
-      const d = date instanceof Date ? date : new Date(date);
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd} 00:00:00&${yyyy}-${mm}-${dd} 23:59:59`;
-    } catch {
-      return '';
-    }
-  }, []);
-
-  // Get today's date for filtering
-  const getTodayDate = useCallback(() => {
-    const today = new Date();
-    return formatAssignedAtRange(today);
-  }, [formatAssignedAtRange]);
-
   // Fetch jobs function - reusable for initial load and refresh
   const fetchJobs = useCallback(async (preserveSelection = false) => {
     // If a job is already pre-selected and we're not refreshing, skip fetching
@@ -78,13 +60,13 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
     try {
       setLoading(true);
-      const todayRange = getTodayDate();
+      const jobDate = new Date().toISOString().split('T')[0];
 
       const body = {
         filterFields: [
           // Only fetch DISPATCHED jobs for today
           { key: 'transportJobStatus', keyValue: 'DISPATCHED' },
-          ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
+          { key: 'jobDate', keyValue: jobDate }
         ],
         page: 0,
         size: 100, // Get more jobs for selection
@@ -158,7 +140,7 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
     } finally {
       setLoading(false);
     }
-  }, [preSelectedJob, getTodayDate]);
+  }, [preSelectedJob]); // Removed getTodayDate dependency
 
   // Fetch jobs on component mount - only once (unless preSelectedJob changes)
   useEffect(() => {
@@ -293,16 +275,16 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
 
   return (
-    <Box sx={{ 
-      display: 'flex', 
+    <Box sx={{
+      display: 'flex',
       flexDirection: 'column',
       height: '100vh',
       backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
       overflow: 'hidden'
     }}>
       {/* Header */}
-      <Box sx={{ 
-        p: 3, 
+      <Box sx={{
+        p: 3,
         backgroundColor: 'white',
         borderBottom: '1px solid #E6EEF6',
         boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
@@ -335,7 +317,7 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
             <Box sx={{ display: 'flex', gap: 3 }}>
               {/* Left Side - Job Dropdown */}
               <Box sx={{ flex: 1, minWidth: 200 }}>
-               
+
 
                 {/* Job Selection Dropdown - Only show when no preSelectedJob */}
                 {!preSelectedJob && (
@@ -386,12 +368,12 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
                   </FormControl>
                 )}
 
-                
+
               </Box>
 
               {/* Right Side - Job Information */}
               <Box sx={{ flex: 1, minWidth: 300 }}>
-               
+
 
                 {selectedJob && (
                   <Grid container spacing={2}>
@@ -479,7 +461,7 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
                 backgroundColor: '#E8F5E9'
               }}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM10.5 13.5L7.5 10.5L8.91 9.09L10.5 10.67L15.09 6.09L16.5 7.5L10.5 13.5Z" fill="#4CAF50"/>
+                  <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM10.5 13.5L7.5 10.5L8.91 9.09L10.5 10.67L15.09 6.09L16.5 7.5L10.5 13.5Z" fill="#4CAF50" />
                 </svg>
               </Box>
               <Typography variant="h5" fontWeight="600">
@@ -520,7 +502,7 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
                       (key) => key === status
                     ) || ORDER_STATUSES.PENDING;
                     const displayName = ORDER_STATUS_DISPLAY_NAMES[statusKey] || ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING];
-                    
+
                     return (
                       <MenuItem key={order.id} value={order.id}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', py: 0.5 }}>
@@ -540,8 +522,8 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
             {/* Selected Order Details */}
             {selectedOrder && (
-              <Paper sx={{ 
-                p: 2, 
+              <Paper sx={{
+                p: 2,
                 backgroundColor: themeColors?.backgroundSecondary || '#f8f9fa',
                 border: '1px solid #E6EEF6'
               }}>
@@ -567,18 +549,18 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
                         ) || ORDER_STATUSES.PENDING;
                         const colors = STATUS_COLORS[statusKey] || STATUS_COLORS[ORDER_STATUSES.PENDING];
                         const displayName = ORDER_STATUS_DISPLAY_NAMES[statusKey] || ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING];
-                        
+
                         return (
-                          <Chip 
-                            label={displayName} 
-                            size="small" 
-                            sx={{ 
+                          <Chip
+                            label={displayName}
+                            size="small"
+                            sx={{
                               height: 24,
                               fontSize: '0.7rem',
                               backgroundColor: colors.backgroundColor,
                               color: colors.color,
                               fontWeight: 600,
-                            }} 
+                            }}
                           />
                         );
                       })()}
@@ -594,18 +576,18 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
                         ) || ORDER_PRIORITIES.MEDIUM;
                         const colors = PRIORITY_COLORS[priorityKey] || PRIORITY_COLORS[ORDER_PRIORITIES.MEDIUM];
                         const displayName = ORDER_PRIORITY_DISPLAY_NAMES[priorityKey] || ORDER_PRIORITY_DISPLAY_NAMES[ORDER_PRIORITIES.MEDIUM];
-                        
+
                         return (
-                          <Chip 
-                            label={displayName} 
-                            size="small" 
-                            sx={{ 
+                          <Chip
+                            label={displayName}
+                            size="small"
+                            sx={{
                               height: 24,
                               fontSize: '0.7rem',
                               backgroundColor: colors.backgroundColor,
                               color: colors.color,
                               fontWeight: 600,
-                            }} 
+                            }}
                           />
                         );
                       })()}
@@ -641,7 +623,7 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
               startIcon={sending ? <LoadingSpinner variant="dotted-circle" size={20} color="white" showMessage={false} /> : <SendIcon />}
               onClick={handleSendNotification}
               disabled={sending || !selectedOrderId}
-              sx={{ 
+              sx={{
                 py: 1.5,
                 backgroundColor: themeColors?.primary || '#4CAF50',
                 '&:hover': { backgroundColor: themeColors?.primaryDark || '#388E3C' },
@@ -656,8 +638,8 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
             {/* Status Update Details */}
             {selectedOrder && (
-              <Paper sx={{ 
-                p: 1.5, 
+              <Paper sx={{
+                p: 1.5,
                 backgroundColor: '#E8F5E9',
                 border: '1px solid #81C784'
               }}>
@@ -689,4 +671,3 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
 };
 
 export default WialonNotificationScreen;
-

@@ -20,28 +20,30 @@ const NotificationBell = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [anchorEl, setAnchorEl] = useState(null);
-  const wsUrl = "https://api.core.dev.tms.kainglobe.com/ws"
+  const wsUrl = 'https://api.core.dev.tms.kainglobe.com/ws';
   useEffect(() => {
     try {
-
       websocketService.connect(wsUrl, () => {
         setLoading(false);
 
-        websocketService.subscribe('/topic/factory-entered', (notification) => {
-          setNotifications((prev) => [
-            {
-              id: `${notification.jobId}_${notification.orderId}`,
-              title: `Job ${notification.jobId}, Order ${notification.orderId}`,
-              message: notification.message,
-              distance: notification.distanceInKm,
-              createdAt: new Date(),
-              isRead: false,
-            },
-            ...prev,
-          ]);
+        websocketService.subscribe(
+          '/topic/admin/factory-entered',
+          (notification) => {
+            setNotifications((prev) => [
+              {
+                id: `${notification.jobId}_${notification.orderId}`,
+                title: `Job ${notification.jobId}, Order ${notification.orderId}`,
+                message: notification.message,
+                distance: notification.distanceInKm,
+                createdAt: new Date(),
+                isRead: false,
+              },
+              ...prev,
+            ]);
 
-          setNotificationCount((prev) => prev + 1);
-        });
+            setNotificationCount((prev) => prev + 1);
+          }
+        );
       });
     } catch (e) {
       console.error(e);
@@ -50,7 +52,7 @@ const NotificationBell = () => {
     }
 
     return () => {
-      websocketService.unsubscribe('/topic/factory-entered');
+      websocketService.unsubscribe('/topic/admin/factory-entered');
       // Do NOT disconnect globally unless this is the only WS user
       // websocketService.disconnect();
     };
@@ -60,9 +62,7 @@ const NotificationBell = () => {
     setAnchorEl(event.currentTarget);
 
     // Mark all as read
-    setNotifications((prev) =>
-      prev.map((n) => ({ ...n, isRead: true }))
-    );
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     setNotificationCount(0);
   };
 

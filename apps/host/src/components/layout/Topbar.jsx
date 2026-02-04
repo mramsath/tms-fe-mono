@@ -54,7 +54,7 @@ import EditCalendarOutlined from '@mui/icons-material/EditCalendarOutlined';
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import AirlineSeatReclineExtraOutlinedIcon from '@mui/icons-material/AirlineSeatReclineExtraOutlined';
 import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomize';
-import NotificationBell from '../websocket-testing/NotificationBell';
+import NotificationBell from '../websocket/NotificationBell';
 
 const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
   const theme = useTheme();

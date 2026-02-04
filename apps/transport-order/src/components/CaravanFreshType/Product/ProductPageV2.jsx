@@ -176,7 +176,7 @@ const ProductPageV2 = ({ userEmail }) => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await getAllCategories();
+        const response = await getAllCategories({ page: 0, size: 100 });
         setCategories(response.content || response);
       } catch (error) {
         console.error('Error fetching categories:', error);
@@ -248,14 +248,13 @@ const ProductPageV2 = ({ userEmail }) => {
     setShowProductForm(true);
   };
 
-const handleSearch = (query) => {
-  setSearchQuery((prev) => {
-    if (prev === query) return prev; // 🔒 prevent page reset
-    setCurrentPage(1);
-    return query;
-  });
-};
-
+  const handleSearch = (query) => {
+    setSearchQuery((prev) => {
+      if (prev === query) return prev; // 🔒 prevent page reset
+      setCurrentPage(1);
+      return query;
+    });
+  };
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -399,12 +398,19 @@ const handleSearch = (query) => {
       const workbook = new ExcelJS.Workbook();
       const sheet = workbook.addWorksheet('Product Upload');
 
-      // Define columns matching specified keys only
+      // =========================
+      // Columns
+      // =========================
       sheet.columns = [
         { header: 'name', key: 'name', width: 25 },
         { header: 'itemCode', key: 'itemCode', width: 20 },
         { header: 'categoryName', key: 'categoryName', width: 20 },
-        { header: 'uomData', key: 'uomData', width: 30 },
+
+        { header: 'uomCode', key: 'uomCode', width: 15 },
+        { header: 'uomName', key: 'uomName', width: 20 },
+        { header: 'type', key: 'type', width: 20 },
+        { header: 'factor', key: 'factor', width: 15 },
+
         { header: 'baseUom', key: 'baseUom', width: 15 },
         {
           header: 'transportableVehicleCategory',
@@ -422,212 +428,133 @@ const handleSearch = (query) => {
         { header: 'volumeUnit', key: 'volumeUnit', width: 12 },
       ];
 
-      // Create hidden categories reference sheet
+      // =========================
+      // Categories Sheet
+      // =========================
       const categoriesSheet = workbook.addWorksheet('Categories');
       categoriesSheet.state = 'veryHidden';
       categoriesSheet.addRow(['CategoryID', 'CategoryName']);
 
-      // Add category data to hidden sheet
-      if (categoryData && categoryData.length > 0) {
-        categoryData.forEach((category) => {
-          categoriesSheet.addRow([category.id, category.name]);
+      if (categoryData?.length) {
+        categoryData.forEach((c) => {
+          categoriesSheet.addRow([c.id, c.name]);
         });
-      } else {
-        // Add some default categories if none provided
-        categoriesSheet.addRow([1, 'Electronics']);
-        categoriesSheet.addRow([2, 'Clothing']);
-        categoriesSheet.addRow([3, 'Food']);
-        categoriesSheet.addRow([4, 'Books']);
-        categoriesSheet.addRow([5, 'Home & Garden']);
       }
 
-      // Last row index for categories (used in validation ranges)
       const categoriesLastRow = categoriesSheet.lastRow?.number || 2;
 
-      // Style header with required fields highlighted
+      // =========================
+      // UOM Type Sheet
+      // =========================
+      const uomTypeSheet = workbook.addWorksheet('UOM Types');
+      uomTypeSheet.state = 'veryHidden';
+      uomTypeSheet.addRow(['Type']);
+
+      ['Sales', 'Purchase'].forEach((t) => {
+        uomTypeSheet.addRow([t]);
+      });
+
+      const uomTypeLastRow = uomTypeSheet.lastRow?.number || 2;
+
+      // =========================
+      // Header Styling
+      // =========================
       const headerRow = sheet.getRow(1);
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+
       const required = [
         'name',
         'itemCode',
         'categoryName',
         'baseUom',
         'transportableVehicleCategory',
-        'height',
-        'heightUnit',
-        'weight',
-        'weightUnit',
-        'volume',
-        'volumeUnit',
       ];
+
       headerRow.eachCell((cell, colNumber) => {
         const key = sheet.columns[colNumber - 1]?.key;
-        if (required.includes(key)) {
-          cell.fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: 'FF0000' },
-          };
-        } else {
-          cell.fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: '4472C4' },
-          };
-        }
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: required.includes(key) ? 'FF0000' : '4472C4' },
+        };
       });
 
-      // Create hidden UOM reference sheet
-      const uomSheet = workbook.addWorksheet('UOM Options');
-      uomSheet.state = 'veryHidden';
-      uomSheet.addRow(['UOMCode', 'UOMName']);
+      // =========================
+      // Data Validations
+      // =========================
+      const rowCount = Math.max((data?.length || 0) + 10, 50);
 
-      // Add UOM data to hidden sheet (similar to product form)
-      const uomMasterData = [
-        { code: 'KG', name: 'Kilogram' },
-        { code: 'G', name: 'Gram' },
-        { code: 'LB', name: 'Pound' },
-        { code: 'L', name: 'Liter' },
-        { code: 'ML', name: 'Milliliter' },
-        { code: 'M', name: 'Meter' },
-        { code: 'CM', name: 'Centimeter' },
-        { code: 'MM', name: 'Millimeter' },
-        { code: 'FT', name: 'Feet' },
-        { code: 'INCH', name: 'Inch' },
-        { code: 'M3', name: 'Cubic Meter' },
-        { code: 'CM3', name: 'Cubic Centimeter' },
-        { code: 'BOX', name: 'Box' },
-        { code: 'CARTON', name: 'Carton' },
-        { code: 'PALLET', name: 'Pallet' },
-        { code: 'BUNDLE', name: 'Bundle' },
-        { code: 'SET', name: 'Set' },
-      ];
-
-      uomMasterData.forEach((uom) => {
-        uomSheet.addRow([uom.code, uom.name]);
-      });
-
-      // Add data validation for predefined values (same as template)
-      // Apply validation to all rows including existing data and extra rows for editing
-      const rowCount = Math.max(data.length + 10, 50); // Add extra rows for editing
       for (let row = 2; row <= rowCount; row++) {
-        // Category Name dropdown (choose from Categories hidden sheet)
-        sheet.getCell(`C${row}`).numFmt = '@';
+        // Category
         sheet.getCell(`C${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: [`=Categories!$B$2:$B$${categoriesLastRow}`],
-          showErrorMessage: true,
-          errorStyle: 'warning',
-          errorTitle: 'Invalid Category',
-          error: 'Please select a valid category name from the list',
         };
 
-        // Base UOM dropdown
-        sheet.getCell(`E${row}`).dataValidation = {
+        // UOM Type dropdown
+        sheet.getCell(`F${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: true,
+          formulae: [`='UOM Types'!$A$2:$A$${uomTypeLastRow}`],
+          showErrorMessage: true,
+          errorTitle: 'Invalid Type',
+          error: 'Please select a valid UOM type',
+        };
+
+        // Base UOM
+        sheet.getCell(`H${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: ['"piece,box,pallet,bundle,set"'],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Base UOM',
-          error: 'Please select a valid base unit of measure',
         };
 
-        // Transportable Vehicle Category dropdown
-        sheet.getCell(`F${row}`).dataValidation = {
+        // Vehicle Category
+        sheet.getCell(`I${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: ['"Truck,Van,Bike"'],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Vehicle Category',
-          error: 'Please select a valid transportable vehicle category',
         };
 
-        // Is Perishable dropdown
-        sheet.getCell(`G${row}`).dataValidation = {
+        // Is Perishable
+        sheet.getCell(`J${row}`).dataValidation = {
           type: 'list',
           allowBlank: true,
           formulae: ['"true,false"'],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Perishable Value',
-          error: 'Please select true or false',
         };
 
-        // Height Unit dropdown
-        sheet.getCell(`K${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: ['"cm,m,ft,inch"'],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Height Unit',
-          error: 'Please select a valid height unit',
-        };
-
-        // Weight Unit dropdown
-        sheet.getCell(`M${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: ['"kg,g,mg"'],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Weight Unit',
-          error: 'Please select a valid weight unit',
-        };
-
-        // Volume Unit dropdown
-        sheet.getCell(`O${row}`).dataValidation = {
-          type: 'list',
-          allowBlank: false,
-          formulae: ['"m³,cm³"'],
-          showErrorMessage: true,
-          errorTitle: 'Invalid Volume Unit',
-          error: 'Please select a valid volume unit',
-        };
-
-        // Set number format for numeric fields
-        sheet.getCell(`J${row}`).numFmt = '0.00'; // height
-        sheet.getCell(`L${row}`).numFmt = '0.00'; // weight
-        sheet.getCell(`N${row}`).numFmt = '0.00'; // volume
+        // Numeric formats
+        sheet.getCell(`G${row}`).numFmt = '0.00'; // factor
+        sheet.getCell(`M${row}`).numFmt = '0.00'; // height
+        sheet.getCell(`O${row}`).numFmt = '0.00'; // weight
+        sheet.getCell(`Q${row}`).numFmt = '0.00'; // volume
       }
 
-      // Write product rows starting from row 2
+      // =========================
+      // Populate Data
+      // =========================
       (data || []).forEach((p, index) => {
-        // Add row at the correct position (row 2 + index)
         const rowNumber = 2 + index;
-        // Resolve category name for export (prefer explicit field, otherwise lookup by id)
-        const categoryNameVal = (() => {
-          if (p.categoryName) return p.categoryName;
-          const found = (categoryData || []).find(
-            (c) =>
-              (c.id && c.id === p.categoryId) ||
-              (c.name &&
-                c.name.toLowerCase().trim() ===
-                  String(p.categoryName || '')
-                    .toLowerCase()
-                    .trim()) ||
-              (c.categoryId && c.categoryId === p.categoryId) ||
-              (c.categoryName &&
-                c.categoryName.toLowerCase().trim() ===
-                  String(p.categoryName || '')
-                    .toLowerCase()
-                    .trim())
-          );
-          return found
-            ? found.name || found.categoryName
-            : p.categoryName || '';
-        })();
+        const uom =
+          Array.isArray(p.uomData) && p.uomData.length ? p.uomData[0] : {};
 
         sheet.getRow(rowNumber).values = [
           p.name || '',
           p.itemCode || '',
-          categoryNameVal || '',
-          p.uomData ? JSON.stringify(p.uomData) : '',
+          p.categoryName || '',
+
+          uom.uomCode || '',
+          uom.uomName || '',
+          Array.isArray(uom.type) ? uom.type[0] : '',
+          uom.factor ?? '',
+
           p.baseUom || '',
           p.transportableVehicleCategory || '',
           typeof p.isPerishable === 'boolean'
             ? p.isPerishable
               ? 'true'
               : 'false'
-            : p.isPerishable || 'false',
+            : '',
           p.expiryDate || '',
           p.erpReference || '',
           p.height || '',
@@ -639,16 +566,9 @@ const handleSearch = (query) => {
         ];
       });
 
-      // Add empty rows after existing data for users to add new products
-      const emptyRowsCount = 10;
-      for (let i = 0; i < emptyRowsCount; i++) {
-        const emptyRowNumber = 2 + (data || []).length + i;
-        sheet.getRow(emptyRowNumber).values = new Array(15).fill(''); // 15 columns for the specified keys
-      }
-
-      // No borders
-
-      // Download
+      // =========================
+      // Export
+      // =========================
       const buffer = await workbook.xlsx.writeBuffer();
       saveAs(
         new Blob([buffer]),
