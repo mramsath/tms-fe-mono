@@ -1,5 +1,5 @@
 import { getTenantColors, StatusDropdown } from '@tms/shared';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import CategoryCard from './CategoryCard';
 import {
   getAllCategories,
@@ -100,6 +100,10 @@ const CategoryPageV2 = ({ userEmail }) => {
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
 
+  // Track refs to avoid duplicate fetches
+  const hasActivatedPaginationRef = useRef(false);
+  const hasActivatedSearchClearRef = useRef(false);
+
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
@@ -116,41 +120,45 @@ const CategoryPageV2 = ({ userEmail }) => {
       try {
         setLoading(true);
         const params = {
-          page: currentPage - 1, // Convert to 0-based for API
-          size: pageSize,
+          page: 0, // Always fetch from page 0 for client-side filtering
+          size: 1000, // Fetch more items to allow client-side filtering/pagination
           sort: 'id,desc',
         };
 
-        // Add search query
+        const response = await getAllCategories(params);
+        let filteredContent = response.content || [];
+
+        // Apply search filter client-side since backend doesn't support it
         if (searchQuery.trim()) {
-          params.search = searchQuery.trim();
+          const searchLower = searchQuery.trim().toLowerCase();
+          filteredContent = filteredContent.filter(
+            (category) =>
+              category.id.toString().includes(searchLower) ||
+              (category.name && category.name.toLowerCase().includes(searchLower)) ||
+              (category.description && category.description.toLowerCase().includes(searchLower))
+          );
         }
 
-        // Add date range filter
-        // if (dateRange && dateRange.length === 2) {
-        //     params.startDate = formatDate(dateRange[0]);
-        //     params.endDate = formatDate(dateRange[1]);
-        // }
+        // Apply pagination after filtering
+        const startIdx = (currentPage - 1) * pageSize;
+        const endIdx = startIdx + pageSize;
+        const paginatedContent = filteredContent.slice(startIdx, endIdx);
 
-        const response = await getAllCategories(params);
-        setCategories(response.content);
-        setTotalItems(response.totalElements);
+        console.log('Fetching categories with params:', params);
+        console.log('After filtering:', filteredContent.length, 'categories');
+        console.log('Current page results:', paginatedContent);
+
+        setCategories(paginatedContent);
+        setTotalItems(filteredContent.length);
         setCategoryStatuses((prev) =>
           prev.map((item) =>
             item.status === 'All'
-              ? { ...item, count: response.totalElements }
+              ? { ...item, count: filteredContent.length }
               : item
           )
         );
-
-        // Don't update currentPage here to avoid loops
       } catch (error) {
         console.error('Error fetching categories:', error);
-        // setSnackbar({
-        //     open: true,
-        //     message: 'Error fetching categories',
-        //     severity: 'error',
-        // });
       } finally {
         setLoading(false);
       }
@@ -159,15 +167,42 @@ const CategoryPageV2 = ({ userEmail }) => {
     fetchCategories();
   }, [currentPage, pageSize, searchQuery]);
 
-  // Debounced search effect
+  // Debounced search effect - only for non-empty search
   useEffect(() => {
+    const trimmed = (searchQuery || '').trim();
+    if (!trimmed) {
+      return; // Don't debounce empty search, handled by search-clear effect
+    }
+    
     const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) {
-        setCurrentPage(1); // This will trigger fetchCategories via the main effect
+        setCurrentPage(1); // Triggers main fetch via dependency
       }
     }, 500);
 
     return () => clearTimeout(delayedSearch);
+  }, [searchQuery, currentPage]);
+
+  // Pagination and search change effect with first-run skip
+  useEffect(() => {
+    // ⛔ Skip first run after initial load to avoid double fetch
+    if (!hasActivatedPaginationRef.current) {
+      hasActivatedPaginationRef.current = true;
+      return;
+    }
+    // Main fetch is already triggered by dependencies in main effect
+  }, [currentPage, pageSize, searchQuery]);
+
+  // Search clear effect - trigger fetch when search is emptied
+  useEffect(() => {
+    if (!hasActivatedSearchClearRef.current) {
+      hasActivatedSearchClearRef.current = true;
+      return;
+    }
+    if (!(searchQuery || '').trim()) {
+      // Search was just cleared, reset to page 1 to trigger fetch
+      setCurrentPage(1);
+    }
   }, [searchQuery]);
 
   // Date range effect - COMMENTED OUT
