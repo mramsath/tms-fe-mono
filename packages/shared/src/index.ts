@@ -139,5 +139,4 @@ export {
   getTenantCardBackgroundColor,
   getTenantPrimaryColor,
   getTenantLogo,
-  getTenantName,
 } from './utils/tenantTheme.js';
