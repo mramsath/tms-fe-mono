@@ -123,3 +123,35 @@ export const getTenantLogo = (tenantIdOrEmail) => {
 };
 
 
+// Tenant ID to name mapping
+const tenantNameMap = {
+  [TENANT_IDS.CARAVAN]: 'Caravan Fresh',
+  [TENANT_IDS.TMS_ADMIN]: 'TMS Admin',
+  [TENANT_IDS.SUPER_ADMIN]: 'Super Admin', 
+};
+
+/**
+ * Get name for a tenant based on tenantId
+ * All users of the same tenant get the same Name regardless of role
+ * @param {number|string} tenantIdOrEmail - The tenant ID (number) or email (for backward compatibility, will get tenantId from localStorage)
+ * @returns {string} Tenant Name
+ */
+export const getTenantName = (tenantIdOrEmail) => {
+  // If it's a number, treat it as tenantId
+  let tenantId = typeof tenantIdOrEmail === 'number' ? tenantIdOrEmail : null;
+  
+  // If not a number, try to get tenantId from localStorage
+  if (!tenantId) {
+    const storedTenantId = localStorage.getItem('tenantId');
+    if (storedTenantId) {
+      tenantId = parseInt(storedTenantId, 10);
+    }
+  }
+  
+  if (tenantId && tenantNameMap[tenantId]) {
+    return tenantNameMap[tenantId];
+  }
+  return 'TMS'; // Default Name
+};
+
+

@@ -2,7 +2,14 @@
   "name": "@tms-frontend/source",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "build:all": "nx run-many -t build --all --parallel=3",
+    "build:host": "nx build host",
+    "build:mfes": "nx run-many -t build --projects=customer,driver,vehicle,transport-order --parallel=3",
+    "preview:all": "nx run-many -t preview --all",
+    "check:performance": "powershell -ExecutionPolicy Bypass -File ./check-performance.ps1",
+    "analyze:bundle": "echo 'Add rollup-plugin-visualizer to vite.config.ts to enable bundle analysis'"
+  },
   "private": true,
   "devDependencies": {
     "@babel/core": "^7.14.5",

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Button } from 'primereact/button';
+import logo from '../../logo.png';
 
 const containerBaseStyle = {
   position: 'relative',
@@ -26,18 +27,7 @@ const cardBaseStyle = {
   backdropFilter: 'saturate(140%) blur(2px)',
 };
 
-const logoBaseStyle = {
-  width: '64px',
-  height: '64px',
-  borderRadius: '50%',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  color: '#ffffff',
-  fontWeight: 700,
-  fontSize: '22px',
-  boxShadow: '0 6px 14px rgba(99,102,241,0.35)',
-};
+
 
 const titleBaseStyle = {
   fontSize: '32px',
@@ -107,10 +97,7 @@ const LandingPage = ({ keycloak }) => {
     boxShadow: isDark ? '0 10px 25px rgba(0,0,0,0.4)' : '0 10px 25px rgba(0,0,0,0.08)',
   };
 
-  const logoStyle = {
-    ...logoBaseStyle,
-    background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-  };
+
 
   const titleStyle = {
     ...titleBaseStyle,
@@ -157,7 +144,7 @@ const LandingPage = ({ keycloak }) => {
         }} />
       </div>
       <section style={cardStyle} aria-label="Login card">
-        <div style={logoStyle} aria-hidden="true">TMS</div>
+        <img src={logo} alt="TMS" style={{ maxWidth: '180px', maxHeight: '80px', objectFit: 'contain' }} />
         <header>
           <h1 style={titleStyle}>Welcome to TMS</h1>
           <p style={subtitleStyle}>Securely access your Transport Management dashboards</p>

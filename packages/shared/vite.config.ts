@@ -36,9 +36,26 @@ export default defineConfig(() => ({
       // Don't forget to update your package.json as well.
       formats: ['es' as const],
     },
+    minify: 'terser' as const,
+    terserOptions: {
+      compress: {
+        drop_console: true,
+        drop_debugger: true,
+      },
+    },
     rollupOptions: {
       // External packages that should not be bundled into your library.
       external: ['react', 'react-dom', 'react/jsx-runtime'],
+      output: {
+        // Preserve module structure for better tree-shaking
+        preserveModules: true,
+        preserveModulesRoot: 'src',
+        // Optimize exports
+        exports: 'named',
+      },
     },
+  },
+  optimizeDeps: {
+    include: ['react', 'react-dom'],
   },
 }));

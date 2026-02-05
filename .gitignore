@@ -58,3 +58,10 @@ apps/*/.env
 apps/*/.env.*
 packages/*/.env
 packages/*/.env.*
+
+# Performance monitoring outputs
+stats.html
+bundle-stats.html
+.lighthouse/
+lighthouse-report.html
+performance-*.json

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Box, useMediaQuery } from '@mui/material';
-import { getTenantColors } from '@tms/shared';
+import { getTenantColors, getTenantName, getTenantLogo } from '@tms/shared';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Topbar from './Topbar';
@@ -40,6 +40,26 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       setSidebarCollapsed(false);
     }
   }, [isTabletLandscape]);
+
+  // Update Page Title and Favicon based on Tenant
+  useEffect(() => {
+    if (userInfo?.tenantId) {
+      const tenantName = getTenantName(userInfo.tenantId);
+      const tenantLogo = getTenantLogo(userInfo.tenantId);
+
+      // Update Title
+      document.title = `${tenantName} - Transport Management System`;
+
+      // Update Favicon
+      let link = document.querySelector("link[rel~='icon']");
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.getElementsByTagName('head')[0].appendChild(link);
+      }
+      link.href = tenantLogo;
+    }
+  }, [userInfo?.tenantId]);
 
   // Enhanced setActiveMenuItem that triggers refresh if same item is clicked
   const handleSetActiveMenuItem = useCallback((menuItem) => {
@@ -163,10 +183,10 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             marginLeft: isTransportJobStandaloneView
               ? 0
               : isMobile
-              ? 0
-              : sidebarCollapsed
-              ? '75px'
-              : '179px',
+                ? 0
+                : sidebarCollapsed
+                  ? '75px'
+                  : '179px',
             marginTop: isTransportJobStandaloneView ? 0 : '70px',
             height: isTransportJobStandaloneView ? '100vh' : 'calc(100vh - 70px)', // Use calculated height
             marginBottom: '0px',
