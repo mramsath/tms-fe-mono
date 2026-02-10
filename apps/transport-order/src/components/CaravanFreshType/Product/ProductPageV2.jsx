@@ -56,6 +56,7 @@ const ProductPageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
   // Product export configuration - only include specified keys
   const productExportHeaders = [
+    'id',
     'name',
     'itemCode',
     'categoryName',
@@ -347,6 +348,7 @@ const ProductPageV2 = ({ userEmail }) => {
           })();
 
           return {
+            id: p.id || '',
             name: p.name || '',
             itemCode: p.itemCode || '',
             categoryName: categoryName || '',
@@ -402,6 +404,7 @@ const ProductPageV2 = ({ userEmail }) => {
       // Columns
       // =========================
       sheet.columns = [
+        { header: 'id', key: 'id', width: 12 },
         { header: 'name', key: 'name', width: 25 },
         { header: 'itemCode', key: 'itemCode', width: 20 },
         { header: 'categoryName', key: 'categoryName', width: 20 },
@@ -463,6 +466,7 @@ const ProductPageV2 = ({ userEmail }) => {
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
 
       const required = [
+        'id',
         'name',
         'itemCode',
         'categoryName',
@@ -485,15 +489,15 @@ const ProductPageV2 = ({ userEmail }) => {
       const rowCount = Math.max((data?.length || 0) + 10, 50);
 
       for (let row = 2; row <= rowCount; row++) {
-        // Category
-        sheet.getCell(`C${row}`).dataValidation = {
+        // Category (column D, was C)
+        sheet.getCell(`D${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: [`=Categories!$B$2:$B$${categoriesLastRow}`],
         };
 
-        // UOM Type dropdown
-        sheet.getCell(`F${row}`).dataValidation = {
+        // UOM Type dropdown (column G, was F)
+        sheet.getCell(`G${row}`).dataValidation = {
           type: 'list',
           allowBlank: true,
           formulae: [`='UOM Types'!$A$2:$A$${uomTypeLastRow}`],
@@ -502,32 +506,32 @@ const ProductPageV2 = ({ userEmail }) => {
           error: 'Please select a valid UOM type',
         };
 
-        // Base UOM
-        sheet.getCell(`H${row}`).dataValidation = {
+        // Base UOM (column I, was H)
+        sheet.getCell(`I${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: ['"piece,box,pallet,bundle,set"'],
         };
 
-        // Vehicle Category
-        sheet.getCell(`I${row}`).dataValidation = {
+        // Vehicle Category (column J, was I)
+        sheet.getCell(`J${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: ['"Truck,Van,Bike"'],
         };
 
-        // Is Perishable
-        sheet.getCell(`J${row}`).dataValidation = {
+        // Is Perishable (column K, was J)
+        sheet.getCell(`K${row}`).dataValidation = {
           type: 'list',
           allowBlank: true,
           formulae: ['"true,false"'],
         };
 
         // Numeric formats
-        sheet.getCell(`G${row}`).numFmt = '0.00'; // factor
-        sheet.getCell(`M${row}`).numFmt = '0.00'; // height
-        sheet.getCell(`O${row}`).numFmt = '0.00'; // weight
-        sheet.getCell(`Q${row}`).numFmt = '0.00'; // volume
+        sheet.getCell(`H${row}`).numFmt = '0.00'; // factor (was G)
+        sheet.getCell(`N${row}`).numFmt = '0.00'; // height (was M)
+        sheet.getCell(`P${row}`).numFmt = '0.00'; // weight (was O)
+        sheet.getCell(`R${row}`).numFmt = '0.00'; // volume (was Q)
       }
 
       // =========================
@@ -539,6 +543,7 @@ const ProductPageV2 = ({ userEmail }) => {
           Array.isArray(p.uomData) && p.uomData.length ? p.uomData[0] : {};
 
         sheet.getRow(rowNumber).values = [
+          p.id || '',
           p.name || '',
           p.itemCode || '',
           p.categoryName || '',
