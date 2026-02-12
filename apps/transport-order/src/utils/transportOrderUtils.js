@@ -492,8 +492,12 @@ export const buildSearchPayload = (
   );
 
   // API expects fromDate / toDate
-  payload.fromDate = startOfDay.toISOString();
-  payload.toDate = endOfDay.toISOString();
+  // New API expects earliestDeliveryDate / latestDeliveryDate in request body
+  payload.earliestDeliveryDate = startOfDay.toISOString();
+  payload.latestDeliveryDate = endOfDay.toISOString();
+  // Keep legacy keys for backward compatibility
+  // payload.fromDate = startOfDay.toISOString();
+  // payload.toDate = endOfDay.toISOString();
 
   // Handle status
   if (selectedStatus && selectedStatus !== 'All') {
