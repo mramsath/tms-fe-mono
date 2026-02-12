@@ -5,6 +5,7 @@ import {
   getAllProducts,
   deleteProduct,
   createBulkProducts,
+  updateBulkProducts,
   deleteBulkProducts,
 } from '../../../services/ProductService';
 import { getAllCategories } from '../../../services/CategoryService';
@@ -803,6 +804,9 @@ const ProductPageV2 = ({ userEmail }) => {
 
     const jsonData = convertExcelDataToJson(tableData);
 
+    // Check if the ID column exists in the data
+    const hasIdColumn = jsonData.length > 0 && 'id' in jsonData[0];
+
     // Normalize data with category mapping
     const normalizedData = jsonData.map((productData) =>
       normalizeProductData(productData, categories)
@@ -810,33 +814,66 @@ const ProductPageV2 = ({ userEmail }) => {
 
     try {
       setUploading(true);
-      const res = await createBulkProducts(normalizedData);
-      if (res && !res.error) {
-        setSnackbar({
-          open: true,
-          message: 'Products created successfully!',
-          severity: 'success',
-        });
-        fetchProducts();
-        handleModalClose();
+      let res;
+
+      if (hasIdColumn) {
+        // Update existing products
+        res = await updateBulkProducts(normalizedData);
+        if (res && !res.error) {
+          setSnackbar({
+            open: true,
+            message: 'Products updated successfully!',
+            severity: 'success',
+          });
+          fetchProducts();
+          handleModalClose();
+        } else {
+          setSnackbar({
+            open: true,
+            message: res?.message || 'Bulk product update failed.',
+            severity: 'error',
+          });
+        }
       } else {
-        setSnackbar({
-          open: true,
-          message: res?.message || 'Bulk product creation failed.',
-          severity: 'error',
-        });
+        // Create new products
+        res = await createBulkProducts(normalizedData);
+        if (res && !res.error) {
+          setSnackbar({
+            open: true,
+            message: 'Products created successfully!',
+            severity: 'success',
+          });
+          fetchProducts();
+          handleModalClose();
+        } else {
+          setSnackbar({
+            open: true,
+            message: res?.message || 'Bulk product creation failed.',
+            severity: 'error',
+          });
+        }
       }
     } catch (error) {
-      let message = 'Bulk product creation failed.';
-      if (
-        error.response &&
-        error.response.data &&
-        error.response.data.message
-      ) {
+      console.error('Bulk operation error:', error);
+      
+      let message = hasIdColumn
+        ? 'Bulk product update failed.'
+        : 'Bulk product creation failed.';
+      
+      // Check for specific error types
+      if (error.response?.status === 500) {
+        const errorMsg = error.response?.data?.message || '';
+        if (errorMsg.includes('AccessDeniedException') || errorMsg.includes('not allowed')) {
+          message = `Permission denied: ${errorMsg}. Please check with your administrator if you have permission to ${hasIdColumn ? 'update' : 'create'} products.`;
+        } else if (error.response?.data?.message) {
+          message = error.response.data.message;
+        }
+      } else if (error.response?.data?.message) {
         message = error.response.data.message;
       } else if (error.message) {
         message = error.message;
       }
+      
       setSnackbar({
         open: true,
         message,
