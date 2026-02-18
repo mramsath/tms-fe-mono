@@ -767,6 +767,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   }) => {
     if (!isTodayRoute(route, selectedDate) && !route.isTemporary) return false;
 
+    // ✅ NEW — block executed routes
+    if (route.isExecuted === true) return false;
+
     // Use schedule ID for manual modification tracking (consistent with drag-and-drop)
     const scheduleId = route.id || route.scheduleId || null;
     if (scheduleId && manuallyModifiedRoutes.has(scheduleId)) return false;
