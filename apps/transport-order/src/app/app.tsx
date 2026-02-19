@@ -75,14 +75,14 @@ const AppContent = () => {
   const tabConfigs = {
     type0: {
       tabs: [
-        { label: 'Home', index: 0 },
-        { label: 'Profile', index: 1 },
-        { label: 'Branch Manager Update', index: 2 },
+        { label: 'Branch Manager Update', index: 0 },
+        { label: 'Home', index: 1 },
+        { label: 'Profile', index: 2 },
       ],
       content: {
-        0: <div>Welcome! Please contact admin for access.</div>,
-        1: <div>Profile Information</div>,
-        2: <BranchManagerUpdateScreen userEmail={userInfo?.email} branchName={userInfo?.branchName} onBack={() => { }} />,
+        0: <BranchManagerUpdateScreen userEmail={userInfo?.email} branchName={userInfo?.branchName} onBack={() => { }} />,
+        1: <div>Welcome! Please contact admin for access.</div>,
+        2: <div>Profile Information</div>,
       },
     },
     type1: {
@@ -161,9 +161,18 @@ const AppContent = () => {
 
   // Determine default tab based on user type
   const defaultTab = useMemo(() => {
-    if (userType === 'type3') return 0;
-    if (userType === 'type0') return 2; // Home might be better, but Branch Manager is index 2
-    return 7; // Admin/Factory default
+    const config = tabConfigs[userType];
+    if (!config) return 0;
+
+    // Find the index for "Branch Manager Update"
+    const bmTab = config.tabs.find(t => t.label === 'Branch Manager Update');
+
+    // User requirement: "any valid login please show the branch manager page (including caravanadmin)"
+    if (bmTab) return bmTab.index;
+
+    // Fallback (should not happen with current configs)
+    if (userType === 'type2') return 7;
+    return 0;
   }, [userType]);
 
   // Initialize activeTab from URL parameter or default
