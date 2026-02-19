@@ -210,6 +210,16 @@ const RemoteFactoryExitUpdateScreen = React.lazy(() =>
   })
 );
 
+const RemoteBranchManagerUpdateScreen = React.lazy(() =>
+  import('mfe_transport_order/BranchManagerUpdateScreen').catch(() => {
+    return {
+      default: () => (
+        <div>Branch Manager Update Screen not found, please try again.</div>
+      ),
+    };
+  })
+);
+
 const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   // const [businessType, setBusinessType] = useState(null);
   // const [businessTypeLoading, setBusinessTypeLoading] = useState(false);
@@ -418,7 +428,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('transportJobPlanning') === 'v2' ||
-            getComponentType('transportJobs') === 'v2' ? (
+              getComponentType('transportJobs') === 'v2' ? (
               <RemoteTransportJobPageBt2
                 token={token}
                 keycloak={keycloak}
@@ -475,7 +485,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('transportJobStatus') === 'v2' ||
-            getComponentType('jobTracking') === 'v2' ? (
+              getComponentType('jobTracking') === 'v2' ? (
               <RemoteTransportJobStatusPageBt2
                 token={token}
                 keycloak={keycloak}
@@ -544,6 +554,20 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteFactoryExitUpdateScreen userEmail={userInfo.email} />
+          </Suspense>
+        );
+      case 'Branch Manager Update':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteBranchManagerUpdateScreen
+              userEmail={userInfo.email}
+              branchName={userInfo.branchName}
+              onBack={() => {
+                if (window.setActiveTab) {
+                  window.setActiveTab('Dashboard');
+                }
+              }}
+            />
           </Suspense>
         );
 

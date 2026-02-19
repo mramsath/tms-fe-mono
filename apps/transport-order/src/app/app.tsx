@@ -143,15 +143,26 @@ const AppContent = () => {
   const getTabIndexFromLabel = (label: string, config: typeof tabConfigs.type0 | typeof tabConfigs.type1 | typeof tabConfigs.type2 | typeof tabConfigs.type3) => {
     if (!label || !config) return null;
 
-    const normalizedLabel = label.toLowerCase().replace(/\s+/g, '');
+    // Remove spaces, hyphens and underscores for loose matching
+    const normalizedLabel = label.toLowerCase().replace(/[\s\-_]+/g, '');
+
     const tab = config.tabs.find(t => {
-      const normalizedTabLabel = t.label.toLowerCase().replace(/\s+/g, '');
-      // Exact match
+      const normalizedTabLabel = t.label.toLowerCase().replace(/[\s\-_]+/g, '');
+
+      // Exact match after normalization
       if (normalizedTabLabel === normalizedLabel) return true;
-      // Handle "FactoryExitUpdateScreen" -> "Factory Exit Update"
-      if (normalizedLabel === 'factoryexitupdatescreen' && normalizedTabLabel === 'factoryexitupdate') return true;
-      if (normalizedLabel === 'deliveryupdatescreen' && normalizedTabLabel === 'deliverystatus') return true;
-      if (normalizedLabel === 'branchmanagerupdatescreen' && normalizedTabLabel === 'branchmanagerupdate') return true;
+
+      // Handle screen name aliases
+      if (normalizedLabel === 'branchmanagerupdatescreen' || normalizedLabel === 'branchmanager' || normalizedLabel === 'branchmanagerupdate') {
+        if (normalizedTabLabel === 'branchmanagerupdate') return true;
+      }
+      if (normalizedLabel === 'factoryexitupdatescreen' || normalizedLabel === 'factoryexit' || normalizedLabel === 'factoryexitupdate' || normalizedLabel === 'factoryexcit') {
+        if (normalizedTabLabel === 'factoryexitupdate') return true;
+      }
+      if (normalizedLabel === 'deliveryupdatescreen' || normalizedLabel === 'delivery' || normalizedLabel === 'deliveryupdate' || normalizedLabel === 'deliverystatus') {
+        if (normalizedTabLabel === 'deliveryupdate') return true;
+      }
+
       // Partial match
       if (normalizedTabLabel.includes(normalizedLabel) || normalizedLabel.includes(normalizedTabLabel)) return true;
       return false;
@@ -188,10 +199,8 @@ const AppContent = () => {
         return;
       }
     }
-    // If no valid tab param, use default
-    if (!tabParam) {
-      setActiveTab(defaultTab);
-    }
+    // Fallback to default if no valid tab param or param is invalid
+    setActiveTab(defaultTab);
   }, [searchParams, userType, defaultTab]);
 
   // Simple and reliable navigation function

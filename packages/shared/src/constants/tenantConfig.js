@@ -36,6 +36,7 @@ const ALL_ROUTES = [
   'routes',
   'warehouses',
   'delivery-update',
+  'branch manager update',
   'tenant',
   'business-types',
   'ui-types',
@@ -153,13 +154,13 @@ export const getAllowedRoutes = (tenantId, role) => {
       roleKey === 'admin'
         ? ['tenant', 'business-types', 'ui-types', 'ui-components']
         : [
-            'users',
-            'create-user',
-            'tenant',
-            'business-types',
-            'ui-types',
-            'ui-components',
-          ];
+          'users',
+          'create-user',
+          'tenant',
+          'business-types',
+          'ui-types',
+          'ui-components',
+        ];
 
     return ALL_ROUTES.filter((route) => !defaultExcludes.includes(route));
   }
