@@ -14,6 +14,7 @@ import {
     InputLabel,
     Grid,
     Paper,
+    TextField,
 } from '@mui/material';
 import {
     ArrowBack as ArrowBackIcon,
@@ -37,6 +38,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
     const [jobs, setJobs] = useState([]);
     const [selectedJob, setSelectedJob] = useState(null);
     const [selectedOrder, setSelectedOrder] = useState(null);
+    const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
     const [notification, setNotification] = useState({
         open: false,
         message: '',
@@ -59,6 +61,10 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                 size: 100,
                 sort: 'id,desc',
             };
+
+            if (selectedDate) {
+                body.filterFields.push({ key: 'jobDate', keyValue: selectedDate });
+            }
 
             const content = await searchBranchManagerJobs(body);
 
@@ -87,15 +93,21 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
         } finally {
             setLoading(false);
         }
-    }, [selectedJob, branchName]);
+    }, [selectedJob, branchName, selectedDate]);
 
     useEffect(() => {
         if (branchName) {
             fetchJobs();
         }
-    }, [fetchJobs, branchName]);
+    }, [fetchJobs, branchName, selectedDate]);
 
     // Handlers
+    const handleDateChange = (event) => {
+        setSelectedDate(event.target.value);
+        setSelectedJob(null);
+        setSelectedOrder(null);
+    };
+
     const handleJobChange = (event) => {
         const jobId = event.target.value;
         const job = jobs.find(j => j.id === jobId);
@@ -217,9 +229,23 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                     border: '1px solid #E6EEF6'
                 }}>
                     <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                        <Grid container spacing={3}>
+                        <Grid container spacing={3} alignItems="center">
+                            {/* Date Filter */}
+                            <Grid item xs={12} md={4}>
+                                <TextField
+                                    label="Select Date"
+                                    type="date"
+                                    fullWidth
+                                    size="small"
+                                    value={selectedDate}
+                                    onChange={handleDateChange}
+                                    InputLabelProps={{ shrink: true }}
+                                    sx={{ backgroundColor: 'white' }}
+                                />
+                            </Grid>
+
                             {/* Job Selection (Auto-filtered by token) */}
-                            <Grid item xs={12} md={6}>
+                            <Grid item xs={12} md={5}>
                                 <FormControl fullWidth size="small" sx={{ backgroundColor: 'white' }} disabled={loading || jobs.length === 0}>
                                     <InputLabel>Select Transport Job</InputLabel>
                                     <Select
@@ -240,10 +266,10 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                             </Grid>
 
                             {/* Summary Info */}
-                            <Grid item xs={12} md={6}>
+                            <Grid item xs={12} md={3}>
                                 <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', height: '100%' }}>
                                     <Typography variant="body2" color="text.secondary">
-                                        {loading ? 'Loading jobs...' : `${jobs.length} jobs found for your branch`}
+                                        {loading ? 'Searching...' : `${jobs.length} jobs`}
                                     </Typography>
                                 </Box>
                             </Grid>
