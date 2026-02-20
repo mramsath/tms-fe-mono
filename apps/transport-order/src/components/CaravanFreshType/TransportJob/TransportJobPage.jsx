@@ -767,6 +767,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   }) => {
     if (!isTodayRoute(route, selectedDate) && !route.isTemporary) return false;
 
+    // ✅ NEW — block executed routes
+    if (route.isExecuted === true) return false;
+
     // Use schedule ID for manual modification tracking (consistent with drag-and-drop)
     const scheduleId = route.id || route.scheduleId || null;
     if (scheduleId && manuallyModifiedRoutes.has(scheduleId)) return false;
@@ -809,7 +812,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
       const matchingOrders = getOrdersForRouteBranches(
         allTransportOrders,
-        branches
+        branches,
+        route.routeScheduleTime
       ).filter(
         (o) => !assignedOrderIds.has(o.id) && !manuallyRemovedOrderIds.has(o.id)
       );
@@ -824,7 +828,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       if (scheduleId) {
         modified.add(scheduleId);
       }
-
       return {
         ...route,
         transportOrderDTOS: matchingOrders,
@@ -1090,9 +1093,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       const orderDate = normalizeDateOnly(transportOrder.deliveryDateFrom);
       const routeDate = normalizeDateOnly(
         targetRoute.routeDate ||
-        targetRoute.transportJobDTO?.routeDate ||
-        targetRoute.routeDTO?.routeDate ||
-        selectedDate
+          targetRoute.transportJobDTO?.routeDate ||
+          targetRoute.routeDTO?.routeDate ||
+          selectedDate
       );
 
       if (
@@ -1115,8 +1118,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
       // If source and target are the same route, don't do anything
       if (sourceRoute && targetRoute) {
-        const sourceScheduleId = sourceRoute.id || sourceRoute.scheduleId || null;
-        const targetScheduleId = targetRoute.id || targetRoute.scheduleId || null;
+        const sourceScheduleId =
+          sourceRoute.id || sourceRoute.scheduleId || null;
+        const targetScheduleId =
+          targetRoute.id || targetRoute.scheduleId || null;
         if (sourceScheduleId === targetScheduleId) {
           setActiveId(null);
           return;
@@ -1872,8 +1877,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   // Find the active dragging item for overlay
   const activeTransportOrder = activeId
     ? allTransportOrders.find(
-      (transportOrder) => `transportOrder-${transportOrder.id}` === activeId
-    )
+        (transportOrder) => `transportOrder-${transportOrder.id}` === activeId
+      )
     : null;
 
   useEffect(() => {
@@ -1912,7 +1917,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           message: prev.open
             ? `${prev.message}. Also failed to load outlets from server.`
             : t('jobPlanner.outletsApiError') ||
-            'Failed to load outlets from server.',
+              'Failed to load outlets from server.',
           severity: 'error',
         }));
       },
@@ -1998,11 +2003,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
             {apiFailures.routes && apiFailures.outlets
               ? t('jobPlanner.bothApisFailedMessage') ||
-              'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
+                'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
               : apiFailures.routes
-                ? t('jobPlanner.routesApiFailedMessage') ||
+              ? t('jobPlanner.routesApiFailedMessage') ||
                 'Routes service is currently unavailable. Please check your connection and try again.'
-                : t('jobPlanner.outletsApiFailedMessage') ||
+              : t('jobPlanner.outletsApiFailedMessage') ||
                 'Outlets service is currently unavailable. Please check your connection and try again.'}
           </Typography>
           <Box sx={{ display: 'flex', gap: 2 }}>
