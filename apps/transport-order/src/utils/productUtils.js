@@ -53,81 +53,29 @@ export const normalizeProductData = (productData, categories = []) => {
   }
 
   // =========================
-  // ID conversion
-  // =========================
-  if (normalized.id && typeof normalized.id === 'string') {
-    normalized.id = Number(normalized.id);
-  }
-
-  // =========================
   // UOM TRANSFORMATION (IMPORTANT)
   // =========================
-  let uomData = [];
-
-  // Handle if uomData already exists (from Excel export)
-  if (normalized.uomData) {
-    if (typeof normalized.uomData === 'string') {
-      try {
-        // Try to parse if it's a JSON string
-        uomData = JSON.parse(normalized.uomData);
-      } catch (e) {
-        // If parsing fails, treat as empty
-        uomData = [];
-      }
-    } else if (Array.isArray(normalized.uomData)) {
-      uomData = normalized.uomData;
-    }
-  }
-
-  // If no uomData yet, try to build from flat fields
   const hasUom =
     normalized.uomCode ||
     normalized.uomName ||
     normalized.type ||
     normalized.factor;
 
-  if (hasUom && uomData.length === 0) {
-    uomData = [
-      {
-        uomCode: normalized.uomCode || '',
-        uomName: normalized.uomName || '',
-        type: normalized.type ? [normalized.type] : [],
-        factor:
-          normalized.factor !== '' && normalized.factor !== null
-            ? Number(normalized.factor)
-            : 1,
-        preview: '',
-        isEditing: false,
-      },
-    ];
-  }
-
-  // Ensure type is always an array and has valid values
-  if (Array.isArray(uomData) && uomData.length > 0) {
-    uomData = uomData.map((uom) => ({
-      uomCode: uom.uomCode || '',
-      uomName: uom.uomName || '',
-      type: Array.isArray(uom.type) 
-        ? uom.type.filter(t => t) // Keep only non-empty values
-        : (uom.type ? [uom.type] : []),
-      factor:
-        uom.factor !== '' && uom.factor !== null
-          ? Number(uom.factor)
-          : 1,
-      preview: uom.preview || '',
-      isEditing: uom.isEditing || false,
-    }));
-  }
-
-  normalized.uomData = uomData;
-
-  // =========================
-  // Ensure required fields have default values for updates
-  // =========================
-  // For update operations, preserve or set these fields
-  if (!normalized.active && normalized.active !== false) {
-    normalized.active = true;
-  }
+  normalized.uomData = hasUom
+    ? [
+        {
+          uomCode: normalized.uomCode || '',
+          uomName: normalized.uomName || '',
+          type: normalized.type ? [normalized.type] : [],
+          factor:
+            normalized.factor !== '' && normalized.factor !== null
+              ? Number(normalized.factor)
+              : 1,
+          preview: '',
+          isEditing: false,
+        },
+      ]
+    : [];
 
   // Remove flat UOM fields (backend should not receive these)
   delete normalized.uomCode;

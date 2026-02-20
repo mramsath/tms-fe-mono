@@ -8,43 +8,27 @@
  * @param {Array} routeBranches - Array of branch objects from the route
  * @returns {Array} Array of matching transport orders
  */
-
-const getOrderScheduleTime = (order) => {
-  if (!order?.earliestDeliveryDate) return null;
-
-  const date = new Date(order.earliestDeliveryDate);
-  const hour = date.getHours(); // local time (use getUTCHours if needed)
-
-  if (hour < 12) return 'MORNING';
-  return 'EVENING';
-};
-
-export const getOrdersForRouteBranches = (
-  availableOrders,
-  routeBranches,
-  routeScheduleTime
-) => {
-  if (
-    !Array.isArray(availableOrders) ||
-    !Array.isArray(routeBranches) ||
-    !routeScheduleTime
-  ) {
+export const getOrdersForRouteBranches = (availableOrders, routeBranches) => {
+  if (!availableOrders || !Array.isArray(availableOrders) || !routeBranches || !Array.isArray(routeBranches)) {
     return [];
   }
 
+  // Extract branch IDs from the route branches
   const routeBranchIds = routeBranches
-    .map((b) => b.id || b.branchId)
+    .map(branch => branch.id || branch.branchId)
     .filter(Boolean);
 
-  if (!routeBranchIds.length) return [];
+  if (routeBranchIds.length === 0) {
+    return [];
+  }
 
-  return availableOrders.filter((order) => {
+  // Find orders that match any of the route's branch IDs
+  const matchingOrders = availableOrders.filter(order => {
     const orderBranchId = order.branchId || order.deliveryLocationId;
-    if (!routeBranchIds.includes(orderBranchId)) return false;
-
-    const orderSchedule = getOrderScheduleTime(order);
-    return orderSchedule === routeScheduleTime;
+    return routeBranchIds.includes(orderBranchId);
   });
+
+  return matchingOrders;
 };
 
 /**
@@ -54,19 +38,14 @@ export const getOrdersForRouteBranches = (
  * @returns {Object} Object with branch IDs as keys and order counts as values
  */
 export const getOrderCountsByBranch = (availableOrders, routeBranches) => {
-  if (
-    !availableOrders ||
-    !Array.isArray(availableOrders) ||
-    !routeBranches ||
-    !Array.isArray(routeBranches)
-  ) {
+  if (!availableOrders || !Array.isArray(availableOrders) || !routeBranches || !Array.isArray(routeBranches)) {
     return {};
   }
 
   const branchOrderCounts = {};
 
   // Initialize all branch IDs with 0 count
-  routeBranches.forEach((branch) => {
+  routeBranches.forEach(branch => {
     const branchId = branch.id || branch.branchId;
     if (branchId) {
       branchOrderCounts[branchId] = 0;
@@ -74,11 +53,9 @@ export const getOrderCountsByBranch = (availableOrders, routeBranches) => {
   });
 
   // Count orders for each branch
-  availableOrders.forEach((order) => {
+  availableOrders.forEach(order => {
     const orderBranchId = order.branchId || order.deliveryLocationId;
-    if (
-      Object.prototype.hasOwnProperty.call(branchOrderCounts, orderBranchId)
-    ) {
+    if (Object.prototype.hasOwnProperty.call(branchOrderCounts, orderBranchId)) {
       branchOrderCounts[orderBranchId]++;
     }
   });
@@ -98,22 +75,17 @@ export const populateRouteWithMatchingOrders = (route, availableOrders) => {
   }
 
   const routeBranches = route.branches || route.branchLocations || [];
-  const matchingOrders = getOrdersForRouteBranches(
-    availableOrders,
-    routeBranches
-  );
+  const matchingOrders = getOrdersForRouteBranches(availableOrders, routeBranches);
 
   // Update the route with matching orders
   const updatedRoute = {
     ...route,
     transportOrderDTOS: matchingOrders,
     // Also update nested structure if present
-    transportJobDTO: route.transportJobDTO
-      ? {
-          ...route.transportJobDTO,
-          transportOrders: matchingOrders,
-        }
-      : undefined,
+    transportJobDTO: route.transportJobDTO ? {
+      ...route.transportJobDTO,
+      transportOrders: matchingOrders
+    } : undefined
   };
 
   return updatedRoute;
@@ -132,8 +104,8 @@ export const getBranchesWithOrderCounts = (routeBranches, availableOrders) => {
 
   const orderCounts = getOrderCountsByBranch(availableOrders, routeBranches);
 
-  return routeBranches.map((branch) => ({
+  return routeBranches.map(branch => ({
     ...branch,
-    orderCount: orderCounts[branch.id || branch.branchId] || 0,
+    orderCount: orderCounts[branch.id || branch.branchId] || 0
   }));
 };

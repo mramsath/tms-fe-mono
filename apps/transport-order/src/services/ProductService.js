@@ -116,35 +116,6 @@ export const createBulkProducts = async (productsData) => {
     }
 };
 
-export const updateBulkProducts = async (productsData) => {
-    try {
-        console.log('Submitting bulk product update request...');
-        console.log('Endpoint: PUT /products/bulk');
-        console.log('Payload count:', productsData.length);
-        console.log('First record structure:', productsData[0]);
-        
-        const response = await coreApiClient.put('/products/bulk', productsData);
-        console.log('Bulk update response:', response.data);
-        return response.data;
-    } catch (error) {
-        console.error('❌ Error updating bulk products');
-        console.error('Status:', error.response?.status);
-        console.error('Error message:', error.response?.data?.message);
-        console.error('Full error response:', error.response?.data);
-        
-        // Log troubleshooting info
-        if (error.response?.status === 500 && error.response?.data?.message?.includes('AccessDeniedException')) {
-            console.error('⚠️  PERMISSION ERROR: User does not have permission to update products');
-            console.error('Troubleshooting steps:');
-            console.error('1. Check if the user role has "UPDATE_PRODUCT" or "BULK_UPDATE_PRODUCT" permission');
-            console.error('2. Verify the user has access to the tenant');
-            console.error('3. Check backend logs for more details');
-        }
-        
-        throw error;
-    }
-};
-
 export const deleteBulkProducts = async (productIds) => {
     try {
         const response = await coreApiClient.delete('/products/bulk', {

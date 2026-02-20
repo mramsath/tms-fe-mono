@@ -5,7 +5,6 @@ import {
   getAllProducts,
   deleteProduct,
   createBulkProducts,
-  updateBulkProducts,
   deleteBulkProducts,
 } from '../../../services/ProductService';
 import { getAllCategories } from '../../../services/CategoryService';
@@ -57,7 +56,6 @@ const ProductPageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
   // Product export configuration - only include specified keys
   const productExportHeaders = [
-    'id',
     'name',
     'itemCode',
     'categoryName',
@@ -349,7 +347,6 @@ const ProductPageV2 = ({ userEmail }) => {
           })();
 
           return {
-            id: p.id || '',
             name: p.name || '',
             itemCode: p.itemCode || '',
             categoryName: categoryName || '',
@@ -405,7 +402,6 @@ const ProductPageV2 = ({ userEmail }) => {
       // Columns
       // =========================
       sheet.columns = [
-        { header: 'id', key: 'id', width: 12 },
         { header: 'name', key: 'name', width: 25 },
         { header: 'itemCode', key: 'itemCode', width: 20 },
         { header: 'categoryName', key: 'categoryName', width: 20 },
@@ -467,7 +463,6 @@ const ProductPageV2 = ({ userEmail }) => {
       headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
 
       const required = [
-        'id',
         'name',
         'itemCode',
         'categoryName',
@@ -490,15 +485,15 @@ const ProductPageV2 = ({ userEmail }) => {
       const rowCount = Math.max((data?.length || 0) + 10, 50);
 
       for (let row = 2; row <= rowCount; row++) {
-        // Category (column D, was C)
-        sheet.getCell(`D${row}`).dataValidation = {
+        // Category
+        sheet.getCell(`C${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: [`=Categories!$B$2:$B$${categoriesLastRow}`],
         };
 
-        // UOM Type dropdown (column G, was F)
-        sheet.getCell(`G${row}`).dataValidation = {
+        // UOM Type dropdown
+        sheet.getCell(`F${row}`).dataValidation = {
           type: 'list',
           allowBlank: true,
           formulae: [`='UOM Types'!$A$2:$A$${uomTypeLastRow}`],
@@ -507,32 +502,32 @@ const ProductPageV2 = ({ userEmail }) => {
           error: 'Please select a valid UOM type',
         };
 
-        // Base UOM (column I, was H)
-        sheet.getCell(`I${row}`).dataValidation = {
+        // Base UOM
+        sheet.getCell(`H${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: ['"piece,box,pallet,bundle,set"'],
         };
 
-        // Vehicle Category (column J, was I)
-        sheet.getCell(`J${row}`).dataValidation = {
+        // Vehicle Category
+        sheet.getCell(`I${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: ['"Truck,Van,Bike"'],
         };
 
-        // Is Perishable (column K, was J)
-        sheet.getCell(`K${row}`).dataValidation = {
+        // Is Perishable
+        sheet.getCell(`J${row}`).dataValidation = {
           type: 'list',
           allowBlank: true,
           formulae: ['"true,false"'],
         };
 
         // Numeric formats
-        sheet.getCell(`H${row}`).numFmt = '0.00'; // factor (was G)
-        sheet.getCell(`N${row}`).numFmt = '0.00'; // height (was M)
-        sheet.getCell(`P${row}`).numFmt = '0.00'; // weight (was O)
-        sheet.getCell(`R${row}`).numFmt = '0.00'; // volume (was Q)
+        sheet.getCell(`G${row}`).numFmt = '0.00'; // factor
+        sheet.getCell(`M${row}`).numFmt = '0.00'; // height
+        sheet.getCell(`O${row}`).numFmt = '0.00'; // weight
+        sheet.getCell(`Q${row}`).numFmt = '0.00'; // volume
       }
 
       // =========================
@@ -544,7 +539,6 @@ const ProductPageV2 = ({ userEmail }) => {
           Array.isArray(p.uomData) && p.uomData.length ? p.uomData[0] : {};
 
         sheet.getRow(rowNumber).values = [
-          p.id || '',
           p.name || '',
           p.itemCode || '',
           p.categoryName || '',
@@ -804,9 +798,6 @@ const ProductPageV2 = ({ userEmail }) => {
 
     const jsonData = convertExcelDataToJson(tableData);
 
-    // Check if the ID column exists in the data
-    const hasIdColumn = jsonData.length > 0 && 'id' in jsonData[0];
-
     // Normalize data with category mapping
     const normalizedData = jsonData.map((productData) =>
       normalizeProductData(productData, categories)
@@ -814,66 +805,33 @@ const ProductPageV2 = ({ userEmail }) => {
 
     try {
       setUploading(true);
-      let res;
-
-      if (hasIdColumn) {
-        // Update existing products
-        res = await updateBulkProducts(normalizedData);
-        if (res && !res.error) {
-          setSnackbar({
-            open: true,
-            message: 'Products updated successfully!',
-            severity: 'success',
-          });
-          fetchProducts();
-          handleModalClose();
-        } else {
-          setSnackbar({
-            open: true,
-            message: res?.message || 'Bulk product update failed.',
-            severity: 'error',
-          });
-        }
+      const res = await createBulkProducts(normalizedData);
+      if (res && !res.error) {
+        setSnackbar({
+          open: true,
+          message: 'Products created successfully!',
+          severity: 'success',
+        });
+        fetchProducts();
+        handleModalClose();
       } else {
-        // Create new products
-        res = await createBulkProducts(normalizedData);
-        if (res && !res.error) {
-          setSnackbar({
-            open: true,
-            message: 'Products created successfully!',
-            severity: 'success',
-          });
-          fetchProducts();
-          handleModalClose();
-        } else {
-          setSnackbar({
-            open: true,
-            message: res?.message || 'Bulk product creation failed.',
-            severity: 'error',
-          });
-        }
+        setSnackbar({
+          open: true,
+          message: res?.message || 'Bulk product creation failed.',
+          severity: 'error',
+        });
       }
     } catch (error) {
-      console.error('Bulk operation error:', error);
-      
-      let message = hasIdColumn
-        ? 'Bulk product update failed.'
-        : 'Bulk product creation failed.';
-      
-      // Check for specific error types
-      if (error.response?.status === 500) {
-        const errorMsg = error.response?.data?.message || '';
-        if (errorMsg.includes('AccessDeniedException') || errorMsg.includes('not allowed')) {
-          message = `Permission denied: ${errorMsg}. Please check with your administrator if you have permission to ${hasIdColumn ? 'update' : 'create'} products.`;
-        } else if (error.response?.data?.message) {
-          message = error.response.data.message;
-        }
-      } else if (error.response?.data?.message) {
+      let message = 'Bulk product creation failed.';
+      if (
+        error.response &&
+        error.response.data &&
+        error.response.data.message
+      ) {
         message = error.response.data.message;
       } else if (error.message) {
         message = error.message;
       }
-      
       setSnackbar({
         open: true,
         message,
