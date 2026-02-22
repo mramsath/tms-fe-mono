@@ -33,7 +33,7 @@ import { Calendar } from 'primereact/calendar';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
-import { SnackbarComponentMUI, PageLoader } from '@tms/shared';
+import { SnackbarComponentMUI, PageLoader, getTenantColors } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import {
   deleteRoute,
@@ -53,33 +53,39 @@ import {
   updateTempRouteTransportIds,
 } from '../../../utils/tempRouteStorage';
 
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#1976d2',
+const theme = (tenantColors) =>
+  createTheme({
+    palette: {
+      primary: {
+        main: tenantColors?.primary || '#1976d2',
+      },
+      secondary: {
+        main: tenantColors?.secondary || '#dc004e',
+      },
+      background: {
+        default: tenantColors?.backgroundSecondary || '#f4f7fa',
+        paper: tenantColors?.cardBackground || '#ffffff',
+      },
+      // Let text colors be default
     },
-    secondary: {
-      main: '#dc004e',
-    },
-  },
-  components: {
-    MuiCssBaseline: {
-      styleOverrides: {
-        '@keyframes pulse': {
-          '0%': {
-            opacity: 1,
-          },
-          '50%': {
-            opacity: 0.5,
-          },
-          '100%': {
-            opacity: 1,
+    components: {
+      MuiCssBaseline: {
+        styleOverrides: {
+          '@keyframes pulse': {
+            '0%': {
+              opacity: 1,
+            },
+            '50%': {
+              opacity: 0.5,
+            },
+            '100%': {
+              opacity: 1,
+            },
           },
         },
       },
     },
-  },
-});
+  });
 
 export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   const { t } = useTranslation('transportOrder');
@@ -104,7 +110,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   const [outletsLoading, setOutletsLoading] = useState(true);
   const [vehiclesLoading, setVehiclesLoading] = useState(true);
   const [routesDateLoading, setRoutesDateLoading] = useState(false); // Loading state for route date filtering
-  const [outletsDateLoading, setOutletsDateLoading] = useState(false); // Loading state for outlet date filtering
+  const [outletsDateLoading, setOutletsDateLoading] = useState(false); // Loading state for date filtering
   const [apiFailures, setApiFailures] = useState({
     routes: false,
     outlets: false,
@@ -767,6 +773,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   }) => {
     if (!isTodayRoute(route, selectedDate) && !route.isTemporary) return false;
 
+    // ✅ NEW — block executed routes
+    if (route.isExecuted === true) return false;
+
     // Use schedule ID for manual modification tracking (consistent with drag-and-drop)
     const scheduleId = route.id || route.scheduleId || null;
     if (scheduleId && manuallyModifiedRoutes.has(scheduleId)) return false;
@@ -1090,9 +1099,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       const orderDate = normalizeDateOnly(transportOrder.deliveryDateFrom);
       const routeDate = normalizeDateOnly(
         targetRoute.routeDate ||
-          targetRoute.transportJobDTO?.routeDate ||
-          targetRoute.routeDTO?.routeDate ||
-          selectedDate
+        targetRoute.transportJobDTO?.routeDate ||
+        targetRoute.routeDTO?.routeDate ||
+        selectedDate
       );
 
       if (
@@ -1874,8 +1883,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   // Find the active dragging item for overlay
   const activeTransportOrder = activeId
     ? allTransportOrders.find(
-        (transportOrder) => `transportOrder-${transportOrder.id}` === activeId
-      )
+      (transportOrder) => `transportOrder-${transportOrder.id}` === activeId
+    )
     : null;
 
   useEffect(() => {
@@ -1914,7 +1923,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           message: prev.open
             ? `${prev.message}. Also failed to load outlets from server.`
             : t('jobPlanner.outletsApiError') ||
-              'Failed to load outlets from server.',
+            'Failed to load outlets from server.',
           severity: 'error',
         }));
       },
@@ -1955,6 +1964,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     fetchInitialVehicles();
   }, []);
 
+  // Get tenant colors
+  const tenantColors = getTenantColors(userEmail);
+  const currentTheme = useMemo(() => theme(tenantColors), [tenantColors]);
+
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
 
@@ -1968,7 +1981,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     if (vehiclesLoading) loadingMessages.push('vehicles');
 
     return (
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={currentTheme}>
         <CssBaseline />
         <PageLoader
           message={`Loading ${loadingMessages.join(' and ')}...`}
@@ -1981,7 +1994,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   // Show error component if either API failed
   if (hasApiFailures) {
     return (
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={currentTheme}>
         <CssBaseline />
         <Box
           sx={{
@@ -1992,19 +2005,20 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             height: '85vh',
             p: 3,
             textAlign: 'center',
+            bgcolor: tenantColors.backgroundSecondary,
           }}
         >
           <Typography variant="h5" color="error" gutterBottom>
             {t('jobPlanner.apiFailureTitle') || 'Service Unavailable'}
           </Typography>
-          <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+          <Typography variant="body1" sx={{ mb: 3 }}>
             {apiFailures.routes && apiFailures.outlets
               ? t('jobPlanner.bothApisFailedMessage') ||
-                'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
+              'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
               : apiFailures.routes
-              ? t('jobPlanner.routesApiFailedMessage') ||
+                ? t('jobPlanner.routesApiFailedMessage') ||
                 'Routes service is currently unavailable. Please check your connection and try again.'
-              : t('jobPlanner.outletsApiFailedMessage') ||
+                : t('jobPlanner.outletsApiFailedMessage') ||
                 'Outlets service is currently unavailable. Please check your connection and try again.'}
           </Typography>
           <Box sx={{ display: 'flex', gap: 2 }}>
@@ -2012,32 +2026,16 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
               onClick={() => window.location.reload()}
               style={{
                 padding: '8px 16px',
-                backgroundColor: '#1976d2',
+                backgroundColor: tenantColors.primary,
                 color: 'white',
                 border: 'none',
-                borderRadius: '4px',
+                borderRadius: '8px',
                 cursor: 'pointer',
+                fontWeight: '600',
               }}
             >
               {t('jobPlanner.retryButton') || 'Retry'}
             </button>
-            {/* Comment out fallback button - no longer using dummy data */}
-            {/* <button
-              onClick={() => {
-                setApiFailures({ routes: false, outlets: false });
-                // Continue with fallback data
-              }}
-              style={{
-                padding: '8px 16px',
-                backgroundColor: '#f57c00',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
-            >
-              {t('jobPlanner.continueWithFallbackButton') || 'Continue with Default Data'}
-            </button> */}
           </Box>
         </Box>
       </ThemeProvider>
@@ -2098,7 +2096,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   };
 
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={currentTheme}>
       <CssBaseline />
       <DndContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
         <Box
@@ -2108,7 +2106,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             p: { xs: 0.5, sm: 0.75, md: 1 },
             gap: { xs: 0.125, sm: 0.25, md: 0.375 },
             height: '100%', // Take full height of parent container
-            // bgcolor: '#f7f7f7',
+            bgcolor: tenantColors.backgroundSecondary,
             position: 'relative',
             overflow: 'hidden', // Prevent page scrolling
             // Ensure proper height calculation
@@ -2122,7 +2120,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             gap={{ xs: 0.25, sm: 0.5, md: 0.5 }}
             flex={1}
             sx={{
-              pt: { xs: 0.5, sm: 0.75, md: 1 },
+              pt: { xs: 0.5, sm: 0.75, md: 0.5 },
               overflow: 'hidden',
               minHeight: 0,
               // Responsive flex direction for mobile
@@ -2137,9 +2135,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 sx={{
                   minHeight: 0,
                   flex: { xs: '1 1 auto', sm: '0 0 auto' },
-                  width: { xs: '100%', sm: '280px' },
-                  maxWidth: { xs: '100%', sm: '280px' },
-                  minWidth: { xs: 'auto', sm: '280px' },
+                  width: { xs: '100%', sm: '260px', md: '260px' },
+                  maxWidth: { xs: '100%', sm: '260px', md: '260px' },
+                  minWidth: { xs: 'auto', sm: '260px', md: '260px' },
                 }}
               >
                 <Box sx={{ mb: 0.5 }}>
@@ -2149,16 +2147,15 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 0.25,
-                      bgcolor: 'white',
-                      borderRadius: 1,
+                      bgcolor: tenantColors.cardBackground,
+                      borderRadius: '16px',
                       border: '1px solid',
-                      borderColor: 'grey.300',
-                      p: 0.25,
-                      width: { xs: '100%', sm: '280px', md: '240px' },
-                      minWidth: { xs: 'auto', sm: '280px', md: '240px' },
-                      maxWidth: { xs: '100%', sm: '280px', md: '240px' },
+                      borderColor: tenantColors.borderColor,
+                      p: 1.25,
+                      width: '100%',
                       overflow: 'hidden',
-                      '&:hover': { borderColor: 'primary.main' },
+                      boxShadow: `0 2px 8px ${tenantColors.shadow}`,
+                      '&:hover': { borderColor: tenantColors.primary },
                     }}
                   >
                     {/* Date Filter Section */}
@@ -2180,14 +2177,14 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                           }}
                           size="small"
                           sx={{
-                            color: 'primary.main',
+                            color: tenantColors.primary,
                             p: 0.25,
-                            minWidth: '20px',
-                            width: '20px',
-                            height: '20px',
+                            minWidth: '24px',
+                            width: '24px',
+                            height: '24px',
                           }}
                         >
-                          <ChevronLeft sx={{ fontSize: 16 }} />
+                          <ChevronLeft sx={{ fontSize: 18 }} />
                         </IconButton>
                       </Tooltip>
 
@@ -2200,26 +2197,27 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                             px: 1,
                             py: 0.5,
                             cursor: 'pointer',
-                            '&:hover': { bgcolor: 'grey.100' },
+                            '&:hover': {
+                              bgcolor: tenantColors.backgroundTertiary,
+                            },
                             flex: 1,
                             minWidth: 0,
-                            justifyContent: 'flex-start',
-                            borderRadius: 0.5,
+                            justifyContent: 'center',
+                            borderRadius: '8px',
                             gap: 0.5,
                           }}
                         >
                           <CalendarToday
                             sx={{
-                              color: 'primary.main',
+                              color: tenantColors.primary,
                               fontSize: { xs: 18, sm: 16, md: 14 },
-                              mr: { xs: 0.5, sm: 0.375, md: 0.25 },
+                              mr: 0.25,
                               flexShrink: 0,
                             }}
                           />
                           <Typography
                             variant="body2"
-                            color="primary"
-                            fontWeight="medium"
+                            fontWeight="600"
                             sx={{
                               fontSize: {
                                 xs: '0.875rem',
@@ -2229,7 +2227,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
-                              flexGrow: 1,
                             }}
                           >
                             {formatDate(leftPanelDate)}
@@ -2247,14 +2244,14 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                           }}
                           size="small"
                           sx={{
-                            color: 'primary.main',
+                            color: tenantColors.primary,
                             p: 0.25,
-                            minWidth: '20px',
-                            width: '20px',
-                            height: '20px',
+                            minWidth: '24px',
+                            width: '24px',
+                            height: '24px',
                           }}
                         >
-                          <ChevronRight sx={{ fontSize: 16 }} />
+                          <ChevronRight sx={{ fontSize: 18 }} />
                         </IconButton>
                       </Tooltip>
                     </Box>
@@ -2263,8 +2260,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                     <Box
                       sx={{
                         width: '1px',
-                        height: '24px',
-                        bgcolor: 'grey.300',
+                        height: '20px',
+                        bgcolor: tenantColors.borderLight,
+                        mx: 0.5,
                         flexShrink: 0,
                       }}
                     />
@@ -2282,50 +2280,39 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                     >
                       <AccessTime
                         sx={{
-                          color: 'primary.main',
+                          color: tenantColors.primary,
                           fontSize: { xs: 18, sm: 16, md: 14 },
                           flexShrink: 0,
                         }}
                       />
                       {/* <Tooltip title="Select Time"> */}
-                      <FormControl size="small" sx={{ minWidth: 0 }}>
+                      <FormControl size="small" sx={{ minWidth: 60 }}>
                         <Select
                           value=""
                           onChange={(e) =>
                             handleDropdownTimeSelection(e.target.value)
                           }
                           displayEmpty
+                          variant="standard"
+                          disableUnderline
                           size="small"
                           sx={{
+                            fontSize: '0.75rem',
+                            fontWeight: '600',
+                            color: 'inherit',
                             '& .MuiSelect-select': {
-                              padding: '4px 6px',
-                              fontSize: {
-                                xs: '0.75rem',
-                                sm: '0.7rem',
-                                md: '0.65rem',
-                              },
-                              color: 'primary.main',
-                              fontWeight: 'medium',
-                              width: { xs: '65px', sm: '60px', md: '55px' },
-                              minWidth: { xs: '65px', sm: '60px', md: '55px' },
-                              border: 'none',
+                              py: 0,
+                              pr: '20px !important',
                               textAlign: 'center',
-                              '&:focus': {
-                                backgroundColor: 'transparent',
-                              },
                             },
-                            '& .MuiOutlinedInput-notchedOutline': {
-                              border: 'none',
-                            },
-                            '& .MuiSelect-icon': {
-                              display: 'none',
-                            },
-                            maxHeight: '28px',
-                            height: '28px',
                           }}
                           MenuProps={{
                             PaperProps: {
                               sx: {
+                                bgcolor: tenantColors.cardBackground,
+                                color: tenantColors.textPrimary,
+                                borderRadius: '8px',
+                                mt: 1,
                                 maxHeight: '200px',
                                 '& .MuiMenuItem-root': {
                                   fontSize: '0.75rem',
@@ -2338,15 +2325,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                           renderValue={() => formatTime(leftPanelTime)}
                         >
                           {hourlyOptions.map((option) => (
-                            <MenuItem
-                              key={option.value}
-                              value={option.value}
-                              sx={{
-                                fontSize: '0.75rem',
-                                minHeight: '32px',
-                                justifyContent: 'center',
-                              }}
-                            >
+                            <MenuItem key={option.value} value={option.value}>
                               {option.label}
                             </MenuItem>
                           ))}
@@ -2354,30 +2333,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                       </FormControl>
                       {/* </Tooltip> */}
                     </Box>
-
-                    {/* Date Calendar Popover */}
-                    <Popover
-                      open={openLeftPanelCalendar}
-                      anchorEl={leftPanelAnchorEl}
-                      onClose={handleLeftPanelCalendarClose}
-                      anchorOrigin={{
-                        vertical: 'bottom',
-                        horizontal: 'center',
-                      }}
-                      transformOrigin={{
-                        vertical: 'top',
-                        horizontal: 'center',
-                      }}
-                    >
-                      <Box sx={{ p: 2 }}>
-                        <Calendar
-                          value={leftPanelDate}
-                          onChange={(e) => handleLeftPanelDateSelect(e.value)}
-                          inline
-                          showButtonBar
-                        />
-                      </Box>
-                    </Popover>
                   </Box>
                 </Box>
 
@@ -2389,7 +2344,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                   selectedTime={leftPanelTime}
                   routeSelectedDate={selectedDate}
                   userEmail={userEmail}
-                  sx={{ flex: 1, minHeight: 0 }}
+                  sx={{
+                    borderRadius: '16px',
+                    width: '100%',
+                    maxWidth: '100%',
+                    minWidth: '100%',
+                    flex: 1,
+                  }}
                 />
               </Box>
             )}
@@ -2397,11 +2358,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             {/* Right Panel: Vehicle Routes */}
             <Box
               sx={{
-                flex: 1.2,
-                minHeight: 0,
-                width: { xs: '100%', sm: 'auto' },
-                minWidth: 0, // Allow shrinking
-                overflow: 'hidden', // Prevent horizontal overflow
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                borderRadius: '16px',
+                border: `1px solid ${tenantColors.borderColor}`,
+                overflow: 'hidden',
               }}
             >
               <RoutesSection
@@ -2440,13 +2403,15 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         <DragOverlay>
           {activeTransportOrder ? (
             <Paper
-              elevation={6}
+              elevation={8}
               sx={{
                 p: 1.5,
-                bgcolor: 'primary.main',
-                color: 'primary.contrastText',
-                borderRadius: 1.5,
+                bgcolor: tenantColors.primary,
+                color: 'white',
+                borderRadius: '12px',
                 opacity: 0.9,
+                transform: 'scale(1.05)',
+                boxShadow: `0 8px 24px ${tenantColors.shadow}`,
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -2460,9 +2425,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                   label={activeTransportOrder.packageQty}
                   size="small"
                   sx={{
-                    bgcolor: 'background.paper',
-                    color: 'primary.main',
+                    bgcolor: 'rgba(255,255,255,0.2)',
+                    color: 'white',
                     fontWeight: 'bold',
+                    border: '1px solid rgba(255,255,255,0.3)',
                   }}
                 />
               </Box>
@@ -2477,6 +2443,31 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           severity={snackbar.severity}
         />
       </DndContext>
+      <Popover
+        open={openLeftPanelCalendar}
+        anchorEl={leftPanelAnchorEl}
+        onClose={handleLeftPanelCalendarClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'left',
+        }}
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            boxShadow: `0 8px 32px ${tenantColors.shadow}`,
+            mt: 1,
+            p: 1,
+            bgcolor: tenantColors.cardBackground,
+          },
+        }}
+      >
+        <Calendar
+          value={leftPanelDate}
+          onChange={(e) => handleLeftPanelDateSelect(e.value)}
+          inline
+          showIcon
+        />
+      </Popover>
     </ThemeProvider>
   );
 }
