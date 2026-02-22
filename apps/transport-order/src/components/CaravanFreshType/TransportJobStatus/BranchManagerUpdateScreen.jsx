@@ -425,7 +425,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                         </Typography>
                     </Box>
                 ) : (
-                    <Box sx={{ maxWidth: '1200px', margin: '0 auto' }}>
+                    <Box sx={{ width: '100%' }}>
                         <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                             <StoreIcon sx={{ color: '#374151' }} />
                             <Typography variant="h6" sx={{ fontWeight: 700, color: '#111827' }}>
@@ -453,11 +453,13 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                                             }
                                         }}
                                     >
-                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1.5 }}>
-                                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#6B7280' }}>
+                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5, gap: 1, flexWrap: 'wrap' }}>
+                                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#6B7280', whiteSpace: 'nowrap' }}>
                                                 ORD-{order.id}
                                             </Typography>
-                                            {getStatusChip(order.orderStatus)}
+                                            <Box sx={{ flexShrink: 0 }}>
+                                                {getStatusChip(order.orderStatus)}
+                                            </Box>
                                         </Box>
 
                                         <Typography variant="body1" sx={{ fontWeight: 700, color: '#111827', mb: 1 }}>
