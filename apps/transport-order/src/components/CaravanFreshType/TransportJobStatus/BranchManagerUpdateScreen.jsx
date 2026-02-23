@@ -28,10 +28,14 @@ import {
     LocationOn as LocationOnIcon,
 } from '@mui/icons-material';
 import { Popover } from '@mui/material';
+import {
+    getOrderItemQty,
+} from '../../../utils/transportOrderUtils';
 import { Calendar } from 'primereact/calendar';
 import { SnackbarComponentMUI, LoadingSpinner, getTenantColors } from '@tms/shared';
 // Services
 import { searchBranchManagerJobs, confirmTransportJob } from '../../../services/TransportJobService';
+import { confirmOrders } from '../../../services/TransportOrderService';
 // Constants
 import {
     ORDER_STATUSES,
@@ -152,7 +156,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
         setSending(true);
         try {
             // Call confirmation API
-            await confirmTransportJob([selectedOrder.id]);
+            await confirmOrders([selectedOrder.id]);
 
             // Update local state to reflect change - assuming status becomes CONFIRMED
             const updatedOrder = { ...selectedOrder, orderStatus: ORDER_STATUSES.CONFIRMED };
@@ -510,7 +514,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                                             <Grid item xs={6}>
                                                 <Box sx={{ p: 2, backgroundColor: '#F9FAFB', borderRadius: '8px' }}>
                                                     <Typography variant="caption" color="text.secondary">Total Items</Typography>
-                                                    <Typography variant="body1" fontWeight="700">{selectedOrder.transportOrderItems?.length || 0} Items</Typography>
+                                                    <Typography variant="body1" fontWeight="700">{getOrderItemQty(selectedOrder)} Items</Typography>
                                                 </Box>
                                             </Grid>
                                             <Grid item xs={12}>
@@ -530,7 +534,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                                                 size="large"
                                                 startIcon={sending ? <LoadingSpinner size={24} color="white" showMessage={false} /> : <CheckCircleIcon />}
                                                 onClick={handleConfirmOrder}
-                                                disabled={sending || ['CONFIRMED', 'DELIVERED', 'COMPLETED', 'CANCELLED'].includes(selectedOrder.orderStatus?.toUpperCase())}
+                                                disabled={sending || selectedOrder.orderStatus?.toUpperCase() !== 'DELIVERED'}
                                                 sx={{
                                                     py: 1.5,
                                                     borderRadius: '12px',

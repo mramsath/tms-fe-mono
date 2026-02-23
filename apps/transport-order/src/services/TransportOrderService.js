@@ -385,3 +385,12 @@ export const searchBranchManagerOrders = async (params = {}) => {
     throw error;
   }
 };
+export const confirmOrders = async (orderIds = []) => {
+  try {
+    const response = await coreApiClient.post('/mobile/confirm-orders', orderIds);
+    return response.data;
+  } catch (error) {
+    console.error('Error confirming orders:', error);
+    throw error;
+  }
+};
