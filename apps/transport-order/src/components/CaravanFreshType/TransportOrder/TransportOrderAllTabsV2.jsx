@@ -185,6 +185,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
 
+  // Get tenant theme colors
+  const themeColors = getTenantColors(userEmail);
+
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
@@ -192,12 +195,16 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   // Fetch routes and build branch map
   const fetchRoutes = async () => {
     try {
-      const response = await getAllRouteswithbranch({ page: 0, size: 1000, status: true });
+      const response = await getAllRouteswithbranch({
+        page: 0,
+        size: 1000,
+        status: true,
+      });
       const routes = response.content || [];
       const map = {};
-      routes.forEach(route => {
+      routes.forEach((route) => {
         if (route.branches && Array.isArray(route.branches)) {
-          route.branches.forEach(branch => {
+          route.branches.forEach((branch) => {
             const branchId = typeof branch === 'object' ? branch.id : branch;
             if (branchId) {
               map[branchId] = route.routeName || route.name || 'Unknown Route';
@@ -3018,6 +3025,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         size: pageSize,
         sort: PAGINATION_DEFAULTS.SORT_ORDER,
         search: searchTerm?.trim() || undefined,
+        status: selectedStatus,
       };
 
       // Single source of truth
@@ -3392,14 +3400,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     return <OrderForm order={selectedItem} packageData={packageData} />;
   }
 
-  const themeColors = getTenantColors(userEmail);
   return (
     <div
       style={{
         height: '87vh',
         padding: 0,
-        // backgroundColor:
-        //   (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
+        backgroundColor: themeColors?.background || '#FFFFFF',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -3410,6 +3416,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         sx={{
           backgroundColor:
             (themeColors && themeColors.cardBackground) || '#fff',
+          border: `1px solid ${themeColors?.borderColor || '#e0e0e0'}`,
           padding: '16px',
           marginTop: '8px',
           marginRight: '10px',
@@ -3524,6 +3531,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             onPrev={() => navigateDate('left')}
             onNext={() => navigateDate('right')}
             onLabelClick={handleCalendarClick}
+            userEmail={userEmail}
           />
 
           {/* New Job/New Order Buttons */}
@@ -3548,6 +3556,19 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 isSelectionMode ? 'Cancel selection' : 'Select to delete'
               }
               executeIcon={<DeleteForeverIcon />}
+              sx={{
+                '& .MuiButtonGroup-grouped': {
+                  backgroundColor: `${themeColors?.primary || '#313131'
+                    } !important`,
+                  '&:hover': {
+                    backgroundColor: `${themeColors?.primaryDark || themeColors?.primary || '#222'
+                      } !important`,
+                  },
+                  '&:disabled': {
+                    backgroundColor: '#d3d3d3 !important',
+                  },
+                },
+              }}
             />
             <ToggleButtonGroup
               value={viewMode}
@@ -3560,7 +3581,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               size="small"
               sx={{
                 '& .MuiToggleButton-root': {
-                  border: '1px solid rgba(0, 0, 0, 0.12)',
+                  border: `1px solid ${themeColors?.borderLight || 'rgba(0, 0, 0, 0.12)'
+                    }`,
                   px: {
                     xs: 1,
                     '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
@@ -3578,15 +3600,24 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   },
                   '&.Mui-selected': {
                     backgroundColor: 'primary.backgroundSecondary',
-                    borderColor: 'black',
+                    borderColor:
+                      themeColors?.primary ||
+                      themeColors?.borderColor ||
+                      '#0e4e97',
                     '&:hover': {
                       backgroundColor: 'primary.backgroundSecondary',
-                      borderColor: 'primary.backgroundSecondary',
+                      borderColor:
+                        themeColors?.primary ||
+                        themeColors?.borderColor ||
+                        '#0e4e97',
                     },
                   },
                   '&:hover': {
                     backgroundColor: 'action.hover',
-                    borderColor: 'black',
+                    borderColor:
+                      themeColors?.borderColor ||
+                      themeColors?.primary ||
+                      '#0e4e97',
                   },
                 },
               }}
@@ -3601,6 +3632,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                         '1.15rem',
                       sm: '1.2rem',
                     },
+                    color: themeColors?.textPrimary || 'inherit',
                   }}
                 />
               </ToggleButton>
@@ -3614,6 +3646,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                         '1.15rem',
                       sm: '1.2rem',
                     },
+                    color: themeColors?.textPrimary || 'inherit',
                   }}
                 />
               </ToggleButton>
@@ -3627,9 +3660,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       {/* <Box flex={1} overflow="auto"> */}
       <TransportOrderPage
         onSelectedOrdersChange={handleSelectedOrdersChange}
-        orders={transportOrders.map(order => ({
+        orders={transportOrders.map((order) => ({
           ...order,
-          routeName: routeMap[order.branchId] || '-'
+          routeName: routeMap[order.branchId] || '-',
         }))}
         handleDelete={openConfirmation}
         handleUpdate={handleUpdate}
@@ -3791,6 +3824,17 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           vertical: 'top',
           horizontal: 'center',
         }}
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            boxShadow: `0 8px 32px ${themeColors?.shadow || 'rgba(0, 0, 0, 0.1)'
+              }`,
+            mt: 1,
+            p: 1,
+            bgcolor: themeColors?.cardBackground || '#ffffff',
+            border: `1px solid ${themeColors?.borderColor || '#e0e0e0'}`,
+          },
+        }}
       >
         <Box sx={{ p: 2 }}>
           <Calendar
@@ -3798,6 +3842,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             onChange={(e) => handleDateSelect(e.value)}
             inline
             showButtonBar
+            style={{
+              borderColor: themeColors?.borderColor || '#e0e0e0',
+            }}
+            inputStyle={{
+              borderColor: themeColors?.borderColor || '#e0e0e0',
+              color: themeColors?.textPrimary || '#333333',
+            }}
           />
         </Box>
       </Popover>

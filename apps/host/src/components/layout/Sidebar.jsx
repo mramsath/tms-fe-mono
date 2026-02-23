@@ -29,8 +29,10 @@ const Sidebar = ({
 
   // Auto-expand parent if any child is active
   useEffect(() => {
-    const activeParent = menuItems.find(item =>
-      item.children && item.children.some(child => activeMenuItem === child.text)
+    const activeParent = menuItems.find(
+      (item) =>
+        item.children &&
+        item.children.some((child) => activeMenuItem === child.text)
     );
     if (activeParent) {
       setExpandedParent(activeParent.text);
@@ -59,13 +61,16 @@ const Sidebar = ({
         width: collapsed ? '56px' : '160px',
         height: 'calc(100vh - 64px)',
         padding: collapsed ? '4px' : '8px 6px',
-        backgroundColor: tenantColors.cardsContainerBackground || theme.palette.background.paper,
+        backgroundColor:
+          tenantColors.cardsContainerBackground ||
+          theme.palette.background.paper,
         color: tenantColors.textPrimary || theme.palette.text.primary,
         boxShadow: theme.shadows[1],
         display: 'flex',
         flexDirection: 'column',
         transition: 'width 0.3s ease',
-        borderRight: `1px solid ${tenantColors.borderColor || theme.palette.divider}`,
+        borderRight: `1px solid ${tenantColors.borderColor || theme.palette.divider
+          }`,
       }}
     >
       {/* Toggle Button */}
@@ -78,15 +83,19 @@ const Sidebar = ({
               top: '50%',
               right: '-20px',
               transform: 'translateY(-50%)',
-              backgroundColor: tenantColors.cardBackground || theme.palette.background.paper,
+              backgroundColor:
+                tenantColors.cardBackground || theme.palette.background.paper,
               color: tenantColors.primary || theme.palette.primary.main,
               boxShadow: theme.shadows[2],
               zIndex: 1,
               transition: 'all 0.3s ease',
               '&:hover': {
-                backgroundColor: tenantColors.primary || theme.palette.primary.main,
-                color: tenantColors.cardBackground || theme.palette.background.paper,
-                border: `1px solid ${tenantColors.primary || theme.palette.primary.main}`,
+                backgroundColor:
+                  tenantColors.primary || theme.palette.primary.main,
+                color:
+                  tenantColors.cardBackground || theme.palette.background.paper,
+                border: `1px solid ${tenantColors.primary || theme.palette.primary.main
+                  }`,
               },
             }}
           >
@@ -95,28 +104,32 @@ const Sidebar = ({
         )}
 
       {/* Menu Items */}
-      <List sx={{
-        flexGrow: 1,
-        overflowY: 'auto',
-        overflowX: 'hidden',
-        scrollBehavior: 'smooth',
-        '&::-webkit-scrollbar': {
-          width: '6px',
-        },
-        '&::-webkit-scrollbar-track': {
-          backgroundColor: 'transparent',
-        },
-        '&::-webkit-scrollbar-thumb': {
-          backgroundColor: theme.palette.action.disabled,
-          borderRadius: '3px',
-          '&:hover': {
-            backgroundColor: theme.palette.action.disabledBackground,
+      <List
+        sx={{
+          flexGrow: 1,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          scrollBehavior: 'smooth',
+          '&::-webkit-scrollbar': {
+            width: '6px',
           },
-        },
-      }}>
+          '&::-webkit-scrollbar-track': {
+            backgroundColor: 'transparent',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            backgroundColor: theme.palette.action.disabled,
+            borderRadius: '3px',
+            '&:hover': {
+              backgroundColor: theme.palette.action.disabledBackground,
+            },
+          },
+        }}
+      >
         {menuItems.map((item) => {
           // Check if any child is active
-          const hasActiveChild = item.children && item.children.some(child => activeMenuItem === child.text);
+          const hasActiveChild =
+            item.children &&
+            item.children.some((child) => activeMenuItem === child.text);
           const isParentActive = activeMenuItem === item.text;
           const shouldHighlightParent = isParentActive || hasActiveChild;
 
@@ -126,17 +139,22 @@ const Sidebar = ({
                 button
                 onClick={() => handleParentClick(item)}
                 sx={{
-                  backgroundColor: isParentActive || hasActiveChild
-                    ? (tenantColors.primary + '25' || theme.palette.primary.main + '25')
-                    : 'transparent',
-                  color: isParentActive || hasActiveChild
-                    ? (tenantColors.primary || theme.palette.primary.main)
-                    : (tenantColors.textPrimary || theme.palette.text.primary),
+                  backgroundColor:
+                    isParentActive || hasActiveChild
+                      ? tenantColors.primary + '25' ||
+                      theme.palette.primary.main + '25'
+                      : 'transparent',
+                  color:
+                    isParentActive || hasActiveChild
+                      ? tenantColors.primary || theme.palette.primary.main
+                      : tenantColors.textPrimary || theme.palette.text.primary,
                   cursor: 'pointer',
                   '&:hover': {
-                    backgroundColor: isParentActive || hasActiveChild
-                      ? (tenantColors.primary + '35' || theme.palette.primary.main + '35')
-                      : (tenantColors.hover || theme.palette.action.hover),
+                    backgroundColor:
+                      isParentActive || hasActiveChild
+                        ? tenantColors.primary + '35' ||
+                        theme.palette.primary.main + '35'
+                        : tenantColors.hover || theme.palette.action.hover,
                     transform: !collapsed ? 'translateX(4px)' : 'none',
                   },
                   borderRadius: '6px',
@@ -144,9 +162,11 @@ const Sidebar = ({
                   padding: collapsed ? '6px' : '6px 10px',
                   transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                   boxShadow: 'none',
-                  borderLeft: isParentActive || hasActiveChild
-                    ? `3px solid ${tenantColors.primary || theme.palette.primary.main}`
-                    : '3px solid transparent',
+                  borderLeft:
+                    isParentActive || hasActiveChild
+                      ? `3px solid ${tenantColors.primary || theme.palette.primary.main
+                      }`
+                      : '3px solid transparent',
                 }}
               >
                 <ListItemIcon
@@ -174,7 +194,12 @@ const Sidebar = ({
                         size="small"
                         edge="end"
                         sx={{
-                          color: (isParentActive || hasActiveChild) ? (tenantColors.primary || theme.palette.primary.main) : (tenantColors.textMuted || theme.palette.text.secondary),
+                          color:
+                            isParentActive || hasActiveChild
+                              ? tenantColors.primary ||
+                              theme.palette.primary.main
+                              : tenantColors.textMuted ||
+                              theme.palette.text.secondary,
                           ml: 1,
                           transition: 'transform 0.2s',
                           transform:
@@ -212,24 +237,33 @@ const Sidebar = ({
                       sx={{
                         backgroundColor:
                           activeMenuItem === child.text
-                            ? (tenantColors.primary + '25' || theme.palette.primary.main + '25')
+                            ? tenantColors.primary + '25' ||
+                            theme.palette.primary.main + '25'
                             : 'transparent',
-                        color: activeMenuItem === child.text
-                          ? (tenantColors.primary || theme.palette.primary.main)
-                          : (tenantColors.textPrimary || theme.palette.text.primary),
+                        color:
+                          activeMenuItem === child.text
+                            ? tenantColors.primary || theme.palette.primary.main
+                            : tenantColors.textPrimary ||
+                            theme.palette.text.primary,
                         borderRadius: '6px',
                         margin: '1px 4px',
                         padding: '4px 10px',
                         cursor: 'pointer',
                         transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                         boxShadow: 'none',
-                        borderLeft: activeMenuItem === child.text
-                          ? `2px solid ${tenantColors.primary || theme.palette.primary.main}`
-                          : '2px solid transparent',
+                        borderLeft:
+                          activeMenuItem === child.text
+                            ? `2px solid ${tenantColors.primary ||
+                            theme.palette.primary.main
+                            }`
+                            : '2px solid transparent',
                         '&:hover': {
-                          backgroundColor: activeMenuItem === child.text
-                            ? (tenantColors.primary + '35' || theme.palette.primary.main + '35')
-                            : (tenantColors.hover || theme.palette.action.hover),
+                          backgroundColor:
+                            activeMenuItem === child.text
+                              ? tenantColors.primary + '35' ||
+                              theme.palette.primary.main + '35'
+                              : tenantColors.hover ||
+                              theme.palette.action.hover,
                           transform: 'translateX(4px)',
                         },
                         display: 'flex',

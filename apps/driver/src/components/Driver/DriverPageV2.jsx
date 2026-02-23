@@ -75,6 +75,7 @@ const PAGINATION_DEFAULTS = {
 const DriverPageV2 = ({ userEmail }) => {
   const { t } = useTranslation('driver');
   const themeColors = getTenantColors(userEmail);
+  const tenantColors = getTenantColors(userEmail);
   const [showNewDriverPage, setShowNewDriverPage] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -372,7 +373,8 @@ const DriverPageV2 = ({ userEmail }) => {
           padding: '16px',
           marginTop: '8px',
           marginRight: '10px',
-          borderRadius: '12px',
+          borderRadius: '16px',
+          border: `1px solid ${tenantColors.borderColor}`,
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           display: 'flex',
           alignItems: 'center',
@@ -396,6 +398,7 @@ const DriverPageV2 = ({ userEmail }) => {
                 value={selectedStatus}
                 onChange={(e) => handleStatusClick(e.target.value)}
                 options={statuses}
+                tenantColors={tenantColors}
               />
             ) : (
               <StatusIndicators
@@ -579,7 +582,7 @@ const DriverPageV2 = ({ userEmail }) => {
           <PageLoader
             message={`${t('loading')}...`}
             height="400px"
-            backgroundColor={themeColors.cardBackground || '#fff'}
+            backgroundColor="transparent"
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',

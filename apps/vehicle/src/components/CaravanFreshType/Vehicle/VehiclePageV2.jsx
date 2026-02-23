@@ -4,15 +4,8 @@ import {
   Button,
   Typography,
   useMediaQuery,
-  Grid,
-  Divider,
-  Chip,
-  Stack,
   useTheme,
-  Tooltip,
-  Checkbox,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
@@ -90,7 +83,7 @@ const PAGINATION_DEFAULTS = {
 const VehiclePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('vehicle');
   const themeColors = getTenantColors(userEmail);
-
+  const tenantColors = getTenantColors(userEmail);
   // snack state
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -697,7 +690,8 @@ const VehiclePageV2 = ({ userEmail }) => {
           padding: '16px',
           marginTop: '8px',
           marginRight: '10px',
-          borderRadius: '12px',
+          borderRadius: '16px',
+          border: `1px solid ${tenantColors.borderColor}`,
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           display: 'flex',
           alignItems: 'center',
@@ -940,7 +934,7 @@ const VehiclePageV2 = ({ userEmail }) => {
           <PageLoader
             message={`${t('loading')}...`}
             height="400px"
-            backgroundColor={themeColors?.cardBackground || '#fff'}
+            backgroundColor="transparent"
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
@@ -1041,6 +1035,7 @@ const VehiclePageV2 = ({ userEmail }) => {
         first={currentPage === 1}
         last={currentPage >= Math.ceil(totalItems / pageSize)}
         empty={totalItems === 0}
+        tenantColors={themeColors}
       />
 
       <SnackbarComponentMUI
