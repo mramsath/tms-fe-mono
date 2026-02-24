@@ -229,9 +229,10 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   const tenantId = userInfo?.tenantId;
   // Only check for 'standard' role if explicitly present, no fallback
   const foundRole = userInfo?.roles?.find((role) =>
-    ['admin', 'superadmin', 'standard'].includes(role?.toLowerCase?.())
+    ['admin', 'superadmin', 'standard', 'manager', 'branchmanager', 'user'].includes(role?.toLowerCase?.())
   );
-  const userRole = foundRole?.toLowerCase();
+  // Fallback to 'standard' if authenticated but no role found
+  const userRole = foundRole?.toLowerCase() || (userInfo?.email ? 'standard' : undefined);
 
   // Helper function to get component type for a route
   const getComponentType = (routeName) => {
@@ -244,6 +245,12 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   // Normalize dynamic tabs (e.g., "Transport Job Status/load/:id") to static keys for routing below
   const lowerActive = activeMenuItem.toLowerCase();
   let normalizedActive = activeMenuItem;
+
+  // Handle case-insensitive matching for Branch Manager Update
+  if (lowerActive === 'branch manager update') {
+    normalizedActive = 'Branch Manager Update';
+  }
+
   if (lowerActive.startsWith('job tracking/load')) {
     normalizedActive = 'Job Tracking/load';
   }
@@ -293,7 +300,13 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
   // Simple tenant + role check
   // Only allow access if user has a valid role (admin, superadmin, or standard)
-  if (!tenantId || !userRole || !isRouteAllowed(tenantId, userRole, route)) {
+  const isAllowed = tenantId && userRole && isRouteAllowed(tenantId, userRole, route);
+
+  if (!isAllowed) {
+    if (route.includes('manager')) {
+      console.warn(`[AUTH ERROR] Unauthorized access attempt: Route: ${route}, Tenant: ${tenantId}, Role: ${userRole}`);
+      console.log('[AUTH ERROR] Full User Info:', userInfo);
+    }
     return <div>Unauthorized Access</div>;
   }
 

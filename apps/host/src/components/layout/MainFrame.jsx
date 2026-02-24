@@ -16,7 +16,27 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const queryParams = new URLSearchParams(location.search);
-  const initialMenuItem = queryParams.get('tab') || 'Dashboard';
+
+  // Determine default menu item based on user profile if no tab is specified
+  const getInitialMenuItem = () => {
+    const tabParam = queryParams.get('tab');
+    if (tabParam) {
+      // Normalize casing for Branch Manager Update
+      if (tabParam.toLowerCase() === 'branch manager update') {
+        return 'Branch Manager Update';
+      }
+      return tabParam;
+    }
+
+    // Default logic: caravanadmin@gmail.com -> Dashboard, others -> Branch Manager Update
+    const email = userInfo?.email?.toLowerCase();
+    if (email === 'caravanadmin@gmail.com') {
+      return 'Dashboard';
+    }
+    return 'Branch Manager Update';
+  };
+
+  const initialMenuItem = getInitialMenuItem();
   const [activeMenuItem, setActiveMenuItem] = useState(initialMenuItem);
   const [refreshKey, setRefreshKey] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -163,10 +183,10 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             marginLeft: isTransportJobStandaloneView
               ? 0
               : isMobile
-              ? 0
-              : sidebarCollapsed
-              ? '75px'
-              : '179px',
+                ? 0
+                : sidebarCollapsed
+                  ? '75px'
+                  : '179px',
             marginTop: isTransportJobStandaloneView ? 0 : '70px',
             height: isTransportJobStandaloneView ? '100vh' : 'calc(100vh - 70px)', // Use calculated height
             marginBottom: '0px',
