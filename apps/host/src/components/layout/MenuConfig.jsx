@@ -232,12 +232,27 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     if (!tenantId || !userRole) return false;
 
     const hasAccess = isRouteAllowed(tenantId, userRole, item.route);
-    const isVisible = item.route === 'branch manager update'
-      ? userInfo?.email?.toLowerCase() !== 'caravanadmin@gmail.com'
-      : true;
+    const isBranchManagerUpdate = item.route === 'branch manager update';
+    const isCaravanAdmin = userInfo?.email?.toLowerCase() === 'caravanadmin@gmail.com';
+    const isCaravanUser = userInfo?.tenantId === 24 || userInfo?.email?.toLowerCase()?.includes('caravan');
+
+    let isVisible = true;
+    if (isCaravanUser) {
+      if (isBranchManagerUpdate) {
+        isVisible = !isCaravanAdmin;
+      } else {
+        // For Caravan tenant, if not admin, hide everything except branch manager update
+        if (!isCaravanAdmin && userInfo?.email) {
+          isVisible = false;
+        }
+      }
+    } else if (isBranchManagerUpdate) {
+      // Hide branch manager update for other tenants/users by default
+      isVisible = false;
+    }
 
     if (item.route === 'branch manager update') {
-      console.log(`[SIDEBAR DEBUG] Item: ${item.text}, hasAccess: ${hasAccess}, isVisible: ${isVisible}`);
+      console.log(`[SIDEBAR DEBUG] Item: ${item.text}, hasAccess: ${hasAccess}, isVisible: ${isVisible}, isCaravanAdmin: ${isCaravanAdmin}`);
     }
 
     if (item.children) {
