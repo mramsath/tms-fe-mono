@@ -14,26 +14,26 @@ export const getTransportJob = async (id) => {
 export const getAllTransportJobs = async (params = {}) => {
     try {
         const queryParams = createPaginationParams(params);
-        
+
         // Add search parameter
         if (params.search) {
             queryParams.search = params.search;
         }
-        
+
         // Add date range parameters
         if (params.startDate) {
             queryParams.startDate = params.startDate;
         }
-        
+
         if (params.endDate) {
             queryParams.endDate = params.endDate;
         }
-        
+
         // Add status filter
         if (params.status && params.status !== 'All') {
             queryParams.status = params.status;
         }
-        
+
         const response = await coreApiClient.get('/transport-jobs', { params: queryParams });
         return getPaginatedContent(response);
     } catch (error) {
@@ -60,7 +60,7 @@ export const getAllTransportJobsByFilter = async (filterData = {}, params = {}) 
             queryParams.status = params.status;
         }
 
-        const response = await coreApiClient.post('/transport-jobs/filter', filterData); 
+        const response = await coreApiClient.post('/transport-jobs/filter', filterData);
         return response
     } catch (error) {
         console.error('Error fetching filtered transport jobs:', error);
@@ -126,6 +126,16 @@ export const getDistanceToGeofence = async (unitName, geofenceId) => {
         return response.data;
     } catch (error) {
         console.error('Error fetching distance to geofence:', error);
+        throw error;
+    }
+};
+
+export const searchBranchManagerJobs = async (filterData) => {
+    try {
+        const response = await coreApiClient.post('/mobile/branch-manager/jobs/search', filterData);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching branch manager jobs:', error);
         throw error;
     }
 };

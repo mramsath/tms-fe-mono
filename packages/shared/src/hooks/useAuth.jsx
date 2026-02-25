@@ -95,14 +95,14 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
           // Decode token to extract user info
           const decodedToken = jwtDecode(kc.token);
           console.log('Keycloak token decoded:', decodedToken);
-          
+
           // Log tenant ID when user logs in
           const tenantId = decodedToken.tenant_id;
           console.log('User logged in successfully. Tenant ID:', tenantId);
-          
+
           // Fetch and log tenant details (using direct axios to avoid interceptor during login)
           await fetchAndLogTenantDetails(tenantId, kc.token);
-          
+
           const userRoles = processUserRoles(decodedToken);
 
           setUserInfo({
@@ -115,6 +115,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
             firstName: decodedToken.given_name || '',
             lastName: decodedToken.family_name || '',
             userId: decodedToken.sub,
+            branchName: decodedToken.branch_name || '',
           });
 
           // Schedule token refresh every minute.
@@ -130,14 +131,14 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                   localStorage.setItem('tenantId', kc.idTokenParsed.tenant_id);
                   localStorage.setItem('userId', kc.idTokenParsed.sub);
                   const decoded = jwtDecode(kc.token);
-                  
+
                   // Log tenant ID during token refresh
                   const tenantId = decoded.tenant_id;
                   console.log('Token refreshed. Tenant ID:', tenantId);
-                  
+
                   // Fetch and log tenant details during token refresh (using direct axios)
                   await fetchAndLogTenantDetails(tenantId, kc.token);
-                  
+
                   const updatedRoles = processUserRoles(decoded);
 
                   setUserInfo({
@@ -150,6 +151,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                     lastName: decoded.family_name || '',
                     userId: decoded.sub,
                     tenantId: decodedToken.tenant_id,
+                    branchName: decoded.branch_name || '',
                   });
                 } else {
                   // console.log("Token is still valid; no refresh needed.");
@@ -167,7 +169,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                   roles: [],
                 });
                 clearAuthData();
-                
+
                 // Force redirect to login by calling keycloak logout
                 if (kc) {
                   kc.logout({
@@ -201,7 +203,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
           error_description: error.error_description,
           url: error.url
         });
-        
+
         // Check if it's a 400 Bad Request error
         if (error.error === 'invalid_request' || error.status === 400) {
           console.error('400 Bad Request detected. Possible causes:');

@@ -59,8 +59,8 @@ export default defineConfig(() => ({
         './RoutePage':
           './src/components/CaravanFreshType/Route/RoutePage.jsx',
         // './WarehousePage':
-          // './src/components/FonterraType/Warehouse/WarehousePage.jsx',
-          // './src/components/FonterraType/Warehouse/WarehousePage.jsx',
+        // './src/components/FonterraType/Warehouse/WarehousePage.jsx',
+        // './src/components/FonterraType/Warehouse/WarehousePage.jsx',
 
         './TransportJobPage_bt2':
           './src/components/CaravanFreshType/TransportJob/TransportJobPage.jsx',
@@ -74,6 +74,8 @@ export default defineConfig(() => ({
           './src/components/CaravanFreshType/TransportJobStatus/FactoryExitUpdateScreen.jsx',
         './NewLoadScreen':
           './src/components/CaravanFreshType/TransportJobStatus/NewLoadScreen.jsx',
+        './BranchManagerUpdateScreen':
+          './src/components/CaravanFreshType/TransportJobStatus/BranchManagerUpdateScreen.jsx',
       },
       shared: [
         'react',

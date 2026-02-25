@@ -1,4 +1,4 @@
-import MiscellaneousServicesOutlinedIcon from '@mui/icons-material/MiscellaneousServicesOutlined';import PeopleIcon from '@mui/icons-material/Groups';
+import MiscellaneousServicesOutlinedIcon from '@mui/icons-material/MiscellaneousServicesOutlined'; import PeopleIcon from '@mui/icons-material/Groups';
 import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
 import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
@@ -67,12 +67,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <InsertInvitationOutlinedIcon />,
       onClick: () => setActiveMenuItem(t('menu.transportOrders')),
       route: 'transport-orders',
-    },{
-    text: t('menu.transportJobPlanning'),
-    icon: <EditCalendarOutlined />,
-    onClick: () => setActiveMenuItem(t('menu.transportJobPlanning')),
-    route: 'transport-jobs-planning',
-  },
+    }, {
+      text: t('menu.transportJobPlanning'),
+      icon: <EditCalendarOutlined />,
+      onClick: () => setActiveMenuItem(t('menu.transportJobPlanning')),
+      route: 'transport-jobs-planning',
+    },
     // {
     //   text: t('menu.transportJobs'),
     //   icon: (
@@ -94,6 +94,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <EventAvailableOutlinedIcon />,
       onClick: () => setActiveMenuItem(t('menu.transportJobStatus')),
       route: 'transport-job-status',
+    },
+    {
+      text: t('menu.branchManagerUpdate'),
+      icon: <EventAvailableOutlinedIcon />, // Using same icon as status for now, or can use another one
+      onClick: () => setActiveMenuItem('Branch Manager Update'),
+      route: 'branch manager update',
     },
     // {
     //   text: 'Delivery Update',
@@ -192,7 +198,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
         },
         {
           text: t('menu.items'),
-          icon: <DashboardCustomizeIcon/>, 
+          icon: <DashboardCustomizeIcon />,
           onClick: () => setActiveMenuItem(t('menu.items')),
           route: 'items',
         },
@@ -215,23 +221,46 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
   // Get user's tenant ID and role
   // Only check for 'standard' role if explicitly present, no fallback
   const tenantId = userInfo?.tenantId;
-  const foundRole = userInfo?.roles?.find((role) => 
+  const foundRole = userInfo?.roles?.find((role) =>
     ['admin', 'superadmin', 'standard'].includes(role?.toLowerCase?.())
   );
-  const userRole = foundRole?.toLowerCase();
+  // Fallback to 'standard' if authenticated but no role found
+  const userRole = foundRole?.toLowerCase() || (userInfo?.email ? 'standard' : undefined);
 
   // Filter menu items based on tenant + role
   return allMenuItems.filter((item) => {
     if (!tenantId || !userRole) return false;
-    
+
     const hasAccess = isRouteAllowed(tenantId, userRole, item.route);
-    
+    const isBranchManagerUpdate = item.route === 'branch manager update';
+    const isCaravanAdmin = userInfo?.email?.toLowerCase() === 'caravanadmin@gmail.com';
+    const isCaravanUser = userInfo?.tenantId === 24 || userInfo?.email?.toLowerCase()?.includes('caravan');
+
+    let isVisible = true;
+    if (isCaravanUser) {
+      if (isBranchManagerUpdate) {
+        isVisible = !isCaravanAdmin;
+      } else {
+        // For Caravan tenant, if not admin, hide everything except branch manager update
+        if (!isCaravanAdmin && userInfo?.email) {
+          isVisible = false;
+        }
+      }
+    } else if (isBranchManagerUpdate) {
+      // Hide branch manager update for other tenants/users by default
+      isVisible = false;
+    }
+
+    if (item.route === 'branch manager update') {
+      console.log(`[SIDEBAR DEBUG] Item: ${item.text}, hasAccess: ${hasAccess}, isVisible: ${isVisible}, isCaravanAdmin: ${isCaravanAdmin}`);
+    }
+
     if (item.children) {
       item.children = item.children.filter((child) =>
         isRouteAllowed(tenantId, userRole, child.route)
       );
-      return hasAccess || item.children.length > 0;
+      return (hasAccess || item.children.length > 0) && isVisible;
     }
-    return hasAccess;
+    return hasAccess && isVisible;
   });
 };

@@ -21,7 +21,8 @@
     "uiTypes": "UI Types",
     "setup": "Setup",
     "packages": "Packages",
-    "routes": "Routes"
+    "routes": "Routes",
+    "branchManagerUpdate": "Branch Manager Update"
   },
   "common": {
     "cancel": "Cancel",
