@@ -195,13 +195,19 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             minHeight: 0, // Important for flex shrinking
           }}
         >
-          <ContentRenderer
-            key={`${activeMenuItem}-${refreshKey}`}
-            activeMenuItem={activeMenuItem}
-            token={token}
-            keycloak={keycloak}
-            userInfo={userInfo}
-          />
+          {userInfo?.tenantId ? (
+            <ContentRenderer
+              key={`${activeMenuItem}-${refreshKey}`}
+              activeMenuItem={activeMenuItem}
+              token={token}
+              keycloak={keycloak}
+              userInfo={userInfo}
+            />
+          ) : (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: tenantColors.primary }}>
+              Loading Profile...
+            </Box>
+          )}
         </Box>
       </Box>
 
