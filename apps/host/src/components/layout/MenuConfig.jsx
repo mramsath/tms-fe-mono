@@ -225,7 +225,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     ['admin', 'superadmin', 'standard'].includes(role?.toLowerCase?.())
   );
   // Fallback to 'standard' if authenticated but no role found
-  const userRole = foundRole?.toLowerCase() || (userInfo?.email ? 'standard' : undefined);
+  const userRole = foundRole?.toLowerCase() || 'standard';
 
   // Filter menu items based on tenant + role
   return allMenuItems.filter((item) => {
@@ -233,8 +233,9 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
 
     const hasAccess = isRouteAllowed(tenantId, userRole, item.route);
     const isBranchManagerUpdate = item.route === 'branch manager update';
-    const isCaravanAdmin = userInfo?.email?.toLowerCase() === 'caravanadmin@gmail.com';
-    const isCaravanUser = userInfo?.tenantId === 24 || userInfo?.email?.toLowerCase()?.includes('caravan');
+    const email = userInfo?.email?.toLowerCase() || '';
+    const isCaravanAdmin = email === 'caravanadmin@gmail.com';
+    const isCaravanUser = (userInfo?.tenantId === 24) || email.includes('caravan');
 
     let isVisible = true;
     if (isCaravanUser) {
@@ -256,10 +257,11 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     }
 
     if (item.children) {
-      item.children = item.children.filter((child) =>
+      const filteredChildren = item.children.filter((child) =>
         isRouteAllowed(tenantId, userRole, child.route)
       );
-      return (hasAccess || item.children.length > 0) && isVisible;
+      // Return true if parent is allowed OR has allowed children, AND is visible
+      return (hasAccess || filteredChildren.length > 0) && isVisible;
     }
     return hasAccess && isVisible;
   });

@@ -232,7 +232,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     ['admin', 'superadmin', 'standard', 'manager', 'branchmanager', 'user'].includes(role?.toLowerCase?.())
   );
   // Fallback to 'standard' if authenticated but no role found
-  const userRole = foundRole?.toLowerCase() || (userInfo?.email ? 'standard' : undefined);
+  const userRole = foundRole?.toLowerCase() || 'standard';
 
   // Helper function to get component type for a route
   const getComponentType = (routeName) => {
@@ -243,8 +243,8 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   };
 
   // Normalize dynamic tabs (e.g., "Transport Job Status/load/:id") to static keys for routing below
-  const lowerActive = activeMenuItem.toLowerCase();
-  let normalizedActive = activeMenuItem;
+  const lowerActive = (activeMenuItem || '').toLowerCase();
+  let normalizedActive = activeMenuItem || 'Dashboard';
 
   // Handle case-insensitive matching for Branch Manager Update
   if (lowerActive === 'branch manager update') {
@@ -303,11 +303,21 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   const isAllowed = tenantId && userRole && isRouteAllowed(tenantId, userRole, route);
 
   if (!isAllowed) {
-    if (route.includes('manager')) {
-      console.warn(`[AUTH ERROR] Unauthorized access attempt: Route: ${route}, Tenant: ${tenantId}, Role: ${userRole}`);
-      console.log('[AUTH ERROR] Full User Info:', userInfo);
-    }
-    return <div>Unauthorized Access</div>;
+    console.warn(`[AUTH ERROR] Unauthorized access attempt: Route: ${route}, Tenant: ${tenantId}, Role: ${userRole}`);
+    console.log('[AUTH ERROR] Full User Info:', userInfo);
+
+    return (
+      <div style={{ padding: '20px', textAlign: 'center', color: '#d32f2f' }}>
+        <h2 style={{ marginBottom: '10px' }}>Unauthorized Access</h2>
+        <div style={{ fontSize: '14px', color: '#666', marginTop: '20px', borderTop: '1px solid #eee', paddingTop: '20px' }}>
+          <strong>Debug Info:</strong>
+          <div style={{ marginTop: '10px' }}>Route: {route}</div>
+          <div>Tenant: {tenantId}</div>
+          <div>Role: {userRole}</div>
+          <div>Email: {userInfo?.email}</div>
+        </div>
+      </div>
+    );
   }
 
   const renderContent = () => {
