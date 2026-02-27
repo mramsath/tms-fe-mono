@@ -1,10 +1,19 @@
 import { useState, useEffect, useMemo } from 'react';
 import { formatDateForAPI } from '../../../../../../utils/dateUtils';
+import { set } from 'date-fns';
 
 /**
  * Custom hook for route filtering and pagination
  */
-export function useRouteFilters(routes, tempRoutes, selectedDate, formatDate, isToday) {
+export function useRouteFilters(
+  routes,
+  tempRoutes,
+  selectedDate,
+  formatDate,
+  isToday,
+  scheduleTime,
+  setScheduleTimeLoading
+) {
   const [routeSearch, setRouteSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -26,6 +35,7 @@ export function useRouteFilters(routes, tempRoutes, selectedDate, formatDate, is
 
   // Filter routes by route name AND validate they belong to the selected date
   const filteredRoutes = useMemo(() => {
+    setScheduleTimeLoading(true); // Set loading state when filtering starts
     // If routes is null, undefined, or empty, return empty array immediately
     if (!routes || !Array.isArray(routes) || routes.length === 0) {
       return [];
@@ -124,22 +134,56 @@ export function useRouteFilters(routes, tempRoutes, selectedDate, formatDate, is
     }
 
     // Then filter by search term
-    const term = (routeSearch || '').toLowerCase().trim();
-    if (!term) {
-      return allRoutes;
+    // const term = (routeSearch || '').toLowerCase().trim();
+    // if (!term) {
+    //   return allRoutes;
+    // }
+    // Filter by schedule type first
+    let scheduleFilteredRoutes = allRoutes;
+
+    if (scheduleTime) {
+      scheduleFilteredRoutes = allRoutes.filter((route) => {
+        const routeSchedule =
+          route.routeScheduleTime ||
+          route.transportJobDTO?.routeScheduleTime ||
+          route.routeDTO?.routeScheduleTime;
+
+        return routeSchedule === scheduleTime;
+      });
     }
 
-    const filtered = allRoutes.filter((r) =>
+    // Then filter by search term
+    const term = (routeSearch || '').toLowerCase().trim();
+
+    if (!term) {
+      return scheduleFilteredRoutes;
+    }
+
+    const filtered = scheduleFilteredRoutes.filter((r) =>
       getRouteName(r).toLowerCase().includes(term)
     );
+
     return filtered;
-  }, [routes, tempRoutes, routeSearch, selectedDate, formatDate, isToday]);
+    // const filtered = allRoutes.filter((r) =>
+    //   getRouteName(r).toLowerCase().includes(term)
+    // );
+    // return filtered;
+  }, [
+    routes,
+    tempRoutes,
+    routeSearch,
+    selectedDate,
+    formatDate,
+    isToday,
+    scheduleTime,
+  ]);
 
   // Paginate filtered routes
   const visibleRoutes = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     const visible = filteredRoutes.slice(startIndex, endIndex);
+    setScheduleTimeLoading(false); // Ensure loading state is reset after filtering and pagination
     return visible;
   }, [filteredRoutes, currentPage, pageSize]);
 
@@ -174,4 +218,3 @@ export function useRouteFilters(routes, tempRoutes, selectedDate, formatDate, is
     handlePageSizeChange,
   };
 }
-

@@ -1,9 +1,5 @@
 import React, { useRef, useState, useCallback } from 'react';
-import {
-  Paper,
-  Box,
-  Backdrop,
-} from '@mui/material';
+import { Paper, Box, Backdrop } from '@mui/material';
 import {
   PaginationComponent,
   LoadingSpinner,
@@ -90,6 +86,7 @@ import {
   executeTemplateCreation as executeTemplateCreationService,
   updateAllRoutes as updateAllRoutesService,
 } from './routes-section/services';
+import { set } from 'date-fns';
 
 export default function RoutesSection({
   routes,
@@ -121,7 +118,16 @@ export default function RoutesSection({
   const containerRef = useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
+  const getRouteTimeSchedule = (date = new Date()) => {
+    const hour = date.getHours();
+    return hour < 12 ? 'MORNING' : 'EVENING';
+  };
 
+  // ✅ Lazy initialization (best practice)
+  const [scheduleTime, setScheduleTime] = useState(() =>
+    getRouteTimeSchedule()
+  );
+  const [scheduleTimeLoading, setScheduleTimeLoading] = useState(false);
   // Use custom hooks for state management
   const {
     selectedScheduleIds,
@@ -150,7 +156,15 @@ export default function RoutesSection({
     pageSize,
     handlePageChange,
     handlePageSizeChange,
-  } = useRouteFilters(routes, tempRoutes, selectedDate, formatDate, isToday);
+  } = useRouteFilters(
+    routes,
+    tempRoutes,
+    selectedDate,
+    formatDate,
+    isToday,
+    scheduleTime,
+    setScheduleTimeLoading
+  );
 
   // Track initial routes data and modifications
   const [initialRoutesData, setInitialRoutesData] = useState(null);
@@ -198,7 +212,6 @@ export default function RoutesSection({
 
   // Loading state for running scheduler
   const [isRunningScheduler, setIsRunningScheduler] = useState(false);
-
   // Wrapper functions for route selection that include snackbar notifications
   const handleToggleRouteSelection = (scheduleId) => {
     baseHandleToggleRouteSelection(
@@ -353,9 +366,10 @@ export default function RoutesSection({
   const executeRoutesLabel = isExecutingRoutes
     ? t('jobPlanner.executingRoutes') || 'Executing...'
     : selectedScheduleIds.size > 0
-      ? `${t('jobPlanner.executeRoutesLabel') || 'Execute Routes'} (${selectedScheduleIds.size
+    ? `${t('jobPlanner.executeRoutesLabel') || 'Execute Routes'} (${
+        selectedScheduleIds.size
       })`
-      : t('jobPlanner.executeRoutesLabel') || 'Execute Routes';
+    : t('jobPlanner.executeRoutesLabel') || 'Execute Routes';
 
   // Handle execute routes action - show confirmation dialog first
   const handleExecuteRoutes = () => {
@@ -1050,7 +1064,8 @@ export default function RoutesSection({
           open: true,
           message:
             t('jobPlanner.tempRoutesCleared') ||
-            `${tempRoutesToClear.length} temporary route${tempRoutesToClear.length === 1 ? '' : 's'
+            `${tempRoutesToClear.length} temporary route${
+              tempRoutesToClear.length === 1 ? '' : 's'
             } cleared successfully`,
           severity: 'success',
         });
@@ -1232,6 +1247,8 @@ export default function RoutesSection({
           isRunningScheduler={isRunningScheduler}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          scheduleTime={scheduleTime}
+          setScheduleTime={setScheduleTime}
         />
 
         <Box
@@ -1325,7 +1342,9 @@ export default function RoutesSection({
                 size={60}
                 color="#053E7F"
                 message={
-                  routesLoading ? 'Loading routes...' : 'Executing routes...'
+                  routesLoading || scheduleTimeLoading
+                    ? 'Loading routes...'
+                    : 'Executing routes...'
                 }
               />
             </Backdrop>

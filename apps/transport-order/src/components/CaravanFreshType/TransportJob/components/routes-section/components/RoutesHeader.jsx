@@ -7,6 +7,10 @@ import {
   Checkbox,
   ToggleButton,
   ToggleButtonGroup,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
 } from '@mui/material';
 import {
   Close,
@@ -63,6 +67,8 @@ export default function RoutesHeader({
   isRunningScheduler = false,
   viewMode = 'grid',
   onViewModeChange,
+  scheduleTime,
+  setScheduleTime,
 }) {
   const { t } = useTranslation('transportOrder');
 
@@ -98,7 +104,13 @@ export default function RoutesHeader({
         {/* Toggle Button for Outlets Section */}
         <Button
           variant="outlined"
-          startIcon={showOutletsSection ? <Close sx={{ fontSize: '1rem' }} /> : <Menu sx={{ fontSize: '1rem' }} />}
+          startIcon={
+            showOutletsSection ? (
+              <Close sx={{ fontSize: '1rem' }} />
+            ) : (
+              <Menu sx={{ fontSize: '1rem' }} />
+            )
+          }
           onClick={onToggleOutletsSection}
           sx={{
             textTransform: 'none',
@@ -128,6 +140,26 @@ export default function RoutesHeader({
           gap={0.5}
           sx={{ flexShrink: 0 }}
         >
+          <FormControl
+            size="small"
+            sx={{
+              minWidth: 120,
+              mr: { xs: 1, sm: 1.5, md: 1.5 },
+              ml: { xs: 0, sm: 0, md: 1.5 },
+            }}
+          >
+            {/* <InputLabel id="schedule-type-label">Schedule Time</InputLabel> */}
+            <Select
+              labelId="schedule-type-label"
+              value={scheduleTime}
+              // label="Schedule"
+              onChange={(e) => setScheduleTime(e.target.value)}
+            >
+              <MenuItem value="MORNING">Morning</MenuItem>
+              <MenuItem value="EVENING">Evening</MenuItem>
+              <MenuItem value="ON_DEMAND">On Demand</MenuItem>
+            </Select>
+          </FormControl>
           {isPastDate(selectedDate) &&
             getSelectableRouteScheduleIdsForTemplate().length > 0 && (
               <FormControlLabel
@@ -219,8 +251,8 @@ export default function RoutesHeader({
             isUpdatingPlan
               ? 'Saving routes...'
               : selectedScheduleIds.size > 0
-                ? `Save Routes (${selectedScheduleIds.size})`
-                : 'Save Routes'
+              ? `Save Routes (${selectedScheduleIds.size})`
+              : 'Save Routes'
           }
         />
 
@@ -280,7 +312,6 @@ export default function RoutesHeader({
             {/* <ViewModule sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
           <ToggleButton value="table">
-
             <FormatListBulletedIcon
               fontSize="small"
               sx={{
@@ -344,16 +375,34 @@ export default function RoutesHeader({
         >
           {showOutletsSection ? 'Hide' : 'Show Outlets'}
         </Button>
-
-        <Typography
+        <FormControl
+          size="small"
+          sx={{
+            minWidth: 140,
+            mr: { xs: 1, sm: 1.5, md: 2 },
+          }}
+        >
+          {/* <InputLabel id="schedule-type-label">Schedule</InputLabel> */}
+          <Select
+            labelId="schedule-type-label"
+            value={scheduleTime}
+            // label="Schedule"
+            onChange={(e) => setScheduleTime(e.target.value)}
+          >
+            <MenuItem value="MORNING">Morning</MenuItem>
+            <MenuItem value="EVENING">Evening</MenuItem>
+            <MenuItem value="ON_DEMAND">On Demand</MenuItem>
+          </Select>
+        </FormControl>
+        {/* <Typography
           fontWeight={600}
           mr={{ xs: 1, sm: 1.5, md: 2 }}
           sx={{
             fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
           }}
         >
-          {/* {t('jobPlanner.planYourRoute')} */}
-        </Typography>
+          {t('jobPlanner.planYourRoute')}
+        </Typography> */}
 
         {/* Select All Checkboxes */}
         {isPastDate(selectedDate) &&
@@ -485,8 +534,8 @@ export default function RoutesHeader({
             isUpdatingPlan
               ? 'Saving routes...'
               : selectedScheduleIds.size > 0
-                ? `Save Routes (${selectedScheduleIds.size})`
-                : 'Save Routes'
+              ? `Save Routes (${selectedScheduleIds.size})`
+              : 'Save Routes'
           }
         />
         <ToggleButtonGroup
@@ -527,7 +576,6 @@ export default function RoutesHeader({
             },
           }}
         >
-
           <ToggleButton value="grid">
             <GridViewIcon
               fontSize="small"
@@ -543,7 +591,6 @@ export default function RoutesHeader({
             {/* <ViewModule sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
           <ToggleButton value="table">
-
             <FormatListBulletedIcon
               fontSize="small"
               sx={{
