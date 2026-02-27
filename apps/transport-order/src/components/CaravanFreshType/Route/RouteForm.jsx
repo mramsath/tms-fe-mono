@@ -28,6 +28,7 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
   const formik = useFormik({
     initialValues: {
       routeName: route?.routeName || route?.name || '',
+      description: route?.description || '',
       active: typeof route?.active === 'boolean' ? route.active : true,
     },
     validationSchema: routeFormValidation,
@@ -36,6 +37,7 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
       try {
         const payload = {
           routeName: values.routeName,
+          description: values.description,
           active: values.active,
           defaultBranchesIds: selectedBranches.map(branch => branch.id || branch.branchId)
         };
@@ -171,6 +173,19 @@ const RouteForm = ({ route, viewOnlyMode = false, onSaved, onCancel }) => {
             helperText={formik.touched.routeName && formik.errors.routeName}
             placeholder="Enter Route Name"
             inputProps={{ maxLength: 100 }}
+          />
+
+          <InputField
+            label={t('routes.description') || 'Description'}
+            name="description"
+            value={formik.values.description}
+            onChange={viewOnlyMode ? undefined : formik.handleChange}
+            onBlur={viewOnlyMode ? undefined : formik.handleBlur}
+            disabled={viewOnlyMode}
+            error={formik.touched.description && Boolean(formik.errors.description)}
+            helperText={formik.touched.description && formik.errors.description}
+            placeholder="Enter Description"
+            inputProps={{ maxLength: 500 }}
           />
 
           <Box>
