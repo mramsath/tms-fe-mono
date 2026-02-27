@@ -4,7 +4,14 @@ import { formatDateForAPI } from '../../../../../../utils/dateUtils';
 /**
  * Custom hook for route filtering and pagination
  */
-export function useRouteFilters(routes, tempRoutes, selectedDate, formatDate, isToday) {
+export function useRouteFilters(
+  routes,
+  tempRoutes,
+  selectedDate,
+  formatDate,
+  isToday,
+  scheduleTime
+) {
   const [routeSearch, setRouteSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -124,15 +131,40 @@ export function useRouteFilters(routes, tempRoutes, selectedDate, formatDate, is
     }
 
     // Then filter by search term
-    const term = (routeSearch || '').toLowerCase().trim();
-    if (!term) {
-      return allRoutes;
+    // const term = (routeSearch || '').toLowerCase().trim();
+    // if (!term) {
+    //   return allRoutes;
+    // }
+    // Filter by schedule type first
+    let scheduleFilteredRoutes = allRoutes;
+
+    if (scheduleTime) {
+      scheduleFilteredRoutes = allRoutes.filter((route) => {
+        const routeSchedule =
+          route.routeScheduleTime ||
+          route.transportJobDTO?.routeScheduleTime ||
+          route.routeDTO?.routeScheduleTime;
+
+        return routeSchedule === scheduleTime;
+      });
     }
 
-    const filtered = allRoutes.filter((r) =>
+    // Then filter by search term
+    const term = (routeSearch || '').toLowerCase().trim();
+
+    if (!term) {
+      return scheduleFilteredRoutes;
+    }
+
+    const filtered = scheduleFilteredRoutes.filter((r) =>
       getRouteName(r).toLowerCase().includes(term)
     );
+
     return filtered;
+    // const filtered = allRoutes.filter((r) =>
+    //   getRouteName(r).toLowerCase().includes(term)
+    // );
+    // return filtered;
   }, [routes, tempRoutes, routeSearch, selectedDate, formatDate, isToday]);
 
   // Paginate filtered routes
@@ -174,4 +206,3 @@ export function useRouteFilters(routes, tempRoutes, selectedDate, formatDate, is
     handlePageSizeChange,
   };
 }
-
