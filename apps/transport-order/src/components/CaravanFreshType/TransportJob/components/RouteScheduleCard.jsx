@@ -385,7 +385,7 @@ export default function RouteScheduleCard({
     if (filledPercentage === 0) return '#ffffff';
 
     // Show filled percentage colors regardless of editability
-    if (filledPercentage > 100) return 'rgba(211, 47, 47, 0.08)'; // Light red for over 100%
+    if (filledPercentage > 100) return '#eb7777'; // Light red for over 100%
     if (filledPercentage === 100) return 'rgba(46, 125, 50, 0.08)'; // Light green for exactly 100%
 
     // Default case - white background for partially filled routes
@@ -582,7 +582,7 @@ export default function RouteScheduleCard({
       currentUrl.searchParams.set('tab', 'Routes');
       currentUrl.searchParams.set('search', routeName);
       window.history.replaceState({}, '', currentUrl.toString());
-      
+
       window.setActiveTab('Routes');
     } else {
       // Standalone fallback: drive tab selection through URL (AppContent reads `tab`)
