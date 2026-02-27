@@ -118,7 +118,15 @@ export default function RoutesSection({
   const containerRef = useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
-  const [scheduleTime, setScheduleTime] = useState('MORNING');
+  const getRouteTimeSchedule = (date = new Date()) => {
+    const hour = date.getHours();
+    return hour < 12 ? 'MORNING' : 'EVENING';
+  };
+
+  // ✅ Lazy initialization (best practice)
+  const [scheduleTime, setScheduleTime] = useState(() =>
+    getRouteTimeSchedule()
+  );
   const [scheduleTimeLoading, setScheduleTimeLoading] = useState(false);
   // Use custom hooks for state management
   const {
