@@ -674,7 +674,7 @@ export const runScheduler = async ({ routeScheduleTime } = {}) => {
     const schedule = routeScheduleTime || getRouteTimeSchedule(new Date());
 
     const response = await coreApiClient.get(
-      '/route-schedules/create-from-previous-week',
+      '/route-schedules/create-from-yesterday',
       {
         params: {
           routeScheduleTime: schedule,
