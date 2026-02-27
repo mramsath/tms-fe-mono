@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
@@ -164,6 +164,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  const headerRef = useRef(null);
+  const chipsMeasurerRef = useRef(null);
+  const rightSectionRef = useRef(null);
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
   const [loading, setLoading] = useState(false); // Add loading state
   const [searchLoading, setSearchLoading] = useState(false); // Add search-specific loading state
@@ -189,8 +192,33 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
 
   useEffect(() => {
-    setIsStatusDropdown(isMobile);
-  }, [isMobile]);
+    if (isMobile) {
+      setIsStatusDropdown(true);
+      return;
+    }
+
+    if (!headerRef.current || !chipsMeasurerRef.current || !rightSectionRef.current)
+      return;
+
+    const checkFit = () => {
+      const containerWidth = headerRef.current.offsetWidth;
+      const chipsWidth = chipsMeasurerRef.current.offsetWidth;
+      const rightWidth = rightSectionRef.current.offsetWidth;
+      const gap = 24; // accounting for gap and margins
+
+      // If the sum of chips, right section, and gap exceeds container width, collapse
+      setIsStatusDropdown(chipsWidth + rightWidth + gap > containerWidth - 32);
+    };
+
+    const observer = new ResizeObserver(checkFit);
+    observer.observe(headerRef.current);
+    observer.observe(rightSectionRef.current);
+
+    // Initial check and check on data updates
+    checkFit();
+
+    return () => observer.disconnect();
+  }, [isMobile, orderStatuses, searchQuery]); // Re-run if query changes as it might change search width
 
   // Fetch routes and build branch map
   const fetchRoutes = async () => {
@@ -3413,6 +3441,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     >
       {/* Combined Header, Controls, and Status Section */}
       <Box
+        ref={headerRef}
         sx={{
           backgroundColor:
             (themeColors && themeColors.cardBackground) || '#fff',
@@ -3485,6 +3514,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
         {/* Right Section: Action Buttons */}
         <Box
+          ref={rightSectionRef}
           sx={{
             display: 'flex',
             alignItems: 'center',
@@ -3852,6 +3882,34 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           />
         </Box>
       </Popover>
+      {/* Hidden measurer to check if status chips would fit */}
+      <Box
+        ref={chipsMeasurerRef}
+        sx={{
+          position: 'absolute',
+          visibility: 'hidden',
+          pointerEvents: 'none',
+          top: -1000,
+          left: 0,
+          whiteSpace: 'nowrap',
+          display: 'inline-flex',
+        }}
+      >
+        <StatusIndicators
+          statuses={orderStatuses.map((s) => ({
+            ...s,
+            status: s.displayName || s.status,
+            statusKey: s.status,
+          }))}
+          selectedStatus="All"
+          handleStatusClick={() => { /* no-op */ }}
+          statusColors={STATUS_COLORS}
+          statusKeyMap={orderStatuses.reduce((map, s) => {
+            map[s.displayName || s.status] = s.status;
+            return map;
+          }, {})}
+        />
+      </Box>
     </div>
   );
 };
