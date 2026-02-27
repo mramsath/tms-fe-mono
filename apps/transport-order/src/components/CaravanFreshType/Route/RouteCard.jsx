@@ -38,8 +38,8 @@ const RouteCard = ({ route, onDelete, onUpdate, onView, userEmail, isChecked, on
     { label: 'Delete', action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
   ];
 
-  const displayDescription = description || 'High-frequency route covering major downtown areas with optimized stops for maximum efficiency and customer satisfaction.';
-  const displayStops = route.defaultBranchLocationDTOS?.length || route.branches?.length || route.branchLocations?.length || route.defaultBranches?.length || route.branchLocationDTOList?.length || route.branchLocationDTOS?.length || stops || stopCount || 0;
+  const branches = route.defaultBranchLocationDTOS || route.branches || route.branchLocations || route.defaultBranches || route.branchLocationDTOList || route.branchLocationDTOS || [];
+  const displayStops = branches.length || stops || stopCount || 0;
   const themeColors = userEmail ? getTenantColors(userEmail) : {};
 
   return (
@@ -119,20 +119,61 @@ const RouteCard = ({ route, onDelete, onUpdate, onView, userEmail, isChecked, on
         {routeName || name}
       </Typography>
 
-      {/* Description */}
-      <Typography
-        variant="body2"
+      {/* Associated Branches */}
+      <Box
         sx={{
-          fontWeight: '400',
-          color: '#6B7280',
-          fontSize: '13px',
-          fontFamily: 'Lato, sans-serif',
-          lineHeight: '1.6',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '6px',
           flex: 1,
+          maxHeight: '100px',
+          overflowY: 'auto',
+          alignContent: 'flex-start',
+          '&::-webkit-scrollbar': {
+            width: '4px',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            backgroundColor: '#E5E7EB',
+            borderRadius: '10px',
+          },
         }}
       >
-        {displayDescription}
-      </Typography>
+        {branches.length > 0 ? (
+          branches.map((branch, index) => (
+            <Chip
+              key={branch.id || branch.branchId || index}
+              label={branch.name || branch.branchName || 'N/A'}
+              variant="outlined"
+              size="small"
+              sx={{
+                fontSize: '11px',
+                fontWeight: '500',
+                height: '22px',
+                borderColor: '#D1D5DB',
+                color: '#4B5563',
+                fontFamily: 'Lato, sans-serif',
+                '&:hover': {
+                  backgroundColor: '#F3F4F6',
+                  borderColor: themeColors.primary || '#1976d2',
+                }
+              }}
+            />
+          ))
+        ) : (
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#9CA3AF',
+              fontSize: '13px',
+              fontFamily: 'Lato, sans-serif',
+              fontStyle: 'italic',
+            }}
+          >
+            No branches associated
+          </Typography>
+        )}
+      </Box>
 
       {/* Bottom Row: Stops Count */}
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', mt: 'auto' }}>
