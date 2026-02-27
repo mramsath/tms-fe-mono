@@ -3,7 +3,7 @@ name: Deploy to EC2 with Ubuntu and Push to ECR
 on:
   push:
     branches:
-      - uat
+      - dev-release-v1
 
 permissions:
   id-token: write
