@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { formatDateForAPI } from '../../../../../../utils/dateUtils';
+import { set } from 'date-fns';
 
 /**
  * Custom hook for route filtering and pagination
@@ -10,7 +11,8 @@ export function useRouteFilters(
   selectedDate,
   formatDate,
   isToday,
-  scheduleTime
+  scheduleTime,
+  setScheduleTimeLoading
 ) {
   const [routeSearch, setRouteSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -33,6 +35,7 @@ export function useRouteFilters(
 
   // Filter routes by route name AND validate they belong to the selected date
   const filteredRoutes = useMemo(() => {
+    setScheduleTimeLoading(true); // Set loading state when filtering starts
     // If routes is null, undefined, or empty, return empty array immediately
     if (!routes || !Array.isArray(routes) || routes.length === 0) {
       return [];
@@ -165,13 +168,22 @@ export function useRouteFilters(
     //   getRouteName(r).toLowerCase().includes(term)
     // );
     // return filtered;
-  }, [routes, tempRoutes, routeSearch, selectedDate, formatDate, isToday]);
+  }, [
+    routes,
+    tempRoutes,
+    routeSearch,
+    selectedDate,
+    formatDate,
+    isToday,
+    scheduleTime,
+  ]);
 
   // Paginate filtered routes
   const visibleRoutes = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     const visible = filteredRoutes.slice(startIndex, endIndex);
+    setScheduleTimeLoading(false); // Ensure loading state is reset after filtering and pagination
     return visible;
   }, [filteredRoutes, currentPage, pageSize]);
 

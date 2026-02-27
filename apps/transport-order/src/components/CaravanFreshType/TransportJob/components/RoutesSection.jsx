@@ -86,6 +86,7 @@ import {
   executeTemplateCreation as executeTemplateCreationService,
   updateAllRoutes as updateAllRoutesService,
 } from './routes-section/services';
+import { set } from 'date-fns';
 
 export default function RoutesSection({
   routes,
@@ -118,6 +119,7 @@ export default function RoutesSection({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
   const [scheduleTime, setScheduleTime] = useState('MORNING');
+  const [scheduleTimeLoading, setScheduleTimeLoading] = useState(false);
   // Use custom hooks for state management
   const {
     selectedScheduleIds,
@@ -152,7 +154,8 @@ export default function RoutesSection({
     selectedDate,
     formatDate,
     isToday,
-    scheduleTime
+    scheduleTime,
+    setScheduleTimeLoading
   );
 
   // Track initial routes data and modifications
@@ -1331,7 +1334,9 @@ export default function RoutesSection({
                 size={60}
                 color="#053E7F"
                 message={
-                  routesLoading ? 'Loading routes...' : 'Executing routes...'
+                  routesLoading || scheduleTimeLoading
+                    ? 'Loading routes...'
+                    : 'Executing routes...'
                 }
               />
             </Backdrop>
