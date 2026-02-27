@@ -548,49 +548,30 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           }}
         >
           {/* Header Left Side */}
-          <Box>
-            <Typography
-              variant="h5"
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Typography variant="subtitle1" fontWeight={600} color="text.primary">
+              {formatSelectedDate(globalFilters.date)}
+            </Typography>
+            <Box
               sx={{
-                fontWeight: 600,
-                color: 'text.primary',
+                display: 'inline-flex',
+                alignItems: 'center',
+                bgcolor: '#e8f5e9',
+                color: '#2e7d32',
+                border: '1px solid #a5d6a7',
+                borderRadius: '10px',
+                px: 3,
+                py: 1,
               }}
             >
-              Transport Jobs Status
-            </Typography>
-            <Typography variant="subtitle1" color="text.secondary">
-              {formatSelectedDate(globalFilters.date)} • {transportJobs.length}{' '}
-              active jobs
-            </Typography>
+              <Typography variant="subtitle1" fontWeight={700}>
+                Click <strong style={{ textDecoration: 'underline' }}>Export</strong> to load transport jobs.
+              </Typography>
+            </Box>
           </Box>
 
           {/* Search Bar with Refresh, View Toggle and Export - Right Side */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            {/* Refresh Button */}
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={
-                refreshing ? (
-                  <LoadingSpinner
-                    variant="dotted-circle"
-                    size={16}
-                    color="#053E7F"
-                    showMessage={false}
-                  />
-                ) : (
-                  <RefreshIcon />
-                )
-              }
-              onClick={handleRefresh}
-              disabled={refreshing}
-              sx={{
-                minWidth: '120px',
-                height: '40px',
-              }}
-            >
-              {refreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
             <Box
               sx={{
                 width: { xs: 160, sm: 180, md: 200 },
@@ -633,6 +614,32 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 isMobile={false}
               />
             </Box>
+
+            {/* Refresh Button */}
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={
+                refreshing ? (
+                  <LoadingSpinner
+                    variant="dotted-circle"
+                    size={16}
+                    color="#053E7F"
+                    showMessage={false}
+                  />
+                ) : (
+                  <RefreshIcon />
+                )
+              }
+              onClick={handleRefresh}
+              disabled={refreshing}
+              sx={{
+                minWidth: '120px',
+                height: '40px',
+              }}
+            >
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </Button>
 
             {/* Export Button */}
             <Button

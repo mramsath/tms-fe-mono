@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Button, Tooltip } from '@mui/material';
 import { GenericSearch, SplitButton } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
+import DatePickerSection from './DatePickerSection';
 
 export default function RoutesActionButtons({
   routeSearch,
@@ -34,6 +35,9 @@ export default function RoutesActionButtons({
   // Run scheduler
   onRunScheduler,
   isRunningScheduler = false,
+  // Date picker
+  formatDate,
+  onDateChange,
 }) {
   const { t } = useTranslation('transportOrder');
 
@@ -108,6 +112,14 @@ export default function RoutesActionButtons({
           isMobile={false}
         />
       </Box>
+
+      {/* Date Picker - always shown directly left of Execute button */}
+      <DatePickerSection
+        selectedDate={selectedDate}
+        formatDate={formatDate}
+        onDateChange={onDateChange}
+        isToday={isToday}
+      />
 
       {/* Conditional buttons based on selected date */}
       {!isPastDate(selectedDate) ? (

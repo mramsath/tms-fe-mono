@@ -15,7 +15,6 @@ import {
   GridView as ViewModule,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
-import DatePickerSection from './DatePickerSection';
 import RoutesActionButtons from './RoutesActionButtons';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
@@ -122,16 +121,6 @@ export default function RoutesHeader({
           {showOutletsSection ? 'Hide' : 'Show'}
         </Button>
 
-        {/* Date Picker */}
-        <Box sx={{ flexShrink: 0 }}>
-          <DatePickerSection
-            selectedDate={selectedDate}
-            formatDate={formatDate}
-            onDateChange={onDateChange}
-            isToday={isToday}
-          />
-        </Box>
-
         {/* Select All Checkboxes (conditionally shown, now in the main flow) */}
         <Box
           display={'flex'}
@@ -224,6 +213,8 @@ export default function RoutesHeader({
           isRunningScheduler={isRunningScheduler}
           onUpdateAllRoutes={onUpdateAllRoutes}
           isUpdatingPlan={isUpdatingPlan}
+          formatDate={formatDate}
+          onDateChange={onDateChange}
           updateAllRouteLabel={
             isUpdatingPlan
               ? 'Saving routes...'
@@ -464,17 +455,6 @@ export default function RoutesHeader({
           flexShrink: 0,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          {/* View Toggle Buttons */}
-
-          <DatePickerSection
-            selectedDate={selectedDate}
-            formatDate={formatDate}
-            onDateChange={onDateChange}
-            isToday={isToday}
-          />
-        </Box>
-
         <RoutesActionButtons
           routeSearch={routeSearch}
           setRouteSearch={setRouteSearch}
@@ -499,6 +479,8 @@ export default function RoutesHeader({
           isRunningScheduler={isRunningScheduler}
           onUpdateAllRoutes={onUpdateAllRoutes}
           isUpdatingPlan={isUpdatingPlan}
+          formatDate={formatDate}
+          onDateChange={onDateChange}
           updateAllRouteLabel={
             isUpdatingPlan
               ? 'Saving routes...'
