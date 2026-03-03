@@ -160,7 +160,7 @@ export default function RoutesActionButtons({
                     ? { xs: '120px', sm: '85px', md: '100px' }
                     : { xs: '140px', sm: '100px', md: '120px' },
                   height: { xs: '40px', sm: '36px', md: '36px' },
-                  fontSize: { xs: '9px', sm: '8.5px', md: '11px' },
+                  fontSize: { xs: '9px', sm: '12px', md: '12px' },
                   px: { xs: 2, sm: 1, md: 1.25 },
                   opacity:
                     selectedScheduleIds.size === 0 ||
@@ -169,6 +169,8 @@ export default function RoutesActionButtons({
                     isExecutingRoutes
                       ? 1
                       : 1,
+
+                  textTransform: 'none',
                 }}
               >
                 {executeRoutesLabel}
@@ -211,12 +213,14 @@ export default function RoutesActionButtons({
           onClick={onUseTemplate}
           disabled={selectedScheduleIds.size === 0 || isUsingTemplate}
           sx={{
-            minWidth: { xs: '140px', sm: '130px', md: '120px' },
+            minWidth: { xs: '140px', sm: '120px', md: '120px' },
             height: { xs: '40px', sm: '38px', md: '36px' },
-            fontSize: { xs: '9px', sm: '10px', md: '11px' },
-            px: { xs: 2, sm: 1.5, md: 1.25 },
+            fontSize: { xs: '9px', sm: '12px', md: '12px' },
+            px: { xs: 2, sm: 1, md: 1.25 },
             opacity:
               selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
+
+            textTransform: 'none',
           }}
         >
           {isUsingTemplate
@@ -309,27 +313,27 @@ export default function RoutesActionButtons({
           }}
         />
       )}
-      {isPastDate(selectedDate) && (
+      {/* {isPastDate(selectedDate) && (
         <Button
           variant="contained"
           onClick={() => onCreateRoute()}
           disabled={true}
           sx={{
-            minWidth: { xs: '150px', sm: '140px', md: '130px' },
+            minWidth: { xs: '150px', sm: '120px', md: '130px' },
             textTransform: 'none',
             height: {
               xs: '40px !important',
               sm: '38px !important',
               md: '36px !important',
             },
-            fontSize: { xs: '9px', sm: '10px', md: '11px' },
+            fontSize: { xs: '9px', sm: '10px', md: '12px' },
             px: { xs: 1.5, sm: 1.25, md: 1 },
             opacity: 0.6,
           }}
         >
           {t('jobPlanner.assignRoute') || 'Assign Route'}
         </Button>
-      )}
+      )} */}
     </Box>
   );
 }

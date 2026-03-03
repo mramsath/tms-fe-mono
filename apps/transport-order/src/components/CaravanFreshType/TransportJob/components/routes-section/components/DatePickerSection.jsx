@@ -66,7 +66,8 @@ export default function DatePickerSection({
             sx={{
               minWidth: { xs: '60px', sm: '55px', md: '50px' },
               height: { xs: '32px', sm: '36px', md: '36px' },
-              fontSize: { xs: '0.75rem', sm: '0.7rem', md: '0.65rem' },
+              fontSize: { xs: '0.75rem', sm: '0.7rem', md: '0.75rem' },
+              textTransform: 'none',
               color: 'primary.main',
               borderColor: 'primary.main',
               px: { xs: 1, sm: 0.75, md: 0.5 },
@@ -124,7 +125,7 @@ export default function DatePickerSection({
             <CalendarToday
               sx={{
                 color: 'primary.main',
-                fontSize: { xs: 18, sm: 16, md: 14 },
+                fontSize: { xs: 18, sm: 14, md: 12 },
                 mr: { xs: 0.5, sm: 0.375, md: 0.25 },
               }}
             />
@@ -134,7 +135,7 @@ export default function DatePickerSection({
               sx={{
                 fontSize: {
                   xs: '0.875rem',
-                  sm: '0.8rem',
+                  sm: '0.7rem',
                   md: '0.75rem',
                 },
               }}
