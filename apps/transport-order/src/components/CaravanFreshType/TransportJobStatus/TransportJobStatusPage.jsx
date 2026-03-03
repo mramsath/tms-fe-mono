@@ -565,7 +565,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
           {/* Search Bar with Refresh, View Toggle and Export - Right Side */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Box
+            {/* <Box
               sx={{
                 width: { xs: 160, sm: 180, md: 200 },
                 '& > div': {
@@ -606,7 +606,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 value={searchQuery}
                 isMobile={false}
               />
-            </Box>
+            </Box> */}
 
             {/* Refresh Button */}
             <Button
@@ -645,7 +645,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               }}
             >
               Export
-            </Button>{/* New Load Screen Button */}
+            </Button>
+            {/* New Load Screen Button */}
             <Button
               variant="outlined"
               startIcon={<LocalShippingIcon />}
@@ -910,8 +911,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   ))}
                 </Select>
               </FormControl>
-
-
             </Stack>
           </Box>
         </Box>
