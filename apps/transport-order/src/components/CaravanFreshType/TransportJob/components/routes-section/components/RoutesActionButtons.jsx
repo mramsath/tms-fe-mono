@@ -58,7 +58,7 @@ export default function RoutesActionButtons({
       }}
     >
       {/* Route search */}
-      <Box
+      {/* <Box
         sx={{
           width: showOutletsSection
             ? { xs: 140, sm: 120, md: 150 }
@@ -111,7 +111,7 @@ export default function RoutesActionButtons({
           onSearch={setRouteSearch}
           isMobile={false}
         />
-      </Box>
+      </Box> */}
 
       {/* Date Picker - always shown directly left of Execute button */}
       <DatePickerSection
