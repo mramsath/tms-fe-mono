@@ -44,8 +44,8 @@ const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime }) => {
         onChange={(e) => setScheduleTime(e.target.value)}
         sx={{
           color: 'primary.main',
-          py: { xs: 1, sm: 0.5, md: 0.1 },
-          fontSize: { xs: '0.65rem', sm: '0.65rem', md: '0.75rem' },
+          py: { xs: 1, sm: 0.1, md: 0.1 },
+          fontSize: { xs: '0.65rem', sm: '0.75rem', md: '0.75rem' },
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: 'primary.main',
           },

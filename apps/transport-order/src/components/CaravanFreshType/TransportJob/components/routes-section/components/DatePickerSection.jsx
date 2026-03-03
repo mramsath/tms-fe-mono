@@ -7,11 +7,7 @@ import {
   Popover,
   Button,
 } from '@mui/material';
-import {
-  ChevronLeft,
-  ChevronRight,
-  CalendarToday,
-} from '@mui/icons-material';
+import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 import { Calendar } from 'primereact/calendar';
 
 export default function DatePickerSection({
@@ -54,7 +50,7 @@ export default function DatePickerSection({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        gap: { xs: 1, sm: 0.75, md: 0.5 },
+        gap: { xs: 1, sm: 0.75, md: 1 },
       }}
     >
       {/* Quick Today Button - Only show when not on today's page */}
@@ -69,7 +65,7 @@ export default function DatePickerSection({
             }}
             sx={{
               minWidth: { xs: '60px', sm: '55px', md: '50px' },
-              height: { xs: '32px', sm: '30px', md: '28px' },
+              height: { xs: '32px', sm: '36px', md: '36px' },
               fontSize: { xs: '0.75rem', sm: '0.7rem', md: '0.65rem' },
               color: 'primary.main',
               borderColor: 'primary.main',
@@ -93,7 +89,7 @@ export default function DatePickerSection({
           bgcolor: 'white',
           borderRadius: { xs: 1, sm: 1, md: 0.75 },
           border: '1px solid',
-          borderColor: 'grey.300',
+          borderColor: 'primary.main',
           overflow: 'hidden',
           height: { xs: '40px', sm: '38px', md: '36px' },
           '&:hover': { borderColor: 'primary.main' },
@@ -188,4 +184,3 @@ export default function DatePickerSection({
     </Box>
   );
 }
-
