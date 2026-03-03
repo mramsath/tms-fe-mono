@@ -377,7 +377,7 @@ export default function RoutesHeader({
       }}
       justifyContent={'space-between'}
     >
-      <Box display={'flex'} alignItems={'center'} gap={0.5} pt={0.1}>
+      <Box display={'flex'} alignItems={'center'} gap={0.3} pt={0.1}>
         {/* Toggle Button for Outlets Section */}
         <Button
           variant="outlined"
