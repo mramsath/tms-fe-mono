@@ -23,6 +23,65 @@ import RoutesActionButtons from './RoutesActionButtons';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
 
+const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime }) => {
+  return (
+    <FormControl
+      size="small"
+      sx={{
+        minWidth: 120,
+        mr: { xs: 1, sm: 1.5, md: 1.5 },
+        ml: { xs: 0, sm: 0, md: 1.5 },
+        textTransform: 'none',
+        borderRadius: 2,
+        px: { xs: 1, sm: 0.5, md: 0.75 },
+        // py: { xs: 0.25, sm: 0.25, md: 0.25 },
+        borderColor: 'primary.main',
+        color: 'primary.main',
+        fontSize: { xs: '0.65rem', sm: '0.65rem', md: '0.65rem' },
+        // minWidth: 'auto',
+        // height: { xs: '40px', sm: '36px', md: '36px' },
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+        // '&:hover': {
+        //   backgroundColor: 'primary.main',
+        //   color: 'white',
+        // },
+      }}
+    >
+      {/* <InputLabel id="schedule-type-label">Schedule Time</InputLabel> */}
+      <Select
+        labelId="schedule-type-label"
+        value={scheduleTime}
+        // label="Schedule"
+        onChange={(e) => setScheduleTime(e.target.value)}
+        sx={{
+          borderColor: 'primary.main',
+          color: 'primary.main',
+        }}
+      >
+        <MenuItem
+          sx={{ borderColor: 'primary.main', color: 'primary.main' }}
+          value="MORNING"
+        >
+          Morning
+        </MenuItem>
+        <MenuItem
+          sx={{ borderColor: 'primary.main', color: 'primary.main' }}
+          value="EVENING"
+        >
+          Evening
+        </MenuItem>
+        <MenuItem
+          sx={{ borderColor: 'primary.main', color: 'primary.main' }}
+          value="ON_DEMAND"
+        >
+          On Demand
+        </MenuItem>
+      </Select>
+    </FormControl>
+  );
+};
+
 export default function RoutesHeader({
   showOutletsSection,
   onToggleOutletsSection,
@@ -134,32 +193,11 @@ export default function RoutesHeader({
         </Button>
 
         {/* Select All Checkboxes (conditionally shown, now in the main flow) */}
-        <Box
-          display={'flex'}
-          alignItems={'center'}
-          gap={0.5}
-          sx={{ flexShrink: 0 }}
-        >
-          <FormControl
-            size="small"
-            sx={{
-              minWidth: 120,
-              mr: { xs: 1, sm: 1.5, md: 1.5 },
-              ml: { xs: 0, sm: 0, md: 1.5 },
-            }}
-          >
-            {/* <InputLabel id="schedule-type-label">Schedule Time</InputLabel> */}
-            <Select
-              labelId="schedule-type-label"
-              value={scheduleTime}
-              // label="Schedule"
-              onChange={(e) => setScheduleTime(e.target.value)}
-            >
-              <MenuItem value="MORNING">Morning</MenuItem>
-              <MenuItem value="EVENING">Evening</MenuItem>
-              <MenuItem value="ON_DEMAND">On Demand</MenuItem>
-            </Select>
-          </FormControl>
+        <Box display={'flex'} alignItems={'center'} gap={0.5} sx={{ flex: 1 }}>
+          <SelectRouteScheduleTime
+            scheduleTime={scheduleTime}
+            setScheduleTime={setScheduleTime}
+          />
           {isPastDate(selectedDate) &&
             getSelectableRouteScheduleIdsForTemplate().length > 0 && (
               <FormControlLabel
@@ -375,34 +413,10 @@ export default function RoutesHeader({
         >
           {showOutletsSection ? 'Hide' : 'Show Outlets'}
         </Button>
-        <FormControl
-          size="small"
-          sx={{
-            minWidth: 140,
-            mr: { xs: 1, sm: 1.5, md: 2 },
-          }}
-        >
-          {/* <InputLabel id="schedule-type-label">Schedule</InputLabel> */}
-          <Select
-            labelId="schedule-type-label"
-            value={scheduleTime}
-            // label="Schedule"
-            onChange={(e) => setScheduleTime(e.target.value)}
-          >
-            <MenuItem value="MORNING">Morning</MenuItem>
-            <MenuItem value="EVENING">Evening</MenuItem>
-            <MenuItem value="ON_DEMAND">On Demand</MenuItem>
-          </Select>
-        </FormControl>
-        {/* <Typography
-          fontWeight={600}
-          mr={{ xs: 1, sm: 1.5, md: 2 }}
-          sx={{
-            fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
-          }}
-        >
-          {t('jobPlanner.planYourRoute')}
-        </Typography> */}
+        <SelectRouteScheduleTime
+          scheduleTime={scheduleTime}
+          setScheduleTime={setScheduleTime}
+        />
 
         {/* Select All Checkboxes */}
         {isPastDate(selectedDate) &&
