@@ -45,7 +45,7 @@ export default function RoutesActionButtons({
     <Box
       sx={{
         display: 'flex',
-        gap: { xs: 0.5, sm: 0.5, md: 0.5 },
+        gap: { xs: 0.5, sm: 1, md: 1 },
         alignItems: 'center',
         flexWrap: 'nowrap',
         justifyContent: {
@@ -58,7 +58,7 @@ export default function RoutesActionButtons({
       }}
     >
       {/* Route search */}
-      <Box
+      {/* <Box
         sx={{
           width: showOutletsSection
             ? { xs: 140, sm: 120, md: 150 }
@@ -111,7 +111,7 @@ export default function RoutesActionButtons({
           onSearch={setRouteSearch}
           isMobile={false}
         />
-      </Box>
+      </Box> */}
 
       {/* Date Picker - always shown directly left of Execute button */}
       <DatePickerSection
@@ -129,14 +129,15 @@ export default function RoutesActionButtons({
           <Tooltip
             title={
               selectedScheduleIds.size === 0
-                ? t('jobPlanner.selectRoutesToExecute') || 'Select routes to execute'
+                ? t('jobPlanner.selectRoutesToExecute') ||
+                  'Select routes to execute'
                 : hasSelectedOverloadedRoutes()
-                  ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
+                ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
                   'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
-                  : isExecutingRoutes
-                    ? t('jobPlanner.executingRoutesTooltip') ||
-                    'Executing routes. Please wait...'
-                    : executeRoutesLabel
+                : isExecutingRoutes
+                ? t('jobPlanner.executingRoutesTooltip') ||
+                  'Executing routes. Please wait...'
+                : executeRoutesLabel
             }
             disableHoverListener={
               selectedScheduleIds.size > 0 &&
@@ -159,15 +160,17 @@ export default function RoutesActionButtons({
                     ? { xs: '120px', sm: '85px', md: '100px' }
                     : { xs: '140px', sm: '100px', md: '120px' },
                   height: { xs: '40px', sm: '36px', md: '36px' },
-                  fontSize: { xs: '9px', sm: '8.5px', md: '11px' },
+                  fontSize: { xs: '9px', sm: '12px', md: '12px' },
                   px: { xs: 2, sm: 1, md: 1.25 },
                   opacity:
                     selectedScheduleIds.size === 0 ||
-                      hasPendingChanges ||
-                      hasSelectedOverloadedRoutes() ||
-                      isExecutingRoutes
+                    hasPendingChanges ||
+                    hasSelectedOverloadedRoutes() ||
+                    isExecutingRoutes
                       ? 1
                       : 1,
+
+                  textTransform: 'none',
                 }}
               >
                 {executeRoutesLabel}
@@ -178,9 +181,11 @@ export default function RoutesActionButtons({
           {/* Clear Temporary Routes button - only show when temporary routes are selected */}
           {selectedTempRouteIds.size > 0 && (
             <Tooltip
-              title={`Clear ${selectedTempRouteIds.size
-                } selected temporary route${selectedTempRouteIds.size > 1 ? 's' : ''
-                }`}
+              title={`Clear ${
+                selectedTempRouteIds.size
+              } selected temporary route${
+                selectedTempRouteIds.size > 1 ? 's' : ''
+              }`}
             >
               <Button
                 variant="outlined"
@@ -208,12 +213,14 @@ export default function RoutesActionButtons({
           onClick={onUseTemplate}
           disabled={selectedScheduleIds.size === 0 || isUsingTemplate}
           sx={{
-            minWidth: { xs: '140px', sm: '130px', md: '120px' },
+            minWidth: { xs: '140px', sm: '120px', md: '120px' },
             height: { xs: '40px', sm: '38px', md: '36px' },
-            fontSize: { xs: '9px', sm: '10px', md: '11px' },
-            px: { xs: 2, sm: 1.5, md: 1.25 },
+            fontSize: { xs: '9px', sm: '12px', md: '12px' },
+            px: { xs: 2, sm: 1, md: 1.25 },
             opacity:
               selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
+
+            textTransform: 'none',
           }}
         >
           {isUsingTemplate
@@ -248,7 +255,7 @@ export default function RoutesActionButtons({
           runSchedulerDisabledTooltip={
             isRunningScheduler
               ? t('jobPlanner.runningScheduler') ||
-              'Running scheduler. Please wait...'
+                'Running scheduler. Please wait...'
               : ''
           }
           onExecuteRoutes={onExecuteRoutes}
@@ -261,14 +268,14 @@ export default function RoutesActionButtons({
           executeRoutesTooltip={
             selectedScheduleIds.size === 0
               ? t('jobPlanner.selectRoutesToExecute') ||
-              'Select routes to execute'
+                'Select routes to execute'
               : hasSelectedOverloadedRoutes()
-                ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
+              ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
                 'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
-                : isExecutingRoutes
-                  ? t('jobPlanner.executingRoutesTooltip') ||
-                  'Executing routes. Please wait...'
-                  : executeRoutesLabel
+              : isExecutingRoutes
+              ? t('jobPlanner.executingRoutesTooltip') ||
+                'Executing routes. Please wait...'
+              : executeRoutesLabel
           }
           onUpdateAllRoutes={onUpdateAllRoutes}
           updateRoutesDisabled={
@@ -281,18 +288,18 @@ export default function RoutesActionButtons({
             selectedScheduleIds.size === 0
               ? 'Select routes to update'
               : hasSelectedOverloadedRoutes()
-                ? 'Cannot save routes with overloaded capacity. Please fix the overloaded routes before saving.'
-                : isUpdatingPlan
-                  ? 'Updating plan. Please wait...'
-                  : updateAllRouteLabel
+              ? 'Cannot save routes with overloaded capacity. Please fix the overloaded routes before saving.'
+              : isUpdatingPlan
+              ? 'Updating plan. Please wait...'
+              : updateAllRouteLabel
           }
           isExecutingRoutes={isExecutingRoutes}
           isRunningScheduler={isRunningScheduler}
           isUpdatingPlan={isUpdatingPlan}
           sx={{
-            minWidth: showOutletsSection
-              ? { xs: '130px', sm: '110px', md: '120px' }
-              : { xs: '150px', sm: '125px', md: '130px' },
+            // minWidth: showOutletsSection
+            //   ? { xs: '130px', sm: '110px', md: '120px' }
+            //   : { xs: '150px', sm: '125px', md: '130px' },
             '& .MuiButton-root': {
               textTransform: 'none',
               height: {
@@ -306,27 +313,27 @@ export default function RoutesActionButtons({
           }}
         />
       )}
-      {isPastDate(selectedDate) && (
+      {/* {isPastDate(selectedDate) && (
         <Button
           variant="contained"
           onClick={() => onCreateRoute()}
           disabled={true}
           sx={{
-            minWidth: { xs: '150px', sm: '140px', md: '130px' },
+            minWidth: { xs: '150px', sm: '120px', md: '130px' },
             textTransform: 'none',
             height: {
               xs: '40px !important',
               sm: '38px !important',
               md: '36px !important',
             },
-            fontSize: { xs: '9px', sm: '10px', md: '11px' },
+            fontSize: { xs: '9px', sm: '10px', md: '12px' },
             px: { xs: 1.5, sm: 1.25, md: 1 },
             opacity: 0.6,
           }}
         >
           {t('jobPlanner.assignRoute') || 'Assign Route'}
         </Button>
-      )}
+      )} */}
     </Box>
   );
 }
