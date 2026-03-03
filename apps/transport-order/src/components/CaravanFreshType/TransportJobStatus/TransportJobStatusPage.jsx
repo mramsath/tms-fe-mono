@@ -65,8 +65,10 @@ import DateNavigation from '../TransportOrder/DateNavigation';
 import JobStatusTable from './JobStatusTable';
 import JobStatusCard from './JobStatusCard';
 import JobStatusCardDetails from './JobStatusCardDetails';
+import { useTranslation } from 'react-i18next';
 
 const TransportJobStatusPage = ({ loadView, userEmail }) => {
+  const { t } = useTranslation('transportOrder');
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -393,11 +395,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     compareTomorrow.setHours(0, 0, 0, 0);
 
     if (compareDate.getTime() === compareToday.getTime()) {
-      return 'Today';
+      return t('jobTrack.today');
     } else if (compareDate.getTime() === compareYesterday.getTime()) {
-      return 'Yesterday';
+      return t('jobTrack.yesterday');
     } else if (compareDate.getTime() === compareTomorrow.getTime()) {
-      return 'Tomorrow';
+      return t('jobTrack.tomorrow');
     } else {
       return date.toLocaleDateString('en-US', {
         weekday: 'short',
@@ -556,7 +558,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 color: 'text.primary',
               }}
             >
-              Transport Job Status
+              {t('jobTrack.transportJobStatus')}
             </Typography>
             <Typography variant="subtitle1" color="text.secondary">
               {formatSelectedDate(globalFilters.date)}
@@ -632,7 +634,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 textTransform: 'none',
               }}
             >
-              {refreshing ? 'Refreshing...' : 'Refresh'}
+              {refreshing ? t('jobTrack.refreshing') : t('jobTrack.refresh')}
             </Button>
 
             {/* Export Button */}
@@ -647,7 +649,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 height: '38px',
               }}
             >
-              Export
+              {t('jobTrack.export')}
             </Button>
             {/* New Load Screen Button */}
             <Button
@@ -665,7 +667,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 textTransform: 'none',
               }}
             >
-              Load
+              {t('jobTrack.load')}
             </Button>
             {/* View Toggle Buttons */}
             <ToggleButtonGroup
@@ -777,7 +779,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               variant="body2"
               sx={{ color: '#2e7d32', mt: 0.5, mb: { xs: 1, md: 0 } }}
             >
-              Click LOAD button to view loading screens.
+              {t('jobTrack.clickLoadToView')}
             </Typography>
           </Box>
 
@@ -827,7 +829,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   displayEmpty
                   sx={{ backgroundColor: 'white' }}
                 >
-                  <SelectMenuItem value="ALL">All Branches</SelectMenuItem>
+                  <SelectMenuItem value="ALL">
+                    {t('jobTrack.allBranches')}
+                  </SelectMenuItem>
                   {branches.map((b) => (
                     <SelectMenuItem key={b.id} value={b.id}>
                       {b.branchName}
@@ -866,7 +870,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   displayEmpty
                   sx={{ backgroundColor: 'white' }}
                 >
-                  <SelectMenuItem value="ALL">All Vehicles</SelectMenuItem>
+                  <SelectMenuItem value="ALL">
+                    {t('jobTrack.allVehicles')}
+                  </SelectMenuItem>
                   {vehicles.map((v) => (
                     <SelectMenuItem key={v.id} value={v.id}>
                       {v.registrationNumber ||

@@ -353,5 +353,22 @@
     "delete": "Delete",
     "update": "Update",
     "loading": "Loading..."
+  },
+  "jobTrack": {
+    "jobTracking": "Job Tracking",
+    "transportJobStatus": "Transport Job Status",
+    "selectDate": "Select Date",
+    "export": "Export",
+    "load": "Load",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "noData": "No transport job status data available for the selected date.",
+    "errorLoadingData": "Error loading transport job status data. Please try again.",
+    "clickLoadToView": "Click LOAD button to view loading screens.",
+    "allBranches": "All Branches",
+    "allVehicles": "All Vehicles",
+    "today": "Today",
+    "tommorrow": "Tomorrow",
+    "yesterday": "Yesterday"
   }
 }
