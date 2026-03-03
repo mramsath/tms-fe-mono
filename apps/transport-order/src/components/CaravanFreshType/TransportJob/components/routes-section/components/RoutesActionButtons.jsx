@@ -45,7 +45,7 @@ export default function RoutesActionButtons({
     <Box
       sx={{
         display: 'flex',
-        gap: { xs: 0.5, sm: 0.5, md: 0.5 },
+        gap: { xs: 0.5, sm: 0.5, md: 1 },
         alignItems: 'center',
         flexWrap: 'nowrap',
         justifyContent: {
@@ -129,14 +129,15 @@ export default function RoutesActionButtons({
           <Tooltip
             title={
               selectedScheduleIds.size === 0
-                ? t('jobPlanner.selectRoutesToExecute') || 'Select routes to execute'
+                ? t('jobPlanner.selectRoutesToExecute') ||
+                  'Select routes to execute'
                 : hasSelectedOverloadedRoutes()
-                  ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
+                ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
                   'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
-                  : isExecutingRoutes
-                    ? t('jobPlanner.executingRoutesTooltip') ||
-                    'Executing routes. Please wait...'
-                    : executeRoutesLabel
+                : isExecutingRoutes
+                ? t('jobPlanner.executingRoutesTooltip') ||
+                  'Executing routes. Please wait...'
+                : executeRoutesLabel
             }
             disableHoverListener={
               selectedScheduleIds.size > 0 &&
@@ -163,9 +164,9 @@ export default function RoutesActionButtons({
                   px: { xs: 2, sm: 1, md: 1.25 },
                   opacity:
                     selectedScheduleIds.size === 0 ||
-                      hasPendingChanges ||
-                      hasSelectedOverloadedRoutes() ||
-                      isExecutingRoutes
+                    hasPendingChanges ||
+                    hasSelectedOverloadedRoutes() ||
+                    isExecutingRoutes
                       ? 1
                       : 1,
                 }}
@@ -178,9 +179,11 @@ export default function RoutesActionButtons({
           {/* Clear Temporary Routes button - only show when temporary routes are selected */}
           {selectedTempRouteIds.size > 0 && (
             <Tooltip
-              title={`Clear ${selectedTempRouteIds.size
-                } selected temporary route${selectedTempRouteIds.size > 1 ? 's' : ''
-                }`}
+              title={`Clear ${
+                selectedTempRouteIds.size
+              } selected temporary route${
+                selectedTempRouteIds.size > 1 ? 's' : ''
+              }`}
             >
               <Button
                 variant="outlined"
@@ -248,7 +251,7 @@ export default function RoutesActionButtons({
           runSchedulerDisabledTooltip={
             isRunningScheduler
               ? t('jobPlanner.runningScheduler') ||
-              'Running scheduler. Please wait...'
+                'Running scheduler. Please wait...'
               : ''
           }
           onExecuteRoutes={onExecuteRoutes}
@@ -261,14 +264,14 @@ export default function RoutesActionButtons({
           executeRoutesTooltip={
             selectedScheduleIds.size === 0
               ? t('jobPlanner.selectRoutesToExecute') ||
-              'Select routes to execute'
+                'Select routes to execute'
               : hasSelectedOverloadedRoutes()
-                ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
+              ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
                 'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
-                : isExecutingRoutes
-                  ? t('jobPlanner.executingRoutesTooltip') ||
-                  'Executing routes. Please wait...'
-                  : executeRoutesLabel
+              : isExecutingRoutes
+              ? t('jobPlanner.executingRoutesTooltip') ||
+                'Executing routes. Please wait...'
+              : executeRoutesLabel
           }
           onUpdateAllRoutes={onUpdateAllRoutes}
           updateRoutesDisabled={
@@ -281,10 +284,10 @@ export default function RoutesActionButtons({
             selectedScheduleIds.size === 0
               ? 'Select routes to update'
               : hasSelectedOverloadedRoutes()
-                ? 'Cannot save routes with overloaded capacity. Please fix the overloaded routes before saving.'
-                : isUpdatingPlan
-                  ? 'Updating plan. Please wait...'
-                  : updateAllRouteLabel
+              ? 'Cannot save routes with overloaded capacity. Please fix the overloaded routes before saving.'
+              : isUpdatingPlan
+              ? 'Updating plan. Please wait...'
+              : updateAllRouteLabel
           }
           isExecutingRoutes={isExecutingRoutes}
           isRunningScheduler={isRunningScheduler}

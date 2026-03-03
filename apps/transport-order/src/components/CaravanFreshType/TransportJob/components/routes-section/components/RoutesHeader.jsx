@@ -23,60 +23,49 @@ import RoutesActionButtons from './RoutesActionButtons';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
 
+const scheduleOptions = [
+  { label: 'Morning', value: 'MORNING' },
+  { label: 'Evening', value: 'EVENING' },
+  { label: 'On Demand', value: 'ON_DEMAND' },
+];
+
 const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime }) => {
   return (
     <FormControl
       size="small"
       sx={{
-        minWidth: 120,
-        mr: { xs: 1, sm: 1.5, md: 1.5 },
-        ml: { xs: 0, sm: 0, md: 1.5 },
-        textTransform: 'none',
+        minWidth: 100,
         borderRadius: 2,
         px: { xs: 1, sm: 0.5, md: 0.75 },
-        // py: { xs: 0.25, sm: 0.25, md: 0.25 },
-        borderColor: 'primary.main',
-        color: 'primary.main',
-        fontSize: { xs: '0.65rem', sm: '0.65rem', md: '0.65rem' },
-        // minWidth: 'auto',
-        // height: { xs: '40px', sm: '36px', md: '36px' },
-        whiteSpace: 'nowrap',
-        flexShrink: 0,
-        // '&:hover': {
-        //   backgroundColor: 'primary.main',
-        //   color: 'white',
-        // },
       }}
     >
-      {/* <InputLabel id="schedule-type-label">Schedule Time</InputLabel> */}
       <Select
-        labelId="schedule-type-label"
         value={scheduleTime}
-        // label="Schedule"
         onChange={(e) => setScheduleTime(e.target.value)}
         sx={{
-          borderColor: 'primary.main',
           color: 'primary.main',
+          py: { xs: 1, sm: 0.5, md: 0.1 },
+          fontSize: { xs: '0.65rem', sm: '0.65rem', md: '0.75rem' },
+          '& .MuiOutlinedInput-notchedOutline': {
+            borderColor: 'primary.main',
+          },
+          '&:hover .MuiOutlinedInput-notchedOutline': {
+            borderColor: 'primary.main',
+          },
         }}
       >
-        <MenuItem
-          sx={{ borderColor: 'primary.main', color: 'primary.main' }}
-          value="MORNING"
-        >
-          Morning
-        </MenuItem>
-        <MenuItem
-          sx={{ borderColor: 'primary.main', color: 'primary.main' }}
-          value="EVENING"
-        >
-          Evening
-        </MenuItem>
-        <MenuItem
-          sx={{ borderColor: 'primary.main', color: 'primary.main' }}
-          value="ON_DEMAND"
-        >
-          On Demand
-        </MenuItem>
+        {scheduleOptions.map((option) => (
+          <MenuItem
+            key={option.value}
+            value={option.value}
+            sx={{
+              color: 'primary.main',
+              fontSize: { xs: '0.65rem', sm: '0.65rem', md: '0.75rem' },
+            }}
+          >
+            {option.label}
+          </MenuItem>
+        ))}
       </Select>
     </FormControl>
   );
@@ -137,6 +126,7 @@ export default function RoutesHeader({
     }
   };
 
+  // when outlet section is open, we switch to a more compact header layout to save vertical space
   if (variant === 'compact') {
     // Two-row layout when outlets section is open
     return (
@@ -376,7 +366,7 @@ export default function RoutesHeader({
         mb: { xs: 1, sm: 1.5, md: 2 },
         flexShrink: 0,
         flexDirection: { xs: 'column', sm: 'row' },
-        gap: { xs: 1, sm: 0.25 },
+        // gap: { xs: 1, sm: 0.25 },
         alignItems: 'center',
         flexWrap: 'nowrap',
         width: '100%',
@@ -387,7 +377,7 @@ export default function RoutesHeader({
       }}
       justifyContent={'space-between'}
     >
-      <Box display={'flex'} alignItems={'center'}>
+      <Box display={'flex'} alignItems={'center'} gap={0.5} pt={0.1}>
         {/* Toggle Button for Outlets Section */}
         <Button
           variant="outlined"
@@ -400,7 +390,7 @@ export default function RoutesHeader({
             py: { xs: 0.25, sm: 0.375, md: 0.25 },
             height: { xs: '40px', sm: '38px', md: '36px' },
             whiteSpace: 'nowrap',
-            mr: { xs: 1, sm: 1.5, md: 2 },
+            // mr: { xs: 1, sm: 1.5, md: 2 },
             borderColor: 'primary.main',
             color: 'primary.main',
             fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.75rem' },
