@@ -1224,7 +1224,7 @@ export default function RoutesSection({
           getSelectableTempRouteIds={getSelectableTempRouteIdsFn}
           isAllTempSelected={isAllTempSelectedFn}
           handleTempSelectAllToggle={handleTempSelectAllToggle}
-          variant={showOutletsSection ? 'compact' : 'default'}
+          variant={'default'}
           routeSearch={routeSearch}
           setRouteSearch={setRouteSearch}
           hasPendingChanges={hasPendingChanges}
