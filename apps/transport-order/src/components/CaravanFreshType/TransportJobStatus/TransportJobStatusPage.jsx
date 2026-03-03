@@ -627,8 +627,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               onClick={handleRefresh}
               disabled={refreshing}
               sx={{
-                minWidth: '120px',
-                height: '40px',
+                minWidth: '100px',
+                height: '38px',
+                textTransform: 'none',
               }}
             >
               {refreshing ? 'Refreshing...' : 'Refresh'}
@@ -642,6 +643,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               sx={{
                 backgroundColor: '#1976D2',
                 '&:hover': { backgroundColor: '#1565C0' },
+                textTransform: 'none',
+                height: '38px',
               }}
             >
               Export
@@ -654,11 +657,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               sx={{
                 borderColor: '#1976D2',
                 color: '#1976D2',
-                height: '40px',
+                height: '38px',
                 '&:hover': {
                   borderColor: '#1565C0',
                   backgroundColor: '#E3F2FD',
                 },
+                textTransform: 'none',
               }}
             >
               Load
@@ -740,7 +744,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             alignItems: 'flex-start',
             mb: 1,
             flexWrap: 'wrap',
-            gap: 4,
+            // gap: 4,
           }}
         >
           {/* Status Legend and Instructions - Left side */}
@@ -769,7 +773,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 </Box>
               ))}
             </Stack>
-            <Typography variant="body2" sx={{ color: '#2e7d32', mt: 0.5 }}>
+            <Typography
+              variant="body2"
+              sx={{ color: '#2e7d32', mt: 0.5, mb: { xs: 1, md: 0 } }}
+            >
               Click LOAD button to view loading screens.
             </Typography>
           </Box>
@@ -787,6 +794,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 onPrev={() => navigateDate('left')}
                 onNext={() => navigateDate('right')}
                 onLabelClick={handleCalendarClick}
+                sx={{ borderRadius: { xs: 1, sm: 2, md: 2 } }}
               />
 
               <FormControl
