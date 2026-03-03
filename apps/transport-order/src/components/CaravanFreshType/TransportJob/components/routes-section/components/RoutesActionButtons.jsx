@@ -45,7 +45,7 @@ export default function RoutesActionButtons({
     <Box
       sx={{
         display: 'flex',
-        gap: { xs: 0.5, sm: 0.5, md: 1 },
+        gap: { xs: 0.5, sm: 1, md: 1 },
         alignItems: 'center',
         flexWrap: 'nowrap',
         justifyContent: {
@@ -297,9 +297,9 @@ export default function RoutesActionButtons({
           isRunningScheduler={isRunningScheduler}
           isUpdatingPlan={isUpdatingPlan}
           sx={{
-            minWidth: showOutletsSection
-              ? { xs: '130px', sm: '110px', md: '120px' }
-              : { xs: '150px', sm: '125px', md: '130px' },
+            // minWidth: showOutletsSection
+            //   ? { xs: '130px', sm: '110px', md: '120px' }
+            //   : { xs: '150px', sm: '125px', md: '130px' },
             '& .MuiButton-root': {
               textTransform: 'none',
               height: {

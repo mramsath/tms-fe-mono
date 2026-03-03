@@ -501,7 +501,7 @@ export default function RoutesHeader({
         sx={{
           width: { xs: '100%', sm: 'auto' },
           display: 'flex',
-          gap: { xs: 0.5, sm: 0.25, md: 1 },
+          gap: { xs: 0.5, sm: 1, md: 1 },
           alignItems: 'center',
           flexWrap: 'nowrap',
           justifyContent: { xs: 'flex-start', sm: 'flex-end' },
