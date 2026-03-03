@@ -180,5 +180,22 @@
     "clickToViewRoute": "මාර්ග විස්තර පෙන්වන්න",
     "timeScheduleRequired": "කරුණාකර වේලා සැලැස්මක් තෝරන්න",
     "noRoutesAvailable": "මාර්ග නොමැති වේ"
+  },
+  "jobTrack": {
+    "jobTracking": "කාර්ය නිරීක්ෂණය",
+    "transportJobStatus": "ප්‍රවාහන කාර්ය තත්ත්වය",
+    "selectDate": "දිනය තෝරන්න",
+    "export": "අපනයනය කරන්න",
+    "load": "පැටවීම",
+    "refresh": "නැවුම් කරන්න",
+    "refreshing": "නැවුම් වෙමින්...",
+    "noData": "තෝරාගත් දිනය සඳහා ප්‍රවාහන රැකියා තත්ත්ව දත්ත නොමැත.",
+    "errorLoadingData": "ප්‍රවාහන රැකියා තත්ත්ව දත්ත පූරණය කිරීමේදී දෝෂයකි. කරුණාකර නැවත උත්සාහ කරන්න.",
+    "clickLoadToView": "දත්ත පෙන්වීමට පැටවීම බොත්තම ක්ලික් කරන්න.",
+    "allBranches": "සියලුම ශාඛා",
+    "allVehicles": "සියලුම වාහන",
+    "today": "අද",
+    "tommorrow": "හෙට",
+    "yesterday": "ඊයෙන්"
   }
 }
