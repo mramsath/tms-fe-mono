@@ -197,6 +197,14 @@
     "allVehicles": "සියලුම වාහන",
     "today": "අද",
     "tommorrow": "හෙට",
-    "yesterday": "ඊයෙන්"
+    "yesterday": "ඊයෙන්",
+    "jobNo": "කාර්ය අංකය",
+    "vehicle": "වාහනය",
+    "driver": "රියදුරු",
+    "route": "මාර්ගය",
+    "status": "තත්ත්වය",
+    "actions": "ක්‍රියා",
+    "progress": "ප්‍රගතිය",
+    "branches": "ශාඛා"
   }
 }

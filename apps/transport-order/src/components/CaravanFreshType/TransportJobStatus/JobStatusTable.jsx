@@ -20,6 +20,7 @@ import {
   LocationOn as LocationOnIcon,
   Visibility as VisibilityIcon,
 } from '@mui/icons-material';
+import { useTranslation } from 'react-i18next';
 
 const JobStatusTable = ({
   filteredJobs,
@@ -28,6 +29,7 @@ const JobStatusTable = ({
   getStatusColor,
   openDetails,
 }) => {
+  const { t } = useTranslation('transportOrder');
   return (
     <TableContainer
       component={Paper}
@@ -36,15 +38,31 @@ const JobStatusTable = ({
       <Table stickyHeader>
         <TableHead>
           <TableRow sx={{ backgroundColor: '#fafafa' }}>
-            <TableCell sx={{ fontWeight: 'bold' }}>Job No</TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>Vehicle</TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>Route</TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>Delivery Point</TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>Progress</TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>
+              {t('jobTrack.jobNo')}
+            </TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>
+              {t('jobTrack.vehicle')}
+            </TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>
+              {t('jobTrack.route')}
+            </TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>
+              {t('jobTrack.branches')}
+            </TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>
+              {t('jobTrack.progress')}
+            </TableCell>
             {/* <TableCell sx={{ fontWeight: 'bold' }}>Current Location</TableCell> */}
-            <TableCell sx={{ fontWeight: 'bold' }}>Driver</TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>
+              {t('jobTrack.driver')}
+            </TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>
+              {t('jobTrack.status')}
+            </TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>
+              {t('jobTrack.actions')}
+            </TableCell>
           </TableRow>
         </TableHead>
         <TableBody>

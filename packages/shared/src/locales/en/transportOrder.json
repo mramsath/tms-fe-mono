@@ -370,6 +370,14 @@
     "allVehicles": "All Vehicles",
     "today": "Today",
     "tommorrow": "Tomorrow",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "jobNo": "Job No",
+    "vehicle": "Vehicle",
+    "driver": "Driver",
+    "route": "Route",
+    "status": "Status",
+    "actions": "Actions",
+    "progress": "Progress",
+    "branches": "Branches"
   }
 }

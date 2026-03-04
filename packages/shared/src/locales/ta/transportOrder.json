@@ -201,6 +201,14 @@
     "allVehicles": "அனைத்து வாகனங்கள்",
     "today": "இன்று",
     "tommorrow": "நாளை",
-    "yesterday": "நேற்று"
+    "yesterday": "நேற்று",
+    "jobNo": "காரிய எண்",
+    "vehicle": "வாகனம்",
+    "driver": "இயக்குனர்",
+    "route": "பாதை",
+    "status": "நிலை",
+    "actions": "கிரியைகள்",
+    "progress": "முன்னேற்றம்",
+    "branches": "கிளைகள்"
   }
 }
