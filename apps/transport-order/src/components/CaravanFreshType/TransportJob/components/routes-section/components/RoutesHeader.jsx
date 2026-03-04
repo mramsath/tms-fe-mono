@@ -46,11 +46,16 @@ const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime }) => {
           color: 'primary.main',
           py: { xs: 1, sm: 0.1, md: 0.1 },
           fontSize: { xs: '0.65rem', sm: '0.75rem', md: '0.75rem' },
+          /* Border color */
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: 'primary.main',
           },
           '&:hover .MuiOutlinedInput-notchedOutline': {
             borderColor: 'primary.main',
+          },
+          /* Dropdown Arrow */
+          '& .MuiSelect-icon': {
+            color: 'primary.main',
           },
         }}
       >
