@@ -11,6 +11,7 @@ const GenericSearch = ({
   onFilterClick, // <-- Add this prop
   width = '100%',
   debounceMs = 500,
+  filterSx = {},
 }) => {
   const [searchTerm, setSearchTerm] = useState(value);
   const debounceRef = useRef(null);
@@ -103,6 +104,7 @@ const GenericSearch = ({
             '&:hover': {
               backgroundColor: '#424242',
             },
+            ...filterSx,
           }}
           onClick={onFilterClick} // <-- Call parent handler
         >

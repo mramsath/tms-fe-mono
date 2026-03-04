@@ -3578,6 +3578,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               value={searchQuery}
               isMobile={isMobile}
               onFilterClick={() => setShowFieldDialog(true)}
+              filterSx={{
+                backgroundColor: themeColors?.primary || '#313131',
+                '&:hover': {
+                  backgroundColor: themeColors?.primaryDark || '#222',
+                },
+              }}
             />
             {searchLoading && (
               <Box
@@ -3607,6 +3613,16 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             onNext={() => navigateDate('right')}
             onLabelClick={handleCalendarClick}
             userEmail={userEmail}
+            sx={{
+              borderColor: themeColors?.primary,
+
+              '&:hover': {
+                borderColor: themeColors?.primary,
+              },
+            }}
+            labelSx={{
+              color: themeColors?.primary,
+            }}
           />
 
           {/* New Job/New Order Buttons */}
