@@ -1555,18 +1555,17 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         // Columns to ignore
         const ignoredColumns = ['PROGRESS QTY', 'TRANSFER QTY', 'TOTAL'];
 
-        // Filter only real branch columns
         const branchColumns = matrixHeaderRow
-          .slice(1)
           .map((name, index) => ({
-            name,
-            index: index + 1, // actual column index in row
+            name: name?.toString().trim(),
+            index,
           }))
-          .filter(
-            (col) =>
-              col.name &&
-              !ignoredColumns.includes(col.name.toString().toUpperCase().trim())
-          );
+          .filter((col) => {
+            if (!col.name) return false;
+            if (col.index === 0) return false; // Skip PRODUCTS column
+
+            return !ignoredColumns.includes(col.name.toUpperCase());
+          });
 
         // Product rows start after header
         const productRows = rows.slice(matrixHeaderRowIndex + 1);
@@ -3578,6 +3577,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               value={searchQuery}
               isMobile={isMobile}
               onFilterClick={() => setShowFieldDialog(true)}
+              filterSx={{
+                backgroundColor: themeColors?.primary || '#313131',
+                '&:hover': {
+                  backgroundColor: themeColors?.primaryDark || '#222',
+                },
+              }}
             />
             {searchLoading && (
               <Box
@@ -3607,6 +3612,16 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             onNext={() => navigateDate('right')}
             onLabelClick={handleCalendarClick}
             userEmail={userEmail}
+            sx={{
+              borderColor: themeColors?.primary,
+
+              '&:hover': {
+                borderColor: themeColors?.primary,
+              },
+            }}
+            labelSx={{
+              color: themeColors?.primary,
+            }}
           />
 
           {/* New Job/New Order Buttons */}
@@ -3833,6 +3848,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setEditRowIdx(null);
             setEditRowData([]);
           }}
+          btnSx={{
+            backgroundColor: themeColors?.primary,
+            color: '#fff',
+          }}
         >
           <OrderExcelTable
             previewData={previewData}
@@ -3871,6 +3890,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setUploadMessage('');
             setEditRowIdx(null);
             setEditRowData([]);
+          }}
+          btnSx={{
+            backgroundColor: themeColors?.primary,
+            color: '#fff',
           }}
         >
           <OrderExcelErpTable
