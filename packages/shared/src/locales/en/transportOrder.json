@@ -378,6 +378,7 @@
     "status": "Status",
     "actions": "Actions",
     "progress": "Progress",
-    "branches": "Branches"
+    "branches": "Branches",
+    "deliveryPoints": "Delivery Points"
   }
 }

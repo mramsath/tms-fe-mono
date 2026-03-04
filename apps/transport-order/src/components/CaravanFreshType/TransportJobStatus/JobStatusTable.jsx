@@ -143,7 +143,7 @@ const JobStatusTable = ({
                               color: 'text.primary',
                             }}
                           >
-                            Delivery Points ({job.totalDeliveryPoints})
+                            {t('jobTrack.branches')} ({job.totalDeliveryPoints})
                           </Typography>
                           {job.deliveryPoints.map((deliveryPoint, idx) => (
                             <Box
@@ -210,7 +210,7 @@ const JobStatusTable = ({
                           variant="body2"
                           sx={{ fontWeight: 'medium' }}
                         >
-                          {job.totalDeliveryPoints} delivery points
+                          {job.totalDeliveryPoints} {t('jobTrack.branches')}
                         </Typography>
                       </Box>
                     </Tooltip>
