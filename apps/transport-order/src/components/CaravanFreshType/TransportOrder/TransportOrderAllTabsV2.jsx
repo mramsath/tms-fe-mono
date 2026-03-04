@@ -3849,6 +3849,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setEditRowIdx(null);
             setEditRowData([]);
           }}
+          btnSx={{
+            backgroundColor: themeColors?.primary,
+            color: '#fff',
+          }}
         >
           <OrderExcelTable
             previewData={previewData}
@@ -3887,6 +3891,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setUploadMessage('');
             setEditRowIdx(null);
             setEditRowData([]);
+          }}
+          btnSx={{
+            backgroundColor: themeColors?.primary,
+            color: '#fff',
           }}
         >
           <OrderExcelErpTable
