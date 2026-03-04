@@ -23,6 +23,7 @@ import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import SyncIcon from '@mui/icons-material/Sync';
 import CircularProgress from '@mui/material/CircularProgress';
+import { getTenantColors } from '../../utils/tenantTheme';
 
 const SplitButton = ({
   label,
@@ -76,14 +77,17 @@ const SplitButton = ({
   lastSyncTime = null,
   syncLabel = 'Wialon',
   syncDisabledTooltip = 'Sync in progress',
+  // Tenant theme prop
+  tenantId = null,
 }) => {
   const isXs = useMediaQuery('(max-width:900px)');
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
 
-  // Main color variables
-  const mainBg = '#313131';
-  const hoverBg = '#222';
+  // Tenant-aware color variables
+  const themeColors = getTenantColors(tenantId);
+  const mainBg = themeColors.primary;
+  const hoverBg = themeColors.primaryDark || themeColors.primary;
   const borderColor = '#fff';
   const textColor = '#fff';
   const disabledBg = '#d3d3d3';
@@ -350,9 +354,9 @@ const SplitButton = ({
                   deleteAllDisabled
                     ? undefined
                     : () => {
-                        handleMenuClose();
-                        onDeleteAll();
-                      }
+                      handleMenuClose();
+                      onDeleteAll();
+                    }
                 }
                 sx={{
                   py: 1.5,
@@ -500,9 +504,9 @@ const SplitButton = ({
                   isSyncing
                     ? undefined
                     : () => {
-                        handleMenuClose();
-                        onSync();
-                      }
+                      handleMenuClose();
+                      onSync();
+                    }
                 }
                 sx={{
                   py: 1.5,
