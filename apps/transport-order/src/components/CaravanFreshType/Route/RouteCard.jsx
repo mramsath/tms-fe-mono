@@ -106,73 +106,99 @@ const RouteCard = ({ route, onDelete, onUpdate, onView, userEmail, isChecked, on
       </Box>
 
       {/* Route Name */}
-      <Typography
-        variant="h6"
-        sx={{
-          fontWeight: '600',
-          color: '#1F1E1E',
-          fontSize: '16px',
-          fontFamily: 'Lato, sans-serif',
-          lineHeight: '1.5',
-        }}
-      >
-        {routeName || name}
-      </Typography>
+      <Box>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: '400',
+            color: '#4A4A4A',
+            fontSize: '12px',
+            fontFamily: 'Lato, sans-serif',
+            mb: 0.5,
+          }}
+        >
+          Route Name
+        </Typography>
+        <Typography
+          variant="h6"
+          sx={{
+            fontWeight: '600',
+            color: '#1F1E1E',
+            fontSize: '16px',
+            fontFamily: 'Lato, sans-serif',
+            lineHeight: '1.2',
+          }}
+        >
+          {routeName || name}
+        </Typography>
+      </Box>
 
       {/* Associated Branches */}
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '6px',
-          flex: 1,
-          maxHeight: '100px',
-          overflowY: 'auto',
-          alignContent: 'flex-start',
-          '&::-webkit-scrollbar': {
-            width: '4px',
-          },
-          '&::-webkit-scrollbar-thumb': {
-            backgroundColor: '#E5E7EB',
-            borderRadius: '10px',
-          },
-        }}
-      >
-        {branches.length > 0 ? (
-          branches.map((branch, index) => (
-            <Chip
-              key={branch.id || branch.branchId || index}
-              label={branch.name || branch.branchName || 'N/A'}
-              variant="outlined"
-              size="small"
+      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: '400',
+            color: '#4A4A4A',
+            fontSize: '12px',
+            fontFamily: 'Lato, sans-serif',
+          }}
+        >
+          Branches
+        </Typography>
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '6px',
+            maxHeight: '100px',
+            overflowY: 'auto',
+            alignContent: 'flex-start',
+            '&::-webkit-scrollbar': {
+              width: '4px',
+            },
+            '&::-webkit-scrollbar-thumb': {
+              backgroundColor: '#E5E7EB',
+              borderRadius: '10px',
+            },
+          }}
+        >
+          {branches.length > 0 ? (
+            branches.map((branch, index) => (
+              <Chip
+                key={branch.id || branch.branchId || index}
+                label={branch.name || branch.branchName || 'N/A'}
+                variant="outlined"
+                size="small"
+                sx={{
+                  fontSize: '11px',
+                  fontWeight: '500',
+                  height: '22px',
+                  borderColor: '#D1D5DB',
+                  color: '#4B5563',
+                  fontFamily: 'Lato, sans-serif',
+                  '&:hover': {
+                    backgroundColor: '#F3F4F6',
+                    borderColor: themeColors.primary || '#1976d2',
+                  }
+                }}
+              />
+            ))
+          ) : (
+            <Typography
+              variant="body2"
               sx={{
-                fontSize: '11px',
-                fontWeight: '500',
-                height: '22px',
-                borderColor: '#D1D5DB',
-                color: '#4B5563',
+                fontWeight: '400',
+                color: '#9CA3AF',
+                fontSize: '13px',
                 fontFamily: 'Lato, sans-serif',
-                '&:hover': {
-                  backgroundColor: '#F3F4F6',
-                  borderColor: themeColors.primary || '#1976d2',
-                }
+                fontStyle: 'italic',
               }}
-            />
-          ))
-        ) : (
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: '400',
-              color: '#9CA3AF',
-              fontSize: '13px',
-              fontFamily: 'Lato, sans-serif',
-              fontStyle: 'italic',
-            }}
-          >
-            No branches associated
-          </Typography>
-        )}
+            >
+              No branches associated
+            </Typography>
+          )}
+        </Box>
       </Box>
 
       {/* Bottom Row: Stops Count */}
