@@ -1555,18 +1555,17 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         // Columns to ignore
         const ignoredColumns = ['PROGRESS QTY', 'TRANSFER QTY', 'TOTAL'];
 
-        // Filter only real branch columns
         const branchColumns = matrixHeaderRow
-          .slice(1)
           .map((name, index) => ({
-            name,
-            index: index + 1, // actual column index in row
+            name: name?.toString().trim(),
+            index,
           }))
-          .filter(
-            (col) =>
-              col.name &&
-              !ignoredColumns.includes(col.name.toString().toUpperCase().trim())
-          );
+          .filter((col) => {
+            if (!col.name) return false;
+            if (col.index === 0) return false; // Skip PRODUCTS column
+
+            return !ignoredColumns.includes(col.name.toUpperCase());
+          });
 
         // Product rows start after header
         const productRows = rows.slice(matrixHeaderRowIndex + 1);
