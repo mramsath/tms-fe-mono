@@ -139,6 +139,7 @@
     "noVehicleAssignedDesc": "වාහනයක් පවරා නැත",
     "available": "ලබා ගත හැකි",
     "items": "අයිතම",
+    "crates": "කොට",
     "addedToRoute": "{branch} ({count} අයිතම) {route} වෙත එකතු කරන ලදී",
     "alreadyAssigned": "{branch} දැනටමත් මෙම මාර්ගයට පැවරා ඇත.",
     "cannotAddBranch": "{branch} ({count} අයිතම) එකතු කළ නොහැක. {route} සතුව ඉතිරි ධාරිතාව {capacity} අයිතම පමණි.",
@@ -196,6 +197,15 @@
     "allVehicles": "සියලුම වාහන",
     "today": "අද",
     "tommorrow": "හෙට",
-    "yesterday": "ඊයෙන්"
+    "yesterday": "ඊයෙන්",
+    "jobNo": "කාර්ය අංකය",
+    "vehicle": "වාහනය",
+    "driver": "රියදුරු",
+    "route": "මාර්ගය",
+    "status": "තත්ත්වය",
+    "actions": "ක්‍රියා",
+    "progress": "ප්‍රගතිය",
+    "branches": "ශාඛා",
+    "deliveryPoints": "බෙදාහැරීමේ ස්ථාන"
   }
 }

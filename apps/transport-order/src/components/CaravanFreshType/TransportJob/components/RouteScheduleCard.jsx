@@ -1325,14 +1325,14 @@ export default function RouteScheduleCard({
               sx={{ fontSize: { xs: '0.6rem', sm: '0.63rem', md: '0.65rem' } }}
             >
               {t('jobPlanner.available')}: {availableSpace}{' '}
-              {t('jobPlanner.items')}
+              {t('jobPlanner.crates')}
             </Typography>
             <Typography
               variant="caption"
               color={getCapacityColor()}
               sx={{ fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' } }}
             >
-              {totalItems}/{capacity} {t('jobPlanner.items')}
+              {totalItems}/{capacity} {t('jobPlanner.crates')}
               {filledPercentage > 100 && (
                 <span style={{ color: 'red', fontWeight: 'bold' }}>
                   {' '}

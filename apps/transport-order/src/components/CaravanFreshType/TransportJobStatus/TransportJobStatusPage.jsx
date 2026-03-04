@@ -205,7 +205,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             currentSteps: completedOrders,
             totalSteps: totalOrders,
             currentLocation: job.startLocation || '-',
-            driver: { name: job.driverName || '-', avatar: null },
+            driver: { name: job.driverName || '', avatar: null },
             status: job.transportJobStatus || 'PENDING',
             routeType: 'Standard',
             transportOrders: orders,
