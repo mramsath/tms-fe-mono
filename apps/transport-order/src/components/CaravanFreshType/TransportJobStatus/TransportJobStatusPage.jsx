@@ -34,6 +34,7 @@ import {
   FormatListBulleted as ViewListIcon,
   GridView as ViewModuleIcon,
   Download as DownloadIcon,
+  FileUpload as UploadIcon,
   Search as SearchIcon,
   ArrowBack as ArrowBackIcon,
   Refresh as RefreshIcon,
@@ -47,6 +48,7 @@ import {
   LoadingSpinner,
   StatusIndicators,
   GenericSearch,
+  getTenantColors,
 } from '@tms/shared';
 import {
   getAllVehicles,
@@ -97,6 +99,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedJobStatus, setSelectedJobStatus] =
     useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
+  // Get tenant theme colors
+  const themeColors = getTenantColors(userEmail);
+
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
@@ -553,7 +558,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         flexDirection: 'column',
         height: '90vh',
         overflow: 'hidden',
-        // backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
+        backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
       }}
     >
       <Box sx={{ p: 2, pl: 1 }}>
@@ -638,7 +643,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   <LoadingSpinner
                     variant="dotted-circle"
                     size={16}
-                    color="#053E7F"
+                    color={themeColors.primary}
                     showMessage={false}
                   />
                 ) : (
@@ -651,6 +656,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 minWidth: '100px',
                 height: '38px',
                 textTransform: 'none',
+                borderColor: themeColors.primary,
+                color: themeColors.primary,
+                '&:hover': {
+                  borderColor: themeColors.primary,
+                  backgroundColor: `${themeColors.primary}0a`, // very light version of primary for hover
+                },
               }}
             >
               {refreshing ? t('jobTrack.refreshing') : t('jobTrack.refresh')}
@@ -659,11 +670,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             {/* Export Button */}
             <Button
               variant="contained"
-              startIcon={<DownloadIcon />}
+              startIcon={<UploadIcon />}
               onClick={handleExport}
               sx={{
-                backgroundColor: '#1976D2',
-                '&:hover': { backgroundColor: '#1565C0' },
+                backgroundColor: themeColors.primary,
+                '&:hover': { backgroundColor: themeColors.primaryDark || themeColors.primary },
                 textTransform: 'none',
                 height: '38px',
               }}
@@ -676,12 +687,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               startIcon={<LocalShippingIcon />}
               onClick={openNewLoadScreen}
               sx={{
-                borderColor: '#1976D2',
-                color: '#1976D2',
+                borderColor: themeColors.primary,
+                color: themeColors.primary,
                 height: '38px',
                 '&:hover': {
-                  borderColor: '#1565C0',
-                  backgroundColor: '#E3F2FD',
+                  borderColor: themeColors.primary,
+                  backgroundColor: `${themeColors.primary}0a`,
                 },
                 textTransform: 'none',
               }}
@@ -713,11 +724,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                     sm: 38,
                   },
                   '&.Mui-selected': {
-                    backgroundColor: 'primary.backgroundSecondary',
-                    borderColor: 'black',
+                    backgroundColor: themeColors.backgroundTertiary || 'rgba(46, 125, 50, 0.12)',
+                    borderColor: themeColors.primary,
                     '&:hover': {
-                      backgroundColor: 'primary.backgroundSecondary',
-                      borderColor: 'primary.backgroundSecondary',
+                      backgroundColor: themeColors.backgroundTertiary || 'rgba(46, 125, 50, 0.12)',
+                      borderColor: themeColors.primary,
                     },
                   },
                   '&:hover': {
@@ -820,6 +831,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 onNext={() => navigateDate('right')}
                 onLabelClick={handleCalendarClick}
                 sx={{ borderRadius: { xs: 1, sm: 2, md: 2 } }}
+                labelSx={{ color: themeColors.primary }}
               />
 
               <FormControl
@@ -837,7 +849,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                       border: '1px solid #E0E0E0',
                     },
                     '&.Mui-focused fieldset': {
-                      border: '1px solid #1976D2',
+                      border: `1px solid ${themeColors.primary}`,
                     },
                   },
                   '& .MuiInputBase-input': {
@@ -878,7 +890,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                       border: '1px solid #E0E0E0',
                     },
                     '&.Mui-focused fieldset': {
-                      border: '1px solid #1976D2',
+                      border: `1px solid ${themeColors.primary}`,
                     },
                   },
                   '& .MuiInputBase-input': {
@@ -922,7 +934,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                       border: '1px solid #E0E0E0',
                     },
                     '&.Mui-focused fieldset': {
-                      border: '1px solid #1976D2',
+                      border: `1px solid ${themeColors.primary}`,
                     },
                   },
                   '& .MuiInputBase-input': {

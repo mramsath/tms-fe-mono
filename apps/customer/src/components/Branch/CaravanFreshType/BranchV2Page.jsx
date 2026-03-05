@@ -1556,8 +1556,8 @@ const Branches = ({
           backgroundColor: themeColors.cardBackground || '#fff',
           padding: '16px',
           marginTop: '8px',
-          borderRadius: '12px',
-          boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+          borderRadius: '16px',
+          border: `1px solid ${themeColors.borderColor}`, boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
             }`,
           display: 'flex',
           alignItems: 'center',
