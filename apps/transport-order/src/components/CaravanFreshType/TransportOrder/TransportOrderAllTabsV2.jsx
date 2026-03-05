@@ -1598,6 +1598,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           throw new Error('No valid order rows found');
         }
 
+        // Count unique branches
+        const uniqueBranches = new Set(explodedRows.map((r) => r.branchName));
+        const branchCount = uniqueBranches.size;
         /* ======================================================
            STEP 4: PREPARE TABLE
         ====================================================== */
@@ -1703,7 +1706,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         } else {
           setUploadStatus('success');
           setUploadMessage(
-            `ERP upload successful! ${effectiveRows.length} order row(s) validated.`
+            `ERP upload successful. ${branchCount} order${
+              branchCount !== 1 ? 's' : ''
+            } validated.`
           );
         }
       } catch (err) {
@@ -3876,6 +3881,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         onClose={handleModalCloseERP}
         maxWidth={tableData ? 'md' : 'sm'}
         title="Import Orders ERP"
+        btnSx={{
+          backgroundColor: themeColors?.primary,
+          color: '#fff',
+        }}
       >
         <OrderExcelErpModal
           handleFileUpload={handleFileUploadERP}

@@ -68,6 +68,7 @@ import JobStatusTable from './JobStatusTable';
 import JobStatusCard from './JobStatusCard';
 import JobStatusCardDetails from './JobStatusCardDetails';
 import { useTranslation } from 'react-i18next';
+import { SelectRouteScheduleTime } from '../TransportJob/components/routes-section/components/RoutesHeader';
 
 const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const { t } = useTranslation('transportOrder');
@@ -104,7 +105,15 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
+  const getRouteTimeSchedule = (date = new Date()) => {
+    const hour = date.getHours();
+    return hour < 12 ? 'MORNING' : 'EVENING';
+  };
 
+  // ✅ Lazy initialization (best practice)
+  const [scheduleTime, setScheduleTime] = useState(() =>
+    getRouteTimeSchedule()
+  );
   // Debounce the search query to avoid excessive API calls
   useEffect(() => {
     const handler = setTimeout(
@@ -483,27 +492,37 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     ROUTE_TYPE_COLORS[routeType] || ROUTE_TYPE_COLORS.DEFAULT;
   console.log({ transportJobs });
 
-  const filteredJobs = transportJobs.filter(
-    (job) =>
+  const filteredJobs = transportJobs.filter((job) => {
+    // General search query match
+    const matchesSearch =
       !searchQuery ||
-      job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (job.transportOrders &&
-        job.transportOrders.some(
-          (order) =>
-            (order.branchName &&
-              order.branchName
-                .toLowerCase()
-                .includes(searchQuery.toLowerCase())) ||
-            (order.deliveryLocationName &&
-              order.deliveryLocationName
-                .toLowerCase()
-                .includes(searchQuery.toLowerCase()))
-        ))
-  );
+      job.vehicleName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.driverName?.toLowerCase().includes(searchQuery.toLowerCase());
+
+    // Check if any order in this job matches the searchQuery
+    const orderMatchesSearch =
+      job.transportOrders?.some((order) => {
+        return (
+          (order.branchName &&
+            order.branchName
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase())) ||
+          (order.customerName &&
+            order.customerName
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase()))
+        );
+      }) ?? false;
+
+    // ✅ Job-level route schedule filter
+    const routeMatches =
+      job.transportOrders?.some(
+        (order) => order.routeScheduleTime === scheduleTime
+      ) ?? false;
+
+    // Include job if it matches search query AND route schedule
+    return (matchesSearch || orderMatchesSearch) && routeMatches;
+  });
 
   const openNewLoadScreen = () => {
     try {
@@ -655,7 +674,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               onClick={handleExport}
               sx={{
                 backgroundColor: themeColors.primary,
-                '&:hover': { backgroundColor: themeColors.primaryDark || themeColors.primary },
+                '&:hover': {
+                  backgroundColor:
+                    themeColors.primaryDark || themeColors.primary,
+                },
                 textTransform: 'none',
                 height: '38px',
               }}
@@ -705,10 +727,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                     sm: 38,
                   },
                   '&.Mui-selected': {
-                    backgroundColor: themeColors.backgroundTertiary || 'rgba(46, 125, 50, 0.12)',
+                    backgroundColor:
+                      themeColors.backgroundTertiary ||
+                      'rgba(46, 125, 50, 0.12)',
                     borderColor: themeColors.primary,
                     '&:hover': {
-                      backgroundColor: themeColors.backgroundTertiary || 'rgba(46, 125, 50, 0.12)',
+                      backgroundColor:
+                        themeColors.backgroundTertiary ||
+                        'rgba(46, 125, 50, 0.12)',
                       borderColor: themeColors.primary,
                     },
                   },
@@ -801,6 +827,39 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               spacing={0.5}
               sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}
             >
+              <SelectRouteScheduleTime
+                scheduleTime={scheduleTime}
+                setScheduleTime={setScheduleTime}
+                dropdownSx={{
+                  /* This targets the Select root */
+                  color: themeColors.primary,
+                  /* Target the actual outline border */
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: themeColors.primary,
+                  },
+                  /* On hover */
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: themeColors.primary,
+                  },
+                  /* Focused state */
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: themeColors.primary,
+                  },
+                  /* Dropdown icon */
+                  '& .MuiSelect-icon': {
+                    color: themeColors.primary,
+                  },
+                }}
+                labelSx={{
+                  color: themeColors.primary,
+                  '&.Mui-selected': {
+                    backgroundColor: `${themeColors.primary}1a`, // selected item
+                  },
+                  '&:hover': {
+                    backgroundColor: `${themeColors.primary}0a`, // hover item
+                  },
+                }}
+              />
               {/* Date Navigation with Left/Right Arrows */}
               <DateNavigation
                 label={formatDateDisplay(globalFilters.date)}
