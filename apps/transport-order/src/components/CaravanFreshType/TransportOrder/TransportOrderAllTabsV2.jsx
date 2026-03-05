@@ -3876,6 +3876,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         onClose={handleModalCloseERP}
         maxWidth={tableData ? 'md' : 'sm'}
         title="Import Orders ERP"
+        btnSx={{
+          backgroundColor: themeColors?.primary,
+          color: '#fff',
+        }}
       >
         <OrderExcelErpModal
           handleFileUpload={handleFileUploadERP}

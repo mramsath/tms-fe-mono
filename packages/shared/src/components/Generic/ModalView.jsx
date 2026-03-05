@@ -19,6 +19,7 @@ const ModalView = ({
   maxWidth,
   title = 'Bulk Upload',
   showTitle = true,
+  btnSx = {},
 }) => {
   return (
     <Dialog
@@ -63,6 +64,7 @@ const ModalView = ({
               backgroundColor: hoverBg,
               color: textColor,
             },
+            ...btnSx,
           }}
         >
           Close
