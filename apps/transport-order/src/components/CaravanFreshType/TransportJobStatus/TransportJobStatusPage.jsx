@@ -674,7 +674,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               onClick={handleExport}
               sx={{
                 backgroundColor: themeColors.primary,
-                '&:hover': { backgroundColor: themeColors.primaryDark || themeColors.primary },
+                '&:hover': {
+                  backgroundColor:
+                    themeColors.primaryDark || themeColors.primary,
+                },
                 textTransform: 'none',
                 height: '38px',
               }}
@@ -724,10 +727,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                     sm: 38,
                   },
                   '&.Mui-selected': {
-                    backgroundColor: themeColors.backgroundTertiary || 'rgba(46, 125, 50, 0.12)',
+                    backgroundColor:
+                      themeColors.backgroundTertiary ||
+                      'rgba(46, 125, 50, 0.12)',
                     borderColor: themeColors.primary,
                     '&:hover': {
-                      backgroundColor: themeColors.backgroundTertiary || 'rgba(46, 125, 50, 0.12)',
+                      backgroundColor:
+                        themeColors.backgroundTertiary ||
+                        'rgba(46, 125, 50, 0.12)',
                       borderColor: themeColors.primary,
                     },
                   },
@@ -823,6 +830,35 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               <SelectRouteScheduleTime
                 scheduleTime={scheduleTime}
                 setScheduleTime={setScheduleTime}
+                dropdownSx={{
+                  /* This targets the Select root */
+                  color: themeColors.primary,
+                  /* Target the actual outline border */
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: themeColors.primary,
+                  },
+                  /* On hover */
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: themeColors.primary,
+                  },
+                  /* Focused state */
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: themeColors.primary,
+                  },
+                  /* Dropdown icon */
+                  '& .MuiSelect-icon': {
+                    color: themeColors.primary,
+                  },
+                }}
+                labelSx={{
+                  color: themeColors.primary,
+                  '&.Mui-selected': {
+                    backgroundColor: `${themeColors.primary}1a`, // selected item
+                  },
+                  '&:hover': {
+                    backgroundColor: `${themeColors.primary}0a`, // hover item
+                  },
+                }}
               />
               {/* Date Navigation with Left/Right Arrows */}
               <DateNavigation

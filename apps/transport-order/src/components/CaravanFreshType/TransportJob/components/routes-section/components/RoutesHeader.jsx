@@ -29,7 +29,7 @@ const scheduleOptions = [
   { label: 'On Demand', value: 'ON_DEMAND' },
 ];
 
-export const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime }) => {
+export const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime,dropdownSx={},labelSx={} }) => {
   return (
     <FormControl
       size="small"
@@ -57,6 +57,7 @@ export const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime }) => {
           '& .MuiSelect-icon': {
             color: 'primary.main',
           },
+          ...dropdownSx,
         }}
       >
         {scheduleOptions.map((option) => (
@@ -66,6 +67,7 @@ export const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime }) => {
             sx={{
               color: 'primary.main',
               fontSize: { xs: '0.65rem', sm: '0.65rem', md: '0.75rem' },
+              ...labelSx
             }}
           >
             {option.label}
