@@ -29,7 +29,7 @@ const scheduleOptions = [
   { label: 'On Demand', value: 'ON_DEMAND' },
 ];
 
-const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime }) => {
+export const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime }) => {
   return (
     <FormControl
       size="small"
