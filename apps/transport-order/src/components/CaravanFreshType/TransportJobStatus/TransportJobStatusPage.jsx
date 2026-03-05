@@ -914,8 +914,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               <FormControl
                 size="small"
                 sx={{
-                  minWidth: 160,
-                  width: 160,
+                  minWidth: 100,
+                  width: 120,
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2,
                     height: '40px',
@@ -958,8 +958,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               <FormControl
                 size="small"
                 sx={{
-                  minWidth: 160,
-                  width: 160,
+                  minWidth: 100,
+                  width: 120,
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2,
                     height: '40px',
