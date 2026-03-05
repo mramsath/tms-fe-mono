@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Box, Button, useMediaQuery, useTheme, Typography } from '@mui/material';
+import { Box, Button, useMediaQuery, useTheme, Typography, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
   ConfirmationDialog,
@@ -26,9 +26,14 @@ import RouteCard from './RouteCard';
 import RouteForm from './RouteForm';
 import RouteExcelModal from './RouteExcelModal';
 import RouteExcelTable from './RouteExcelTable';
+import RouteDetailsDialog from './RouteDetailsDialog';
+import RouteTable from './RouteTable';
 
 import { getTenantColors } from '@tms/shared';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import GridViewIcon from '@mui/icons-material/GridView';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import { ToggleButton, ToggleButtonGroup, Tabs, Tab } from '@mui/material';
 const RoutePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('transportOrder');
   const themeColors = getTenantColors(userEmail);
@@ -50,6 +55,8 @@ const RoutePageV2 = ({ userEmail }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [routeToView, setRouteToView] = useState(null);
 
   // Excel upload states
   const [uploadStatus, setUploadStatus] = useState(null);
@@ -72,13 +79,48 @@ const RoutePageV2 = ({ userEmail }) => {
     last: false,
     empty: false,
   });
+  const [displayMode, setDisplayMode] = useState('grid'); // New state for display mode
+  const [selectedTab, setSelectedTab] = useState(0); // New state for tabs
+  const [selectedRouteForTab, setSelectedRouteForTab] = useState(null); // Selected route for branches tab
+  const [viewOnlyMode, setViewOnlyMode] = useState(false); // New state for view-only mode
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
+
+  // Check for route filter from navigation on component mount
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const routeId = urlParams.get('routeId');
+    const search = urlParams.get('search');
+
+    let searchValue = '';
+
+    if (routeId) {
+      searchValue = routeId;
+    } else if (search) {
+      searchValue = search;
+    }
+
+    // Also check sessionStorage for route filter
+    const routeFilter = sessionStorage.getItem('routeFilter');
+    if (routeFilter) {
+      searchValue = routeFilter;
+      sessionStorage.removeItem('routeFilter');
+    }
+
+    // Set search query if we have a search value
+    // This will trigger the existing useEffect that resets currentPage,
+    // which will cause fetchRoutes to be called with the new searchQuery
+    if (searchValue) {
+      setSearchQuery(searchValue);
+      setCurrentPage(1); // Ensure we start from page 1 when filtering
+    }
+  }, []);
 
   const bulkDeleteLabel = `Delete Route (${selectedRoutes.length})`;
 
@@ -196,6 +238,23 @@ const RoutePageV2 = ({ userEmail }) => {
     setSelectedRoute(route);
     setShowForm(true);
   };
+
+  const handleView = (route) => {
+    setRouteToView(route);
+    setViewModalOpen(true);
+  };
+
+  const handleCloseViewModal = () => {
+    setViewModalOpen(false);
+    setRouteToView(null);
+  };
+
+  const handleEditFromView = () => {
+    setSelectedRoute(routeToView);
+    setShowForm(true);
+    setViewModalOpen(false);
+  };
+
   const handleSearch = (query) => setSearchQuery(query);
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -582,11 +641,16 @@ const handleExportRoutesCSV = () => {
     return (
       <RouteForm
         route={selectedRoute}
+        viewOnlyMode={viewOnlyMode}
         onSaved={() => {
           setShowForm(false);
+          setViewOnlyMode(false);
           fetchRoutes();
         }}
-        onCancel={() => setShowForm(false)}
+        onCancel={() => {
+          setShowForm(false);
+          setViewOnlyMode(false);
+        }}
       />
     );
   }
@@ -702,47 +766,208 @@ const handleExportRoutesCSV = () => {
             }
             executeIcon={<DeleteForeverIcon />}
           />
+
+          {/* View Mode Toggle Buttons (hidden on Branches tab) */}
+          {selectedTab === 0 && (
+          <ToggleButtonGroup
+            value={displayMode}
+            exclusive
+            onChange={(event, nextMode) => {
+              if (nextMode) {
+                setDisplayMode(nextMode);
+              }
+            }}
+            size="small"
+            sx={{
+              '& .MuiToggleButton-root': {
+                border: '1px solid rgba(0, 0, 0, 0.12)',
+                px: {
+                  xs: 1,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                  sm: 1.5,
+                },
+                minWidth: {
+                  xs: 40,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                  sm: 44,
+                },
+                height: {
+                  xs: 36,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                  sm: 38,
+                },
+                '&.Mui-selected': {
+                  backgroundColor: 'primary.backgroundSecondary',
+                  borderColor: 'black',
+                  '&:hover': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'primary.backgroundSecondary',
+                  },
+                },
+                '&:hover': {
+                  backgroundColor: 'action.hover',
+                  borderColor: 'black',
+                },
+              },
+            }}
+          >
+            <ToggleButton value="grid" aria-label="grid view">
+              <GridViewIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)': '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+            <ToggleButton value="list" aria-label="list view">
+              <FormatListBulletedIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)': '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+          </ToggleButtonGroup>
+          )}
         </Box>
       </Box>
 
       <Box sx={{ flex: 1, overflow: 'auto' }}>
-        {loading ? (
-          <PageLoader message="Loading routes..." height="400px"   backgroundColor={themeColors.cardBackground || '#fff'}
-          sx={{
-            borderRadius: '12px',
-            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-            marginRight:"10px"
-          }}/>
-        ) : (
-          <Box display="flex" flexWrap="wrap" gap={2} pt={1}>
-            {routes.length === 0 ? (
+        {/* Only show tabs in list view */}
+        {displayMode === 'list' && (
+          <Tabs value={selectedTab} onChange={(event, newValue) => setSelectedTab(newValue)}>
+            <Tab label="Routes" />
+            <Tab label="Branches" disabled={!selectedRouteForTab} />
+          </Tabs>
+        )}
+        {/* In grid view, always show routes. In list view, show based on selected tab */}
+        {(displayMode === 'grid' || selectedTab === 0) && (
+          loading ? (
+            <PageLoader message="Loading routes..." height="400px"   backgroundColor={themeColors.cardBackground || '#fff'}
+            sx={{
+              borderRadius: '12px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              marginRight:"10px"
+            }}/>
+          ) : displayMode === 'grid' ? (
+            <Box display="flex" flexWrap="wrap" gap={2} pt={1}>
+              {routes.length === 0 ? (
+                <Box
+                  sx={{
+                    width: '100%',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    color: '#666',
+                    fontSize: '1.1rem',
+                  }}
+                >
+                  {searchQuery || dateRange || selectedStatus !== 'All'
+                    ? 'No routes found matching your criteria'
+                    : 'No routes found'}
+                </Box>
+              ) : (
+                routes.map((route) => (
+                  <RouteCard
+                    key={route.id}
+                    route={route}
+                    onDelete={openConfirmation}
+                    onUpdate={handleUpdate}
+                    onView={handleView}
+                    userEmail={userEmail}
+                    isChecked={selectedRoutes.some((r) => r.id === route.id)}
+                    onCheckboxToggle={handleCheckboxToggle}
+                    showCheckboxes={showCheckboxes}
+                  />
+                ))
+              )}
+            </Box>
+          ) : (
+            <RouteTable
+              routes={routes}
+              onView={(route) => {
+                setSelectedRoute(route);
+                setViewOnlyMode(true);
+                setShowForm(true);
+              }}
+              onEdit={handleUpdate}
+              onDelete={(id) => {
+                setSelectedId(id);
+                setShowConfirm(true);
+              }}
+              onSelectForBranches={(route) => {
+                setSelectedRouteForTab(route);
+                setSelectedTab(1);
+              }}
+            />
+          )
+        )}
+        {selectedTab === 1 && selectedRouteForTab && (
+          <Box sx={{ backgroundColor: themeColors?.cardBackground || '#fff', p: 2, borderRadius: '12px', mt: 2 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                mb: 2, 
+                fontWeight: 600,
+                fontSize: '16px',
+                color: '#1F1E1E' 
+              }}
+            >
+              Branches for Route: {selectedRouteForTab.routeName || selectedRouteForTab.name}
+            </Typography>
+            {selectedRouteForTab.defaultBranchLocationDTOS?.length > 0 ? (
               <Box
                 sx={{
                   width: '100%',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  color: '#666',
-                  fontSize: '1.1rem',
+                  overflowX: 'auto',
+                  pr: { xs: 1, sm: 2 },
                 }}
               >
-                {searchQuery || dateRange || selectedStatus !== 'All'
-                  ? 'No routes found matching your criteria'
-                  : 'No routes found'}
+                <TableContainer
+                  component={Paper}
+                  sx={{
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                    borderRadius: 2,
+                    overflow: 'auto',
+                    width: '100%',
+                    maxHeight: 'calc(75vh - 100px)',
+                  }}
+                >
+                  <Table size="small" stickyHeader>
+                    <TableHead
+                      sx={{
+                        backgroundColor: '#f7f9fb',
+                        '& .MuiTableCell-root': {
+                          backgroundColor: '#f7f9fb',
+                        },
+                      }}
+                    >
+                      <TableRow>
+                        <TableCell sx={{ fontWeight: 600 }}>Branch ID</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Branch Name</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {selectedRouteForTab.defaultBranchLocationDTOS.map((branch, index) => (
+                        <TableRow key={index} hover>
+                          <TableCell>{branch.id || branch.branchId || 'N/A'}</TableCell>
+                          <TableCell>{branch.branchName || branch.name || `Branch ${index + 1}`}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
               </Box>
             ) : (
-              routes.map((route) => (
-                <RouteCard
-                  key={route.id}
-                  route={route}
-                  onDelete={openConfirmation}
-                  onUpdate={handleUpdate}
-                  userEmail={userEmail}
-                  isChecked={selectedRoutes.some((r) => r.id === route.id)}
-                  onCheckboxToggle={handleCheckboxToggle}
-                  showCheckboxes={showCheckboxes}
-                />
-              ))
+              <Typography>No branches associated with this route.</Typography>
             )}
           </Box>
         )}
@@ -785,6 +1010,14 @@ const handleExportRoutesCSV = () => {
         onReject={() => setShowConfirm(false)}
         message="Do you really want to delete this route?"
         header="Delete Confirmation"
+      />
+
+      <RouteDetailsDialog
+        open={viewModalOpen}
+        onClose={handleCloseViewModal}
+        route={routeToView}
+        onEdit={handleEditFromView}
+        themeColors={themeColors}
       />
 
       {/* Import Routes Modal */}

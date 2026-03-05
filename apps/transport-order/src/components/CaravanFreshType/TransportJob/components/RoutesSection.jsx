@@ -1,29 +1,8 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
-import {
-  Paper,
-  Box,
-  Backdrop,
-  Button,
-  IconButton,
-  Tooltip,
-  Typography,
-  Checkbox,
-  FormControlLabel,
-  Popover,
-} from '@mui/material';
-import { Calendar } from 'primereact/calendar';
-import {
-  Menu,
-  Close,
-  ChevronLeft,
-  ChevronRight,
-  CalendarToday,
-} from '@mui/icons-material';
+import React, { useRef, useState, useCallback } from 'react';
+import { Paper, Box, Backdrop } from '@mui/material';
 import {
   PaginationComponent,
   LoadingSpinner,
-  SplitButton,
-  GenericSearch,
   getTenantColors,
 } from '@tms/shared';
 import AddRouteModal from './AddRouteModal';
@@ -107,6 +86,7 @@ import {
   executeTemplateCreation as executeTemplateCreationService,
   updateAllRoutes as updateAllRoutesService,
 } from './routes-section/services';
+import { set } from 'date-fns';
 
 export default function RoutesSection({
   routes,
@@ -138,7 +118,16 @@ export default function RoutesSection({
   const containerRef = useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
+  const getRouteTimeSchedule = (date = new Date()) => {
+    const hour = date.getHours();
+    return hour < 12 ? 'MORNING' : 'EVENING';
+  };
 
+  // ✅ Lazy initialization (best practice)
+  const [scheduleTime, setScheduleTime] = useState(() =>
+    getRouteTimeSchedule()
+  );
+  const [scheduleTimeLoading, setScheduleTimeLoading] = useState(false);
   // Use custom hooks for state management
   const {
     selectedScheduleIds,
@@ -167,7 +156,15 @@ export default function RoutesSection({
     pageSize,
     handlePageChange,
     handlePageSizeChange,
-  } = useRouteFilters(routes, tempRoutes, selectedDate, formatDate, isToday);
+  } = useRouteFilters(
+    routes,
+    tempRoutes,
+    selectedDate,
+    formatDate,
+    isToday,
+    scheduleTime,
+    setScheduleTimeLoading
+  );
 
   // Track initial routes data and modifications
   const [initialRoutesData, setInitialRoutesData] = useState(null);
@@ -215,7 +212,6 @@ export default function RoutesSection({
 
   // Loading state for running scheduler
   const [isRunningScheduler, setIsRunningScheduler] = useState(false);
-
   // Wrapper functions for route selection that include snackbar notifications
   const handleToggleRouteSelection = (scheduleId) => {
     baseHandleToggleRouteSelection(
@@ -235,8 +231,11 @@ export default function RoutesSection({
 
   // Helper functions using utilities
   const getSelectableRouteScheduleIdsForTemplateFn = useCallback(() => {
-    return getSelectableRouteScheduleIdsForTemplate(routes, selectedDate);
-  }, [routes, selectedDate]);
+    return getSelectableRouteScheduleIdsForTemplate(
+      visibleRoutes,
+      selectedDate
+    );
+  }, [visibleRoutes, selectedDate]);
 
   const getSelectablePermanentRouteIdsFn = useCallback(() => {
     return getSelectablePermanentRouteIds(routes, selectedDate);
@@ -247,8 +246,12 @@ export default function RoutesSection({
   }, [tempRoutes]);
 
   const isAllTemplateSelectedFn = useCallback(() => {
-    return isAllTemplateSelected(routes, selectedScheduleIds, selectedDate);
-  }, [routes, selectedScheduleIds, selectedDate]);
+    return isAllTemplateSelected(
+      visibleRoutes,
+      selectedScheduleIds,
+      selectedDate
+    );
+  }, [visibleRoutes, selectedScheduleIds, selectedDate]);
 
   const isAllPermanentSelectedFn = useCallback(() => {
     return isAllPermanentSelected(routes, selectedScheduleIds, selectedDate);
@@ -427,38 +430,56 @@ export default function RoutesSection({
       }
 
       // Get selected routes data for processJobInBulk
-      const selectedRoutes = routes.filter(route => {
+      const selectedRoutes = routes.filter((route) => {
         const scheduleId = getScheduleId(route);
         return selectedScheduleIdsArray.includes(scheduleId);
       });
 
       // Build payload for processJobInBulk
-      const processJobPayload = selectedRoutes.map(route => {
+      const processJobPayload = selectedRoutes.map((route) => {
         const scheduleId = getScheduleId(route);
-        const routeId = route.routeId || route.transportJobDTO?.routeId || route.id;
-        const routeDate = route.routeDate || route.transportJobDTO?.routeDate || formatDateForAPI(selectedDate);
+        const routeId =
+          route.routeId || route.transportJobDTO?.routeId || route.id;
+        const routeDate =
+          route.routeDate ||
+          route.transportJobDTO?.routeDate ||
+          formatDateForAPI(selectedDate);
         const vehicleId = route.transportJobDTO?.vehicleId;
-        
+
         // Extract transportIds from transportOrderDTOS or transportJobDTO.transportOrders
         let transportIds = [];
         let transportIdsSource = 'none';
-        
-        if (route.transportOrderDTOS && Array.isArray(route.transportOrderDTOS)) {
-          transportIds = route.transportOrderDTOS.map(order => order.id);
+
+        if (
+          route.transportOrderDTOS &&
+          Array.isArray(route.transportOrderDTOS)
+        ) {
+          transportIds = route.transportOrderDTOS.map((order) => order.id);
           transportIdsSource = 'transportOrderDTOS';
-        } else if (route.transportJobDTO?.transportOrders && Array.isArray(route.transportJobDTO.transportOrders)) {
-          transportIds = route.transportJobDTO.transportOrders.map(order => order.id);
+        } else if (
+          route.transportJobDTO?.transportOrders &&
+          Array.isArray(route.transportJobDTO.transportOrders)
+        ) {
+          transportIds = route.transportJobDTO.transportOrders.map(
+            (order) => order.id
+          );
           transportIdsSource = 'transportJobDTO.transportOrders';
         } else if (route.transportIds && Array.isArray(route.transportIds)) {
           transportIds = route.transportIds;
           transportIdsSource = 'transportIds';
-        } else if (route.transportJobDTO?.transportIds && Array.isArray(route.transportJobDTO.transportIds)) {
+        } else if (
+          route.transportJobDTO?.transportIds &&
+          Array.isArray(route.transportJobDTO.transportIds)
+        ) {
           transportIds = route.transportJobDTO.transportIds;
           transportIdsSource = 'transportJobDTO.transportIds';
         }
-        
-        console.log(`Route ${routeId} (${scheduleId}): transportIds found in ${transportIdsSource}, count: ${transportIds.length}`, transportIds);
-        
+
+        console.log(
+          `Route ${routeId} (${scheduleId}): transportIds found in ${transportIdsSource}, count: ${transportIds.length}`,
+          transportIds
+        );
+
         const active = route.active ?? route.transportJobDTO?.active ?? true;
 
         return {
@@ -1142,9 +1163,16 @@ export default function RoutesSection({
   };
 
   const handleUpdateAllRoutes = async () => {
+    // Use only the selected schedule IDs instead of all routes
+    const selectedScheduleIdsArray = Array.from(selectedScheduleIds);
+    // Get selected routes data for processJobInBulk
+    const selectedRoutes = routes.filter((route) => {
+      const scheduleId = getScheduleId(route);
+      return selectedScheduleIdsArray.includes(scheduleId);
+    });
     return updateAllRoutesService({
       selectedDate,
-      routes,
+      routes: selectedRoutes,
       hasModifications,
       isPastDate,
       isRouteExecuted,
@@ -1203,7 +1231,7 @@ export default function RoutesSection({
           getSelectableTempRouteIds={getSelectableTempRouteIdsFn}
           isAllTempSelected={isAllTempSelectedFn}
           handleTempSelectAllToggle={handleTempSelectAllToggle}
-          variant={showOutletsSection ? 'compact' : 'default'}
+          variant={'default'}
           routeSearch={routeSearch}
           setRouteSearch={setRouteSearch}
           hasPendingChanges={hasPendingChanges}
@@ -1226,6 +1254,8 @@ export default function RoutesSection({
           isRunningScheduler={isRunningScheduler}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          scheduleTime={scheduleTime}
+          setScheduleTime={setScheduleTime}
         />
 
         <Box
@@ -1319,7 +1349,9 @@ export default function RoutesSection({
                 size={60}
                 color="#053E7F"
                 message={
-                  routesLoading ? 'Loading routes...' : 'Executing routes...'
+                  routesLoading || scheduleTimeLoading
+                    ? 'Loading routes...'
+                    : 'Executing routes...'
                 }
               />
             </Backdrop>

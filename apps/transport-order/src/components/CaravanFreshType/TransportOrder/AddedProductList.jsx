@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Button, Typography } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close'; // Import the Close icon
+import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
 
 const AddedProductList = ({
@@ -8,7 +8,6 @@ const AddedProductList = ({
   editingProductIndex,
   setEditingProductIndex,
   categories = [],
-  products = [],
   allProducts = [],
 }) => {
   const { t } = useTranslation('transportOrder');
@@ -33,6 +32,16 @@ const AddedProductList = ({
     }
   };
 
+  // Helper: group products by type
+  const groupedProducts = {};
+  formik.values.packageCreateDTOS.forEach((pkg, packageIndex) => {
+    pkg.transportItemCreateDTOS.forEach((item, productIndex) => {
+      const type = pkg.type || 'Unnamed Package';
+      if (!groupedProducts[type]) groupedProducts[type] = [];
+      groupedProducts[type].push({ ...item, packageIndex, productIndex });
+    });
+  });
+
   return (
     <>
       <Box mb={2} mt={2}>
@@ -41,30 +50,27 @@ const AddedProductList = ({
         </Typography>
       </Box>
 
-      {formik.values.packageCreateDTOS.map((pkg, packageIndex) => (
-        <Box key={packageIndex} mb={3}>
-          {/* ✅ Only show header if items exist */}
-          {pkg.transportItemCreateDTOS?.length > 0 && (
-            <Typography
-              variant="subtitle2"
-              fontWeight={700}
-              color="primary"
-              gutterBottom
-            >
-              {pkg.type || 'Unnamed Package'}
-            </Typography>
-          )}
+      {Object.keys(groupedProducts).map((type) => (
+        <Box key={type} mb={3}>
+          <Typography
+            variant="subtitle2"
+            fontWeight={700}
+            color="primary"
+            gutterBottom
+          >
+            {type}
+          </Typography>
 
-          {/* Product list under this package */}
+          {/* Horizontal product list */}
           <Box display="flex" flexWrap="wrap" gap={2}>
-            {pkg.transportItemCreateDTOS.map((item, productIndex) => {
+            {groupedProducts[type].map((item, index) => {
               const matchingProduct = allProducts.find(
                 (product) => product.id === item.productId
               );
 
               return (
                 <Box
-                  key={productIndex}
+                  key={index}
                   display="flex"
                   alignItems="center"
                   p={1}
@@ -77,7 +83,9 @@ const AddedProductList = ({
                     fontWeight: '500',
                     cursor: 'pointer',
                   }}
-                  onClick={() => handleEditProduct(packageIndex, productIndex)}
+                  onClick={() =>
+                    handleEditProduct(item.packageIndex, item.productIndex)
+                  }
                 >
                   <Typography variant="body2" style={{ marginRight: '8px' }}>
                     {matchingProduct?.name || 'Unknown Item'}
@@ -103,7 +111,7 @@ const AddedProductList = ({
                     size="small"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleRemoveProduct(packageIndex, productIndex);
+                      handleRemoveProduct(item.packageIndex, item.productIndex);
                     }}
                     style={{
                       minWidth: '24px',

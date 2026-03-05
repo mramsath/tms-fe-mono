@@ -4,18 +4,15 @@ import {
   Button,
   Typography,
   useMediaQuery,
-  Grid,
-  Divider,
-  Chip,
-  Stack,
   useTheme,
-  Tooltip,
-  Checkbox,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import GridViewIcon from '@mui/icons-material/GridView';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 
 import VehicleCard from './VehicleCard';
+import VehicleTable from './VehicleTable';
 import VehicleForm from './VehicleFormV2';
 import VehicleDetailsDialog from './VehicleDetailsDialog';
 import { useTranslation } from 'react-i18next';
@@ -86,7 +83,7 @@ const PAGINATION_DEFAULTS = {
 const VehiclePageV2 = ({ userEmail }) => {
   const { t } = useTranslation('vehicle');
   const themeColors = getTenantColors(userEmail);
-
+  const tenantColors = getTenantColors(userEmail);
   // snack state
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -139,6 +136,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('grid');
   const [dateRange] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
@@ -243,9 +241,8 @@ const VehiclePageV2 = ({ userEmail }) => {
 
       setSnackbar({
         open: true,
-        message: `${
-          allVehiclesForExport.length
-        } vehicles exported successfully to ${format.toUpperCase()}!`,
+        message: `${allVehiclesForExport.length
+          } vehicles exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -445,8 +442,7 @@ const VehiclePageV2 = ({ userEmail }) => {
       });
       saveAs(
         blob,
-        `Vehicle_Upload_Template_Filled_${
-          new Date().toISOString().split('T')[0]
+        `Vehicle_Upload_Template_Filled_${new Date().toISOString().split('T')[0]
         }.xlsx`
       );
     } catch (error) {
@@ -694,7 +690,8 @@ const VehiclePageV2 = ({ userEmail }) => {
           padding: '16px',
           marginTop: '8px',
           marginRight: '10px',
-          borderRadius: '12px',
+          borderRadius: '16px',
+          border: `1px solid ${tenantColors.borderColor}`,
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           display: 'flex',
           alignItems: 'center',
@@ -719,7 +716,7 @@ const VehiclePageV2 = ({ userEmail }) => {
                   selectedStatus === 'All'
                     ? 'All'
                     : statuses.find((s) => s.status === selectedStatus)
-                        ?.displayName || selectedStatus
+                      ?.displayName || selectedStatus
                 }
                 onChange={(e) => {
                   const statusObj = statuses.find(
@@ -744,7 +741,7 @@ const VehiclePageV2 = ({ userEmail }) => {
                   selectedStatus === 'All'
                     ? 'All'
                     : statuses.find((s) => s.status === selectedStatus)
-                        ?.displayName || selectedStatus
+                      ?.displayName || selectedStatus
                 }
                 handleStatusClick={(displayName) => {
                   const statusObj = statuses.find(
@@ -824,25 +821,101 @@ const VehiclePageV2 = ({ userEmail }) => {
             </Button>
           )}
 
-          <SplitButton
-            label={t('vehicle')}
-            onLabelClick={() => setShowVehicleForm(true)}
-            showDropdown={true}
-            onExport={handleExportVehicles}
-            onImport={() => setModalOpen(true)}
-            onExecute={handleToggleSelectionMode}
-            onSync={handleSyncToggle}
-            isSyncing={isSyncing}
-            isSynced={isSynced}
-            lastSyncTime={lastSyncTime}
-            syncLabel="Wialon"
-            exportLabel="Export Vehicles"
-            importLabel="Import Vehicles"
-            executeLabel={
-              isSelectionMode ? 'Cancel selection' : 'Select to delete'
-            }
-            executeIcon={<DeleteForeverIcon />}
-          />
+          <Box
+            display="flex"
+            gap={1}
+            alignItems="center"
+            justifyContent={isMobile ? 'space-between' : 'flex-end'}
+          >
+            <SplitButton
+              label={t('vehicle')}
+              onLabelClick={() => setShowVehicleForm(true)}
+              showDropdown={true}
+              onExport={handleExportVehicles}
+              onImport={() => setModalOpen(true)}
+              onExecute={handleToggleSelectionMode}
+              onSync={handleSyncToggle}
+              isSyncing={isSyncing}
+              isSynced={isSynced}
+              lastSyncTime={lastSyncTime}
+              syncLabel="Wialon"
+              exportLabel="Export Vehicles"
+              importLabel="Import Vehicles"
+              executeLabel={
+                isSelectionMode ? 'Cancel selection' : 'Select to delete'
+              }
+              executeIcon={<DeleteForeverIcon />}
+            />
+            <ToggleButtonGroup
+              value={viewMode}
+              exclusive
+              onChange={(event, nextMode) => {
+                if (nextMode) {
+                  setViewMode(nextMode);
+                }
+              }}
+              size="small"
+              sx={{
+                '& .MuiToggleButton-root': {
+                  border: '1px solid rgba(0, 0, 0, 0.12)',
+                  px: {
+                    xs: 1,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                    sm: 1.5,
+                  },
+                  minWidth: {
+                    xs: 40,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                    sm: 44,
+                  },
+                  height: {
+                    xs: 36,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                    sm: 38,
+                  },
+                  '&.Mui-selected': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'black',
+                    '&:hover': {
+                      backgroundColor: 'primary.backgroundSecondary',
+                      borderColor: 'primary.backgroundSecondary',
+                    },
+                  },
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                    borderColor: 'black',
+                  },
+                },
+              }}
+            >
+              <ToggleButton value="list" aria-label="list view">
+                <FormatListBulletedIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
+              </ToggleButton>
+              <ToggleButton value="grid" aria-label="grid view">
+                <GridViewIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
         </Box>
       </Box>
 
@@ -861,7 +934,7 @@ const VehiclePageV2 = ({ userEmail }) => {
           <PageLoader
             message={`${t('loading')}...`}
             height="400px"
-            backgroundColor={themeColors?.cardBackground || '#fff'}
+            backgroundColor="transparent"
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
@@ -885,8 +958,8 @@ const VehiclePageV2 = ({ userEmail }) => {
               {searchLoading && searchQuery.trim()
                 ? 'Searching...'
                 : searchQuery || selectedStatus !== 'All'
-                ? 'No vehicles found matching your criteria'
-                : t('noVehiclesFound')}
+                  ? 'No vehicles found matching your criteria'
+                  : t('noVehiclesFound')}
             </Typography>
             <Typography variant="body2" sx={{ color: '#999' }}>
               {searchQuery || selectedStatus !== 'All'
@@ -894,7 +967,7 @@ const VehiclePageV2 = ({ userEmail }) => {
                 : 'No vehicles available'}
             </Typography>
           </Box>
-        ) : (
+        ) : viewMode === 'grid' ? (
           <Box
             display="flex"
             flexWrap="wrap"
@@ -922,6 +995,21 @@ const VehiclePageV2 = ({ userEmail }) => {
               />
             ))}
           </Box>
+        ) : (
+          <VehicleTable
+            vehicles={vehicles}
+            selectedVehicles={selectedVehicles}
+            isSelectionMode={isSelectionMode}
+            allSelected={allSelected}
+            someSelected={someSelected}
+            handleSelectAll={handleSelectAll}
+            handleCheckboxToggle={handleCheckboxToggle}
+            handleView={handleView}
+            handleUpdate={handleUpdate}
+            handleDelete={openConfirmation}
+            handleAssignDriver={handleAssignDriver}
+            userEmail={userEmail}
+          />
         )}
       </Box>
 
@@ -947,6 +1035,7 @@ const VehiclePageV2 = ({ userEmail }) => {
         first={currentPage === 1}
         last={currentPage >= Math.ceil(totalItems / pageSize)}
         empty={totalItems === 0}
+        tenantColors={themeColors}
       />
 
       <SnackbarComponentMUI

@@ -16,7 +16,7 @@ import TenantPage from '../tenants/TenantPage';
 import BusinessTypePage from '../business-types/BusinessTypePage';
 import UITypePage from '../ui-types/UITypePage';
 import UIComponentPage from '../ui-components/UIComponentPage';
-import WebSocketTest from '../websocket-testing/WebSocketTest';
+import WebSocketTest from '../websocket/WebSocketTest';
 // Remote component imports
 const RemoteDriverPage = React.lazy(() =>
   import('mfe_driver/DriverPage').catch(() => {
@@ -210,6 +210,16 @@ const RemoteFactoryExitUpdateScreen = React.lazy(() =>
   })
 );
 
+const RemoteBranchManagerUpdateScreen = React.lazy(() =>
+  import('mfe_transport_order/BranchManagerUpdateScreen').catch(() => {
+    return {
+      default: () => (
+        <div>Branch Manager Update Screen not found, please try again.</div>
+      ),
+    };
+  })
+);
+
 const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   // const [businessType, setBusinessType] = useState(null);
   // const [businessTypeLoading, setBusinessTypeLoading] = useState(false);
@@ -219,9 +229,10 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   const tenantId = userInfo?.tenantId;
   // Only check for 'standard' role if explicitly present, no fallback
   const foundRole = userInfo?.roles?.find((role) =>
-    ['admin', 'superadmin', 'standard'].includes(role?.toLowerCase?.())
+    ['admin', 'superadmin', 'standard', 'manager', 'branchmanager', 'user'].includes(role?.toLowerCase?.())
   );
-  const userRole = foundRole?.toLowerCase();
+  // Fallback to 'standard' if authenticated but no role found
+  const userRole = foundRole?.toLowerCase() || 'standard';
 
   // Helper function to get component type for a route
   const getComponentType = (routeName) => {
@@ -232,8 +243,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   };
 
   // Normalize dynamic tabs (e.g., "Transport Job Status/load/:id") to static keys for routing below
-  const lowerActive = activeMenuItem.toLowerCase();
-  let normalizedActive = activeMenuItem;
+  const lowerActive = (activeMenuItem || '').toLowerCase();
+  let normalizedActive = activeMenuItem || 'Dashboard';
+
+  // Handle case-insensitive matching for Branch Manager Update
+  if (lowerActive === 'branch manager update') {
+    normalizedActive = 'Branch Manager Update';
+  }
+
   if (lowerActive.startsWith('job tracking/load')) {
     normalizedActive = 'Job Tracking/load';
   }
@@ -283,8 +300,24 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
   // Simple tenant + role check
   // Only allow access if user has a valid role (admin, superadmin, or standard)
-  if (!tenantId || !userRole || !isRouteAllowed(tenantId, userRole, route)) {
-    return <div>Unauthorized Access</div>;
+  const isAllowed = tenantId && userRole && isRouteAllowed(tenantId, userRole, route);
+
+  if (!isAllowed) {
+    console.warn(`[AUTH ERROR] Unauthorized access attempt: Route: ${route}, Tenant: ${tenantId}, Role: ${userRole}`);
+    console.log('[AUTH ERROR] Full User Info:', userInfo);
+
+    return (
+      <div style={{ padding: '20px', textAlign: 'center', color: '#d32f2f' }}>
+        <h2 style={{ marginBottom: '10px' }}>Unauthorized Access</h2>
+        <div style={{ fontSize: '14px', color: '#666', marginTop: '20px', borderTop: '1px solid #eee', paddingTop: '20px' }}>
+          <strong>Debug Info:</strong>
+          <div style={{ marginTop: '10px' }}>Route: {route}</div>
+          <div>Tenant: {tenantId}</div>
+          <div>Role: {userRole}</div>
+          <div>Email: {userInfo?.email}</div>
+        </div>
+      </div>
+    );
   }
 
   const renderContent = () => {
@@ -418,7 +451,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('transportJobPlanning') === 'v2' ||
-            getComponentType('transportJobs') === 'v2' ? (
+              getComponentType('transportJobs') === 'v2' ? (
               <RemoteTransportJobPageBt2
                 token={token}
                 keycloak={keycloak}
@@ -475,7 +508,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('transportJobStatus') === 'v2' ||
-            getComponentType('jobTracking') === 'v2' ? (
+              getComponentType('jobTracking') === 'v2' ? (
               <RemoteTransportJobStatusPageBt2
                 token={token}
                 keycloak={keycloak}
@@ -544,6 +577,20 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             <RemoteFactoryExitUpdateScreen userEmail={userInfo.email} />
+          </Suspense>
+        );
+      case 'Branch Manager Update':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteBranchManagerUpdateScreen
+              userEmail={userInfo.email}
+              branchName={userInfo.branchName}
+              onBack={() => {
+                if (window.setActiveTab) {
+                  window.setActiveTab('Dashboard');
+                }
+              }}
+            />
           </Suspense>
         );
 

@@ -15,11 +15,15 @@ import AddIcon from '@mui/icons-material/Add';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import DescriptionIcon from '@mui/icons-material/Description';
+import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
+import BeenhereIcon from '@mui/icons-material/Beenhere';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import SyncIcon from '@mui/icons-material/Sync';
 import CircularProgress from '@mui/material/CircularProgress';
+import { getTenantColors } from '../../utils/tenantTheme';
 
 const SplitButton = ({
   label,
@@ -57,6 +61,15 @@ const SplitButton = ({
   runSchedulerLabel = 'Run Scheduler',
   runSchedulerDisabled = false,
   runSchedulerDisabledTooltip = 'Unable to run scheduler',
+
+  onExecuteRoutes,
+  executeRoutesLabel,
+  executeRoutesDisabled,
+  executeRoutesTooltip,
+  onUpdateAllRoutes,
+  updateRoutesDisabled,
+  updateAllRouteLabel,
+  onUpdateAllRoutesTooltip,
   // new props for Wialon sync inside dropdown
   onSync,
   isSyncing = false,
@@ -64,14 +77,17 @@ const SplitButton = ({
   lastSyncTime = null,
   syncLabel = 'Wialon',
   syncDisabledTooltip = 'Sync in progress',
+  // Tenant theme prop
+  tenantId = null,
 }) => {
   const isXs = useMediaQuery('(max-width:900px)');
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
 
-  // Main color variables
-  const mainBg = '#313131';
-  const hoverBg = '#222';
+  // Tenant-aware color variables
+  const themeColors = getTenantColors(tenantId);
+  const mainBg = themeColors.primary;
+  const hoverBg = themeColors.primaryDark || themeColors.primary;
   const borderColor = '#fff';
   const textColor = '#fff';
   const disabledBg = '#d3d3d3';
@@ -338,9 +354,9 @@ const SplitButton = ({
                   deleteAllDisabled
                     ? undefined
                     : () => {
-                        handleMenuClose();
-                        onDeleteAll();
-                      }
+                      handleMenuClose();
+                      onDeleteAll();
+                    }
                 }
                 sx={{
                   py: 1.5,
@@ -409,6 +425,71 @@ const SplitButton = ({
               </MenuItem>
             </Tooltip>
           )}
+          {onUpdateAllRoutes && onExecuteRoutes && <Divider />}
+          {onUpdateAllRoutes && (
+            <Tooltip
+              title={updateRoutesDisabled ? onUpdateAllRoutesTooltip : ''}
+            >
+              <MenuItem
+                onClick={updateRoutesDisabled ? undefined : onUpdateAllRoutes}
+                sx={{
+                  py: 1.5,
+                  opacity: updateRoutesDisabled ? 0.5 : 1,
+                  cursor: updateRoutesDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: updateRoutesDisabled
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  <BeenhereIcon
+                    sx={{ color: updateRoutesDisabled ? '#999' : '#1976d2' }}
+                  />
+                </ListItemIcon>
+                <ListItemText
+                  primary={updateAllRouteLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: updateRoutesDisabled ? '#999' : 'inherit',
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
+          )}
+          {onExecuteRoutes && (
+            <Tooltip title={executeRoutesDisabled ? executeRoutesTooltip : ''}>
+              <MenuItem
+                onClick={executeRoutesDisabled ? undefined : onExecuteRoutes}
+                sx={{
+                  py: 1.5,
+                  opacity: executeRoutesDisabled ? 0.5 : 1,
+                  cursor: executeRoutesDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: executeRoutesDisabled
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  <PlayCircleOutlineIcon
+                    sx={{ color: executeRoutesDisabled ? '#999' : '#2E7D32' }}
+                  />
+                </ListItemIcon>
+                <ListItemText
+                  primary={executeRoutesLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: executeRoutesDisabled ? '#999' : 'inherit',
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
+          )}
 
           {/* Sync Wialon option */}
           {onSync && (
@@ -423,9 +504,9 @@ const SplitButton = ({
                   isSyncing
                     ? undefined
                     : () => {
-                        handleMenuClose();
-                        onSync();
-                      }
+                      handleMenuClose();
+                      onSync();
+                    }
                 }
                 sx={{
                   py: 1.5,

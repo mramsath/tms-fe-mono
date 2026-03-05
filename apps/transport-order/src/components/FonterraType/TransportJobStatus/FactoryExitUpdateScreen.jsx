@@ -39,24 +39,6 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
   const themeColors = getTenantColors(userEmail);
 
-  const formatAssignedAtRange = useCallback((date) => {
-    try {
-      const d = date instanceof Date ? date : new Date(date);
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd} 00:00:00&${yyyy}-${mm}-${dd} 23:59:59`;
-    } catch {
-      return '';
-    }
-  }, []);
-
-  // Get today's date for filtering
-  const getTodayDate = useCallback(() => {
-    const today = new Date();
-    return formatAssignedAtRange(today);
-  }, [formatAssignedAtRange]);
-
   // Fetch jobs function - reusable for initial load and refresh
   const fetchJobs = useCallback(async (preserveSelection = false) => {
     // If a job is already pre-selected and we're not refreshing, skip fetching
@@ -67,13 +49,13 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
     try {
       setLoading(true);
-      const todayRange = getTodayDate();
+      const jobDate = new Date().toISOString().split('T')[0];
 
       const body = {
         filterFields: [
           // Only fetch PLANNED jobs for today
           { key: 'transportJobStatus', keyValue: 'LOADED' },
-          ...(todayRange ? [{ key: 'createdAt', keyValue: todayRange }] : [])
+          { key: 'jobDate', keyValue: jobDate }
         ],
         page: 0,
         size: 100, // Get more jobs for selection
@@ -125,7 +107,7 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
     } finally {
       setLoading(false);
     }
-  }, [preSelectedJob, getTodayDate]);
+  }, [preSelectedJob]); // Removed getTodayDate dependency
 
   // Fetch jobs on component mount - only once (unless preSelectedJob changes)
   useEffect(() => {
@@ -247,16 +229,16 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
 
   return (
-    <Box sx={{ 
-      display: 'flex', 
+    <Box sx={{
+      display: 'flex',
       flexDirection: 'column',
       height: '100vh',
       backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
       overflow: 'hidden'
     }}>
       {/* Header */}
-      <Box sx={{ 
-        p: 3, 
+      <Box sx={{
+        p: 3,
         backgroundColor: 'white',
         borderBottom: '1px solid #E6EEF6',
         boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
@@ -291,7 +273,7 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
             <Box sx={{ display: 'flex', gap: 3 }}>
               {/* Left Side - Job Dropdown */}
               <Box sx={{ flex: 1, minWidth: 200 }}>
-               
+
 
                 {/* Job Selection Dropdown - Only show when no preSelectedJob */}
                 {!preSelectedJob && (
@@ -342,12 +324,12 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
                   </FormControl>
                 )}
 
-                
+
               </Box>
 
               {/* Right Side - Job Information */}
               <Box sx={{ flex: 1, minWidth: 300 }}>
-               
+
 
                 {selectedJob && (
                   <Grid container spacing={2}>
@@ -452,8 +434,8 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
             {/* Job Details Summary */}
             {selectedJob && (
-              <Paper sx={{ 
-                p: 2, 
+              <Paper sx={{
+                p: 2,
                 backgroundColor: themeColors?.backgroundSecondary || '#f8f9fa',
                 border: '1px solid #E6EEF6'
               }}>
@@ -493,7 +475,7 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
               startIcon={sending ? <LoadingSpinner variant="dotted-circle" size={20} color="white" showMessage={false} /> : <SendIcon />}
               onClick={handleSendNotification}
               disabled={sending || !selectedJob}
-              sx={{ 
+              sx={{
                 py: 1.5,
                 backgroundColor: themeColors?.primary || '#F57C00',
                 '&:hover': { backgroundColor: themeColors?.primaryDark || '#E65100' },
@@ -508,8 +490,8 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
             {/* Status Update Details */}
             {selectedJob && (
-              <Paper sx={{ 
-                p: 1.5, 
+              <Paper sx={{
+                p: 1.5,
                 backgroundColor: '#FFF3E0',
                 border: '1px solid #FFB74D'
               }}>
@@ -543,4 +525,3 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
 };
 
 export default FactoryExitUpdateScreen;
-

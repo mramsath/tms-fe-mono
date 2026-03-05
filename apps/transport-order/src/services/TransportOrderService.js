@@ -374,3 +374,23 @@ export const getOrderDistancesTimes = async (vehicleId, orderIds = []) => {
     throw error;
   }
 };
+
+export const searchBranchManagerOrders = async (params = {}) => {
+  try {
+    const queryParams = createPaginationParams(params);
+    const response = await coreApiClient.post('/mobile/branch-manager/orders/search', queryParams);
+    return getPaginatedContent(response);
+  } catch (error) {
+    console.error('Error fetching branch manager orders:', error);
+    throw error;
+  }
+};
+export const confirmOrders = async (orderIds = []) => {
+  try {
+    const response = await coreApiClient.post('/mobile/confirm-orders', orderIds);
+    return response.data;
+  } catch (error) {
+    console.error('Error confirming orders:', error);
+    throw error;
+  }
+};

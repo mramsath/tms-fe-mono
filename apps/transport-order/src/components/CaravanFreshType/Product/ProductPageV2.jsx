@@ -248,13 +248,13 @@ const ProductPageV2 = ({ userEmail }) => {
     setShowProductForm(true);
   };
 
-const handleSearch = (query) => {
-  setSearchQuery((prev) => {
-    if (prev === query) return prev; // 🔒 prevent page reset
-    setCurrentPage(1);
-    return query;
-  });
-};
+  const handleSearch = (query) => {
+    setSearchQuery((prev) => {
+      if (prev === query) return prev; // 🔒 prevent page reset
+      setCurrentPage(1);
+      return query;
+    });
+  };
 
 
   const handleStatusClick = (status) => {
@@ -334,15 +334,15 @@ const handleSearch = (query) => {
                 (c.id && c.id === p.categoryId) ||
                 (c.name &&
                   c.name.toLowerCase().trim() ===
-                    String(p.categoryName || '')
-                      .toLowerCase()
-                      .trim()) ||
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim()) ||
                 (c.categoryId && c.categoryId === p.categoryId) ||
                 (c.categoryName &&
                   c.categoryName.toLowerCase().trim() ===
-                    String(p.categoryName || '')
-                      .toLowerCase()
-                      .trim())
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim())
             );
             return found ? found.name || found.categoryName : '';
           })();
@@ -378,9 +378,8 @@ const handleSearch = (query) => {
 
       setSnackbar({
         open: true,
-        message: `${
-          allProductsForExport.length
-        } products exported successfully to ${format.toUpperCase()}!`,
+        message: `${allProductsForExport.length
+          } products exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -601,15 +600,15 @@ const handleSearch = (query) => {
               (c.id && c.id === p.categoryId) ||
               (c.name &&
                 c.name.toLowerCase().trim() ===
-                  String(p.categoryName || '')
-                    .toLowerCase()
-                    .trim()) ||
+                String(p.categoryName || '')
+                  .toLowerCase()
+                  .trim()) ||
               (c.categoryId && c.categoryId === p.categoryId) ||
               (c.categoryName &&
                 c.categoryName.toLowerCase().trim() ===
-                  String(p.categoryName || '')
-                    .toLowerCase()
-                    .trim())
+                String(p.categoryName || '')
+                  .toLowerCase()
+                  .trim())
           );
           return found
             ? found.name || found.categoryName
@@ -776,8 +775,8 @@ const handleSearch = (query) => {
       // Always include the field in validation, even if empty
       rowObj[key] =
         idx !== -1 &&
-        editRowData[idx] !== undefined &&
-        editRowData[idx] !== null
+          editRowData[idx] !== undefined &&
+          editRowData[idx] !== null
           ? editRowData[idx]
           : '';
     });
@@ -1218,7 +1217,7 @@ const handleSearch = (query) => {
           <PageLoader
             message="Loading products..."
             height="400px"
-            backgroundColor={themeColors.cardBackground || '#fff'}
+            backgroundColor="transparent"
             sx={{
               borderRadius: '12px',
               boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',

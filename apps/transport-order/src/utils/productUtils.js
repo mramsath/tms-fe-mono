@@ -14,70 +14,126 @@ export const convertExcelDataToJson = (tableData) => {
   return jsonData;
 };
 
-// Normalize product data for backend submission
 export const normalizeProductData = (productData, categories = []) => {
   const normalized = { ...productData };
 
-  // If categoryName provided in the Excel row, resolve it to categoryId using provided categories list
-  if (
-    !normalized.categoryId &&
-    normalized.categoryName &&
-    categories &&
-    categories.length
-  ) {
+  // =========================
+  // Category resolution
+  // =========================
+  if (!normalized.categoryId && normalized.categoryName && categories?.length) {
     const found = categories.find(
       (c) =>
-        (c.id && String(c.id) === String(normalized.categoryName)) ||
-        (c.name &&
-          c.name.toLowerCase().trim() ===
-            String(normalized.categoryName).toLowerCase().trim()) ||
-        (c.categoryId &&
-          String(c.categoryId) === String(normalized.categoryName)) ||
-        (c.categoryName &&
-          c.categoryName.toLowerCase().trim() ===
-            String(normalized.categoryName).toLowerCase().trim())
+        String(c.id) === String(normalized.categoryName) ||
+        c.name?.toLowerCase().trim() ===
+          String(normalized.categoryName).toLowerCase().trim()
     );
-    if (found) normalized.categoryId = found.id || found.categoryId;
-    // Remove categoryName to avoid sending both
+
+    if (found) normalized.categoryId = Number(found.id);
     delete normalized.categoryName;
   }
 
-  // Convert categoryId to number if it's a string
-  if (normalized.categoryId && typeof normalized.categoryId === 'string') {
-    normalized.categoryId = parseInt(normalized.categoryId, 10);
+  if (typeof normalized.categoryId === 'string') {
+    normalized.categoryId = Number(normalized.categoryId);
   }
 
-  // Parse uomData if it's a JSON string
-  if (normalized.uomData && typeof normalized.uomData === 'string') {
-    try {
-      normalized.uomData = JSON.parse(normalized.uomData);
-    } catch (error) {
-      console.error('Error parsing uomData:', error);
-      normalized.uomData = [];
-    }
-  }
-
-  // Convert numeric fields to numbers if they're strings
-  const numericFields = ['height', 'weight', 'volume'];
-  numericFields.forEach((field) => {
-    if (normalized[field] && typeof normalized[field] === 'string') {
-      normalized[field] = parseFloat(normalized[field]);
+  // =========================
+  // Numeric conversions
+  // =========================
+  ['height', 'weight', 'volume'].forEach((field) => {
+    if (normalized[field] !== '' && normalized[field] !== null) {
+      normalized[field] = Number(normalized[field]);
     }
   });
 
-  // Convert boolean fields to boolean if they're strings
-  const booleanFields = ['isPerishable'];
-  booleanFields.forEach((field) => {
-    if (
-      normalized[field] !== undefined &&
-      normalized[field] !== null &&
-      normalized[field] !== ''
-    ) {
-      if (typeof normalized[field] === 'string') {
-        normalized[field] = normalized[field].toLowerCase() === 'true';
+  // =========================
+  // Boolean conversion
+  // =========================
+  if (typeof normalized.isPerishable === 'string') {
+    normalized.isPerishable = normalized.isPerishable.toLowerCase() === 'true';
+  }
+
+  // =========================
+  // ID conversion
+  // =========================
+  if (normalized.id && typeof normalized.id === 'string') {
+    normalized.id = Number(normalized.id);
+  }
+
+  // =========================
+  // UOM TRANSFORMATION (IMPORTANT)
+  // =========================
+  let uomData = [];
+
+  // Handle if uomData already exists (from Excel export)
+  if (normalized.uomData) {
+    if (typeof normalized.uomData === 'string') {
+      try {
+        // Try to parse if it's a JSON string
+        uomData = JSON.parse(normalized.uomData);
+      } catch (e) {
+        // If parsing fails, treat as empty
+        uomData = [];
       }
+    } else if (Array.isArray(normalized.uomData)) {
+      uomData = normalized.uomData;
     }
-  });
+  }
+
+  // If no uomData yet, try to build from flat fields
+  const hasUom =
+    normalized.uomCode ||
+    normalized.uomName ||
+    normalized.type ||
+    normalized.factor;
+
+  if (hasUom && uomData.length === 0) {
+    uomData = [
+      {
+        uomCode: normalized.uomCode || '',
+        uomName: normalized.uomName || '',
+        type: normalized.type ? [normalized.type] : [],
+        factor:
+          normalized.factor !== '' && normalized.factor !== null
+            ? Number(normalized.factor)
+            : 1,
+        preview: '',
+        isEditing: false,
+      },
+    ];
+  }
+
+  // Ensure type is always an array and has valid values
+  if (Array.isArray(uomData) && uomData.length > 0) {
+    uomData = uomData.map((uom) => ({
+      uomCode: uom.uomCode || '',
+      uomName: uom.uomName || '',
+      type: Array.isArray(uom.type) 
+        ? uom.type.filter(t => t) // Keep only non-empty values
+        : (uom.type ? [uom.type] : []),
+      factor:
+        uom.factor !== '' && uom.factor !== null
+          ? Number(uom.factor)
+          : 1,
+      preview: uom.preview || '',
+      isEditing: uom.isEditing || false,
+    }));
+  }
+
+  normalized.uomData = uomData;
+
+  // =========================
+  // Ensure required fields have default values for updates
+  // =========================
+  // For update operations, preserve or set these fields
+  if (!normalized.active && normalized.active !== false) {
+    normalized.active = true;
+  }
+
+  // Remove flat UOM fields (backend should not receive these)
+  delete normalized.uomCode;
+  delete normalized.uomName;
+  delete normalized.type;
+  delete normalized.factor;
 
   return normalized;
 };

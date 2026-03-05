@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { getTenantColors } from '@tms/shared';
-import TransportOrderCard from './TransportOrderCard';
 import TransportOrderTable from './TransportOrderTable';
 import { Box } from '@mui/material';
 import { PageLoader, BulkSelectionBar } from '@tms/shared';

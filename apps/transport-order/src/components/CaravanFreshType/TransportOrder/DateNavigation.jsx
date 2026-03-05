@@ -2,7 +2,14 @@ import React from 'react';
 import { Box, IconButton, Tooltip, Typography } from '@mui/material';
 import { ChevronLeft, ChevronRight, CalendarToday } from '@mui/icons-material';
 
-const DateNavigation = ({ label, onPrev, onNext, onLabelClick }) => {
+const DateNavigation = ({
+  label,
+  onPrev,
+  onNext,
+  onLabelClick,
+  sx,
+  labelSx,
+}) => {
   return (
     <Box
       sx={{
@@ -15,6 +22,7 @@ const DateNavigation = ({ label, onPrev, onNext, onLabelClick }) => {
         overflow: 'hidden',
         height: '40px',
         '&:hover': { borderColor: 'primary.main' },
+        ...sx,
       }}
     >
       <Tooltip title="Previous Day">
@@ -24,6 +32,7 @@ const DateNavigation = ({ label, onPrev, onNext, onLabelClick }) => {
           sx={{
             color: 'primary.main',
             p: { xs: 0.5, sm: 0.375, md: 0.25 },
+            ...labelSx,
           }}
         >
           <ChevronLeft sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
@@ -46,6 +55,7 @@ const DateNavigation = ({ label, onPrev, onNext, onLabelClick }) => {
               color: 'primary.main',
               fontSize: { xs: 18, sm: 16, md: 14 },
               mr: { xs: 0.5, sm: 0.375, md: 0.25 },
+              ...labelSx,
             }}
           />
           <Typography
@@ -57,6 +67,7 @@ const DateNavigation = ({ label, onPrev, onNext, onLabelClick }) => {
                 sm: '0.8rem',
                 md: '0.75rem',
               },
+              ...labelSx,
             }}
           >
             {label}
@@ -71,6 +82,7 @@ const DateNavigation = ({ label, onPrev, onNext, onLabelClick }) => {
           sx={{
             color: 'primary.main',
             p: { xs: 0.5, sm: 0.375, md: 0.25 },
+            ...labelSx,
           }}
         >
           <ChevronRight sx={{ fontSize: { xs: 20, sm: 18, md: 16 } }} />
@@ -81,5 +93,3 @@ const DateNavigation = ({ label, onPrev, onNext, onLabelClick }) => {
 };
 
 export default DateNavigation;
-
-

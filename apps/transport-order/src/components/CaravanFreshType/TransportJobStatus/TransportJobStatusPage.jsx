@@ -31,9 +31,10 @@ import { Calendar } from 'primereact/calendar';
 import {
   LocalShipping as LocalShippingIcon,
   LocationOn as LocationOnIcon,
-  ViewList as ViewListIcon,
-  ViewModule as ViewModuleIcon,
+  FormatListBulleted as ViewListIcon,
+  GridView as ViewModuleIcon,
   Download as DownloadIcon,
+  FileUpload as UploadIcon,
   Search as SearchIcon,
   ArrowBack as ArrowBackIcon,
   Refresh as RefreshIcon,
@@ -46,6 +47,8 @@ import {
   PageLoader,
   LoadingSpinner,
   StatusIndicators,
+  GenericSearch,
+  getTenantColors,
 } from '@tms/shared';
 import {
   getAllVehicles,
@@ -64,8 +67,11 @@ import DateNavigation from '../TransportOrder/DateNavigation';
 import JobStatusTable from './JobStatusTable';
 import JobStatusCard from './JobStatusCard';
 import JobStatusCardDetails from './JobStatusCardDetails';
+import { useTranslation } from 'react-i18next';
+import { SelectRouteScheduleTime } from '../TransportJob/components/routes-section/components/RoutesHeader';
 
 const TransportJobStatusPage = ({ loadView, userEmail }) => {
+  const { t } = useTranslation('transportOrder');
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -93,10 +99,21 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedJobStatus, setSelectedJobStatus] =
     useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
+  // Get tenant theme colors
+  const themeColors = getTenantColors(userEmail);
+
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
+  const getRouteTimeSchedule = (date = new Date()) => {
+    const hour = date.getHours();
+    return hour < 12 ? 'MORNING' : 'EVENING';
+  };
 
+  // ✅ Lazy initialization (best practice)
+  const [scheduleTime, setScheduleTime] = useState(() =>
+    getRouteTimeSchedule()
+  );
   // Debounce the search query to avoid excessive API calls
   useEffect(() => {
     const handler = setTimeout(
@@ -202,7 +219,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             currentSteps: completedOrders,
             totalSteps: totalOrders,
             currentLocation: job.startLocation || '-',
-            driver: { name: job.driverName || '-', avatar: null },
+            driver: { name: job.driverName || '', avatar: null },
             status: job.transportJobStatus || 'PENDING',
             routeType: 'Standard',
             transportOrders: orders,
@@ -392,11 +409,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     compareTomorrow.setHours(0, 0, 0, 0);
 
     if (compareDate.getTime() === compareToday.getTime()) {
-      return 'Today';
+      return t('jobTrack.today');
     } else if (compareDate.getTime() === compareYesterday.getTime()) {
-      return 'Yesterday';
+      return t('jobTrack.yesterday');
     } else if (compareDate.getTime() === compareTomorrow.getTime()) {
-      return 'Tomorrow';
+      return t('jobTrack.tomorrow');
     } else {
       return date.toLocaleDateString('en-US', {
         weekday: 'short',
@@ -475,27 +492,37 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     ROUTE_TYPE_COLORS[routeType] || ROUTE_TYPE_COLORS.DEFAULT;
   console.log({ transportJobs });
 
-  const filteredJobs = transportJobs.filter(
-    (job) =>
+  const filteredJobs = transportJobs.filter((job) => {
+    // General search query match
+    const matchesSearch =
       !searchQuery ||
-      job.vehicle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.deliveryPoint.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.currentLocation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (job.transportOrders &&
-        job.transportOrders.some(
-          (order) =>
-            (order.branchName &&
-              order.branchName
-                .toLowerCase()
-                .includes(searchQuery.toLowerCase())) ||
-            (order.deliveryLocationName &&
-              order.deliveryLocationName
-                .toLowerCase()
-                .includes(searchQuery.toLowerCase()))
-        ))
-  );
+      job.vehicleName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.driverName?.toLowerCase().includes(searchQuery.toLowerCase());
+
+    // Check if any order in this job matches the searchQuery
+    const orderMatchesSearch =
+      job.transportOrders?.some((order) => {
+        return (
+          (order.branchName &&
+            order.branchName
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase())) ||
+          (order.customerName &&
+            order.customerName
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase()))
+        );
+      }) ?? false;
+
+    // ✅ Job-level route schedule filter
+    const routeMatches =
+      job.transportOrders?.some(
+        (order) => order.routeScheduleTime === scheduleTime
+      ) ?? false;
+
+    // Include job if it matches search query AND route schedule
+    return (matchesSearch || orderMatchesSearch) && routeMatches;
+  });
 
   const openNewLoadScreen = () => {
     try {
@@ -531,10 +558,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         flexDirection: 'column',
         height: '90vh',
         overflow: 'hidden',
-        // backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
+        backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
       }}
     >
-      <Box sx={{ p: 2,pl:1 }}>
+      <Box sx={{ p: 2, pl: 1 }}>
         {/* Header with Controls on same line */}
         <Box
           sx={{
@@ -555,16 +582,58 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 color: 'text.primary',
               }}
             >
-              Transport Jobs Status
+              {t('jobTrack.transportJobStatus')}
             </Typography>
             <Typography variant="subtitle1" color="text.secondary">
-              {formatSelectedDate(globalFilters.date)} • {transportJobs.length}{' '}
-              active jobs
+              {formatSelectedDate(globalFilters.date)}
             </Typography>
           </Box>
 
           {/* Search Bar with Refresh, View Toggle and Export - Right Side */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            {/* <Box
+              sx={{
+                width: { xs: 160, sm: 180, md: 200 },
+                '& > div': {
+                  height: { xs: '40px', sm: '38px', md: '36px' },
+                },
+                '& .MuiTextField-root': {
+                  height: { xs: '40px', sm: '38px', md: '36px' },
+                  width: '100% !important',
+                },
+                '& .MuiInputBase-root': {
+                  height: { xs: '40px', sm: '38px', md: '36px' },
+                  minHeight: { xs: '40px', sm: '38px', md: '36px' },
+                },
+                '& .MuiOutlinedInput-input': {
+                  padding: {
+                    xs: '8px 12px',
+                    sm: '7px 12px',
+                    md: '6px 12px',
+                  },
+                  fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' },
+                },
+                '& > div > div:last-child': {
+                  display: 'none',
+                },
+                '& .MuiOutlinedInput-root': {
+                  height: { xs: '40px', sm: '38px', md: '36px' },
+                  backgroundColor: 'white',
+                  borderRadius: '8px !important',
+                  '& fieldset': {
+                    borderRadius: '8px !important',
+                  },
+                },
+              }}
+            >
+              <GenericSearch
+                placeholder="Search jobs..."
+                onSearch={setSearchQuery}
+                value={searchQuery}
+                isMobile={false}
+              />
+            </Box> */}
+
             {/* Refresh Button */}
             <Button
               variant="outlined"
@@ -574,7 +643,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   <LoadingSpinner
                     variant="dotted-circle"
                     size={16}
-                    color="#053E7F"
+                    color={themeColors.primary}
                     showMessage={false}
                   />
                 ) : (
@@ -584,74 +653,123 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               onClick={handleRefresh}
               disabled={refreshing}
               sx={{
-                minWidth: '120px',
-                height: '40px',
+                minWidth: '100px',
+                height: '38px',
+                textTransform: 'none',
+                borderColor: themeColors.primary,
+                color: themeColors.primary,
+                '&:hover': {
+                  borderColor: themeColors.primary,
+                  backgroundColor: `${themeColors.primary}0a`, // very light version of primary for hover
+                },
               }}
             >
-              {refreshing ? 'Refreshing...' : 'Refresh'}
+              {refreshing ? t('jobTrack.refreshing') : t('jobTrack.refresh')}
             </Button>
-            <TextField
-              size="small"
-              placeholder="Search here"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon />
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                backgroundColor: 'white',
-                minWidth: 200,
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: 2,
-                },
-                borderRadius: 2,
-              }}
-            />
 
             {/* Export Button */}
             <Button
               variant="contained"
-              startIcon={<DownloadIcon />}
+              startIcon={<UploadIcon />}
               onClick={handleExport}
               sx={{
-                backgroundColor: '#1976D2',
-                '&:hover': { backgroundColor: '#1565C0' },
+                backgroundColor: themeColors.primary,
+                '&:hover': {
+                  backgroundColor:
+                    themeColors.primaryDark || themeColors.primary,
+                },
+                textTransform: 'none',
+                height: '38px',
               }}
             >
-              Export
-            </Button>{/* New Load Screen Button */}
-              <Button
-                variant="outlined"
-                startIcon={<LocalShippingIcon />}
-                onClick={openNewLoadScreen}
-                sx={{
-                  borderColor: '#1976D2',
-                  color: '#1976D2',
-                  height: '40px',
-                  '&:hover': {
-                    borderColor: '#1565C0',
-                    backgroundColor: '#E3F2FD',
-                  },
-                }}
-              >
-                Load
-              </Button>
+              {t('jobTrack.export')}
+            </Button>
+            {/* New Load Screen Button */}
+            <Button
+              variant="outlined"
+              startIcon={<LocalShippingIcon />}
+              onClick={openNewLoadScreen}
+              sx={{
+                borderColor: themeColors.primary,
+                color: themeColors.primary,
+                height: '38px',
+                '&:hover': {
+                  borderColor: themeColors.primary,
+                  backgroundColor: `${themeColors.primary}0a`,
+                },
+                textTransform: 'none',
+              }}
+            >
+              {t('jobTrack.load')}
+            </Button>
             {/* View Toggle Buttons */}
             <ToggleButtonGroup
               value={viewMode}
               exclusive
               onChange={handleViewModeChange}
               size="small"
+              sx={{
+                '& .MuiToggleButton-root': {
+                  border: '1px solid rgba(0, 0, 0, 0.12)',
+                  px: {
+                    xs: 1,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                    sm: 1.5,
+                  },
+                  minWidth: {
+                    xs: 40,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                    sm: 44,
+                  },
+                  height: {
+                    xs: 36,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                    sm: 38,
+                  },
+                  '&.Mui-selected': {
+                    backgroundColor:
+                      themeColors.backgroundTertiary ||
+                      'rgba(46, 125, 50, 0.12)',
+                    borderColor: themeColors.primary,
+                    '&:hover': {
+                      backgroundColor:
+                        themeColors.backgroundTertiary ||
+                        'rgba(46, 125, 50, 0.12)',
+                      borderColor: themeColors.primary,
+                    },
+                  },
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                    borderColor: 'black',
+                  },
+                },
+              }}
             >
-              <ToggleButton value="list" sx={{ px: 1 }}>
-                <ViewListIcon />
+              <ToggleButton value="list" aria-label="list view">
+                <ViewListIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
               </ToggleButton>
-              <ToggleButton value="grid" sx={{ px: 1 }}>
-                <ViewModuleIcon />
+              <ToggleButton value="grid" aria-label="grid view">
+                <ViewModuleIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
               </ToggleButton>
             </ToggleButtonGroup>
           </Box>
@@ -662,14 +780,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           sx={{
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             mb: 1,
             flexWrap: 'wrap',
-            gap: 2,
+            // gap: 4,
           }}
         >
-          {/* Status Legend - Left side */}
-          <Box>
+          {/* Status Legend and Instructions - Left side */}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Stack
               direction="row"
               spacing={1}
@@ -694,21 +812,62 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 </Box>
               ))}
             </Stack>
+            <Typography
+              variant="body2"
+              sx={{ color: '#2e7d32', mt: 0.5, mb: { xs: 1, md: 0 } }}
+            >
+              {t('jobTrack.clickLoadToView')}
+            </Typography>
           </Box>
 
           {/* Global Filters - Right side */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
             <Stack
               direction="row"
               spacing={0.5}
               sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}
             >
+              <SelectRouteScheduleTime
+                scheduleTime={scheduleTime}
+                setScheduleTime={setScheduleTime}
+                dropdownSx={{
+                  /* This targets the Select root */
+                  color: themeColors.primary,
+                  /* Target the actual outline border */
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: themeColors.primary,
+                  },
+                  /* On hover */
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: themeColors.primary,
+                  },
+                  /* Focused state */
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: themeColors.primary,
+                  },
+                  /* Dropdown icon */
+                  '& .MuiSelect-icon': {
+                    color: themeColors.primary,
+                  },
+                }}
+                labelSx={{
+                  color: themeColors.primary,
+                  '&.Mui-selected': {
+                    backgroundColor: `${themeColors.primary}1a`, // selected item
+                  },
+                  '&:hover': {
+                    backgroundColor: `${themeColors.primary}0a`, // hover item
+                  },
+                }}
+              />
               {/* Date Navigation with Left/Right Arrows */}
               <DateNavigation
                 label={formatDateDisplay(globalFilters.date)}
                 onPrev={() => navigateDate('left')}
                 onNext={() => navigateDate('right')}
                 onLabelClick={handleCalendarClick}
+                sx={{ borderRadius: { xs: 1, sm: 2, md: 2 } }}
+                labelSx={{ color: themeColors.primary }}
               />
 
               <FormControl
@@ -726,7 +885,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                       border: '1px solid #E0E0E0',
                     },
                     '&.Mui-focused fieldset': {
-                      border: '1px solid #1976D2',
+                      border: `1px solid ${themeColors.primary}`,
                     },
                   },
                   '& .MuiInputBase-input': {
@@ -741,7 +900,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   displayEmpty
                   sx={{ backgroundColor: 'white' }}
                 >
-                  <SelectMenuItem value="ALL">All Branches</SelectMenuItem>
+                  <SelectMenuItem value="ALL">
+                    {t('jobTrack.allBranches')}
+                  </SelectMenuItem>
                   {branches.map((b) => (
                     <SelectMenuItem key={b.id} value={b.id}>
                       {b.branchName}
@@ -753,8 +914,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               <FormControl
                 size="small"
                 sx={{
-                  minWidth: 160,
-                  width: 160,
+                  minWidth: 100,
+                  width: 120,
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2,
                     height: '40px',
@@ -765,7 +926,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                       border: '1px solid #E0E0E0',
                     },
                     '&.Mui-focused fieldset': {
-                      border: '1px solid #1976D2',
+                      border: `1px solid ${themeColors.primary}`,
                     },
                   },
                   '& .MuiInputBase-input': {
@@ -780,7 +941,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   displayEmpty
                   sx={{ backgroundColor: 'white' }}
                 >
-                  <SelectMenuItem value="ALL">All Vehicles</SelectMenuItem>
+                  <SelectMenuItem value="ALL">
+                    {t('jobTrack.allVehicles')}
+                  </SelectMenuItem>
                   {vehicles.map((v) => (
                     <SelectMenuItem key={v.id} value={v.id}>
                       {v.registrationNumber ||
@@ -795,8 +958,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               <FormControl
                 size="small"
                 sx={{
-                  minWidth: 160,
-                  width: 160,
+                  minWidth: 100,
+                  width: 120,
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2,
                     height: '40px',
@@ -807,7 +970,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                       border: '1px solid #E0E0E0',
                     },
                     '&.Mui-focused fieldset': {
-                      border: '1px solid #1976D2',
+                      border: `1px solid ${themeColors.primary}`,
                     },
                   },
                   '& .MuiInputBase-input': {
@@ -833,15 +996,13 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   ))}
                 </Select>
               </FormControl>
-
-              
             </Stack>
           </Box>
         </Box>
       </Box>
 
       {/* Jobs Display - Table or Grid - Scrollable */}
-      <Box sx={{ px: 2,pl:1, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
+      <Box sx={{ px: 2, pl: 1, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
         {loading ? (
           <PageLoader
             message="Loading transport job status..."

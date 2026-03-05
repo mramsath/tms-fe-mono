@@ -7,11 +7,76 @@ import {
   Checkbox,
   ToggleButton,
   ToggleButtonGroup,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
 } from '@mui/material';
-import { Close, Menu, ViewList, ViewModule } from '@mui/icons-material';
+import {
+  Close,
+  Menu,
+  FormatListBulleted as ViewList,
+  GridView as ViewModule,
+} from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
-import DatePickerSection from './DatePickerSection';
 import RoutesActionButtons from './RoutesActionButtons';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import GridViewIcon from '@mui/icons-material/GridView';
+
+const scheduleOptions = [
+  { label: 'Morning', value: 'MORNING' },
+  { label: 'Evening', value: 'EVENING' },
+  { label: 'On Demand', value: 'ON_DEMAND' },
+];
+
+export const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime,dropdownSx={},labelSx={} }) => {
+  return (
+    <FormControl
+      size="small"
+      sx={{
+        minWidth: 100,
+        borderRadius: 2,
+        px: { xs: 1, sm: 0.5, md: 0.75 },
+      }}
+    >
+      <Select
+        value={scheduleTime}
+        onChange={(e) => setScheduleTime(e.target.value)}
+        sx={{
+          color: 'primary.main',
+          py: { xs: 1, sm: 0.1, md: 0.1 },
+          fontSize: { xs: '0.65rem', sm: '0.75rem', md: '0.75rem' },
+          /* Border color */
+          '& .MuiOutlinedInput-notchedOutline': {
+            borderColor: 'primary.main',
+          },
+          '&:hover .MuiOutlinedInput-notchedOutline': {
+            borderColor: 'primary.main',
+          },
+          /* Dropdown Arrow */
+          '& .MuiSelect-icon': {
+            color: 'primary.main',
+          },
+          ...dropdownSx,
+        }}
+      >
+        {scheduleOptions.map((option) => (
+          <MenuItem
+            key={option.value}
+            value={option.value}
+            sx={{
+              color: 'primary.main',
+              fontSize: { xs: '0.65rem', sm: '0.65rem', md: '0.75rem' },
+              ...labelSx
+            }}
+          >
+            {option.label}
+          </MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+  );
+};
 
 export default function RoutesHeader({
   showOutletsSection,
@@ -57,6 +122,8 @@ export default function RoutesHeader({
   isRunningScheduler = false,
   viewMode = 'grid',
   onViewModeChange,
+  scheduleTime,
+  setScheduleTime,
 }) {
   const { t } = useTranslation('transportOrder');
 
@@ -66,6 +133,7 @@ export default function RoutesHeader({
     }
   };
 
+  // when outlet section is open, we switch to a more compact header layout to save vertical space
   if (variant === 'compact') {
     // Two-row layout when outlets section is open
     return (
@@ -74,157 +142,117 @@ export default function RoutesHeader({
           mb: { xs: 0.5, sm: 0.75, md: 1 },
           flexShrink: 0,
           display: 'flex',
-          flexDirection: { xs: 'column', sm: 'column', md: 'row', lg: 'row' },
-          gap: { xs: 1, sm: 1, md: 0.5 },
+          flexDirection: {
+            xs: 'column',
+            sm: 'row',
+            md: 'row',
+          },
+          gap: { xs: 1, sm: 0.25, md: 0.5 },
+          alignItems: 'center',
+          flexWrap: 'nowrap',
+          width: '100%',
+          overflowX: 'auto',
+          '&::-webkit-scrollbar': { display: 'none' },
+          msOverflowStyle: 'none',
+          scrollbarWidth: 'none',
         }}
       >
-        {/* First Row: Toggle Button, Title, Select All, Date Picker */}
-        <Box
-          display={'flex'}
+        {/* Toggle Button for Outlets Section */}
+        <Button
+          variant="outlined"
+          startIcon={
+            showOutletsSection ? (
+              <Close sx={{ fontSize: '1rem' }} />
+            ) : (
+              <Menu sx={{ fontSize: '1rem' }} />
+            )
+          }
+          onClick={onToggleOutletsSection}
           sx={{
-            flex: { xs: 'auto', sm: 'auto', md: '1' },
-            flexDirection: { xs: 'column', sm: 'row' },
-            gap: { xs: 1, sm: 0.5, md: 0.25 },
-            alignItems: { xs: 'stretch', sm: 'center' },
-            justifyContent: 'space-between',
-            minWidth: 0,
+            textTransform: 'none',
+            borderRadius: 2,
+            px: { xs: 1, sm: 0.5, md: 0.75 },
+            py: { xs: 0.25, sm: 0.25, md: 0.25 },
+            borderColor: 'primary.main',
+            color: 'primary.main',
+            fontSize: { xs: '0.65rem', sm: '0.65rem', md: '0.65rem' },
+            minWidth: 'auto',
+            height: { xs: '40px', sm: '36px', md: '36px' },
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+            '&:hover': {
+              backgroundColor: 'primary.main',
+              color: 'white',
+            },
           }}
         >
-          <Box
-            display={'flex'}
-            alignItems={'center'}
-            flexWrap={'nowrap'}
-            gap={{ xs: 1, sm: 0.75, md: 0.5 }}
-          >
-            {/* Toggle Button for Outlets Section */}
-            <Button
-              variant="outlined"
-              startIcon={showOutletsSection ? <Close /> : <Menu />}
-              onClick={onToggleOutletsSection}
-              sx={{
-                textTransform: 'none',
-                borderRadius: 2,
-                px: { xs: 1, sm: 1, md: 0.75 },
-                py: { xs: 0.25, sm: 0.375, md: 0.25 },
-                borderColor: 'primary.main',
-                color: 'primary.main',
-                fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.65rem' },
-                minWidth: 'auto',
-                height: { xs: '40px', sm: '40px', md: '36px' },
-                '&:hover': {
-                  backgroundColor: 'primary.main',
-                  color: 'white',
-                },
-              }}
-            >
-              {showOutletsSection ? 'Hide' : 'Show'}
-            </Button>
+          {showOutletsSection ? 'Hide' : 'Show'}
+        </Button>
 
-            <Typography
-              fontWeight={600}
-              sx={{
-                fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
-              }}
-            >
-              {/* {t('jobPlanner.planYourRoute')} */}
-            </Typography>
+        {/* Select All Checkboxes (conditionally shown, now in the main flow) */}
+        <Box display={'flex'} alignItems={'center'} gap={0.5} sx={{ flex: 1 }}>
+          <SelectRouteScheduleTime
+            scheduleTime={scheduleTime}
+            setScheduleTime={setScheduleTime}
+          />
+          {isPastDate(selectedDate) &&
+            getSelectableRouteScheduleIdsForTemplate().length > 0 && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isAllTemplateSelected()}
+                    onChange={handleTemplateSelectAllToggle}
+                    size="small"
+                  />
+                }
+                label={
+                  <Typography variant="caption" sx={{ whiteSpace: 'nowrap' }}>
+                    {t('jobPlanner.selectAllRoutes') || 'Routes'}
+                  </Typography>
+                }
+                sx={{ mr: 0, '& .MuiFormControlLabel-label': { ml: -0.5 } }}
+              />
+            )}
 
-            {/* Select All Checkboxes */}
-            {isPastDate(selectedDate) &&
-              getSelectableRouteScheduleIdsForTemplate().length > 0 && (
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={isAllTemplateSelected()}
-                      onChange={handleTemplateSelectAllToggle}
-                      size="small"
-                      sx={{
-                        color: 'primary.main',
-                        '&.Mui-checked': {
-                          color: 'primary.main',
-                        },
-                      }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      variant="body2"
-                      sx={{ fontSize: '0.875rem', color: 'text.secondary' }}
-                    >
-                      {t('jobPlanner.selectAllRoutes') || 'Select All Routes'}
-                    </Typography>
-                  }
-                />
-              )}
+          {!isPastDate(selectedDate) &&
+            selectedScheduleIds.size > 0 &&
+            getSelectablePermanentRouteIds().length > 0 && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isAllPermanentSelected()}
+                    onChange={handlePermanentSelectAllToggle}
+                    size="small"
+                  />
+                }
+                label={
+                  <Typography variant="caption" sx={{ whiteSpace: 'nowrap' }}>
+                    {t('jobPlanner.selectAllPermanentRoutes') || 'Perm'}
+                  </Typography>
+                }
+                sx={{ mr: 0, '& .MuiFormControlLabel-label': { ml: -0.5 } }}
+              />
+            )}
 
-            {!isPastDate(selectedDate) &&
-              selectedScheduleIds.size > 0 &&
-              getSelectablePermanentRouteIds().length > 0 && (
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={isAllPermanentSelected()}
-                      onChange={handlePermanentSelectAllToggle}
-                      size="small"
-                      sx={{
-                        color: 'secondary.main',
-                        '&.Mui-checked': {
-                          color: 'secondary.main',
-                        },
-                      }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      variant="body2"
-                      sx={{ fontSize: '0.875rem', color: 'text.secondary' }}
-                    >
-                      {t('jobPlanner.selectAllPermanentRoutes') ||
-                        'Select All Permanent'}
-                    </Typography>
-                  }
-                />
-              )}
-
-            {!isPastDate(selectedDate) &&
-              selectedTempRouteIds.size > 0 &&
-              getSelectableTempRouteIds().length > 0 && (
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={isAllTempSelected()}
-                      onChange={handleTempSelectAllToggle}
-                      size="small"
-                      sx={{
-                        color: 'warning.main',
-                        '&.Mui-checked': {
-                          color: 'warning.main',
-                        },
-                      }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      variant="body2"
-                      sx={{ fontSize: '0.875rem', color: 'text.secondary' }}
-                    >
-                      {t('jobPlanner.selectAllTempRoutes') || 'Select All Temp'}
-                    </Typography>
-                  }
-                />
-              )}
-          </Box>
-
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            {/* View Toggle Buttons */}
-
-            <DatePickerSection
-              selectedDate={selectedDate}
-              formatDate={formatDate}
-              onDateChange={onDateChange}
-              isToday={isToday}
-            />
-          </Box>
+          {!isPastDate(selectedDate) &&
+            selectedTempRouteIds.size > 0 &&
+            getSelectableTempRouteIds().length > 0 && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isAllTempSelected()}
+                    onChange={handleTempSelectAllToggle}
+                    size="small"
+                  />
+                }
+                label={
+                  <Typography variant="caption" sx={{ whiteSpace: 'nowrap' }}>
+                    {t('jobPlanner.selectAllTempRoutes') || 'Temp'}
+                  </Typography>
+                }
+                sx={{ mr: 0, '& .MuiFormControlLabel-label': { ml: -0.5 } }}
+              />
+            )}
         </Box>
 
         {/* Second Row: Search, Use Template, Assign Route buttons */}
@@ -250,26 +278,87 @@ export default function RoutesHeader({
           showOutletsSection={showOutletsSection}
           onRunScheduler={onRunScheduler}
           isRunningScheduler={isRunningScheduler}
+          onUpdateAllRoutes={onUpdateAllRoutes}
+          isUpdatingPlan={isUpdatingPlan}
+          formatDate={formatDate}
+          onDateChange={onDateChange}
+          updateAllRouteLabel={
+            isUpdatingPlan
+              ? 'Saving routes...'
+              : selectedScheduleIds.size > 0
+              ? `Save Routes (${selectedScheduleIds.size})`
+              : 'Save Routes'
+          }
         />
+
+        {/* View Toggle Buttons */}
         <ToggleButtonGroup
           value={viewMode}
           exclusive
           onChange={handleViewModeChange}
           size="small"
           sx={{
+            flexShrink: 0,
+            alignSelf: 'center',
             '& .MuiToggleButton-root': {
-              px: 1,
-              py: 0.75,
-              minWidth: 'auto',
-              height: '36px',
+              border: '1px solid rgba(0, 0, 0, 0.12)',
+              px: {
+                xs: 1,
+                '@media (min-width: 820px) and (max-width: 1180px)': 1,
+                sm: 1,
+              },
+              minWidth: {
+                xs: 40,
+                '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                sm: 44,
+              },
+              height: {
+                xs: 36,
+                '@media (min-width: 820px) and (max-width: 1180px)': 36,
+                sm: 36,
+              },
+              '&.Mui-selected': {
+                backgroundColor: 'primary.backgroundSecondary',
+                borderColor: 'black',
+                '&:hover': {
+                  backgroundColor: 'primary.backgroundSecondary',
+                  borderColor: 'primary.backgroundSecondary',
+                },
+              },
+              '&:hover': {
+                backgroundColor: 'action.hover',
+                borderColor: 'black',
+              },
             },
           }}
         >
           <ToggleButton value="grid">
-            <ViewModule sx={{ fontSize: 18 }} />
+            <GridViewIcon
+              fontSize="small"
+              sx={{
+                fontSize: {
+                  xs: '1.1rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
+                  sm: '1.2rem',
+                },
+              }}
+            />
+            {/* <ViewModule sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
           <ToggleButton value="table">
-            <ViewList sx={{ fontSize: 18 }} />
+            <FormatListBulletedIcon
+              fontSize="small"
+              sx={{
+                fontSize: {
+                  xs: '1.1rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
+                  sm: '1.2rem',
+                },
+              }}
+            />
+            {/* <ViewList sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
         </ToggleButtonGroup>
       </Box>
@@ -284,12 +373,18 @@ export default function RoutesHeader({
         mb: { xs: 1, sm: 1.5, md: 2 },
         flexShrink: 0,
         flexDirection: { xs: 'column', sm: 'row' },
-        gap: { xs: 1, sm: 0 },
-        alignItems: { xs: 'stretch', sm: 'center' },
+        // gap: { xs: 1, sm: 0.25 },
+        alignItems: 'center',
+        flexWrap: 'nowrap',
+        width: '100%',
+        overflowX: 'auto',
+        '&::-webkit-scrollbar': { display: 'none' },
+        msOverflowStyle: 'none',
+        scrollbarWidth: 'none',
       }}
       justifyContent={'space-between'}
     >
-      <Box display={'flex'} alignItems={'center'}>
+      <Box display={'flex'} alignItems={'center'} gap={0.3} pt={0.1}>
         {/* Toggle Button for Outlets Section */}
         <Button
           variant="outlined"
@@ -300,8 +395,9 @@ export default function RoutesHeader({
             borderRadius: 2,
             px: { xs: 1, sm: 1, md: 0.75 },
             py: { xs: 0.25, sm: 0.375, md: 0.25 },
-            height: { xs: '40px', sm: '40px', md: '36px' },
-            mr: { xs: 1, sm: 1.5, md: 2 },
+            height: { xs: '40px', sm: '38px', md: '36px' },
+            whiteSpace: 'nowrap',
+            // mr: { xs: 1, sm: 1.5, md: 2 },
             borderColor: 'primary.main',
             color: 'primary.main',
             fontSize: { xs: '0.65rem', sm: '0.7rem', md: '0.75rem' },
@@ -314,16 +410,10 @@ export default function RoutesHeader({
         >
           {showOutletsSection ? 'Hide' : 'Show Outlets'}
         </Button>
-
-        <Typography
-          fontWeight={600}
-          mr={{ xs: 1, sm: 1.5, md: 2 }}
-          sx={{
-            fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
-          }}
-        >
-          {/* {t('jobPlanner.planYourRoute')} */}
-        </Typography>
+        <SelectRouteScheduleTime
+          scheduleTime={scheduleTime}
+          setScheduleTime={setScheduleTime}
+        />
 
         {/* Select All Checkboxes */}
         {isPastDate(selectedDate) &&
@@ -418,23 +508,13 @@ export default function RoutesHeader({
         sx={{
           width: { xs: '100%', sm: 'auto' },
           display: 'flex',
-          gap: { xs: 0.5, sm: 0.75, md: 1 },
+          gap: { xs: 0.5, sm: 1, md: 1 },
           alignItems: 'center',
-          flexWrap: { xs: 'wrap', sm: 'nowrap' },
+          flexWrap: 'nowrap',
           justifyContent: { xs: 'flex-start', sm: 'flex-end' },
+          flexShrink: 0,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          {/* View Toggle Buttons */}
-
-          <DatePickerSection
-            selectedDate={selectedDate}
-            formatDate={formatDate}
-            onDateChange={onDateChange}
-            isToday={isToday}
-          />
-        </Box>
-
         <RoutesActionButtons
           routeSearch={routeSearch}
           setRouteSearch={setRouteSearch}
@@ -457,6 +537,17 @@ export default function RoutesHeader({
           showOutletsSection={showOutletsSection}
           onRunScheduler={onRunScheduler}
           isRunningScheduler={isRunningScheduler}
+          onUpdateAllRoutes={onUpdateAllRoutes}
+          isUpdatingPlan={isUpdatingPlan}
+          formatDate={formatDate}
+          onDateChange={onDateChange}
+          updateAllRouteLabel={
+            isUpdatingPlan
+              ? 'Saving routes...'
+              : selectedScheduleIds.size > 0
+              ? `Save Routes (${selectedScheduleIds.size})`
+              : 'Save Routes'
+          }
         />
         <ToggleButtonGroup
           value={viewMode}
@@ -465,18 +556,64 @@ export default function RoutesHeader({
           size="small"
           sx={{
             '& .MuiToggleButton-root': {
-              px: 1,
-              py: 0.75,
-              minWidth: 'auto',
-              height: '36px',
+              border: '1px solid rgba(0, 0, 0, 0.12)',
+              px: {
+                xs: 1,
+                '@media (min-width: 820px) and (max-width: 1180px)': 1,
+                sm: 1,
+              },
+              minWidth: {
+                xs: 40,
+                '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                sm: 44,
+              },
+              height: {
+                xs: 36,
+                '@media (min-width: 820px) and (max-width: 1180px)': 36,
+                sm: 36,
+              },
+              '&.Mui-selected': {
+                backgroundColor: 'primary.backgroundSecondary',
+                borderColor: 'black',
+                '&:hover': {
+                  backgroundColor: 'primary.backgroundSecondary',
+                  borderColor: 'primary.backgroundSecondary',
+                },
+              },
+              '&:hover': {
+                backgroundColor: 'action.hover',
+                borderColor: 'black',
+              },
             },
           }}
         >
           <ToggleButton value="grid">
-            <ViewModule sx={{ fontSize: 18 }} />
+            <GridViewIcon
+              fontSize="small"
+              sx={{
+                fontSize: {
+                  xs: '1.1rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
+                  sm: '1.2rem',
+                },
+              }}
+            />
+            {/* <ViewModule sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
           <ToggleButton value="table">
-            <ViewList sx={{ fontSize: 18 }} />
+            <FormatListBulletedIcon
+              fontSize="small"
+              sx={{
+                fontSize: {
+                  xs: '1.1rem',
+                  '@media (min-width: 820px) and (max-width: 1180px)':
+                    '1.15rem',
+                  sm: '1.2rem',
+                },
+              }}
+            />
+            {/* <ViewList sx={{ fontSize: 18 }} /> */}
           </ToggleButton>
         </ToggleButtonGroup>
       </Box>

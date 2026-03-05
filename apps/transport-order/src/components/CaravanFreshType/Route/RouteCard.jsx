@@ -2,10 +2,12 @@ import React from 'react';
 import { Box, Typography, Chip, useMediaQuery, Checkbox } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import { ThreeDotMenu, getTenantColors } from '@tms/shared';
 
-const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckboxToggle, showCheckboxes }) => {
+const RouteCard = ({ route, onDelete, onUpdate, onView, userEmail, isChecked, onCheckboxToggle, showCheckboxes }) => {
   const { id, routeName, name, active, createdAt, description, stops, stopCount } = route;
 
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -31,12 +33,13 @@ const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckbox
   };
 
   const menuOptions = [
+    { label: 'View', action: () => onView && onView(route), icon: <VisibilityIcon fontSize="small" /> },
     { label: 'Update', action: () => onUpdate(route), icon: <EditIcon fontSize="small" /> },
     { label: 'Delete', action: () => onDelete(id), icon: <DeleteIcon fontSize="small" /> },
   ];
 
-  const displayDescription = description || 'High-frequency route covering major downtown areas with optimized stops for maximum efficiency and customer satisfaction.';
-  const displayStops = route.defaultBranchLocationDTOS?.length || route.branches?.length || route.branchLocations?.length || route.defaultBranches?.length || route.branchLocationDTOList?.length || route.branchLocationDTOS?.length || stops || stopCount || 0;
+  const branches = route.defaultBranchLocationDTOS || route.branches || route.branchLocations || route.defaultBranches || route.branchLocationDTOList || route.branchLocationDTOS || [];
+  const displayStops = branches.length || stops || stopCount || 0;
   const themeColors = userEmail ? getTenantColors(userEmail) : {};
 
   return (
@@ -103,33 +106,100 @@ const RouteCard = ({ route, onDelete, onUpdate, userEmail, isChecked, onCheckbox
       </Box>
 
       {/* Route Name */}
-      <Typography
-        variant="h6"
-        sx={{
-          fontWeight: '600',
-          color: '#1F1E1E',
-          fontSize: '16px',
-          fontFamily: 'Lato, sans-serif',
-          lineHeight: '1.5',
-        }}
-      >
-        {routeName || name}
-      </Typography>
+      <Box>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: '400',
+            color: '#4A4A4A',
+            fontSize: '12px',
+            fontFamily: 'Lato, sans-serif',
+            mb: 0.5,
+          }}
+        >
+          Route Name
+        </Typography>
+        <Typography
+          variant="h6"
+          sx={{
+            fontWeight: '600',
+            color: '#1F1E1E',
+            fontSize: '16px',
+            fontFamily: 'Lato, sans-serif',
+            lineHeight: '1.2',
+          }}
+        >
+          {routeName || name}
+        </Typography>
+      </Box>
 
-      {/* Description */}
-      <Typography
-        variant="body2"
-        sx={{
-          fontWeight: '400',
-          color: '#6B7280',
-          fontSize: '13px',
-          fontFamily: 'Lato, sans-serif',
-          lineHeight: '1.6',
-          flex: 1,
-        }}
-      >
-        {displayDescription}
-      </Typography>
+      {/* Associated Branches */}
+      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: '400',
+            color: '#4A4A4A',
+            fontSize: '12px',
+            fontFamily: 'Lato, sans-serif',
+          }}
+        >
+          Branches
+        </Typography>
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '6px',
+            maxHeight: '100px',
+            overflowY: 'auto',
+            alignContent: 'flex-start',
+            '&::-webkit-scrollbar': {
+              width: '4px',
+            },
+            '&::-webkit-scrollbar-thumb': {
+              backgroundColor: '#E5E7EB',
+              borderRadius: '10px',
+            },
+          }}
+        >
+          {branches.length > 0 ? (
+            branches.map((branch, index) => (
+              <Chip
+                key={branch.id || branch.branchId || index}
+                label={branch.name || branch.branchName || 'N/A'}
+                variant="outlined"
+                size="small"
+                sx={{
+                  fontSize: '11px',
+                  fontWeight: '500',
+                  height: '22px',
+                  borderColor: '#D1D5DB',
+                  color: '#4B5563',
+                  fontFamily: 'Lato, sans-serif',
+                  '&:hover': {
+                    backgroundColor: '#F3F4F6',
+                    borderColor: themeColors.primary || '#1976d2',
+                  }
+                }}
+              />
+            ))
+          ) : (
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: '400',
+                color: '#9CA3AF',
+                fontSize: '13px',
+                fontFamily: 'Lato, sans-serif',
+                fontStyle: 'italic',
+              }}
+            >
+              No branches associated
+            </Typography>
+          )}
+        </Box>
+      </Box>
 
       {/* Bottom Row: Stops Count */}
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', mt: 'auto' }}>

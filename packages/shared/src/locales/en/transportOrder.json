@@ -174,6 +174,7 @@
     "noVehicleAssignedDesc": "No vehicle assigned",
     "available": "Available",
     "items": "items",
+    "crates": "crates",
     "addedToRoute": "{{transportOrder}} ({{count}} items) added to {{route}}",
     "addedToRouteOverCapacity": "{{transportOrder}} ({{count}} items) added to {{route}} - Over capacity by {{excess}} items",
     "alreadyAssigned": "{{transportOrder}} is already assigned to this route",
@@ -294,7 +295,7 @@
     "bulkDeleteMessage": "Are you sure you want to delete the selected jobs? This action cannot be undone",
     "bulkDeleteWarning": "Deleting these jobs will permanently remove them from the system",
     "bulkDeleteConfirm": "Confirm",
-    "selectRoutesToExecute": "Select routes and execute",
+    "selectRoutesToExecute": "Select routes to execute",
     "executeRoutesLabel": "Execute Routes",
     "executingRoutes": "Executing routes...",
     "assignRouteWarning": "Please update the temporary routes to permanent before assigning new routes. Route and vehicle selection are disabled until temporary routes are resolved.",
@@ -332,7 +333,9 @@
     "schedulerRunError": "Failed to run scheduler. Please try again.",
     "clickToViewVehicle": "Click to view vehicle details",
     "clickToViewDriver": "Click to view driver details",
-    "timeScheduleRequired": "Please select a time schedule"
+    "clickToViewRoute": "Click to view route details",
+    "timeScheduleRequired": "Please select a time schedule",
+    "noRoutesAvailable": "No routes available"
   },
   "packageTypes": {
     "package": "Package",
@@ -351,5 +354,31 @@
     "delete": "Delete",
     "update": "Update",
     "loading": "Loading..."
+  },
+  "jobTrack": {
+    "jobTracking": "Job Tracking",
+    "transportJobStatus": "Transport Job Status",
+    "selectDate": "Select Date",
+    "export": "Export",
+    "load": "Load",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "noData": "No transport job status data available for the selected date.",
+    "errorLoadingData": "Error loading transport job status data. Please try again.",
+    "clickLoadToView": "Click LOAD button to view loading screens.",
+    "allBranches": "All Branches",
+    "allVehicles": "All Vehicles",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday",
+    "jobNo": "Job No",
+    "vehicle": "Vehicle",
+    "driver": "Driver",
+    "route": "Route",
+    "status": "Status",
+    "actions": "Actions",
+    "progress": "Progress",
+    "branches": "Branches",
+    "deliveryPoints": "Delivery Points"
   }
 }

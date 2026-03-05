@@ -44,7 +44,7 @@ export const createUser = async (userData) => {
     // Filter roles to only include allowed values (admin, standard)
     const filteredData = {
       ...userData,
-      ...(userData.roles && { roles: filterAllowedRoles(userData.roles) }),
+      ...(userData.roles && { roles: userData.roles }),
     };
     const response = await authApiClient.post('/create', filteredData);
     return response.data;
@@ -87,7 +87,7 @@ export const editUser = async (userData) => {
     // Filter roles to only include allowed values (admin, standard)
     const filteredData = {
       ...userData,
-      ...(userData.roles && { roles: filterAllowedRoles(userData.roles) }),
+      ...(userData.roles && { roles: userData.roles }),
     };
     const response = await authApiClient.put('/update', filteredData);
     return response.data;
@@ -169,12 +169,19 @@ export const getUserByUsername = async (username) => {
   }
 };
 
-export const getUsersByTenantId = async (tenantId) => {
+export const getUsersByTenantId = async (tenantId, params = {}) => {
   try {
+    const queryParams = createPaginationParams(params);
+    queryParams.tenantId = tenantId;
+
+    if (params.search) {
+      queryParams.search = params.search;
+    }
+
     const response = await authApiClient.get('/usersByTenantId', {
-      params: { tenantId },
+      params: queryParams,
     });
-    return response.data;
+    return response;
   } catch (error) {
     console.error('Error getting users by tenant ID:', error);
     throw error;
@@ -197,7 +204,7 @@ export const updateUser = async (userData) => {
     // Filter roles to only include allowed values (admin, standard)
     const filteredData = {
       ...userData,
-      ...(userData.roles && { roles: filterAllowedRoles(userData.roles) }),
+      ...(userData.roles && { roles: userData.roles }),
     };
     const response = await authApiClient.put('/update', filteredData);
     return response.data;
@@ -218,6 +225,16 @@ export const deleteUser = async (userId) => {
     return response.data;
   } catch (error) {
     console.error('Error deleting user:', error);
+    throw error;
+  }
+};
+
+export const getRoles = async () => {
+  try {
+    const response = await authApiClient.get('/roles');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching roles:', error);
     throw error;
   }
 };

@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import PackageTypeCard from './PackageCard';
+import GridViewIcon from '@mui/icons-material/GridView';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import PackageTypeTable from './PackageTypeTable';
 import {
   getAllPackageTypes,
   deletePackageType,
@@ -50,6 +54,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [displayMode, setDisplayMode] = useState('grid');
   // const [dateRange, setDateRange] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [selectedPackageType, setSelectedPackageType] = useState(null);
@@ -239,9 +244,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
 
       setSnackbar({
         open: true,
-        message: `${
-          allPackagesForExport.length
-        } packages exported successfully to ${format.toUpperCase()}!`,
+        message: `${allPackagesForExport.length
+          } packages exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -308,8 +312,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
       const buffer = await workbook.xlsx.writeBuffer();
       saveAs(
         new Blob([buffer]),
-        `Package_Upload_Template_Filled_${
-          new Date().toISOString().split('T')[0]
+        `Package_Upload_Template_Filled_${new Date().toISOString().split('T')[0]
         }.xlsx`
       );
     } catch (error) {
@@ -434,8 +437,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
       // Always include the field in validation, even if empty
       rowObj[key] =
         idx !== -1 &&
-        editRowData[idx] !== undefined &&
-        editRowData[idx] !== null
+          editRowData[idx] !== undefined &&
+          editRowData[idx] !== null
           ? editRowData[idx]
           : '';
     });
@@ -645,8 +648,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
                   selectedStatus === 'All'
                     ? 'All'
                     : packageTypeStatuses.find(
-                        (s) => s.status === selectedStatus
-                      )?.displayName || selectedStatus
+                      (s) => s.status === selectedStatus
+                    )?.displayName || selectedStatus
                 }
                 handleStatusClick={(displayName) => {
                   const statusObj = packageTypeStatuses.find(
@@ -715,6 +718,77 @@ const PackageTypePageV2 = ({ userEmail }) => {
             exportLabel="Export Packages"
             importLabel="Import Packages"
           />
+
+          {/* View Mode Toggle Buttons */}
+          <ToggleButtonGroup
+            value={displayMode}
+            exclusive
+            onChange={(event, nextMode) => {
+              if (nextMode) {
+                setDisplayMode(nextMode);
+              }
+            }}
+            size="small"
+            sx={{
+              '& .MuiToggleButton-root': {
+                border: '1px solid rgba(0, 0, 0, 0.12)',
+                px: {
+                  xs: 1,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                  sm: 1.5,
+                },
+                minWidth: {
+                  xs: 40,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                  sm: 44,
+                },
+                height: {
+                  xs: 36,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                  sm: 38,
+                },
+                '&.Mui-selected': {
+                  backgroundColor: 'primary.backgroundSecondary',
+                  borderColor: 'black',
+                  '&:hover': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'primary.backgroundSecondary',
+                  },
+                },
+                '&:hover': {
+                  backgroundColor: 'action.hover',
+                  borderColor: 'black',
+                },
+              },
+            }}
+          >
+            <ToggleButton value="grid" aria-label="grid view">
+              <GridViewIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+            <ToggleButton value="list" aria-label="list view">
+              <FormatListBulletedIcon
+                fontSize="small"
+                sx={{
+                  fontSize: {
+                    xs: '1.1rem',
+                    '@media (min-width: 820px) and (max-width: 1180px)':
+                      '1.15rem',
+                    sm: '1.2rem',
+                  },
+                }}
+              />
+            </ToggleButton>
+          </ToggleButtonGroup>
         </Box>
       </Box>
       <Box sx={{ flex: 1, overflow: 'auto' }}>
@@ -729,7 +803,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
               marginRight: '10px',
             }}
           />
-        ) : (
+        ) : displayMode === 'grid' ? (
           <Box display="flex" flexWrap="wrap" gap={2}>
             {packageTypes.length === 0 ? (
               <Box
@@ -757,6 +831,16 @@ const PackageTypePageV2 = ({ userEmail }) => {
               ))
             )}
           </Box>
+        ) : (
+          <PackageTypeTable
+            packageTypes={packageTypes}
+            onView={(id) => {
+              const packageType = packageTypes.find((p) => p.packageTypeId === id);
+              if (packageType) handleUpdate(packageType);
+            }}
+            onEdit={(packageType) => handleUpdate(packageType)}
+            onDelete={(id) => openConfirmation(id)}
+          />
         )}
       </Box>
 

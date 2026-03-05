@@ -27,6 +27,7 @@ const ExcelUpload = ({
   uploadMessage,
   uploading,
   showPresetOptions = false,
+  btnSx = {},
 }) => {
   const fileInputRef = useRef(null);
   const todayStr = (() => {
@@ -138,25 +139,26 @@ const ExcelUpload = ({
           </FormControl>
         )}
         {handleDownloadTemplate && (
-        <Box display="flex" gap={1} mb={1}>
-          <Button
-            variant="outlined"
-            fullWidth
-            onClick={onDownload}
-            sx={{
-              borderColor: mainBg,
-              color: mainBg,
-              fontWeight: 600,
-              '&:hover': {
-                borderColor: hoverBg,
-                backgroundColor: '#f5f5f5',
-                color: hoverBg,
-              },
-            }}
-          >
-            Download Template
-          </Button>
-        </Box>
+          <Box display="flex" gap={1} mb={1}>
+            <Button
+              variant="outlined"
+              fullWidth
+              onClick={onDownload}
+              sx={{
+                borderColor: mainBg,
+                color: mainBg,
+                fontWeight: 600,
+                '&:hover': {
+                  borderColor: hoverBg,
+                  backgroundColor: '#f5f5f5',
+                  color: hoverBg,
+                },
+                ...btnSx,
+              }}
+            >
+              Download Template
+            </Button>
+          </Box>
         )}
 
         <Button
@@ -168,10 +170,11 @@ const ExcelUpload = ({
             backgroundColor: uploading ? disabledBg : mainBg,
             color: textColor,
             fontWeight: 600,
-            '&:hover': {
-              backgroundColor: uploading ? disabledBg : hoverBg,
-              color: textColor,
-            },
+            // '&:hover': {
+            //   backgroundColor: uploading ? disabledBg : hoverBg,
+            //   color: textColor,
+            // },
+            ...btnSx,
           }}
         >
           Upload Excel/CSV

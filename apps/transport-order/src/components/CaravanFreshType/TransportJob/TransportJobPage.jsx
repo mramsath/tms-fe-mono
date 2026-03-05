@@ -26,12 +26,14 @@ import {
   ChevronRight,
   CalendarToday,
   AccessTime,
+  FormatListBulleted as FormatListBulletedIcon,
+  GridView as GridViewIcon,
 } from '@mui/icons-material';
 import { Calendar } from 'primereact/calendar';
 // import { vehicles } from './data'; // Commented out - no longer using dummy data
 import OutletsSection from './components/OutletsSection';
 import RoutesSection from './components/RoutesSection';
-import { SnackbarComponentMUI, PageLoader } from '@tms/shared';
+import { SnackbarComponentMUI, PageLoader, getTenantColors } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import {
   deleteRoute,
@@ -51,33 +53,39 @@ import {
   updateTempRouteTransportIds,
 } from '../../../utils/tempRouteStorage';
 
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#1976d2',
+const theme = (tenantColors) =>
+  createTheme({
+    palette: {
+      primary: {
+        main: tenantColors?.primary || '#1976d2',
+      },
+      secondary: {
+        main: tenantColors?.secondary || '#dc004e',
+      },
+      background: {
+        default: tenantColors?.backgroundSecondary || '#f4f7fa',
+        paper: tenantColors?.cardBackground || '#ffffff',
+      },
+      // Let text colors be default
     },
-    secondary: {
-      main: '#dc004e',
-    },
-  },
-  components: {
-    MuiCssBaseline: {
-      styleOverrides: {
-        '@keyframes pulse': {
-          '0%': {
-            opacity: 1,
-          },
-          '50%': {
-            opacity: 0.5,
-          },
-          '100%': {
-            opacity: 1,
+    components: {
+      MuiCssBaseline: {
+        styleOverrides: {
+          '@keyframes pulse': {
+            '0%': {
+              opacity: 1,
+            },
+            '50%': {
+              opacity: 0.5,
+            },
+            '100%': {
+              opacity: 1,
+            },
           },
         },
       },
     },
-  },
-});
+  });
 
 export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   const { t } = useTranslation('transportOrder');
@@ -102,7 +110,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   const [outletsLoading, setOutletsLoading] = useState(true);
   const [vehiclesLoading, setVehiclesLoading] = useState(true);
   const [routesDateLoading, setRoutesDateLoading] = useState(false); // Loading state for route date filtering
-  const [outletsDateLoading, setOutletsDateLoading] = useState(false); // Loading state for outlet date filtering
+  const [outletsDateLoading, setOutletsDateLoading] = useState(false); // Loading state for date filtering
   const [apiFailures, setApiFailures] = useState({
     routes: false,
     outlets: false,
@@ -765,6 +773,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   }) => {
     if (!isTodayRoute(route, selectedDate) && !route.isTemporary) return false;
 
+    // ✅ NEW — block executed routes
+    if (route.isExecuted === true) return false;
+
     // Use schedule ID for manual modification tracking (consistent with drag-and-drop)
     const scheduleId = route.id || route.scheduleId || null;
     if (scheduleId && manuallyModifiedRoutes.has(scheduleId)) return false;
@@ -807,7 +818,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
       const matchingOrders = getOrdersForRouteBranches(
         allTransportOrders,
-        branches
+        branches,
+        route.routeScheduleTime
       ).filter(
         (o) => !assignedOrderIds.has(o.id) && !manuallyRemovedOrderIds.has(o.id)
       );
@@ -822,7 +834,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       if (scheduleId) {
         modified.add(scheduleId);
       }
-
       return {
         ...route,
         transportOrderDTOS: matchingOrders,
@@ -1053,117 +1064,130 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     // Check if dragging a transport order
     if (data.current?.type === 'transportOrder') {
       const transportOrder = data.current.transportOrder;
-      // console.log('Dragging transport order:', transportOrder);
       const routeId = over.id;
 
-      // Find all routes currently containing this order (could be more than one due to prior issues)
-      const routesContainingOrder = routesWithAutoOrders.filter((route) =>
-        getRouteTransportOrders(route).some((to) => to.id === transportOrder.id)
-      );
-      // First match (if any) considered as original source for backwards compatibility
-      const sourceRoute =
-        routesContainingOrder.length > 0 ? routesContainingOrder[0] : null;
-
-      // Find target route - handle both route.id, route.routeId, and scheduleId - use auto-populated routes
       const targetRoute = routesWithAutoOrders.find((route) => {
         const currentRouteId =
           route.routeId ||
           route.transportJobDTO?.routeId ||
           route.transportJobDTO?.id ||
           route.id;
+
         const currentScheduleId = route.id || route.scheduleId || null;
+
         return currentRouteId === routeId || currentScheduleId === routeId;
       });
 
       if (!targetRoute) {
-        setSnackbar({
-          open: true,
-          message: 'Unable to identify target route for this assignment.',
-          severity: 'error',
-        });
         setActiveId(null);
         return;
       }
 
-      const orderDate = normalizeDateOnly(transportOrder.deliveryDateFrom);
-      const routeDate = normalizeDateOnly(
-        targetRoute.routeDate ||
-          targetRoute.transportJobDTO?.routeDate ||
-          targetRoute.routeDTO?.routeDate ||
-          selectedDate
-      );
-
-      if (
-        orderDate &&
-        routeDate &&
-        orderDate.getTime() !== routeDate.getTime()
-      ) {
-        setSnackbar({
-          open: true,
-          message: `Order dated ${formatFriendlyDate(
-            orderDate
-          )} can only be assigned to routes scheduled for the same day (route date is ${formatFriendlyDate(
-            routeDate
-          )}).`,
-          severity: 'warning',
-        });
-        setActiveId(null);
-        return;
-      }
-
-      // If source and target are the same route, don't do anything
-      if (sourceRoute && targetRoute) {
-        const sourceScheduleId = sourceRoute.id || sourceRoute.scheduleId || null;
-        const targetScheduleId = targetRoute.id || targetRoute.scheduleId || null;
-        if (sourceScheduleId === targetScheduleId) {
-          setActiveId(null);
-          return;
-        }
-      }
-
-      // Check if transport order already exists in target route
-      const targetTransportOrders = getRouteTransportOrders(targetRoute);
-      const transportOrderExists = targetTransportOrders.some(
-        (to) => to.id === transportOrder.id
-      );
-
-      if (transportOrderExists) {
-        setSnackbar({
-          open: true,
-          message: `Transport order "${transportOrder.branchName}" is already in this route!`,
-          severity: 'warning',
-        });
-        setActiveId(null);
-        return;
-      }
-
-      // Handle temporary route updates in local storage
-      let tempRouteUpdated = false;
-
-      // Calculate updated transport orders for the target route
-      const currentTransportOrders = getRouteTransportOrders(targetRoute);
-      const updatedTransportOrders = [
-        ...currentTransportOrders,
-        transportOrder,
-      ];
-      // Deduplicate by ID
-      const seen = new Set();
-      const dedupTransportOrders = updatedTransportOrders.filter((to) => {
-        if (seen.has(to.id)) return false;
-        seen.add(to.id);
-        return true;
-      });
-      const updatedTransportIds = dedupTransportOrders.map((to) => to.id);
-
-      // Check if it's a temporary route
       const isTempRoute = targetRoute?.isTemporary || targetRoute?.tempId;
 
-      // Get branch information
+      /* ---------------------------------------------------- */
+      /* 🔥 1️⃣ TAKE SAFE SNAPSHOT FROM REAL STATE */
+      /* ---------------------------------------------------- */
+
+      let previousRoutesSnapshot;
+
+      setRoutes((prevRoutes) => {
+        previousRoutesSnapshot = structuredClone(prevRoutes);
+
+        /* ---------------------------------------------------- */
+        /* 🔥 2️⃣ OPTIMISTIC UPDATE (INSTANT UI ATTACH) */
+        /* ---------------------------------------------------- */
+
+        // Remove order from all routes first
+        const cleanedRoutes = prevRoutes.map((r) => {
+          const currentOrders = getRouteTransportOrders(r);
+          const filteredOrders = currentOrders.filter(
+            (to) => to.id !== transportOrder.id
+          );
+
+          if (r.transportJobDTO) {
+            return {
+              ...r,
+              transportJobDTO: {
+                ...r.transportJobDTO,
+                transportOrders: filteredOrders,
+              },
+              transportIds: filteredOrders.map((o) => o.id),
+            };
+          }
+
+          return {
+            ...r,
+            transportOrderDTOS: filteredOrders,
+            transportIds: filteredOrders.map((o) => o.id),
+          };
+        });
+
+        // Add order to target route
+        return cleanedRoutes.map((r) => {
+          const currentRouteId =
+            r.routeId ||
+            r.transportJobDTO?.routeId ||
+            r.transportJobDTO?.id ||
+            r.id;
+
+          const currentScheduleId = r.id || r.scheduleId || null;
+
+          if (currentRouteId === routeId || currentScheduleId === routeId) {
+            const existingOrders = getRouteTransportOrders(r);
+            const updatedOrders = [...existingOrders, transportOrder];
+
+            const seen = new Set();
+            const dedupOrders = updatedOrders.filter((o) => {
+              if (seen.has(o.id)) return false;
+              seen.add(o.id);
+              return true;
+            });
+
+            const updatedIds = dedupOrders.map((o) => o.id);
+
+            if (r.transportJobDTO) {
+              return {
+                ...r,
+                transportJobDTO: {
+                  ...r.transportJobDTO,
+                  transportOrders: dedupOrders,
+                },
+                transportIds: updatedIds,
+              };
+            }
+
+            return {
+              ...r,
+              transportOrderDTOS: dedupOrders,
+              transportIds: updatedIds,
+            };
+          }
+
+          return r;
+        });
+      });
+
+      /* ---------------------------------------------------- */
+      /* 🔥 3️⃣ BUILD API PAYLOAD (BASED ON TARGET ROUTE) */
+      /* ---------------------------------------------------- */
+
+      const currentOrders = getRouteTransportOrders(targetRoute);
+      const updatedOrders = [...currentOrders, transportOrder];
+
+      const seen = new Set();
+      const dedupOrders = updatedOrders.filter((o) => {
+        if (seen.has(o.id)) return false;
+        seen.add(o.id);
+        return true;
+      });
+
+      const updatedTransportIds = dedupOrders.map((o) => o.id);
+
       const branches = targetRoute.branches || [];
       const branchIds =
         targetRoute.branchIds || branches.map((b) => b.id || b.branchId) || [];
 
-      // Prepare payload
       const routePayload = {
         routeId:
           targetRoute.routeId ||
@@ -1179,211 +1203,48 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         active: targetRoute.active !== undefined ? targetRoute.active : true,
       };
 
-      // Add scheduleId for permanent routes
       if (!isTempRoute) {
         routePayload.scheduleId = targetRoute.id || targetRoute.scheduleId;
       }
 
-      // Call API first before updating state
+      /* ---------------------------------------------------- */
+      /* 🔥 4️⃣ CALL API AFTER UI UPDATE */
+      /* ---------------------------------------------------- */
+
       (async () => {
         try {
-          // Call appropriate API based on route type
           if (isTempRoute) {
             await processJobInBulkForTemp([routePayload]);
           } else {
             await processJobInBulk([routePayload]);
           }
 
-          // If API succeeds, proceed with state updates
-          // STEP 1: First, remove the order from ALL temporary routes (comprehensive cleanup)
-          // This ensures no duplicate orders across temporary routes
-          try {
-            const allTempRoutes = getTempRoutes(selectedDate) || [];
-            for (const tr of allTempRoutes) {
-              if (!tr?.tempId) continue;
-              const containsOrder = getRouteTransportOrders(tr).some(
-                (to) => to.id === transportOrder.id
-              );
-              if (containsOrder) {
-                const remainingOrders = getRouteTransportOrders(tr).filter(
-                  (to) => to.id !== transportOrder.id
-                );
-                const remainingIds = remainingOrders.map((to) => to.id);
-                updateTempRouteTransportIds(
-                  tr.tempId,
-                  remainingIds,
-                  selectedDate,
-                  remainingOrders
-                );
-                tempRouteUpdated = true;
-                // console.log(`Removed order ${transportOrder.id} from temp route ${tr.tempId}`);
-              }
-            }
-          } catch (e) {
-            console.warn('Comprehensive temp routes cleanup failed:', e);
-          }
-
-          // STEP 2: If target is temporary, add the order to target route (after cleanup above)
-          if (targetRoute?.isTemporary || targetRoute?.tempId) {
-            updateTempRouteTransportIds(
-              targetRoute.tempId,
-              updatedTransportIds,
-              selectedDate,
-              dedupTransportOrders
-            );
-            tempRouteUpdated = true;
-            // console.log(`Added order ${transportOrder.id} to temp target route ${targetRoute.tempId}`);
-          }
-
-          // Force a re-render to pick up temporary route changes immediately
-          if (tempRouteUpdated) {
-            // Increment counter to trigger routesWithAutoOrders useMemo recalculation
-            setTempRouteRefreshCounter((prev) => prev + 1);
-          }
-
-          // Update routes - either move from source route or add from outlets
-          // Use a two-pass approach: first remove from all routes, then add to target
-          setRoutes((prev) => {
-            // PASS 1: Remove the order from ALL routes first (comprehensive cleanup)
-            const cleanedRoutes = prev.map((r) => {
-              const currentTransportOrders = getRouteTransportOrders(r);
-              const hasOrder = currentTransportOrders.some(
-                (to) => to.id === transportOrder.id
-              );
-
-              if (hasOrder) {
-                const updatedTransportOrders = currentTransportOrders.filter(
-                  (to) => to.id !== transportOrder.id
-                );
-                const updatedTransportIds = updatedTransportOrders.map(
-                  (to) => to.id
-                );
-                // console.log(`Removing order ${transportOrder.id} from permanent route ${r.id || r.routeId}`);
-
-                if (r.transportJobDTO) {
-                  return {
-                    ...r,
-                    transportJobDTO: {
-                      ...r.transportJobDTO,
-                      transportOrders: updatedTransportOrders,
-                    },
-                    transportIds: updatedTransportIds,
-                  };
-                } else {
-                  return {
-                    ...r,
-                    transportOrderDTOS: updatedTransportOrders,
-                    transportIds: updatedTransportIds,
-                  };
-                }
-              }
-              return r;
-            });
-
-            // PASS 2: Add the order to the target route (if target is permanent)
-            return cleanedRoutes.map((r) => {
-              const currentRouteId =
-                r.routeId ||
-                r.transportJobDTO?.routeId ||
-                r.transportJobDTO?.id ||
-                r.id;
-              const currentScheduleId = r.id || r.scheduleId || null;
-
-              if (currentRouteId === routeId || currentScheduleId === routeId) {
-                // console.log(`Adding order ${transportOrder.id} to permanent target route ${currentRouteId}`);
-
-                // Handle both data structures
-                if (r.transportJobDTO) {
-                  return {
-                    ...r,
-                    transportJobDTO: {
-                      ...r.transportJobDTO,
-                      transportOrders: dedupTransportOrders,
-                    },
-                    transportIds: updatedTransportIds,
-                  };
-                } else {
-                  return {
-                    ...r,
-                    transportOrderDTOS: dedupTransportOrders,
-                    transportIds: updatedTransportIds,
-                  };
-                }
-              }
-              return r;
-            });
-          });
-
-          // Only mark the target route as manually modified (since we're manually adding to it)
-          // Don't mark source route as modified when moving between schedules to preserve auto-assignment
-          // if (sourceRoute) {
-          //   const sourceRouteIdentifier =
-          //     sourceRoute.id || sourceRoute.routeId || sourceRoute.tempId;
-          //   if (sourceRouteIdentifier) {
-          //     setManuallyModifiedRoutes(
-          //       (prev) => new Set([...prev, sourceRouteIdentifier])
-          //     );
-          //     // console.log(`Marking source route ${sourceRouteIdentifier} as manually modified`);
-          //   }
-          // }
-
-          if (targetRoute) {
-            const targetRouteIdentifier =
-              targetRoute.id || targetRoute.routeId || targetRoute.tempId;
-            if (targetRouteIdentifier) {
-              setManuallyModifiedRoutes(
-                (prev) => new Set([...prev, targetRouteIdentifier])
-              );
-              // console.log(`Marking target route ${targetRouteIdentifier} as manually modified`);
-            }
-          }
-
           setSnackbar({
             open: true,
-            message: `Transport order "${transportOrder.branchName}" assigned to route successfully!`,
+            message: `Transport order "${transportOrder.branchName}" assigned successfully!`,
             severity: 'success',
           });
         } catch (error) {
-          console.error('Error saving route after drag and drop:', error);
+          console.error('API failed — rolling back:', error);
 
-          // Extract meaningful error message from API response
-          let errorMessage = 'Failed to save route changes. Please try again.';
+          /* ---------------------------------------------------- */
+          /* 🔥 5️⃣ ROLLBACK */
+          /* ---------------------------------------------------- */
 
-          if (error.response?.data) {
-            const errorData = error.response.data;
-            // Check for specific error messages
-            if (errorData.message) {
-              errorMessage = errorData.message;
-            } else if (errorData.error) {
-              errorMessage = errorData.error;
-            } else if (typeof errorData === 'string') {
-              errorMessage = errorData;
-            } else if (Array.isArray(errorData) && errorData.length > 0) {
-              // Handle array of errors
-              errorMessage = errorData.map((e) => e.message || e).join(', ');
-            }
-
-            // Check for specific error patterns
-            if (
-              errorMessage.toLowerCase().includes('no eligible branch') ||
-              errorMessage.toLowerCase().includes('no eligible') ||
-              errorMessage.toLowerCase().includes('branch')
-            ) {
-              errorMessage = 'This branch is not eligible for this route.';
-            }
-          } else if (error.message) {
-            errorMessage = error.message;
+          if (previousRoutesSnapshot) {
+            setRoutes(previousRoutesSnapshot);
           }
+
+          let errorMessage =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to save route changes.';
 
           setSnackbar({
             open: true,
             message: errorMessage,
             severity: 'error',
           });
-
-          // Do not update state if API fails
-          setActiveId(null);
-          return;
         }
 
         setActiveId(null);
@@ -1951,6 +1812,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     fetchInitialVehicles();
   }, []);
 
+  // Get tenant colors
+  const tenantColors = getTenantColors(userEmail);
+  const currentTheme = useMemo(() => theme(tenantColors), [tenantColors]);
+
   // Check if either API failed
   const hasApiFailures = apiFailures.routes || apiFailures.outlets;
 
@@ -1964,7 +1829,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     if (vehiclesLoading) loadingMessages.push('vehicles');
 
     return (
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={currentTheme}>
         <CssBaseline />
         <PageLoader
           message={`Loading ${loadingMessages.join(' and ')}...`}
@@ -1977,7 +1842,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   // Show error component if either API failed
   if (hasApiFailures) {
     return (
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={currentTheme}>
         <CssBaseline />
         <Box
           sx={{
@@ -1988,12 +1853,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             height: '85vh',
             p: 3,
             textAlign: 'center',
+            bgcolor: tenantColors.backgroundSecondary,
           }}
         >
           <Typography variant="h5" color="error" gutterBottom>
             {t('jobPlanner.apiFailureTitle') || 'Service Unavailable'}
           </Typography>
-          <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+          <Typography variant="body1" sx={{ mb: 3 }}>
             {apiFailures.routes && apiFailures.outlets
               ? t('jobPlanner.bothApisFailedMessage') ||
                 'Both routes and outlets services are currently unavailable. Please check your connection and try again.'
@@ -2008,32 +1874,16 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
               onClick={() => window.location.reload()}
               style={{
                 padding: '8px 16px',
-                backgroundColor: '#1976d2',
+                backgroundColor: tenantColors.primary,
                 color: 'white',
                 border: 'none',
-                borderRadius: '4px',
+                borderRadius: '8px',
                 cursor: 'pointer',
+                fontWeight: '600',
               }}
             >
               {t('jobPlanner.retryButton') || 'Retry'}
             </button>
-            {/* Comment out fallback button - no longer using dummy data */}
-            {/* <button
-              onClick={() => {
-                setApiFailures({ routes: false, outlets: false });
-                // Continue with fallback data
-              }}
-              style={{
-                padding: '8px 16px',
-                backgroundColor: '#f57c00',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
-            >
-              {t('jobPlanner.continueWithFallbackButton') || 'Continue with Default Data'}
-            </button> */}
           </Box>
         </Box>
       </ThemeProvider>
@@ -2094,7 +1944,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   };
 
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={currentTheme}>
       <CssBaseline />
       <DndContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
         <Box
@@ -2104,7 +1954,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             p: { xs: 0.5, sm: 0.75, md: 1 },
             gap: { xs: 0.125, sm: 0.25, md: 0.375 },
             height: '100%', // Take full height of parent container
-            // bgcolor: '#f7f7f7',
+            bgcolor: tenantColors.backgroundSecondary,
             position: 'relative',
             overflow: 'hidden', // Prevent page scrolling
             // Ensure proper height calculation
@@ -2118,11 +1968,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             gap={{ xs: 0.25, sm: 0.5, md: 0.5 }}
             flex={1}
             sx={{
-              pt: { xs: 0.5, sm: 0.75, md: 1 },
+              pt: { xs: 0.5, sm: 0.75, md: 0.5 },
               overflow: 'hidden',
               minHeight: 0,
               // Responsive flex direction for mobile
-              flexDirection: { xs: 'column', md: 'row' },
+              flexDirection: { xs: 'column', sm: 'row' },
             }}
           >
             {/* Left Panel: Outlets with Transport Orders - Conditionally rendered */}
@@ -2132,10 +1982,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 flexDirection={'column'}
                 sx={{
                   minHeight: 0,
-                  flex: { xs: '1 1 auto', md: '0 0 auto' },
-                  width: { xs: '100%', sm: '280px', md: '240px' },
-                  maxWidth: { xs: '100%', sm: '280px', md: '240px' },
-                  minWidth: { xs: 'auto', sm: '280px', md: '240px' },
+                  flex: { xs: '1 1 auto', sm: '0 0 auto' },
+                  width: { xs: '100%', sm: '260px', md: '260px' },
+                  maxWidth: { xs: '100%', sm: '260px', md: '260px' },
+                  minWidth: { xs: 'auto', sm: '260px', md: '260px' },
                 }}
               >
                 <Box sx={{ mb: 0.5 }}>
@@ -2145,16 +1995,15 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 0.25,
-                      bgcolor: 'white',
-                      borderRadius: 1,
+                      bgcolor: tenantColors.cardBackground,
+                      borderRadius: '16px',
                       border: '1px solid',
-                      borderColor: 'grey.300',
-                      p: 0.25,
-                      width: { xs: '100%', sm: '280px', md: '240px' },
-                      minWidth: { xs: 'auto', sm: '280px', md: '240px' },
-                      maxWidth: { xs: '100%', sm: '280px', md: '240px' },
+                      borderColor: tenantColors.borderColor,
+                      p: 1.25,
+                      width: '100%',
                       overflow: 'hidden',
-                      '&:hover': { borderColor: 'primary.main' },
+                      boxShadow: `0 2px 8px ${tenantColors.shadow}`,
+                      '&:hover': { borderColor: tenantColors.primary },
                     }}
                   >
                     {/* Date Filter Section */}
@@ -2176,14 +2025,14 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                           }}
                           size="small"
                           sx={{
-                            color: 'primary.main',
+                            color: tenantColors.primary,
                             p: 0.25,
-                            minWidth: '20px',
-                            width: '20px',
-                            height: '20px',
+                            minWidth: '24px',
+                            width: '24px',
+                            height: '24px',
                           }}
                         >
-                          <ChevronLeft sx={{ fontSize: 16 }} />
+                          <ChevronLeft sx={{ fontSize: 18 }} />
                         </IconButton>
                       </Tooltip>
 
@@ -2196,26 +2045,27 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                             px: 1,
                             py: 0.5,
                             cursor: 'pointer',
-                            '&:hover': { bgcolor: 'grey.100' },
+                            '&:hover': {
+                              bgcolor: tenantColors.backgroundTertiary,
+                            },
                             flex: 1,
                             minWidth: 0,
-                            justifyContent: 'flex-start',
-                            borderRadius: 0.5,
+                            justifyContent: 'center',
+                            borderRadius: '8px',
                             gap: 0.5,
                           }}
                         >
                           <CalendarToday
                             sx={{
-                              color: 'primary.main',
+                              color: tenantColors.primary,
                               fontSize: { xs: 18, sm: 16, md: 14 },
-                              mr: { xs: 0.5, sm: 0.375, md: 0.25 },
+                              mr: 0.25,
                               flexShrink: 0,
                             }}
                           />
                           <Typography
                             variant="body2"
-                            color="primary"
-                            fontWeight="medium"
+                            fontWeight="600"
                             sx={{
                               fontSize: {
                                 xs: '0.875rem',
@@ -2225,7 +2075,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
-                              flexGrow: 1,
                             }}
                           >
                             {formatDate(leftPanelDate)}
@@ -2243,14 +2092,14 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                           }}
                           size="small"
                           sx={{
-                            color: 'primary.main',
+                            color: tenantColors.primary,
                             p: 0.25,
-                            minWidth: '20px',
-                            width: '20px',
-                            height: '20px',
+                            minWidth: '24px',
+                            width: '24px',
+                            height: '24px',
                           }}
                         >
-                          <ChevronRight sx={{ fontSize: 16 }} />
+                          <ChevronRight sx={{ fontSize: 18 }} />
                         </IconButton>
                       </Tooltip>
                     </Box>
@@ -2259,8 +2108,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                     <Box
                       sx={{
                         width: '1px',
-                        height: '24px',
-                        bgcolor: 'grey.300',
+                        height: '20px',
+                        bgcolor: tenantColors.borderLight,
+                        mx: 0.5,
                         flexShrink: 0,
                       }}
                     />
@@ -2278,50 +2128,39 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                     >
                       <AccessTime
                         sx={{
-                          color: 'primary.main',
+                          color: tenantColors.primary,
                           fontSize: { xs: 18, sm: 16, md: 14 },
                           flexShrink: 0,
                         }}
                       />
                       {/* <Tooltip title="Select Time"> */}
-                      <FormControl size="small" sx={{ minWidth: 0 }}>
+                      <FormControl size="small" sx={{ minWidth: 60 }}>
                         <Select
                           value=""
                           onChange={(e) =>
                             handleDropdownTimeSelection(e.target.value)
                           }
                           displayEmpty
+                          variant="standard"
+                          disableUnderline
                           size="small"
                           sx={{
+                            fontSize: '0.75rem',
+                            fontWeight: '600',
+                            color: 'inherit',
                             '& .MuiSelect-select': {
-                              padding: '4px 6px',
-                              fontSize: {
-                                xs: '0.75rem',
-                                sm: '0.7rem',
-                                md: '0.65rem',
-                              },
-                              color: 'primary.main',
-                              fontWeight: 'medium',
-                              width: { xs: '65px', sm: '60px', md: '55px' },
-                              minWidth: { xs: '65px', sm: '60px', md: '55px' },
-                              border: 'none',
+                              py: 0,
+                              pr: '20px !important',
                               textAlign: 'center',
-                              '&:focus': {
-                                backgroundColor: 'transparent',
-                              },
                             },
-                            '& .MuiOutlinedInput-notchedOutline': {
-                              border: 'none',
-                            },
-                            '& .MuiSelect-icon': {
-                              display: 'none',
-                            },
-                            maxHeight: '28px',
-                            height: '28px',
                           }}
                           MenuProps={{
                             PaperProps: {
                               sx: {
+                                bgcolor: tenantColors.cardBackground,
+                                color: tenantColors.textPrimary,
+                                borderRadius: '8px',
+                                mt: 1,
                                 maxHeight: '200px',
                                 '& .MuiMenuItem-root': {
                                   fontSize: '0.75rem',
@@ -2334,15 +2173,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                           renderValue={() => formatTime(leftPanelTime)}
                         >
                           {hourlyOptions.map((option) => (
-                            <MenuItem
-                              key={option.value}
-                              value={option.value}
-                              sx={{
-                                fontSize: '0.75rem',
-                                minHeight: '32px',
-                                justifyContent: 'center',
-                              }}
-                            >
+                            <MenuItem key={option.value} value={option.value}>
                               {option.label}
                             </MenuItem>
                           ))}
@@ -2350,30 +2181,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                       </FormControl>
                       {/* </Tooltip> */}
                     </Box>
-
-                    {/* Date Calendar Popover */}
-                    <Popover
-                      open={openLeftPanelCalendar}
-                      anchorEl={leftPanelAnchorEl}
-                      onClose={handleLeftPanelCalendarClose}
-                      anchorOrigin={{
-                        vertical: 'bottom',
-                        horizontal: 'center',
-                      }}
-                      transformOrigin={{
-                        vertical: 'top',
-                        horizontal: 'center',
-                      }}
-                    >
-                      <Box sx={{ p: 2 }}>
-                        <Calendar
-                          value={leftPanelDate}
-                          onChange={(e) => handleLeftPanelDateSelect(e.value)}
-                          inline
-                          showButtonBar
-                        />
-                      </Box>
-                    </Popover>
                   </Box>
                 </Box>
 
@@ -2385,7 +2192,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                   selectedTime={leftPanelTime}
                   routeSelectedDate={selectedDate}
                   userEmail={userEmail}
-                  sx={{ flex: 1, minHeight: 0 }}
+                  sx={{
+                    borderRadius: '16px',
+                    width: '100%',
+                    maxWidth: '100%',
+                    minWidth: '100%',
+                    flex: 1,
+                  }}
                 />
               </Box>
             )}
@@ -2393,11 +2206,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             {/* Right Panel: Vehicle Routes */}
             <Box
               sx={{
-                flex: 1.2,
-                minHeight: 0,
-                width: { xs: '100%', md: 'auto' },
-                minWidth: 0, // Allow shrinking
-                overflow: 'hidden', // Prevent horizontal overflow
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                borderRadius: '16px',
+                border: `1px solid ${tenantColors.borderColor}`,
+                overflow: 'hidden',
               }}
             >
               <RoutesSection
@@ -2436,13 +2251,15 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         <DragOverlay>
           {activeTransportOrder ? (
             <Paper
-              elevation={6}
+              elevation={8}
               sx={{
                 p: 1.5,
-                bgcolor: 'primary.main',
-                color: 'primary.contrastText',
-                borderRadius: 1.5,
+                bgcolor: tenantColors.primary,
+                color: 'white',
+                borderRadius: '12px',
                 opacity: 0.9,
+                transform: 'scale(1.05)',
+                boxShadow: `0 8px 24px ${tenantColors.shadow}`,
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -2456,9 +2273,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                   label={activeTransportOrder.packageQty}
                   size="small"
                   sx={{
-                    bgcolor: 'background.paper',
-                    color: 'primary.main',
+                    bgcolor: 'rgba(255,255,255,0.2)',
+                    color: 'white',
                     fontWeight: 'bold',
+                    border: '1px solid rgba(255,255,255,0.3)',
                   }}
                 />
               </Box>
@@ -2473,6 +2291,31 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           severity={snackbar.severity}
         />
       </DndContext>
+      <Popover
+        open={openLeftPanelCalendar}
+        anchorEl={leftPanelAnchorEl}
+        onClose={handleLeftPanelCalendarClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'left',
+        }}
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            boxShadow: `0 8px 32px ${tenantColors.shadow}`,
+            mt: 1,
+            p: 1,
+            bgcolor: tenantColors.cardBackground,
+          },
+        }}
+      >
+        <Calendar
+          value={leftPanelDate}
+          onChange={(e) => handleLeftPanelDateSelect(e.value)}
+          inline
+          showIcon
+        />
+      </Popover>
     </ThemeProvider>
   );
 }

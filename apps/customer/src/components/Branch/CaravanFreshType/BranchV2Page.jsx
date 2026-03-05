@@ -23,6 +23,10 @@ import {
 } from '@tms/shared';
 import { getAllCustomers } from '../../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddFormV2';
+import BranchTable from '../BranchTable';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import GridViewIcon from '@mui/icons-material/GridView';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import {
   deleteBranchLocation,
   getBranchesByCustomerId,
@@ -137,6 +141,7 @@ const Branches = ({
   const [selectedBranchId, setSelectedBranchId] = useState(null);
   const [selectedBranches, setSelectedBranches] = useState([]);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [viewMode, setViewMode] = useState('grid');
 
   // Pagination states
   const [totalItems, setTotalItems] = useState(0);
@@ -895,9 +900,8 @@ const Branches = ({
 
       setSnackbar({
         open: true,
-        message: `${
-          allBranchesForExport.length
-        } branches exported successfully to ${format.toUpperCase()}!`,
+        message: `${allBranchesForExport.length
+          } branches exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -1028,8 +1032,7 @@ const Branches = ({
       const buffer = await workbook.xlsx.writeBuffer();
       saveAs(
         new Blob([buffer]),
-        `Branch_Upload_Template_Filled_${
-          new Date().toISOString().split('T')[0]
+        `Branch_Upload_Template_Filled_${new Date().toISOString().split('T')[0]
         }.xlsx`
       );
     } catch (error) {
@@ -1117,8 +1120,8 @@ const Branches = ({
       setUploadStatus('error');
       setUploadMessage(
         error.response?.data?.message ||
-          error.message ||
-          'Error saving branches. Please try again.'
+        error.message ||
+        'Error saving branches. Please try again.'
       );
     } finally {
       setUploading(false);
@@ -1280,8 +1283,8 @@ const Branches = ({
       // Always include the field in validation, even if empty
       rowObj[key] =
         idx !== -1 &&
-        editRowData[idx] !== undefined &&
-        editRowData[idx] !== null
+          editRowData[idx] !== undefined &&
+          editRowData[idx] !== null
           ? editRowData[idx]
           : '';
     });
@@ -1453,8 +1456,8 @@ const Branches = ({
       setUploadStatus('error');
       setUploadMessage(
         error.response?.data?.message ||
-          error.message ||
-          'Error saving branches. Please try again.'
+        error.message ||
+        'Error saving branches. Please try again.'
       );
     } finally {
       setUploading(false);
@@ -1553,10 +1556,9 @@ const Branches = ({
           backgroundColor: themeColors.cardBackground || '#fff',
           padding: '16px',
           marginTop: '8px',
-          borderRadius: '12px',
-          boxShadow: `0 1px 3px ${
-            themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
-          }`,
+          borderRadius: '16px',
+          border: `1px solid ${themeColors.borderColor}`, boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+            }`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -1651,28 +1653,104 @@ const Branches = ({
               </Box>
             )}
           </Box>
-          <SplitButton
-            label={t('addNewOutlet')}
-            onLabelClick={() => {
-              setSelectedBranch(null);
-              setShowBranchForm(true);
-            }}
-            showDropdown={true}
-            onExport={handleExportBranches}
-            onImport={() => setModalOpen(true)}
-            onExecute={handleToggleSelectionMode}
-            onSync={handleSyncToggle}
-            isSyncing={isSyncing}
-            isSynced={isSynced}
-            lastSyncTime={lastWialonSyncTime}
-            syncLabel="Wialon"
-            exportLabel="Export Branches"
-            importLabel="Import Branches"
-            executeLabel={
-              isSelectionMode ? 'Cancel selection' : 'Select to delete'
-            }
-            executeIcon={<DeleteForeverIcon />}
-          />
+          <Box
+            display="flex"
+            gap={1}
+            alignItems="center"
+            justifyContent={isMobile ? 'space-between' : 'flex-end'}
+          >
+            <SplitButton
+              label={t('addNewOutlet')}
+              onLabelClick={() => {
+                setSelectedBranch(null);
+                setShowBranchForm(true);
+              }}
+              showDropdown={true}
+              onExport={handleExportBranches}
+              onImport={() => setModalOpen(true)}
+              onExecute={handleToggleSelectionMode}
+              onSync={handleSyncToggle}
+              isSyncing={isSyncing}
+              isSynced={isSynced}
+              lastSyncTime={lastWialonSyncTime}
+              syncLabel="Wialon"
+              exportLabel="Export Branches"
+              importLabel="Import Branches"
+              executeLabel={
+                isSelectionMode ? 'Cancel selection' : 'Select to delete'
+              }
+              executeIcon={<DeleteForeverIcon />}
+            />
+            <ToggleButtonGroup
+              value={viewMode}
+              exclusive
+              onChange={(event, nextMode) => {
+                if (nextMode) {
+                  setViewMode(nextMode);
+                }
+              }}
+              size="small"
+              sx={{
+                '& .MuiToggleButton-root': {
+                  border: '1px solid rgba(0, 0, 0, 0.12)',
+                  px: {
+                    xs: 1,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                    sm: 1.5,
+                  },
+                  minWidth: {
+                    xs: 40,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                    sm: 44,
+                  },
+                  height: {
+                    xs: 36,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                    sm: 38,
+                  },
+                  '&.Mui-selected': {
+                    backgroundColor: 'primary.backgroundSecondary',
+                    borderColor: 'black',
+                    '&:hover': {
+                      backgroundColor: 'primary.backgroundSecondary',
+                      borderColor: 'primary.backgroundSecondary',
+                    },
+                  },
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                    borderColor: 'black',
+                  },
+                },
+              }}
+            >
+              <ToggleButton value="list" aria-label="list view">
+                <FormatListBulletedIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
+              </ToggleButton>
+              <ToggleButton value="grid" aria-label="grid view">
+                <GridViewIcon
+                  fontSize="small"
+                  sx={{
+                    fontSize: {
+                      xs: '1.1rem',
+                      '@media (min-width: 820px) and (max-width: 1180px)':
+                        '1.15rem',
+                      sm: '1.2rem',
+                    },
+                  }}
+                />
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
         </Box>
       </Box>
 
@@ -1686,9 +1764,8 @@ const Branches = ({
             themeColors.cardBackground ||
             '#fff',
           borderRadius: '12px',
-          boxShadow: `0 1px 3px ${
-            themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
-          }`,
+          boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+            }`,
           // padding: '16px',
           minHeight: 0, // Important for flex child to shrink
         }}
@@ -1700,9 +1777,8 @@ const Branches = ({
             backgroundColor={themeColors.cardBackground || '#fff'}
             sx={{
               borderRadius: '12px',
-              boxShadow: `0 1px 3px ${
-                themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
-              }`,
+              boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+                }`,
               marginRight: '10px',
             }}
           />
@@ -1728,57 +1804,74 @@ const Branches = ({
             </Typography>
           </Box>
         ) : filteredBranches.length > 0 ? (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-              gap: '16px',
-              height: '100%',
-              alignContent: 'start',
-              justifyContent: 'start',
-              overflow: 'auto',
-              width: '100%',
-              pt: '5px',
-              // More robust responsive grid adjustments
-              '@media (max-width: 600px)': {
-                gridTemplateColumns: '1fr',
-                gap: '12px',
-              },
-              '@media (min-width: 601px) and (max-width: 900px)': {
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                gap: '14px',
-              },
-              '@media (min-width: 901px) and (max-width: 1200px)': {
-                gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+          viewMode === 'grid' ? (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
                 gap: '16px',
-              },
-              '@media (min-width: 1201px) and (max-width: 1600px)': {
-                gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-                gap: '18px',
-              },
-              '@media (min-width: 1601px)': {
-                gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
-                gap: '20px',
-              },
-            }}
-          >
-            {filteredBranches.map((branch) => (
-              <BranchCard
-                key={branch.id || branch.branchId}
-                branch={branch}
-                onDelete={openConfirmation}
-                onUpdate={handleUpdateBranch}
-                onView={handleViewBranch}
-                userEmail={userEmail}
-                isChecked={selectedBranches.some(
-                  (b) => (b.branchId || b.id) === (branch.branchId || branch.id)
-                )}
-                onCheckboxToggle={
-                  isSelectionMode ? handleCheckboxToggle : undefined
-                }
-              />
-            ))}
-          </Box>
+                height: '100%',
+                alignContent: 'start',
+                justifyContent: 'start',
+                overflow: 'auto',
+                width: '100%',
+                pt: '5px',
+                // More robust responsive grid adjustments
+                '@media (max-width: 600px)': {
+                  gridTemplateColumns: '1fr',
+                  gap: '12px',
+                },
+                '@media (min-width: 601px) and (max-width: 900px)': {
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                  gap: '14px',
+                },
+                '@media (min-width: 901px) and (max-width: 1200px)': {
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+                  gap: '16px',
+                },
+                '@media (min-width: 1201px) and (max-width: 1600px)': {
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
+                  gap: '18px',
+                },
+                '@media (min-width: 1601px)': {
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
+                  gap: '20px',
+                },
+              }}
+            >
+              {filteredBranches.map((branch) => (
+                <BranchCard
+                  key={branch.id || branch.branchId}
+                  branch={branch}
+                  onDelete={openConfirmation}
+                  onUpdate={handleUpdateBranch}
+                  onView={handleViewBranch}
+                  userEmail={userEmail}
+                  isChecked={selectedBranches.some(
+                    (b) =>
+                      (b.branchId || b.id) === (branch.branchId || branch.id)
+                  )}
+                  onCheckboxToggle={
+                    isSelectionMode ? handleCheckboxToggle : undefined
+                  }
+                />
+              ))}
+            </Box>
+          ) : (
+            <BranchTable
+              branches={filteredBranches}
+              selectedBranches={selectedBranches}
+              isSelectionMode={isSelectionMode}
+              allSelected={allSelected}
+              someSelected={someSelected}
+              handleSelectAll={handleSelectAll}
+              handleCheckboxToggle={handleCheckboxToggle}
+              handleView={handleViewBranch}
+              handleUpdate={handleUpdateBranch}
+              handleDelete={openConfirmation}
+              userEmail={userEmail}
+            />
+          )
         ) : (
           <Box
             sx={{

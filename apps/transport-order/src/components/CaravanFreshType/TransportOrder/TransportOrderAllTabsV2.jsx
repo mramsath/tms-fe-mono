@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
@@ -6,11 +6,6 @@ import OrderForm from './OrderForm';
 import {
   deleteTransportOrder,
   getAllCustomers,
-  getAllDrivers,
-  getAllTransportOrders,
-  getAllVehicles,
-  getAllTransportOrderData,
-  getOrderStatusCount,
   searchTransportOrder,
   createBulkTransportOrders,
   updateBulkTransportOrders,
@@ -26,12 +21,8 @@ import { getCategoryProductMasterData } from '../../../services/CategoryService'
 import { getAllPackageTypes } from '../../../services/packageTypeService';
 import {
   Box,
-  Button,
   useMediaQuery,
-  IconButton,
-  Tooltip,
   Popover,
-  Typography,
   useTheme,
   ToggleButton,
   ToggleButtonGroup,
@@ -51,11 +42,9 @@ import {
   LoadingSpinner,
 } from '@tms/shared';
 // Icons moved to DateNavigation component
-import dayjs from 'dayjs';
 import OrderExcelModal from './OrderExcelModal';
 import OrderExcelTable from './OrderExcelTable';
 import * as XLSX from 'xlsx';
-import * as Yup from 'yup';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import {
@@ -68,12 +57,9 @@ import {
   STATUS_DISPLAY_ORDER,
   PAGINATION_DEFAULTS,
   VALIDATION_MESSAGES,
-  formatDateTime,
   getStatusesWithCounts,
   buildSearchPayload,
-  getFormInitialValues,
   generateExcelTemplate,
-  validateExcelData,
   organizeBulkUploadData,
   getCategoryIdByName,
   getProductIdByName,
@@ -81,8 +67,7 @@ import {
   getBranchIdByName,
   organizeBulkUploadDataERP,
 } from '../../../index';
-import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
-import { EXCEL_TEMPLATE_CONFIG } from '../../../constants/transportOrderConstants';
+import { exportToCSV, formatDataForExport } from '@tms/shared';
 import DateNavigation from './DateNavigation';
 import FieldSelectionDialog from './FieldSelectionDialog';
 
@@ -179,6 +164,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
+  const headerRef = useRef(null);
+  const chipsMeasurerRef = useRef(null);
+  const rightSectionRef = useRef(null);
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
   const [loading, setLoading] = useState(false); // Add loading state
   const [searchLoading, setSearchLoading] = useState(false); // Add search-specific loading state
@@ -200,19 +188,55 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
 
+  // Get tenant theme colors
+  const themeColors = getTenantColors(userEmail);
+
   useEffect(() => {
-    setIsStatusDropdown(isMobile);
-  }, [isMobile]);
+    if (isMobile) {
+      setIsStatusDropdown(true);
+      return;
+    }
+
+    if (
+      !headerRef.current ||
+      !chipsMeasurerRef.current ||
+      !rightSectionRef.current
+    )
+      return;
+
+    const checkFit = () => {
+      const containerWidth = headerRef.current.offsetWidth;
+      const chipsWidth = chipsMeasurerRef.current.offsetWidth;
+      const rightWidth = rightSectionRef.current.offsetWidth;
+      const gap = 24; // accounting for gap and margins
+
+      // If the sum of chips, right section, and gap exceeds container width, collapse
+      setIsStatusDropdown(chipsWidth + rightWidth + gap > containerWidth - 32);
+    };
+
+    const observer = new ResizeObserver(checkFit);
+    observer.observe(headerRef.current);
+    observer.observe(rightSectionRef.current);
+
+    // Initial check and check on data updates
+    checkFit();
+
+    return () => observer.disconnect();
+  }, [isMobile, orderStatuses, searchQuery]); // Re-run if query changes as it might change search width
 
   // Fetch routes and build branch map
   const fetchRoutes = async () => {
     try {
-      const response = await getAllRouteswithbranch({ page: 0, size: 1000, status: true });
+      const response = await getAllRouteswithbranch({
+        page: 0,
+        size: 1000,
+        status: true,
+      });
       const routes = response.content || [];
       const map = {};
-      routes.forEach(route => {
+      routes.forEach((route) => {
         if (route.branches && Array.isArray(route.branches)) {
-          route.branches.forEach(branch => {
+          route.branches.forEach((branch) => {
             const branchId = typeof branch === 'object' ? branch.id : branch;
             if (branchId) {
               map[branchId] = route.routeName || route.name || 'Unknown Route';
@@ -1528,8 +1552,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
         const matrixHeaderRow = rows[matrixHeaderRowIndex];
 
-        // Branch names are in columns (X-axis)
-        const branchNames = matrixHeaderRow.slice(1);
+        // Columns to ignore
+        const ignoredColumns = ['PROGRESS QTY', 'TRANSFER QTY', 'TOTAL'];
+
+        const branchColumns = matrixHeaderRow
+          .map((name, index) => ({
+            name: name?.toString().trim(),
+            index,
+          }))
+          .filter((col) => {
+            if (!col.name) return false;
+            if (col.index === 0) return false; // Skip PRODUCTS column
+
+            return !ignoredColumns.includes(col.name.toUpperCase());
+          });
 
         // Product rows start after header
         const productRows = rows.slice(matrixHeaderRowIndex + 1);
@@ -1544,9 +1580,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           const productName = row[0];
           if (!productName) return;
 
-          row.slice(1).forEach((qty, colIdx) => {
-            const branchName = branchNames[colIdx];
-            const quantity = Number(qty);
+          branchColumns.forEach(({ name: branchName, index }) => {
+            const quantity = Number(row[index]);
 
             if (!branchName || isNaN(quantity) || quantity <= 0) return;
 
@@ -1563,6 +1598,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           throw new Error('No valid order rows found');
         }
 
+        // Count unique branches
+        const uniqueBranches = new Set(explodedRows.map((r) => r.branchName));
+        const branchCount = uniqueBranches.size;
         /* ======================================================
            STEP 4: PREPARE TABLE
         ====================================================== */
@@ -1668,7 +1706,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         } else {
           setUploadStatus('success');
           setUploadMessage(
-            `ERP upload successful! ${effectiveRows.length} order row(s) validated.`
+            `ERP upload successful. ${branchCount} order${
+              branchCount !== 1 ? 's' : ''
+            } validated.`
           );
         }
       } catch (err) {
@@ -3062,6 +3102,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         size: pageSize,
         sort: PAGINATION_DEFAULTS.SORT_ORDER,
         search: searchTerm?.trim() || undefined,
+        status: selectedStatus,
       };
 
       // Single source of truth
@@ -3436,14 +3477,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     return <OrderForm order={selectedItem} packageData={packageData} />;
   }
 
-  const themeColors = getTenantColors(userEmail);
   return (
     <div
       style={{
         height: '87vh',
         padding: 0,
-        // backgroundColor:
-        //   (themeColors && themeColors.backgroundTertiary) || '#F7F7F7',
+        backgroundColor: themeColors?.background || '#FFFFFF',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
@@ -3451,9 +3490,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     >
       {/* Combined Header, Controls, and Status Section */}
       <Box
+        ref={headerRef}
         sx={{
           backgroundColor:
             (themeColors && themeColors.cardBackground) || '#fff',
+          border: `1px solid ${themeColors?.borderColor || '#e0e0e0'}`,
           padding: '16px',
           marginTop: '8px',
           marginRight: '10px',
@@ -3522,6 +3563,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
         {/* Right Section: Action Buttons */}
         <Box
+          ref={rightSectionRef}
           sx={{
             display: 'flex',
             alignItems: 'center',
@@ -3531,7 +3573,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }}
         >
           {/* Search Section */}
-          <Box sx={{ position: 'relative', width: '120px' }}>
+          <Box sx={{ position: 'relative', width: '220px' }}>
             <GenericSearch
               placeholder={
                 selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
@@ -3540,6 +3582,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               value={searchQuery}
               isMobile={isMobile}
               onFilterClick={() => setShowFieldDialog(true)}
+              filterSx={{
+                backgroundColor: themeColors?.primary || '#313131',
+                '&:hover': {
+                  backgroundColor: themeColors?.primaryDark || '#222',
+                },
+              }}
             />
             {searchLoading && (
               <Box
@@ -3568,6 +3616,17 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             onPrev={() => navigateDate('left')}
             onNext={() => navigateDate('right')}
             onLabelClick={handleCalendarClick}
+            userEmail={userEmail}
+            sx={{
+              borderColor: themeColors?.primary,
+
+              '&:hover': {
+                borderColor: themeColors?.primary,
+              },
+            }}
+            labelSx={{
+              color: themeColors?.primary,
+            }}
           />
 
           {/* New Job/New Order Buttons */}
@@ -3592,6 +3651,21 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 isSelectionMode ? 'Cancel selection' : 'Select to delete'
               }
               executeIcon={<DeleteForeverIcon />}
+              sx={{
+                '& .MuiButtonGroup-grouped': {
+                  backgroundColor: `${
+                    themeColors?.primary || '#313131'
+                  } !important`,
+                  '&:hover': {
+                    backgroundColor: `${
+                      themeColors?.primaryDark || themeColors?.primary || '#222'
+                    } !important`,
+                  },
+                  '&:disabled': {
+                    backgroundColor: '#d3d3d3 !important',
+                  },
+                },
+              }}
             />
             <ToggleButtonGroup
               value={viewMode}
@@ -3604,7 +3678,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               size="small"
               sx={{
                 '& .MuiToggleButton-root': {
-                  border: '1px solid rgba(0, 0, 0, 0.12)',
+                  border: `1px solid ${
+                    themeColors?.borderLight || 'rgba(0, 0, 0, 0.12)'
+                  }`,
                   px: {
                     xs: 1,
                     '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
@@ -3622,15 +3698,24 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   },
                   '&.Mui-selected': {
                     backgroundColor: 'primary.backgroundSecondary',
-                    borderColor: 'black',
+                    borderColor:
+                      themeColors?.primary ||
+                      themeColors?.borderColor ||
+                      '#0e4e97',
                     '&:hover': {
                       backgroundColor: 'primary.backgroundSecondary',
-                      borderColor: 'primary.backgroundSecondary',
+                      borderColor:
+                        themeColors?.primary ||
+                        themeColors?.borderColor ||
+                        '#0e4e97',
                     },
                   },
                   '&:hover': {
                     backgroundColor: 'action.hover',
-                    borderColor: 'black',
+                    borderColor:
+                      themeColors?.borderColor ||
+                      themeColors?.primary ||
+                      '#0e4e97',
                   },
                 },
               }}
@@ -3645,6 +3730,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                         '1.15rem',
                       sm: '1.2rem',
                     },
+                    color: themeColors?.textPrimary || 'inherit',
                   }}
                 />
               </ToggleButton>
@@ -3658,6 +3744,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                         '1.15rem',
                       sm: '1.2rem',
                     },
+                    color: themeColors?.textPrimary || 'inherit',
                   }}
                 />
               </ToggleButton>
@@ -3671,9 +3758,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       {/* <Box flex={1} overflow="auto"> */}
       <TransportOrderPage
         onSelectedOrdersChange={handleSelectedOrdersChange}
-        orders={transportOrders.map(order => ({
-            ...order,
-            routeName: routeMap[order.branchId] || '-'
+        orders={transportOrders.map((order) => ({
+          ...order,
+          routeName: routeMap[order.branchId] || '-',
         }))}
         handleDelete={openConfirmation}
         handleUpdate={handleUpdate}
@@ -3766,6 +3853,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setEditRowIdx(null);
             setEditRowData([]);
           }}
+          btnSx={{
+            backgroundColor: themeColors?.primary,
+            color: '#fff',
+          }}
         >
           <OrderExcelTable
             previewData={previewData}
@@ -3790,6 +3881,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         onClose={handleModalCloseERP}
         maxWidth={tableData ? 'md' : 'sm'}
         title="Import Orders ERP"
+        btnSx={{
+          backgroundColor: themeColors?.primary,
+          color: '#fff',
+        }}
       >
         <OrderExcelErpModal
           handleFileUpload={handleFileUploadERP}
@@ -3804,6 +3899,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setUploadMessage('');
             setEditRowIdx(null);
             setEditRowData([]);
+          }}
+          btnSx={{
+            backgroundColor: themeColors?.primary,
+            color: '#fff',
           }}
         >
           <OrderExcelErpTable
@@ -3836,6 +3935,18 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           vertical: 'top',
           horizontal: 'center',
         }}
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            boxShadow: `0 8px 32px ${
+              themeColors?.shadow || 'rgba(0, 0, 0, 0.1)'
+            }`,
+            mt: 1,
+            p: 1,
+            bgcolor: themeColors?.cardBackground || '#ffffff',
+            border: `1px solid ${themeColors?.borderColor || '#e0e0e0'}`,
+          },
+        }}
       >
         <Box sx={{ p: 2 }}>
           <Calendar
@@ -3843,9 +3954,46 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             onChange={(e) => handleDateSelect(e.value)}
             inline
             showButtonBar
+            style={{
+              borderColor: themeColors?.borderColor || '#e0e0e0',
+            }}
+            inputStyle={{
+              borderColor: themeColors?.borderColor || '#e0e0e0',
+              color: themeColors?.textPrimary || '#333333',
+            }}
           />
         </Box>
       </Popover>
+      {/* Hidden measurer to check if status chips would fit */}
+      <Box
+        ref={chipsMeasurerRef}
+        sx={{
+          position: 'absolute',
+          visibility: 'hidden',
+          pointerEvents: 'none',
+          top: -1000,
+          left: 0,
+          whiteSpace: 'nowrap',
+          display: 'inline-flex',
+        }}
+      >
+        <StatusIndicators
+          statuses={orderStatuses.map((s) => ({
+            ...s,
+            status: s.displayName || s.status,
+            statusKey: s.status,
+          }))}
+          selectedStatus="All"
+          handleStatusClick={() => {
+            /* no-op */
+          }}
+          statusColors={STATUS_COLORS}
+          statusKeyMap={orderStatuses.reduce((map, s) => {
+            map[s.displayName || s.status] = s.status;
+            return map;
+          }, {})}
+        />
+      </Box>
     </div>
   );
 };

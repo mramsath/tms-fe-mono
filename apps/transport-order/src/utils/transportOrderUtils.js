@@ -468,8 +468,8 @@ export const buildSearchPayload = (
     selectedDate instanceof Date
       ? selectedDate
       : selectedDate
-      ? new Date(selectedDate)
-      : new Date(); // default → today
+        ? new Date(selectedDate)
+        : new Date(); // default → today
 
   const startOfDay = new Date(
     baseDate.getFullYear(),
@@ -735,4 +735,45 @@ export const formatDateTime = (dateTime) => {
     console.error('Error formatting date:', error, 'Input:', dateTime);
     return 'Invalid Date';
   }
+};
+
+/**
+ * Calculates total items in a single order by summing totalItemQty across all packages and items.
+ * @param {Object} order - The order object
+ * @returns {number} - Total items count
+ */
+export const getOrderItemQty = (order) => {
+  if (!order) return 0;
+
+  if (order.packageDTOS && Array.isArray(order.packageDTOS)) {
+    return order.packageDTOS.reduce((total, pkg) => {
+      if (pkg.transportItemDTOS && Array.isArray(pkg.transportItemDTOS)) {
+        return (
+          total +
+          pkg.transportItemDTOS.reduce((pkgTotal, item) => {
+            return pkgTotal + (Number(item.totalItemQty) || Number(item.qtyPerPack) || 0);
+          }, 0)
+        );
+      }
+      return total;
+    }, 0);
+  }
+
+  // Fallback if packages are not expanded but productCount exists
+  return Number(order.productCount) || 0;
+};
+
+/**
+ * Calculates total item quantity across multiple transport orders.
+ * @param {Array} transportOrders - Array of transport order objects
+ * @returns {number} - Grand total item quantity
+ */
+export const calculateTotalItemQty = (transportOrders) => {
+  if (!transportOrders || !Array.isArray(transportOrders)) {
+    return 0;
+  }
+
+  return transportOrders.reduce((total, order) => {
+    return total + getOrderItemQty(order);
+  }, 0);
 };

@@ -155,6 +155,12 @@ export default function useVehicles({ onSnack } = {}) {
   /* --------------------------------------------
      Public handlers
   --------------------------------------------- */
+  const clearAllFilters = () => {
+    setSearchQuery('');
+    setSelectedStatus('All');
+    setCurrentPage(1);
+  };
+
   return {
     vehicles,
     loading,
@@ -185,6 +191,7 @@ export default function useVehicles({ onSnack } = {}) {
 
     handleBulkDelete,
     handleSyncToggle,
+    clearAllFilters,
 
     isSyncing,
     lastWialonSyncTime,

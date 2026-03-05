@@ -16,8 +16,60 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const queryParams = new URLSearchParams(location.search);
-  const initialMenuItem = queryParams.get('tab') || 'Dashboard';
-  const [activeMenuItem, setActiveMenuItem] = useState(initialMenuItem);
+
+  // Determine default menu item based on user profile
+  // Determine default menu item based on user profile
+  const getInitialMenuItem = () => {
+    // Determine user type based on explicit roles
+    const isAdmin = userInfo?.roles?.some(role =>
+      ['admin', 'superadmin'].includes(role?.toLowerCase())
+    );
+    // Dev Admins, Super Admins, and standard Admins will have isAdmin = true
+
+    // Check if the user is a Caravan tenant user or specifically has a caravan email
+    const email = userInfo?.email?.toLowerCase() || '';
+    const isCaravanUser = (userInfo?.tenantId === 24) || email.includes('caravan');
+
+    // 1. Branch Manager logic: If they are a Caravan User but NOT an Admin,
+    // they MUST always go to the Branch Manager Update page, ignoring URL params.
+    if (isCaravanUser && !isAdmin) {
+      return 'Branch Manager Update';
+    }
+
+    const tabParam = queryParams.get('tab');
+    const lowerTab = tabParam ? tabParam.toLowerCase() : '';
+
+    // 2. Admin returning from a Branch Manager session:
+    // If an Admin logs in and the URL has the branch manager update tab
+    // (leftover from the previous user's session), explicitly force them to Dashboard.
+    if (isAdmin && lowerTab === 'branch manager update') {
+      return 'Dashboard';
+    }
+
+    // 3. For all other valid URL tab parameters, we respect them
+    if (tabParam) {
+      // Normalize casing for Branch Manager Update
+      if (lowerTab === 'branch manager update') {
+        return 'Branch Manager Update';
+      }
+      return tabParam;
+    }
+
+    // 4. Default fallback for Admins and any other users without a tab param
+    return 'Dashboard';
+  };
+
+  const [activeMenuItem, setActiveMenuItem] = useState(getInitialMenuItem());
+
+  // Update active menu item when userInfo is loaded or changes
+  // This ensures role-based landing pages (Dashboard for Admin, Branch Manager Update for BM)
+  // are correctly applied even if the profile loads after initial render.
+  useEffect(() => {
+    if (userInfo?.tenantId) {
+      const targetItem = getInitialMenuItem();
+      setActiveMenuItem(targetItem);
+    }
+  }, [userInfo?.tenantId]);
   const [refreshKey, setRefreshKey] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -60,8 +112,9 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     text: t('menu.logout'),
     icon: <LogoutIcon />,
     onClick: () => {
-      keycloak.logout();
       localStorage.removeItem('authToken');
+      // Force redirect to the base URL explicitly to clear any ?tab= parameters
+      keycloak.logout({ redirectUri: window.location.origin });
     },
   };
 
@@ -81,10 +134,9 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     };
   }, [handleSetActiveMenuItem]);
 
-  const lowerInitialMenuItem = initialMenuItem.toLowerCase();
   const isTransportJobStandaloneView =
-    lowerInitialMenuItem.startsWith('job tracking/load') ||
-    lowerInitialMenuItem.startsWith('job tracking/new-load');
+    activeMenuItem?.toLowerCase()?.startsWith('job tracking/load') ||
+    activeMenuItem?.toLowerCase()?.startsWith('job tracking/new-load');
 
   return (
     <Box
@@ -163,10 +215,10 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             marginLeft: isTransportJobStandaloneView
               ? 0
               : isMobile
-              ? 0
-              : sidebarCollapsed
-              ? '75px'
-              : '179px',
+                ? 0
+                : sidebarCollapsed
+                  ? '75px'
+                  : '179px',
             marginTop: isTransportJobStandaloneView ? 0 : '70px',
             height: isTransportJobStandaloneView ? '100vh' : 'calc(100vh - 70px)', // Use calculated height
             marginBottom: '0px',
@@ -175,13 +227,19 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             minHeight: 0, // Important for flex shrinking
           }}
         >
-          <ContentRenderer
-            key={`${activeMenuItem}-${refreshKey}`}
-            activeMenuItem={activeMenuItem}
-            token={token}
-            keycloak={keycloak}
-            userInfo={userInfo}
-          />
+          {userInfo?.tenantId ? (
+            <ContentRenderer
+              key={`${activeMenuItem}-${refreshKey}`}
+              activeMenuItem={activeMenuItem}
+              token={token}
+              keycloak={keycloak}
+              userInfo={userInfo}
+            />
+          ) : (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: tenantColors.primary }}>
+              Loading Profile...
+            </Box>
+          )}
         </Box>
       </Box>
 

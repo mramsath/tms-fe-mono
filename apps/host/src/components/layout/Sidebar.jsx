@@ -29,8 +29,10 @@ const Sidebar = ({
 
   // Auto-expand parent if any child is active
   useEffect(() => {
-    const activeParent = menuItems.find(item => 
-      item.children && item.children.some(child => activeMenuItem === child.text)
+    const activeParent = menuItems.find(
+      (item) =>
+        item.children &&
+        item.children.some((child) => activeMenuItem === child.text)
     );
     if (activeParent) {
       setExpandedParent(activeParent.text);
@@ -56,16 +58,19 @@ const Sidebar = ({
         position: 'fixed',
         top: '64px',
         left: 0,
-        width: collapsed ? '64px' : '168px',
+        width: collapsed ? '56px' : '160px',
         height: 'calc(100vh - 64px)',
-        padding: collapsed ? '8px' : '12px',
-        backgroundColor: tenantColors.cardsContainerBackground || theme.palette.background.paper,
+        padding: collapsed ? '4px' : '8px 6px',
+        backgroundColor:
+          tenantColors.cardsContainerBackground ||
+          theme.palette.background.paper,
         color: tenantColors.textPrimary || theme.palette.text.primary,
         boxShadow: theme.shadows[1],
         display: 'flex',
         flexDirection: 'column',
         transition: 'width 0.3s ease',
-        borderRight: `1px solid ${tenantColors.borderColor || theme.palette.divider}`,
+        borderRight: `1px solid ${tenantColors.borderColor || theme.palette.divider
+          }`,
       }}
     >
       {/* Toggle Button */}
@@ -78,15 +83,19 @@ const Sidebar = ({
               top: '50%',
               right: '-20px',
               transform: 'translateY(-50%)',
-              backgroundColor: tenantColors.cardBackground || theme.palette.background.paper,
+              backgroundColor:
+                tenantColors.cardBackground || theme.palette.background.paper,
               color: tenantColors.primary || theme.palette.primary.main,
               boxShadow: theme.shadows[2],
               zIndex: 1,
               transition: 'all 0.3s ease',
               '&:hover': {
-              backgroundColor: tenantColors.primary || theme.palette.primary.main,
-              color: tenantColors.cardBackground || theme.palette.background.paper,
-                border: `1px solid ${tenantColors.primary || theme.palette.primary.main}`,
+                backgroundColor:
+                  tenantColors.primary || theme.palette.primary.main,
+                color:
+                  tenantColors.cardBackground || theme.palette.background.paper,
+                border: `1px solid ${tenantColors.primary || theme.palette.primary.main
+                  }`,
               },
             }}
           >
@@ -95,151 +104,196 @@ const Sidebar = ({
         )}
 
       {/* Menu Items */}
-      <List sx={{ 
-        flexGrow: 1,
-        overflowY: 'auto',
-        overflowX: 'hidden',
-        scrollBehavior: 'smooth',
-        '&::-webkit-scrollbar': {
-          width: '6px',
-        },
-        '&::-webkit-scrollbar-track': {
-          backgroundColor: 'transparent',
-        },
-        '&::-webkit-scrollbar-thumb': {
-          backgroundColor: theme.palette.action.disabled,
-          borderRadius: '3px',
-          '&:hover': {
-            backgroundColor: theme.palette.action.disabledBackground,
+      <List
+        sx={{
+          flexGrow: 1,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          scrollBehavior: 'smooth',
+          '&::-webkit-scrollbar': {
+            width: '6px',
           },
-        },
-      }}>
+          '&::-webkit-scrollbar-track': {
+            backgroundColor: 'transparent',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            backgroundColor: theme.palette.action.disabled,
+            borderRadius: '3px',
+            '&:hover': {
+              backgroundColor: theme.palette.action.disabledBackground,
+            },
+          },
+        }}
+      >
         {menuItems.map((item) => {
           // Check if any child is active
-          const hasActiveChild = item.children && item.children.some(child => activeMenuItem === child.text);
+          const hasActiveChild =
+            item.children &&
+            item.children.some((child) => activeMenuItem === child.text);
           const isParentActive = activeMenuItem === item.text;
           const shouldHighlightParent = isParentActive || hasActiveChild;
-          
+
           return (
-          <React.Fragment key={item.text}>
-            <ListItem
-              button
-              onClick={() => handleParentClick(item)}
-              sx={{
-                backgroundColor: shouldHighlightParent 
-                  ? (hasActiveChild && !isParentActive 
-                      ? (tenantColors.primary + '20' || theme.palette.primary.main + '20') // Lighter highlight for parent when child is active
-                      : (tenantColors.hover || theme.palette.action.hover)) // Normal highlight for direct parent selection
-                  : 'transparent',
-                color: tenantColors.textPrimary,
-                cursor: 'pointer',
-                '&:hover': {
-                  backgroundColor: theme.palette.action.hover,
-                },
-                borderRadius: '6px',
-                margin: '0.25rem 0',
-                padding: collapsed ? '6px' : '6px 8px',
-                transition: 'background-color 0.3s ease, color 0.3s ease',
-                borderLeft: hasActiveChild && !isParentActive 
-                  ? `3px solid ${tenantColors.primary || theme.palette.primary.main}` 
-                  : '3px solid transparent',
-              }}
-            >
-              <ListItemIcon
+            <React.Fragment key={item.text}>
+              <ListItem
+                button
+                onClick={() => handleParentClick(item)}
                 sx={{
-                  color: tenantColors.primary,
-                  minWidth: '32px',
-                  justifyContent: 'center',
+                  backgroundColor:
+                    isParentActive || hasActiveChild
+                      ? tenantColors.primary + '25' ||
+                      theme.palette.primary.main + '25'
+                      : 'transparent',
+                  color:
+                    isParentActive || hasActiveChild
+                      ? tenantColors.primary || theme.palette.primary.main
+                      : tenantColors.textPrimary || theme.palette.text.primary,
+                  cursor: 'pointer',
+                  '&:hover': {
+                    backgroundColor:
+                      isParentActive || hasActiveChild
+                        ? tenantColors.primary + '35' ||
+                        theme.palette.primary.main + '35'
+                        : tenantColors.hover || theme.palette.action.hover,
+                    transform: !collapsed ? 'translateX(4px)' : 'none',
+                  },
+                  borderRadius: '6px',
+                  margin: '2px 4px',
+                  padding: collapsed ? '6px' : '6px 10px',
+                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  boxShadow: 'none',
+                  borderLeft:
+                    isParentActive || hasActiveChild
+                      ? `3px solid ${tenantColors.primary || theme.palette.primary.main
+                      }`
+                      : '3px solid transparent',
                 }}
               >
-                {item.icon}
-              </ListItemIcon>
-              {!collapsed && (
-                <>
-                  <ListItemText
-                    primary={item.text}
-                    primaryTypographyProps={{
-                      fontSize: '0.875rem',
-                    }}
-                  />
-                  {item.children && (
-                    <IconButton
-                      size="small"
-                      edge="end"
-                      sx={{
-                        color: tenantColors.primary,
-                        ml: 1,
-                        transition: 'transform 0.2s',
-                        transform:
-                          expandedParent === item.text
-                            ? 'rotate(0deg)'
-                            : 'rotate(-90deg)',
-                      }}
-                      disableRipple
-                      disableFocusRipple
-                      tabIndex={-1}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setExpandedParent(
-                          expandedParent === item.text ? null : item.text
-                        );
-                      }}
-                    >
-                      <ExpandMoreIcon />
-                    </IconButton>
-                  )}
-                </>
-              )}
-            </ListItem>
-            {item.children && !collapsed && expandedParent === item.text && (
-              <List sx={{ pl: 3, mt: -1, mb: -1 }}>
-                {item.children.map((child) => (
-                  <ListItem
-                    key={child.text}
-                    button
-                    onClick={() => {
-                      child.onClick();
-                      if (typeof setSidebarOpen === 'function')
-                        setSidebarOpen(false);
-                    }}
-                    sx={{
-                      backgroundColor:
-                        activeMenuItem === child.text
-                          ? (tenantColors.hover || theme.palette.action.hover)
-                          : 'transparent',
-                      color: tenantColors.textPrimary,
-                      borderRadius: '6px',
-                      margin: '0px 0px',
-                      padding: '4px 8px',
-                      cursor: 'pointer',
-                      '&:hover': {
-                        backgroundColor: theme.palette.action.hover,
-                      },
-                      display: 'flex',
-                      alignItems: 'center',
-                    }}
-                  >
-                    {/* Show icon for child */}
-                    <ListItemIcon
-                      sx={{
-                        color: tenantColors.primary,
-                        minWidth: '32px',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {child.icon}
-                    </ListItemIcon>
+                <ListItemIcon
+                  sx={{
+                    color: 'inherit',
+                    minWidth: collapsed ? '0' : '28px',
+                    justifyContent: 'center',
+                    transition: 'color 0.2s ease',
+                  }}
+                >
+                  {item.icon}
+                </ListItemIcon>
+                {!collapsed && (
+                  <>
                     <ListItemText
-                      primary={child.text}
+                      primary={item.text}
                       primaryTypographyProps={{
                         fontSize: '0.875rem',
+                        fontWeight: isParentActive ? 600 : 500,
+                        color: 'inherit',
                       }}
                     />
-                  </ListItem>
-                ))}
-              </List>
-            )}
-          </React.Fragment>
+                    {item.children && (
+                      <IconButton
+                        size="small"
+                        edge="end"
+                        sx={{
+                          color:
+                            isParentActive || hasActiveChild
+                              ? tenantColors.primary ||
+                              theme.palette.primary.main
+                              : tenantColors.textMuted ||
+                              theme.palette.text.secondary,
+                          ml: 1,
+                          transition: 'transform 0.2s',
+                          transform:
+                            expandedParent === item.text
+                              ? 'rotate(0deg)'
+                              : 'rotate(-90deg)',
+                        }}
+                        disableRipple
+                        disableFocusRipple
+                        tabIndex={-1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExpandedParent(
+                            expandedParent === item.text ? null : item.text
+                          );
+                        }}
+                      >
+                        <ExpandMoreIcon />
+                      </IconButton>
+                    )}
+                  </>
+                )}
+              </ListItem>
+              {item.children && !collapsed && expandedParent === item.text && (
+                <List sx={{ pl: 2, mt: -0.5, mb: -0.5 }}>
+                  {item.children.map((child) => (
+                    <ListItem
+                      key={child.text}
+                      button
+                      onClick={() => {
+                        child.onClick();
+                        if (typeof setSidebarOpen === 'function')
+                          setSidebarOpen(false);
+                      }}
+                      sx={{
+                        backgroundColor:
+                          activeMenuItem === child.text
+                            ? tenantColors.primary + '25' ||
+                            theme.palette.primary.main + '25'
+                            : 'transparent',
+                        color:
+                          activeMenuItem === child.text
+                            ? tenantColors.primary || theme.palette.primary.main
+                            : tenantColors.textPrimary ||
+                            theme.palette.text.primary,
+                        borderRadius: '6px',
+                        margin: '1px 4px',
+                        padding: '4px 10px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                        boxShadow: 'none',
+                        borderLeft:
+                          activeMenuItem === child.text
+                            ? `2px solid ${tenantColors.primary ||
+                            theme.palette.primary.main
+                            }`
+                            : '2px solid transparent',
+                        '&:hover': {
+                          backgroundColor:
+                            activeMenuItem === child.text
+                              ? tenantColors.primary + '35' ||
+                              theme.palette.primary.main + '35'
+                              : tenantColors.hover ||
+                              theme.palette.action.hover,
+                          transform: 'translateX(4px)',
+                        },
+                        display: 'flex',
+                        alignItems: 'center',
+                      }}
+                    >
+                      {/* Show icon for child */}
+                      <ListItemIcon
+                        sx={{
+                          color: 'inherit',
+                          minWidth: '28px',
+                          justifyContent: 'center',
+                          transition: 'color 0.2s ease',
+                        }}
+                      >
+                        {child.icon}
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={child.text}
+                        primaryTypographyProps={{
+                          fontSize: '0.8125rem',
+                          fontWeight: activeMenuItem === child.text ? 600 : 400,
+                          color: 'inherit',
+                        }}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+              )}
+            </React.Fragment>
           );
         })}
       </List>

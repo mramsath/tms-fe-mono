@@ -18,11 +18,6 @@ export const getAllCategories = async (params = {}) => {
   try {
     const queryParams = createPaginationParams(params);
 
-    // Add search parameter
-    if (params.search) {
-      queryParams.search = params.search;
-    }
-
     // Add date range parameters
     if (params.startDate) {
       queryParams.startDate = params.startDate;

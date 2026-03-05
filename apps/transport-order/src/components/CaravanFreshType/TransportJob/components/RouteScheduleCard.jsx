@@ -1,5 +1,6 @@
 // src/components/RouteScheduleCard.jsx
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useDroppable } from '@dnd-kit/core';
 import {
   Paper,
@@ -56,16 +57,20 @@ export default function RouteScheduleCard({
 
   const { t } = useTranslation('transportOrder');
 
+  const navigate = useNavigate();
+
+  // Get route ID from either the schedule structure or regular route structure
+
   // Get schedule ID first (primary identifier for route schedule instances)
   const scheduleId = route.id || route.scheduleId || null;
-  
+
   // Get route ID (underlying route template ID, fallback only)
   const routeId =
     route.routeId ||
     route.transportJobDTO?.routeId ||
     route.transportJobDTO?.id ||
     scheduleId; // fallback to scheduleId if no route template ID
-  
+
   // console.log('RouteScheduleCard - Determined scheduleId:', scheduleId, 'routeId:', routeId);
 
   const getRouteDate = () => {
@@ -179,12 +184,25 @@ export default function RouteScheduleCard({
 
   const getDriver = () => {
     // From getAllRouteSchedules API response: transportJobDTO.driverName
-    return (
+    const driverName =
       route.transportJobDTO?.driverName ||
       route.driverName ||
       route.driver?.name ||
-      'Unassigned'
-    );
+      null;
+
+    // Return 'Unassigned' if driverName is null, undefined, empty, or the string "null"
+    if (
+      !driverName ||
+      driverName === 'null' ||
+      driverName.toString().toLowerCase().trim() === 'null' ||
+      driverName.toString().trim() === ''
+    ) {
+      return 'Unassigned';
+    }
+
+    // Clean the driver name - remove any "null" substrings and trim
+    const cleaned = driverName.toString().replace(/null/gi, '').trim();
+    return cleaned || 'Unassigned';
   };
 
   const getRouteName = () => {
@@ -223,11 +241,13 @@ export default function RouteScheduleCard({
 
   const transportOrders = getTransportOrders();
   const totalItems = calculateTotalPackageQty(transportOrders);
-  
+
   // Calculate unique branches count from transport orders
   const assignedBranchesCount = useMemo(() => {
     const branchIds = new Set(
-      transportOrders.map((o) => o.branchId || o.deliveryLocationId).filter(Boolean)
+      transportOrders
+        .map((o) => o.branchId || o.deliveryLocationId)
+        .filter(Boolean)
     );
     return branchIds.size;
   }, [transportOrders]);
@@ -365,7 +385,7 @@ export default function RouteScheduleCard({
     if (filledPercentage === 0) return '#ffffff';
 
     // Show filled percentage colors regardless of editability
-    if (filledPercentage > 100) return 'rgba(211, 47, 47, 0.08)'; // Light red for over 100%
+    if (filledPercentage > 100) return '#eb7777'; // Light red for over 100%
     if (filledPercentage === 100) return 'rgba(46, 125, 50, 0.08)'; // Light green for exactly 100%
 
     // Default case - white background for partially filled routes
@@ -529,7 +549,55 @@ export default function RouteScheduleCard({
     }
   };
 
-  // Define menu options for ThreeDotMenu
+  // Handler for route name click - navigates to Route page with filtering
+  const handleRouteClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const routeName = getRouteName();
+
+    // Don't navigate if route name is empty
+    if (!routeName || routeName.trim() === '') {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message: 'No route name available',
+          severity: 'info',
+        });
+      }
+      return;
+    }
+
+    // Persist filter for RoutePage (it reads from URL `search` and/or sessionStorage `routeFilter`)
+    try {
+      sessionStorage.setItem('routeFilter', routeName);
+    } catch (e) {
+      // ignore (e.g. storage blocked)
+    }
+
+    // In host/preview environments, navigation is controlled by the container
+    if (window.setActiveTab && typeof window.setActiveTab === 'function') {
+      // Also update URL search params for RoutePage to pick up the filter
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('tab', 'Routes');
+      currentUrl.searchParams.set('search', routeName);
+      window.history.replaceState({}, '', currentUrl.toString());
+
+      window.setActiveTab('Routes');
+    } else {
+      // Standalone fallback: drive tab selection through URL (AppContent reads `tab`)
+      navigate({
+        pathname: '/',
+        search: `?tab=Routes&search=${encodeURIComponent(routeName)}`,
+      });
+    }
+
+    onShowSnackbar?.({
+      open: true,
+      message: `Navigating to route: ${routeName}`,
+      severity: 'info',
+    });
+  };
   const menuOptions = [
     {
       label: t('jobPlanner.changeVehicle') || 'Change Vehicle',
@@ -638,11 +706,19 @@ export default function RouteScheduleCard({
 
     const driverName = getDriver();
 
-    // Don't navigate if driver is unassigned or N/A
+    // Clean the driver name - remove null values and trim
+    const cleanDriverName = driverName
+      ? driverName.toString().replace(/null/gi, '').trim()
+      : '';
+
+    // Don't navigate if driver is unassigned, N/A, null, or empty after cleaning
     if (
       !driverName ||
+      !cleanDriverName ||
       driverName === 'Unassigned' ||
       driverName === 'N/A' ||
+      driverName.toLowerCase() === 'null' ||
+      cleanDriverName === '' ||
       driverName.trim() === ''
     ) {
       if (onShowSnackbar) {
@@ -659,8 +735,8 @@ export default function RouteScheduleCard({
 
     // Check if we're in a host environment with global navigation
     if (window.setActiveTab && typeof window.setActiveTab === 'function') {
-      // Store the driver filter for the Driver page
-      sessionStorage.setItem('driverFilter', driverName);
+      // Store the cleaned driver filter for the Driver page (without null values)
+      sessionStorage.setItem('driverFilter', cleanDriverName);
 
       // Navigate to Driver page
       window.setActiveTab('Drivers');
@@ -670,7 +746,7 @@ export default function RouteScheduleCard({
           open: true,
           message:
             t('jobPlanner.navigatingToDriver') ||
-            `Navigating to driver: ${driverName}`,
+            `Navigating to driver: ${cleanDriverName}`,
           severity: 'success',
         });
       }
@@ -697,7 +773,8 @@ export default function RouteScheduleCard({
       event.target.closest('input') ||
       event.target.closest('.MuiCheckbox-root') ||
       event.target.closest('.vehicle-link') ||
-      event.target.closest('.driver-link')
+      event.target.closest('.driver-link') ||
+      event.target.closest('.route-link')
     ) {
       return;
     }
@@ -776,7 +853,37 @@ export default function RouteScheduleCard({
                 lineHeight: 1.2,
               }}
             >
-              Route name : {getRouteName()}
+              Route name :{' '}
+              {getRouteName() && getRouteName().trim() !== '' ? (
+                <Tooltip
+                  title={
+                    t('jobPlanner.clickToViewRoute') ||
+                    'Click to view route details'
+                  }
+                  arrow
+                >
+                  <Typography
+                    component="span"
+                    variant="subtitle2"
+                    fontWeight="bold"
+                    color="primary"
+                    className="route-link"
+                    onClick={handleRouteClick}
+                    sx={{
+                      fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' },
+                      cursor: 'pointer',
+                      textDecoration: 'underline',
+                      '&:hover': {
+                        color: 'primary.dark',
+                      },
+                    }}
+                  >
+                    {getRouteName()}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <span>{getRouteName()}</span>
+              )}
             </Typography>
             {/* Show EXECUTED badge for executed routes */}
             {isExecuted && (
@@ -818,7 +925,8 @@ export default function RouteScheduleCard({
           {/* Time Schedule Tag and Selection indicator */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             {/* Time Schedule Tag */}
-            {(route.timeSchedule || route.transportJobDTO?.timeSchedule) && (
+            {(route.routeScheduleTime ||
+              route.transportJobDTO?.routeScheduleTime) && (
               <Typography
                 variant="caption"
                 sx={{
@@ -827,7 +935,8 @@ export default function RouteScheduleCard({
                   color: 'white',
                   backgroundColor: (() => {
                     const schedule =
-                      route.timeSchedule || route.transportJobDTO?.timeSchedule;
+                      route.routeScheduleTime ||
+                      route.transportJobDTO?.routeScheduleTime;
 
                     switch (schedule) {
                       case 'MORNING':
@@ -847,7 +956,8 @@ export default function RouteScheduleCard({
               >
                 {(() => {
                   const schedule =
-                    route.timeSchedule || route.transportJobDTO?.timeSchedule;
+                    route.routeScheduleTime ||
+                    route.transportJobDTO?.routeScheduleTime;
 
                   switch (schedule) {
                     case 'MORNING':
@@ -1215,14 +1325,14 @@ export default function RouteScheduleCard({
               sx={{ fontSize: { xs: '0.6rem', sm: '0.63rem', md: '0.65rem' } }}
             >
               {t('jobPlanner.available')}: {availableSpace}{' '}
-              {t('jobPlanner.items')}
+              {t('jobPlanner.crates')}
             </Typography>
             <Typography
               variant="caption"
               color={getCapacityColor()}
               sx={{ fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' } }}
             >
-              {totalItems}/{capacity} {t('jobPlanner.items')}
+              {totalItems}/{capacity} {t('jobPlanner.crates')}
               {filledPercentage > 100 && (
                 <span style={{ color: 'red', fontWeight: 'bold' }}>
                   {' '}

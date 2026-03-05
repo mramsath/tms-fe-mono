@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Button, Tooltip } from '@mui/material';
 import { GenericSearch, SplitButton } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
+import DatePickerSection from './DatePickerSection';
 
 export default function RoutesActionButtons({
   routeSearch,
@@ -24,12 +25,19 @@ export default function RoutesActionButtons({
   onExecuteRoutes,
   isExecutingRoutes,
   hasSelectedOverloadedRoutes,
+
+  onUpdateAllRoutes,
+  isUpdatingPlan,
+  updateAllRouteLabel,
   // Create route
   onCreateRoute,
   showOutletsSection,
   // Run scheduler
   onRunScheduler,
   isRunningScheduler = false,
+  // Date picker
+  formatDate,
+  onDateChange,
 }) {
   const { t } = useTranslation('transportOrder');
 
@@ -37,62 +45,59 @@ export default function RoutesActionButtons({
     <Box
       sx={{
         display: 'flex',
-        gap: { xs: 0.5, sm: 0.75, md: 0.5 },
+        gap: { xs: 0.5, sm: 1, md: 1 },
         alignItems: 'center',
-        flexWrap: { xs: 'wrap', sm: 'nowrap', md: 'nowrap' },
+        flexWrap: 'nowrap',
         justifyContent: {
           xs: 'flex-start',
           sm: 'flex-end',
           md: 'flex-end',
         },
-        flex: { xs: 'auto', sm: 'auto', md: '0 0 auto' },
+        flex: '0 0 auto',
         minWidth: 0,
       }}
     >
       {/* Route search */}
-      <Box
+      {/* <Box
         sx={{
-          width: { xs: 160, sm: 180, md: 160 },
-          height: { xs: '40px', sm: '40px', md: '36px' },
+          width: showOutletsSection
+            ? { xs: 140, sm: 120, md: 150 }
+            : { xs: 160, sm: 150, md: 180 },
+          height: { xs: '36px', sm: '36px', md: '36px' },
           // Target the GenericSearch container
           '& > div': {
-            height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+            height: { xs: '40px', sm: '38px', md: '36px' },
           },
           '& .MuiTextField-root': {
-            height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+            height: { xs: '40px', sm: '38px', md: '36px' },
             width: '100% !important',
           },
           '& .MuiInputBase-root': {
-            height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
-            minHeight: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+            height: { xs: '40px', sm: '38px', md: '36px' },
+            minHeight: { xs: '40px', sm: '38px', md: '36px' },
           },
           '& .MuiOutlinedInput-input': {
-            height: 'auto !important',
-            padding:
-              { xs: '8px 12px', sm: '8px 12px', md: '6px 12px' } +
-              ' !important',
+            padding: {
+              xs: '8px 12px',
+              sm: '7px 12px',
+              md: '6px 12px',
+            },
             fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' },
           },
-          // Hide the filter icon section and make text field full width with proper borders
           '& > div > div:last-child': {
             display: 'none',
           },
           '& > div > div:first-of-type': {
             width: '100% !important',
-            height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+            height: { xs: '40px', sm: '38px', md: '36px' },
           },
-          // Fix the right side border radius and styling
           '& .MuiOutlinedInput-root': {
-            height: { xs: '40px', sm: '40px', md: '36px' } + ' !important',
+            height: { xs: '40px', sm: '38px', md: '36px' },
             borderTopRightRadius: '4px !important',
             borderBottomRightRadius: '4px !important',
             '& fieldset': {
               borderTopRightRadius: '4px !important',
               borderBottomRightRadius: '4px !important',
-              borderRight: '1px solid rgba(0, 0, 0, 0.23) !important',
-            },
-            '&:hover fieldset': {
-              borderRight: '1px solid rgba(0, 0, 0, 0.23) !important',
             },
             '&.Mui-focused fieldset': {
               borderRight: '2px solid #1976d2 !important',
@@ -106,7 +111,15 @@ export default function RoutesActionButtons({
           onSearch={setRouteSearch}
           isMobile={false}
         />
-      </Box>
+      </Box> */}
+
+      {/* Date Picker - always shown directly left of Execute button */}
+      <DatePickerSection
+        selectedDate={selectedDate}
+        formatDate={formatDate}
+        onDateChange={onDateChange}
+        isToday={isToday}
+      />
 
       {/* Conditional buttons based on selected date */}
       {!isPastDate(selectedDate) ? (
@@ -116,7 +129,8 @@ export default function RoutesActionButtons({
           <Tooltip
             title={
               selectedScheduleIds.size === 0
-                ? t('jobPlanner.selectRoutesToExecute') || 'Select routes to execute'
+                ? t('jobPlanner.selectRoutesToExecute') ||
+                  'Select routes to execute'
                 : hasSelectedOverloadedRoutes()
                 ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
                   'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
@@ -142,10 +156,12 @@ export default function RoutesActionButtons({
                   isExecutingRoutes
                 }
                 sx={{
-                  minWidth: { xs: '140px', sm: '130px', md: '120px' },
-                  height: { xs: '40px', sm: '38px', md: '36px' },
-                  fontSize: { xs: '9px', sm: '10px', md: '11px' },
-                  px: { xs: 2, sm: 1.5, md: 1.25 },
+                  minWidth: showOutletsSection
+                    ? { xs: '120px', sm: '85px', md: '100px' }
+                    : { xs: '140px', sm: '100px', md: '120px' },
+                  height: { xs: '40px', sm: '36px', md: '36px' },
+                  fontSize: { xs: '9px', sm: '12px', md: '12px' },
+                  px: { xs: 2, sm: 1, md: 1.25 },
                   opacity:
                     selectedScheduleIds.size === 0 ||
                     hasPendingChanges ||
@@ -153,6 +169,8 @@ export default function RoutesActionButtons({
                     isExecutingRoutes
                       ? 1
                       : 1,
+
+                  textTransform: 'none',
                 }}
               >
                 {executeRoutesLabel}
@@ -195,11 +213,14 @@ export default function RoutesActionButtons({
           onClick={onUseTemplate}
           disabled={selectedScheduleIds.size === 0 || isUsingTemplate}
           sx={{
-            minWidth: { xs: '140px', sm: '130px', md: '120px' },
+            minWidth: { xs: '140px', sm: '120px', md: '120px' },
             height: { xs: '40px', sm: '38px', md: '36px' },
-            fontSize: { xs: '9px', sm: '10px', md: '11px' },
-            px: { xs: 2, sm: 1.5, md: 1.25 },
-            opacity: selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
+            fontSize: { xs: '9px', sm: '12px', md: '12px' },
+            px: { xs: 2, sm: 1, md: 1.25 },
+            opacity:
+              selectedScheduleIds.size === 0 || isUsingTemplate ? 0.6 : 1,
+
+            textTransform: 'none',
           }}
         >
           {isUsingTemplate
@@ -233,46 +254,86 @@ export default function RoutesActionButtons({
           runSchedulerDisabled={isRunningScheduler}
           runSchedulerDisabledTooltip={
             isRunningScheduler
-              ? t('jobPlanner.runningScheduler') || 'Running scheduler. Please wait...'
+              ? t('jobPlanner.runningScheduler') ||
+                'Running scheduler. Please wait...'
               : ''
           }
+          onExecuteRoutes={onExecuteRoutes}
+          executeRoutesLabel={executeRoutesLabel}
+          executeRoutesDisabled={
+            selectedScheduleIds.size === 0 ||
+            hasSelectedOverloadedRoutes() ||
+            isExecutingRoutes
+          }
+          executeRoutesTooltip={
+            selectedScheduleIds.size === 0
+              ? t('jobPlanner.selectRoutesToExecute') ||
+                'Select routes to execute'
+              : hasSelectedOverloadedRoutes()
+              ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
+                'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
+              : isExecutingRoutes
+              ? t('jobPlanner.executingRoutesTooltip') ||
+                'Executing routes. Please wait...'
+              : executeRoutesLabel
+          }
+          onUpdateAllRoutes={onUpdateAllRoutes}
+          updateRoutesDisabled={
+            isUpdatingPlan ||
+            hasSelectedOverloadedRoutes() ||
+            selectedScheduleIds.size === 0
+          }
+          updateAllRouteLabel={updateAllRouteLabel}
+          onUpdateAllRoutesTooltip={
+            selectedScheduleIds.size === 0
+              ? 'Select routes to update'
+              : hasSelectedOverloadedRoutes()
+              ? 'Cannot save routes with overloaded capacity. Please fix the overloaded routes before saving.'
+              : isUpdatingPlan
+              ? 'Updating plan. Please wait...'
+              : updateAllRouteLabel
+          }
+          isExecutingRoutes={isExecutingRoutes}
+          isRunningScheduler={isRunningScheduler}
+          isUpdatingPlan={isUpdatingPlan}
           sx={{
-            minWidth: { xs: '150px', sm: '140px', md: '130px' },
+            // minWidth: showOutletsSection
+            //   ? { xs: '130px', sm: '110px', md: '120px' }
+            //   : { xs: '150px', sm: '125px', md: '130px' },
             '& .MuiButton-root': {
               textTransform: 'none',
               height: {
                 xs: '40px !important',
-                sm: '38px !important',
+                sm: '36px !important',
                 md: '36px !important',
               },
-              fontSize: { xs: '9px', sm: '10px', md: '11px' },
-              px: { xs: 1.5, sm: 1.25, md: 1 },
+              fontSize: { xs: '9px', sm: '8.5px', md: '11px' },
+              px: { xs: 1.5, sm: 1, md: 1 },
             },
           }}
         />
       )}
-      {isPastDate(selectedDate) && (
+      {/* {isPastDate(selectedDate) && (
         <Button
           variant="contained"
           onClick={() => onCreateRoute()}
           disabled={true}
           sx={{
-            minWidth: { xs: '150px', sm: '140px', md: '130px' },
+            minWidth: { xs: '150px', sm: '120px', md: '130px' },
             textTransform: 'none',
             height: {
               xs: '40px !important',
               sm: '38px !important',
               md: '36px !important',
             },
-            fontSize: { xs: '9px', sm: '10px', md: '11px' },
+            fontSize: { xs: '9px', sm: '10px', md: '12px' },
             px: { xs: 1.5, sm: 1.25, md: 1 },
             opacity: 0.6,
           }}
         >
           {t('jobPlanner.assignRoute') || 'Assign Route'}
         </Button>
-      )}
+      )} */}
     </Box>
   );
 }
-

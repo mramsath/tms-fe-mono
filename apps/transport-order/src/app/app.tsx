@@ -22,6 +22,7 @@ import NewLoadScreen from '../components/CaravanFreshType/TransportJobStatus/New
 import RoutePage from '../components/CaravanFreshType/Route/RoutePage';
 import DeliveryStatusPage from '../components/CaravanFreshType/TransportJobStatus/DeliveryUpdateScreen';
 import FactoryExitUpdateScreen from '../components/CaravanFreshType/TransportJobStatus/FactoryExitUpdateScreen';
+import BranchManagerUpdateScreen from '../components/CaravanFreshType/TransportJobStatus/BranchManagerUpdateScreen';
 // import LanguageSwitcher from 'mfe_host/LanguageSwitcher';
 
 //kc configs
@@ -53,12 +54,18 @@ const AppContent = () => {
       // Add more type2 email addresses here
     ];
 
+    const type3Emails = [
+      'caravan_nugegoda@gmail.com',
+    ];
+
     const email = userInfo.email.toLowerCase();
 
     if (type1Emails.includes(email)) {
       return 'type1';
     } else if (type2Emails.includes(email)) {
       return 'type2';
+    } else if (type3Emails.includes(email)) {
+      return 'type3';
     } else {
       return 'type0'; // Default for unknown emails
     }
@@ -68,26 +75,33 @@ const AppContent = () => {
   const tabConfigs = {
     type0: {
       tabs: [
-        { label: 'Home', index: 0 },
-        { label: 'Profile', index: 1 },
+        { label: 'Branch Manager Update', index: 0 },
+        { label: 'Home', index: 1 },
+        { label: 'Profile', index: 2 },
       ],
       content: {
-        0: <div>Welcome! Please contact admin for access.</div>,
-        1: <div>Profile Information</div>,
+        0: <BranchManagerUpdateScreen userEmail={userInfo?.email} branchName={userInfo?.branchName} onBack={() => { }} />,
+        1: <div>Welcome! Please contact admin for access.</div>,
+        2: <div>Profile Information</div>,
       },
     },
     type1: {
       tabs: [
-        { label: 'Categories', index: 0 },
-        { label: 'Products', index: 1 },
-        { label: 'Orders', index: 2 },
+        { label: 'Transport Jobs', index: 0 },
+        { label: 'Categories', index: 1 },
+        { label: 'Products', index: 2 },
+        { label: 'Orders', index: 3 },
+        { label: 'Branch Manager Update', index: 4 },
       ],
       content: {
-        0: <CategoryPageV1 />,
-        1: <ProductPageV1 />,
-        2: <TransportOrderAllTabs />,
+        0: <TransportJobPage onNavigateToJobStatus={() => setActiveTab(1)} userEmail={userInfo?.email} />,
+        1: <CategoryPageV1 />,
+        2: <ProductPageV1 />,
+        3: <TransportOrderAllTabs />,
+        4: <BranchManagerUpdateScreen userEmail={userInfo?.email} branchName={userInfo?.branchName} onBack={() => { }} />,
       },
     },
+
     type2: {
       tabs: [
         { label: 'Transport Jobs', index: 0 },
@@ -99,34 +113,56 @@ const AppContent = () => {
         { label: 'Routes', index: 6 },
         { label: 'Delivery Status', index: 7 },
         { label: 'Factory Exit Update', index: 8 },
+        { label: 'Branch Manager Update', index: 9 },
       ],
       content: {
-        0: null, // Will be overridden dynamically
+        0: <TransportJobPage onNavigateToJobStatus={() => setActiveTab(1)} userEmail={userInfo?.email} />,
         1: <TransportJobStatusPage loadView={null} userEmail={userInfo?.email} />,
         2: <TransportOrderAllTabsV2 userEmail={userInfo?.email} />,
         3: <CategoryPageV2 userEmail={userInfo?.email} />,
         4: <ProductPageV2 userEmail={userInfo?.email} />,
         5: <PackageType userEmail={userInfo?.email} />,
         6: <RoutePage userEmail={userInfo?.email} />,
-        7: <DeliveryStatusPage userEmail={userInfo?.email} onBack={() => {}} preSelectedJob={null} />,
-        8: <FactoryExitUpdateScreen userEmail={userInfo?.email} onBack={() => {}} preSelectedJob={null} />,
+        7: <DeliveryStatusPage userEmail={userInfo?.email} onBack={() => { }} preSelectedJob={null} />,
+        8: <FactoryExitUpdateScreen userEmail={userInfo?.email} onBack={() => { }} preSelectedJob={null} />,
+        9: <BranchManagerUpdateScreen userEmail={userInfo?.email} branchName={userInfo?.branchName} onBack={() => { }} />,
+      },
+    },
+    type3: {
+      tabs: [
+        { label: 'Branch Manager Update', index: 0 },
+      ],
+      content: {
+        0: <BranchManagerUpdateScreen userEmail={userInfo?.email} branchName={userInfo?.branchName} onBack={() => { }} />,
       },
     },
   };
 
   // Map tab labels to indices for URL parameter support
   // Handles both exact labels and URL-friendly formats (e.g., "Factory Exit Update" or "FactoryExitUpdateScreen")
-  const getTabIndexFromLabel = (label: string, config: typeof tabConfigs.type0 | typeof tabConfigs.type1 | typeof tabConfigs.type2) => {
+  const getTabIndexFromLabel = (label: string, config: typeof tabConfigs.type0 | typeof tabConfigs.type1 | typeof tabConfigs.type2 | typeof tabConfigs.type3) => {
     if (!label || !config) return null;
-    
-    const normalizedLabel = label.toLowerCase().replace(/\s+/g, '');
+
+    // Remove spaces, hyphens and underscores for loose matching
+    const normalizedLabel = label.toLowerCase().replace(/[\s\-_]+/g, '');
+
     const tab = config.tabs.find(t => {
-      const normalizedTabLabel = t.label.toLowerCase().replace(/\s+/g, '');
-      // Exact match
+      const normalizedTabLabel = t.label.toLowerCase().replace(/[\s\-_]+/g, '');
+
+      // Exact match after normalization
       if (normalizedTabLabel === normalizedLabel) return true;
-      // Handle "FactoryExitUpdateScreen" -> "Factory Exit Update"
-      if (normalizedLabel === 'factoryexitupdatescreen' && normalizedTabLabel === 'factoryexitupdate') return true;
-      if (normalizedLabel === 'deliveryupdatescreen' && normalizedTabLabel === 'deliverystatus') return true;
+
+      // Handle screen name aliases
+      if (normalizedLabel === 'branchmanagerupdatescreen' || normalizedLabel === 'branchmanager' || normalizedLabel === 'branchmanagerupdate') {
+        if (normalizedTabLabel === 'branchmanagerupdate') return true;
+      }
+      if (normalizedLabel === 'factoryexitupdatescreen' || normalizedLabel === 'factoryexit' || normalizedLabel === 'factoryexitupdate' || normalizedLabel === 'factoryexcit') {
+        if (normalizedTabLabel === 'factoryexitupdate') return true;
+      }
+      if (normalizedLabel === 'deliveryupdatescreen' || normalizedLabel === 'delivery' || normalizedLabel === 'deliveryupdate' || normalizedLabel === 'deliverystatus') {
+        if (normalizedTabLabel === 'deliveryupdate') return true;
+      }
+
       // Partial match
       if (normalizedTabLabel.includes(normalizedLabel) || normalizedLabel.includes(normalizedTabLabel)) return true;
       return false;
@@ -134,8 +170,24 @@ const AppContent = () => {
     return tab ? tab.index : null;
   };
 
+  // Determine default tab based on user type
+  const defaultTab = useMemo(() => {
+    const config = tabConfigs[userType];
+    if (!config) return 0;
+
+    // Find the index for "Branch Manager Update"
+    const bmTab = config.tabs.find(t => t.label === 'Branch Manager Update');
+
+    // User requirement: "any valid login please show the branch manager page (including caravanadmin)"
+    if (bmTab) return bmTab.index;
+
+    // Fallback (should not happen with current configs)
+    if (userType === 'type2') return 7;
+    return 0;
+  }, [userType]);
+
   // Initialize activeTab from URL parameter or default
-  const [activeTab, setActiveTab] = useState(7); // Default tab
+  const [activeTab, setActiveTab] = useState(defaultTab);
 
   // Update activeTab when URL parameter or userType changes
   useEffect(() => {
@@ -147,26 +199,12 @@ const AppContent = () => {
         return;
       }
     }
-    // If no valid tab param, keep default or reset to 7
-    if (!tabParam) {
-      setActiveTab(7); // Default to Delivery Status tab
-    }
-  }, [searchParams, userType]);
+    // Fallback to default if no valid tab param or param is invalid
+    setActiveTab(defaultTab);
+  }, [searchParams, userType, defaultTab]);
 
   // Simple and reliable navigation function
-  const handleNavigateToJobStatus = () => {
-    console.log('🚀 NAVIGATION: Switching to Job Status tab');
-    setActiveTab(1);
-  };
-
-  // Create content dynamically to ensure fresh function references
-  const currentConfig = {
-    ...tabConfigs[userType],
-    content: {
-      ...tabConfigs[userType].content,
-      0: <TransportJobPage onNavigateToJobStatus={handleNavigateToJobStatus} userEmail={userInfo?.email} />,
-    }
-  };
+  const currentConfig = tabConfigs[userType];
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
@@ -185,8 +223,8 @@ const AppContent = () => {
 
   return (
     isLoggedin ? (
-      <Box sx={{ 
-        backgroundColor: themeColors.backgroundTertiary, 
+      <Box sx={{
+        backgroundColor: themeColors.backgroundTertiary,
         height: '100dvh', // Use dynamic viewport height for better mobile support
         width: '100vw',
         overflow: 'hidden',
@@ -219,9 +257,9 @@ const AppContent = () => {
 
           {/* Center - Navigation Tabs */}
           <Box
-            sx={{ 
-              flex: 1, 
-              display: 'flex', 
+            sx={{
+              flex: 1,
+              display: 'flex',
               justifyContent: 'center',
               maxWidth: { xs: '100%', sm: '500px', md: '600px' },
               overflow: 'hidden'
@@ -267,9 +305,9 @@ const AppContent = () => {
         </Box>
 
         {/* Content Section */}
-        <Box sx={{ 
+        <Box sx={{
           flex: 1,
-          backgroundColor: themeColors.backgroundTertiary, 
+          backgroundColor: themeColors.backgroundTertiary,
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -289,7 +327,7 @@ const AppContent = () => {
 };
 
 // Wrapper component for standalone routes that need auth
-const StandaloneRouteWrapper = ({ Component, ...props }: { Component: React.ComponentType<any>; [key: string]: any }) => {
+const StandaloneRouteWrapper = ({ Component, ...props }: { Component: React.ComponentType<any>;[key: string]: any }) => {
   const { isLoggedin, keycloak, userInfo } = useAuth({
     kcUrl,
     kcRealm,
@@ -304,7 +342,13 @@ const StandaloneRouteWrapper = ({ Component, ...props }: { Component: React.Comp
     return <LandingPage keycloak={keycloak} />;
   }
 
-  return <Component userEmail={userInfo?.email || ''} onBack={() => window.history.back()} preSelectedJob={null} {...props} />;
+  return <Component
+    userEmail={userInfo?.email || ''}
+    branchName={userInfo?.branchName || ''}
+    onBack={() => window.history.back()}
+    preSelectedJob={null}
+    {...props}
+  />;
 };
 
 const App = () => {
@@ -317,13 +361,17 @@ const App = () => {
         />
         <Route path="/load/:jobId" element={<LoadScreen />} />
         <Route path="/new-load" element={<NewLoadScreen />} />
-        <Route 
-          path="/delivery-update" 
-          element={<StandaloneRouteWrapper Component={DeliveryStatusPage} />} 
+        <Route
+          path="/delivery-update"
+          element={<StandaloneRouteWrapper Component={DeliveryStatusPage} />}
         />
-        <Route 
-          path="/factory-exit-update" 
-          element={<StandaloneRouteWrapper Component={FactoryExitUpdateScreen} />} 
+        <Route
+          path="/factory-exit-update"
+          element={<StandaloneRouteWrapper Component={FactoryExitUpdateScreen} />}
+        />
+        <Route
+          path="/branch-manager-update"
+          element={<StandaloneRouteWrapper Component={BranchManagerUpdateScreen} />}
         />
         <Route path="*" element={<div>404 Not Found</div>} />
       </Routes>

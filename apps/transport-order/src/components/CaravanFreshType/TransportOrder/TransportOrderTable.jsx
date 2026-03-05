@@ -186,7 +186,10 @@ const TransportOrderTable = ({
           >
             <TableRow>
               {isSelectionMode && (
-                <TableCell padding="checkbox" sx={{ backgroundColor: '#f7f9fb' }}>
+                <TableCell
+                  padding="checkbox"
+                  sx={{ backgroundColor: '#f7f9fb' }}
+                >
                   <Checkbox
                     sx={{
                       color: '#0E4E97',
@@ -199,14 +202,26 @@ const TransportOrderTable = ({
               )}
               <TableCell sx={{ fontWeight: 600 }}>Order No</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Customer</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Branch</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Route</TableCell>
-              <TableCell align="center" sx={{ fontWeight: 600 }}>Items</TableCell>
-              <TableCell align="center" sx={{ fontWeight: 600 }}>Crates</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Target Delivery Date</TableCell>
-              <TableCell align="center" sx={{ fontWeight: 600 }}>Status</TableCell>
-              <TableCell align="center" sx={{ fontWeight: 600 }}>Priority</TableCell>
-              <TableCell align="center" sx={{ fontWeight: 600 }}>Order Date & Time</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Branch</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>
+                Items
+              </TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>
+                Crates
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>
+                Target Delivery Date
+              </TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>
+                Status
+              </TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>
+                Priority
+              </TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>
+                Order Date & Time
+              </TableCell>
               <TableCell
                 align="center"
                 sx={{
@@ -249,8 +264,13 @@ const TransportOrderTable = ({
                   )}
                   <TableCell>{order.orderNo || order.id}</TableCell>
                   <TableCell>{order.customerName || 'Unknown'}</TableCell>
+                  <TableCell>
+                    {order.routeNames && order.routeNames.length > 0
+                      ? order.routeNames.join(', ')
+                      : order.routeName || '-'}
+                  </TableCell>
                   <TableCell>{order.branchName || 'Unknown'}</TableCell>
-                  <TableCell>{order.routeName || '-'}</TableCell>
+
                   <TableCell align="center">
                     <Box
                       sx={{
@@ -314,9 +334,7 @@ const TransportOrderTable = ({
                       }}
                     />
                   </TableCell>
-                  <TableCell>
-                    {formatDateTime(order?.orderDateTime)}
-                  </TableCell>
+                  <TableCell>{formatDateTime(order?.orderDateTime)}</TableCell>
                   <TableCell
                     align="right"
                     sx={{
@@ -369,4 +387,3 @@ const TransportOrderTable = ({
 };
 
 export default TransportOrderTable;
-
