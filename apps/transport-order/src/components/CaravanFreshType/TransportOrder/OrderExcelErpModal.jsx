@@ -16,6 +16,7 @@ const OrderExcelErpModal = ({
   children,
 
   onBack,
+  btnSx,
 }) => {
   const [showTableOnly, setShowTableOnly] = useState(false);
 
@@ -43,6 +44,7 @@ const OrderExcelErpModal = ({
           uploadStatus={uploadStatus}
           uploadMessage={uploadMessage}
           uploading={uploading}
+          btnSx={btnSx}
         />
       )}
 

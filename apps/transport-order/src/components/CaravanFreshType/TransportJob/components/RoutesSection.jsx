@@ -231,8 +231,11 @@ export default function RoutesSection({
 
   // Helper functions using utilities
   const getSelectableRouteScheduleIdsForTemplateFn = useCallback(() => {
-    return getSelectableRouteScheduleIdsForTemplate(routes, selectedDate);
-  }, [routes, selectedDate]);
+    return getSelectableRouteScheduleIdsForTemplate(
+      visibleRoutes,
+      selectedDate
+    );
+  }, [visibleRoutes, selectedDate]);
 
   const getSelectablePermanentRouteIdsFn = useCallback(() => {
     return getSelectablePermanentRouteIds(routes, selectedDate);
@@ -243,8 +246,12 @@ export default function RoutesSection({
   }, [tempRoutes]);
 
   const isAllTemplateSelectedFn = useCallback(() => {
-    return isAllTemplateSelected(routes, selectedScheduleIds, selectedDate);
-  }, [routes, selectedScheduleIds, selectedDate]);
+    return isAllTemplateSelected(
+      visibleRoutes,
+      selectedScheduleIds,
+      selectedDate
+    );
+  }, [visibleRoutes, selectedScheduleIds, selectedDate]);
 
   const isAllPermanentSelectedFn = useCallback(() => {
     return isAllPermanentSelected(routes, selectedScheduleIds, selectedDate);
@@ -1224,7 +1231,7 @@ export default function RoutesSection({
           getSelectableTempRouteIds={getSelectableTempRouteIdsFn}
           isAllTempSelected={isAllTempSelectedFn}
           handleTempSelectAllToggle={handleTempSelectAllToggle}
-          variant={showOutletsSection ? 'compact' : 'default'}
+          variant={'default'}
           routeSearch={routeSearch}
           setRouteSearch={setRouteSearch}
           hasPendingChanges={hasPendingChanges}

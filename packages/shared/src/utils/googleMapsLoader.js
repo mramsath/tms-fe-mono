@@ -1,4 +1,4 @@
-const GOOGLE_MAPS_API_KEY = 'AIzaSyDTXCGzDQ5zCqQGV3adPFv-MXxbvNXvr2k';
+const GOOGLE_MAPS_API_KEY = 'AIzaSyDj1YZXaCHExzrcsudDlWNtQl3AbvQH5tU';
 
 let loadPromise = null;
 

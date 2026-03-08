@@ -197,7 +197,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       return;
     }
 
-    if (!headerRef.current || !chipsMeasurerRef.current || !rightSectionRef.current)
+    if (
+      !headerRef.current ||
+      !chipsMeasurerRef.current ||
+      !rightSectionRef.current
+    )
       return;
 
     const checkFit = () => {
@@ -432,8 +436,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
       setSnackbar({
         open: true,
-        message: `${allOrdersForExport.length
-          } orders exported successfully to ${format.toUpperCase()}!`,
+        message: `${
+          allOrdersForExport.length
+        } orders exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -562,25 +567,25 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       const packageTypes =
         currentPackageData.length > 0
           ? [
-            ...new Set(
-              currentPackageData
-                .map((pkg) => pkg.type)
-                .filter(
-                  (type) =>
-                    type && typeof type === 'string' && type.trim() !== ''
-                )
-            ),
-          ]
+              ...new Set(
+                currentPackageData
+                  .map((pkg) => pkg.type)
+                  .filter(
+                    (type) =>
+                      type && typeof type === 'string' && type.trim() !== ''
+                  )
+              ),
+            ]
           : [
-            'Box',
-            'Pallet',
-            'Container',
-            'Bag',
-            'Crate',
-            'Barrel',
-            'Drum',
-            'Bundle',
-          ];
+              'Box',
+              'Pallet',
+              'Container',
+              'Bag',
+              'Crate',
+              'Barrel',
+              'Drum',
+              'Bundle',
+            ];
       packageTypes.forEach((type) => packageTypesSheet.addRow([type]));
 
       // Hidden lists for order statuses and priorities
@@ -913,11 +918,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       const branchNames =
         currentBranchData.length > 0
           ? currentBranchData
-            .map((branch) => branch.branchName)
-            .filter(
-              (name) => name && typeof name === 'string' && name.trim() !== ''
-            )
-            .map((name) => name.trim())
+              .map((branch) => branch.branchName)
+              .filter(
+                (name) => name && typeof name === 'string' && name.trim() !== ''
+              )
+              .map((name) => name.trim())
           : [];
 
       for (let row = 2; row <= applyUntil; row++) {
@@ -1119,11 +1124,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           pkgIdx === -1 || totalIdx === -1
             ? nonEmptyRows
             : nonEmptyRows.filter((row) => {
-              const pkg = row[pkgIdx];
-              const total = row[totalIdx];
-              // Keep the row unless BOTH quantities are zero/empty
-              return !(isZeroOrEmpty(pkg) && isZeroOrEmpty(total));
-            });
+                const pkg = row[pkgIdx];
+                const total = row[totalIdx];
+                // Keep the row unless BOTH quantities are zero/empty
+                return !(isZeroOrEmpty(pkg) && isZeroOrEmpty(total));
+              });
 
         let hasError = false;
         const failedRows = []; // Track error rows here
@@ -1143,8 +1148,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             const normalize = (s) =>
               s
                 ? String(s)
-                  .toLowerCase()
-                  .replace(/[^a-z0-9]/g, '')
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]/g, '')
                 : '';
             const findHeaderIndex = (name) => {
               const target = normalize(name);
@@ -1257,10 +1262,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               );
               if (!branchId) {
                 const currentBranchData = branchData || [];
-                errors.branchName = `Invalid branch name "${cleanRowObj.branchName
-                  }". Valid branches: ${currentBranchData
-                    .map((b) => b.branchName)
-                    .join(', ')}`;
+                errors.branchName = `Invalid branch name "${
+                  cleanRowObj.branchName
+                }". Valid branches: ${currentBranchData
+                  .map((b) => b.branchName)
+                  .join(', ')}`;
                 hasError = true;
               }
             }
@@ -1271,10 +1277,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 masterData
               );
               if (!categoryId) {
-                errors.categoryName = `Invalid category name "${cleanRowObj.categoryName
-                  }". Valid categories: ${masterData
-                    .map((c) => c.categoryName)
-                    .join(', ')}`;
+                errors.categoryName = `Invalid category name "${
+                  cleanRowObj.categoryName
+                }". Valid categories: ${masterData
+                  .map((c) => c.categoryName)
+                  .join(', ')}`;
                 hasError = true;
               }
             }
@@ -1288,8 +1295,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 const validProducts = masterData
                   .flatMap((cat) => cat.productLiteDTOS)
                   .map((prod) => prod.name);
-                errors.productName = `Invalid product name "${cleanRowObj.productName
-                  }". Valid products: ${validProducts.join(', ')}`;
+                errors.productName = `Invalid product name "${
+                  cleanRowObj.productName
+                }". Valid products: ${validProducts.join(', ')}`;
                 hasError = true;
               } else if (cleanRowObj.categoryName) {
                 // Check if product belongs to the specified category
@@ -1320,8 +1328,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   .flatMap((cat) => cat.productLiteDTOS)
                   .flatMap((prod) => prod.uomData)
                   .map((uom) => uom.uomName);
-                errors.uomName = `Invalid UOM name "${cleanRowObj.uomName
-                  }". Valid UOMs: ${validUoms.join(', ')}`;
+                errors.uomName = `Invalid UOM name "${
+                  cleanRowObj.uomName
+                }". Valid UOMs: ${validUoms.join(', ')}`;
                 hasError = true;
               } else if (cleanRowObj.productName) {
                 // Check if UOM belongs to the specified product
@@ -1543,8 +1552,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
         const matrixHeaderRow = rows[matrixHeaderRowIndex];
 
-        // Branch names are in columns (X-axis)
-        const branchNames = matrixHeaderRow.slice(1);
+        // Columns to ignore
+        const ignoredColumns = ['PROGRESS QTY', 'TRANSFER QTY', 'TOTAL'];
+
+        const branchColumns = matrixHeaderRow
+          .map((name, index) => ({
+            name: name?.toString().trim(),
+            index,
+          }))
+          .filter((col) => {
+            if (!col.name) return false;
+            if (col.index === 0) return false; // Skip PRODUCTS column
+
+            return !ignoredColumns.includes(col.name.toUpperCase());
+          });
 
         // Product rows start after header
         const productRows = rows.slice(matrixHeaderRowIndex + 1);
@@ -1559,9 +1580,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           const productName = row[0];
           if (!productName) return;
 
-          row.slice(1).forEach((qty, colIdx) => {
-            const branchName = branchNames[colIdx];
-            const quantity = Number(qty);
+          branchColumns.forEach(({ name: branchName, index }) => {
+            const quantity = Number(row[index]);
 
             if (!branchName || isNaN(quantity) || quantity <= 0) return;
 
@@ -1578,6 +1598,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           throw new Error('No valid order rows found');
         }
 
+        // Count unique branches
+        const uniqueBranches = new Set(explodedRows.map((r) => r.branchName));
+        const branchCount = uniqueBranches.size;
         /* ======================================================
            STEP 4: PREPARE TABLE
         ====================================================== */
@@ -1683,7 +1706,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         } else {
           setUploadStatus('success');
           setUploadMessage(
-            `ERP upload successful! ${effectiveRows.length} order row(s) validated.`
+            `ERP upload successful. ${branchCount} order${
+              branchCount !== 1 ? 's' : ''
+            } validated.`
           );
         }
       } catch (err) {
@@ -1812,10 +1837,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         const branchId = getBranchIdByName(cleanRowObj.branchName, branchData);
         if (!branchId) {
           const currentBranchData = branchData || [];
-          errors.branchName = `Invalid branch name "${cleanRowObj.branchName
-            }". Valid branches: ${currentBranchData
-              .map((b) => b.branchName)
-              .join(', ')}`;
+          errors.branchName = `Invalid branch name "${
+            cleanRowObj.branchName
+          }". Valid branches: ${currentBranchData
+            .map((b) => b.branchName)
+            .join(', ')}`;
         }
       }
 
@@ -1825,10 +1851,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           masterData
         );
         if (!categoryId) {
-          errors.categoryName = `Invalid category name "${cleanRowObj.categoryName
-            }". Valid categories: ${masterData
-              .map((c) => c.categoryName)
-              .join(', ')}`;
+          errors.categoryName = `Invalid category name "${
+            cleanRowObj.categoryName
+          }". Valid categories: ${masterData
+            .map((c) => c.categoryName)
+            .join(', ')}`;
         }
       }
 
@@ -1841,8 +1868,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           const validProducts = masterData
             .flatMap((cat) => cat.productLiteDTOS)
             .map((prod) => prod.name);
-          errors.productName = `Invalid product name "${cleanRowObj.productName
-            }". Valid products: ${validProducts.join(', ')}`;
+          errors.productName = `Invalid product name "${
+            cleanRowObj.productName
+          }". Valid products: ${validProducts.join(', ')}`;
         } else if (cleanRowObj.categoryName) {
           // Check if product belongs to the specified category
           const category = masterData.find(
@@ -1870,8 +1898,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             .flatMap((cat) => cat.productLiteDTOS)
             .flatMap((prod) => prod.uomData)
             .map((uom) => uom.uomName);
-          errors.uomName = `Invalid UOM name "${cleanRowObj.uomName
-            }". Valid UOMs: ${validUoms.join(', ')}`;
+          errors.uomName = `Invalid UOM name "${
+            cleanRowObj.uomName
+          }". Valid UOMs: ${validUoms.join(', ')}`;
         } else if (cleanRowObj.productName) {
           // Check if UOM belongs to the specified product
           for (const category of masterData) {
@@ -2131,10 +2160,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           );
           if (!branchId) {
             const currentBranchData = branchData || [];
-            errors.branchName = `Invalid branch name "${cleanRowObj.branchName
-              }". Valid branches: ${currentBranchData
-                .map((b) => b.branchName)
-                .join(', ')}`;
+            errors.branchName = `Invalid branch name "${
+              cleanRowObj.branchName
+            }". Valid branches: ${currentBranchData
+              .map((b) => b.branchName)
+              .join(', ')}`;
             hasError = true;
           }
         }
@@ -2145,10 +2175,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             masterData
           );
           if (!categoryId) {
-            errors.categoryName = `Invalid category name "${cleanRowObj.categoryName
-              }". Valid categories: ${masterData
-                .map((c) => c.categoryName)
-                .join(', ')}`;
+            errors.categoryName = `Invalid category name "${
+              cleanRowObj.categoryName
+            }". Valid categories: ${masterData
+              .map((c) => c.categoryName)
+              .join(', ')}`;
             hasError = true;
           }
         }
@@ -2162,8 +2193,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             const validProducts = masterData
               .flatMap((cat) => cat.productLiteDTOS)
               .map((prod) => prod.name);
-            errors.productName = `Invalid product name "${cleanRowObj.productName
-              }". Valid products: ${validProducts.join(', ')}`;
+            errors.productName = `Invalid product name "${
+              cleanRowObj.productName
+            }". Valid products: ${validProducts.join(', ')}`;
             hasError = true;
           } else if (cleanRowObj.categoryName) {
             const category = masterData.find(
@@ -2191,8 +2223,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               .flatMap((cat) => cat.productLiteDTOS)
               .flatMap((prod) => prod.uomData)
               .map((uom) => uom.uomName);
-            errors.uomName = `Invalid UOM name "${cleanRowObj.uomName
-              }". Valid UOMs: ${validUoms.join(', ')}`;
+            errors.uomName = `Invalid UOM name "${
+              cleanRowObj.uomName
+            }". Valid UOMs: ${validUoms.join(', ')}`;
             hasError = true;
           } else if (cleanRowObj.productName) {
             for (const category of masterData) {
@@ -2377,8 +2410,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             .flatMap((c) => c.productLiteDTOS)
             .map((p) => p.name);
 
-          errors.productName = `Invalid product "${cleanRowObj.productName
-            }". Valid: ${validProducts.join(', ')}`;
+          errors.productName = `Invalid product "${
+            cleanRowObj.productName
+          }". Valid: ${validProducts.join(', ')}`;
         }
       }
     }
@@ -2410,7 +2444,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     if (failedRows.length > 0) {
       setUploadStatus('error');
       setUploadMessage(
-        `Validation errors found in ${failedRows.length
+        `Validation errors found in ${
+          failedRows.length
         } row(s). (Rows: ${failedRows.join(', ')})`
       );
     } else {
@@ -2464,8 +2499,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     if (hasError) {
       setUploadStatus('error');
       setUploadMessage(
-        `Validation errors found in ${validatedRows.filter((r) => Object.keys(r[r.length - 2]).length > 0)
-          .length
+        `Validation errors found in ${
+          validatedRows.filter((r) => Object.keys(r[r.length - 2]).length > 0)
+            .length
         } row(s).`
       );
     } else {
@@ -2567,7 +2603,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       if (row.branchName && !getBranchIdByName(row.branchName, branchData)) {
         const validBranches = branchData.map((b) => b.branchName).join(', ');
         nameValidationErrors.push(
-          `Row ${index + 2}: Invalid branch name "${row.branchName
+          `Row ${index + 2}: Invalid branch name "${
+            row.branchName
           }". Valid branches: ${validBranches || 'None available'}`
         );
       }
@@ -2622,7 +2659,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     jsonData.forEach((order, index) => {
       if (!order.customerId || order.customerId <= 0) {
         validationErrors.push(
-          `Order ${index + 1
+          `Order ${
+            index + 1
           }: Customer ID is required and must be greater than 0`
         );
       }
@@ -2643,13 +2681,15 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
         if (!pkg.type) {
           validationErrors.push(
-            `Order ${index + 1}, Package ${pkgIndex + 1
+            `Order ${index + 1}, Package ${
+              pkgIndex + 1
             }: Package type is required`
           );
         }
         if (!pkg.packageQty || pkg.packageQty <= 0) {
           validationErrors.push(
-            `Order ${index + 1}, Package ${pkgIndex + 1
+            `Order ${index + 1}, Package ${
+              pkgIndex + 1
             }: Package quantity must be greater than 0`
           );
         }
@@ -2657,19 +2697,22 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
           if (!item.productId || item.productId <= 0) {
             validationErrors.push(
-              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1
+              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
+                itemIndex + 1
               }: Product ID must be greater than 0`
             );
           }
           if (!item.totalItemQty || item.totalItemQty <= 0) {
             validationErrors.push(
-              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1
+              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
+                itemIndex + 1
               }: Total quantity must be greater than 0`
             );
           }
           if (!item.uomId || item.uomId <= 0) {
             validationErrors.push(
-              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1
+              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
+                itemIndex + 1
               }: UOM ID must be greater than 0`
             );
           }
@@ -2792,7 +2835,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       if (row.branchName && !getBranchIdByName(row.branchName, branchData)) {
         const validBranches = branchData.map((b) => b.branchName).join(', ');
         nameValidationErrors.push(
-          `Row ${index + 2}: Invalid branch name "${row.branchName
+          `Row ${index + 2}: Invalid branch name "${
+            row.branchName
           }". Valid branches: ${validBranches || 'None available'}`
         );
       }
@@ -2847,7 +2891,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     jsonData.forEach((order, index) => {
       if (!order.customerId || order.customerId <= 0) {
         validationErrors.push(
-          `Order ${index + 1
+          `Order ${
+            index + 1
           }: Customer ID is required and must be greater than 0`
         );
       }
@@ -2868,7 +2913,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       order.packageCreateDTOS.forEach((pkg, pkgIndex) => {
         if (!pkg.type) {
           validationErrors.push(
-            `Order ${index + 1}, Package ${pkgIndex + 1
+            `Order ${index + 1}, Package ${
+              pkgIndex + 1
             }: Package type is required`
           );
         }
@@ -2883,19 +2929,22 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         pkg.transportItemCreateDTOS.forEach((item, itemIndex) => {
           if (!item.productId || item.productId <= 0) {
             validationErrors.push(
-              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1
+              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
+                itemIndex + 1
               }: Product ID must be greater than 0`
             );
           }
           if (!item.totalItemQty || item.totalItemQty <= 0) {
             validationErrors.push(
-              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1
+              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
+                itemIndex + 1
               }: Total quantity must be greater than 0`
             );
           }
           if (!item.uomId || item.uomId <= 0) {
             validationErrors.push(
-              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${itemIndex + 1
+              `Order ${index + 1}, Package ${pkgIndex + 1}, Item ${
+                itemIndex + 1
               }: UOM ID must be greater than 0`
             );
           }
@@ -3474,7 +3523,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   selectedStatus === 'All'
                     ? 'All'
                     : orderStatuses.find((s) => s.status === selectedStatus)
-                      ?.displayName || selectedStatus
+                        ?.displayName || selectedStatus
                 }
                 onChange={handleDropdownChange}
                 options={orderStatuses.map((s) => ({
@@ -3493,7 +3542,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                   selectedStatus === 'All'
                     ? 'All'
                     : orderStatuses.find((s) => s.status === selectedStatus)
-                      ?.displayName || selectedStatus
+                        ?.displayName || selectedStatus
                 }
                 handleStatusClick={(displayName) => {
                   const statusObj = orderStatuses.find(
@@ -3533,6 +3582,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               value={searchQuery}
               isMobile={isMobile}
               onFilterClick={() => setShowFieldDialog(true)}
+              filterSx={{
+                backgroundColor: themeColors?.primary || '#313131',
+                '&:hover': {
+                  backgroundColor: themeColors?.primaryDark || '#222',
+                },
+              }}
             />
             {searchLoading && (
               <Box
@@ -3562,6 +3617,16 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             onNext={() => navigateDate('right')}
             onLabelClick={handleCalendarClick}
             userEmail={userEmail}
+            sx={{
+              borderColor: themeColors?.primary,
+
+              '&:hover': {
+                borderColor: themeColors?.primary,
+              },
+            }}
+            labelSx={{
+              color: themeColors?.primary,
+            }}
           />
 
           {/* New Job/New Order Buttons */}
@@ -3588,11 +3653,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               executeIcon={<DeleteForeverIcon />}
               sx={{
                 '& .MuiButtonGroup-grouped': {
-                  backgroundColor: `${themeColors?.primary || '#313131'
-                    } !important`,
+                  backgroundColor: `${
+                    themeColors?.primary || '#313131'
+                  } !important`,
                   '&:hover': {
-                    backgroundColor: `${themeColors?.primaryDark || themeColors?.primary || '#222'
-                      } !important`,
+                    backgroundColor: `${
+                      themeColors?.primaryDark || themeColors?.primary || '#222'
+                    } !important`,
                   },
                   '&:disabled': {
                     backgroundColor: '#d3d3d3 !important',
@@ -3611,8 +3678,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               size="small"
               sx={{
                 '& .MuiToggleButton-root': {
-                  border: `1px solid ${themeColors?.borderLight || 'rgba(0, 0, 0, 0.12)'
-                    }`,
+                  border: `1px solid ${
+                    themeColors?.borderLight || 'rgba(0, 0, 0, 0.12)'
+                  }`,
                   px: {
                     xs: 1,
                     '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
@@ -3703,8 +3771,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         onSearch={handleSearch}
         isMobile={isMobile}
         onFilterClick={() => setShowFieldDialog(true)}
-        searchPlaceholder={`${selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
-          }`}
+        searchPlaceholder={`${
+          selectedTab === 0 ? getSearchPlaceholder() : 'Search Jobs'
+        }`}
         selectedOrders={selectedOrders}
         onBulkDelete={handleBulkDelete}
         viewMode={viewMode}
@@ -3725,7 +3794,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           (selectedTab === 0 ? currentPage : jobCurrentPage) >=
           Math.ceil(
             (selectedTab === 0 ? totalItems : totalJobItems) /
-            (selectedTab === 0 ? pageSize : jobPageSize)
+              (selectedTab === 0 ? pageSize : jobPageSize)
           )
         }
         empty={(selectedTab === 0 ? totalItems : totalJobItems) === 0}
@@ -3784,6 +3853,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setEditRowIdx(null);
             setEditRowData([]);
           }}
+          btnSx={{
+            backgroundColor: themeColors?.primary,
+            color: '#fff',
+          }}
         >
           <OrderExcelTable
             previewData={previewData}
@@ -3808,6 +3881,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         onClose={handleModalCloseERP}
         maxWidth={tableData ? 'md' : 'sm'}
         title="Import Orders ERP"
+        btnSx={{
+          backgroundColor: themeColors?.primary,
+          color: '#fff',
+        }}
       >
         <OrderExcelErpModal
           handleFileUpload={handleFileUploadERP}
@@ -3822,6 +3899,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             setUploadMessage('');
             setEditRowIdx(null);
             setEditRowData([]);
+          }}
+          btnSx={{
+            backgroundColor: themeColors?.primary,
+            color: '#fff',
           }}
         >
           <OrderExcelErpTable
@@ -3857,8 +3938,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         PaperProps={{
           sx: {
             borderRadius: '16px',
-            boxShadow: `0 8px 32px ${themeColors?.shadow || 'rgba(0, 0, 0, 0.1)'
-              }`,
+            boxShadow: `0 8px 32px ${
+              themeColors?.shadow || 'rgba(0, 0, 0, 0.1)'
+            }`,
             mt: 1,
             p: 1,
             bgcolor: themeColors?.cardBackground || '#ffffff',
@@ -3902,7 +3984,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             statusKey: s.status,
           }))}
           selectedStatus="All"
-          handleStatusClick={() => { /* no-op */ }}
+          handleStatusClick={() => {
+            /* no-op */
+          }}
           statusColors={STATUS_COLORS}
           statusKeyMap={orderStatuses.reduce((map, s) => {
             map[s.displayName || s.status] = s.status;
