@@ -238,8 +238,8 @@ export default function RoutesSection({
   }, [visibleRoutes, selectedDate]);
 
   const getSelectablePermanentRouteIdsFn = useCallback(() => {
-    return getSelectablePermanentRouteIds(routes, selectedDate);
-  }, [routes, selectedDate]);
+    return getSelectablePermanentRouteIds(visibleRoutes, selectedDate);
+  }, [visibleRoutes, selectedDate]);
 
   const getSelectableTempRouteIdsFn = useCallback(() => {
     return getSelectableTempRouteIds(tempRoutes);
@@ -254,8 +254,12 @@ export default function RoutesSection({
   }, [visibleRoutes, selectedScheduleIds, selectedDate]);
 
   const isAllPermanentSelectedFn = useCallback(() => {
-    return isAllPermanentSelected(routes, selectedScheduleIds, selectedDate);
-  }, [routes, selectedScheduleIds, selectedDate]);
+    return isAllPermanentSelected(
+      visibleRoutes,
+      selectedScheduleIds,
+      selectedDate
+    );
+  }, [visibleRoutes, selectedScheduleIds, selectedDate]);
 
   const isAllTempSelectedFn = useCallback(() => {
     return isAllTempSelected(tempRoutes, selectedTempRouteIds);
