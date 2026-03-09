@@ -1173,6 +1173,15 @@ const InfoScreen = ({
                                                 fontSize: '14px',
                                               },
                                               min: '0',
+                                              sx: {
+                                                '&::-webkit-outer-spin-button, &::-webkit-inner-spin-button': {
+                                                  '-webkit-appearance': 'none',
+                                                  margin: 0,
+                                                },
+                                                '&[type=number]': {
+                                                  '-moz-appearance': 'textfield',
+                                                },
+                                              },
                                             }}
                                             sx={{
                                               width: '45px',
