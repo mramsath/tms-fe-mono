@@ -68,7 +68,7 @@ import JobStatusTable from './JobStatusTable';
 import JobStatusCard from './JobStatusCard';
 import JobStatusCardDetails from './JobStatusCardDetails';
 import { useTranslation } from 'react-i18next';
-import { SelectRouteScheduleTime } from '../TransportJob/components/routes-section/components/RoutesHeader';
+import { SelectRouteScheduleTime } from '../Common-UI/SelectRouteScheduleTime';
 
 const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const { t } = useTranslation('transportOrder');
