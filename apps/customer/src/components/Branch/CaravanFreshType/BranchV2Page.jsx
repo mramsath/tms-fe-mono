@@ -3,6 +3,7 @@ import EntityPage from '../../Entity/CaravanFreshType/EntityPage';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import BranchCard from '../BranchCard';
 import { getTenantColors, LoadingSpinner, PageLoader } from '@tms/shared';
 // Remove BranchSearch import
@@ -119,6 +120,7 @@ const Branches = ({
   );
   const [loading, setLoading] = useState(true);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [allBranches, setAllBranches] = useState([]);
   const [filteredBranches, setFilteredBranches] = useState([]);
   const [showEntitiesPage, setShowEntitiesPage] = useState(false);
@@ -210,12 +212,12 @@ const Branches = ({
 
   // Function to fetch all branches for the selected customer
   const fetchBranches = useCallback(
-    async (customerId, isSearch = false) => {
+    async (customerId, isSearch = false, showPageLoader = !isSearch) => {
       if (!customerId) return;
 
       if (isSearch) {
         setSearchLoading(true);
-      } else {
+      } else if (showPageLoader) {
         setLoading(true);
       }
       try {
@@ -324,7 +326,7 @@ const Branches = ({
       } finally {
         if (isSearch) {
           setSearchLoading(false);
-        } else {
+        } else if (showPageLoader) {
           setLoading(false);
         }
       }
@@ -1531,6 +1533,17 @@ const Branches = ({
     }
   };
 
+  const handleRefresh = async () => {
+    if (!selectedCustomerId || refreshing) return;
+
+    setRefreshing(true);
+    try {
+      await fetchBranches(selectedCustomerId, false, false);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const handleBackToEntities = () => {
     // Use global function if available
     if (window.setActiveTab) {
@@ -1653,6 +1666,42 @@ const Branches = ({
               </Box>
             )}
           </Box>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={
+              refreshing ? (
+                <LoadingSpinner
+                  variant="dotted-circle"
+                  size={16}
+                  color={themeColors.primary}
+                  showMessage={false}
+                />
+              ) : (
+                <RefreshIcon />
+              )
+            }
+            onClick={handleRefresh}
+            disabled={refreshing || loading}
+            sx={{
+              minWidth: '110px',
+              height: {
+                xs: 36,
+                '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                sm: 38,
+              },
+              textTransform: 'none',
+              borderColor: themeColors.primary,
+              color: themeColors.primary,
+              borderRadius: '8px',
+              '&:hover': {
+                borderColor: themeColors.primary,
+                backgroundColor: `${themeColors.primary}0a`,
+              },
+            }}
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
           <Box
             display="flex"
             gap={1}
