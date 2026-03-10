@@ -268,27 +268,51 @@ const VehicleCard = ({
 
       <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
         {/* Driver Information */}
-        <Box>
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: '400',
-              color: '#4A4A4A',
-              fontSize: '12px',
-            }}
-          >
-            {t('assignedDriver')}
-          </Typography>
-          <Typography
-            variant="body1"
-            sx={{
-              fontWeight: '600',
-              color: '#1F1E1E',
-              fontSize: '12px',
-            }}
-          >
-            {vehicle.driverDTO?.firstName || t('notAssignedYet')}
-          </Typography>
+        <Box display="flex" gap={2}>
+          <Box>
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: '400',
+                color: '#4A4A4A',
+                fontSize: '12px',
+              }}
+            >
+              {t('assignedDriver')}
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{
+                fontWeight: '600',
+                color: '#1F1E1E',
+                fontSize: '12px',
+              }}
+            >
+              {vehicle.driverDTO?.firstName || t('notAssignedYet')}
+            </Typography>
+          </Box>
+          <Box>
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: '400',
+                color: '#4A4A4A',
+                fontSize: '12px',
+              }}
+            >
+              {t('capacity')}
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{
+                fontWeight: '600',
+                color: '#1F1E1E',
+                fontSize: '12px',
+              }}
+            >
+              {vehicle.capacity || 'N/A'}
+            </Typography>
+          </Box>
         </Box>
         {/* Three Dots Menu */}
         <ThreeDotMenu options={menuOptions} />
