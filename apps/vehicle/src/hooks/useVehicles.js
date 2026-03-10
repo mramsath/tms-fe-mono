@@ -3,6 +3,7 @@ import {
   filterVehicles,
   getAllWialonVehicles,
   bulkDeleteVehicles,
+  deleteVehicle,
 } from '../services/VehicleService';
 import { getStatusesWithCounts } from '../utils/vehicleUtils';
 import { orderStatuses } from '../constants/vehicleOptions';
@@ -26,6 +27,7 @@ export default function useVehicles({ onSnack } = {}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastWialonSyncTime, setLastWialonSyncTime] = useState(null);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
 
   const searchTimeoutRef = useRef(null);
 
@@ -120,6 +122,7 @@ export default function useVehicles({ onSnack } = {}) {
   --------------------------------------------- */
   useEffect(() => {
     fetchVehicles({ page: 1 });
+    setInitialLoadComplete(true);
   }, []);
 
   /* --------------------------------------------
@@ -147,10 +150,69 @@ export default function useVehicles({ onSnack } = {}) {
     async (ids) => {
       await bulkDeleteVehicles(ids);
       showSnack({ message: 'Vehicles deleted' });
+      setSelectedVehicles([]);
+      setIsSelectionMode(false);
       fetchVehicles();
     },
     [fetchVehicles, showSnack]
   );
+
+  const handleDelete = useCallback(
+    async (id) => {
+      await deleteVehicle(id);
+      setSelectedVehicles((prev) => prev.filter((vehicle) => vehicle.id !== id));
+      showSnack({ message: 'Vehicle deleted successfully' });
+      fetchVehicles();
+    },
+    [fetchVehicles, showSnack]
+  );
+
+  const handleCheckboxToggle = useCallback(
+    (id) => {
+      setSelectedVehicles((prevSelectedVehicles) => {
+        const selectedVehicle = vehicles.find((vehicle) => vehicle.id === id);
+        const isAlreadySelected = prevSelectedVehicles.some(
+          (vehicle) => vehicle.id === id
+        );
+
+        const nextSelectedVehicles = isAlreadySelected
+          ? prevSelectedVehicles.filter((vehicle) => vehicle.id !== id)
+          : selectedVehicle
+            ? [...prevSelectedVehicles, selectedVehicle]
+            : prevSelectedVehicles;
+
+        if (nextSelectedVehicles.length === 0) {
+          setIsSelectionMode(false);
+        }
+
+        return nextSelectedVehicles;
+      });
+    },
+    [vehicles]
+  );
+
+  const handleSelectAll = useCallback(
+    (checked) => {
+      if (checked) {
+        setSelectedVehicles(vehicles);
+        setIsSelectionMode(true);
+        return;
+      }
+
+      setSelectedVehicles([]);
+      setIsSelectionMode(false);
+    },
+    [vehicles]
+  );
+
+  const removeSelectedVehicle = useCallback((id) => {
+    setSelectedVehicles((prev) => prev.filter((vehicle) => vehicle.id !== id));
+  }, []);
+
+  const allSelected =
+    vehicles.length > 0 && selectedVehicles.length === vehicles.length;
+  const someSelected =
+    selectedVehicles.length > 0 && selectedVehicles.length < vehicles.length;
 
   /* --------------------------------------------
      Public handlers
@@ -185,16 +247,27 @@ export default function useVehicles({ onSnack } = {}) {
     selectedVehicles,
     isSelectionMode,
     handleToggleSelectionMode: () => {
-      setIsSelectionMode((s) => !s);
-      setSelectedVehicles([]);
+      setIsSelectionMode((s) => {
+        const next = !s;
+        if (!next) setSelectedVehicles([]);
+        return next;
+      });
     },
+    handleCheckboxToggle,
+    handleSelectAll,
+    allSelected,
+    someSelected,
 
     handleBulkDelete,
+    handleDelete,
     handleSyncToggle,
     clearAllFilters,
+    removeSelectedVehicle,
 
     isSyncing,
     lastWialonSyncTime,
     fetchVehicles,
+    initialLoadComplete,
+    setInitialLoadComplete,
   };
 }
