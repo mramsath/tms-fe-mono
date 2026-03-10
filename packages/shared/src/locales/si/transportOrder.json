@@ -82,7 +82,9 @@
     "newProduct": "නව නිෂ්පාදනය",
     "update": "යාවත්කාලීන කරන්න",
     "delete": "මකන්න",
-    "view": "පෙන්වන්න"
+    "view": "පෙන්වන්න",
+    "defaultPackage": "පෙරනිමි පැකේජය",
+    "selectDefaultPackage": "පෙරනිමි පැකේජය තෝරන්න"
   },
   "categories": {
     "category": "කාණ්ඩය",

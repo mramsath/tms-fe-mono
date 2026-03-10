@@ -104,7 +104,9 @@
     "expiryDate": "Expiry Date",
     "erpReference": "ERP Reference",
     "enterExpiryDate": "Enter Expiry Date",
-    "enterErpReference": "Enter ERP Reference"
+    "enterErpReference": "Enter ERP Reference",
+    "defaultPackage": "Default Package",
+    "selectDefaultPackage": "Select Default Package"
   },
 
   "categories": {
