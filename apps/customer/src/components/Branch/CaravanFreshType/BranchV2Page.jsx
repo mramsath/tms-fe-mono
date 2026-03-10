@@ -1640,7 +1640,18 @@ const Branches = ({
             minWidth: 'fit-content',
           }}
         >
-          <Box sx={{ position: 'relative' }}>
+        <Box
+          sx={{
+            position: 'relative',
+            '& .MuiOutlinedInput-root': {
+              height: {
+                xs: 36,
+                '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                sm: 38,
+              },
+            },
+          }}
+        >
             <GenericSearch
               onSearch={handleSearchResults}
               placeholder="Search branches..."
