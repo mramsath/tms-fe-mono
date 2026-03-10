@@ -51,6 +51,7 @@ export { default as InputField } from './components/Generic/InputFields/InputFie
 export { default as InputTextField } from './components/Generic/InputTextField.jsx';
 export { default as InputTextLabel } from './components/Generic/InputTextLabel.jsx';
 export { default as InputSelectField } from './components/Generic/InputSelectField.jsx';
+export { default as SelectDropdown } from './components/Generic/SelectDropdown.jsx';
 export { default as GoogleMapComponent } from './components/Generic/GoogleMap/GoogleMapComponent.jsx';
 export { default as SnackbarComponent } from './components/Generic/Snackbars/SnackbarComponent.jsx';
 export { default as ConfirmationDialog } from './components/Generic/ConfirmationDialog.jsx';

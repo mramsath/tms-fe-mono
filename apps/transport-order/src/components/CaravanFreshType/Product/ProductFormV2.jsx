@@ -24,6 +24,7 @@ import {
   UnitInput,
   DateInputField,
 } from '@tms/shared';
+import { getAllPackageTypes } from '../../../services/packageTypeService';
 
 export const validationSchema = Yup.object({
   name: Yup.string().required('Product name is required'),
@@ -36,6 +37,7 @@ export const validationSchema = Yup.object({
   transportableVehicleCategory: Yup.string().required(
     'Transportable vehicle category is required'
   ),
+  defaultPackage: Yup.string().required('Default package is required'),
   height: Yup.number()
     .positive('Height must be positive')
     .required('Height is required'),
@@ -79,9 +81,10 @@ const ProductForm = ({ product }) => {
     message: '',
     severity: 'success',
   });
-
+  const [packageTypes, setPackageTypes] = useState([]);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -95,6 +98,29 @@ const ProductForm = ({ product }) => {
     };
 
     fetchCategories();
+  }, []);
+
+  const fetchPackageTypes = async () => {
+    try {
+      setLoading(true);
+      const params = {
+        page: 0,
+        size: 100,
+      };
+
+      const response = await getAllPackageTypes(params);
+      console.log({ response });
+
+      setPackageTypes(response.content);
+    } catch (error) {
+      setPackageTypes([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPackageTypes();
   }, []);
 
   const uomOptions = [
@@ -555,7 +581,7 @@ const ProductForm = ({ product }) => {
       {tabIndex === 3 && (
         <Box
           display={'grid'}
-          gridTemplateColumns={'0.3fr'}
+          gridTemplateColumns={'1fr 1fr'}
           gap={2}
           borderRadius={2}
           p={2}
@@ -580,6 +606,27 @@ const ProductForm = ({ product }) => {
             }
             required={true}
             placeholder={t('products.selectCategory')}
+          />
+          <AutocompleteField
+            label={t('products.defaultPackage')}
+            name="defaultPackage"
+            options={packageTypes}
+            value={formik.values.defaultPackage}
+            onChange={(event, value) =>
+              formik.setFieldValue('defaultPackage', value)
+            }
+            onBlur={formik.handleBlur}
+            error={
+              formik.touched.defaultPackage &&
+              Boolean(formik.errors.defaultPackage)
+            }
+            helperText={
+              formik.touched.defaultPackage && formik.errors.defaultPackage
+            }
+            required={true}
+            placeholder={t('products.selectDefaultPackage')}
+            labelKey="name"
+            valueKey="packageTypeId"
           />
         </Box>
       )}

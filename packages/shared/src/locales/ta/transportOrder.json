@@ -86,7 +86,9 @@
     "newProduct": "புதிய பொருள்",
     "update": "புதுப்பிக்க",
     "delete": "நீக்க",
-    "view": "பார்க்கவும்"
+    "view": "பார்க்கவும்",
+    "defaultPackage": "பொது குழு",
+    "selectDefaultPackage": "பொது குழுவை தேர்ந்தெடுக்கவும்"
   },
   "categories": {
     "category": "வகை",
