@@ -9,6 +9,7 @@ import {
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 
 import VehicleCard from './VehicleCard';
@@ -142,6 +143,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   const [selectedId, setSelectedId] = useState(null);
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const [isSynced] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const hasActivatedSearchClearRef = useRef(false);
   const hasActivatedPaginationRef = useRef(false);
   const handleSyncToggleRef = useRef(null);
@@ -661,6 +663,15 @@ const VehiclePageV2 = ({ userEmail }) => {
     fetchVehicles();
   };
 
+  const handleRefresh = async () => {
+    try {
+      setRefreshing(true);
+      await fetchVehicles();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const lastSyncTime = lastWialonSyncTime;
 
   if (showVehicleForm) {
@@ -769,13 +780,25 @@ const VehiclePageV2 = ({ userEmail }) => {
             sx={{
               display: 'flex',
               alignItems: 'center',
-              gap: '12px',
+              gap: '8px',
               flex: 1,
               minWidth: 300,
               justifyContent: 'center',
             }}
           >
-            <Box sx={{ position: 'relative' }}>
+            <Box
+              sx={{
+                position: 'relative',
+                minWidth: { xs: '240px', sm: '300px' },
+                '& .MuiOutlinedInput-root': {
+                  height: {
+                    xs: 36,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                    sm: 38,
+                  },
+                },
+              }}
+            >
               <GenericSearch
                 onSearch={handleSearch}
                 placeholder={`Search ${isSynced ? 'Wialon ' : ''}vehicles...`}
@@ -801,6 +824,43 @@ const VehiclePageV2 = ({ userEmail }) => {
               )}
             </Box>
           </Box>
+
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={
+              refreshing ? (
+                <LoadingSpinner
+                  variant="dotted-circle"
+                  size={16}
+                  color={themeColors.primary}
+                  showMessage={false}
+                />
+              ) : (
+                <RefreshIcon />
+              )
+            }
+            onClick={handleRefresh}
+            disabled={refreshing || loading}
+            sx={{
+              minWidth: '110px',
+              height: {
+                xs: 36,
+                '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                sm: 38,
+              },
+              textTransform: 'none',
+              borderColor: themeColors.primary,
+              color: themeColors.primary,
+              borderRadius: '8px',
+              '&:hover': {
+                borderColor: themeColors.primary,
+                backgroundColor: `${themeColors.primary}0a`,
+              },
+            }}
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
 
           {/* Clear Filters Button */}
           {(searchQuery || selectedStatus !== 'All') && (
