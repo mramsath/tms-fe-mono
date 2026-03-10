@@ -780,13 +780,25 @@ const VehiclePageV2 = ({ userEmail }) => {
             sx={{
               display: 'flex',
               alignItems: 'center',
-              gap: '12px',
+              gap: '8px',
               flex: 1,
               minWidth: 300,
               justifyContent: 'center',
             }}
           >
-            <Box sx={{ position: 'relative' }}>
+            <Box
+              sx={{
+                position: 'relative',
+                minWidth: { xs: '240px', sm: '300px' },
+                '& .MuiOutlinedInput-root': {
+                  height: {
+                    xs: 36,
+                    '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                    sm: 38,
+                  },
+                },
+              }}
+            >
               <GenericSearch
                 onSearch={handleSearch}
                 placeholder={`Search ${isSynced ? 'Wialon ' : ''}vehicles...`}

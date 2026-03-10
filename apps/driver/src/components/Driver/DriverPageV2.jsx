@@ -441,7 +441,19 @@ const DriverPageV2 = ({ userEmail }) => {
               position: 'relative',
             }}
           >
-            <Box sx={{ position: 'relative', flex: 1 }}>
+          <Box
+            sx={{
+              position: 'relative',
+              flex: 1,
+              '& .MuiOutlinedInput-root': {
+                height: {
+                  xs: 36,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                  sm: 38,
+                },
+              },
+            }}
+          >
               <GenericSearch
                 onSearch={handleSearch}
                 placeholder={`Search ${isSynced ? 'Wialon ' : ''}drivers...`}
