@@ -54,6 +54,45 @@ const validationSchema = Yup.object({
   attributes: Yup.array(),
 });
 
+const attributeNameMap = {
+  Length: 'length',
+  Width: 'width',
+  Height: 'height',
+  'Maximum Width': 'maximumWidth',
+  Quantity: 'quantity',
+  Color: 'color',
+};
+
+const unitValueMap = {
+  CM: 'cm',
+  M: 'm',
+  FT: 'ft',
+  INCH: 'inch',
+  MM: 'mm',
+};
+
+const formatAttributesForApi = (attributes = []) =>
+  attributes.map((attr) => {
+    const name = attributeNameMap[attr.type] || attr.type?.toString().toLowerCase();
+
+    if (attr.type === 'Color') {
+      return {
+        name,
+        value: attr.value,
+      };
+    }
+
+    const hasUnit = attr.type !== 'Quantity';
+
+    return {
+      name,
+      numberValue: typeof attr.value === 'number' ? attr.value : Number(attr.value),
+      ...(hasUnit && attr.unit
+        ? { unit: unitValueMap[attr.unit] || attr.unit.toString().toLowerCase() }
+        : {}),
+    };
+  });
+
 const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   const [tabIndex, setTabIndex] = useState(0);
   const [snackbar, setSnackbar] = useState({
@@ -77,11 +116,16 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     validationSchema: validationSchema,
     onSubmit: async (values, { setSubmitting }) => {
       console.log('Submitting values:', values);
+      const apiValues = {
+        name: values.name,
+        description: values.description,
+        attributes: formatAttributesForApi(values.attributes),
+      };
       try {
         setSubmitting(true);
         if (packageType) {
           console.log('Updating package type');
-          await updatePackageType(packageType.packageTypeId, values);
+          await updatePackageType(packageType.packageTypeId, apiValues);
           setSnackbar({
             open: true,
             message: 'Package type updated successfully!',
@@ -89,7 +133,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
           });
         } else {
           console.log('Creating package type');
-          await createPackageType(values);
+          await createPackageType(apiValues);
           setSnackbar({
             open: true,
             message: 'Package type created successfully!',
