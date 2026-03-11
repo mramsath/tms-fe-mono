@@ -730,7 +730,7 @@ export const formatDateTime = (dateTime) => {
       '0'
     )}:${minutes} ${ampm}`;
 
-    return `${month}/${day}/${year} | ${formattedTime}`;
+    return `${day}/${month}/${year} | ${formattedTime}`;
   } catch (error) {
     console.error('Error formatting date:', error, 'Input:', dateTime);
     return 'Invalid Date';
