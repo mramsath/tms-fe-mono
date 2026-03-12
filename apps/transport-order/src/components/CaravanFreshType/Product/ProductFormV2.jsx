@@ -163,6 +163,7 @@ const ProductForm = ({ product }) => {
         transportableVehicleCategoryOptions[0]?.value ||
         '',
       isPerishable: product?.isPerishable || false,
+      groupTogether: product?.groupTogether || false,
       expiryDate: product?.expiryDate || '',
       erpReference: product?.erpReference || '',
       height: product?.height || 1,
@@ -417,6 +418,18 @@ const ProductForm = ({ product }) => {
                 />
               }
               label={t('products.perishableProduct')}
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={formik.values.groupTogether || false}
+                  onChange={(event) =>
+                    formik.setFieldValue('groupTogether', event.target.checked)
+                  }
+                  color="primary"
+                />
+              }
+              label={t('Group Together')}
             />
           </Box>
 
