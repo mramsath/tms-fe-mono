@@ -102,7 +102,6 @@ const getFieldConfigForField = (
   packageData = []
 ) => {
   const config = getFieldConfig(masterData, branchData, packageData);
-  console.log('config', config);
   return config[fieldName] || { type: 'text', label: fieldName };
 };
 
@@ -280,6 +279,8 @@ const OrderExcelErpTable = ({
   onEditRow,
   onSaveRow,
   onSendToBackend,
+  onNextToPacking,
+  showNextInsteadOfSave = false,
   masterData,
   branchData = [],
   packageData = [],
@@ -667,18 +668,20 @@ const OrderExcelErpTable = ({
         <LoadingButton
           variant="contained"
           color={hasAnyErrors ? 'error' : 'success'}
-          onClick={onSendToBackend}
+          onClick={showNextInsteadOfSave && onNextToPacking ? onNextToPacking : onSendToBackend}
           disabled={
             previewData.length < 2 || hasAnyErrors || editRowIdx !== null
           }
           loading={uploading}
-          loadingText="Saving..."
+          loadingText={showNextInsteadOfSave ? 'Loading...' : 'Saving...'}
           sx={{ ml: 'auto' }}
         >
           {editRowIdx !== null
             ? 'Save Row First'
             : hasAnyErrors
             ? 'Fix Errors First'
+            : showNextInsteadOfSave && onNextToPacking
+            ? 'Next'
             : 'Save All'}
         </LoadingButton>
       </Box>

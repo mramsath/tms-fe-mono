@@ -1,0 +1,237 @@
+{
+  "_note": "Planning uses defaultPackageTypeId only (not name/type). quantityPerPackage is the maximum limit per package; excess uses additional packages of the same id.",
+  "content": [
+    {
+      "productName": "Smoked Chicken Roll",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Chicken Pizza",
+      "productId": null,
+      "defaultPackageType": "Green Crate",
+      "defaultPackageTypeId": 2,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Chicken Bun",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Cheese – Sandwich",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 10,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Hot Dog",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Fish Bun",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Special Sliced Bread (300G)",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 6,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Special Sliced Bread (550G)",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 6,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Butter Cake Small",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Marble Cake",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Tea Bun",
+      "productId": null,
+      "defaultPackageType": "Yellow Crate",
+      "defaultPackageTypeId": 3,
+      "quantityPerPackage": 10,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Brown Bread With Seeds",
+      "productId": null,
+      "defaultPackageType": "Green Crate",
+      "defaultPackageTypeId": 2,
+      "quantityPerPackage": 10,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Cream Bun",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Chicken Cheese Burger",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 10,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Chicken Puff",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 24,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Fish Chinese Roll",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 24,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Fish Puff",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 24,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Chocolate Doughnut",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Fish Patties",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 24,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Internet Chicken Puff 5G",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 24,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Corn And Cheese Samosa",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 24,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Seeni Sambool Bun",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Chicken Pie",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Dinner Bun",
+      "productId": null,
+      "defaultPackageType": "Yellow Crate",
+      "defaultPackageTypeId": 3,
+      "quantityPerPackage": 10,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Vegetable Cheese Roll",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 24,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Egg & Chicken Puff",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 24,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "School Snack Pack",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 10,
+      "uomName": "Packs"
+    },
+    {
+      "productName": "100% Maloopaan",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    },
+    {
+      "productName": "Cheese -- Sandwich",
+      "productId": null,
+      "defaultPackageType": "Red Crate",
+      "defaultPackageTypeId": 1,
+      "quantityPerPackage": 12,
+      "uomName": "Pieces"
+    }
+  ]
+}

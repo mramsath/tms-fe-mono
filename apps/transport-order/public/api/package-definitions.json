@@ -1,0 +1,32 @@
+{
+  "_note": "Planning uses packageTypeId (or id) as unique key. Same type (e.g. Crate) can appear multiple times with different id, name, and colorCode.",
+  "content": [
+    {
+      "id": 1,
+      "packageTypeId": 1,
+      "name": "Red Crate",
+      "type": "Crate",
+      "colorCode": "#e53935",
+      "displayName": "Red Crate",
+      "description": "Red crate for bakery items"
+    },
+    {
+      "id": 2,
+      "packageTypeId": 2,
+      "name": "Green Crate",
+      "type": "Crate",
+      "colorCode": "#43a047",
+      "displayName": "Green Crate",
+      "description": "Green crate for FMCG"
+    },
+    {
+      "id": 3,
+      "packageTypeId": 3,
+      "name": "Yellow Crate",
+      "type": "Crate",
+      "colorCode": "#ffeb3b",
+      "displayName": "Yellow Crate",
+      "description": "Yellow crate for loose items"
+    }
+  ]
+}
