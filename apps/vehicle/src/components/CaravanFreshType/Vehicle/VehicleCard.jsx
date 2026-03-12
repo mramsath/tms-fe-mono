@@ -242,77 +242,77 @@ const VehicleCard = ({
         />
       </Box>
 
-      {/* Chassis Number */}
-      <Box>
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('chassisNumber')}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-          }}
-        >
-          {chassisNumber || 'N/A'}
-        </Typography>
+      {/* Chassis Number & Capacity */}
+      <Box display="flex" gap={4} alignItems="center">
+        <Box>
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            {t('chassisNumber')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: '600',
+              color: '#1F1E1E',
+              fontSize: '12px',
+            }}
+          >
+            {chassisNumber || 'N/A'}
+          </Typography>
+        </Box>
+        <Box>
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            {t('capacity')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: '600',
+              color: '#1F1E1E',
+              fontSize: '12px',
+            }}
+          >
+            {vehicle.capacity || 'N/A'}
+          </Typography>
+        </Box>
       </Box>
 
       <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>
         {/* Driver Information */}
-        <Box display="flex" gap={2}>
-          <Box>
-            <Typography
-              variant="body2"
-              sx={{
-                fontWeight: '400',
-                color: '#4A4A4A',
-                fontSize: '12px',
-              }}
-            >
-              {t('assignedDriver')}
-            </Typography>
-            <Typography
-              variant="body1"
-              sx={{
-                fontWeight: '600',
-                color: '#1F1E1E',
-                fontSize: '12px',
-              }}
-            >
-              {vehicle.driverDTO?.firstName || t('notAssignedYet')}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography
-              variant="body2"
-              sx={{
-                fontWeight: '400',
-                color: '#4A4A4A',
-                fontSize: '12px',
-              }}
-            >
-              {t('capacity')}
-            </Typography>
-            <Typography
-              variant="body1"
-              sx={{
-                fontWeight: '600',
-                color: '#1F1E1E',
-                fontSize: '12px',
-              }}
-            >
-              {vehicle.capacity || 'N/A'}
-            </Typography>
-          </Box>
+        <Box>
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            {t('assignedDriver')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: '600',
+              color: '#1F1E1E',
+              fontSize: '12px',
+            }}
+          >
+            {vehicle.driverDTO?.firstName || t('notAssignedYet')}
+          </Typography>
         </Box>
         {/* Three Dots Menu */}
         <ThreeDotMenu options={menuOptions} />

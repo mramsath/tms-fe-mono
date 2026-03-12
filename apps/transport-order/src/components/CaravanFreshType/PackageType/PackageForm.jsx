@@ -71,6 +71,41 @@ const unitValueMap = {
   MM: 'mm',
 };
 
+const attributeTypeMap = Object.fromEntries(
+  Object.entries(attributeNameMap).map(([type, name]) => [name, type])
+);
+
+const unitLabelMap = Object.fromEntries(
+  Object.entries(unitValueMap).map(([label, value]) => [value, label])
+);
+
+const normalizeAttributesFromApi = (attributes = []) =>
+  attributes
+    .map((attr) => {
+      if (!attr) return null;
+
+      // Supports both shapes:
+      // - UI/internal: { type, value, unit }
+      // - API: { name, value | numberValue, unit }
+      if (attr.type) {
+        return {
+          type: attr.type,
+          value: attr.value ?? '',
+          unit: attr.unit ?? '',
+        };
+      }
+
+      const type = attributeTypeMap[attr.name] || attr.name;
+      const isColor = type === 'Color' || attr.name === 'color';
+
+      return {
+        type,
+        value: isColor ? (attr.value ?? '') : (attr.numberValue ?? attr.value ?? ''),
+        unit: attr.unit ? unitLabelMap[attr.unit] || attr.unit.toString().toUpperCase() : '',
+      };
+    })
+    .filter(Boolean);
+
 const formatAttributesForApi = (attributes = []) =>
   attributes.map((attr) => {
     const name = attributeNameMap[attr.type] || attr.type?.toString().toLowerCase();
@@ -108,10 +143,11 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const formik = useFormik({
+    enableReinitialize: true,
     initialValues: {
       name: packageType?.name || '',
       description: packageType?.description || '',
-      attributes: packageType?.attributes || [],
+      attributes: normalizeAttributesFromApi(packageType?.attributes || []),
     },
     validationSchema: validationSchema,
     onSubmit: async (values, { setSubmitting }) => {

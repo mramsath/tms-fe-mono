@@ -33,6 +33,7 @@ import RemoveIcon from '@mui/icons-material/Remove';
 import {
   getOrderDistancesTimes,
   getTransportOrder,
+  updateTransportOrderItemQuantities,
 } from '../../../services/TransportOrderService';
 import { LoadingSpinner } from '@tms/shared';
 import {
@@ -189,8 +190,64 @@ const InfoScreen = ({
       },
       {}
     );
-    // TODO: Implement API call to save quantity changes
-    console.log('Saving quantity changes:', finalChanges);
+
+    if (Object.keys(finalChanges).length === 0) {
+      setEditingOrderId(null);
+      return;
+    }
+
+    try {
+      const orderToEdit = selectedJob.transportOrders?.find(o => o.id === editingOrderId);
+      if (orderToEdit) {
+        const { flattenedItems } = getOrderItems(orderToEdit);
+        const payload = [];
+
+        Object.entries(finalChanges).forEach(([key, value]) => {
+          const [oIdStr, idxStr] = key.split('-');
+          if (parseInt(oIdStr) === editingOrderId) {
+            const itemIdx = parseInt(idxStr);
+            const transportItem = flattenedItems[itemIdx];
+            if (transportItem && transportItem.transportItemId) {
+              payload.push({
+                transportItemId: transportItem.transportItemId,
+                totalItemQty: value
+              });
+            }
+          }
+        });
+
+        if (payload.length > 0) {
+          await updateTransportOrderItemQuantities(editingOrderId, payload);
+          // Update the localized quantities in selectedJob if necessary,
+          // but relying on refetch mechanism or local state. Since it's UI state, 
+          // we modify the selectedJob locally so when saved, it renders the new quantity.
+          Object.entries(finalChanges).forEach(([key, value]) => {
+            const [oIdStr, idxStr] = key.split('-');
+            if (parseInt(oIdStr) === editingOrderId) {
+              const itemIdx = parseInt(idxStr);
+              const transportItem = flattenedItems[itemIdx];
+              if (transportItem) {
+                // Find the original item and mutate (simplistic optimistic update)
+                const packageList = orderToEdit.packageDTOS || [];
+                let currentIndex = 0;
+                for (const pkg of packageList) {
+                  const transportItems = pkg.transportItemDTOS || [];
+                  for (const it of transportItems) {
+                    if (currentIndex === itemIdx) {
+                      it.totalItemQty = value;
+                    }
+                    currentIndex++;
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error saving quantities:', error);
+    }
+
     setEditingOrderId(null);
     setEditQuantities({});
   };
@@ -274,6 +331,7 @@ const InfoScreen = ({
           packageQty,
           itemQty,
           unit,
+          transportItemId: it.id,
         };
       });
     });
@@ -1030,28 +1088,21 @@ const InfoScreen = ({
                             fontSize={'12px'}
                             color="#0E4E97"
                             fontWeight={600}
-                            sx={{ display: 'block' }}
+                            sx={{ display: 'flex', alignItems: 'center' }}
                           >
                             Order #{order?.id} - Status:{' '}
                             {statusStyle(order?.orderStatus).label}
+                            {editingOrderId !== order?.id && (
+                              <IconButton
+                                size="small"
+                                onClick={() => startEditQuantities(order?.id)}
+                                sx={{ color: '#0E4E97', padding: '2px', ml: 1, '&:hover': { backgroundColor: '#E3F2FD' } }}
+                                aria-label="Edit quantities"
+                              >
+                                <EditIcon sx={{ fontSize: '14px' }} />
+                              </IconButton>
+                            )}
                           </Typography>
-                          {/* Edit Button with Pen Icon */}
-                          {editingOrderId !== order?.id && (
-                            <IconButton
-                              size="small"
-                              onClick={() => startEditQuantities(order?.id)}
-                              sx={{
-                                color: '#0E4E97',
-                                '&:hover': {
-                                  backgroundColor: '#E3F2FD',
-                                },
-                                padding: '4px',
-                              }}
-                              aria-label="Edit quantities"
-                            >
-                              <EditIcon fontSize="small" sx={{ fontSize: '16px' }} />
-                            </IconButton>
-                          )}
                         </Box>
                         <Box
                           sx={{
