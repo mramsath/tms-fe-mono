@@ -1,4 +1,4 @@
-﻿import React, {
+import React, {
   useState,
   useMemo,
   useEffect,
@@ -39,7 +39,7 @@ import {
   deleteRoute,
   deleteRouteSchedule,
   getAllOutlets,
-  getRouteSchedulesByDate,
+  getRouteSchedulesByDateLite,
   updateRouteSchedule,
   createFromPreviousWeek,
   processJobInBulk,
@@ -319,7 +319,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         setAssignedVehicleIds([]);
       }
 
-      const response = await getRouteSchedulesByDate(date);
+      const response = await getRouteSchedulesByDateLite(date);
       const routesArray = normalizeRoutes(response);
       setRoutes(routesArray);
 
@@ -967,7 +967,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
     const fetchAndComputeTodayAssignments = async () => {
       try {
-        const routeSchedulesData = await getRouteSchedulesByDate(today);
+        const routeSchedulesData = await getRouteSchedulesByDateLite(today);
         let routesArray = [];
         if (Array.isArray(routeSchedulesData)) {
           routesArray = routeSchedulesData;
