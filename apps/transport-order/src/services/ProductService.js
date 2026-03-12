@@ -156,3 +156,23 @@ export const deleteBulkProducts = async (productIds) => {
         throw error;
     }
 };
+
+export const getAllColors = async () => {
+    try {
+        const response = await coreApiClient.get('/products/colors');
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching all colors:', error);
+        throw error;
+    }
+};
+
+export const getAllMetricUnits = async () => {
+    try {
+        const response = await coreApiClient.get('/products/metric-units');
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching all metric units:', error);
+        throw error;
+    }
+};

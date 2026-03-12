@@ -3,7 +3,7 @@ import { useFormik } from 'formik'
 import * as Yup from 'yup';
 import { Box, TextField, Typography, useMediaQuery, useTheme, Autocomplete, Button, Select, MenuItem, InputAdornment } from '@mui/material'
 import ProductPageV2 from './ProductPageV2';
-import { createProduct, updateProduct } from '../../../services/ProductService';
+import { createProduct, updateProduct, getAllColors, getAllMetricUnits } from '../../../services/ProductService';
 import { getAllCategories } from '../../../services/CategoryService';
 import { useTranslation } from 'react-i18next';
 import { ActionButtons, AutocompleteField, DateInputField, GenericHeader, InputField, SnackbarComponent, UnitInput } from '@tms/shared';
@@ -20,6 +20,8 @@ const ProductForm = ({ product }) => {
 
     const [showProductPage, setShowProductPage] = useState(false);
     const [categoryOptions, setCategoryOptions] = useState([]);
+    const [colorOptions, setColorOptions] = useState([]);
+    const [uomOptions, setUomOptions] = useState([]);
     const [snackbar, setSnackbar] = useState({
         open: false,
         message: '',
@@ -44,22 +46,50 @@ const ProductForm = ({ product }) => {
             }
         };
 
+        const fetchColors = async () => {
+            try {
+                const colors = await getAllColors();
+                const options = colors.map((color) => ({
+                    label: color,
+                    value: color,
+                }));
+                setColorOptions(options);
+            } catch (error) {
+                console.error('Error fetching colors:', error);
+            }
+        };
+
+        const fetchMetricUnits = async () => {
+            try {
+                const units = await getAllMetricUnits();
+                const options = units.map((unit) => ({
+                    label: unit,
+                    value: unit,
+                }));
+                setUomOptions(options);
+            } catch (error) {
+                console.error('Error fetching metric units:', error);
+            }
+        };
+
         fetchCategories();
+        fetchColors();
+        fetchMetricUnits();
     }, []);
 
-    const uomOptions = [
-        { label: 'KG', value: 'KG' },
-        { label: 'LB', value: 'LB' },
-        { label: 'L', value: 'L' },
-        { label: 'GAL', value: 'GAL' },
-        { label: 'M3', value: 'M3' },
-        { label: 'CM', value: 'CM' },
-        { label: 'INCH', value: 'INCH' },
-        { label: 'FT', value: 'FT' },
-        { label: 'YD', value: 'YD' },
-        { label: 'M', value: 'M' },
-        { label: 'MM', value: 'MM' },
-    ];
+    // const uomOptions = [
+    //     { label: 'KG', value: 'KG' },
+    //     { label: 'LB', value: 'LB' },
+    //     { label: 'L', value: 'L' },
+    //     { label: 'GAL', value: 'GAL' },
+    //     { label: 'M3', value: 'M3' },
+    //     { label: 'CM', value: 'CM' },
+    //     { label: 'INCH', value: 'INCH' },
+    //     { label: 'FT', value: 'FT' },
+    //     { label: 'YD', value: 'YD' },
+    //     { label: 'M', value: 'M' },
+    //     { label: 'MM', value: 'MM' },
+    // ];
 
     const transportableVehicleCategoryOptions = [
         { label: 'Truck', value: 'Truck' },
@@ -73,6 +103,7 @@ const ProductForm = ({ product }) => {
             itemCode: product?.itemCode || '',
             categoryId: product?.categoryId || 0,
             uom: product?.uom || '',
+            color: product?.color || '',
         },
         validationSchema: validationSchema,
         onSubmit: async (values) => {
@@ -191,6 +222,21 @@ const ProductForm = ({ product }) => {
                             helperText={formik.touched.uom && formik.errors.uom}
                             required={true}
                             placeholder={t('products.selectUnitOfMeasure')}
+                            labelKey="label"
+                            valueKey="value"
+                        />
+
+                        {/* Color Field */}
+                        <AutocompleteField
+                            label={t('products.color')}
+                            name="color"
+                            options={colorOptions}
+                            value={formik.values.color}
+                            onChange={(event, value) => formik.setFieldValue('color', value)}
+                            onBlur={formik.handleBlur}
+                            error={formik.touched.color && Boolean(formik.errors.color)}
+                            required={false}
+                            placeholder={t('products.selectColor')}
                             labelKey="label"
                             valueKey="value"
                         />
