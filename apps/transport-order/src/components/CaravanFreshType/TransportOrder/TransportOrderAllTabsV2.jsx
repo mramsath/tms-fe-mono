@@ -3927,8 +3927,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       <ModalView
         open={modalOpenERP}
         onClose={handleModalCloseERP}
-        maxWidth={erpStep === 'packing' || tableData ? 'md' : 'sm'}
+        maxWidth={erpStep === 'packing' ? 'lg' : tableData ? 'md' : 'sm'}
         title="Import Orders ERP"
+        paperSx={
+          erpStep === 'packing'
+            ? { minHeight: '70vh', maxHeight: '90vh' }
+            : undefined
+        }
         btnSx={{
           backgroundColor: themeColors?.primary,
           color: '#fff',

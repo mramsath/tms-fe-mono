@@ -20,6 +20,7 @@ const ModalView = ({
   title = 'Bulk Upload',
   showTitle = true,
   btnSx = {},
+  paperSx = {},
 }) => {
   return (
     <Dialog
@@ -31,6 +32,7 @@ const ModalView = ({
         sx: {
           borderRadius: 2,
           backgroundColor: '#fafafa',
+          ...paperSx,
         },
       }}
     >
