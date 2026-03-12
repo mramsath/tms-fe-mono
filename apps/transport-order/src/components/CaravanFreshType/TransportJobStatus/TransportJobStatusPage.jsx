@@ -1043,7 +1043,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           anchor="right"
           open={detailsOpen}
           onClose={closeDetails}
-          PaperProps={{ sx: { width: 520 } }}
+          PaperProps={{ sx: { width: 580 } }}
         >
           {/* Drawer Header */}
           <Box
