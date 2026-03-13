@@ -231,8 +231,19 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
 
   const isLastTab = tabIndex === tabs.length - 1;
 
+  const selectedAttributeTypeSet = new Set(
+    (formik.values.attributes || [])
+      .map((attr) => attr?.type)
+      .filter(Boolean)
+  );
+
+  const availableAttributeTypeOptions = attributeTypeOptions.filter(
+    (option) => !selectedAttributeTypeSet.has(option.value)
+  );
+
   const handleAddAttribute = () => {
     if (!selectedAttributeType) return;
+    if (selectedAttributeTypeSet.has(selectedAttributeType)) return;
     const newAttribute = { type: selectedAttributeType };
     if (selectedAttributeType === 'Color') {
       newAttribute.value = attributeValue;
@@ -365,7 +376,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
           >
             <AutocompleteField
               label="Attribute Type"
-              options={attributeTypeOptions}
+              options={availableAttributeTypeOptions}
               value={selectedAttributeType}
               onChange={(event, value) => setSelectedAttributeType(value)}
               placeholder="Select Attribute Type"

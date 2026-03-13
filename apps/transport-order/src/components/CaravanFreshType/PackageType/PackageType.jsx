@@ -2,13 +2,25 @@ import React, { useEffect, useState } from 'react';
 import PackageTypeCard from './PackageCard';
 import GridViewIcon from '@mui/icons-material/GridView';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import EditIcon from '@mui/icons-material/Edit';
+import CloseIcon from '@mui/icons-material/Close';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import PackageTypeTable from './PackageTypeTable';
 import {
   getAllPackageTypes,
   deletePackageType,
 } from '../../../services/packageTypeService';
-import { Alert, Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Typography,
+  useMediaQuery,
+  useTheme,
+  Divider,
+  IconButton,
+  Stack,
+} from '@mui/material';
 import PackageTypeForm from './PackageForm';
 import {
   ConfirmationDialog,
@@ -32,7 +44,7 @@ import {
   normalizePackageData,
 } from '../../../utils/packageUtils';
 import { bulkUploadValidationSchema } from '../../../validation/packageValidation';
-import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { exportToExcel, exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 import { getTenantColors } from '@tms/shared';
@@ -58,6 +70,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
   // const [dateRange, setDateRange] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [selectedPackageType, setSelectedPackageType] = useState(null);
+  const [viewPackageType, setViewPackageType] = useState(null);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -149,7 +163,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
         message: 'Package type deleted successfully',
         severity: 'success',
       });
-      setRefreshTrigger(prev => prev + 1);
+      setRefreshTrigger((prev) => prev + 1);
     } catch (error) {
       setSnackbar({
         open: true,
@@ -164,6 +178,20 @@ const PackageTypePageV2 = ({ userEmail }) => {
   const handleUpdate = (packageType) => {
     setSelectedPackageType(packageType);
     setShowForm(true);
+  };
+  const handleOpenViewModal = (packageType) => {
+    if (!packageType) return;
+    setViewPackageType(packageType);
+    setViewModalOpen(true);
+  };
+  const handleCloseViewModal = () => {
+    setViewModalOpen(false);
+    setViewPackageType(null);
+  };
+  const handleViewEdit = () => {
+    if (!viewPackageType) return;
+    handleCloseViewModal();
+    handleUpdate(viewPackageType);
   };
   const handleSearch = (query) => setSearchQuery(query);
   const handleStatusClick = (status) => {
@@ -244,8 +272,9 @@ const PackageTypePageV2 = ({ userEmail }) => {
 
       setSnackbar({
         open: true,
-        message: `${allPackagesForExport.length
-          } packages exported successfully to ${format.toUpperCase()}!`,
+        message: `${
+          allPackagesForExport.length
+        } packages exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -312,7 +341,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
       const buffer = await workbook.xlsx.writeBuffer();
       saveAs(
         new Blob([buffer]),
-        `Package_Upload_Template_Filled_${new Date().toISOString().split('T')[0]
+        `Package_Upload_Template_Filled_${
+          new Date().toISOString().split('T')[0]
         }.xlsx`
       );
     } catch (error) {
@@ -437,8 +467,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
       // Always include the field in validation, even if empty
       rowObj[key] =
         idx !== -1 &&
-          editRowData[idx] !== undefined &&
-          editRowData[idx] !== null
+        editRowData[idx] !== undefined &&
+        editRowData[idx] !== null
           ? editRowData[idx]
           : '';
     });
@@ -592,7 +622,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
           setSelectedPackageType(null);
           setCurrentPage(1);
           setSearchQuery('');
-          setRefreshTrigger(prev => prev + 1);
+          setRefreshTrigger((prev) => prev + 1);
         }}
       />
     );
@@ -648,8 +678,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
                   selectedStatus === 'All'
                     ? 'All'
                     : packageTypeStatuses.find(
-                      (s) => s.status === selectedStatus
-                    )?.displayName || selectedStatus
+                        (s) => s.status === selectedStatus
+                      )?.displayName || selectedStatus
                 }
                 handleStatusClick={(displayName) => {
                   const statusObj = packageTypeStatuses.find(
@@ -827,6 +857,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
                   packageType={packageType}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
+                  onView={handleOpenViewModal}
                 />
               ))
             )}
@@ -834,11 +865,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
         ) : (
           <PackageTypeTable
             packageTypes={packageTypes}
-            onView={(id) => {
-              const packageType = packageTypes.find((p) => p.packageTypeId === id);
-              if (packageType) handleUpdate(packageType);
-            }}
-            onEdit={(packageType) => handleUpdate(packageType)}
+            onView={handleOpenViewModal}
+            onEdit={handleUpdate}
             onDelete={(id) => openConfirmation(id)}
           />
         )}
@@ -903,8 +931,194 @@ const PackageTypePageV2 = ({ userEmail }) => {
           />
         </PackageTypeExcelModal>
       </ModalView>
+      <ModalView
+        open={viewModalOpen}
+        onClose={handleCloseViewModal}
+        title="Package Type Details"
+        maxWidth="sm"
+        hideActions
+        contentSx={{ p: 2 }}
+        titleSx={{ py: 1.5 }}
+        headerActions={
+          viewPackageType ? (
+            <>
+              <IconButton
+                size="small"
+                aria-label="edit package type"
+                onClick={handleViewEdit}
+              >
+                <EditIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                aria-label="close package view"
+                onClick={handleCloseViewModal}
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </>
+          ) : null
+        }
+      >
+        {viewPackageType ? (
+          <PackageDetailsView packageType={viewPackageType} />
+        ) : (
+          <Box sx={{ minHeight: 120 }}>Loading...</Box>
+        )}
+      </ModalView>
     </Box>
   );
+};
+
+const PackageDetailsView = ({ packageType }) => {
+  if (!packageType) return null;
+
+  const attributeRows = (packageType.attributes || []).map((attr, index) => ({
+    label: attr.type || attr.name || `Attribute ${index + 1}`,
+    value: formatAttributeValue(attr),
+  }));
+
+  const generalRows = [
+    {
+      label: 'Package Type ID',
+      value: packageType.packageTypeId ?? 'N/A',
+    },
+    {
+      label: 'Name',
+      value: packageType.name || 'N/A',
+    },
+    {
+      label: 'Description',
+      value: packageType.description || 'N/A',
+    },
+    {
+      label: 'Active',
+      value:
+        typeof packageType.active === 'boolean'
+          ? packageType.active
+            ? 'Yes'
+            : 'No'
+          : packageType.status || 'N/A',
+    },
+  ];
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="flex-start"
+      >
+        <Box>
+          <Typography variant="h6">
+            {packageType.name || 'Package type details'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            #{packageType.packageTypeId ?? 'N/A'}
+          </Typography>
+        </Box>
+        <Stack alignItems="flex-end" spacing={0.25}>
+          <Typography variant="caption" color="text.secondary">
+            Created
+          </Typography>
+          <Typography variant="body2" fontWeight={600}>
+            {formatDateTimeForView(packageType.createdAt)}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            Updated
+          </Typography>
+          <Typography variant="body2" fontWeight={600}>
+            {formatDateTimeForView(packageType.updatedAt)}
+          </Typography>
+        </Stack>
+      </Stack>
+
+      <Divider />
+
+      <InfoSection title="General Information" rows={generalRows} />
+
+      <Divider />
+
+      <InfoSection
+        title="Attributes"
+        rows={
+          attributeRows.length > 0
+            ? attributeRows
+            : [{ label: 'Attributes', value: 'No attributes added' }]
+        }
+      />
+    </Box>
+  );
+};
+
+const InfoSection = ({ title, rows }) => (
+  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+    <Typography variant="subtitle2" color="text.secondary">
+      {title}
+    </Typography>
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+        gap: 0.75,
+      }}
+    >
+      {rows.map((row, index) => (
+        <InfoRow
+          key={`${row.label}-${index}`}
+          label={row.label}
+          value={row.value}
+        />
+      ))}
+    </Box>
+  </Box>
+);
+
+const InfoRow = ({ label, value }) => (
+  <Box
+    sx={{
+      borderRadius: 1,
+      p: 0.75,
+      backgroundColor: '#F7F9FB',
+    }}
+  >
+    <Typography variant="caption" color="text.secondary">
+      {label}
+    </Typography>
+    <Typography variant="body2" fontWeight={600}>
+      {value ?? 'N/A'}
+    </Typography>
+  </Box>
+);
+
+const formatAttributeValue = (attr) => {
+  if (!attr) return 'N/A';
+  const isColor =
+    attr.type === 'Color' ||
+    (attr.name && attr.name.toLowerCase().includes('color'));
+  const rawValue = attr.value ?? attr.numberValue ?? attr.stringValue ?? '';
+  const unit = attr.unit ?? attr.unitName ?? attr.unitLabel ?? '';
+  if (isColor && attr.value) {
+    return attr.value;
+  }
+  if (
+    rawValue === undefined ||
+    rawValue === null ||
+    (typeof rawValue === 'string' && rawValue.trim() === '')
+  ) {
+    return 'N/A';
+  }
+  if (unit) {
+    return `${rawValue} ${unit}`.trim();
+  }
+  return String(rawValue);
+};
+
+const formatDateTimeForView = (value) => {
+  if (!value) return 'N/A';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return 'N/A';
+  return parsed.toLocaleString();
 };
 
 export default PackageTypePageV2;
