@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box, Typography, useMediaQuery, Checkbox } from '@mui/material';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +10,7 @@ const ProductCard = ({
   product,
   onDelete,
   onUpdate,
+  onView,
   isChecked,
   onCheckboxToggle,
   showCheckboxes, // New prop to control checkbox visibility
@@ -32,6 +34,11 @@ const ProductCard = ({
   };
 
   const menuOptions = [
+    {
+      label: t('view'),
+      action: () => onView && onView(product),
+      icon: <VisibilityIcon fontSize="small" />,
+    },
     {
       label: t('products.update'),
       action: () => onUpdate(product),

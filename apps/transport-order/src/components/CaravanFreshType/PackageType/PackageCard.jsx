@@ -1,10 +1,11 @@
 import React from 'react';
 import { Box, Typography, useMediaQuery } from '@mui/material';
 import { ThreeDotMenu } from '@tms/shared';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 
-const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
+const PackageTypeCard = ({ packageType, onDelete, onUpdate, onView }) => {
   const { packageTypeId, name, description, createdAt } = packageType;
 
   // Responsive width logic (reuse from CategoryCard)
@@ -22,6 +23,15 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
   };
 
   const menuOptions = [
+    ...(onView
+      ? [
+          {
+            label: 'View',
+            action: () => onView(packageType),
+            icon: <VisibilityIcon fontSize="small" />,
+          },
+        ]
+      : []),
     {
       label: 'Update',
       action: () => onUpdate(packageType),

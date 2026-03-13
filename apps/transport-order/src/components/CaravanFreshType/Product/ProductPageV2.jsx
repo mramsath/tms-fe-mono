@@ -12,7 +12,9 @@ import {
   Alert,
   Box,
   Button,
+  Divider,
   IconButton,
+  Stack,
   Typography,
   useMediaQuery,
   useTheme,
@@ -49,6 +51,8 @@ import ExcelJS from 'exceljs';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import GridViewIcon from '@mui/icons-material/GridView';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import CloseIcon from '@mui/icons-material/Close';
+import EditIcon from '@mui/icons-material/Edit';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ProductTable from './ProductTable';
 
@@ -86,6 +90,8 @@ const ProductPageV2 = ({ userEmail }) => {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [dateRange, setDateRange] = useState(null);
   const [showProductForm, setShowProductForm] = useState(false);
+  const [viewProduct, setViewProduct] = useState(null);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState([]);
   const [snackbar, setSnackbar] = useState({
@@ -248,6 +254,30 @@ const ProductPageV2 = ({ userEmail }) => {
     setShowProductForm(true);
   };
 
+  const handleOpenViewModal = (product) => {
+    if (!product) return;
+    setViewProduct(product);
+    setViewModalOpen(true);
+  };
+
+  const handleViewById = (productId) => {
+    const productToView = products.find((item) => item.id === productId);
+    if (productToView) {
+      handleOpenViewModal(productToView);
+    }
+  };
+
+  const handleCloseViewModal = () => {
+    setViewModalOpen(false);
+    setViewProduct(null);
+  };
+
+  const handleViewEdit = () => {
+    if (!viewProduct) return;
+    handleCloseViewModal();
+    handleUpdate(viewProduct);
+  };
+
   const handleSearch = (query) => {
     setSearchQuery((prev) => {
       if (prev === query) return prev; // 🔒 prevent page reset
@@ -255,7 +285,6 @@ const ProductPageV2 = ({ userEmail }) => {
       return query;
     });
   };
-
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
@@ -334,15 +363,15 @@ const ProductPageV2 = ({ userEmail }) => {
                 (c.id && c.id === p.categoryId) ||
                 (c.name &&
                   c.name.toLowerCase().trim() ===
-                  String(p.categoryName || '')
-                    .toLowerCase()
-                    .trim()) ||
+                    String(p.categoryName || '')
+                      .toLowerCase()
+                      .trim()) ||
                 (c.categoryId && c.categoryId === p.categoryId) ||
                 (c.categoryName &&
                   c.categoryName.toLowerCase().trim() ===
-                  String(p.categoryName || '')
-                    .toLowerCase()
-                    .trim())
+                    String(p.categoryName || '')
+                      .toLowerCase()
+                      .trim())
             );
             return found ? found.name || found.categoryName : '';
           })();
@@ -378,8 +407,9 @@ const ProductPageV2 = ({ userEmail }) => {
 
       setSnackbar({
         open: true,
-        message: `${allProductsForExport.length
-          } products exported successfully to ${format.toUpperCase()}!`,
+        message: `${
+          allProductsForExport.length
+        } products exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -600,15 +630,15 @@ const ProductPageV2 = ({ userEmail }) => {
               (c.id && c.id === p.categoryId) ||
               (c.name &&
                 c.name.toLowerCase().trim() ===
-                String(p.categoryName || '')
-                  .toLowerCase()
-                  .trim()) ||
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim()) ||
               (c.categoryId && c.categoryId === p.categoryId) ||
               (c.categoryName &&
                 c.categoryName.toLowerCase().trim() ===
-                String(p.categoryName || '')
-                  .toLowerCase()
-                  .trim())
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim())
           );
           return found
             ? found.name || found.categoryName
@@ -775,8 +805,8 @@ const ProductPageV2 = ({ userEmail }) => {
       // Always include the field in validation, even if empty
       rowObj[key] =
         idx !== -1 &&
-          editRowData[idx] !== undefined &&
-          editRowData[idx] !== null
+        editRowData[idx] !== undefined &&
+        editRowData[idx] !== null
           ? editRowData[idx]
           : '';
     });
@@ -1247,6 +1277,7 @@ const ProductPageV2 = ({ userEmail }) => {
                 product={product}
                 onDelete={openConfirmation}
                 onUpdate={handleUpdate}
+                onView={handleOpenViewModal}
                 isChecked={selectedProducts.some((p) => p.id === product.id)}
                 onCheckboxToggle={handleCheckboxToggle}
                 showCheckboxes={showCheckboxes} // Pass to conditionally show checkboxes
@@ -1256,10 +1287,7 @@ const ProductPageV2 = ({ userEmail }) => {
         ) : (
           <ProductTable
             products={filteredProducts}
-            onView={(id) => {
-              const product = products.find((p) => p.id === id);
-              if (product) handleUpdate(product);
-            }}
+            onView={handleViewById}
             onEdit={(id) => {
               const product = products.find((p) => p.id === id);
               if (product) handleUpdate(product);
@@ -1347,6 +1375,207 @@ const ProductPageV2 = ({ userEmail }) => {
           />
         </ProductExcelModal>
       </ModalView>
+      <ModalView
+        open={viewModalOpen}
+        onClose={handleCloseViewModal}
+        title={t('products.productDetails')}
+        maxWidth="md"
+        hideActions
+        contentSx={{ p: 2 }}
+        titleSx={{ py: 1.5 }}
+        headerActions={
+          viewProduct ? (
+            <>
+              <IconButton
+                size="small"
+                aria-label={t('actions.edit')}
+                onClick={handleViewEdit}
+              >
+                <EditIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                aria-label={t('actions.cancel')}
+                onClick={handleCloseViewModal}
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </>
+          ) : null
+        }
+      >
+        {viewProduct ? (
+          <ProductDetailsView product={viewProduct} t={t} />
+        ) : (
+          <Box sx={{ minHeight: 120 }}>Loading...</Box>
+        )}
+      </ModalView>
+    </Box>
+  );
+};
+
+const formatDateTimeForView = (value) => {
+  if (!value) return 'N/A';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return 'N/A';
+  return parsed.toLocaleString();
+};
+
+const formatUomSummary = (uomData = []) => {
+  if (!Array.isArray(uomData) || uomData.length === 0) return 'N/A';
+  const parts = uomData.map((uom) => {
+    const code = uom?.uomCode || uom?.uomName || 'N/A';
+    const factor =
+      typeof uom?.factor !== 'undefined'
+        ? ` (${uom.factor})`
+        : typeof uom?.qtyPerBase !== 'undefined'
+        ? ` (${uom.qtyPerBase})`
+        : '';
+    return `${code}${factor}`;
+  });
+  if (parts.length <= 5) {
+    return parts.join(', ');
+  }
+  return `${parts.slice(0, 5).join(', ')} +${parts.length - 5}`;
+};
+
+const InfoRow = ({ label, value }) => {
+  const displayValue =
+    value !== undefined && value !== null && value !== '' ? value : 'N/A';
+  return (
+    <Box
+      sx={{
+        borderRadius: 1,
+        p: 0.75,
+        backgroundColor: '#F7F9FB',
+      }}
+    >
+      <Typography variant="caption" color="text.secondary">
+        {label}
+      </Typography>
+      <Typography variant="body2" fontWeight={600}>
+        {displayValue}
+      </Typography>
+    </Box>
+  );
+};
+
+const InfoSection = ({ title, rows }) => (
+  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+    <Typography variant="subtitle2" color="text.secondary">
+      {title}
+    </Typography>
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+        gap: 0.75,
+      }}
+    >
+      {rows.map((row) => (
+        <InfoRow key={row.label} label={row.label} value={row.value} />
+      ))}
+    </Box>
+  </Box>
+);
+
+const ProductDetailsView = ({ product, t }) => {
+  if (!product) return null;
+
+  const basicRows = [
+    { label: t('products.itemCode'), value: product.itemCode },
+    {
+      label: t('products.category'),
+      value: product.categoryName || product.categoryId,
+    },
+    { label: t('products.erpReference'), value: product.erpReference },
+    { label: t('products.defaultPackage'), value: product.defaultPackage },
+  ];
+
+  const transportRows = [
+    { label: t('products.baseUnitOfMeasure'), value: product.baseUom },
+    {
+      label: t('products.transportableVehicleCategory'),
+      value: product.transportableVehicleCategory,
+    },
+    {
+      label: t('products.perishableProduct'),
+      value: product.isPerishable ? 'Yes' : 'No',
+    },
+    {
+      label: t('products.expiryDate'),
+      value: formatDateTimeForView(product.expiryDate),
+    },
+  ];
+
+  const dimensionRows = [
+    {
+      label: t('products.productItemHeight'),
+      value: product.height
+        ? `${product.height} ${product.heightUnit || ''}`.trim()
+        : '',
+    },
+    {
+      label: t('products.productItemWeight'),
+      value: product.weight
+        ? `${product.weight} ${product.weightUnit || ''}`.trim()
+        : '',
+    },
+    {
+      label: t('products.productItemVolume'),
+      value: product.volume
+        ? `${product.volume} ${product.volumeUnit || ''}`.trim()
+        : '',
+    },
+  ];
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="flex-start"
+      >
+        <Box>
+          <Typography variant="h6">{product.name || 'Item details'}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            #{product.id}
+          </Typography>
+        </Box>
+        <Stack alignItems="flex-end" spacing={0.25}>
+          <Typography variant="caption" color="text.secondary">
+            {t('products.createdAt')}
+          </Typography>
+          <Typography variant="body2" fontWeight={600}>
+            {formatDateTimeForView(product.createdAt)}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {t('products.updatedAt')}
+          </Typography>
+          <Typography variant="body2" fontWeight={600}>
+            {formatDateTimeForView(product.updatedAt)}
+          </Typography>
+        </Stack>
+      </Stack>
+      <Divider />
+      <InfoSection title={t('products.productInformation')} rows={basicRows} />
+      <InfoSection
+        title={t('products.transportInformation')}
+        rows={transportRows}
+      />
+      <InfoSection
+        title={t('products.productDimensionInformation')}
+        rows={dimensionRows}
+      />
+      <InfoSection
+        title={t('products.unitOfMeasure')}
+        rows={[
+          {
+            label: t('products.unitOfMeasure'),
+            value: formatUomSummary(product.uomData),
+          },
+        ]}
+      />
     </Box>
   );
 };

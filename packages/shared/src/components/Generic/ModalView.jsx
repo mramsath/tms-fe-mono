@@ -17,9 +17,14 @@ const ModalView = ({
   open,
   onClose,
   maxWidth,
+  fullWidth = true,
   title = 'Bulk Upload',
   showTitle = true,
   btnSx = {},
+  hideActions = false,
+  headerActions = null,
+  contentSx = {},
+  titleSx = {},
   paperSx = {},
 }) => {
   return (
@@ -27,7 +32,7 @@ const ModalView = ({
       open={open}
       onClose={onClose}
       maxWidth={maxWidth}
-      fullWidth
+      fullWidth={fullWidth}
       PaperProps={{
         sx: {
           borderRadius: 2,
@@ -38,40 +43,44 @@ const ModalView = ({
     >
       {showTitle && (
         <DialogTitle
-        // sx={{
-        //   backgroundColor: mainBg,
-        //   color: textColor,
-        //   fontWeight: 700,
-        //   fontSize: '1.2rem',
-        //   letterSpacing: 0.5,
-        // }}
-        >
-          {title}
-        </DialogTitle>
-      )}
-      <DialogContent sx={{ backgroundColor: '#fafafa', p: 3 }}>
-        {children}
-      </DialogContent>
-      <DialogActions sx={{ backgroundColor: '#fafafa', pb: 2, pr: 3 }}>
-        <Box flex={1} />
-        <Button
-          onClick={onClose}
           sx={{
-            backgroundColor: mainBg,
-            color: textColor,
-            fontWeight: 600,
-            px: 3,
-            borderRadius: 1,
-            '&:hover': {
-              backgroundColor: hoverBg,
-              color: textColor,
-            },
-            ...btnSx,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            ...titleSx,
           }}
         >
-          Close
-        </Button>
-      </DialogActions>
+          <Box>{title}</Box>
+          {headerActions && (
+            <Box sx={{ display: 'flex', gap: 0.5 }}>{headerActions}</Box>
+          )}
+        </DialogTitle>
+      )}
+      <DialogContent sx={{ backgroundColor: '#fafafa', p: 3, ...contentSx }}>
+        {children}
+      </DialogContent>
+      {!hideActions && (
+        <DialogActions sx={{ backgroundColor: '#fafafa', pb: 2, pr: 3 }}>
+          <Box flex={1} />
+          <Button
+            onClick={onClose}
+            sx={{
+              backgroundColor: mainBg,
+              color: textColor,
+              fontWeight: 600,
+              px: 3,
+              borderRadius: 1,
+              '&:hover': {
+                backgroundColor: hoverBg,
+                color: textColor,
+              },
+              ...btnSx,
+            }}
+          >
+            Close
+          </Button>
+        </DialogActions>
+      )}
     </Dialog>
   );
 };
