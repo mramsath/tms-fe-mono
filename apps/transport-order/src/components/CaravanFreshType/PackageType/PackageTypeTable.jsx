@@ -84,19 +84,19 @@ const PackageTypeTable = ({ packageTypes, onView, onEdit, onDelete }) => {
                     </TableHead>
                     <TableBody>
                         {packageTypes.map((packageType) => (
-                            <TableRow
-                                key={packageType.packageTypeId}
-                                hover
-                                onClick={() => onView(packageType.packageTypeId)}
-                                sx={{ cursor: 'pointer' }}
-                            >
+                        <TableRow
+                            key={packageType.packageTypeId}
+                            hover
+                            onClick={() => onView(packageType)}
+                            sx={{ cursor: 'pointer' }}
+                        >
                                 <TableCell>{packageType.name}</TableCell>
                                 <TableCell>{packageType.description}</TableCell>
                                 <TableCell align="center">
                                     <IconButton
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            onView(packageType.packageTypeId);
+                                        onView(packageType);
                                         }}
                                         size="small"
                                     >

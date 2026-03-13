@@ -406,31 +406,52 @@ const ProductForm = ({ product }) => {
             />
           </Box>
 
-          <Box display="flex" alignItems="center" gap={1} p={2}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={formik.values.isPerishable || false}
-                  onChange={(event) =>
-                    formik.setFieldValue('isPerishable', event.target.checked)
-                  }
-                  color="primary"
-                />
-              }
-              label={t('products.perishableProduct')}
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={formik.values.groupTogether || false}
-                  onChange={(event) =>
-                    formik.setFieldValue('groupTogether', event.target.checked)
-                  }
-                  color="primary"
-                />
-              }
-              label={t('Group Together')}
-            />
+          <Box
+            display="grid"
+            gridTemplateColumns={{
+              xs: '1fr',
+              sm: 'repeat(2,1fr)',
+              md: 'repeat(3,1fr)',
+            }}
+            gap={2}
+            p={2}
+          >
+            <Box>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={formik.values.isPerishable || false}
+                    onChange={(event) =>
+                      formik.setFieldValue('isPerishable', event.target.checked)
+                    }
+                    color="primary"
+                  />
+                }
+                label={t('products.perishableProduct')}
+              />
+            </Box>
+            <Box
+              sx={{
+                gridColumn: {
+                  xs: '1 / -1',
+                  sm: '2 / 3',
+                  md: '2 / 3',
+                },
+              }}
+            >
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={formik.values.groupTogether || false}
+                    onChange={(event) =>
+                      formik.setFieldValue('groupTogether', event.target.checked)
+                    }
+                    color="primary"
+                  />
+                }
+                label={t('Group Together')}
+              />
+            </Box>
           </Box>
 
           <Box
