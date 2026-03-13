@@ -83,6 +83,7 @@ const VehicleTable = ({
                             <TableCell sx={{ fontWeight: 600 }}>Category</TableCell>
                             <TableCell sx={{ fontWeight: 600 }}>Model Year</TableCell>
                             <TableCell sx={{ fontWeight: 600 }}>Assigned Driver</TableCell>
+                            <TableCell sx={{ fontWeight: 600 }}>Capacity</TableCell>
                             <TableCell align="center" sx={{ fontWeight: 600 }}>Actions</TableCell>
                         </TableRow>
                     </TableHead>
@@ -139,6 +140,7 @@ const VehicleTable = ({
                                     </TableCell>
                                     <TableCell>{vehicle.modelYear || vehicle.yearOfManufactor || 'N/A'}</TableCell>
                                     <TableCell>{vehicle.driverDTO?.firstName || t('notAssignedYet')}</TableCell>
+                                    <TableCell>{vehicle.capacity || 'N/A'}</TableCell>
                                     <TableCell align="center">
                                         <Stack direction="row" spacing={1} justifyContent="center" onClick={(e) => e.stopPropagation()}>
                                             <Tooltip title="View">
