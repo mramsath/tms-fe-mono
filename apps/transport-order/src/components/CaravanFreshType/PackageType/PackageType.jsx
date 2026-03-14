@@ -1017,20 +1017,6 @@ const PackageDetailsView = ({ packageType }) => {
             #{packageType.packageTypeId ?? 'N/A'}
           </Typography>
         </Box>
-        <Stack alignItems="flex-end" spacing={0.25}>
-          <Typography variant="caption" color="text.secondary">
-            Created
-          </Typography>
-          <Typography variant="body2" fontWeight={600}>
-            {formatDateTimeForView(packageType.createdAt)}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Updated
-          </Typography>
-          <Typography variant="body2" fontWeight={600}>
-            {formatDateTimeForView(packageType.updatedAt)}
-          </Typography>
-        </Stack>
       </Stack>
 
       <Divider />
@@ -1112,13 +1098,6 @@ const formatAttributeValue = (attr) => {
     return `${rawValue} ${unit}`.trim();
   }
   return String(rawValue);
-};
-
-const formatDateTimeForView = (value) => {
-  if (!value) return 'N/A';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return 'N/A';
-  return parsed.toLocaleString();
 };
 
 export default PackageTypePageV2;
