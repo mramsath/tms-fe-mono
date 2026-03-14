@@ -1418,7 +1418,7 @@ const formatDateTimeForView = (value) => {
   if (!value) return 'N/A';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return 'N/A';
-  return parsed.toLocaleString();
+  return parsed.toLocaleDateString('en-GB');
 };
 
 const formatUomSummary = (uomData = []) => {
@@ -1542,20 +1542,6 @@ const ProductDetailsView = ({ product, t }) => {
             #{product.id}
           </Typography>
         </Box>
-        <Stack alignItems="flex-end" spacing={0.25}>
-          <Typography variant="caption" color="text.secondary">
-            {t('products.createdAt')}
-          </Typography>
-          <Typography variant="body2" fontWeight={600}>
-            {formatDateTimeForView(product.createdAt)}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t('products.updatedAt')}
-          </Typography>
-          <Typography variant="body2" fontWeight={600}>
-            {formatDateTimeForView(product.updatedAt)}
-          </Typography>
-        </Stack>
       </Stack>
       <Divider />
       <InfoSection title={t('products.productInformation')} rows={basicRows} />

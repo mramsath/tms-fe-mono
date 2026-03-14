@@ -15,7 +15,7 @@ const ProductCard = ({
   onCheckboxToggle,
   showCheckboxes, // New prop to control checkbox visibility
 }) => {
-  const { id, name, itemCode, categoryId, categoryName, createdAt } = product;
+  const { id, name, itemCode, categoryId, categoryName } = product;
 
   const { t } = useTranslation('transportOrder');
 
@@ -183,35 +183,42 @@ const ProductCard = ({
       {/* Category */}
       <Box
         sx={{
-          width: 'fit-content',
+          width: '100%',
           height: 'fit-content',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          gap: '8px',
         }}
       >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('products.category')}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-          }}
-        >
-          {categoryName || categoryId || '-'}
-        </Typography>
-      </Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            {t('products.category')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: '600',
+              color: '#1F1E1E',
+              fontSize: '12px',
+              wordBreak: 'break-word',
+            }}
+          >
+            {categoryName || categoryId || '-'}
+          </Typography>
+        </Box>
 
-      <Box display={'flex'} justifyContent={'flex-end'} alignItems={'end'}>
         {/* Three Dots Menu */}
-        <ThreeDotMenu options={menuOptions} />
+        <Box sx={{ flexShrink: 0 }}>
+          <ThreeDotMenu options={menuOptions} />
+        </Box>
       </Box>
     </Box>
   );
