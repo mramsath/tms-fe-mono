@@ -34,6 +34,7 @@ import {
   PaginationComponent,
 } from '@tms/shared';
 import AdminCreateUser from './AdminCreateUser';
+import { prettifyRole } from './roleUtils';
 
 const AllUsersPage = ({ userInfo, onUserCreated }) => {
   const tenantColors = getTenantColors(userInfo?.email);
@@ -719,7 +720,7 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                           return (
                             <Chip
                               key={idx}
-                              label={role}
+                              label={prettifyRole(role)}
                               size="small"
                               sx={{
                                 height: '22px',
