@@ -226,6 +226,7 @@ const ProductForm = ({ product }) => {
       baseUom: true,
       uomData: true,
       transportableVehicleCategory: true,
+      defaultPackage: true,
       isPerishable: true,
       expiryDate: true,
       erpReference: true,
@@ -273,7 +274,11 @@ const ProductForm = ({ product }) => {
         setTabIndex(1); // Product Dimension Information tab
       } else if (['baseUom', 'uomData'].includes(firstErrorKey)) {
         setTabIndex(2); // Unit of Measure tab
-      } else if (firstErrorKey === 'transportableVehicleCategory') {
+      } else if (
+        ['transportableVehicleCategory', 'defaultPackage'].includes(
+          firstErrorKey
+        )
+      ) {
         setTabIndex(3); // Transport Information tab
       }
 
@@ -444,7 +449,10 @@ const ProductForm = ({ product }) => {
                   <Checkbox
                     checked={formik.values.groupTogether || false}
                     onChange={(event) =>
-                      formik.setFieldValue('groupTogether', event.target.checked)
+                      formik.setFieldValue(
+                        'groupTogether',
+                        event.target.checked
+                      )
                     }
                     color="primary"
                   />
