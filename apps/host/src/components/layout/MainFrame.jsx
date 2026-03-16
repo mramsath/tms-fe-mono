@@ -119,8 +119,8 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   };
 
   const user = {
-    name: userInfo.username || 'John Doe',
-    email: userInfo.email || 'john.doe@example.com',
+    name: userInfo.username || 'Loading...',
+    email: userInfo.email || 'loading@gmail.com',
     avatar: userInfo.avatar || undefined,
     tenantId: userInfo.tenantId,
   };
