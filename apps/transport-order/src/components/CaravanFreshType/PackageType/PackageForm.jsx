@@ -38,6 +38,7 @@ const colorOptions = [
   { label: 'Green', value: 'Green' },
   { label: 'Blue', value: 'Blue' },
   { label: 'Red', value: 'Red' },
+  { label: 'Yellow', value: 'Yellow' },
 ];
 
 const unitOptions = [
@@ -100,15 +101,20 @@ const normalizeAttributesFromApi = (attributes = []) =>
 
       return {
         type,
-        value: isColor ? (attr.value ?? '') : (attr.numberValue ?? attr.value ?? ''),
-        unit: attr.unit ? unitLabelMap[attr.unit] || attr.unit.toString().toUpperCase() : '',
+        value: isColor
+          ? attr.value ?? ''
+          : attr.numberValue ?? attr.value ?? '',
+        unit: attr.unit
+          ? unitLabelMap[attr.unit] || attr.unit.toString().toUpperCase()
+          : '',
       };
     })
     .filter(Boolean);
 
 const formatAttributesForApi = (attributes = []) =>
   attributes.map((attr) => {
-    const name = attributeNameMap[attr.type] || attr.type?.toString().toLowerCase();
+    const name =
+      attributeNameMap[attr.type] || attr.type?.toString().toLowerCase();
 
     if (attr.type === 'Color') {
       return {
@@ -121,9 +127,12 @@ const formatAttributesForApi = (attributes = []) =>
 
     return {
       name,
-      numberValue: typeof attr.value === 'number' ? attr.value : Number(attr.value),
+      numberValue:
+        typeof attr.value === 'number' ? attr.value : Number(attr.value),
       ...(hasUnit && attr.unit
-        ? { unit: unitValueMap[attr.unit] || attr.unit.toString().toLowerCase() }
+        ? {
+            unit: unitValueMap[attr.unit] || attr.unit.toString().toLowerCase(),
+          }
         : {}),
     };
   });
@@ -232,9 +241,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   const isLastTab = tabIndex === tabs.length - 1;
 
   const selectedAttributeTypeSet = new Set(
-    (formik.values.attributes || [])
-      .map((attr) => attr?.type)
-      .filter(Boolean)
+    (formik.values.attributes || []).map((attr) => attr?.type).filter(Boolean)
   );
 
   const availableAttributeTypeOptions = attributeTypeOptions.filter(
