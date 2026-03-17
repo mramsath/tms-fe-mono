@@ -113,6 +113,8 @@ export default function RoutesSection({
   todaysAssignedTransportOrderIds = new Set(), // Add today's assigned transport order IDs to filter out assigned orders
   outletSelectedDate, // Add outlet section's selected date for template creation
   assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
+  scheduleTime, // Add schedule time prop
+  setScheduleTime, // Add set schedule time prop
 }) {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -123,11 +125,6 @@ export default function RoutesSection({
     return hour < 12 ? 'MORNING' : 'EVENING';
   };
 
-  // ✅ Lazy initialization (best practice)
-  const [scheduleTime, setScheduleTime] = useState(() =>
-    getRouteTimeSchedule()
-  );
-  const [scheduleTimeLoading, setScheduleTimeLoading] = useState(false);
   // Use custom hooks for state management
   const {
     selectedScheduleIds,
@@ -162,8 +159,7 @@ export default function RoutesSection({
     selectedDate,
     formatDate,
     isToday,
-    scheduleTime,
-    setScheduleTimeLoading
+    scheduleTime
   );
 
   // Track initial routes data and modifications
