@@ -23,6 +23,7 @@ import {
   SnackbarComponentMUI,
   CustomTabs,
   AutocompleteField,
+  ConfirmationDialog,
 } from '@tms/shared';
 
 const attributeTypeOptions = [
@@ -262,11 +263,25 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     setAttributeUnit('');
   };
 
-  const handleRemoveAttribute = (index) => {
-    const newAttributes = formik.values.attributes.filter(
-      (_, i) => i !== index
-    );
+  const [removeAttributeConfirm, setRemoveAttributeConfirm] = useState({
+    visible: false,
+    index: null,
+  });
+
+  const requestRemoveAttribute = (index) => {
+    setRemoveAttributeConfirm({ visible: true, index });
+  };
+
+  const handleConfirmRemoveAttribute = () => {
+    const { index } = removeAttributeConfirm;
+    if (index === null || index === undefined) return;
+    const newAttributes = formik.values.attributes.filter((_, i) => i !== index);
     formik.setFieldValue('attributes', newAttributes);
+    setRemoveAttributeConfirm({ visible: false, index: null });
+  };
+
+  const handleCancelRemoveAttribute = () => {
+    setRemoveAttributeConfirm({ visible: false, index: null });
   };
 
   useEffect(() => {
@@ -429,7 +444,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
                     ? attr.value
                     : `${attr.value} ${attr.unit || ''}`}
                 </Typography>
-                <IconButton onClick={() => handleRemoveAttribute(index)}>
+                <IconButton onClick={() => requestRemoveAttribute(index)}>
                   <DeleteIcon />
                 </IconButton>
               </Box>
@@ -452,6 +467,22 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
         message={snackbar.message}
         severity={snackbar.severity}
+      />
+
+      <ConfirmationDialog
+        visible={removeAttributeConfirm.visible}
+        onAccept={handleConfirmRemoveAttribute}
+        onReject={handleCancelRemoveAttribute}
+        message={
+          removeAttributeConfirm.index !== null &&
+          removeAttributeConfirm.index !== undefined
+            ? `Are you sure you want to remove the "${
+                formik.values.attributes?.[removeAttributeConfirm.index]?.type ||
+                'attribute'
+              }" attribute?`
+            : 'Are you sure you want to remove this attribute?'
+        }
+        header="Remove Attribute"
       />
     </Box>
   );
