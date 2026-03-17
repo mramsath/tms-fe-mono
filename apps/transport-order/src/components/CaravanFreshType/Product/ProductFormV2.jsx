@@ -37,7 +37,7 @@ export const validationSchema = Yup.object({
   transportableVehicleCategory: Yup.string().required(
     'Transportable vehicle category is required'
   ),
-  defaultPackage: Yup.string().required('Default package is required'),
+  packageTypeId: Yup.string().required('Default package is required'),
   height: Yup.number()
     .positive('Height must be positive')
     .required('Height is required'),
@@ -172,6 +172,7 @@ const ProductForm = ({ product }) => {
       weightUnit: product?.weightUnit || 'kg',
       volume: product?.volume || 1,
       volumeUnit: product?.volumeUnit || 'm³',
+      packageTypeId: product?.packageTypeId || '',
     },
     validationSchema: validationSchema,
     onSubmit: async (values, { setSubmitting }) => {
@@ -226,6 +227,7 @@ const ProductForm = ({ product }) => {
       baseUom: true,
       uomData: true,
       transportableVehicleCategory: true,
+      packageTypeId: true,
       isPerishable: true,
       expiryDate: true,
       erpReference: true,
@@ -273,7 +275,11 @@ const ProductForm = ({ product }) => {
         setTabIndex(1); // Product Dimension Information tab
       } else if (['baseUom', 'uomData'].includes(firstErrorKey)) {
         setTabIndex(2); // Unit of Measure tab
-      } else if (firstErrorKey === 'transportableVehicleCategory') {
+      } else if (
+        ['transportableVehicleCategory', 'packageTypeId'].includes(
+          firstErrorKey
+        )
+      ) {
         setTabIndex(3); // Transport Information tab
       }
 
@@ -444,7 +450,10 @@ const ProductForm = ({ product }) => {
                   <Checkbox
                     checked={formik.values.groupTogether || false}
                     onChange={(event) =>
-                      formik.setFieldValue('groupTogether', event.target.checked)
+                      formik.setFieldValue(
+                        'groupTogether',
+                        event.target.checked
+                      )
                     }
                     color="primary"
                   />
@@ -643,19 +652,19 @@ const ProductForm = ({ product }) => {
           />
           <AutocompleteField
             label={t('products.defaultPackage')}
-            name="defaultPackage"
+            name="packageTypeId"
             options={packageTypes}
-            value={formik.values.defaultPackage}
+            value={formik.values.packageTypeId}
             onChange={(event, value) =>
-              formik.setFieldValue('defaultPackage', value)
+              formik.setFieldValue('packageTypeId', value)
             }
             onBlur={formik.handleBlur}
             error={
-              formik.touched.defaultPackage &&
-              Boolean(formik.errors.defaultPackage)
+              formik.touched.packageTypeId &&
+              Boolean(formik.errors.packageTypeId)
             }
             helperText={
-              formik.touched.defaultPackage && formik.errors.defaultPackage
+              formik.touched.packageTypeId && formik.errors.packageTypeId
             }
             required={true}
             placeholder={t('products.selectDefaultPackage')}
