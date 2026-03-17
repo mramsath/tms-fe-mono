@@ -11,8 +11,7 @@ export function useRouteFilters(
   selectedDate,
   formatDate,
   isToday,
-  scheduleTime,
-  setScheduleTimeLoading
+  scheduleTime
 ) {
   const [routeSearch, setRouteSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -35,7 +34,6 @@ export function useRouteFilters(
 
   // Filter routes by route name AND validate they belong to the selected date
   const filteredRoutes = useMemo(() => {
-    setScheduleTimeLoading(true); // Set loading state when filtering starts
     // If routes is null, undefined, or empty, return empty array immediately
     if (!routes || !Array.isArray(routes) || routes.length === 0) {
       return [];
@@ -183,7 +181,6 @@ export function useRouteFilters(
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     const visible = filteredRoutes.slice(startIndex, endIndex);
-    setScheduleTimeLoading(false); // Ensure loading state is reset after filtering and pagination
     return visible;
   }, [filteredRoutes, currentPage, pageSize]);
 

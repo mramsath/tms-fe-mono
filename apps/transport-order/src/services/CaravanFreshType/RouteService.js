@@ -367,13 +367,15 @@ export const getAllRouteSchedules = async (params = {}) => {
   }
 };
 
-export const getRouteSchedulesByDateLite = async (date) => {
+export const getRouteSchedulesByDateLite = async (date, routeScheduleTime) => {
   try {
     // Format date as YYYY-MM-DD using timezone-safe formatting
     const formattedDate = formatDateForAPI(date);
 
+    const scheduleTime = routeScheduleTime || getRouteTimeSchedule(date);
+
     const response = await coreApiClient.get('/route-schedules/by-date/lite', {
-      params: { date: formattedDate },
+      params: { date: formattedDate, routeScheduleTime: scheduleTime },
     });
 
     // console.log('getRouteSchedulesByDateLite - Raw API response:', response);
