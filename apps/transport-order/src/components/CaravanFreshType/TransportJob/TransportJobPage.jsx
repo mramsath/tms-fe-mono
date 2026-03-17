@@ -124,6 +124,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
   // Main date filter state (shared with routes section)
   const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
+  const [selectedScheduleTime, setSelectedScheduleTime] = useState('MORNING'); // Current schedule time
   const [manuallyRemovedOrderIds, setManuallyRemovedOrderIds] = useState(
     () => new Set()
   );
@@ -241,7 +242,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       );
   };
 
-  const fetchOutlets = async ({
+  const fetchOutlets = useCallback(async ({
     status = 'PENDING',
     date,
     time,
@@ -270,7 +271,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const handleFetchOutletsByDate = useCallback(
     async (date, timeOverride = null) => {
@@ -290,7 +291,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           }),
       });
     },
-    [leftPanelTime, t, handleShowSnackbar]
+    [leftPanelTime, t, handleShowSnackbar, fetchOutlets]
   );
 
   const normalizeRoutes = (data) => {
@@ -304,8 +305,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     return [];
   };
 
-  const fetchRoutes = async ({
+  const fetchRoutes = useCallback(async ({
     date,
+    scheduleTime,
     setLoading,
     clearBeforeFetch = false,
     onSuccess,
@@ -319,7 +321,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         setAssignedVehicleIds([]);
       }
 
-      const response = await getRouteSchedulesByDateLite(date);
+      const response = await getRouteSchedulesByDateLite(date, scheduleTime);
       const routesArray = normalizeRoutes(response);
       setRoutes(routesArray);
 
@@ -339,12 +341,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const handleFetchRoutesByDate = useCallback(
-    async (date) => {
+    async (date, scheduleTime) => {
       await fetchRoutes({
         date,
+        scheduleTime,
         setLoading: setRoutesDateLoading,
         clearBeforeFetch: true,
         onSuccess: (routesArray) => {
@@ -367,7 +370,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           }),
       });
     },
-    [t, handleShowSnackbar]
+    [t, handleShowSnackbar, fetchRoutes]
   );
 
   // Date filter navigation functions (for main date filter)
@@ -454,11 +457,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
     // Small delay to ensure state is cleared before fetching new data
     const timer = setTimeout(() => {
-      handleFetchRoutesByDate(selectedDate);
+      handleFetchRoutesByDate(selectedDate, selectedScheduleTime);
     }, 50);
 
     return () => clearTimeout(timer);
-  }, [selectedDate, handleFetchRoutesByDate]); // Include all dependencies
+  }, [selectedDate, selectedScheduleTime, handleFetchRoutesByDate]); // Include all dependencies
 
   // Automatically fetch from previous week if there are no routes for today
   // DISABLED: Auto-fetch functionality removed per user request
@@ -1752,7 +1755,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         });
       },
     });
-  }, [t]);
+  }, [t, fetchOutlets]);
 
   useEffect(() => {
     const today = new Date();
@@ -1776,7 +1779,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
         }));
       },
     });
-  }, [t]);
+  }, [t, fetchRoutes]);
 
   // Fetch vehicles on component mount only (for vehicle capacity lookup)
   useEffect(() => {
@@ -2243,6 +2246,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 }
                 outletSelectedDate={leftPanelDate}
                 assignedVehicleIds={assignedVehicleIds}
+                scheduleTime={selectedScheduleTime}
+                setScheduleTime={setSelectedScheduleTime}
               />
             </Box>
           </Box>
