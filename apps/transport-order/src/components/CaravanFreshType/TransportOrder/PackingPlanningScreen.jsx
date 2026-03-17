@@ -30,11 +30,16 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { getPackageDefinitions, getProductPackageDefinitions } from '../../../services/CaravanFreshType/packingApiService';
+import {
+  getPackageDefinitions,
+  getProductPackageDefinitions,
+} from '../../../services/CaravanFreshType/packingApiService';
 import {
   planPackingFromImportedRows,
   buildOrdersPayloadFromEditablePlan,
 } from '../../../utils/packingUtils';
+import { getAllPackageTypes } from '../../../services/packageTypeService';
+import { getAllProducts } from '../../../services/ProductService';
 
 const deepCloneBranchPlan = (branch) => ({
   ...branch,
@@ -79,7 +84,12 @@ function DraggablePackingItem({
     >
       <Box
         {...listeners}
-        sx={{ cursor: 'grab', touchAction: 'none', display: 'flex', alignItems: 'center' }}
+        sx={{
+          cursor: 'grab',
+          touchAction: 'none',
+          display: 'flex',
+          alignItems: 'center',
+        }}
         aria-label="Drag to move"
       >
         <DragIndicatorIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
@@ -89,7 +99,10 @@ function DraggablePackingItem({
       </Typography>
       <IconButton
         size="small"
-        onClick={(e) => { e.stopPropagation(); setMenuAnchor(e.currentTarget); }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setMenuAnchor(e.currentTarget);
+        }}
         aria-label="Move to another package"
         sx={{ p: 0.25 }}
       >
@@ -106,7 +119,12 @@ function DraggablePackingItem({
           <MenuItem
             key={pkg.packageTypeId}
             onClick={() => {
-              onMoveToPackage(packageTypeId, containerIdx, itemIdx, pkg.packageTypeId);
+              onMoveToPackage(
+                packageTypeId,
+                containerIdx,
+                itemIdx,
+                pkg.packageTypeId
+              );
               setMenuAnchor(null);
             }}
           >
@@ -218,7 +236,9 @@ const PackingPlanningScreen = ({
   uploading = false,
 }) => {
   const [packageDefinitions, setPackageDefinitions] = useState([]);
-  const [productPackageDefinitions, setProductPackageDefinitions] = useState([]);
+  const [productPackageDefinitions, setProductPackageDefinitions] = useState(
+    []
+  );
   const [loading, setLoading] = useState(true);
   const [expandedType, setExpandedType] = useState(null);
   const [selectedBranch, setSelectedBranch] = useState(null);
@@ -230,9 +250,11 @@ const PackingPlanningScreen = ({
       setLoading(true);
       try {
         const [pkgRes, prodPkgRes] = await Promise.all([
-          getPackageDefinitions(),
-          getProductPackageDefinitions(),
+          getAllPackageTypes({ page: 0, size: 9999 }),
+          getAllProducts({ page: 0, size: 9999 }),
         ]);
+        console.log({ pkgRes, prodPkgRes });
+
         if (!cancelled) {
           setPackageDefinitions(pkgRes?.content ?? []);
           setProductPackageDefinitions(prodPkgRes?.content ?? []);
@@ -247,19 +269,26 @@ const PackingPlanningScreen = ({
       }
     };
     load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const rawData = useMemo(() => {
     if (!tableData || tableData.length < 2) return [];
     const headers = tableData[0];
-    return tableData.slice(1).map((row) => {
-      const obj = {};
-      headers.forEach((h, i) => { obj[h] = row[i]; });
-      return obj;
-    }).filter((obj) =>
-      Object.values(obj).some((v) => v != null && String(v).trim() !== '')
-    );
+    return tableData
+      .slice(1)
+      .map((row) => {
+        const obj = {};
+        headers.forEach((h, i) => {
+          obj[h] = row[i];
+        });
+        return obj;
+      })
+      .filter((obj) =>
+        Object.values(obj).some((v) => v != null && String(v).trim() !== '')
+      );
   }, [tableData]);
 
   const mergedRawData = useMemo(() => {
@@ -269,13 +298,19 @@ const PackingPlanningScreen = ({
       const r = { ...row };
       if (row.orderDate) {
         r.orderDateTime = toLocalUtcIso
-          ? toLocalUtcIso(row.orderDate?.toString().trim(), row.orderTime?.toString().trim() || shiftTime)
+          ? toLocalUtcIso(
+              row.orderDate?.toString().trim(),
+              row.orderTime?.toString().trim() || shiftTime
+            )
           : null;
       }
       const delDate = row.deliveryDate || row.deliveryDateFrom;
       if (delDate) {
         r.deliveryDateFrom = toLocalUtcIso
-          ? toLocalUtcIso(delDate?.toString().trim(), row.deliveryTime?.toString().trim() || shiftTime)
+          ? toLocalUtcIso(
+              delDate?.toString().trim(),
+              row.deliveryTime?.toString().trim() || shiftTime
+            )
           : delDate;
       }
       return r;
@@ -321,20 +356,30 @@ const PackingPlanningScreen = ({
   );
 
   const primaryColor = themeColors?.primary || '#053E7F';
-  const byBranch = editableByBranch.length ? editableByBranch : displayPlan?.byBranch ?? [];
+  const byBranch = editableByBranch.length
+    ? editableByBranch
+    : displayPlan?.byBranch ?? [];
   const selectedBranchPlan = selectedBranch
     ? byBranch.find((b) => b.orderKey === selectedBranch)
     : null;
   const hasPlan = byBranch.length > 0;
 
   const moveItem = useCallback(
-    (orderKey, fromPackageTypeId, fromContainerIdx, fromItemIdx, toPackageTypeId, toContainerIdx = -1) => {
+    (
+      orderKey,
+      fromPackageTypeId,
+      fromContainerIdx,
+      fromItemIdx,
+      toPackageTypeId,
+      toContainerIdx = -1
+    ) => {
       setEditableByBranch((prev) => {
         const next = prev.map((branch) => {
           if (branch.orderKey !== orderKey) return branch;
           const branchCopy = deepCloneBranchPlan(branch);
           const fromGroup = branchCopy.byPackageType.find(
-            (g) => String(g.packageTypeId ?? g.type) === String(fromPackageTypeId)
+            (g) =>
+              String(g.packageTypeId ?? g.type) === String(fromPackageTypeId)
           );
           const toGroup = branchCopy.byPackageType.find(
             (g) => String(g.packageTypeId ?? g.type) === String(toPackageTypeId)
@@ -344,20 +389,26 @@ const PackingPlanningScreen = ({
           const item = fromGroup.containers[fromContainerIdx]?.[fromItemIdx];
           if (!item) return branchCopy;
 
-          const sameGroup = String(fromPackageTypeId) === String(toPackageTypeId);
-          fromGroup.containers[fromContainerIdx] = fromGroup.containers[fromContainerIdx].filter(
-            (_, i) => i !== fromItemIdx
-          );
-          const removedContainer = fromGroup.containers[fromContainerIdx].length === 0;
+          const sameGroup =
+            String(fromPackageTypeId) === String(toPackageTypeId);
+          fromGroup.containers[fromContainerIdx] = fromGroup.containers[
+            fromContainerIdx
+          ].filter((_, i) => i !== fromItemIdx);
+          const removedContainer =
+            fromGroup.containers[fromContainerIdx].length === 0;
           if (removedContainer) {
             fromGroup.containers.splice(fromContainerIdx, 1);
           }
           let targetContainerIdx = toContainerIdx;
           if (sameGroup) {
             if (toContainerIdx === fromContainerIdx) targetContainerIdx = -1;
-            else if (removedContainer && toContainerIdx > fromContainerIdx) targetContainerIdx = toContainerIdx - 1;
+            else if (removedContainer && toContainerIdx > fromContainerIdx)
+              targetContainerIdx = toContainerIdx - 1;
           }
-          if (targetContainerIdx >= 0 && toGroup.containers[targetContainerIdx]) {
+          if (
+            targetContainerIdx >= 0 &&
+            toGroup.containers[targetContainerIdx]
+          ) {
             toGroup.containers[targetContainerIdx].push(item);
           } else {
             toGroup.containers.push([item]);
@@ -383,8 +434,8 @@ const PackingPlanningScreen = ({
       const overParts = overId.startsWith('drop-pkg-')
         ? overId.replace(/^drop-pkg-/, '').split('__')
         : overId.startsWith('drop-')
-          ? overId.replace(/^drop-/, '').split('__')
-          : [];
+        ? overId.replace(/^drop-/, '').split('__')
+        : [];
       if (!isItemDrag || overParts.length < 2) return;
 
       const orderKey = dragParts[0].replace(/^item-/, '');
@@ -397,10 +448,25 @@ const PackingPlanningScreen = ({
       if (toOrderKey !== orderKey) return;
 
       if (overId.startsWith('drop-pkg-')) {
-        moveItem(orderKey, fromPkgId, fromContainerIdx, fromItemIdx, toPkgId, -1);
+        moveItem(
+          orderKey,
+          fromPkgId,
+          fromContainerIdx,
+          fromItemIdx,
+          toPkgId,
+          -1
+        );
       } else {
-        const toContainerIdx = overParts.length >= 3 ? parseInt(overParts[2], 10) : -1;
-        moveItem(orderKey, fromPkgId, fromContainerIdx, fromItemIdx, toPkgId, toContainerIdx);
+        const toContainerIdx =
+          overParts.length >= 3 ? parseInt(overParts[2], 10) : -1;
+        moveItem(
+          orderKey,
+          fromPkgId,
+          fromContainerIdx,
+          fromItemIdx,
+          toPkgId,
+          toContainerIdx
+        );
       }
     },
     [moveItem]
@@ -414,7 +480,13 @@ const PackingPlanningScreen = ({
 
   if (loading) {
     return (
-      <Box display="flex" flexDirection="column" alignItems="center" py={4} gap={2}>
+      <Box
+        display="flex"
+        flexDirection="column"
+        alignItems="center"
+        py={4}
+        gap={2}
+      >
         <CircularProgress sx={{ color: primaryColor }} />
         <Typography variant="body2" color="text.secondary">
           Loading package definitions…
@@ -425,7 +497,14 @@ const PackingPlanningScreen = ({
 
   return (
     <Box>
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={2} flexWrap="wrap" gap={1}>
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        alignItems="center"
+        mb={2}
+        flexWrap="wrap"
+        gap={1}
+      >
         <Typography variant="subtitle1" fontWeight={600}>
           {selectedBranchPlan
             ? `${selectedBranchPlan.branchName} – Packing plan`
@@ -437,7 +516,10 @@ const PackingPlanningScreen = ({
               variant="outlined"
               size="small"
               startIcon={<ArrowBackIcon />}
-              onClick={() => { setSelectedBranch(null); setExpandedType(null); }}
+              onClick={() => {
+                setSelectedBranch(null);
+                setExpandedType(null);
+              }}
             >
               All branches
             </Button>
@@ -454,7 +536,9 @@ const PackingPlanningScreen = ({
             loadingText="Saving..."
             sx={{
               backgroundColor: primaryColor,
-              '&:hover': { backgroundColor: themeColors?.primaryDark || primaryColor },
+              '&:hover': {
+                backgroundColor: themeColors?.primaryDark || primaryColor,
+              },
             }}
           >
             Save orders
@@ -464,14 +548,16 @@ const PackingPlanningScreen = ({
 
       {!hasPlan ? (
         <Typography variant="body2" color="text.secondary">
-          No packing plan could be generated. Check that imported rows have valid branch and product.
+          No packing plan could be generated. Check that imported rows have
+          valid branch and product.
         </Typography>
       ) : selectedBranchPlan ? (
         <>
           <Box mb={2} display="flex" alignItems="center" gap={1}>
             <LocalShippingIcon sx={{ color: primaryColor, fontSize: 20 }} />
             <Typography variant="body2" color="text.secondary">
-              Drag items between packages or use Move to reassign. Click a card to expand.
+              Drag items between packages or use Move to reassign. Click a card
+              to expand.
             </Typography>
           </Box>
           <DndContext onDragEnd={handleDragEnd} sensors={sensors}>
@@ -480,9 +566,9 @@ const PackingPlanningScreen = ({
                 const typeKey = String(group.packageTypeId ?? group.type);
                 const isExpanded = expandedType === typeKey;
                 const packageCount = group.containers?.length ?? 0;
-                const otherPackageTypes = (selectedBranchPlan.byPackageType || []).filter(
-                  (g) => String(g.packageTypeId ?? g.type) !== typeKey
-                );
+                const otherPackageTypes = (
+                  selectedBranchPlan.byPackageType || []
+                ).filter((g) => String(g.packageTypeId ?? g.type) !== typeKey);
 
                 return (
                   <DroppablePackageCard
@@ -491,14 +577,33 @@ const PackingPlanningScreen = ({
                     packageTypeId={group.packageTypeId}
                     colorCode={group.colorCode ?? '#757575'}
                     onClick={(e) => {
-                      if (e.target.closest('[role="button"]') || e.target.closest('[data-droppable]')) return;
+                      if (
+                        e.target.closest('[role="button"]') ||
+                        e.target.closest('[data-droppable]')
+                      )
+                        return;
                       setExpandedType(isExpanded ? null : typeKey);
                     }}
                   >
                     <CardContent>
-                      <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={0.5}>
-                        <Box display="flex" alignItems="baseline" gap={1} flexWrap="wrap">
-                          <Typography variant="subtitle2" fontWeight={600} sx={{ color: group.colorCode }}>
+                      <Box
+                        display="flex"
+                        justifyContent="space-between"
+                        alignItems="center"
+                        flexWrap="wrap"
+                        gap={0.5}
+                      >
+                        <Box
+                          display="flex"
+                          alignItems="baseline"
+                          gap={1}
+                          flexWrap="wrap"
+                        >
+                          <Typography
+                            variant="subtitle2"
+                            fontWeight={600}
+                            sx={{ color: group.colorCode }}
+                          >
                             {group.displayName || group.type}
                           </Typography>
                           <Typography
@@ -513,14 +618,22 @@ const PackingPlanningScreen = ({
                             {packageCount}
                           </Typography>
                         </Box>
-                        <IconButton size="small" aria-label={isExpanded ? 'Collapse' : 'Expand'}>
+                        <IconButton
+                          size="small"
+                          aria-label={isExpanded ? 'Collapse' : 'Expand'}
+                        >
                           {isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                         </IconButton>
                       </Box>
 
                       <Collapse in={isExpanded}>
                         <Box mt={1} pt={1} borderTop={1} borderColor="divider">
-                          <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            display="block"
+                            gutterBottom
+                          >
                             Items inside (drag or use Move to reassign):
                           </Typography>
                           {group.containers?.map((containerItems, idx) => (
@@ -541,7 +654,12 @@ const PackingPlanningScreen = ({
                                   item={item}
                                   colorCode={group.colorCode}
                                   otherPackageTypes={otherPackageTypes}
-                                  onMoveToPackage={(fromPkg, fromC, fromI, toPkg) =>
+                                  onMoveToPackage={(
+                                    fromPkg,
+                                    fromC,
+                                    fromI,
+                                    toPkg
+                                  ) =>
                                     moveItem(
                                       selectedBranchPlan.orderKey,
                                       fromPkg,
@@ -610,11 +728,23 @@ const PackingPlanningScreen = ({
                             justifyContent: 'center',
                           }}
                         >
-                          <StorefrontIcon sx={{ color: primaryColor, fontSize: 24 }} />
+                          <StorefrontIcon
+                            sx={{ color: primaryColor, fontSize: 24 }}
+                          />
                         </Box>
                         <Box flex={1} minWidth={0}>
-                          <Box display="flex" alignItems="baseline" gap={1} flexWrap="wrap">
-                            <Typography variant="subtitle1" fontWeight={700} noWrap title={branch.branchName}>
+                          <Box
+                            display="flex"
+                            alignItems="baseline"
+                            gap={1}
+                            flexWrap="wrap"
+                          >
+                            <Typography
+                              variant="subtitle1"
+                              fontWeight={700}
+                              noWrap
+                              title={branch.branchName}
+                            >
                               {branch.branchName}
                             </Typography>
                             <Typography
@@ -629,7 +759,12 @@ const PackingPlanningScreen = ({
                               {totalPackages}
                             </Typography>
                           </Box>
-                          <Box display="flex" flexWrap="wrap" gap={0.75} sx={{ mt: 1 }}>
+                          <Box
+                            display="flex"
+                            flexWrap="wrap"
+                            gap={0.75}
+                            sx={{ mt: 1 }}
+                          >
                             {(branch.byPackageType || []).map((g) => (
                               <Box
                                 key={String(g.packageTypeId ?? g.type)}
@@ -648,7 +783,9 @@ const PackingPlanningScreen = ({
                                   fontSize: '0.75rem',
                                   fontWeight: 700,
                                 }}
-                                title={`${g.displayName || g.type}: ${g.containers?.length ?? 0}`}
+                                title={`${g.displayName || g.type}: ${
+                                  g.containers?.length ?? 0
+                                }`}
                               >
                                 {g.containers?.length ?? 0}
                               </Box>
