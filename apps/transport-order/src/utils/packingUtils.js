@@ -27,14 +27,20 @@ export const getFirstUomIdForProduct = (productName, masterData) => {
  * Planning uses defaultPackageTypeId (or defaultPackageId) only; name/type are for display.
  * quantityPerPackage is the maximum limit of product quantity one package can hold.
  */
-export const getProductPackageDef = (productName, productPackageDefinitions) => {
+export const getProductPackageDef = (
+  productName,
+  productPackageDefinitions
+) => {
   if (!productName || !productPackageDefinitions?.length) return null;
   const name = String(productName).trim().toLowerCase();
   const def = productPackageDefinitions.find(
-    (d) => String(d.productName || '').trim().toLowerCase() === name
+    (d) =>
+      String(d.name || '')
+        .trim()
+        .toLowerCase() === name
   );
   const packageId = def?.defaultPackageTypeId ?? def?.defaultPackageId;
-  if (def && (packageId != null && packageId !== '')) {
+  if (def && packageId != null && packageId !== '') {
     return {
       defaultPackageTypeId: Number(packageId),
       defaultPackageType: def.defaultPackageType || null,
@@ -48,16 +54,65 @@ export const getProductPackageDef = (productName, productPackageDefinitions) => 
  * Get package definition by id (packageTypeId or id). Used for planning; not by name or type.
  */
 export const getPackageDefById = (packageId, packageDefinitions) => {
-  if (packageId == null || packageId === '' || !packageDefinitions?.length) return null;
+  if (packageId == null || packageId === '' || !packageDefinitions?.length)
+    return null;
   const id = Number(packageId);
   if (Number.isNaN(id)) return null;
   return (
-    packageDefinitions.find(
-      (d) => Number(d.packageTypeId ?? d.id) === id
-    ) || null
+    packageDefinitions.find((d) => Number(d.packageTypeId ?? d.id) === id) ||
+    null
   );
 };
 
+const getPackageColor = (pkgDef, product) => {
+  // 1️⃣ From packageDefinitions (PRIMARY SOURCE)
+  const colorAttr = pkgDef?.attributes?.find(
+    (attr) => attr.name?.toLowerCase() === 'color'
+  );
+  if (colorAttr?.value) return colorAttr.value;
+
+  // 2️⃣ Fallback: product.packageTypeDTO
+  const fallbackColor = product?.packageTypeDTO?.attributes?.find(
+    (attr) => attr.name?.toLowerCase() === 'color'
+  );
+  if (fallbackColor?.value) return fallbackColor.value;
+
+  // 3️⃣ Last fallback: try name
+  if (product?.packageTypeDTO?.name) {
+    const name = product.packageTypeDTO.name.toLowerCase();
+    if (name.includes('red')) return 'Red';
+    if (name.includes('green')) return 'Green';
+  }
+
+  return 'Black';
+};
+
+const getColorFromAttributes = (attrs) => {
+  if (!Array.isArray(attrs)) return null;
+  const c = attrs.find((a) => String(a.name || '').toLowerCase() === 'color');
+  return c?.value || null;
+};
+
+const colorNameToHex = (name) => {
+  if (!name) return '#757575';
+
+  const map = {
+    red: '#F44336',
+    green: '#4CAF50',
+    blue: '#2196F3',
+    yellow: '#FFC107',
+    orange: '#FF9800',
+    purple: '#9C27B0',
+    pink: '#E91E63',
+    brown: '#795548',
+    gray: '#9E9E9E',
+    grey: '#9E9E9E',
+    black: '#000000',
+    white: '#FFFFFF',
+  };
+
+  return map[name.toLowerCase()] || name; // allow hex values too
+};
 /**
  * Plan optimal packing: for each imported row, split quantity into full packages + remainder
  * using product's default package and max quantity per package (quantityPerPackage = max capacity).
@@ -100,18 +155,34 @@ export const planPackingFromImportedRows = (
 
     const totalQty = Math.max(0, Number(row.totalItemQty) || 0);
     if (totalQty === 0) return;
+    // console.log({ productId, productPackageDefinitions });
 
-    const productDef = getProductPackageDef(
-      row.productName,
-      productPackageDefinitions
+    const product = productPackageDefinitions.find(
+      (p) =>
+        String(p.name || '')
+          .trim()
+          .toLowerCase() ===
+        String(row.productName || '')
+          .trim()
+          .toLowerCase()
     );
-    const packageId = productDef?.defaultPackageTypeId;
+    const packageId = product?.packageTypeId;
     const pkgDef =
       packageId != null
         ? getPackageDefById(packageId, packageDefinitions)
         : null;
+
+    const attrColor = getColorFromAttributes(
+      product?.packageTypeDTO?.attributes
+    );
+
+    const color = attrColor || getPackageColor(pkgDef, product);
+    // const color = getPackageColor(pkgDef, product);
     const packageType = pkgDef?.type ?? DEFAULT_VALUES.PACKAGE_TYPE;
-    const qtyPerPackage = productDef?.quantityPerPackage ?? 1;
+    // const qtyPerPackage = productDef?.quantityPerPackage ?? 1;
+    const primaryUom = product?.uomData?.find((u) => u.uomCode === 'CRATE');
+
+    const qtyPerPackage = Math.max(1, Number(primaryUom?.factor) || 1);
 
     const fullContainers = Math.floor(totalQty / qtyPerPackage);
     const remainder = totalQty % qtyPerPackage;
@@ -132,6 +203,8 @@ export const planPackingFromImportedRows = (
         orderDateTime: row.orderDateTime || new Date().toISOString(),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
+        // ✅ ADD THIS
+        routeScheduleTime: row.shiftName,
         priority: allowedPriorities.includes(normalizedPriority)
           ? normalizedPriority
           : DEFAULT_VALUES.PRIORITY,
@@ -143,7 +216,7 @@ export const planPackingFromImportedRows = (
         ...(row.deliveryDateTo || row.latestDeliveryDate
           ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate }
           : {}),
-        packageCreateDTOS: [],
+        // packageCreateDTOS: [],
       };
       displayByOrder[orderKey] = {
         orderKey,
@@ -154,15 +227,19 @@ export const planPackingFromImportedRows = (
       };
     }
 
-    const typeKey = String(pkgDef?.packageTypeId ?? pkgDef?.id ?? packageType);
+    const typeKey = `${
+      pkgDef?.packageTypeId ?? pkgDef?.id ?? packageType
+    }_${color}`;
     const orderDisplay = displayByOrder[orderKey];
     if (!orderDisplay.byTypeKey[typeKey]) {
       orderDisplay.byTypeKey[typeKey] = {
         packageTypeId: pkgDef?.packageTypeId ?? pkgDef?.id,
         type: packageType,
-        colorCode: pkgDef?.colorCode ?? '#757575',
-        displayName: pkgDef?.displayName ?? pkgDef?.name ?? packageType,
+        colorCode: colorNameToHex(color), // ✅ REAL COLOR
+        color, // ✅ NEW
+        displayName: `${pkgDef?.name ?? packageType} (${color})`,
         containers: [],
+        totalContainers: 0, // ✅ NEW
       };
     }
 
@@ -172,13 +249,18 @@ export const planPackingFromImportedRows = (
         totalItemQty: qtyPerPackage,
         uomId,
       };
-      orderGroups[orderKey].packageCreateDTOS.push({
-        type: packageType,
-        transportItemCreateDTOS: [transportItem],
-      });
+      // orderGroups[orderKey].packageCreateDTOS.push({
+      //   type: packageType,
+      //   transportItemCreateDTOS: [transportItem],
+      // });
       orderDisplay.byTypeKey[typeKey].containers.push([
         { productName: row.productName, quantity: qtyPerPackage },
       ]);
+      orderDisplay.byTypeKey[typeKey].containers.push([
+        { productName: row.productName, quantity: qtyPerPackage },
+      ]);
+
+      orderDisplay.byTypeKey[typeKey].totalContainers += 1; // ✅ IMPORTANT
     }
     if (remainder > 0) {
       const transportItem = {
@@ -186,10 +268,10 @@ export const planPackingFromImportedRows = (
         totalItemQty: remainder,
         uomId,
       };
-      orderGroups[orderKey].packageCreateDTOS.push({
-        type: packageType,
-        transportItemCreateDTOS: [transportItem],
-      });
+      // orderGroups[orderKey].packageCreateDTOS.push({
+      //   type: packageType,
+      //   transportItemCreateDTOS: [transportItem],
+      // });
       orderDisplay.byTypeKey[typeKey].containers.push([
         { productName: row.productName, quantity: remainder },
       ]);
@@ -217,38 +299,47 @@ export const buildOrdersPayloadFromEditablePlan = (
   editableByBranch,
   masterData
 ) => {
-  if (!initialOrdersPayload?.length || !editableByBranch?.length) return initialOrdersPayload ?? [];
+  if (!initialOrdersPayload?.length || !editableByBranch?.length)
+    return initialOrdersPayload ?? [];
   return initialOrdersPayload.map((order) => {
-    const orderKey = `${order.orderName?.replace(/Order from /, '') || ''}_${order.earliestDeliveryDate || ''}`;
+    const orderKey = `${order.orderName?.replace(/Order from /, '') || ''}_${
+      order.earliestDeliveryDate || ''
+    }`;
     const branchPlan = editableByBranch.find(
       (b) => `${b.branchName || ''}_${b.deliveryDateFrom || ''}` === orderKey
     );
     if (!branchPlan?.byPackageType?.length) return order;
 
-    const packageCreateDTOS = [];
+    const packageDefinitionDTO = [];
     branchPlan.byPackageType.forEach((group) => {
+      const transportItemCreateDTOS = [];
       (group.containers || []).forEach((containerItems) => {
-        const transportItemCreateDTOS = [];
         (containerItems || []).forEach((item) => {
           const productId = getProductIdByName(item.productName, masterData);
           const uomId = getFirstUomIdForProduct(item.productName, masterData);
-          if (productId && uomId && (item.quantity > 0)) {
+          if (productId && uomId && item.quantity > 0) {
             transportItemCreateDTOS.push({
               productId,
-              totalItemQty: Number(item.quantity) || 0,
-              uomId,
+              qty: Number(item.quantity) || 0,
             });
           }
         });
-        if (transportItemCreateDTOS.length) {
-          packageCreateDTOS.push({
-            type: group.type || 'Crate',
-            transportItemCreateDTOS,
-          });
-        }
       });
+      if (transportItemCreateDTOS.length) {
+        packageDefinitionDTO.push({
+          packageTypeId: group.packageTypeId,
+          type: group.type || 'Crate',
+          packageQty: group.containers?.length || 0,
+          transportItemCreateDTOS,
+        });
+      }
     });
 
-    return { ...order, packageCreateDTOS };
+    return {
+      ...order,
+      routeScheduleTime: order.routeScheduleTime,
+      packageDefinitionDTO,
+      // routeScheduleTime: 'MORNING',
+    };
   });
 };
