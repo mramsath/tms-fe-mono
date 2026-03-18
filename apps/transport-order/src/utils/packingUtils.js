@@ -155,7 +155,7 @@ export const planPackingFromImportedRows = (
 
     const totalQty = Math.max(0, Number(row.totalItemQty) || 0);
     if (totalQty === 0) return;
-    console.log({ productId, productPackageDefinitions });
+    // console.log({ productId, productPackageDefinitions });
 
     const product = productPackageDefinitions.find(
       (p) =>
@@ -181,10 +181,8 @@ export const planPackingFromImportedRows = (
     const packageType = pkgDef?.type ?? DEFAULT_VALUES.PACKAGE_TYPE;
     // const qtyPerPackage = productDef?.quantityPerPackage ?? 1;
     const primaryUom = product?.uomData?.find((u) => u.uomCode === 'CRATE');
-    console.log({ primaryUom, product });
 
     const qtyPerPackage = Math.max(1, Number(primaryUom?.factor) || 1);
-    console.log({ qtyPerPackage, totalQty });
 
     const fullContainers = Math.floor(totalQty / qtyPerPackage);
     const remainder = totalQty % qtyPerPackage;
@@ -205,6 +203,8 @@ export const planPackingFromImportedRows = (
         orderDateTime: row.orderDateTime || new Date().toISOString(),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
+        // ✅ ADD THIS
+        routeScheduleTime: row.shiftName,
         priority: allowedPriorities.includes(normalizedPriority)
           ? normalizedPriority
           : DEFAULT_VALUES.PRIORITY,
@@ -216,7 +216,7 @@ export const planPackingFromImportedRows = (
         ...(row.deliveryDateTo || row.latestDeliveryDate
           ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate }
           : {}),
-        packageCreateDTOS: [],
+        // packageCreateDTOS: [],
       };
       displayByOrder[orderKey] = {
         orderKey,
@@ -249,10 +249,10 @@ export const planPackingFromImportedRows = (
         totalItemQty: qtyPerPackage,
         uomId,
       };
-      orderGroups[orderKey].packageCreateDTOS.push({
-        type: packageType,
-        transportItemCreateDTOS: [transportItem],
-      });
+      // orderGroups[orderKey].packageCreateDTOS.push({
+      //   type: packageType,
+      //   transportItemCreateDTOS: [transportItem],
+      // });
       orderDisplay.byTypeKey[typeKey].containers.push([
         { productName: row.productName, quantity: qtyPerPackage },
       ]);
@@ -268,10 +268,10 @@ export const planPackingFromImportedRows = (
         totalItemQty: remainder,
         uomId,
       };
-      orderGroups[orderKey].packageCreateDTOS.push({
-        type: packageType,
-        transportItemCreateDTOS: [transportItem],
-      });
+      // orderGroups[orderKey].packageCreateDTOS.push({
+      //   type: packageType,
+      //   transportItemCreateDTOS: [transportItem],
+      // });
       orderDisplay.byTypeKey[typeKey].containers.push([
         { productName: row.productName, quantity: remainder },
       ]);
@@ -337,8 +337,9 @@ export const buildOrdersPayloadFromEditablePlan = (
 
     return {
       ...order,
+      routeScheduleTime: order.routeScheduleTime,
       packageDefinitionDTO,
-      routeScheduleTime: 'MORNING',
+      // routeScheduleTime: 'MORNING',
     };
   });
 };

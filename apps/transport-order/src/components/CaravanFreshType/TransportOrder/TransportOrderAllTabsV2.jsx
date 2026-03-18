@@ -11,6 +11,7 @@ import {
   updateBulkTransportOrders,
   deleteBulkTransportOrders,
   createBulkTransportOrdersERP,
+  createBulkTransportOrdersERPV2,
 } from '../../../services/TransportOrderService';
 import { getAllRouteswithbranch } from '../../../services/CaravanFreshType/RouteService';
 import {
@@ -3038,8 +3039,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       return;
     }
     try {
-      console.log({ ordersPayload });
-      const res = await createBulkTransportOrdersERP(ordersPayload);
+      const res = await createBulkTransportOrdersERPV2(ordersPayload);
       if (res && !res.error) {
         setSnackbar({
           open: true,

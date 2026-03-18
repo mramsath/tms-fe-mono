@@ -255,7 +255,6 @@ const PackingPlanningScreen = ({
           getAllPackageTypes({ page: 0, size: 9999 }),
           getAllProducts({ page: 0, size: 9999 }),
         ]);
-        console.log({ pkgRes, prodPkgRes });
 
         if (!cancelled) {
           setPackageDefinitions(pkgRes?.content ?? []);
@@ -323,8 +322,6 @@ const PackingPlanningScreen = ({
     if (!mergedRawData.length || !masterData?.length || !branchData?.length) {
       return { ordersPayload: [], displayPlan: { byBranch: [] } };
     }
-    console.log({ productPackageDefinitions });
-
     return planPackingFromImportedRows(
       mergedRawData,
       packageDefinitions,
