@@ -35,7 +35,7 @@ const ProductCard = ({
 
   const menuOptions = [
     {
-      label: t('view'),
+      label: t('View'),
       action: () => onView && onView(product),
       icon: <VisibilityIcon fontSize="small" />,
     },

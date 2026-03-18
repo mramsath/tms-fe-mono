@@ -55,6 +55,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import EditIcon from '@mui/icons-material/Edit';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ProductTable from './ProductTable';
+import { getAllPackageTypes } from '../../../services/packageTypeService';
 
 const ProductPageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
@@ -94,6 +95,7 @@ const ProductPageV2 = ({ userEmail }) => {
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState([]);
+  const [packageTypes, setPackageTypes] = useState([]);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -191,6 +193,20 @@ const ProductPageV2 = ({ userEmail }) => {
     fetchCategories();
   }, []);
 
+  // Fetch package types (for resolving "Default Package" display)
+  useEffect(() => {
+    const fetchPackageTypes = async () => {
+      try {
+        const response = await getAllPackageTypes({ page: 0, size: 1000 });
+        setPackageTypes(response.content || []);
+      } catch (error) {
+        console.error('Error fetching package types:', error);
+        setPackageTypes([]);
+      }
+    };
+    fetchPackageTypes();
+  }, []);
+
   // Fetch products when filters change
   useEffect(() => {
     fetchProducts();
@@ -277,6 +293,19 @@ const ProductPageV2 = ({ userEmail }) => {
     handleCloseViewModal();
     handleUpdate(viewProduct);
   };
+
+  const packageTypeNameById = React.useMemo(() => {
+    const map = new Map();
+    (packageTypes || []).forEach((pt) => {
+      const id = pt?.packageTypeId ?? pt?.id;
+      const name = pt?.name;
+      if (id !== undefined && id !== null && id !== '' && name) {
+        map.set(String(id), name);
+        map.set(Number(id), name);
+      }
+    });
+    return map;
+  }, [packageTypes]);
 
   const handleSearch = (query) => {
     setSearchQuery((prev) => {
@@ -1405,7 +1434,11 @@ const ProductPageV2 = ({ userEmail }) => {
         }
       >
         {viewProduct ? (
-          <ProductDetailsView product={viewProduct} t={t} />
+          <ProductDetailsView
+            product={viewProduct}
+            t={t}
+            packageTypeNameById={packageTypeNameById}
+          />
         ) : (
           <Box sx={{ minHeight: 120 }}>Loading...</Box>
         )}
@@ -1479,7 +1512,23 @@ const InfoSection = ({ title, rows }) => (
   </Box>
 );
 
-const ProductDetailsView = ({ product, t }) => {
+const resolveDefaultPackageDisplay = (product, packageTypeNameById) => {
+  const explicit =
+    product?.defaultPackage ||
+    product?.defaultPackageType ||
+    product?.packageTypeName ||
+    product?.packageType?.name;
+
+  if (explicit !== undefined && explicit !== null && explicit !== '') return explicit;
+
+  const id = product?.packageTypeId ?? product?.defaultPackageTypeId ?? product?.defaultPackageId;
+  if (id === undefined || id === null || id === '') return '-';
+
+  const resolved = packageTypeNameById?.get?.(String(id)) || packageTypeNameById?.get?.(Number(id));
+  return resolved || '-';
+};
+
+const ProductDetailsView = ({ product, t, packageTypeNameById }) => {
   if (!product) return null;
 
   const basicRows = [
@@ -1489,7 +1538,10 @@ const ProductDetailsView = ({ product, t }) => {
       value: product.categoryName || product.categoryId,
     },
     { label: t('products.erpReference'), value: product.erpReference },
-    { label: t('products.defaultPackage'), value: product.defaultPackage },
+    {
+      label: t('products.defaultPackage'),
+      value: resolveDefaultPackageDisplay(product, packageTypeNameById),
+    },
   ];
 
   const transportRows = [
