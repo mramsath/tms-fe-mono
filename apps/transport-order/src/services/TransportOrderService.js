@@ -163,7 +163,10 @@ export const updateTransportOrder = async (id, transportOrderData) => {
   }
 };
 
-export const updateTransportOrderItemQuantities = async (id, itemQuantitiesData) => {
+export const updateTransportOrderItemQuantities = async (
+  id,
+  itemQuantitiesData
+) => {
   try {
     const response = await coreApiClient.patch(
       `/transport-orders/${id}/item-quantities`,
@@ -345,6 +348,19 @@ export const createBulkTransportOrdersERP = async (transportOrderData) => {
   }
 };
 
+export const createBulkTransportOrdersERPV2 = async (transportOrderData) => {
+  try {
+    const response = await coreApiClient.post(
+      '/transport-orders/bulk-creation-v2',
+      transportOrderData
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error creating bulk transport orders:', error);
+    throw error;
+  }
+};
+
 export const updateBulkTransportOrders = async (transportOrderData) => {
   try {
     const response = await coreApiClient.put(
@@ -391,7 +407,10 @@ export const getOrderDistancesTimes = async (vehicleId, orderIds = []) => {
 export const searchBranchManagerOrders = async (params = {}) => {
   try {
     const queryParams = createPaginationParams(params);
-    const response = await coreApiClient.post('/mobile/branch-manager/orders/search', queryParams);
+    const response = await coreApiClient.post(
+      '/mobile/branch-manager/orders/search',
+      queryParams
+    );
     return getPaginatedContent(response);
   } catch (error) {
     console.error('Error fetching branch manager orders:', error);
@@ -400,7 +419,10 @@ export const searchBranchManagerOrders = async (params = {}) => {
 };
 export const confirmOrders = async (orderIds = []) => {
   try {
-    const response = await coreApiClient.post('/mobile/confirm-orders', orderIds);
+    const response = await coreApiClient.post(
+      '/mobile/confirm-orders',
+      orderIds
+    );
     return response.data;
   } catch (error) {
     console.error('Error confirming orders:', error);
