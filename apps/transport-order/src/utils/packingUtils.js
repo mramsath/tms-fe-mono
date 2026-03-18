@@ -155,6 +155,7 @@ export const planPackingFromImportedRows = (
 
     const totalQty = Math.max(0, Number(row.totalItemQty) || 0);
     if (totalQty === 0) return;
+    console.log({ productId, productPackageDefinitions });
 
     const product = productPackageDefinitions.find(
       (p) =>
@@ -179,9 +180,8 @@ export const planPackingFromImportedRows = (
     // const color = getPackageColor(pkgDef, product);
     const packageType = pkgDef?.type ?? DEFAULT_VALUES.PACKAGE_TYPE;
     // const qtyPerPackage = productDef?.quantityPerPackage ?? 1;
-    const primaryUom = product?.uomData?.find(
-      (u) => Array.isArray(u.uomCode) && u.uomCode.includes('CRATE')
-    );
+    const primaryUom = product?.uomData?.find((u) => u.uomCode === 'CRATE');
+    console.log({ primaryUom, product });
 
     const qtyPerPackage = Math.max(1, Number(primaryUom?.factor) || 1);
     console.log({ qtyPerPackage, totalQty });
@@ -310,30 +310,35 @@ export const buildOrdersPayloadFromEditablePlan = (
     );
     if (!branchPlan?.byPackageType?.length) return order;
 
-    const packageCreateDTOS = [];
+    const packageDefinitionDTO = [];
     branchPlan.byPackageType.forEach((group) => {
+      const transportItemCreateDTOS = [];
       (group.containers || []).forEach((containerItems) => {
-        const transportItemCreateDTOS = [];
         (containerItems || []).forEach((item) => {
           const productId = getProductIdByName(item.productName, masterData);
           const uomId = getFirstUomIdForProduct(item.productName, masterData);
           if (productId && uomId && item.quantity > 0) {
             transportItemCreateDTOS.push({
               productId,
-              totalItemQty: Number(item.quantity) || 0,
-              uomId,
+              qty: Number(item.quantity) || 0,
             });
           }
         });
-        if (transportItemCreateDTOS.length) {
-          packageCreateDTOS.push({
-            type: group.type || 'Crate',
-            transportItemCreateDTOS,
-          });
-        }
       });
+      if (transportItemCreateDTOS.length) {
+        packageDefinitionDTO.push({
+          packageTypeId: group.packageTypeId,
+          type: group.type || 'Crate',
+          packageQty: group.containers?.length || 0,
+          transportItemCreateDTOS,
+        });
+      }
     });
 
-    return { ...order, packageCreateDTOS };
+    return {
+      ...order,
+      packageDefinitionDTO,
+      routeScheduleTime: 'MORNING',
+    };
   });
 };

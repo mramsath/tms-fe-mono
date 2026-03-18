@@ -59,6 +59,8 @@ function DraggablePackingItem({
   onMoveToPackage,
   otherPackageTypes,
 }) {
+  console.log({ item });
+
   const id = `item-${orderKey}__${packageTypeId}__${containerIdx}__${itemIdx}`;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id,
@@ -321,6 +323,8 @@ const PackingPlanningScreen = ({
     if (!mergedRawData.length || !masterData?.length || !branchData?.length) {
       return { ordersPayload: [], displayPlan: { byBranch: [] } };
     }
+    console.log({ productPackageDefinitions });
+
     return planPackingFromImportedRows(
       mergedRawData,
       packageDefinitions,

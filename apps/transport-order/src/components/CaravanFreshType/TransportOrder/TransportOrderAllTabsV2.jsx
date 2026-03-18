@@ -3022,19 +3022,30 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       if (!order.earliestDeliveryDate) {
         validationErrors.push(`Order ${index + 1}: Delivery date is required`);
       }
-      if (!order.packageCreateDTOS?.length) {
-        validationErrors.push(`Order ${index + 1}: At least one package is required`);
+      if (!order.packageDefinitionDTO?.length) {
+        validationErrors.push(
+          `Order ${index + 1}: At least one package is required`
+        );
       }
     });
     if (validationErrors.length > 0) {
       setUploading(false);
-      setSnackbar({ open: true, message: validationErrors.join('; '), severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: validationErrors.join('; '),
+        severity: 'error',
+      });
       return;
     }
     try {
+      console.log({ ordersPayload });
       const res = await createBulkTransportOrdersERP(ordersPayload);
       if (res && !res.error) {
-        setSnackbar({ open: true, message: 'Transport orders created successfully!', severity: 'success' });
+        setSnackbar({
+          open: true,
+          message: 'Transport orders created successfully!',
+          severity: 'success',
+        });
         fetchTransportOrders();
         handleModalCloseERP();
       } else {
@@ -3045,7 +3056,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         });
       }
     } catch (error) {
-      const message = error.response?.data?.message || error.message || 'Bulk transport order creation failed.';
+      const message =
+        error.response?.data?.message ||
+        error.message ||
+        'Bulk transport order creation failed.';
       setSnackbar({ open: true, message, severity: 'error' });
     } finally {
       setUploading(false);
