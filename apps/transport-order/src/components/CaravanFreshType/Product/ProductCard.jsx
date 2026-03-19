@@ -35,17 +35,17 @@ const ProductCard = ({
 
   const menuOptions = [
     {
-      label: t('View'),
+      label: t('products.view'),
       action: () => onView && onView(product),
       icon: <VisibilityIcon fontSize="small" />,
     },
     {
-      label: t('products.update'),
+      label: t('actions.edit'),
       action: () => onUpdate(product),
       icon: <EditIcon fontSize="small" />,
     }, // Pass the entire product object
     {
-      label: t('products.delete'),
+      label: t('actions.delete'),
       action: () => onDelete(id),
       icon: <DeleteIcon fontSize="small" />,
     },

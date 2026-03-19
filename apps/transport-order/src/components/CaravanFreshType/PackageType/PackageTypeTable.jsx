@@ -13,9 +13,11 @@ import {
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import { useTranslation } from 'react-i18next';
 
 const PackageTypeTable = ({ packageTypes, onView, onEdit, onDelete }) => {
-    return (
+  const { t } = useTranslation('transportOrder');
+  return (
         <Box
             sx={{
                 width: '100%',
@@ -78,7 +80,7 @@ const PackageTypeTable = ({ packageTypes, onView, onEdit, onDelete }) => {
                                     fontWeight: 600,
                                 }}
                             >
-                                Actions
+                                {t('actions.actions')}
                             </TableCell>
                         </TableRow>
                     </TableHead>

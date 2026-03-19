@@ -25,6 +25,7 @@ import {
   AutocompleteField,
   ConfirmationDialog,
 } from '@tms/shared';
+import { useTranslation } from 'react-i18next';
 
 const attributeTypeOptions = [
   { label: 'Length', value: 'Length' },
@@ -148,6 +149,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   const [selectedAttributeType, setSelectedAttributeType] = useState('');
   const [attributeValue, setAttributeValue] = useState('');
   const [attributeUnit, setAttributeUnit] = useState('');
+  const { t } = useTranslation('transportOrder');
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -227,7 +229,10 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     formik.handleSubmit();
   };
 
-  const tabs = [{ label: 'Package Information' }, { label: 'Attributes' }];
+  const tabs = [
+    { label: t('packageTypes.packageInformation') },
+    { label: t('packageTypes.attributes') },
+  ];
 
   const handleTabChange = (event, newValue) => {
     setTabIndex(newValue);
@@ -372,7 +377,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             alignItems="center"
             justifyContent="space-between"
           >
-            <Typography variant="subtitle1">Add Attributes</Typography>
+            <Typography variant="subtitle1">{t('packageTypes.addAttributes')}</Typography>
 
             <Button
               variant="contained"
@@ -433,7 +438,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             ) : null}
           </Box>
           <Box mt={2}>
-            <Typography variant="subtitle1">Selected Attributes</Typography>
+            <Typography variant="subtitle1">{t('packageTypes.selectedAttributes')}</Typography>
             {formik.values.attributes.map((attr, index) => (
               <Box
                 key={index}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { ExcelUpload } from '@tms/shared';
+import { useTranslation } from 'react-i18next';
 
 const ProductExcelModal = ({
   handleDownloadTemplate,
@@ -13,6 +14,7 @@ const ProductExcelModal = ({
   onBack,
 }) => {
   const [showTableOnly, setShowTableOnly] = useState(false);
+  const { t } = useTranslation('transportOrder');
 
   useEffect(() => {
     if (tableData && tableData.length > 0) {
@@ -58,10 +60,10 @@ const ProductExcelModal = ({
             mb={1}
           >
             <Typography variant="subtitle1" fontWeight={600}>
-              Preview uploaded data
+              {t('packageTypes.previewUploadedData')}
             </Typography>
             <Button variant="outlined" size="small" onClick={handleBackClick}>
-              Back
+              {t('actions.cancel')}
             </Button>
           </Box>
           {children}

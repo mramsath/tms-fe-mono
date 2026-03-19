@@ -15,8 +15,10 @@ import {
     Chip
 } from '@mui/material';
 import { Delete, Edit, Add, Save, Cancel } from '@mui/icons-material';
+import { useTranslation } from 'react-i18next';
 
 const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
+    const { t } = useTranslation('transportOrder');
     const [uomData, setUomData] = useState(initialData.length > 0 ? initialData : [
         // {
         //     id: 1,
@@ -258,7 +260,7 @@ const UomTable = ({ initialData = [], onChange, baseUom = '' }) => {
                             <TableCell>Type</TableCell>
                             <TableCell>Factor</TableCell>
                             <TableCell>Preview</TableCell>
-                            <TableCell align="center">Actions</TableCell>
+                            <TableCell align="center">{t('actions.actions')}</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
