@@ -374,7 +374,7 @@ const ProductPageV2 = ({ userEmail }) => {
       if (allProductsForExport.length === 0) {
         setSnackbar({
           open: true,
-          message: 'No products found to export',
+          message: t('products.noProductsFoundToExport'),
           severity: 'warning',
         });
         return;
@@ -1158,7 +1158,7 @@ const ProductPageV2 = ({ userEmail }) => {
 
           <GenericSearch
             onSearch={handleSearch}
-            placeholder="Search Products"
+            placeholder={t('products.searchProducts')}
             isMobile={isMobile}
             value={searchQuery}
           />
@@ -1178,7 +1178,7 @@ const ProductPageV2 = ({ userEmail }) => {
                 padding: '0 16px',
               }}
             >
-              Clear Filters
+              {t('actions.clearFilters')}
             </Button>
           )}
 
@@ -1188,11 +1188,13 @@ const ProductPageV2 = ({ userEmail }) => {
             showDropdown={true}
             onExport={handleExportProducts}
             onImport={() => setModalOpen(true)}
-            exportLabel="Export Products"
-            importLabel="Import Products"
+            exportLabel={t('products.exportProducts')}
+            importLabel={t('products.importProducts')}
             onExecute={handleToggleSelectionMode}
             executeLabel={
-              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+              isSelectionMode
+                ? t('products.cancelSelection')
+                : t('products.selectToDelete')
             }
             executeIcon={<DeleteForeverIcon />}
           />
@@ -1274,7 +1276,7 @@ const ProductPageV2 = ({ userEmail }) => {
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
           <PageLoader
-            message="Loading products..."
+            message={t('products.loading')}
             height="400px"
             backgroundColor="transparent"
             sx={{
@@ -1295,8 +1297,8 @@ const ProductPageV2 = ({ userEmail }) => {
             }}
           >
             {searchQuery
-              ? 'No products found matching your criteria'
-              : 'No products found'}
+              ? t('products.noProductsFoundMatchingCriteria')
+              : t('products.noProductsFound')}
           </Box>
         ) : displayMode === 'grid' ? (
           <Box display="flex" flexWrap="wrap" gap={2}>
@@ -1364,8 +1366,8 @@ const ProductPageV2 = ({ userEmail }) => {
         visible={showConfirm}
         onAccept={() => handleDelete(selectedId)}
         onReject={() => setShowConfirm(false)}
-        message="Do you really want to delete this product?"
-        header="Delete Confirmation"
+        message={t('products.deleteConfirm')}
+        header={t('products.deleteTitle')}
       />
 
       {/* Excel Upload Modal */}
@@ -1552,11 +1554,11 @@ const ProductDetailsView = ({ product, t, packageTypeNameById }) => {
     },
     {
       label: t('products.perishableProduct'),
-      value: product.isPerishable ? 'Yes' : 'No',
+      value: product.isPerishable ? t('products.yes') : t('products.no'),
     },
     {
       label: t('products.expiryDate'),
-      value: formatDateTimeForView(product.expiryDate),
+      value: formatDateTimeForView(product.expiryDate) || t('products.notAvailable'),
     },
   ];
 
@@ -1565,19 +1567,19 @@ const ProductDetailsView = ({ product, t, packageTypeNameById }) => {
       label: t('products.productItemHeight'),
       value: product.height
         ? `${product.height} ${product.heightUnit || ''}`.trim()
-        : '',
+        : t('products.notAvailable'),
     },
     {
       label: t('products.productItemWeight'),
       value: product.weight
         ? `${product.weight} ${product.weightUnit || ''}`.trim()
-        : '',
+        : t('products.notAvailable'),
     },
     {
       label: t('products.productItemVolume'),
       value: product.volume
         ? `${product.volume} ${product.volumeUnit || ''}`.trim()
-        : '',
+        : t('products.notAvailable'),
     },
   ];
 
@@ -1589,7 +1591,7 @@ const ProductDetailsView = ({ product, t, packageTypeNameById }) => {
         alignItems="flex-start"
       >
         <Box>
-          <Typography variant="h6">{product.name || 'Item details'}</Typography>
+          <Typography variant="h6">{product.name || t('products.itemDetails')}</Typography>
           <Typography variant="body2" color="text.secondary">
             #{product.id}
           </Typography>

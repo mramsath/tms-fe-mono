@@ -245,7 +245,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
       if (allPackagesForExport.length === 0) {
         setSnackbar({
           open: true,
-          message: 'No packages found to export',
+          message: t('packageTypes.noPackagesFoundToExport'),
           severity: 'warning',
         });
         return;
@@ -718,7 +718,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
           /> */}
           <GenericSearch
             onSearch={handleSearch}
-            placeholder="Search Package Types"
+            placeholder={t('packageTypes.searchPackageTypes')}
             isMobile={isMobile}
             value={searchQuery}
           />
@@ -736,7 +736,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
                 padding: '0 16px',
               }}
             >
-              Clear Filters
+              {t('actions.clearFilters')}
             </Button>
           ) : null}
           <SplitButton
@@ -745,8 +745,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
             showDropdown={true}
             onExport={handleExportPackages}
             onImport={() => setModalOpen(true)}
-            exportLabel="Export Packages"
-            importLabel="Import Packages"
+            exportLabel={t('packageTypes.exportPackages')}
+            importLabel={t('packageTypes.importPackages')}
           />
 
           {/* View Mode Toggle Buttons */}
@@ -847,8 +847,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
                 }}
               >
                 {searchQuery || selectedStatus !== 'All'
-                  ? 'No package types found matching your criteria'
-                  : 'No package types found'}
+                  ? t('packageTypes.noPackageTypesFoundMatchingCriteria')
+                  : t('packageTypes.noPackageTypesFound')}
               </Box>
             ) : (
               packageTypes.map((packageType) => (
@@ -892,8 +892,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
         visible={showConfirm}
         onAccept={() => handleDelete(selectedId)}
         onReject={() => setShowConfirm(false)}
-        message="Do you really want to delete this package type?"
-        header="Delete Confirmation"
+        message={t('packageTypes.deleteConfirm')}
+        header={t('packageTypes.deleteTitle')}
       />
       {/* Excel Upload Modal */}
       <ModalView
@@ -934,7 +934,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
       <ModalView
         open={viewModalOpen}
         onClose={handleCloseViewModal}
-        title="Package Type Details"
+        title={t('packageTypes.packageTypeDetails')}
         maxWidth="sm"
         hideActions
         contentSx={{ p: 2 }}
@@ -961,43 +961,43 @@ const PackageTypePageV2 = ({ userEmail }) => {
         }
       >
         {viewPackageType ? (
-          <PackageDetailsView packageType={viewPackageType} />
+          <PackageDetailsView packageType={viewPackageType} t={t} />
         ) : (
-          <Box sx={{ minHeight: 120 }}>Loading...</Box>
+          <Box sx={{ minHeight: 120 }}>{t('packageTypes.loading')}</Box>
         )}
       </ModalView>
     </Box>
   );
 };
 
-const PackageDetailsView = ({ packageType }) => {
+const PackageDetailsView = ({ packageType, t }) => {
   if (!packageType) return null;
 
   const attributeRows = (packageType.attributes || []).map((attr, index) => ({
-    label: attr.type || attr.name || `Attribute ${index + 1}`,
+    label: getAttributeLabel(attr, index, t),
     value: formatAttributeValue(attr),
   }));
 
   const generalRows = [
     {
-      label: 'Package Type ID',
+      label: t('packageTypes.packageTypeId'),
       value: packageType.packageTypeId ?? 'N/A',
     },
     {
-      label: 'Name',
+      label: t('packageTypes.name'),
       value: packageType.name || 'N/A',
     },
     {
-      label: 'Description',
+      label: t('packageTypes.description'),
       value: packageType.description || 'N/A',
     },
     {
-      label: 'Active',
+      label: t('packageTypes.active'),
       value:
         typeof packageType.active === 'boolean'
           ? packageType.active
-            ? 'Yes'
-            : 'No'
+            ? t('products.yes')
+            : t('products.no')
           : packageType.status || 'N/A',
     },
   ];
@@ -1011,26 +1011,26 @@ const PackageDetailsView = ({ packageType }) => {
       >
         <Box>
           <Typography variant="h6">
-            {packageType.name || 'Package type details'}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            #{packageType.packageTypeId ?? 'N/A'}
-          </Typography>
+          {packageType.name || t('packageTypes.packageTypeDetails')}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          #{packageType.packageTypeId ?? 'N/A'}
+        </Typography>
         </Box>
       </Stack>
 
       <Divider />
 
-      <InfoSection title="General Information" rows={generalRows} />
+      <InfoSection title={t('packageTypes.generalInformation')} rows={generalRows} />
 
       <Divider />
 
       <InfoSection
-        title="Attributes"
+        title={t('packageTypes.attributes')}
         rows={
           attributeRows.length > 0
             ? attributeRows
-            : [{ label: 'Attributes', value: 'No attributes added' }]
+            : [{ label: t('packageTypes.attributes'), value: t('packageTypes.noAttributesAdded') }]
         }
       />
     </Box>
@@ -1076,6 +1076,21 @@ const InfoRow = ({ label, value }) => (
     </Typography>
   </Box>
 );
+
+const getAttributeLabel = (attr, index, t) => {
+  const rawLabel = attr?.type || attr?.name || `Attribute ${index + 1}`;
+  const normalized = String(rawLabel).trim().toLowerCase();
+
+  const translationKeyMap = {
+    length: 'packageTypes.length',
+    width: 'packageTypes.width',
+    height: 'packageTypes.height',
+    color: 'packageTypes.color',
+  };
+
+  const translatedKey = translationKeyMap[normalized];
+  return translatedKey ? t(translatedKey) : rawLabel;
+};
 
 const formatAttributeValue = (attr) => {
   if (!attr) return 'N/A';

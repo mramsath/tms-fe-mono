@@ -13,8 +13,10 @@ import {
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import { useTranslation } from 'react-i18next';
 
 const ProductTable = ({ products, onView, onEdit, onDelete }) => {
+  const { t } = useTranslation('transportOrder');
   return (
     <Box
       sx={{
@@ -66,9 +68,9 @@ const ProductTable = ({ products, onView, onEdit, onDelete }) => {
             }}
           >
             <TableRow>
-              <TableCell sx={{ fontWeight: 600 }}>Product Name</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Item Code</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Category</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>{t('products.productName')}</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>{t('products.itemCode')}</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>{t('products.category')}</TableCell>
               <TableCell
                 align="center"
                 sx={{
@@ -79,7 +81,7 @@ const ProductTable = ({ products, onView, onEdit, onDelete }) => {
                   fontWeight: 600,
                 }}
               >
-                Actions
+                {t('actions.actions')}
               </TableCell>
             </TableRow>
           </TableHead>
@@ -101,6 +103,7 @@ const ProductTable = ({ products, onView, onEdit, onDelete }) => {
                       onView(product.id);
                     }}
                     size="small"
+                    title={t('actions.view')}
                   >
                     <VisibilityIcon fontSize="small" />
                   </IconButton>
@@ -110,6 +113,7 @@ const ProductTable = ({ products, onView, onEdit, onDelete }) => {
                       onEdit(product.id);
                     }}
                     size="small"
+                    title={t('actions.edit')}
                   >
                     <EditIcon fontSize="small" />
                   </IconButton>
@@ -119,6 +123,7 @@ const ProductTable = ({ products, onView, onEdit, onDelete }) => {
                       onDelete(product.id);
                     }}
                     size="small"
+                    title={t('actions.delete')}
                   >
                     <DeleteIcon fontSize="small" />
                   </IconButton>

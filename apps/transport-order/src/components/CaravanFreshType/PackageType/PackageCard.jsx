@@ -4,9 +4,11 @@ import { ThreeDotMenu } from '@tms/shared';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import { useTranslation } from 'react-i18next';
 
 const PackageTypeCard = ({ packageType, onDelete, onUpdate, onView }) => {
   const { packageTypeId, name, description } = packageType;
+  const { t } = useTranslation('transportOrder');
 
   // Responsive width logic (reuse from CategoryCard)
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -26,19 +28,19 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate, onView }) => {
     ...(onView
       ? [
           {
-            label: 'View',
+            label: t('packageTypes.view'),
             action: () => onView(packageType),
             icon: <VisibilityIcon fontSize="small" />,
           },
         ]
       : []),
     {
-      label: 'Update',
+      label: t('actions.edit'),
       action: () => onUpdate(packageType),
       icon: <EditIcon fontSize="small" />,
     },
     {
-      label: 'Delete',
+      label: t('actions.delete'),
       action: () => onDelete(packageTypeId),
       icon: <DeleteIcon fontSize="small" />,
     },
@@ -67,7 +69,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate, onView }) => {
           variant="body2"
           sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
         >
-          Package Type ID
+          {t('packageTypes.packageTypeId')}
         </Typography>
         <Typography
           variant="body1"
@@ -82,7 +84,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate, onView }) => {
           variant="body2"
           sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
         >
-          Name
+          {t('packageTypes.name')}
         </Typography>
         <Typography
           variant="body1"
@@ -107,7 +109,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate, onView }) => {
               variant="body2"
               sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
             >
-              Description
+              {t('packageTypes.description')}
             </Typography>
             <Typography
               variant="body1"
