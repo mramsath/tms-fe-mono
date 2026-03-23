@@ -991,15 +991,6 @@ const PackageDetailsView = ({ packageType, t }) => {
       label: t('packageTypes.description'),
       value: packageType.description || 'N/A',
     },
-    {
-      label: t('packageTypes.active'),
-      value:
-        typeof packageType.active === 'boolean'
-          ? packageType.active
-            ? t('products.yes')
-            : t('products.no')
-          : packageType.status || 'N/A',
-    },
   ];
 
   return (

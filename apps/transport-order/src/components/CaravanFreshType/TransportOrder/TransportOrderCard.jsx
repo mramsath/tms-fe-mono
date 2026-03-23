@@ -196,7 +196,7 @@ const TransportOrderCard = ({
 
       {/* Middle Section: Two Columns */}
       <Box display={'flex'} gap={2} justifyContent={'space-between'}>
-        {/* Left Column: Target Delivery Date + Package Qty */}
+        {/* Left Column: Delivery Date + Package Qty */}
         <Box
           sx={{
             display: 'flex',
@@ -205,7 +205,7 @@ const TransportOrderCard = ({
             width: '50%',
           }}
         >
-          {/* Target Delivery Date */}
+          {/* Delivery Date */}
           <Box
             sx={{
               width: 'fit-content',
@@ -221,7 +221,7 @@ const TransportOrderCard = ({
                 marginBottom: '4px',
               }}
             >
-              Target Delivery Date
+              Delivery Date
             </Typography>
             <Typography
               variant="body1"
@@ -432,13 +432,13 @@ const TransportOrderCard = ({
         </Box>
       </Box>
 
-      {/* Bottom Section: Order Date & Time (left) + Three Dots Menu (right) */}
+      {/* Bottom Section: Order Date (left) + Three Dots Menu (right) */}
       <Box
         display={'flex'}
         justifyContent={'space-between'}
         alignItems={'flex-end'}
       >
-        {/* Order Date & Time */}
+        {/* Order Date */}
         <Box
           sx={{
             width: 'fit-content',
@@ -454,7 +454,7 @@ const TransportOrderCard = ({
               marginBottom: '4px',
             }}
           >
-            {t('orders.orderDateTime') || 'Order Date & Time'}
+            {t('orders.orderDateTime') || 'Order Date'}
           </Typography>
           <Typography
             variant="body1"
