@@ -24,19 +24,24 @@ export default function TransportOrderItem({ transportOrder, selectedDate }) {
       transportOrder.orderDate ||
       null
     );
-  }, [transportOrder.deliveryDateFrom, transportOrder.earliestDeliveryDate, transportOrder.deliveryDate, transportOrder.orderDate]);
+  }, [
+    transportOrder.deliveryDateFrom,
+    transportOrder.earliestDeliveryDate,
+    transportOrder.deliveryDate,
+    transportOrder.orderDate,
+  ]);
 
   // Check if the order's delivery date is in the past (compared to today)
   const isPastDate = React.useMemo(() => {
     const deliveryValue = getDeliveryDateValue();
     if (!deliveryValue) return false;
-    
+
     const today = new Date();
     today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
-    
+
     const deliveryDate = normalizeDate(deliveryValue);
     if (!deliveryDate) return false;
-    
+
     return deliveryDate < today;
   }, [getDeliveryDateValue]);
 
@@ -44,15 +49,15 @@ export default function TransportOrderItem({ transportOrder, selectedDate }) {
   const orderDateMatchesSelectedDate = React.useMemo(() => {
     // If no selectedDate is provided, allow all non-past orders (backward compatibility)
     if (!selectedDate) return true;
-    
+
     const deliveryValue = getDeliveryDateValue();
     if (!deliveryValue) return false;
-    
+
     const orderDate = normalizeDate(deliveryValue);
     const selected = normalizeDate(selectedDate);
-    
+
     if (!orderDate || !selected) return false;
-    
+
     return orderDate.getTime() === selected.getTime();
   }, [getDeliveryDateValue, selectedDate]);
 
@@ -68,41 +73,46 @@ export default function TransportOrderItem({ transportOrder, selectedDate }) {
   });
 
   // Format delivery date for tooltip
-const formatDeliveryDate = (dateString) => {
-  if (!dateString) return "No delivery date available";
+  const formatDeliveryDate = (dateString) => {
+    if (!dateString) return 'No delivery date available';
 
-  const date = new Date(dateString);
+    const date = new Date(dateString);
 
-  return date.toLocaleString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true
-  });
-};
-
+    return date.toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  };
 
   // Determine tooltip message based on date status
   let deliveryDateTooltip;
   if (isPastDate) {
-    deliveryDateTooltip = `${formatDeliveryDate(getDeliveryDateValue())} - Past date (cannot be dragged)`;
+    deliveryDateTooltip = `${formatDeliveryDate(
+      getDeliveryDateValue()
+    )} - Past date (cannot be dragged)`;
   } else if (selectedDate && !orderDateMatchesSelectedDate) {
     const orderDate = normalizeDate(getDeliveryDateValue());
     const selected = normalizeDate(selectedDate);
     if (orderDate && selected && orderDate > selected) {
-      deliveryDateTooltip = `${formatDeliveryDate(getDeliveryDateValue())} - Can only be dragged to routes for the same date`;
+      deliveryDateTooltip = `${formatDeliveryDate(
+        getDeliveryDateValue()
+      )} - Can only be dragged to routes for the same date`;
     } else {
-      deliveryDateTooltip = `${formatDeliveryDate(getDeliveryDateValue())} - Date mismatch (cannot be dragged to this route date)`;
+      deliveryDateTooltip = `${formatDeliveryDate(
+        getDeliveryDateValue()
+      )} - Date mismatch (cannot be dragged to this route date)`;
     }
   } else {
     deliveryDateTooltip = formatDeliveryDate(getDeliveryDateValue());
   }
 
   return (
-    <Tooltip 
-      title={deliveryDateTooltip} 
+    <Tooltip
+      title={deliveryDateTooltip}
       placement="right"
       arrow
       enterDelay={500}
@@ -125,13 +135,14 @@ const formatDeliveryDate = (dateString) => {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          opacity: isDragging ? 0.5 : (isDraggingDisabled ? 0.6 : 1), // Reduced opacity for disabled items
+          opacity: isDragging ? 0.5 : isDraggingDisabled ? 0.6 : 1, // Reduced opacity for disabled items
           transform: isDragging ? 'scale(1.05)' : 'scale(1)',
           transition: 'all 0.2s ease',
           border: '1px solid rgb(255, 255, 255)',
-          boxShadow: (theme) => isDraggingDisabled 
-            ? `1px 1px 1.8px 0px ${theme.palette.grey[400]}`
-            : `1px 1px 1.8px 0px ${theme.palette.primary.main}`,
+          boxShadow: (theme) =>
+            isDraggingDisabled
+              ? `1px 1px 1.8px 0px ${theme.palette.grey[400]}`
+              : `1px 1px 1.8px 0px ${theme.palette.primary.main}`,
           // Prevent text selection
           userSelect: 'none',
           WebkitUserSelect: 'none',
@@ -139,23 +150,35 @@ const formatDeliveryDate = (dateString) => {
           msUserSelect: 'none',
           '&:hover': {
             borderColor: isDraggingDisabled ? 'grey.400' : 'secondary.main',
-            boxShadow: (theme) => isDraggingDisabled
-              ? `1px 1px 1.8px 0px ${theme.palette.grey[400]}`
-              : `2px 2px 3px 0px ${theme.palette.primary.main}`, // Enhanced shadow on hover
+            boxShadow: (theme) =>
+              isDraggingDisabled
+                ? `1px 1px 1.8px 0px ${theme.palette.grey[400]}`
+                : `2px 2px 3px 0px ${theme.palette.primary.main}`, // Enhanced shadow on hover
           },
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, flex: 1 }}>
-          <Business sx={{ fontSize: 16 }} />
-          <Typography 
-            variant="body2" 
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+            minWidth: 0,
+            flex: 1,
+          }}
+        >
+          {/* <Business sx={{ fontSize: 16 }} /> */}
+          <DragIndicator
+            sx={{ fontSize: 14, opacity: isDraggingDisabled ? 0.3 : 0.8 }}
+          />
+          <Typography
+            variant="body2"
             fontWeight="medium"
-            sx={{ 
+            sx={{
               fontSize: '0.75rem',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
-              lineHeight: 1
+              lineHeight: 1,
             }}
           >
             {transportOrder.name || transportOrder.branchName}
@@ -163,7 +186,7 @@ const formatDeliveryDate = (dateString) => {
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
           <Chip
-            label={getPackageQty(transportOrder) || "N/A"}
+            label={getPackageQty(transportOrder) || 'N/A'}
             size="small"
             sx={{
               bgcolor: 'background.paper',
@@ -174,11 +197,13 @@ const formatDeliveryDate = (dateString) => {
               minHeight: 20,
               '& .MuiChip-label': {
                 px: 0.5,
-                py: 0
-              }
+                py: 0,
+              },
             }}
           />
-          <DragIndicator sx={{ fontSize: 14, opacity: isDraggingDisabled ? 0.3 : 0.8 }} />
+          {/* <DragIndicator
+            sx={{ fontSize: 14, opacity: isDraggingDisabled ? 0.3 : 0.8 }}
+          /> */}
         </Box>
       </Paper>
     </Tooltip>
