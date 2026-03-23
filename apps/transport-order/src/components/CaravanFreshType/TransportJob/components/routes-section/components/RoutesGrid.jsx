@@ -26,6 +26,8 @@ export default function RoutesGrid({
   isToday: isTodayProp,
   isTomorrow,
   isFutureDate,
+  isSavingRoute,
+  savingOrderId,
 }) {
   return (
     <Box
@@ -97,6 +99,8 @@ export default function RoutesGrid({
             onVehicleChanged={onVehicleChanged}
             selectedDate={selectedDate}
             assignedVehicleIds={assignedVehicleIds}
+            isSavingRoute={isSavingRoute}
+            savingOrderId={savingOrderId}
           />
         );
       })}

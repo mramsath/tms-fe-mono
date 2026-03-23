@@ -3,9 +3,14 @@ import React from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { Paper, Typography, Box, Chip, Tooltip } from '@mui/material';
 import { Business, DragIndicator } from '@mui/icons-material';
+import { CircularProgress } from '@mui/material';
 import { getPackageQty } from '../../../../utils/transportOrderUtils';
 
-export default function TransportOrderItem({ transportOrder, selectedDate }) {
+export default function TransportOrderItem({
+  transportOrder,
+  selectedDate,
+  isSavingRoute,
+}) {
   // Normalize date for comparison (date only, no time)
   const normalizeDate = (date) => {
     if (!date) return null;
@@ -120,22 +125,33 @@ export default function TransportOrderItem({ transportOrder, selectedDate }) {
       <Paper
         ref={setNodeRef}
         {...attributes}
-        {...(!isDraggingDisabled ? listeners : {})} // Only apply listeners if dragging is not disabled
-        elevation={0} // Remove default elevation
+        {...(!isDraggingDisabled ? listeners : {})}
+        elevation={0}
         sx={{
-          width: 180, // Fixed width
-          height: 32, // Fixed height
-          bgcolor: isDraggingDisabled ? '#9E9E9E' : '#488DDA', // Gray background for disabled items
+          position: 'relative', // ✅ needed for overlay
+          width: 180,
+          height: 32,
+          bgcolor: isDraggingDisabled ? '#9E9E9E' : '#488DDA',
           color: 'primary.contrastText',
-          px: 1, // Reduced horizontal padding
-          py: 0.25, // Reduced vertical padding
+          px: 1,
+          py: 0.25,
           my: 0.5,
           borderRadius: '6px',
-          cursor: isDraggingDisabled ? 'not-allowed' : 'grab', // Show not-allowed cursor for disabled items
+          cursor: isSavingRoute
+            ? 'progress'
+            : isDraggingDisabled
+            ? 'not-allowed'
+            : 'grab',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          opacity: isDragging ? 0.5 : isDraggingDisabled ? 0.6 : 1, // Reduced opacity for disabled items
+          opacity: isSavingRoute
+            ? 0.7
+            : isDragging
+            ? 0.5
+            : isDraggingDisabled
+            ? 0.6
+            : 1,
           transform: isDragging ? 'scale(1.05)' : 'scale(1)',
           transition: 'all 0.2s ease',
           border: '1px solid rgb(255, 255, 255)',
@@ -143,17 +159,13 @@ export default function TransportOrderItem({ transportOrder, selectedDate }) {
             isDraggingDisabled
               ? `1px 1px 1.8px 0px ${theme.palette.grey[400]}`
               : `1px 1px 1.8px 0px ${theme.palette.primary.main}`,
-          // Prevent text selection
           userSelect: 'none',
-          WebkitUserSelect: 'none',
-          MozUserSelect: 'none',
-          msUserSelect: 'none',
           '&:hover': {
             borderColor: isDraggingDisabled ? 'grey.400' : 'secondary.main',
             boxShadow: (theme) =>
               isDraggingDisabled
                 ? `1px 1px 1.8px 0px ${theme.palette.grey[400]}`
-                : `2px 2px 3px 0px ${theme.palette.primary.main}`, // Enhanced shadow on hover
+                : `2px 2px 3px 0px ${theme.palette.primary.main}`,
           },
         }}
       >
@@ -205,6 +217,22 @@ export default function TransportOrderItem({ transportOrder, selectedDate }) {
             sx={{ fontSize: 14, opacity: isDraggingDisabled ? 0.3 : 0.8 }}
           /> */}
         </Box>
+        {isSavingRoute && (
+          <Box
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'rgba(255,255,255,0.35)',
+              borderRadius: '6px',
+              backdropFilter: 'blur(1px)',
+            }}
+          >
+            <CircularProgress size={18} thickness={5} />
+          </Box>
+        )}
       </Paper>
     </Tooltip>
   );
