@@ -1374,6 +1374,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   };
 
   const removeTransportOrder = async (routeId, transportOrderId) => {
+    setSavingOrderId(transportOrderId); // Track which order is being removed for loading state
     setManuallyRemovedOrderIds((prev) => {
       const next = new Set(prev);
       next.add(transportOrderId);
@@ -1389,16 +1390,12 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       return currentRouteId === routeId;
     });
 
-    console.log({ route });
-
     const routeTransportOrders = getRouteTransportOrders(route);
-    console.log({ routeTransportOrders });
 
     const transportOrder = routeTransportOrders?.find(
       (to) => to.id === transportOrderId
     );
 
-    console.log({ transportOrder });
     // Mark this route as manually modified to prevent auto-population
     const routeIdentifier = routeId || route?.id || route?.tempId;
     if (routeIdentifier) {
@@ -1426,14 +1423,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     } else {
       // For permanent routes, update via API immediately
       try {
+        setSavingOrderId(transportOrderId);
         const currentTransportOrders = getRouteTransportOrders(route);
-        console.log(route, currentTransportOrders);
 
         const updatedTransportOrders = currentTransportOrders.filter(
           (to) => to.id !== transportOrderId
         );
         const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
-        console.log({ updatedTransportIds });
 
         // Get route branches for the API call
         const routeBranches = route.branches || [];
@@ -1465,6 +1461,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           severity: 'error',
         });
         return; // Don't update local state if API call failed
+      } finally {
+        setSavingOrderId(null);
       }
     }
 
@@ -1521,7 +1519,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       setSnackbar({
         open: true,
         message: `Transport order "${transportOrder.branchName}" removed from route successfully!`,
-        severity: 'info',
+        severity: 'success',
       });
     }
   };

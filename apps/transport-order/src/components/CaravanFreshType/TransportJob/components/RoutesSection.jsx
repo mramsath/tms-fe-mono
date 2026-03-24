@@ -88,7 +88,7 @@ import {
 } from './routes-section/services';
 import { set } from 'date-fns';
 
-export default function RoutesSection({
+const RoutesSection = ({
   routes,
   onRemoveTransportOrder,
   onRouteCreated,
@@ -117,7 +117,7 @@ export default function RoutesSection({
   setScheduleTime, // Add set schedule time prop
   isSavingRoute,
   savingOrderId,
-}) {
+}) => {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -1465,4 +1465,6 @@ export default function RoutesSection({
       />
     </>
   );
-}
+};
+
+export default React.memo(RoutesSection);
