@@ -11,7 +11,11 @@ import {
   ORDER_PRIORITY_DISPLAY_NAMES,
   ORDER_STATUS_DISPLAY_NAMES,
 } from '../../../constants/transportOrderConstants';
-import { formatDateTime } from '../../../utils/transportOrderUtils';
+import {
+  formatDateTime,
+  getTransportOrderItemCount,
+  getTransportOrderCrateCount,
+} from '../../../utils/transportOrderUtils';
 
 const TransportOrderCard = ({
   orderId,
@@ -34,37 +38,10 @@ const TransportOrderCard = ({
   const isLargeScreen = useMediaQuery('(max-width: 1320px)');
   const isExtraLargeScreen = useMediaQuery('(max-width: 1580px)');
 
-  // Calculate actual product count from the order data
-  const calculateProductCount = () => {
-    if (order && order.packageDTOS) {
-      return order.packageDTOS.reduce((total, pkg) => {
-        if (pkg.transportItemDTOS) {
-          return (
-            total +
-            pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-              return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
-            }, 0)
-          );
-        }
-        return total;
-      }, 0);
-    }
-    return productCount || 0;
-  };
+  const actualProductCount =
+    getTransportOrderItemCount(order) || productCount || 0;
 
-  const actualProductCount = calculateProductCount();
-
-  // Calculate total package quantity from the order data
-  const calculateTotalPackageQty = () => {
-    if (order && order.packageDTOS) {
-      return order.packageDTOS.reduce((total, pkg) => {
-        return total + (pkg.packageQty || 0);
-      }, 0);
-    }
-    return 0;
-  };
-
-  const totalPackageQty = calculateTotalPackageQty();
+  const totalPackageQty = getTransportOrderCrateCount(order);
 
   const getWidth = () => {
     if (isSmallScreen) return '100%';

@@ -166,6 +166,59 @@ export const extractBranchesFromCustomers = (customers) => {
   );
 };
 
+export const getTransportOrderItemCount = (order) => {
+  if (!order) return 0;
+
+  if (Array.isArray(order.packageDTOS)) {
+    return order.packageDTOS.reduce((total, pkg) => {
+      const itemCount = Array.isArray(pkg?.transportItemDTOS)
+        ? pkg.transportItemDTOS.length
+        : 0;
+      return total + itemCount;
+    }, 0);
+  }
+
+  if (Array.isArray(order.transportItemDTOS)) {
+    return order.transportItemDTOS.length;
+  }
+
+  return Number(order.productCount) || 0;
+};
+
+export const getTransportOrderCrateCount = (order) => {
+  if (!order) return 0;
+
+  const resolvePackageQty = (packageQty) => {
+    if (typeof packageQty === 'number') {
+      return packageQty;
+    }
+
+    if (packageQty && typeof packageQty.parsedValue === 'number') {
+      return packageQty.parsedValue;
+    }
+
+    return Number(packageQty) || 0;
+  };
+
+  if (Array.isArray(order.packageDTOS)) {
+    return order.packageDTOS.reduce((total, pkg) => {
+      const packageQty = resolvePackageQty(pkg?.packageQty);
+      const itemCount = Array.isArray(pkg?.transportItemDTOS)
+        ? pkg.transportItemDTOS.length
+        : 0;
+
+      // Each product row in the details dialog shows the package crate value.
+      return total + (itemCount > 0 ? packageQty * itemCount : packageQty);
+    }, 0);
+  }
+
+  if (order.packageQty !== undefined && order.packageQty !== null) {
+    return resolvePackageQty(order.packageQty);
+  }
+
+  return 0;
+};
+
 // Data organization utilities
 export const organizeBulkUploadData = (
   rawData,
@@ -721,10 +774,13 @@ export const formatDateTime = (dateTime) => {
     const day = String(date.getDate()).padStart(2, '0');
     const year = date.getFullYear();
 
-    const hours = String(date.getHours()).padStart(2, '0');
+    const hours24 = date.getHours();
+    const hours12 = hours24 % 12 || 12;
+    const period = hours24 >= 12 ? 'PM' : 'AM';
+    const hours = String(hours12).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
 
-    return `${year}-${month}-${day} ${hours}:${minutes}`;
+    return `${year}-${month}-${day} ${hours}:${minutes} ${period}`;
   } catch (error) {
     console.error('Error formatting date:', error, 'Input:', dateTime);
     return 'Invalid Date';
