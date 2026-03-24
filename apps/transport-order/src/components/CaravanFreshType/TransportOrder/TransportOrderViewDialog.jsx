@@ -187,7 +187,7 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                 color="text.secondary"
                 sx={{ mb: 0.5 }}
               >
-                Target Delivery Date
+                Delivery Date
               </Typography>
               <Typography variant="body1" sx={{ mb: 1 }}>
                 {formatDateTime(order.earliestDeliveryDate)}

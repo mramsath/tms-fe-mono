@@ -20,7 +20,7 @@ export const JOB_STATUS_LABELS = {
   [JOB_STATUSES.CANCELLED]: 'Cancelled',
 };
 
-export const DEFAULT_JOB_STATUS = JOB_STATUSES.PLANNED;
+export const DEFAULT_JOB_STATUS = 'ALL';
 
 export const JOB_STATUS_OPTIONS = [
   {
