@@ -205,13 +205,13 @@ const TransportOrderTable = ({
               <TableCell sx={{ fontWeight: 600 }}>Route</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Branch</TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
-                Items
+                Item Count
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
                 Crates
               </TableCell>
               <TableCell sx={{ fontWeight: 600 }}>
-                Target Delivery Date
+                Delivery Date
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
                 Status
@@ -220,7 +220,7 @@ const TransportOrderTable = ({
                 Priority
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
-                Order Date & Time
+                Order Date
               </TableCell>
               <TableCell
                 align="center"

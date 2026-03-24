@@ -721,16 +721,10 @@ export const formatDateTime = (dateTime) => {
     const day = String(date.getDate()).padStart(2, '0');
     const year = date.getFullYear();
 
-    let hours = date.getHours();
+    const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12 || 12; // Convert to 12-hour format
-    const formattedTime = `${String(hours).padStart(
-      2,
-      '0'
-    )}:${minutes} ${ampm}`;
 
-    return `${day}/${month}/${year} | ${formattedTime}`;
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
   } catch (error) {
     console.error('Error formatting date:', error, 'Input:', dateTime);
     return 'Invalid Date';
