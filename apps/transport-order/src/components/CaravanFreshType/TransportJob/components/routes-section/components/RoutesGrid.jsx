@@ -5,7 +5,7 @@ import { isRouteExecuted, getScheduleId, isToday } from '../utils/routeHelpers';
 import { isPermanentRouteSelectable } from '../utils/routeSelectability';
 import EmptyState from './EmptyState';
 
-export default function RoutesGrid({
+const RoutesGrid = ({
   visibleRoutes,
   selectedDate,
   selectedScheduleIds,
@@ -28,7 +28,7 @@ export default function RoutesGrid({
   isFutureDate,
   isSavingRoute,
   savingOrderId,
-}) {
+}) => {
   return (
     <Box
       sx={{
@@ -106,4 +106,6 @@ export default function RoutesGrid({
       })}
     </Box>
   );
-}
+};
+
+export default React.memo(RoutesGrid);

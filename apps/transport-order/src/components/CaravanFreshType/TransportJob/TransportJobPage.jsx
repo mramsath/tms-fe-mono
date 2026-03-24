@@ -1373,7 +1373,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     }
   };
 
-  const removeTransportOrder = async (routeId, transportOrderId) => {
+  const removeTransportOrder = async (
+    routeId,
+    transportOrderId,
+    savingOrderId
+  ) => {
+    console.log({ transportOrderId, savingOrderId });
+    setSavingOrderId(transportOrderId); // Track which order is being removed for loading state
     setManuallyRemovedOrderIds((prev) => {
       const next = new Set(prev);
       next.add(transportOrderId);
@@ -1426,6 +1432,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     } else {
       // For permanent routes, update via API immediately
       try {
+        console.log({ transportOrderId: isSavingRoute });
+
+        setSavingOrderId(transportOrderId);
         const currentTransportOrders = getRouteTransportOrders(route);
         console.log(route, currentTransportOrders);
 
@@ -1465,6 +1474,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           severity: 'error',
         });
         return; // Don't update local state if API call failed
+      } finally {
+        setSavingOrderId(null);
       }
     }
 
@@ -1521,7 +1532,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       setSnackbar({
         open: true,
         message: `Transport order "${transportOrder.branchName}" removed from route successfully!`,
-        severity: 'info',
+        severity: 'success',
       });
     }
   };
