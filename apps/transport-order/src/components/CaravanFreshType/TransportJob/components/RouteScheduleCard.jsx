@@ -52,6 +52,8 @@ export default function RouteScheduleCard({
   onVehicleChanged, // Callback when vehicle is changed
   selectedDate, // Selected date for date-aware drag and drop
   assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
+  isSavingRoute = false, // Whether the route is currently being saved (to disable interactions)
+  savingOrderId,
 }) {
   // console.log('RouteScheduleCard - Rendering with route:', route);
 
@@ -1094,6 +1096,7 @@ export default function RouteScheduleCard({
                       <TransportOrderItem
                         transportOrder={transportOrder}
                         selectedDate={selectedDate}
+                        isSavingRoute={savingOrderId == transportOrder.id}
                       />
                     </Box>
                     {/* Only show remove button for editable routes */}

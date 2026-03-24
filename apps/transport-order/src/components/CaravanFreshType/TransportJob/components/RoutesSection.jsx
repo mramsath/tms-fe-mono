@@ -115,6 +115,8 @@ export default function RoutesSection({
   assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
   scheduleTime, // Add schedule time prop
   setScheduleTime, // Add set schedule time prop
+  isSavingRoute,
+  savingOrderId,
 }) {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -1302,6 +1304,8 @@ export default function RoutesSection({
                 isToday={isToday(selectedDate)}
                 isTomorrow={isTomorrow(selectedDate)}
                 isFutureDate={isFutureDate(selectedDate)}
+                isSavingRoute={isSavingRoute}
+                savingOrderId={savingOrderId}
               />
             ) : (
               <RoutesTable
@@ -1325,6 +1329,8 @@ export default function RoutesSection({
                 isToday={isToday(selectedDate)}
                 isTomorrow={isTomorrow(selectedDate)}
                 isFutureDate={isFutureDate(selectedDate)}
+                isSavingRoute={isSavingRoute}
+                savingOrderId={savingOrderId}
               />
             )}
           </Box>
