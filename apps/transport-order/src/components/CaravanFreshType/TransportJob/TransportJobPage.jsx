@@ -1373,12 +1373,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     }
   };
 
-  const removeTransportOrder = async (
-    routeId,
-    transportOrderId,
-    savingOrderId
-  ) => {
-    console.log({ transportOrderId, savingOrderId });
+  const removeTransportOrder = async (routeId, transportOrderId) => {
     setSavingOrderId(transportOrderId); // Track which order is being removed for loading state
     setManuallyRemovedOrderIds((prev) => {
       const next = new Set(prev);
@@ -1395,16 +1390,12 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       return currentRouteId === routeId;
     });
 
-    console.log({ route });
-
     const routeTransportOrders = getRouteTransportOrders(route);
-    console.log({ routeTransportOrders });
 
     const transportOrder = routeTransportOrders?.find(
       (to) => to.id === transportOrderId
     );
 
-    console.log({ transportOrder });
     // Mark this route as manually modified to prevent auto-population
     const routeIdentifier = routeId || route?.id || route?.tempId;
     if (routeIdentifier) {
@@ -1432,17 +1423,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     } else {
       // For permanent routes, update via API immediately
       try {
-        console.log({ transportOrderId: isSavingRoute });
-
         setSavingOrderId(transportOrderId);
         const currentTransportOrders = getRouteTransportOrders(route);
-        console.log(route, currentTransportOrders);
 
         const updatedTransportOrders = currentTransportOrders.filter(
           (to) => to.id !== transportOrderId
         );
         const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
-        console.log({ updatedTransportIds });
 
         // Get route branches for the API call
         const routeBranches = route.branches || [];

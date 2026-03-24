@@ -1098,11 +1098,7 @@ const RouteScheduleCard = ({
                         size="small"
                         color="error"
                         onClick={() =>
-                          onRemoveTransportOrder(
-                            routeId,
-                            transportOrder.id,
-                            savingOrderId
-                          )
+                          onRemoveTransportOrder(routeId, transportOrder.id)
                         }
                         sx={{
                           position: 'absolute',
