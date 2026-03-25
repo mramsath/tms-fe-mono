@@ -32,7 +32,7 @@ import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
 
-export default function RouteScheduleCard({
+const RouteScheduleCard = ({
   route,
   onRemoveTransportOrder,
   onShowInfo,
@@ -54,14 +54,9 @@ export default function RouteScheduleCard({
   assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
   isSavingRoute = false, // Whether the route is currently being saved (to disable interactions)
   savingOrderId,
-}) {
-  // console.log('RouteScheduleCard - Rendering with route:', route);
-
+}) => {
   const { t } = useTranslation('transportOrder');
-
   const navigate = useNavigate();
-
-  // Get route ID from either the schedule structure or regular route structure
 
   // Get schedule ID first (primary identifier for route schedule instances)
   const scheduleId = route.id || route.scheduleId || null;
@@ -72,8 +67,6 @@ export default function RouteScheduleCard({
     route.transportJobDTO?.routeId ||
     route.transportJobDTO?.id ||
     scheduleId; // fallback to scheduleId if no route template ID
-
-  // console.log('RouteScheduleCard - Determined scheduleId:', scheduleId, 'routeId:', routeId);
 
   const getRouteDate = () => {
     // Extract route date from the route data - be more specific about fallbacks
@@ -1506,4 +1499,6 @@ export default function RouteScheduleCard({
       />
     </Tooltip>
   );
-}
+};
+
+export default React.memo(RouteScheduleCard);
