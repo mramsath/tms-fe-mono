@@ -521,8 +521,8 @@ export const buildSearchPayload = (
     selectedDate instanceof Date
       ? selectedDate
       : selectedDate
-        ? new Date(selectedDate)
-        : new Date(); // default → today
+      ? new Date(selectedDate)
+      : new Date(); // default → today
 
   const startOfDay = new Date(
     baseDate.getFullYear(),
@@ -759,6 +759,36 @@ export const getPackageQty = (order) => {
   return 0;
 };
 
+export const getBranchCrateCounts = (packageSummaryByBranch, branchId) => {
+  const branchData = packageSummaryByBranch?.[branchId];
+  if (!branchData?.packageTypeCounts) return [];
+
+  return branchData.packageTypeCounts.map((item) => ({
+    name: item.packageType.name,
+    count: item.count,
+  }));
+};
+
+export const getCrateColorStyle = (crateName) => {
+  if (!crateName) return {};
+
+  const name = crateName.toLowerCase();
+
+  if (name.includes('green'))
+    return { backgroundColor: '#22c55e', color: 'white' };
+
+  if (name.includes('red'))
+    return { backgroundColor: '#ef4444', color: 'white' };
+
+  if (name.includes('blue'))
+    return { backgroundColor: '#3b82f6', color: 'white' };
+
+  if (name.includes('yellow'))
+    return { backgroundColor: '#eab308', color: 'black' };
+
+  return { backgroundColor: '#e5e7eb', color: 'black' };
+};
+
 export const formatDateTime = (dateTime) => {
   if (!dateTime) return 'N/A';
 
@@ -801,7 +831,10 @@ export const getOrderItemQty = (order) => {
         return (
           total +
           pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-            return pkgTotal + (Number(item.totalItemQty) || Number(item.qtyPerPack) || 0);
+            return (
+              pkgTotal +
+              (Number(item.totalItemQty) || Number(item.qtyPerPack) || 0)
+            );
           }, 0)
         );
       }
