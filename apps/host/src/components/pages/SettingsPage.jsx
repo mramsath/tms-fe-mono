@@ -18,7 +18,6 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import NotificationsIcon from '@mui/icons-material/Notifications';
-import LanguageIcon from '@mui/icons-material/Language';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import { blue, grey } from '@mui/material/colors';
 import { useTheme as useAppTheme, getTenantColors } from '@tms/shared';
@@ -182,8 +181,11 @@ const SettingsPage = ({ userInfo }) => {
         </Typography>
       </Box>
 
-      {renderNotificationsSection()}
-      <Box sx={{ mt: 4 }}>{renderPreferencesSection()}</Box>
+      <Box>
+        {renderNotificationsSection()}
+        <Box sx={{ mt: 4 }}>{renderPreferencesSection()}</Box>
+      </Box>
+
     </Box>
   );
 };

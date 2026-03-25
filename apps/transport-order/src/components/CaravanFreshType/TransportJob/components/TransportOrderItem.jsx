@@ -4,12 +4,17 @@ import { useDraggable } from '@dnd-kit/core';
 import { Paper, Typography, Box, Chip, Tooltip } from '@mui/material';
 import { Business, DragIndicator } from '@mui/icons-material';
 import { CircularProgress } from '@mui/material';
-import { getPackageQty } from '../../../../utils/transportOrderUtils';
+import {
+  getBranchCrateCounts,
+  getCrateColorStyle,
+  getPackageQty,
+} from '../../../../utils/transportOrderUtils';
 
 export default function TransportOrderItem({
   transportOrder,
   selectedDate,
   isSavingRoute,
+  packageSummaryByBranch,
 }) {
   // Normalize date for comparison (date only, no time)
   const normalizeDate = (date) => {
@@ -197,25 +202,32 @@ export default function TransportOrderItem({
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <Chip
-            label={getPackageQty(transportOrder) || 'N/A'}
-            size="small"
-            sx={{
-              bgcolor: 'background.paper',
-              color: 'primary.main',
-              fontWeight: 'bold',
-              fontSize: '0.65rem',
-              height: 20,
-              minHeight: 20,
-              '& .MuiChip-label': {
-                px: 0.5,
-                py: 0,
-              },
-            }}
-          />
-          {/* <DragIndicator
-            sx={{ fontSize: 14, opacity: isDraggingDisabled ? 0.3 : 0.8 }}
-          /> */}
+          {getBranchCrateCounts(
+            packageSummaryByBranch,
+            transportOrder.branchId
+          ).map((crate) => {
+            const style = getCrateColorStyle(crate.name);
+
+            return (
+              <Chip
+                key={crate.name}
+                label={crate.count}
+                size="small"
+                sx={{
+                  bgcolor: style.backgroundColor,
+                  color: style.color,
+                  fontWeight: 'bold',
+                  fontSize: '0.65rem',
+                  height: 20,
+                  minHeight: 20,
+                  '& .MuiChip-label': {
+                    px: 0.6,
+                    py: 0,
+                  },
+                }}
+              />
+            );
+          })}
         </Box>
         {isSavingRoute && (
           <Box

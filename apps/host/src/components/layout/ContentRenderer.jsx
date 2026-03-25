@@ -10,6 +10,7 @@ import Dashboard from '../pages/Dashboard';
 import SettingsPage from '../pages/SettingsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SetupPage from '../pages/SetupPage';
+import ParameterPage from '../pages/ParameterPage';
 import AdminCreateUser from '../users/AdminCreateUser';
 import UsersPage from '../users/UsersPage';
 import TenantPage from '../tenants/TenantPage';
@@ -679,19 +680,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Setup':
         return (
           <Suspense fallback={loadingFallback}>
-            {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteCategoryPageV2
-                token={token}
-                keycloak={keycloak}
-                userEmail={userInfo.email}
-              />
-            ) : (
-              <RemoteCategoryPage
-                token={token}
-                keycloak={keycloak}
-                userEmail={userInfo.email}
-              />
-            )}
+            <SetupPage userInfo={userInfo} />
           </Suspense>
         );
       // case 'setup':
@@ -700,6 +689,8 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       //       <SetupPage userInfo={userInfo} />
       //     </Suspense>
       //   );
+      case 'Parameters':
+        return <ParameterPage userInfo={userInfo} />;
       default:
         return <Dashboard userInfo={userInfo} />;
     }
