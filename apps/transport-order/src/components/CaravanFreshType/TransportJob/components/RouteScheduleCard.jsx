@@ -32,7 +32,7 @@ import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
 
-export default function RouteScheduleCard({
+const RouteScheduleCard = ({
   route,
   onRemoveTransportOrder,
   onShowInfo,
@@ -52,14 +52,11 @@ export default function RouteScheduleCard({
   onVehicleChanged, // Callback when vehicle is changed
   selectedDate, // Selected date for date-aware drag and drop
   assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
-}) {
-  // console.log('RouteScheduleCard - Rendering with route:', route);
-
+  isSavingRoute = false, // Whether the route is currently being saved (to disable interactions)
+  savingOrderId,
+}) => {
   const { t } = useTranslation('transportOrder');
-
   const navigate = useNavigate();
-
-  // Get route ID from either the schedule structure or regular route structure
 
   // Get schedule ID first (primary identifier for route schedule instances)
   const scheduleId = route.id || route.scheduleId || null;
@@ -70,8 +67,6 @@ export default function RouteScheduleCard({
     route.transportJobDTO?.routeId ||
     route.transportJobDTO?.id ||
     scheduleId; // fallback to scheduleId if no route template ID
-
-  // console.log('RouteScheduleCard - Determined scheduleId:', scheduleId, 'routeId:', routeId);
 
   const getRouteDate = () => {
     // Extract route date from the route data - be more specific about fallbacks
@@ -1094,6 +1089,8 @@ export default function RouteScheduleCard({
                       <TransportOrderItem
                         transportOrder={transportOrder}
                         selectedDate={selectedDate}
+                        isSavingRoute={savingOrderId == transportOrder.id}
+                        packageSummaryByBranch={route.packageSummaryByBranch}
                       />
                     </Box>
                     {/* Only show remove button for editable routes */}
@@ -1503,4 +1500,6 @@ export default function RouteScheduleCard({
       />
     </Tooltip>
   );
-}
+};
+
+export default React.memo(RouteScheduleCard);

@@ -166,6 +166,59 @@ export const extractBranchesFromCustomers = (customers) => {
   );
 };
 
+export const getTransportOrderItemCount = (order) => {
+  if (!order) return 0;
+
+  if (Array.isArray(order.packageDTOS)) {
+    return order.packageDTOS.reduce((total, pkg) => {
+      const itemCount = Array.isArray(pkg?.transportItemDTOS)
+        ? pkg.transportItemDTOS.length
+        : 0;
+      return total + itemCount;
+    }, 0);
+  }
+
+  if (Array.isArray(order.transportItemDTOS)) {
+    return order.transportItemDTOS.length;
+  }
+
+  return Number(order.productCount) || 0;
+};
+
+export const getTransportOrderCrateCount = (order) => {
+  if (!order) return 0;
+
+  const resolvePackageQty = (packageQty) => {
+    if (typeof packageQty === 'number') {
+      return packageQty;
+    }
+
+    if (packageQty && typeof packageQty.parsedValue === 'number') {
+      return packageQty.parsedValue;
+    }
+
+    return Number(packageQty) || 0;
+  };
+
+  if (Array.isArray(order.packageDTOS)) {
+    return order.packageDTOS.reduce((total, pkg) => {
+      const packageQty = resolvePackageQty(pkg?.packageQty);
+      const itemCount = Array.isArray(pkg?.transportItemDTOS)
+        ? pkg.transportItemDTOS.length
+        : 0;
+
+      // Each product row in the details dialog shows the package crate value.
+      return total + (itemCount > 0 ? packageQty * itemCount : packageQty);
+    }, 0);
+  }
+
+  if (order.packageQty !== undefined && order.packageQty !== null) {
+    return resolvePackageQty(order.packageQty);
+  }
+
+  return 0;
+};
+
 // Data organization utilities
 export const organizeBulkUploadData = (
   rawData,
@@ -468,8 +521,8 @@ export const buildSearchPayload = (
     selectedDate instanceof Date
       ? selectedDate
       : selectedDate
-        ? new Date(selectedDate)
-        : new Date(); // default → today
+      ? new Date(selectedDate)
+      : new Date(); // default → today
 
   const startOfDay = new Date(
     baseDate.getFullYear(),
@@ -706,6 +759,36 @@ export const getPackageQty = (order) => {
   return 0;
 };
 
+export const getBranchCrateCounts = (packageSummaryByBranch, branchId) => {
+  const branchData = packageSummaryByBranch?.[branchId];
+  if (!branchData?.packageTypeCounts) return [];
+
+  return branchData.packageTypeCounts.map((item) => ({
+    name: item.packageType.name,
+    count: item.count,
+  }));
+};
+
+export const getCrateColorStyle = (crateName) => {
+  if (!crateName) return {};
+
+  const name = crateName.toLowerCase();
+
+  if (name.includes('green'))
+    return { backgroundColor: '#22c55e', color: 'white' };
+
+  if (name.includes('red'))
+    return { backgroundColor: '#ef4444', color: 'white' };
+
+  if (name.includes('blue'))
+    return { backgroundColor: '#3b82f6', color: 'white' };
+
+  if (name.includes('yellow'))
+    return { backgroundColor: '#eab308', color: 'black' };
+
+  return { backgroundColor: '#e5e7eb', color: 'black' };
+};
+
 export const formatDateTime = (dateTime) => {
   if (!dateTime) return 'N/A';
 
@@ -721,16 +804,13 @@ export const formatDateTime = (dateTime) => {
     const day = String(date.getDate()).padStart(2, '0');
     const year = date.getFullYear();
 
-    let hours = date.getHours();
+    const hours24 = date.getHours();
+    const hours12 = hours24 % 12 || 12;
+    const period = hours24 >= 12 ? 'PM' : 'AM';
+    const hours = String(hours12).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12 || 12; // Convert to 12-hour format
-    const formattedTime = `${String(hours).padStart(
-      2,
-      '0'
-    )}:${minutes} ${ampm}`;
 
-    return `${day}/${month}/${year} | ${formattedTime}`;
+    return `${year}-${month}-${day} ${hours}:${minutes} ${period}`;
   } catch (error) {
     console.error('Error formatting date:', error, 'Input:', dateTime);
     return 'Invalid Date';
@@ -751,7 +831,10 @@ export const getOrderItemQty = (order) => {
         return (
           total +
           pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-            return pkgTotal + (Number(item.totalItemQty) || Number(item.qtyPerPack) || 0);
+            return (
+              pkgTotal +
+              (Number(item.totalItemQty) || Number(item.qtyPerPack) || 0)
+            );
           }, 0)
         );
       }

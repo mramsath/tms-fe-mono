@@ -143,7 +143,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
   // Force refresh counter for temporary routes
   const [tempRouteRefreshCounter, setTempRouteRefreshCounter] = useState(0);
-
+  const [isSavingRoute, setIsSavingRoute] = useState(false);
+  const [savingOrderId, setSavingOrderId] = useState(null);
   // Track if we've already attempted to auto-fetch from previous week (to prevent infinite loops)
   const hasAttemptedAutoFetch = useRef(false);
   const autoFetchDateRef = useRef(null);
@@ -242,36 +243,33 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       );
   };
 
-  const fetchOutlets = useCallback(async ({
-    status = 'PENDING',
-    date,
-    time,
-    setLoading,
-    onError,
-  }) => {
-    try {
-      setLoading(true);
+  const fetchOutlets = useCallback(
+    async ({ status = 'PENDING', date, time, setLoading, onError }) => {
+      try {
+        setLoading(true);
 
-      const formattedDate = formatDateForAPI(date);
+        const formattedDate = formatDateForAPI(date);
 
-      const outletsData = await getAllOutlets({
-        status,
-        selectedDate: date,
-        selectedTime: time,
-      });
+        const outletsData = await getAllOutlets({
+          status,
+          selectedDate: date,
+          selectedTime: time,
+        });
 
-      const normalized = normalizeOutlets(outletsData);
-      const filtered = filterOutletsByDate(normalized, formattedDate);
+        const normalized = normalizeOutlets(outletsData);
+        const filtered = filterOutletsByDate(normalized, formattedDate);
 
-      setOutlets(filtered);
-      setApiFailures((prev) => ({ ...prev, outlets: false }));
-    } catch (error) {
-      console.error('Failed to fetch outlets:', error);
-      onError?.(error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+        setOutlets(filtered);
+        setApiFailures((prev) => ({ ...prev, outlets: false }));
+      } catch (error) {
+        console.error('Failed to fetch outlets:', error);
+        onError?.(error);
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
 
   const handleFetchOutletsByDate = useCallback(
     async (date, timeOverride = null) => {
@@ -305,43 +303,46 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     return [];
   };
 
-  const fetchRoutes = useCallback(async ({
-    date,
-    scheduleTime,
-    setLoading,
-    clearBeforeFetch = false,
-    onSuccess,
-    onError,
-  }) => {
-    try {
-      setLoading(true);
+  const fetchRoutes = useCallback(
+    async ({
+      date,
+      scheduleTime,
+      setLoading,
+      clearBeforeFetch = false,
+      onSuccess,
+      onError,
+    }) => {
+      try {
+        setLoading(true);
 
-      if (clearBeforeFetch) {
+        if (clearBeforeFetch) {
+          setRoutes([]);
+          setAssignedVehicleIds([]);
+        }
+
+        const response = await getRouteSchedulesByDateLite(date, scheduleTime);
+        const routesArray = normalizeRoutes(response);
+        setRoutes(routesArray);
+
+        // Extract assigned vehicle IDs (only when needed)
+        if (onSuccess) {
+          onSuccess(routesArray);
+        }
+
+        setApiFailures((prev) => ({ ...prev, routes: false }));
+      } catch (error) {
+        console.error('Failed to fetch route schedules:', error);
+
         setRoutes([]);
         setAssignedVehicleIds([]);
+
+        onError?.(error);
+      } finally {
+        setLoading(false);
       }
-
-      const response = await getRouteSchedulesByDateLite(date, scheduleTime);
-      const routesArray = normalizeRoutes(response);
-      setRoutes(routesArray);
-
-      // Extract assigned vehicle IDs (only when needed)
-      if (onSuccess) {
-        onSuccess(routesArray);
-      }
-
-      setApiFailures((prev) => ({ ...prev, routes: false }));
-    } catch (error) {
-      console.error('Failed to fetch route schedules:', error);
-
-      setRoutes([]);
-      setAssignedVehicleIds([]);
-
-      onError?.(error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   const handleFetchRoutesByDate = useCallback(
     async (date, scheduleTime) => {
@@ -1216,6 +1217,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
       (async () => {
         try {
+          setSavingOrderId(transportOrder.id); // ✅ track this card
+          setIsSavingRoute(true); // 🔥 START LOADER
           if (isTempRoute) {
             await processJobInBulkForTemp([routePayload]);
           } else {
@@ -1248,9 +1251,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             message: errorMessage,
             severity: 'error',
           });
+        } finally {
+          setIsSavingRoute(false); // 🔥 START LOADER
+          setSavingOrderId(null); // ✅ remove loader
+          setActiveId(null);
         }
-
-        setActiveId(null);
       })();
     } else {
       setActiveId(null);
@@ -1369,6 +1374,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   };
 
   const removeTransportOrder = async (routeId, transportOrderId) => {
+    setSavingOrderId(transportOrderId); // Track which order is being removed for loading state
     setManuallyRemovedOrderIds((prev) => {
       const next = new Set(prev);
       next.add(transportOrderId);
@@ -1384,16 +1390,12 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       return currentRouteId === routeId;
     });
 
-    console.log({ route });
-
     const routeTransportOrders = getRouteTransportOrders(route);
-    console.log({ routeTransportOrders });
 
     const transportOrder = routeTransportOrders?.find(
       (to) => to.id === transportOrderId
     );
 
-    console.log({ transportOrder });
     // Mark this route as manually modified to prevent auto-population
     const routeIdentifier = routeId || route?.id || route?.tempId;
     if (routeIdentifier) {
@@ -1421,14 +1423,13 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     } else {
       // For permanent routes, update via API immediately
       try {
+        setSavingOrderId(transportOrderId);
         const currentTransportOrders = getRouteTransportOrders(route);
-        console.log(route, currentTransportOrders);
 
         const updatedTransportOrders = currentTransportOrders.filter(
           (to) => to.id !== transportOrderId
         );
         const updatedTransportIds = updatedTransportOrders.map((to) => to.id);
-        console.log({ updatedTransportIds });
 
         // Get route branches for the API call
         const routeBranches = route.branches || [];
@@ -1460,6 +1461,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           severity: 'error',
         });
         return; // Don't update local state if API call failed
+      } finally {
+        setSavingOrderId(null);
       }
     }
 
@@ -1516,7 +1519,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       setSnackbar({
         open: true,
         message: `Transport order "${transportOrder.branchName}" removed from route successfully!`,
-        severity: 'info',
+        severity: 'success',
       });
     }
   };
@@ -2248,6 +2251,8 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 assignedVehicleIds={assignedVehicleIds}
                 scheduleTime={selectedScheduleTime}
                 setScheduleTime={setSelectedScheduleTime}
+                isSavingRoute={isSavingRoute}
+                savingOrderId={savingOrderId}
               />
             </Box>
           </Box>

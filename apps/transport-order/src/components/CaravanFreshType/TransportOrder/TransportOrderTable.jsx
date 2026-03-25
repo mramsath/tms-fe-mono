@@ -23,41 +23,15 @@ import {
   PRIORITY_COLORS,
   ORDER_PRIORITY_DISPLAY_NAMES,
 } from '../../../constants/transportOrderConstants';
-import { formatDateTime } from '../../../utils/transportOrderUtils';
-
-/**
- * Helper function to calculate total items in an order
- */
-const getTotalItems = (order) => {
-  if (order?.packageDTOS) {
-    return order.packageDTOS.reduce((total, pkg) => {
-      if (pkg.transportItemDTOS) {
-        return (
-          total +
-          pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-            return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
-          }, 0)
-        );
-      }
-      return total;
-    }, 0);
-  }
-  return order?.productCount || 0;
-};
+import {
+  formatDateTime,
+  getTransportOrderItemCount,
+  getTransportOrderCrateCount,
+} from '../../../utils/transportOrderUtils';
 
 /**
  * Helper function to calculate total packages in an order
  */
-const getTotalPackages = (order) => {
-  if (order?.packageDTOS) {
-    return order.packageDTOS.reduce(
-      (total, pkg) => total + (pkg.packageQty || 0),
-      0
-    );
-  }
-  return 0;
-};
-
 /**
  * Helper function to format status label
  */
@@ -205,13 +179,13 @@ const TransportOrderTable = ({
               <TableCell sx={{ fontWeight: 600 }}>Route</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Branch</TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
-                Items
+                Item Count
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
                 Crates
               </TableCell>
               <TableCell sx={{ fontWeight: 600 }}>
-                Target Delivery Date
+                Delivery Date
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
                 Status
@@ -220,7 +194,7 @@ const TransportOrderTable = ({
                 Priority
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
-                Order Date & Time
+                Order Date
               </TableCell>
               <TableCell
                 align="center"
@@ -286,7 +260,7 @@ const TransportOrderTable = ({
                         fontSize: '12px',
                       }}
                     >
-                      {getTotalItems(order)}
+                      {getTransportOrderItemCount(order)}
                     </Box>
                   </TableCell>
                   <TableCell align="center">
@@ -304,7 +278,7 @@ const TransportOrderTable = ({
                         fontSize: '12px',
                       }}
                     >
-                      {getTotalPackages(order)}
+                      {getTransportOrderCrateCount(order)}
                     </Box>
                   </TableCell>
                   <TableCell>

@@ -8,10 +8,13 @@ import {
   IconButton,
   Snackbar,
   Alert,
+  Card,
+  CardContent,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import CloseIcon from '@mui/icons-material/Close';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobService';
@@ -23,6 +26,8 @@ import {
   ORDER_STATUS_DISPLAY_NAMES,
   STATUS_COLORS,
 } from '../../../constants/transportOrderConstants';
+import { getAllPackageTypes } from '../../../services/packageTypeService';
+import { colorNameToHex } from '../../../utils/packingUtils';
 
 // Simple loading spinner component
 const LoadingSpinner = ({
@@ -67,6 +72,66 @@ const normalizeUnitLabel = (unit) => {
   return String(unit).toLowerCase() === 'piece' ? 'pieces' : unit;
 };
 
+const buildOrderPackages = (order, packageDefinitions = []) => {
+  const packages = Array.isArray(order?.packageDTOS) ? order.packageDTOS : [];
+
+  return packages.map((pkg, pkgIdx) => {
+    const defaultName = pkg?.description || `Package ${pkgIdx + 1}`;
+
+    // Match package definition to get correct color
+    const pkgDef = packageDefinitions.find(
+      (d) => Number(d.packageTypeId ?? d.id) === Number(pkg.packageTypeId ?? pkg.id)
+    );
+
+    const colorAttr = pkgDef?.attributes?.find(
+      (attr) => attr.name?.toLowerCase() === 'color'
+    );
+
+    let colorName = colorAttr?.value;
+    if (!colorName) {
+      const lower = String(pkg?.type || pkgDef?.name || pkg?.description || '').toLowerCase();
+      if (lower.includes('red')) colorName = 'red';
+      else if (lower.includes('green')) colorName = 'green';
+      else if (lower.includes('blue')) colorName = 'blue';
+      else if (lower.includes('yellow')) colorName = 'yellow';
+    }
+
+    const colorHex = colorNameToHex(colorName || '#757575');
+
+    const transportItems = Array.isArray(pkg?.transportItemDTOS)
+      ? pkg.transportItemDTOS
+      : [];
+
+    const itemsList = transportItems.map((item) => {
+      const name = item?.product?.name || item?.product?.itemCode || defaultName;
+
+      const getVal = (v) => (v && typeof v === 'object' && v.parsedValue != null) ? v.parsedValue : v;
+      const rawQty = getVal(item?.totalItemQty) ?? getVal(item?.qty) ?? getVal(item?.itemQty) ?? getVal(item?.qtyPerPack) ?? getVal(item?.quantity);
+
+      const itemQty = rawQty != null ? Number(rawQty) : null;
+      const unit = normalizeUnitLabel(item?.product?.baseUom || item?.product?.uom || pkg?.uom);
+
+      return { name, itemQty, unit };
+    });
+
+    if (itemsList.length === 0) {
+      itemsList.push({
+        name: defaultName,
+        itemQty: pkg?.packageQty != null ? Number(pkg.packageQty) : null,
+        unit: normalizeUnitLabel(pkg?.uom)
+      });
+    }
+
+    return {
+      packageTypeId: pkg.packageTypeId ?? pkg.id,
+      displayName: pkgDef?.name || pkg.type || 'Package',
+      colorCode: colorHex,
+      packageQty: pkg?.packageQty != null ? Number(pkg.packageQty) : 0,
+      items: itemsList
+    };
+  });
+};
+
 const buildOrderItems = (order) => {
   const packages = Array.isArray(order?.packageDTOS) ? order.packageDTOS : [];
   const flattened = [];
@@ -80,8 +145,9 @@ const buildOrderItems = (order) => {
 
     if (transportItems.length) {
       transportItems.forEach((item, itemIdx) => {
-        const itemQty =
-          item?.totalItemQty != null ? Number(item.totalItemQty) : null;
+        const getVal = (v) => (v && typeof v === 'object' && v.parsedValue != null) ? v.parsedValue : v;
+        const rawQty = getVal(item?.totalItemQty) ?? getVal(item?.qty) ?? getVal(item?.itemQty) ?? getVal(item?.qtyPerPack) ?? getVal(item?.quantity);
+        const itemQty = rawQty != null ? Number(rawQty) : null;
         const name =
           item?.product?.name ||
           item?.product?.itemCode ||
@@ -120,6 +186,7 @@ const LoadCard = ({
   arrivalTime,
   dispatchTime,
   items,
+  packages,
   distance,
   duration,
   onConfirm,
@@ -317,101 +384,94 @@ const LoadCard = ({
           </Typography>
         </Box>
       </Box> */}
-      <Typography variant="caption" color="#313131" fontSize={'14px'}>
-        Order Items
-      </Typography>
-      <Box
-        sx={{
-          p: 1.5,
-          borderRadius: 1,
-          backgroundColor: '#DDEDFF',
-          border: '1px solid #276CB9',
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 0.5,
-            mt: 1,
-          }}
-        >
-          {Array.isArray(items) && items.length > 0 ? (
-            items.map((it, i) => (
-              <Box
-                key={`${it.name}-${i}`}
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  width: '100%',
-                }}
-              >
-                <Typography
-                  variant="caption"
-                  fontSize="14px"
-                  color="#0E4E97"
-                  sx={{ fontWeight: 600 }}
-                >
-                  {it.name}
-                </Typography>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 0.5,
-                  }}
-                >
-                  {it.packageQty != null && (
-                    <Typography
-                      variant="caption"
-                      fontSize="14px"
-                      color="#0E4E97"
-                      sx={{ fontWeight: 500 }}
-                    >
-                      {it.packageQty}
-                    </Typography>
-                  )}
-                  {it.packageQty != null && it.itemQty != null && (
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 18 18"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M15.7275 4.65176L9.54 1.26622C9.37468 1.17487 9.18888 1.12695 9 1.12695C8.81112 1.12695 8.62532 1.17487 8.46 1.26622L2.2725 4.65317C2.0958 4.74985 1.94829 4.89221 1.84539 5.06536C1.74248 5.23852 1.68796 5.43612 1.6875 5.63755V12.3622C1.68796 12.5637 1.74248 12.7613 1.84539 12.9344C1.94829 13.1076 2.0958 13.2499 2.2725 13.3466L8.46 16.7336C8.62532 16.8249 8.81112 16.8728 9 16.8728C9.18888 16.8728 9.37468 16.8249 9.54 16.7336L15.7275 13.3466C15.9042 13.2499 16.0517 13.1076 16.1546 12.9344C16.2575 12.7613 16.312 12.5637 16.3125 12.3622V5.63825C16.3124 5.43647 16.2581 5.23842 16.1551 5.06486C16.0522 4.8913 15.9045 4.74862 15.7275 4.65176ZM9 2.25059L14.6489 5.34434L12.5557 6.49044L6.90609 3.39669L9 2.25059ZM9 8.43809L3.35109 5.34434L5.73469 4.03934L11.3836 7.13309L9 8.43809ZM2.8125 6.32872L8.4375 9.407V15.4391L2.8125 12.3629V6.32872ZM15.1875 12.3601L9.5625 15.4391V9.40981L11.8125 8.17864V10.6881C11.8125 10.8373 11.8718 10.9804 11.9773 11.0858C12.0827 11.1913 12.2258 11.2506 12.375 11.2506C12.5242 11.2506 12.6673 11.1913 12.7727 11.0858C12.8782 10.9804 12.9375 10.8373 12.9375 10.6881V7.5627L15.1875 6.32872V12.3594V12.3601Z"
-                        fill="#0E4E97"
-                      />
-                    </svg>
-                  )}
-                  {it.itemQty != null && (
-                    <Typography
-                      variant="caption"
-                      fontSize="14px"
-                      color="#0E4E97"
-                      sx={{ fontWeight: 500 }}
-                    >
-                      {it.itemQty}
-                      {it.unit ? ` ${it.unit}` : ''}
-                    </Typography>
-                  )}
-                </Box>
-              </Box>
-            ))
-          ) : (
-            <Typography
-              variant="caption"
-              fontSize="14px"
-              color="#0E4E97"
-              fontWeight={600}
+      <Box sx={{ mb: 1, display: 'block' }}>
+        <Typography variant="caption" color="#313131" fontSize={'14px'}>
+          Order Packages
+        </Typography>
+      </Box>
+      <Box display="flex" flexWrap="wrap" gap={2}>
+        {Array.isArray(packages) && packages.length > 0 ? (
+          packages.map((group, gIdx) => (
+            <Card
+              key={gIdx}
+              variant="outlined"
+              sx={{
+                flex: '1 1 200px',
+                minWidth: 200,
+                maxWidth: 320,
+                border: `2px solid ${group.colorCode}`,
+                borderRadius: 2,
+                bgcolor: `${group.colorCode}08`,
+                display: 'flex',
+                flexDirection: 'column'
+              }}
             >
-              No items
-            </Typography>
-          )}
-        </Box>
-        <hr style={{ border: '1px solid #8BC1FD80' }} />
+              <CardContent sx={{ p: '12px !important', flexGrow: 1 }}>
+                <Box
+                  display="flex"
+                  justifyContent="space-between"
+                  alignItems="center"
+                  flexWrap="wrap"
+                  gap={0.5}
+                >
+                  <Box display="flex" alignItems="baseline" gap={1} flexWrap="wrap">
+                    <Typography
+                      variant="subtitle2"
+                      fontWeight={600}
+                      sx={{ color: group.colorCode }}
+                    >
+                      {group.displayName}
+                    </Typography>
+                    <Typography
+                      component="span"
+                      sx={{
+                        fontSize: '1rem',
+                        fontWeight: 700,
+                        color: group.colorCode,
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {group.packageQty}
+                    </Typography>
+                  </Box>
+                </Box>
+
+                <Box mt={1} pt={1} borderTop={1} borderColor={`${group.colorCode}40`}>
+                  {group.items.map((it, i) => (
+                    <Box
+                      key={`${it.name}-${i}`}
+                      sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        py: 0.5,
+                        px: 1,
+                        mb: 0.5,
+                        bgcolor: `${group.colorCode}15`,
+                        borderRadius: 1,
+                      }}
+                    >
+                      <Typography variant="body2" component="span" flex={1}>
+                        {it.name}: <strong>{it.itemQty != null ? it.itemQty : (group.packageQty || 0)}</strong>
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              </CardContent>
+            </Card>
+          ))
+        ) : (
+          <Typography
+            variant="caption"
+            fontSize="14px"
+            color="#0E4E97"
+            fontWeight={600}
+          >
+            No items
+          </Typography>
+        )}
+      </Box>
+      <Box sx={{ p: 1.5, mt: 2, borderRadius: 1, backgroundColor: '#DDEDFF', border: '1px solid #276CB9' }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
           <Typography
             variant="caption"
@@ -428,7 +488,8 @@ const LoadCard = ({
             fontWeight={600}
             color="#0E4E97"
           >
-            {itemsTotal ?? 0} ({itemsCount ?? 0} items)
+            {/* {itemsTotal ?? 0} */}
+            ({itemsCount ?? 0} Crates)
           </Typography>
         </Box>
       </Box>
@@ -464,6 +525,7 @@ const LoadScreen = () => {
   const [segmentsDistance, setSegmentsDistance] = useState({});
   const [confirming, setConfirming] = useState(false);
   const [distanceLoading, setDistanceLoading] = useState(false);
+  const [packageDefinitions, setPackageDefinitions] = useState([]);
   const [snackbar, setSnackbar] = useState({
     severity: 'error',
   });
@@ -483,6 +545,14 @@ const LoadScreen = () => {
       }
     };
     checkGoogleMapsStatus();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getAllPackageTypes({ page: 0, size: 9999 }).then((res) => {
+      if (!cancelled) setPackageDefinitions(res?.content ?? []);
+    }).catch(console.error);
+    return () => { cancelled = true; };
   }, []);
 
   const parseJobIdFromUrl = () => {
@@ -580,10 +650,10 @@ const LoadScreen = () => {
         orders.forEach((o) => {
           const key = String(
             o.branchName ||
-              o.deliveryLocationName ||
-              o.customerName ||
-              o.id ||
-              ''
+            o.deliveryLocationName ||
+            o.customerName ||
+            o.id ||
+            ''
           ).toLowerCase();
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
@@ -624,8 +694,8 @@ const LoadScreen = () => {
           const arrivalTime = o.deliveryDateFrom
             ? formatTime(o.deliveryDateFrom)
             : o.orderDate
-            ? formatTime(o.orderDate)
-            : '';
+              ? formatTime(o.orderDate)
+              : '';
           const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
 
           return {
@@ -638,6 +708,7 @@ const LoadScreen = () => {
             arrivalTime,
             dispatchTime,
             items: flattenedItems,
+            rawOrder: o,
           };
         });
 
@@ -735,10 +806,10 @@ const LoadScreen = () => {
         orders.forEach((o) => {
           const key = String(
             o.branchName ||
-              o.deliveryLocationName ||
-              o.customerName ||
-              o.id ||
-              ''
+            o.deliveryLocationName ||
+            o.customerName ||
+            o.id ||
+            ''
           ).toLowerCase();
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
@@ -779,8 +850,8 @@ const LoadScreen = () => {
           const arrivalTime = o.deliveryDateFrom
             ? formatTime(o.deliveryDateFrom)
             : o.orderDate
-            ? formatTime(o.orderDate)
-            : '';
+              ? formatTime(o.orderDate)
+              : '';
           const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
 
           return {
@@ -793,6 +864,7 @@ const LoadScreen = () => {
             arrivalTime,
             dispatchTime,
             items: flattenedItems,
+            rawOrder: o,
           };
         });
 
@@ -895,10 +967,10 @@ const LoadScreen = () => {
         orders.forEach((o) => {
           const key = String(
             o.branchName ||
-              o.deliveryLocationName ||
-              o.customerName ||
-              o.id ||
-              ''
+            o.deliveryLocationName ||
+            o.customerName ||
+            o.id ||
+            ''
           ).toLowerCase();
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
@@ -939,8 +1011,8 @@ const LoadScreen = () => {
           const arrivalTime = o.deliveryDateFrom
             ? formatTime(o.deliveryDateFrom)
             : o.orderDate
-            ? formatTime(o.orderDate)
-            : '';
+              ? formatTime(o.orderDate)
+              : '';
           const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
 
           return {
@@ -953,6 +1025,7 @@ const LoadScreen = () => {
             arrivalTime,
             dispatchTime,
             items: flattenedItems,
+            rawOrder: o,
           };
         });
 
@@ -1170,6 +1243,15 @@ const LoadScreen = () => {
               >
                 <ArrowForwardIosIcon fontSize="small" />
               </IconButton>
+              <IconButton
+                size="small"
+                onClick={() => {
+                  window.location.href = '/?tab=Job%20Tracking';
+                }}
+                title="Close"
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
             </Box>
           </Box>
         </Box>
@@ -1225,6 +1307,7 @@ const LoadScreen = () => {
               <LoadCard
                 key={idx}
                 {...seg}
+                packages={buildOrderPackages(seg.rawOrder, packageDefinitions)}
                 distance={distanceData.distance}
                 duration={distanceData.duration}
                 onConfirm={handleConfirmJob}

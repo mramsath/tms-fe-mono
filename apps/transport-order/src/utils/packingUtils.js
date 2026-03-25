@@ -93,7 +93,7 @@ const getColorFromAttributes = (attrs) => {
   return c?.value || null;
 };
 
-const colorNameToHex = (name) => {
+export const colorNameToHex = (name) => {
   if (!name) return '#757575';
 
   const map = {
