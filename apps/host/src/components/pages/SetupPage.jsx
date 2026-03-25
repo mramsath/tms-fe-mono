@@ -3,7 +3,6 @@ import { Box, Paper } from '@mui/material';
 import { CustomTabs, PageLoader } from '@tms/shared';
 
 // Remote component imports with fallbacks
-import ParameterPage from './ParameterPage';
 
 const RemoteCategoryPageV2 = React.lazy(() =>
   import('mfe_transport_order/CategoryPage').catch(() => {
@@ -32,20 +31,11 @@ const RemotePackageType = React.lazy(() =>
 
 const SetupPage = () => {
   const [tabIndex, setTabIndex] = useState(0);
-  const [components, setComponents] = useState({
-    CategoryPageV2: null,
-    ProductPageV2: null,
-    PackageType: null,
-    ParameterPage: null,
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   const tabs = [
     { label: 'Category' },
     { label: 'Product' },
     { label: 'Package' },
-    { label: 'Parameters' },
   ];
 
   const loadingFallback = (
@@ -81,9 +71,6 @@ const SetupPage = () => {
           <Suspense fallback={loadingFallback}>
             <RemotePackageType />
           </Suspense>
-        )}
-        {tabIndex === 3 && (
-          <ParameterPage />
         )}
       </Box>
     </Paper>
