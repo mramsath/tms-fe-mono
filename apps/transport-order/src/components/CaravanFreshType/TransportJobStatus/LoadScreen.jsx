@@ -14,11 +14,9 @@ import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import {
-  getTransportJob,
-  confirmTransportJob,
-} from '../../../services/TransportJobService';
+import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobService';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
+import { getSetupParameter } from '../../../services/SetupParameterService';
 import { PageLoader } from '@tms/shared';
 import {
   ORDER_STATUSES,
@@ -127,6 +125,7 @@ const LoadCard = ({
   onConfirm,
   confirming,
   distanceLoading,
+  googleMapsEnabled,
 }) => {
   const statusMeta = getOrderStatusMeta(status);
 
@@ -198,7 +197,7 @@ const LoadCard = ({
         {/* Right: schedule info and status chip grouped together */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           {/* Distance and duration badges */}
-          {(distance || distanceLoading || duration || distanceLoading) && (
+          {googleMapsEnabled && (distance || distanceLoading || duration || distanceLoading) && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               {/* Distance Badge */}
               <Box
@@ -466,10 +465,25 @@ const LoadScreen = () => {
   const [confirming, setConfirming] = useState(false);
   const [distanceLoading, setDistanceLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({
-    open: false,
-    message: '',
     severity: 'error',
   });
+  const [googleMapsEnabled, setGoogleMapsEnabled] = useState(false);
+
+  // Check if Google Maps is enabled for this tenant
+  useEffect(() => {
+    const checkGoogleMapsStatus = async () => {
+      try {
+        const tenantId = localStorage.getItem('tenantId');
+        if (tenantId) {
+          const param = await getSetupParameter(tenantId, 'GOOGLE_MAPS_API_KEY');
+          setGoogleMapsEnabled(param?.enabled === true);
+        }
+      } catch (error) {
+        console.error('Error checking Google Maps status:', error);
+      }
+    };
+    checkGoogleMapsStatus();
+  }, []);
 
   const parseJobIdFromUrl = () => {
     try {
@@ -646,6 +660,7 @@ const LoadScreen = () => {
 
   // Fetch distance/time for all segments similar to InfoScreen implementation
   const fetchDistanceData = async (jobData, segmentsData) => {
+    if (!googleMapsEnabled) return;
     if (
       !jobData?.vehicleId ||
       !Array.isArray(segmentsData) ||
@@ -1205,7 +1220,7 @@ const LoadScreen = () => {
           />
         ) : segments.length > 0 ? (
           segments.map((seg, idx) => {
-            const distanceData = segmentsDistance[idx] || {};
+            const distanceData = segmentsDistance[seg.id] || {};
             return (
               <LoadCard
                 key={idx}
@@ -1215,6 +1230,7 @@ const LoadScreen = () => {
                 onConfirm={handleConfirmJob}
                 confirming={confirming}
                 distanceLoading={distanceLoading}
+                googleMapsEnabled={googleMapsEnabled}
               />
             );
           })

@@ -34,6 +34,7 @@ const ALL_ROUTES = [
   'items',
   'packages',
   'routes',
+  'parameters',
   'warehouses',
   'delivery-update',
   'branch manager update',

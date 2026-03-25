@@ -12,6 +12,7 @@ import EditCalendarOutlined from '@mui/icons-material/EditCalendarOutlined';
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import AirlineSeatReclineExtraOutlinedIcon from '@mui/icons-material/AirlineSeatReclineExtraOutlined';
 import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomize';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { isRouteAllowed } from '@tms/shared';
 
 export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
@@ -213,6 +214,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
           icon: <AltRouteIcon />,
           onClick: () => setActiveMenuItem(t('menu.routes')),
           route: 'routes',
+        },
+        {
+          text: t('menu.parameters', 'Parameters'),
+          icon: <SettingsOutlinedIcon />,
+          onClick: () => setActiveMenuItem('Parameters'),
+          route: 'parameters',
         },
       ],
     },

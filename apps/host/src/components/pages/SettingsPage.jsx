@@ -15,15 +15,20 @@ import {
   ListItemText,
   ListItemSecondaryAction,
   useTheme,
+  Tabs,
+  Tab,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import LanguageIcon from '@mui/icons-material/Language';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
+import SettingsIcon from '@mui/icons-material/Settings';
 import { blue, grey } from '@mui/material/colors';
 import { useTheme as useAppTheme, getTenantColors } from '@tms/shared';
+import ParameterPage from './ParameterPage';
 
 const SettingsPage = ({ userInfo }) => {
+  const [tabValue, setTabValue] = useState(0);
   const [notifications, setNotifications] = useState({
     email: true,
     push: false,
@@ -44,6 +49,10 @@ const SettingsPage = ({ userInfo }) => {
   const handleDarkModeChange = (e) => {
     toggleDarkMode();
     setShowSuccess(true);
+  };
+
+  const handleTabChange = (event, newValue) => {
+    setTabValue(newValue);
   };
 
   const renderNotificationsSection = () => (
@@ -182,8 +191,26 @@ const SettingsPage = ({ userInfo }) => {
         </Typography>
       </Box>
 
-      {renderNotificationsSection()}
-      <Box sx={{ mt: 4 }}>{renderPreferencesSection()}</Box>
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+        <Tabs value={tabValue} onChange={handleTabChange} aria-label="settings tabs">
+          <Tab icon={<NotificationsIcon />} iconPosition="start" label="Notifications" />
+          <Tab icon={<SettingsIcon />} iconPosition="start" label="Configurations" />
+        </Tabs>
+      </Box>
+
+      {tabValue === 0 && (
+        <Box>
+          {renderNotificationsSection()}
+          <Box sx={{ mt: 4 }}>{renderPreferencesSection()}</Box>
+        </Box>
+      )}
+
+      {tabValue === 1 && (
+        <Box>
+           <ParameterPage />
+        </Box>
+      )}
+
     </Box>
   );
 };
