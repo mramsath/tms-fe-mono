@@ -1090,6 +1090,7 @@ const RouteScheduleCard = ({
                         transportOrder={transportOrder}
                         selectedDate={selectedDate}
                         isSavingRoute={savingOrderId == transportOrder.id}
+                        packageSummaryByBranch={route.packageSummaryByBranch}
                       />
                     </Box>
                     {/* Only show remove button for editable routes */}
