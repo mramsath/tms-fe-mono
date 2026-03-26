@@ -21,8 +21,6 @@ const ParameterTable = ({
   parameters,
   onEdit,
   onDelete,
-  onToggleReveal,
-  showSensitive,
 }) => {
   const { t } = useTranslation('transportOrder');
 
@@ -54,9 +52,9 @@ const ParameterTable = ({
             }}
           >
             <TableRow>
+              <TableCell sx={{ fontWeight: 600 }}>Module ID</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>KeyDescription</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>KeyID (Technical Key)</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>CategoryId</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>KeyValue</TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
                 {t('actions.actions')}
@@ -66,32 +64,13 @@ const ParameterTable = ({
           <TableBody>
             {parameters.map((param) => (
               <TableRow key={param.id} hover>
+                <TableCell>{param.moduleId || '-'}</TableCell>
                 <TableCell>{param.paramDescription || '-'}</TableCell>
                 <TableCell>{param.paramKey || '-'}</TableCell>
-                <TableCell>{param.categoryId || '-'}</TableCell>
                 <TableCell>
-                  <Box display="flex" alignItems="center" gap={1}>
-                    <Typography variant="body2">
-                      {param.isSensitive && !showSensitive[param.id]
-                        ? '••••••••••••••••'
-                        : param.paramValue}
-                    </Typography>
-                    {param.isSensitive && (
-                      <IconButton
-                        size="small"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleReveal(param.id);
-                        }}
-                      >
-                        {showSensitive[param.id] ? (
-                          <VisibilityOffIcon fontSize="small" />
-                        ) : (
-                          <VisibilityIcon fontSize="small" />
-                        )}
-                      </IconButton>
-                    )}
-                  </Box>
+                  <Typography variant="body2">
+                    {param.paramValue || '-'}
+                  </Typography>
                 </TableCell>
                 <TableCell align="center">
                   <IconButton
@@ -103,16 +82,6 @@ const ParameterTable = ({
                   >
                     <EditIcon fontSize="small" />
                   </IconButton>
-                  {/* onDelete is passed but maybe not implemented yet in service */}
-                  {/* <IconButton
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDelete(param.id);
-                    }}
-                    size="small"
-                  >
-                    <DeleteIcon fontSize="small" />
-                  </IconButton> */}
                 </TableCell>
               </TableRow>
             ))}
@@ -122,5 +91,6 @@ const ParameterTable = ({
     </Box>
   );
 };
+
 
 export default ParameterTable;
