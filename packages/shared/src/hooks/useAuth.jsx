@@ -160,25 +160,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
               .catch((error) => {
                 console.error('Failed to refresh token:', error);
                 // Handle session timeout when token refresh fails
-                console.log('🔄 Session expired - redirecting to login...');
-                setIsLoggedin(false);
-                setToken(null);
-                setUserInfo({
-                  email: '',
-                  username: '',
-                  roles: [],
-                });
-                clearAuthData();
-
-                // Force redirect to login by calling keycloak logout
-                if (kc) {
-                  kc.logout({
-                    redirectUri: window.location.origin
-                  });
-                } else {
-                  // Fallback: reload page to trigger login flow
-                  window.location.reload();
-                }
+                handleSessionTimeout(kc);
               });
           }, 60000); // Run every 60 seconds
 
