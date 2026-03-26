@@ -1,17 +1,17 @@
 import React from 'react';
-import { Box, Typography, useMediaQuery, IconButton } from '@mui/material';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
+import { Box, Typography, useMediaQuery } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
 
 const ParameterCard = ({
   parameter,
+  categoryName,
   onEdit,
   onDelete,
 }) => {
-  const { id, paramKey, paramValue, moduleId, paramDescription } = parameter;
+  const { id, paramKey, paramValue, categoryId, paramDescription } = parameter;
   const { t } = useTranslation('transportOrder');
 
   // Media queries for responsive width
@@ -34,6 +34,11 @@ const ParameterCard = ({
       action: () => onEdit(parameter),
       icon: <EditIcon fontSize="small" />,
     },
+    {
+      label: t('actions.delete') || 'Delete',
+      action: () => onDelete(parameter),
+      icon: <DeleteOutlineIcon fontSize="small" />,
+    },
   ];
 
   return (
@@ -53,14 +58,14 @@ const ParameterCard = ({
         gap: '8px',
       }}
     >
-      {/* Module ID */}
+      {/* Module */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '11px' }}>
-            Module ID
+            Module
           </Typography>
           <Typography variant="body1" sx={{ fontWeight: '600', color: '#1F1E1E', fontSize: '12px' }}>
-            {moduleId || '-'}
+            {categoryName || '-'}
           </Typography>
         </Box>
         <Box sx={{ flexShrink: 0 }}>
@@ -68,7 +73,7 @@ const ParameterCard = ({
         </Box>
       </Box>
 
-      {/* Description as Name */}
+      {/* Description */}
       <Box mt={1}>
         <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '11px' }}>
           Description
@@ -78,7 +83,7 @@ const ParameterCard = ({
         </Typography>
       </Box>
 
-      {/* Param Key as Key ID */}
+      {/* Key ID */}
       <Box>
         <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '11px' }}>
           Key ID (Technical Key)
