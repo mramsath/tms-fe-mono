@@ -134,7 +134,7 @@ export default function TransportOrderItem({
         elevation={0}
         sx={{
           position: 'relative', // ✅ needed for overlay
-          width: 180,
+          width: 'auto',
           height: 32,
           bgcolor: isDraggingDisabled ? '#9E9E9E' : '#488DDA',
           color: 'primary.contrastText',
