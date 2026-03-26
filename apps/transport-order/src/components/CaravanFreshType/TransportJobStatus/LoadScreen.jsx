@@ -419,7 +419,7 @@ const LoadCard = ({
                     <Typography
                       variant="subtitle2"
                       fontWeight={600}
-                      sx={{ color: group.colorCode }}
+                      sx={{ color: group.colorCode, fontSize: '16px' }}
                     >
                       {group.displayName}
                     </Typography>
