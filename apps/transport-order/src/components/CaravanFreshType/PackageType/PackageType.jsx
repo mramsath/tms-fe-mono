@@ -2,8 +2,6 @@ import React, { useEffect, useState } from 'react';
 import PackageTypeCard from './PackageCard';
 import GridViewIcon from '@mui/icons-material/GridView';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
-import EditIcon from '@mui/icons-material/Edit';
-import CloseIcon from '@mui/icons-material/Close';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import PackageTypeTable from './PackageTypeTable';
 import {
@@ -11,15 +9,10 @@ import {
   deletePackageType,
 } from '../../../services/packageTypeService';
 import {
-  Alert,
   Box,
   Button,
-  Typography,
   useMediaQuery,
   useTheme,
-  Divider,
-  IconButton,
-  Stack,
 } from '@mui/material';
 import PackageTypeForm from './PackageForm';
 import {
@@ -35,16 +28,16 @@ import {
 } from '@tms/shared';
 import PackageExcelTable from './PackageExcelTable';
 import PackageTypeExcelModal from './PackageTypeExcelModal';
+import PackageViewModal from './PackageViewModal';
 import {
   generatePackageExcelTemplate,
   processExcelFile,
 } from '../../../utils/excelUtils';
 import {
   convertExcelDataToJson,
-  normalizePackageData,
 } from '../../../utils/packageUtils';
 import { bulkUploadValidationSchema } from '../../../validation/packageValidation';
-import { exportToExcel, exportToCSV } from '@tms/shared';
+import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 import { getTenantColors } from '@tms/shared';
@@ -55,12 +48,6 @@ const PackageTypePageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
   // Package export configuration
   const packageExportHeaders = ['name', 'description', 'active'];
-
-  const packageFieldMapping = {
-    name: 'name',
-    description: 'description',
-    active: 'active',
-  };
 
   const [packageTypes, setPackageTypes] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -124,7 +111,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
             : item
         )
       );
-    } catch (error) {
+    } catch {
       setPackageTypes([]);
     } finally {
       setLoading(false);
@@ -164,7 +151,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
         severity: 'success',
       });
       setRefreshTrigger((prev) => prev + 1);
-    } catch (error) {
+    } catch {
       setSnackbar({
         open: true,
         message: 'Error deleting package type',
@@ -931,179 +918,14 @@ const PackageTypePageV2 = ({ userEmail }) => {
           />
         </PackageTypeExcelModal>
       </ModalView>
-      <ModalView
+      <PackageViewModal
         open={viewModalOpen}
         onClose={handleCloseViewModal}
-        title={t('packageTypes.packageTypeDetails')}
-        maxWidth="sm"
-        hideActions
-        contentSx={{ p: 2 }}
-        titleSx={{ py: 1.5 }}
-        headerActions={
-          viewPackageType ? (
-            <>
-              <IconButton
-                size="small"
-                aria-label="edit package type"
-                onClick={handleViewEdit}
-              >
-                <EditIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                size="small"
-                aria-label="close package view"
-                onClick={handleCloseViewModal}
-              >
-                <CloseIcon fontSize="small" />
-              </IconButton>
-            </>
-          ) : null
-        }
-      >
-        {viewPackageType ? (
-          <PackageDetailsView packageType={viewPackageType} t={t} />
-        ) : (
-          <Box sx={{ minHeight: 120 }}>{t('packageTypes.loading')}</Box>
-        )}
-      </ModalView>
-    </Box>
-  );
-};
-
-const PackageDetailsView = ({ packageType, t }) => {
-  if (!packageType) return null;
-
-  const attributeRows = (packageType.attributes || []).map((attr, index) => ({
-    label: getAttributeLabel(attr, index, t),
-    value: formatAttributeValue(attr),
-  }));
-
-  const generalRows = [
-    {
-      label: t('packageTypes.packageTypeId'),
-      value: packageType.packageTypeId ?? 'N/A',
-    },
-    {
-      label: t('packageTypes.name'),
-      value: packageType.name || 'N/A',
-    },
-    {
-      label: t('packageTypes.description'),
-      value: packageType.description || 'N/A',
-    },
-  ];
-
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="flex-start"
-      >
-        <Box>
-          <Typography variant="h6">
-          {packageType.name || t('packageTypes.packageTypeDetails')}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          #{packageType.packageTypeId ?? 'N/A'}
-        </Typography>
-        </Box>
-      </Stack>
-
-      <Divider />
-
-      <InfoSection title={t('packageTypes.generalInformation')} rows={generalRows} />
-
-      <Divider />
-
-      <InfoSection
-        title={t('packageTypes.attributes')}
-        rows={
-          attributeRows.length > 0
-            ? attributeRows
-            : [{ label: t('packageTypes.attributes'), value: t('packageTypes.noAttributesAdded') }]
-        }
+        packageType={viewPackageType}
+        t={t}
+        onEdit={handleViewEdit}
       />
     </Box>
   );
 };
-
-const InfoSection = ({ title, rows }) => (
-  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-    <Typography variant="subtitle2" color="text.secondary">
-      {title}
-    </Typography>
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-        gap: 0.75,
-      }}
-    >
-      {rows.map((row, index) => (
-        <InfoRow
-          key={`${row.label}-${index}`}
-          label={row.label}
-          value={row.value}
-        />
-      ))}
-    </Box>
-  </Box>
-);
-
-const InfoRow = ({ label, value }) => (
-  <Box
-    sx={{
-      borderRadius: 1,
-      p: 0.75,
-      backgroundColor: '#F7F9FB',
-    }}
-  >
-    <Typography variant="caption" color="text.secondary">
-      {label}
-    </Typography>
-    <Typography variant="body2" fontWeight={600}>
-      {value ?? 'N/A'}
-    </Typography>
-  </Box>
-);
-
-const getAttributeLabel = (attr, index, t) => {
-  const rawLabel = attr?.type || attr?.name || `Attribute ${index + 1}`;
-  const normalized = String(rawLabel).trim().toLowerCase();
-
-  const translationKeyMap = {
-    length: 'packageTypes.length',
-    width: 'packageTypes.width',
-    height: 'packageTypes.height',
-    color: 'packageTypes.color',
-  };
-
-  const translatedKey = translationKeyMap[normalized];
-  return translatedKey ? t(translatedKey) : rawLabel;
-};
-
-const formatAttributeValue = (attr) => {
-  if (!attr) return 'N/A';
-  const isColor =
-    attr.type === 'Color' ||
-    (attr.name && attr.name.toLowerCase().includes('color'));
-  const rawValue = attr.value ?? attr.numberValue ?? attr.stringValue ?? '';
-  const unit = attr.unit ?? attr.unitName ?? attr.unitLabel ?? '';
-  if (isColor && attr.value) {
-    return attr.value;
-  }
-  if (
-    rawValue === undefined ||
-    rawValue === null ||
-    (typeof rawValue === 'string' && rawValue.trim() === '')
-  ) {
-    return 'N/A';
-  }
-  if (unit) {
-    return `${rawValue} ${unit}`.trim();
-  }
-  return String(rawValue);
-};
-
 export default PackageTypePageV2;
