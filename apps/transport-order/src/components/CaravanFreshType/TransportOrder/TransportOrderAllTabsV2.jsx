@@ -3039,7 +3039,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       return;
     }
     try {
-      const res = await createBulkTransportOrdersERPV2(ordersPayload);
+      const res = await createBulkTransportOrdersERP(ordersPayload);
       if (res && !res.error) {
         setSnackbar({
           open: true,

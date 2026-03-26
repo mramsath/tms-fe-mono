@@ -3,6 +3,7 @@ import { Box, Paper } from '@mui/material';
 import { CustomTabs, PageLoader } from '@tms/shared';
 
 // Remote component imports with fallbacks
+
 const RemoteCategoryPageV2 = React.lazy(() =>
   import('mfe_transport_order/CategoryPage').catch(() => {
     return {
@@ -27,15 +28,9 @@ const RemotePackageType = React.lazy(() =>
   })
 );
 
+
 const SetupPage = () => {
   const [tabIndex, setTabIndex] = useState(0);
-  const [components, setComponents] = useState({
-    CategoryPageV2: null,
-    ProductPageV2: null,
-    PackageType: null,
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   const tabs = [
     { label: 'Category' },
