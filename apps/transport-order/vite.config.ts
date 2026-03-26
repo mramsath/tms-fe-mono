@@ -12,6 +12,7 @@ export default defineConfig(() => ({
     dedupe: ['react', 'react-dom', '@emotion/react', '@emotion/styled'],
     alias: {
       '@tms/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),
+      '@services/SetupParameterService': path.resolve(__dirname, '../host/src/services/SetupParameterService.js'),
     },
   },
   server: {

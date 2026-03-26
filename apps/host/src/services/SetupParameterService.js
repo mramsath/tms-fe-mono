@@ -24,10 +24,21 @@ export const getSetupParameters = async (tenantId) => {
 };
 
 /**
- * Get a specific setup parameter for a tenant
+ * Get a specific setup parameter for a tenant by key or ID
  */
 export const getSetupParameter = async (tenantId, paramKey) => {
-  return null;
+  try {
+    const parameters = await getSetupParameters(tenantId);
+    // Find by ID or string key (if paramKey is a string like 'GOOGLE_MAPS_API_KEY')
+    return parameters.find(p => 
+      p.paramKey === String(paramKey) || 
+      p.id === Number(paramKey) ||
+      p.paramDescription === String(paramKey) // Fallback check
+    ) || null;
+  } catch (error) {
+    console.error('Error fetching setup parameter:', error);
+    return null;
+  }
 };
 
 /**
