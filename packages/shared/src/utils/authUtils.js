@@ -14,31 +14,22 @@ export const clearAuthData = () => {
 };
 
 /**
- * Handles session timeout by clearing auth data and redirecting to login
+ * Handles session timeout by clearing auth data and notifying the UI
  * @param {Object} keycloak - Keycloak instance
  */
 export const handleSessionTimeout = (keycloak) => {
-  console.log('🚨 Session timeout detected, redirecting to login...');
+  console.log('🚨 Session timeout detected, notifying UI...');
   
-  // Clear local authentication data
-  clearAuthData();
+  // Clear local authentication data - keep it for now so we can potentially "Extend"
+  // If we clear it immediately, "Extend" might be harder if it needs old info
+  // But standard practice is to clear it when session is dead.
+  // clearAuthData();
   
-  // If keycloak instance is available, logout and redirect
-  if (keycloak) {
-    try {
-      keycloak.logout({
-        redirectUri: window.location.origin
-      });
-    } catch (error) {
-      console.error('Error during keycloak logout:', error);
-      // Fallback: reload page to trigger login flow
-      window.location.reload();
-    }
-  } else {
-    // Fallback: redirect to current page to trigger login flow
-    console.log('No keycloak instance available, reloading page...');
-    window.location.reload();
-  }
+  // Dispatch custom event for the UI to show a popup
+  const event = new CustomEvent('tms-session-expired', { 
+    detail: { keycloak } 
+  });
+  window.dispatchEvent(event);
 };
 
 /**
@@ -90,22 +81,12 @@ export const createAuthErrorInterceptor = (keycloak) => {
         } catch (refreshError) {
           console.error('❌ Token refresh failed:', refreshError);
           // Token refresh failed - session is truly expired
-          clearAuthData();
-          
-          try {
-            keycloak.logout({
-              redirectUri: window.location.origin
-            });
-          } catch (logoutError) {
-            console.error('Error during keycloak logout:', logoutError);
-            window.location.reload();
-          }
+          handleSessionTimeout(keycloak);
         }
       } else {
-        // No keycloak instance or not authenticated - clear auth and reload
-        console.log('⚠️ No valid Keycloak session, clearing auth data...');
-        clearAuthData();
-        window.location.reload();
+        // No keycloak instance or not authenticated
+        console.log('⚠️ No valid Keycloak session detected');
+        handleSessionTimeout(keycloak);
       }
     }
     return Promise.reject(error);
