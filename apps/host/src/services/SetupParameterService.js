@@ -9,13 +9,11 @@ export const getSetupParameters = async (tenantId) => {
       params: { size: 1000 }
     });
     return response.data.content.map(param => ({
-      categoryId: param.categoryId,
-      id: param.keyId,
-      paramKey: param.keyId != null ? String(param.keyId) : '',
+      id: param.Id, // Using the new Long ID
+      moduleId: param.categoryId,
+      paramKey: param.keyId || '',
       paramDescription: param.keyDescription || '',
       paramValue: param.keyValue || '',
-      enabled: param.enabled ?? true,
-      isSensitive: param.isSensitive ?? false,
     }));
   } catch (error) {
     console.error('Error fetching setup parameters:', error);
@@ -24,10 +22,20 @@ export const getSetupParameters = async (tenantId) => {
 };
 
 /**
- * Get a specific setup parameter for a tenant
+ * Get a specific setup parameter for a tenant by key or ID
  */
 export const getSetupParameter = async (tenantId, paramKey) => {
-  return null;
+  try {
+    const parameters = await getSetupParameters(tenantId);
+    // Find by ID or string key
+    return parameters.find(p => 
+      p.paramKey === String(paramKey) || 
+      p.id === Number(paramKey)
+    ) || null;
+  } catch (error) {
+    console.error('Error fetching setup parameter:', error);
+    return null;
+  }
 };
 
 /**
@@ -36,14 +44,15 @@ export const getSetupParameter = async (tenantId, paramKey) => {
 export const upsertSetupParameter = async (tenantId, data) => {
   try {
     const dto = {
-      keyId: parseInt(data.paramKey, 10) || null, // ensure it's an integer for the backend
+      keyId: data.paramKey,
       keyDescription: data.paramDescription,
       keyValue: data.paramValue,
+      categoryId: data.moduleId,
       tenantId: tenantId,
     };
 
-    if (data.categoryId) {
-      const response = await coreApiClient.put(`/config-parameter-attributes/${data.categoryId}`, dto);
+    if (data.id) {
+      const response = await coreApiClient.put(`/config-parameter-attributes/${data.id}`, dto);
       return response.data;
     } else {
       const response = await coreApiClient.post('/config-parameter-attributes', dto);
@@ -54,3 +63,4 @@ export const upsertSetupParameter = async (tenantId, data) => {
     throw error;
   }
 };
+

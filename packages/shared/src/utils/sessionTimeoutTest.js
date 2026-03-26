@@ -59,13 +59,26 @@ export const checkSessionStatus = () => {
   }
 };
 
+/**
+ * Triggers the session expiry popup for testing
+ */
+export const triggerExpiryPopup = () => {
+  console.log('🧪 Triggering session expiry popup...');
+  const event = new CustomEvent('tms-session-expired', { 
+    detail: { keycloak: window.keycloakInstance } 
+  });
+  window.dispatchEvent(event);
+};
+
 // Make functions available globally for testing
 if (typeof window !== 'undefined') {
   window.testSessionTimeout = testSessionTimeout;
   window.checkSessionStatus = checkSessionStatus;
+  window.triggerExpiryPopup = triggerExpiryPopup;
   
   console.log('🧪 Session timeout testing utilities loaded!');
   console.log('Available commands:');
   console.log('- testSessionTimeout() - Simulate session timeout');
   console.log('- checkSessionStatus() - Check current session status');
+  console.log('- triggerExpiryPopup() - Trigger the new expiry popup UI');
 }

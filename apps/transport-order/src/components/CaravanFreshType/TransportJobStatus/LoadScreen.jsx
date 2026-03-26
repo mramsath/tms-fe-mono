@@ -19,7 +19,7 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobService';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
-import { getSetupParameter } from '../../../services/SetupParameterService';
+import { getSetupParameter } from '@services/SetupParameterService';
 import { PageLoader } from '@tms/shared';
 import {
   ORDER_STATUSES,
@@ -418,7 +418,7 @@ const LoadCard = ({
                     <Typography
                       variant="subtitle2"
                       fontWeight={600}
-                      sx={{ color: group.colorCode }}
+                      sx={{ color: group.colorCode, fontSize: '16px' }}
                     >
                       {group.displayName}
                     </Typography>

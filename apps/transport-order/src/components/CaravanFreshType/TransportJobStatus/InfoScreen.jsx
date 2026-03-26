@@ -35,7 +35,7 @@ import {
   getTransportOrder,
   updateTransportOrderItemQuantities,
 } from '../../../services/TransportOrderService';
-import { getSetupParameter } from '../../../services/SetupParameterService';
+import { getSetupParameter } from '@services/SetupParameterService';
 import { LoadingSpinner } from '@tms/shared';
 import {
   ORDER_STATUSES,
