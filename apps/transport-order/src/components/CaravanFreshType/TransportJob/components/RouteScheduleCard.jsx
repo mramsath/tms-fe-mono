@@ -1102,10 +1102,7 @@ const RouteScheduleCard = ({
                           onRemoveTransportOrder(routeId, transportOrder.id)
                         }
                         sx={{
-                          position: 'absolute',
-                          right: { xs: 28, sm: 30, md: 33 },
-                          top: '50%',
-                          transform: 'translateY(-50%)',
+                          ml: 'auto',
                           bgcolor: 'background.paper',
                           boxShadow: 1,
                           width: { xs: 18, sm: 19, md: 20 },

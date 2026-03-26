@@ -43,9 +43,7 @@ const ParameterPage = () => {
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [displayMode, setDisplayMode] = useState('list');
-  const [selectedStatus, setSelectedStatus] = useState('All');
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
-  const [showSensitive, setShowSensitive] = useState({});
 
   const { t } = useTranslation('transportOrder');
   const theme = useTheme();
@@ -56,10 +54,8 @@ const ParameterPage = () => {
   const [editingParam, setEditingParam] = useState({
     paramKey: '',
     paramValue: '',
-    enabled: true,
-    categoryId: '',
+    moduleId: '',
     paramDescription: '',
-    isSensitive: false,
   });
 
   const tenantId = localStorage.getItem('tenantId');
@@ -95,19 +91,16 @@ const ParameterPage = () => {
     if (param) {
       setEditingParam({
         ...param,
-        categoryId: param.categoryId || '',
+        moduleId: param.moduleId || '',
         paramDescription: param.paramDescription || '',
-        isSensitive: param.isSensitive || false,
       });
       setIsEditMode(true);
     } else {
       setEditingParam({
         paramKey: '',
         paramValue: '',
-        enabled: true,
-        categoryId: '',
+        moduleId: '',
         paramDescription: '',
-        isSensitive: false,
       });
       setIsEditMode(false);
     }
@@ -119,10 +112,8 @@ const ParameterPage = () => {
     setEditingParam({
       paramKey: '',
       paramValue: '',
-      enabled: true,
-      categoryId: '',
+      moduleId: '',
       paramDescription: '',
-      isSensitive: false,
     });
   };
 
@@ -158,13 +149,6 @@ const ParameterPage = () => {
     }
   };
 
-  const handleToggleReveal = (id) => {
-    setShowSensitive((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
-
   const handleCloseSnackbar = () => {
     setSnackbar((prev) => ({ ...prev, open: false }));
   };
@@ -176,12 +160,6 @@ const ParameterPage = () => {
 
   const clearAllFilters = () => {
     setSearchQuery('');
-    setSelectedStatus('All');
-    setCurrentPage(1);
-  };
-
-  const handleStatusClick = (status) => {
-    setSelectedStatus(status);
     setCurrentPage(1);
   };
 
@@ -190,26 +168,16 @@ const ParameterPage = () => {
       !searchQuery ||
       param.paramKey?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       param.paramDescription?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      param.paramValue?.toLowerCase().includes(searchQuery.toLowerCase());
+      param.paramValue?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      param.moduleId?.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesStatus =
-      selectedStatus === 'All' ||
-      (selectedStatus === 'Enabled' && param.enabled) ||
-      (selectedStatus === 'Disabled' && !param.enabled);
-
-    return matchesSearch && matchesStatus;
+    return matchesSearch;
   });
 
   const paginatedParameters = filteredParameters.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize
   );
-
-  const parameterStatuses = [
-    { status: 'All', displayName: 'All', count: filteredParameters.length },
-    { status: 'Enabled', displayName: 'Enabled', count: filteredParameters.filter(p => p.enabled).length },
-    { status: 'Disabled', displayName: 'Disabled', count: filteredParameters.filter(p => !p.enabled).length },
-  ];
 
   if (loading) {
     return (
@@ -244,14 +212,6 @@ const ParameterPage = () => {
           flexWrap: 'wrap',
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 'fit-content' }}>
-          <StatusIndicators
-            statuses={parameterStatuses}
-            selectedStatus={selectedStatus}
-            handleStatusClick={handleStatusClick}
-          />
-        </Box>
-
         <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 'fit-content' }}>
           <GenericSearch
             onSearch={handleSearch}
@@ -260,7 +220,7 @@ const ParameterPage = () => {
             value={searchQuery}
           />
 
-          {(searchQuery || selectedStatus !== 'All') && (
+          {searchQuery && (
             <Button
               variant="outlined"
               onClick={clearAllFilters}
@@ -331,8 +291,6 @@ const ParameterPage = () => {
                 key={param.id}
                 parameter={param}
                 onEdit={handleOpenDialog}
-                onToggleReveal={handleToggleReveal}
-                showSensitive={showSensitive}
               />
             ))}
           </Box>
@@ -340,11 +298,10 @@ const ParameterPage = () => {
           <ParameterTable
             parameters={paginatedParameters}
             onEdit={handleOpenDialog}
-            onToggleReveal={handleToggleReveal}
-            showSensitive={showSensitive}
           />
         )}
       </Box>
+
 
       {/* Pagination */}
       <PaginationComponent
@@ -379,11 +336,21 @@ const ParameterPage = () => {
             helperText="Unique technical key for this parameter."
           />
           <TextField
+            label="Module ID"
+            name="moduleId"
+            value={editingParam.moduleId}
+            onChange={handleDialogChange}
+            fullWidth
+            disabled={isEditMode}
+            helperText="Parameter module (e.g., MAPS, SYSTEM)."
+          />
+          <TextField
             label="Description"
             name="paramDescription"
             value={editingParam.paramDescription}
             onChange={handleDialogChange}
             fullWidth
+            disabled={isEditMode}
           />
           <TextField
             label="Value"
@@ -394,31 +361,6 @@ const ParameterPage = () => {
             multiline
             rows={2}
           />
-          <Box display="flex" gap={4}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={editingParam.enabled}
-                  onChange={handleDialogChange}
-                  name="enabled"
-                  color="primary"
-                />
-              }
-              label={editingParam.enabled ? 'Enabled' : 'Disabled'}
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  style={{ padding: 0, marginRight: 8 }}
-                  checked={editingParam.isSensitive}
-                  onChange={handleDialogChange}
-                  name="isSensitive"
-                  color="primary"
-                />
-              }
-              label="Is Sensitive (Masked in table)"
-            />
-          </Box>
           <Box display="flex" justifyContent="flex-end" gap={2} mt={2}>
             <Button onClick={handleCloseDialog}>Cancel</Button>
             <Button
