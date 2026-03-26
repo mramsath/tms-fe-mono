@@ -278,7 +278,7 @@ const ParameterPage = () => {
           )}
 
           <SplitButton
-            label="New Parameter"
+            label="Parameter"
             onLabelClick={() => handleOpenDialog()}
             showDropdown={false}
           />
@@ -409,7 +409,7 @@ const ParameterPage = () => {
             <FormControlLabel
               control={
                 <Checkbox
-                   style={{ padding: 0, marginRight: 8 }}
+                  style={{ padding: 0, marginRight: 8 }}
                   checked={editingParam.isSensitive}
                   onChange={handleDialogChange}
                   name="isSensitive"

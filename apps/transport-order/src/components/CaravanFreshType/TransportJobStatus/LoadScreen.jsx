@@ -19,7 +19,7 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobService';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
-import { getSetupParameter } from '../../../services/SetupParameterService';
+import { getSetupParameter } from '@services/SetupParameterService';
 import { PageLoader } from '@tms/shared';
 import {
   ORDER_STATUSES,
