@@ -10,10 +10,8 @@ const ParameterCard = ({
   parameter,
   onEdit,
   onDelete,
-  onToggleReveal,
-  showSensitive,
 }) => {
-  const { id, paramKey, paramValue, categoryId, paramDescription, isSensitive } = parameter;
+  const { id, paramKey, paramValue, moduleId, paramDescription } = parameter;
   const { t } = useTranslation('transportOrder');
 
   // Media queries for responsive width
@@ -55,8 +53,23 @@ const ParameterCard = ({
         gap: '8px',
       }}
     >
+      {/* Module ID */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '11px' }}>
+            Module ID
+          </Typography>
+          <Typography variant="body1" sx={{ fontWeight: '600', color: '#1F1E1E', fontSize: '12px' }}>
+            {moduleId || '-'}
+          </Typography>
+        </Box>
+        <Box sx={{ flexShrink: 0 }}>
+          <ThreeDotMenu options={menuOptions} />
+        </Box>
+      </Box>
+
       {/* Description as Name */}
-      <Box>
+      <Box mt={1}>
         <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '11px' }}>
           Description
         </Typography>
@@ -75,21 +88,6 @@ const ParameterCard = ({
         </Typography>
       </Box>
 
-      {/* Category ID */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '8px' }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '11px' }}>
-            Category ID
-          </Typography>
-          <Typography variant="body1" sx={{ fontWeight: '600', color: '#1F1E1E', fontSize: '12px' }}>
-            {categoryId || '-'}
-          </Typography>
-        </Box>
-        <Box sx={{ flexShrink: 0 }}>
-          <ThreeDotMenu options={menuOptions} />
-        </Box>
-      </Box>
-
       {/* Value */}
       <Box>
         <Typography variant="body2" sx={{ fontWeight: '400', color: '#4A4A4A', fontSize: '11px' }}>
@@ -97,13 +95,8 @@ const ParameterCard = ({
         </Typography>
         <Box display="flex" alignItems="center" gap={0.5}>
           <Typography variant="body1" sx={{ fontWeight: '600', color: '#1F1E1E', fontSize: '12px', wordBreak: 'break-all' }}>
-            {isSensitive && !showSensitive[id] ? '••••••••' : paramValue}
+            {paramValue || '-'}
           </Typography>
-          {isSensitive && (
-            <IconButton size="small" onClick={() => onToggleReveal(id)} sx={{ p: 0.5 }}>
-              {showSensitive[id] ? <VisibilityOffIcon sx={{ fontSize: '14px' }} /> : <VisibilityIcon sx={{ fontSize: '14px' }} />}
-            </IconButton>
-          )}
         </Box>
       </Box>
     </Box>

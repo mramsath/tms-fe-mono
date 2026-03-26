@@ -2979,7 +2979,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           open: true,
           message: hasUpdates
             ? 'Transport orders updated successfully!'
-            : 'Transport orders created successfully!',
+            : 'Transport orders created successfully. Please navigate to the Transport Job screen',
           severity: 'success',
         });
         fetchTransportOrders();
@@ -3043,7 +3043,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       if (res && !res.error) {
         setSnackbar({
           open: true,
-          message: 'Transport orders created successfully!',
+          message:
+            'Transport orders created successfully. Please navigate to the Transport Job screen',
           severity: 'success',
         });
         fetchTransportOrders();
