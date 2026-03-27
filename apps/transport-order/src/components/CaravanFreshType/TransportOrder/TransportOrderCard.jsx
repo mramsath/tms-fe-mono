@@ -228,7 +228,7 @@ const TransportOrderCard = ({
                 marginBottom: '4px',
               }}
             >
-              Crate Qty
+              {t('orders.crates')}
             </Typography>
             <Box
               sx={{
@@ -431,7 +431,7 @@ const TransportOrderCard = ({
               marginBottom: '4px',
             }}
           >
-            {t('orders.orderDateTime') || 'Order Date'}
+            {t('orders.orderDate') || 'Order Date'}
           </Typography>
           <Typography
             variant="body1"

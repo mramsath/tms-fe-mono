@@ -169,56 +169,64 @@ export const extractBranchesFromCustomers = (customers) => {
 export const getTransportOrderItemCount = (order) => {
   if (!order) return 0;
 
+  const productSet = new Set();
+
   if (Array.isArray(order.packageDTOS)) {
-    return order.packageDTOS.reduce((total, pkg) => {
-      const itemCount = Array.isArray(pkg?.transportItemDTOS)
-        ? pkg.transportItemDTOS.length
-        : 0;
-      return total + itemCount;
-    }, 0);
+    order.packageDTOS.forEach((pkg) => {
+      (pkg.transportItemDTOS || []).forEach((item) => {
+        const productName = item.product?.name;
+        if (productName) {
+          productSet.add(productName);
+        }
+      });
+    });
+
+    return productSet.size;
   }
 
   if (Array.isArray(order.transportItemDTOS)) {
-    return order.transportItemDTOS.length;
+    order.transportItemDTOS.forEach((item) => {
+      const productName = item.product?.name;
+      if (productName) {
+        productSet.add(productName);
+      }
+    });
+
+    return productSet.size;
   }
 
   return Number(order.productCount) || 0;
 };
 
 export const getTransportOrderCrateCount = (order) => {
-  if (!order) return 0;
+  if (!order || !Array.isArray(order.packageDTOS)) return 0;
 
-  const resolvePackageQty = (packageQty) => {
-    if (typeof packageQty === 'number') {
-      return packageQty;
-    }
+  const grouped = {};
 
-    if (packageQty && typeof packageQty.parsedValue === 'number') {
-      return packageQty.parsedValue;
-    }
+  order.packageDTOS.forEach((pkg) => {
+    (pkg.transportItemDTOS || []).forEach((item) => {
+      const name = item.product?.name || 'Unknown Product';
 
-    return Number(packageQty) || 0;
-  };
+      const factor =
+        item.product?.uomData?.find((u) => u.uomCode === 'CRATE')?.factor || 1;
 
-  if (Array.isArray(order.packageDTOS)) {
-    return order.packageDTOS.reduce((total, pkg) => {
-      const packageQty = resolvePackageQty(pkg?.packageQty);
-      const itemCount = Array.isArray(pkg?.transportItemDTOS)
-        ? pkg.transportItemDTOS.length
-        : 0;
+      if (!grouped[name]) {
+        grouped[name] = {
+          totalQty: 0,
+          factor,
+        };
+      }
 
-      // Each product row in the details dialog shows the package crate value.
-      return total + (itemCount > 0 ? packageQty * itemCount : packageQty);
-    }, 0);
-  }
+      grouped[name].totalQty += Number(item.totalItemQty || 0);
+    });
+  });
 
-  if (order.packageQty !== undefined && order.packageQty !== null) {
-    return resolvePackageQty(order.packageQty);
-  }
-
-  return 0;
+  // ✅ calculate total crate count
+  return Object.values(grouped).reduce((total, data) => {
+    const packageCount = Math.ceil(data.totalQty / data.factor);
+    return total + packageCount;
+  }, 0);
 };
-
 // Data organization utilities
 export const organizeBulkUploadData = (
   rawData,

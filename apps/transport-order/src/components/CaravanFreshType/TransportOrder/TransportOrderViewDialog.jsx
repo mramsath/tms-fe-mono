@@ -231,24 +231,58 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                 <Table>
                   <TableHead sx={{ bgcolor: '#f5f7fa' }}>
                     <TableRow>
-                      <TableCell><b>Product Name</b></TableCell>
-                      <TableCell><b>Product Quantity</b></TableCell>
-                      <TableCell><b>Crate</b></TableCell>
+                      <TableCell>
+                        <b>Product Name</b>
+                      </TableCell>
+                      <TableCell>
+                        <b>Product Quantity</b>
+                      </TableCell>
+                      <TableCell>
+                        <b>Crate</b>
+                      </TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {order.packageDTOS.flatMap(pkg =>
-                      pkg.transportItemDTOS ? pkg.transportItemDTOS.map(item => ({ item, pkg })) : []
-                    ).map(({ item, pkg }) => (
-                      <TableRow key={item.id}>
-                        <TableCell>
-                          {item.product?.name || 'Unknown Product'}
-                          {item.product?.itemCode && ` (${item.product.itemCode})`}
-                        </TableCell>
-                        <TableCell>{item.totalItemQty || item.qtyPerPack || 0}</TableCell>
-                        <TableCell>{pkg.packageQty}</TableCell>
-                      </TableRow>
-                    ))}
+                    {(() => {
+                      const grouped = {};
+
+                      order.packageDTOS.forEach((pkg) => {
+                        (pkg.transportItemDTOS || []).forEach((item) => {
+                          const name = item.product?.name || 'Unknown Product';
+                          const factor =
+                            item.product?.uomData?.find(
+                              (u) => u.uomCode === 'CRATE'
+                            )?.factor || 1;
+
+                          if (!grouped[name]) {
+                            grouped[name] = {
+                              totalQty: 0,
+                              factor,
+                            };
+                          }
+
+                          grouped[name].totalQty += Number(
+                            item.totalItemQty || 0
+                          );
+                        });
+                      });
+
+                      return Object.entries(grouped).map(
+                        ([name, data], index) => {
+                          const packageCount = Math.ceil(
+                            data.totalQty / data.factor
+                          );
+
+                          return (
+                            <TableRow key={index}>
+                              <TableCell>{name}</TableCell>
+                              <TableCell>{data.totalQty}</TableCell>
+                              <TableCell>{packageCount}</TableCell>
+                            </TableRow>
+                          );
+                        }
+                      );
+                    })()}
                   </TableBody>
                 </Table>
               </TableContainer>
