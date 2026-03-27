@@ -25,7 +25,7 @@ import {
 } from '@mui/icons-material';
 import { SnackbarComponentMUI, LoadingSpinner, getTenantColors } from '@tms/shared';
 import { sendDeliveryUpdate } from '../../../services/DeliveyService';
-import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
+import { getAllTransportJobsByFilter } from '../../../services/TransportJobServicesV2';
 import {
   ORDER_STATUSES,
   ORDER_STATUS_DISPLAY_NAMES,

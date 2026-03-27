@@ -34,7 +34,7 @@ import {
 import { Calendar } from 'primereact/calendar';
 import { SnackbarComponentMUI, LoadingSpinner, getTenantColors } from '@tms/shared';
 // Services
-import { searchBranchManagerJobs, confirmTransportJob } from '../../../services/TransportJobService';
+import { searchBranchManagerJobs, confirmTransportJob } from '../../../services/TransportJobServicesV2';
 import { confirmOrders } from '../../../services/TransportOrderService';
 // Constants
 import {

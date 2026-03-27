@@ -51,7 +51,7 @@ import {
   getAllVehicles,
   getAllCustomers,
 } from '../../../services/TransportOrderService';
-import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
+import { getAllTransportJobsByFilter } from '../../../services/TransportJobServicesV2';
 import {
   DEFAULT_JOB_STATUS,
   JOB_STATUS_COLORS,
