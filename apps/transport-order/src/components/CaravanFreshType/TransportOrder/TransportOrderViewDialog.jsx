@@ -22,7 +22,10 @@ import {
   PRIORITY_COLORS,
   ORDER_PRIORITY_DISPLAY_NAMES,
 } from '../../../constants/transportOrderConstants';
-import { formatDateTime } from '../../../utils/transportOrderUtils';
+import {
+  formatDateTime,
+  formatBranchNameForDisplay,
+} from '../../../utils/transportOrderUtils';
 
 const formatStatusLabel = (value) => {
   if (!value) return 'Unknown';
@@ -110,7 +113,7 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                 Branch
               </Typography>
               <Typography variant="body1" sx={{ mb: 1 }}>
-                {order.branchName}
+                {formatBranchNameForDisplay(order.branchName)}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>

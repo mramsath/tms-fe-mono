@@ -27,6 +27,7 @@ import {
   formatDateTime,
   getTransportOrderItemCount,
   getTransportOrderCrateCount,
+  formatBranchNameForDisplay,
 } from '../../../utils/transportOrderUtils';
 
 /**
@@ -243,7 +244,9 @@ const TransportOrderTable = ({
                       ? order.routeNames.join(', ')
                       : order.routeName || '-'}
                   </TableCell>
-                  <TableCell>{order.branchName || 'Unknown'}</TableCell>
+                  <TableCell>
+                    {formatBranchNameForDisplay(order.branchName)}
+                  </TableCell>
 
                   <TableCell align="center">
                     <Box
