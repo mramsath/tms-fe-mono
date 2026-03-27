@@ -17,7 +17,7 @@ import { getAllRouteswithbranch } from '../../../services/CaravanFreshType/Route
 import {
   deleteTransportJob,
   getAllTransportJobs,
-} from '../../../services/TransportJobService';
+} from '../../../services/TransportJobServicesV2';
 import { getCategoryProductMasterData } from '../../../services/CategoryService';
 import { getAllPackageTypes } from '../../../services/packageTypeService';
 import {
