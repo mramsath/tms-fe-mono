@@ -11,14 +11,14 @@ import {
   IconButton,
   Typography,
 } from '@mui/material';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useTranslation } from 'react-i18next';
 
 const ParameterTable = ({
   parameters,
+  categories,
+  getCategoryName,
   onEdit,
   onDelete,
 }) => {
@@ -52,10 +52,10 @@ const ParameterTable = ({
             }}
           >
             <TableRow>
-              <TableCell sx={{ fontWeight: 600 }}>Module ID</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>KeyDescription</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>KeyID (Technical Key)</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>KeyValue</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Module</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Description</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Key ID (Technical Key)</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Value</TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
                 {t('actions.actions')}
               </TableCell>
@@ -64,7 +64,7 @@ const ParameterTable = ({
           <TableBody>
             {parameters.map((param) => (
               <TableRow key={param.id} hover>
-                <TableCell>{param.moduleId || '-'}</TableCell>
+                <TableCell>{getCategoryName(param.categoryId)}</TableCell>
                 <TableCell>{param.paramDescription || '-'}</TableCell>
                 <TableCell>{param.paramKey || '-'}</TableCell>
                 <TableCell>
@@ -82,6 +82,16 @@ const ParameterTable = ({
                   >
                     <EditIcon fontSize="small" />
                   </IconButton>
+                  <IconButton
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete(param);
+                    }}
+                    size="small"
+                    color="error"
+                  >
+                    <DeleteOutlineIcon fontSize="small" />
+                  </IconButton>
                 </TableCell>
               </TableRow>
             ))}
@@ -91,6 +101,5 @@ const ParameterTable = ({
     </Box>
   );
 };
-
 
 export default ParameterTable;

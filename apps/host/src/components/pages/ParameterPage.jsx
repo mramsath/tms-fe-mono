@@ -2,22 +2,26 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Typography,
-  Switch,
   TextField,
   Button,
-  FormControlLabel,
   CircularProgress,
-  DialogContent,
-  DialogActions,
   ToggleButton,
   ToggleButtonGroup,
   useTheme,
   useMediaQuery,
-  Checkbox,
+  Autocomplete,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  DialogContentText,
 } from '@mui/material';
 import {
   getSetupParameters,
   upsertSetupParameter,
+  deleteAttribute,
+  getCategories,
+  createCategory,
 } from '../../services/SetupParameterService';
 import {
   GenericSearch,
@@ -26,7 +30,6 @@ import {
   SnackbarComponentMUI,
   ModalView,
   PageLoader,
-  StatusIndicators,
 } from '@tms/shared';
 import GridViewIcon from '@mui/icons-material/GridView';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
@@ -36,6 +39,7 @@ import ParameterCard from './ParameterCard';
 
 const ParameterPage = () => {
   const [allParameters, setAllParameters] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -49,16 +53,45 @@ const ParameterPage = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
 
+  // Parameter dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingParam, setEditingParam] = useState({
     paramKey: '',
     paramValue: '',
-    moduleId: '',
+    categoryId: null,
     paramDescription: '',
   });
 
+  // Category (Module) dialog state
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [newCategory, setNewCategory] = useState({ categoryName: '', description: '' });
+  const [savingCategory, setSavingCategory] = useState(false);
+
+  // Delete confirm dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingParam, setDeletingParam] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
   const tenantId = localStorage.getItem('tenantId');
+
+  // Helper to resolve categoryId → categoryName
+  const getCategoryName = useCallback(
+    (categoryId) => {
+      const cat = categories.find((c) => c.id === categoryId);
+      return cat ? cat.categoryName : categoryId ? `#${categoryId}` : '-';
+    },
+    [categories]
+  );
+
+  const fetchCategories = useCallback(async () => {
+    try {
+      const data = await getCategories();
+      setCategories(data || []);
+    } catch (error) {
+      console.error('Failed to fetch categories:', error);
+    }
+  }, []);
 
   const fetchAllParameters = useCallback(async () => {
     if (!tenantId) {
@@ -83,15 +116,16 @@ const ParameterPage = () => {
   }, [tenantId]);
 
   useEffect(() => {
+    fetchCategories();
     fetchAllParameters();
-  }, [fetchAllParameters]);
+  }, [fetchCategories, fetchAllParameters]);
 
-  // Dialog Handlers
+  // ===== Parameter Dialog Handlers =====
   const handleOpenDialog = (param = null) => {
     if (param) {
       setEditingParam({
         ...param,
-        moduleId: param.moduleId || '',
+        categoryId: param.categoryId ?? null,
         paramDescription: param.paramDescription || '',
       });
       setIsEditMode(true);
@@ -99,7 +133,7 @@ const ParameterPage = () => {
       setEditingParam({
         paramKey: '',
         paramValue: '',
-        moduleId: '',
+        categoryId: null,
         paramDescription: '',
       });
       setIsEditMode(false);
@@ -112,7 +146,7 @@ const ParameterPage = () => {
     setEditingParam({
       paramKey: '',
       paramValue: '',
-      moduleId: '',
+      categoryId: null,
       paramDescription: '',
     });
   };
@@ -126,7 +160,7 @@ const ParameterPage = () => {
   };
 
   const handleSaveParam = async () => {
-    if (!tenantId || !String(editingParam.paramKey || '').trim()) return;
+    if (!tenantId || !String(editingParam.paramKey || '').trim() || !editingParam.categoryId) return;
 
     try {
       setSaving(true);
@@ -149,6 +183,75 @@ const ParameterPage = () => {
     }
   };
 
+  // ===== Category Dialog Handlers =====
+  const handleOpenCategoryDialog = () => {
+    setNewCategory({ categoryName: '', description: '' });
+    setCategoryDialogOpen(true);
+  };
+
+  const handleCloseCategoryDialog = () => {
+    setCategoryDialogOpen(false);
+    setNewCategory({ categoryName: '', description: '' });
+  };
+
+  const handleSaveCategory = async () => {
+    if (!String(newCategory.categoryName || '').trim()) return;
+    try {
+      setSavingCategory(true);
+      await createCategory(newCategory);
+      setSnackbar({
+        open: true,
+        message: 'Module created successfully!',
+        severity: 'success',
+      });
+      await fetchCategories();
+      handleCloseCategoryDialog();
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message: 'Failed to create module. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setSavingCategory(false);
+    }
+  };
+
+  // ===== Delete Handlers =====
+  const handleOpenDeleteDialog = (param) => {
+    setDeletingParam(param);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleCloseDeleteDialog = () => {
+    setDeleteDialogOpen(false);
+    setDeletingParam(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingParam) return;
+    try {
+      setDeleting(true);
+      await deleteAttribute(deletingParam.id);
+      setSnackbar({
+        open: true,
+        message: 'Parameter deleted successfully!',
+        severity: 'success',
+      });
+      fetchAllParameters();
+      handleCloseDeleteDialog();
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message: 'Failed to delete parameter. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // ===== Other Handlers =====
   const handleCloseSnackbar = () => {
     setSnackbar((prev) => ({ ...prev, open: false }));
   };
@@ -164,12 +267,13 @@ const ParameterPage = () => {
   };
 
   const filteredParameters = allParameters.filter((param) => {
+    const catName = getCategoryName(param.categoryId);
     const matchesSearch =
       !searchQuery ||
       param.paramKey?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       param.paramDescription?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       param.paramValue?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      param.moduleId?.toLowerCase().includes(searchQuery.toLowerCase());
+      catName?.toLowerCase().includes(searchQuery.toLowerCase());
 
     return matchesSearch;
   });
@@ -186,6 +290,9 @@ const ParameterPage = () => {
       </Box>
     );
   }
+
+  // Find the selected category object for the autocomplete
+  const selectedCategory = categories.find((c) => c.id === editingParam.categoryId) || null;
 
   return (
     <Box
@@ -212,7 +319,7 @@ const ParameterPage = () => {
           flexWrap: 'wrap',
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 'fit-content' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 'fit-content', ml: 'auto' }}>
           <GenericSearch
             onSearch={handleSearch}
             placeholder="Search parameters..."
@@ -240,7 +347,9 @@ const ParameterPage = () => {
           <SplitButton
             label="Parameter"
             onLabelClick={() => handleOpenDialog()}
-            showDropdown={false}
+            showDropdown={true}
+            onImport={handleOpenCategoryDialog}
+            importLabel="Add Module"
           />
 
           <ToggleButtonGroup
@@ -290,18 +399,22 @@ const ParameterPage = () => {
               <ParameterCard
                 key={param.id}
                 parameter={param}
+                categoryName={getCategoryName(param.categoryId)}
                 onEdit={handleOpenDialog}
+                onDelete={handleOpenDeleteDialog}
               />
             ))}
           </Box>
         ) : (
           <ParameterTable
             parameters={paginatedParameters}
+            categories={categories}
+            getCategoryName={getCategoryName}
             onEdit={handleOpenDialog}
+            onDelete={handleOpenDeleteDialog}
           />
         )}
       </Box>
-
 
       {/* Pagination */}
       <PaginationComponent
@@ -318,7 +431,7 @@ const ParameterPage = () => {
         empty={filteredParameters.length === 0}
       />
 
-      {/* Add/Edit Modal */}
+      {/* Add/Edit Parameter Modal */}
       <ModalView
         open={dialogOpen}
         onClose={handleCloseDialog}
@@ -326,6 +439,27 @@ const ParameterPage = () => {
         maxWidth="sm"
       >
         <Box display="flex" flexDirection="column" gap={2} mt={1}>
+          <Autocomplete
+            options={categories}
+            getOptionLabel={(option) => option.categoryName || ''}
+            value={selectedCategory}
+            onChange={(event, newValue) => {
+              setEditingParam((prev) => ({
+                ...prev,
+                categoryId: newValue ? newValue.id : null,
+              }));
+            }}
+            disabled={isEditMode}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Module (Category)"
+                helperText="Select the module this parameter belongs to."
+                fullWidth
+              />
+            )}
+            isOptionEqualToValue={(option, value) => option.id === value.id}
+          />
           <TextField
             label="Param Key (Technical Name)"
             name="paramKey"
@@ -334,15 +468,6 @@ const ParameterPage = () => {
             fullWidth
             disabled={isEditMode}
             helperText="Unique technical key for this parameter."
-          />
-          <TextField
-            label="Module ID"
-            name="moduleId"
-            value={editingParam.moduleId}
-            onChange={handleDialogChange}
-            fullWidth
-            disabled={isEditMode}
-            helperText="Parameter module (e.g., MAPS, SYSTEM)."
           />
           <TextField
             label="Description"
@@ -367,14 +492,78 @@ const ParameterPage = () => {
               onClick={handleSaveParam}
               variant="contained"
               color="primary"
-              disabled={saving || !String(editingParam.paramKey || '').trim()}
+              disabled={saving || !String(editingParam.paramKey || '').trim() || !editingParam.categoryId}
             >
               {saving ? <CircularProgress size={20} /> : 'Save'}
             </Button>
           </Box>
         </Box>
-
       </ModalView>
+
+      {/* Add Module Dialog */}
+      <ModalView
+        open={categoryDialogOpen}
+        onClose={handleCloseCategoryDialog}
+        title="Add New Module"
+        maxWidth="sm"
+      >
+        <Box display="flex" flexDirection="column" gap={2} mt={1}>
+          <TextField
+            label="Module Name"
+            value={newCategory.categoryName}
+            onChange={(e) =>
+              setNewCategory((prev) => ({ ...prev, categoryName: e.target.value }))
+            }
+            fullWidth
+            helperText="Name for this module (e.g., MAPS, SYSTEM)."
+          />
+          <TextField
+            label="Description"
+            value={newCategory.description}
+            onChange={(e) =>
+              setNewCategory((prev) => ({ ...prev, description: e.target.value }))
+            }
+            fullWidth
+            multiline
+            rows={2}
+          />
+          <Box display="flex" justifyContent="flex-end" gap={2} mt={2}>
+            <Button onClick={handleCloseCategoryDialog}>Cancel</Button>
+            <Button
+              onClick={handleSaveCategory}
+              variant="contained"
+              color="primary"
+              disabled={savingCategory || !String(newCategory.categoryName || '').trim()}
+            >
+              {savingCategory ? <CircularProgress size={20} /> : 'Save'}
+            </Button>
+          </Box>
+        </Box>
+      </ModalView>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onClose={handleCloseDeleteDialog}>
+        <DialogTitle>Delete Parameter</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete the parameter{' '}
+            <strong>{deletingParam?.paramKey}</strong>? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCloseDeleteDialog} disabled={deleting}>
+            Cancel
+          </Button>
+          <Button
+            onClick={handleConfirmDelete}
+            color="error"
+            variant="contained"
+            disabled={deleting}
+          >
+            {deleting ? <CircularProgress size={20} /> : 'Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <SnackbarComponentMUI
         open={snackbar.open}
@@ -387,4 +576,3 @@ const ParameterPage = () => {
 };
 
 export default ParameterPage;
-

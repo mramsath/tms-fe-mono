@@ -24,7 +24,7 @@ import {
 } from '@mui/icons-material';
 import { SnackbarComponentMUI, LoadingSpinner, getTenantColors } from '@tms/shared';
 import { sendFactoryExitUpdate } from '../../../services/DeliveyService';
-import { getAllTransportJobsByFilter, getTransportJob } from '../../../services/TransportJobService';
+import { getAllTransportJobsByFilter, getTransportJob } from '../../../services/TransportJobServicesV2';
 
 const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
   const [sending, setSending] = useState(false);

@@ -15,7 +15,7 @@ import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
-import { confirmTransportJob } from '../../../services/TransportJobService';
+import { confirmTransportJob } from '../../../services/TransportJobServicesV2';
 import { 
   ORDER_STATUSES, 
   STATUS_COLORS, 

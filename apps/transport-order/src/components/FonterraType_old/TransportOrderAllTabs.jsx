@@ -16,7 +16,7 @@ import {
 import {
   deleteTransportJob,
   getAllTransportJobs,
-} from '../../services/TransportJobService';
+} from '../../services/TransportJobServicesV2';
 import { Box, Tab, Tabs, useMediaQuery } from '@mui/material';
 import { set } from 'date-fns';
 import {
