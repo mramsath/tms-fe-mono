@@ -17,7 +17,7 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import CloseIcon from '@mui/icons-material/Close';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobService';
+import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobServicesV2';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { getSetupParameter } from '@services/SetupParameterService';
 import { PageLoader } from '@tms/shared';
