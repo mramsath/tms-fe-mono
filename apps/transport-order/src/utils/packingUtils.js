@@ -256,9 +256,6 @@ export const planPackingFromImportedRows = (
       orderDisplay.byTypeKey[typeKey].containers.push([
         { productName: row.productName, quantity: qtyPerPackage },
       ]);
-      orderDisplay.byTypeKey[typeKey].containers.push([
-        { productName: row.productName, quantity: qtyPerPackage },
-      ]);
 
       orderDisplay.byTypeKey[typeKey].totalContainers += 1; // ✅ IMPORTANT
     }
