@@ -21,6 +21,9 @@ import {
   STATUS_COLORS, 
   ORDER_STATUS_DISPLAY_NAMES 
 } from '../../../constants/transportOrderConstants';
+import { getAllPackageTypes } from '../../../services/packageTypeService';
+import { colorNameToHex } from '../../../utils/packingUtils';
+import { getSetupParameter } from '@services/SetupParameterService';
 
 const NON_CONFIRMABLE_ORDER_STATUSES = new Set([
   ORDER_STATUSES.DELIVERED,
@@ -201,6 +204,38 @@ const NewLoadScreen = () => {
     message: '',
     severity: 'success',
   });
+  const [packageDefinitions, setPackageDefinitions] = useState([]);
+
+  // Fetch package definitions for color mapping
+  useEffect(() => {
+    const fetchPackageDefs = async () => {
+      try {
+        const defs = await getAllPackageTypes();
+        setPackageDefinitions(defs?.content || []);
+      } catch (error) {
+        console.error('Error fetching package definitions:', error);
+      }
+    };
+    fetchPackageDefs();
+  }, []);
+
+  const [googleMapsEnabled, setGoogleMapsEnabled] = useState(false);
+
+  // Check if Google Maps is enabled for this tenant
+  useEffect(() => {
+    const checkGoogleMapsStatus = async () => {
+      try {
+        const tenantId = localStorage.getItem('tenantId');
+        if (tenantId) {
+          const param = await getSetupParameter(tenantId, 'GOOGLE_MAPS_API_KEY');
+          setGoogleMapsEnabled(param?.enabled === true);
+        }
+      } catch (error) {
+        console.error('Error checking Google Maps status:', error);
+      }
+    };
+    checkGoogleMapsStatus();
+  }, []);
 
   const itemsPerPage = 4;
   const totalPages = Math.ceil(transportJobs.length / itemsPerPage);
@@ -211,6 +246,7 @@ const NewLoadScreen = () => {
   // Fetch distance data for all visible jobs (order-level)
   useEffect(() => {
     const fetchDistanceData = async () => {
+      if (!googleMapsEnabled) return;
       const visibleJobs = currentJobs;
 
       for (const job of visibleJobs) {
@@ -278,7 +314,7 @@ const NewLoadScreen = () => {
 
     fetchDistanceData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage]);
+  }, [currentPage, googleMapsEnabled]);
 
   const handlePrevPage = () => {
     setCurrentPage((prev) => Math.max(0, prev - 1));
@@ -397,6 +433,66 @@ const deriveStatusFromOrders = (orders = []) => {
       />
     );
   };
+  
+  // Ported from LoadScreen.jsx for consistent grouping logic
+  const buildOrderPackages = (order, packageDefinitions = []) => {
+    const packages = Array.isArray(order?.packageDTOS) ? order.packageDTOS : [];
+    if (!packages.length) return [];
+    
+    return packages.map((pkg, pkgIdx) => {
+      const defaultName = pkg?.description || `Package ${pkgIdx + 1}`;
+      
+      // Match package definition to get correct color
+      const pkgDef = packageDefinitions.find(
+        (d) => Number(d.packageTypeId ?? d.id) === Number(pkg.packageTypeId ?? pkg.id)
+      );
+      
+      const attr = pkgDef?.attributes || [];
+      const colorAttr = attr.find(
+        (a) => a.name?.toLowerCase() === 'color' || a.attributeName?.toLowerCase() === 'color'
+      );
+      
+      let colorName = colorAttr?.value;
+      if (!colorName) {
+        const lower = String(pkg?.type || pkgDef?.name || pkg?.description || '').toLowerCase();
+        if (lower.includes('red')) colorName = 'red';
+        else if (lower.includes('green')) colorName = 'green';
+        else if (lower.includes('blue')) colorName = 'blue';
+        else if (lower.includes('yellow')) colorName = 'yellow';
+      }
+      
+      const colorHex = colorNameToHex(colorName || '#757575');
+      const displayName = pkgDef?.name || pkg.type || 'Package';
+      const packageQty = Number(pkg.packageQty) || 0;
+      
+      const transportItems = pkg.transportItemDTOS || [];
+      const itemsList = transportItems.map((item) => {
+        const name = item?.product?.name || item?.product?.itemCode || defaultName;
+        
+        const getVal = (v) => (v && typeof v === 'object' && v.parsedValue != null) ? v.parsedValue : v;
+        const rawQty = getVal(item?.totalItemQty) ?? getVal(item?.qty) ?? getVal(item?.itemQty) ?? getVal(item?.qtyPerPack) ?? getVal(item?.quantity);
+        
+        const itemQty = rawQty != null ? Number(rawQty) : null;
+        return { name, itemQty };
+      });
+      
+      if (itemsList.length === 0) {
+        itemsList.push({
+          name: defaultName,
+          itemQty: pkg?.packageQty != null ? Number(pkg.packageQty) : null
+        });
+      }
+
+      return {
+        packageTypeId: pkg.packageTypeId ?? pkg.id,
+        displayName,
+        colorCode: colorHex,
+        packageQty,
+        items: itemsList,
+        type: pkg.type
+      };
+    });
+  };
 
   // Group orders by branch/delivery point
   const getBranchGroups = (job) => {
@@ -420,46 +516,52 @@ const deriveStatusFromOrders = (orders = []) => {
     return Object.values(groups);
   };
 
-  // Get order items for a specific branch group
-  const getBranchItems = (branchGroup) => {
-    const itemsMap = {};
+  // Get package groups for a specific branch group
+  const getBranchPackages = (branchGroup, packageDefinitions = []) => {
+    const combinedPackages = {};
     let totalPackages = 0;
     let totalItems = 0;
 
     (branchGroup?.orders || []).forEach((order) => {
-      (order?.packageDTOS || []).forEach((pkg) => {
-        const packageQty = Number(pkg?.packageQty) || 0;
-        totalPackages += packageQty;
+      const orderPackages = buildOrderPackages(order, packageDefinitions);
+      orderPackages.forEach((pkg) => {
+        // Use displayName and colorCode together as key
+        const key = `${pkg.displayName}-${pkg.colorCode}`;
+        if (!combinedPackages[key]) {
+          combinedPackages[key] = {
+            ...pkg,
+            packageQty: 0,
+            itemsMap: {},
+          };
+        }
+        combinedPackages[key].packageQty += pkg.packageQty;
+        totalPackages += pkg.packageQty;
 
-        (pkg?.transportItemDTOS || []).forEach((it) => {
-          const itemName =
-            it?.product?.name ||
-            it?.product?.itemCode ||
-            it?.itemName ||
-            'Unknown';
-          const itemQty =
-            Number(
-              it?.totalItemQty != null ? it?.totalItemQty : it?.itemQty
-            ) || 0;
-          totalItems += itemQty;
-
-          if (!itemsMap[itemName]) {
-            itemsMap[itemName] = {
-              name: itemName,
-              qty: 0,
-              unit: '📦',
-              pieces: 0,
-            };
+        (pkg.items || []).forEach((it) => {
+          if (!combinedPackages[key].itemsMap[it.name]) {
+            combinedPackages[key].itemsMap[it.name] = 0;
           }
-
-          itemsMap[itemName].qty += packageQty;
-          itemsMap[itemName].pieces += itemQty;
+          if (it.itemQty != null) {
+            combinedPackages[key].itemsMap[it.name] += it.itemQty;
+            totalItems += it.itemQty;
+          } else {
+            combinedPackages[key].itemsMap[it.name] += pkg.packageQty || 0;
+            totalItems += pkg.packageQty || 0;
+          }
         });
       });
     });
 
+    // Convert itemsMap back to items array
+    const sortedPackages = Object.values(combinedPackages).map((pkg) => ({
+      ...pkg,
+      items: Object.entries(pkg.itemsMap)
+        .map(([name, itemQty]) => ({ name, itemQty }))
+        .filter((it) => it.itemQty > 0 || it.itemQty === null),
+    }));
+
     return {
-      items: Object.values(itemsMap),
+      packages: sortedPackages,
       totalPackages,
       totalItems,
     };
@@ -769,7 +871,7 @@ const deriveStatusFromOrders = (orders = []) => {
 
                   {branchGroups.length > 0 ? (
                     branchGroups.map((branchGroup, branchIdx) => {
-                    const { items, totalPackages, totalItems } = getBranchItems(branchGroup);
+                    const { packages, totalPackages, totalItems } = getBranchPackages(branchGroup, packageDefinitions);
                     const distanceData = getBranchDistance(branchGroup, job.id);
                     const groupKey = `${job.id}-${branchIdx}`;
                     const branchStatus = deriveStatusFromOrders(branchGroup.orders);
@@ -832,81 +934,6 @@ const deriveStatusFromOrders = (orders = []) => {
                           {getStatusChip(branchStatus)}
                         </Box>
 
-                        {/* Distance and Time */}
-                        {/* <Box sx={{ mb: 2, flexShrink: 0 }}>
-                          <Box
-                            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
-                          >
-                            <Box
-                              sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 0.5,
-                                backgroundColor: '#FFF3E0',
-                                border: '1px solid #F57C00',
-                                borderRadius: 1,
-                                px: 1,
-                                py: 0.25,
-                                flex: 1,
-                                justifyContent: 'center',
-                              }}
-                            >
-                              {distanceData.isLoading ? (
-                                <LoadingSpinner size={10} color="#F57C00" />
-                              ) : (
-                                <Typography
-                                  variant="caption"
-                                  sx={{
-                                    fontSize: '12px',
-                                    fontWeight: 600,
-                                    color: '#F57C00',
-                                  }}
-                                >
-                                  <span role="img" aria-label="clock">
-                                    ⏱️
-                                  </span>{' '}
-                                  {formatDuration(distanceData.duration)}
-                                </Typography>
-                              )}
-                            </Box>
-
-                            <Box
-                              sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 0.5,
-                                backgroundColor: '#E3F2FD',
-                                border: '1px solid #1976D2',
-                                borderRadius: 1,
-                                px: 1,
-                                py: 0.25,
-                                flex: 1,
-                                justifyContent: 'center',
-                              }}
-                            >
-                              {distanceData.isLoading ? (
-                                <LoadingSpinner size={10} color="#1976D2" />
-                              ) : (
-                                <>
-                                  <DirectionsIcon
-                                    sx={{ fontSize: 12, color: '#1976D2' }}
-                                  />
-                                  <Typography
-                                    variant="caption"
-                                    sx={{
-                                      fontSize: '12px',
-                                      fontWeight: 600,
-                                      color: '#1976D2',
-                                    }}
-                                  >
-                                    {formatDistance(distanceData.distance)}
-                                  </Typography>
-                                </>
-                              )}
-                            </Box>
-                          </Box>
-                        </Box> */}
-
                         <hr
                           style={{
                             border: '1px solid #8BC1FD80',
@@ -930,7 +957,7 @@ const deriveStatusFromOrders = (orders = []) => {
                             fontSize={'14px'}
                             sx={{ mb: 1, flexShrink: 0 }}
                           >
-                            Order Items
+                            Order Packages
                           </Typography>
                           <Box
                             sx={{
@@ -953,52 +980,84 @@ const deriveStatusFromOrders = (orders = []) => {
                                 minHeight: 0, // Important for flex scrolling
                               }}
                             >
-                              {items.map((item, idx) => (
-                                <Box
-                                  key={idx}
-                                  sx={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    gap: 1,
-                                    px: 2,
-                                    py: 1,
-                                    borderBottom:
-                                      idx < items.length - 1
-                                        ? '1px solid #F0F0F0'
-                                        : 'none',
-                                    flexWrap: 'nowrap',
+                              {packages.map((pkg, pIdx) => (
+                                <Box 
+                                  key={pIdx} 
+                                  sx={{ 
+                                    mb: 2,
+                                    mx: 1,
+                                    mt: pIdx === 0 ? 1 : 0,
+                                    border: `2px solid ${pkg.colorCode}`,
+                                    borderRadius: 2,
+                                    backgroundColor: `${pkg.colorCode}08`,
+                                    overflow: 'hidden',
                                   }}
                                 >
-                                  <Typography
-                                    variant="body2"
-                                    fontSize={'14px'}
-                                    color="#333333"
-                                    sx={{
-                                      whiteSpace: 'nowrap',
-                                      overflow: 'hidden',
-                                      textOverflow: 'ellipsis',
-                                      minWidth: 0,
-                                    }}
-                                  >
-                                    {item.name}
-                                  </Typography>
-                                  <Typography
-                                    variant="body2"
-                                    fontSize={'14px'}
-                                    color="#333333"
-                                    sx={{
-                                      display: 'flex',
+                                  {/* Package Header - Matching LoadScreen exactly */}
+                                  <Box 
+                                    sx={{ 
+                                      p: 1.5,
+                                      display: 'flex', 
+                                      justifyContent: 'space-between', 
                                       alignItems: 'center',
-                                      gap: 0.5,
-                                      whiteSpace: 'nowrap',
                                     }}
                                   >
-                                    {item.qty} <span role="img" aria-label="package">📦</span> ( {item.pieces} pieces )
-                                  </Typography>
+                                    <Typography 
+                                      variant="subtitle2" 
+                                      sx={{ 
+                                        color: pkg.colorCode, 
+                                        fontSize: '16px',
+                                        fontWeight: 600,
+                                      }}
+                                    >
+                                      {pkg.displayName}
+                                    </Typography>
+                                    <Typography 
+                                      sx={{ 
+                                        fontSize: '1rem',
+                                        fontWeight: 700,
+                                        color: pkg.colorCode,
+                                      }}
+                                    >
+                                      {pkg.packageQty}
+                                    </Typography>
+                                  </Box>
+                                  
+                                  {/* Package Items */}
+                                  <Box sx={{ px: 1.5, pb: 1, borderTop: 1, borderColor: `${pkg.colorCode}40` }}>
+                                    {pkg.items.map((it, iIdx) => (
+                                      <Box
+                                        key={iIdx}
+                                        sx={{
+                                          display: 'flex',
+                                          justifyContent: 'space-between',
+                                          alignItems: 'center',
+                                          gap: 1,
+                                          px: 1,
+                                          py: 0.5,
+                                          mt: 0.5,
+                                          bgcolor: `${pkg.colorCode}15`,
+                                          borderRadius: 1,
+                                        }}
+                                      >
+                                        <Typography
+                                          variant="body2"
+                                          sx={{
+                                            whiteSpace: 'nowrap',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            minWidth: 0,
+                                            flex: 1,
+                                          }}
+                                        >
+                                          {it.name}: <strong>{it.itemQty != null ? it.itemQty : (pkg.packageQty || 0)}</strong>
+                                        </Typography>
+                                      </Box>
+                                    ))}
+                                  </Box>
                                 </Box>
                               ))}
-                              {items.length === 0 && (
+                              {packages.length === 0 && (
                                 <Box sx={{ px: 2, py: 1 }}>
                                   <Typography
                                     variant="body2"
