@@ -1601,6 +1601,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           throw new Error('No valid order rows found');
         }
 
+        explodedRows.sort((a, b) => a.branchName.localeCompare(b.branchName));
         // Count unique branches
         const uniqueBranches = new Set(explodedRows.map((r) => r.branchName));
         const branchCount = uniqueBranches.size;
