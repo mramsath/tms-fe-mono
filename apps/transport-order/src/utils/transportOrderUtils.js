@@ -825,6 +825,26 @@ export const formatDateTime = (dateTime) => {
   }
 };
 
+export const formatDateOnly = (dateTime) => {
+  if (!dateTime) return 'N/A';
+
+  try {
+    const date = new Date(dateTime);
+
+    if (isNaN(date.getTime())) {
+      return 'Invalid Date';
+    }
+
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const year = date.getFullYear();
+
+    return `${year}-${month}-${day}`;
+  } catch (error) {
+    console.error('Error formatting date:', error, 'Input:', dateTime);
+    return 'Invalid Date';
+  }
+};
 /**
  * Calculates total items in a single order by summing totalItemQty across all packages and items.
  * @param {Object} order - The order object

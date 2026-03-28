@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography, useMediaQuery, Checkbox } from '@mui/material';
+import { Box, Typography, useMediaQuery, Checkbox, Chip } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -10,11 +10,14 @@ import {
   STATUS_COLORS,
   ORDER_PRIORITY_DISPLAY_NAMES,
   ORDER_STATUS_DISPLAY_NAMES,
+  getScheduleLabel,
+  getScheduleColor,
 } from '../../../constants/transportOrderConstants';
 import {
   formatDateTime,
   getTransportOrderItemCount,
   getTransportOrderCrateCount,
+  formatDateOnly,
 } from '../../../utils/transportOrderUtils';
 
 const TransportOrderCard = ({
@@ -198,7 +201,7 @@ const TransportOrderCard = ({
                 marginBottom: '4px',
               }}
             >
-              Delivery Date
+              {t('orders.deliveryDate')}
             </Typography>
             <Typography
               variant="body1"
@@ -208,7 +211,7 @@ const TransportOrderCard = ({
                 fontSize: '12px',
               }}
             >
-              {formatDateTime(deliveryDateFrom)}
+              {formatDateOnly(deliveryDateFrom)}
             </Typography>
           </Box>
 
@@ -431,7 +434,7 @@ const TransportOrderCard = ({
               marginBottom: '4px',
             }}
           >
-            {t('orders.orderDate') || 'Order Date'}
+            {t('orders.shift')}
           </Typography>
           <Typography
             variant="body1"
@@ -441,7 +444,15 @@ const TransportOrderCard = ({
               fontSize: '12px',
             }}
           >
-            {formatDateTime(order?.orderDateTime)}
+            <Chip
+              label={getScheduleLabel(order.routeScheduleTime)}
+              size="small"
+              sx={{
+                backgroundColor: getScheduleColor(order.routeScheduleTime),
+                color: '#fff',
+                fontWeight: 500,
+              }}
+            />
           </Typography>
         </Box>
 
