@@ -30,6 +30,7 @@ import {
   getTransportOrderItemCount,
   getTransportOrderCrateCount,
   formatDateOnly,
+  getTransportOrderPackageQty,
 } from '../../../utils/transportOrderUtils';
 import { useTranslation } from 'react-i18next';
 
@@ -296,7 +297,7 @@ const TransportOrderTable = ({
                         fontSize: '12px',
                       }}
                     >
-                      {getTransportOrderCrateCount(order)}
+                      {getTransportOrderPackageQty(order)}
                     </Box>
                   </TableCell>
                   <TableCell>

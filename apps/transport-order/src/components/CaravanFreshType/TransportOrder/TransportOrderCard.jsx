@@ -18,6 +18,7 @@ import {
   getTransportOrderItemCount,
   getTransportOrderCrateCount,
   formatDateOnly,
+  getTransportOrderPackageQty,
 } from '../../../utils/transportOrderUtils';
 
 const TransportOrderCard = ({
@@ -44,7 +45,7 @@ const TransportOrderCard = ({
   const actualProductCount =
     getTransportOrderItemCount(order) || productCount || 0;
 
-  const totalPackageQty = getTransportOrderCrateCount(order);
+  const totalPackageQty = getTransportOrderPackageQty(order);
 
   const getWidth = () => {
     if (isSmallScreen) return '100%';
