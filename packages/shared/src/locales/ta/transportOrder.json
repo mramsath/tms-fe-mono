@@ -1,4 +1,4 @@
-﻿{
+{
   "orders": {
     "transportOrders": "போக்குவரத்து ஆர்டர்கள்",
     "newTransportOrder": "புதிய ஆர்டர்",
@@ -176,6 +176,11 @@
     "outletsOrders": "அவுட்லெட் ஆர்டர்கள்",
     "dragBranchesToAssign": "வாகன பாதைகளுக்கு கிளைகளை ஒதுக்க இழுக்கவும்",
     "branches": "கிளைகள்",
+    "route": "பாதை",
+    "expandRouteReview": "அனைத்து கிளைகளையும் காண விரிவாக்கு",
+    "collapseRouteReview": "பாதை அட்டையை சுருக்கு",
+    "routeReviewTitle": "பாதை மதிப்பாய்வு",
+    "allocatedBranches": "ஒதுக்கப்பட்ட கிளைகள்",
     "dropBranchesHere": "ஒதுக்க கிளைகளை இங்கே இழுத்து விடவும்",
     "noVehicleAssigned": "வாகனம் ஒதுக்கப்படவில்லை",
     "noVehicleAssignedDesc": "வாகனம் ஒதுக்கப்படவில்லை",
