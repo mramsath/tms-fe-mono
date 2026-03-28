@@ -38,6 +38,7 @@ import {
   planPackingFromImportedRows,
   buildOrdersPayloadFromEditablePlan,
 } from '../../../utils/packingUtils';
+import { formatBranchNameForDisplay } from '../../../utils/transportOrderUtils';
 import { getAllPackageTypes } from '../../../services/packageTypeService';
 import { getAllProducts } from '../../../services/ProductService';
 
@@ -508,7 +509,9 @@ const PackingPlanningScreen = ({
       >
         <Typography variant="subtitle1" fontWeight={600}>
           {selectedBranchPlan
-            ? `${selectedBranchPlan.branchName} – Packing plan`
+            ? `${formatBranchNameForDisplay(
+                selectedBranchPlan.branchName
+              )} – Packing plan`
             : 'Plan packing by branch'}
         </Typography>
         <Box display="flex" gap={1}>
@@ -744,9 +747,11 @@ const PackingPlanningScreen = ({
                               variant="subtitle1"
                               fontWeight={700}
                               noWrap
-                              title={branch.branchName}
+                              title={formatBranchNameForDisplay(
+                                branch.branchName
+                              )}
                             >
-                              {branch.branchName}
+                              {formatBranchNameForDisplay(branch.branchName)}
                             </Typography>
                             <Typography
                               component="span"

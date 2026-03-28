@@ -19,6 +19,7 @@ import {
   getTransportOrderCrateCount,
   formatDateOnly,
   getTransportOrderPackageQty,
+  formatBranchNameForDisplay,
 } from '../../../utils/transportOrderUtils';
 
 const TransportOrderCard = ({
@@ -153,7 +154,7 @@ const TransportOrderCard = ({
               fontSize: '12px',
             }}
           >
-            {branchName}
+            {formatBranchNameForDisplay(branchName)}
           </Typography>
         </Box>
 

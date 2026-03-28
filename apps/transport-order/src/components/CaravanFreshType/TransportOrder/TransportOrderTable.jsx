@@ -31,6 +31,7 @@ import {
   getTransportOrderCrateCount,
   formatDateOnly,
   getTransportOrderPackageQty,
+  formatBranchNameForDisplay,
 } from '../../../utils/transportOrderUtils';
 import { useTranslation } from 'react-i18next';
 
@@ -262,7 +263,9 @@ const TransportOrderTable = ({
                       ? order.routeNames.join(', ')
                       : order.routeName || '-'}
                   </TableCell>
-                  <TableCell>{order.branchName || 'Unknown'}</TableCell>
+                  <TableCell>
+                    {formatBranchNameForDisplay(order.branchName)}
+                  </TableCell>
 
                   <TableCell align="center">
                     <Box
