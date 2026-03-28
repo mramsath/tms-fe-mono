@@ -1,4 +1,4 @@
-﻿{
+{
   "orders": {
     "transportOrders": "ප්‍රවාහන ඇණවුම්",
     "newTransportOrder": "නව ඇණවුම",
@@ -165,6 +165,11 @@
     "outletsOrders": "අලෙවිසැල් ඇණවුම්",
     "dragBranchesToAssign": "ශාඛා වාහන මාර්ග වෙත පැවරීමට ඇදගෙන යන්න",
     "branches": "ශාඛා",
+    "route": "මාර්ගය",
+    "expandRouteReview": "සියලුම ශාඛා බැලීමට විස්තාර කරන්න",
+    "collapseRouteReview": "මාර්ග කාඩ්පත හකුළන්න",
+    "routeReviewTitle": "මාර්ග සමාලෝචනය",
+    "allocatedBranches": "පවරන ලද ශාඛා",
     "dropBranchesHere": "ශාඛා පැවරීමට මෙහි ඇද දමන්න",
     "noVehicleAssigned": "වාහනයක් පවරා නැත",
     "noVehicleAssignedDesc": "වාහනයක් පවරා නැත",
