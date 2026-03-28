@@ -3,9 +3,9 @@ import {
   Box,
   Typography,
   Paper,
-  Chip,
   Button,
   IconButton,
+  Collapse,
   Snackbar,
   Alert,
   Card,
@@ -14,6 +14,7 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CloseIcon from '@mui/icons-material/Close';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
@@ -195,6 +196,7 @@ const LoadCard = ({
   googleMapsEnabled,
 }) => {
   const statusMeta = getOrderStatusMeta(status);
+  const [expanded, setExpanded] = useState(false);
 
   const formatDistance = (distanceInMeters) => {
     if (!distanceInMeters) return null;
@@ -261,8 +263,16 @@ const LoadCard = ({
           </Box>
         </Box>
 
-        {/* Right: schedule info and status chip grouped together */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        {/* Right: schedule info and confirm action */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+          }}
+        >
           {/* Distance and duration badges */}
           {googleMapsEnabled && (distance || distanceLoading || duration || distanceLoading) && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -339,19 +349,23 @@ const LoadCard = ({
               </Box>
             </Box>
           )}
-          <Chip
-            label={statusMeta.label}
-            size="small"
-            sx={{
-              height: 40,
-              borderRadius: 1,
-              fontSize: '14px',
-              fontWeight: 500,
-              px: 1.25,
-              backgroundColor: statusMeta.colors.backgroundColor,
-              color: statusMeta.colors.color,
-            }}
-          />
+          {status && !['LOADED'].includes(status.toUpperCase()) && (
+            <Button
+              size="small"
+              variant="contained"
+              sx={{
+                height: 40,
+                minWidth: 104,
+                borderRadius: 1,
+                backgroundColor: '#4CAF50',
+                '&:hover': { backgroundColor: '#45a049' },
+              }}
+              onClick={() => onConfirm && onConfirm(id)}
+              disabled={confirming}
+            >
+              {confirming ? 'Confirming...' : 'Confirm'}
+            </Button>
+          )}
         </Box>
       </Box>
       <hr style={{ border: '1px solid #8BC1FD80', margin: '20px 0' }} />
@@ -418,7 +432,7 @@ const LoadCard = ({
                     <Typography
                       variant="subtitle2"
                       fontWeight={600}
-                      sx={{ color: group.colorCode, fontSize: '16px' }}
+                      sx={{ color: group.colorCode, fontSize: '18px' }}
                     >
                       {group.displayName}
                     </Typography>
@@ -434,29 +448,52 @@ const LoadCard = ({
                       {group.packageQty}
                     </Typography>
                   </Box>
+                  <IconButton
+                    size="small"
+                    onClick={() => setExpanded((prev) => !prev)}
+                    aria-label={expanded ? 'Collapse product details' : 'Expand product details'}
+                    sx={{
+                      color: group.colorCode,
+                      transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 180ms ease',
+                    }}
+                  >
+                    <ExpandMoreIcon fontSize="small" />
+                  </IconButton>
                 </Box>
 
-                <Box mt={1} pt={1} borderTop={1} borderColor={`${group.colorCode}40`}>
-                  {group.items.map((it, i) => (
-                    <Box
-                      key={`${it.name}-${i}`}
-                      sx={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        py: 0.5,
-                        px: 1,
-                        mb: 0.5,
-                        bgcolor: `${group.colorCode}15`,
-                        borderRadius: 1,
-                      }}
-                    >
-                      <Typography variant="body2" component="span" flex={1}>
-                        {it.name}: <strong>{it.itemQty != null ? it.itemQty : (group.packageQty || 0)}</strong>
+                <Collapse in={expanded} timeout="auto" unmountOnExit>
+                  <Box mt={1} pt={1} borderTop={1} borderColor={`${group.colorCode}40`}>
+                    {group.items.length > 0 ? (
+                      group.items.map((it, i) => (
+                        <Box
+                          key={`${it.name}-${i}`}
+                          sx={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            py: 0.5,
+                            px: 1,
+                            mb: 0.5,
+                            bgcolor: `${group.colorCode}15`,
+                            borderRadius: 1,
+                          }}
+                        >
+                          <Typography variant="body2" component="span" flex={1}>
+                            {it.name}: <strong>{it.itemQty != null ? it.itemQty : (group.packageQty || 0)}</strong>
+                          </Typography>
+                        </Box>
+                      ))
+                    ) : (
+                      <Typography
+                        variant="body2"
+                        sx={{ color: '#6B7280', px: 1 }}
+                      >
+                        No product details
                       </Typography>
-                    </Box>
-                  ))}
-                </Box>
+                    )}
+                  </Box>
+                </Collapse>
               </CardContent>
             </Card>
           ))
@@ -493,23 +530,6 @@ const LoadCard = ({
           </Typography>
         </Box>
       </Box>
-      {/* Only show Confirm button if status is not DISPATCHED */}
-      {status && !['LOADED'].includes(status.toUpperCase()) && (
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-          <Button
-            size="small"
-            variant="contained"
-            sx={{
-              backgroundColor: '#4CAF50',
-              '&:hover': { backgroundColor: '#45a049' },
-            }}
-            onClick={() => onConfirm && onConfirm(id)}
-            disabled={confirming}
-          >
-            {confirming ? 'Confirming...' : 'Confirm'}
-          </Button>
-        </Box>
-      )}
     </Paper>
   );
 };
