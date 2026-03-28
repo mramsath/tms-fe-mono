@@ -72,6 +72,22 @@ export const getBranchIdByName = (branchName, branchData) => {
   return branch ? branch.id : null;
 };
 
+export const formatBranchNameForDisplay = (branchName) => {
+  if (branchName == null) return 'Unknown';
+
+  const normalized = String(branchName).trim();
+  if (!normalized) return 'Unknown';
+
+  return normalized
+    .toLowerCase()
+    .split(/(\s+|-)/)
+    .map((part) => {
+      if (/^(\s+|-)$/.test(part)) return part;
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    })
+    .join('');
+};
+
 // Data extraction utilities
 export const extractCategoriesFromMasterData = (masterData) => {
   if (!masterData || !Array.isArray(masterData)) return [];
@@ -225,6 +241,14 @@ export const getTransportOrderCrateCount = (order) => {
   return Object.values(grouped).reduce((total, data) => {
     const packageCount = Math.ceil(data.totalQty / data.factor);
     return total + packageCount;
+  }, 0);
+};
+
+export const getTransportOrderPackageQty = (order) => {
+  if (!order || !Array.isArray(order.packageDTOS)) return 0;
+
+  return order.packageDTOS.reduce((total, pkg) => {
+    return total + Number(pkg.packageQty || 0);
   }, 0);
 };
 // Data organization utilities
@@ -825,6 +849,26 @@ export const formatDateTime = (dateTime) => {
   }
 };
 
+export const formatDateOnly = (dateTime) => {
+  if (!dateTime) return 'N/A';
+
+  try {
+    const date = new Date(dateTime);
+
+    if (isNaN(date.getTime())) {
+      return 'Invalid Date';
+    }
+
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const year = date.getFullYear();
+
+    return `${year}-${month}-${day}`;
+  } catch (error) {
+    console.error('Error formatting date:', error, 'Input:', dateTime);
+    return 'Invalid Date';
+  }
+};
 /**
  * Calculates total items in a single order by summing totalItemQty across all packages and items.
  * @param {Object} order - The order object

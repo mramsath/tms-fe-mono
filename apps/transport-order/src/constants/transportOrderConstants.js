@@ -231,3 +231,29 @@ export const DEFAULT_VALUES = {
   PACKAGE_QUANTITY: 1,
   TOTAL_ITEM_QUANTITY: 1,
 };
+
+export const getScheduleColor = (schedule) => {
+  switch (schedule) {
+    case 'MORNING':
+      return '#4CAF50'; // green
+    case 'EVENING':
+      return '#FF9800'; // orange
+    case 'ON_DEMAND':
+      return '#9C27B0'; // purple
+    default:
+      return '#9E9E9E'; // grey
+  }
+};
+
+export const getScheduleLabel = (schedule) => {
+  switch (schedule) {
+    case 'MORNING':
+      return 'Morning';
+    case 'EVENING':
+      return 'Evening';
+    case 'ON_DEMAND':
+      return 'On Demand';
+    default:
+      return schedule || 'N/A';
+  }
+};
