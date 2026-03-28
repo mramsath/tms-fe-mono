@@ -238,7 +238,7 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                         <b>Product Name</b>
                       </TableCell>
                       <TableCell>
-                        <b>Product Quantity</b>
+                        <b>Ordered Quantity</b>
                       </TableCell>
                       <TableCell>
                         <b>Crate</b>
