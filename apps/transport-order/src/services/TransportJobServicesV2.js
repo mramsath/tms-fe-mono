@@ -57,7 +57,7 @@ export const getAllTransportJobsByFilter = async (
   try {
     const queryParams = buildTransportJobQueryParams(params);
     const response = await coreApiClient.post(
-      '/transport-jobs/filter/lite',
+      '/transport-jobs/filter',
       filterData,
       { params: queryParams }
     );
@@ -71,11 +71,27 @@ export const getAllTransportJobsByFilter = async (
 export const getAllTransportJobsByFilterLite = async (
   filterData = {},
   params = {}
-) => getAllTransportJobsByFilter(filterData, params);
+) => {
+  try {
+    const queryParams = buildTransportJobQueryParams(params);
+    const response = await coreApiClient.post(
+      '/transport-jobs/filter/lite',
+      filterData,
+      { params: queryParams }
+    );
+    return response;
+  } catch (error) {
+    console.error('Error fetching filtered transport jobs:', error);
+    throw error;
+  }
+};
 
 export const createTransportJob = async (transportJobData) => {
   try {
-    const response = await coreApiClient.post('/transport-jobs', transportJobData);
+    const response = await coreApiClient.post(
+      '/transport-jobs',
+      transportJobData
+    );
     return response.data;
   } catch (error) {
     console.error('Error creating transport job:', error);
@@ -85,7 +101,10 @@ export const createTransportJob = async (transportJobData) => {
 
 export const updateTransportJob = async (id, transportJobData) => {
   try {
-    const response = await coreApiClient.put(`/transport-jobs/${id}`, transportJobData);
+    const response = await coreApiClient.put(
+      `/transport-jobs/${id}`,
+      transportJobData
+    );
     return response.data;
   } catch (error) {
     console.error('Error updating transport job:', error);
@@ -131,7 +150,9 @@ export const confirmTransportJob = async (orderIds) => {
 export const getDistanceToGeofence = async (unitName, geofenceId) => {
   try {
     const response = await adminApiClient.post(
-      `/wialon-tracking/distance-between-unit-and-geofence/${encodeURIComponent(unitName)}/${geofenceId}`
+      `/wialon-tracking/distance-between-unit-and-geofence/${encodeURIComponent(
+        unitName
+      )}/${geofenceId}`
     );
     return response.data;
   } catch (error) {
