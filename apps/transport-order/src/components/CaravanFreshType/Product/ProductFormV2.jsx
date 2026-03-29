@@ -24,6 +24,7 @@ import {
   UnitInput,
   DateInputField,
 } from '@tms/shared';
+import { getAllPackageTypes } from '../../../services/packageTypeService';
 
 export const validationSchema = Yup.object({
   name: Yup.string().required('Product name is required'),
@@ -36,6 +37,7 @@ export const validationSchema = Yup.object({
   transportableVehicleCategory: Yup.string().required(
     'Transportable vehicle category is required'
   ),
+  packageTypeId: Yup.string().required('Default package is required'),
   height: Yup.number()
     .positive('Height must be positive')
     .required('Height is required'),
@@ -79,9 +81,10 @@ const ProductForm = ({ product }) => {
     message: '',
     severity: 'success',
   });
-
+  const [packageTypes, setPackageTypes] = useState([]);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -95,6 +98,29 @@ const ProductForm = ({ product }) => {
     };
 
     fetchCategories();
+  }, []);
+
+  const fetchPackageTypes = async () => {
+    try {
+      setLoading(true);
+      const params = {
+        page: 0,
+        size: 100,
+      };
+
+      const response = await getAllPackageTypes(params);
+      console.log({ response });
+
+      setPackageTypes(response.content);
+    } catch (error) {
+      setPackageTypes([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPackageTypes();
   }, []);
 
   const uomOptions = [
@@ -137,6 +163,7 @@ const ProductForm = ({ product }) => {
         transportableVehicleCategoryOptions[0]?.value ||
         '',
       isPerishable: product?.isPerishable || false,
+      groupTogether: product?.groupTogether || false,
       expiryDate: product?.expiryDate || '',
       erpReference: product?.erpReference || '',
       height: product?.height || 1,
@@ -145,6 +172,7 @@ const ProductForm = ({ product }) => {
       weightUnit: product?.weightUnit || 'kg',
       volume: product?.volume || 1,
       volumeUnit: product?.volumeUnit || 'm³',
+      packageTypeId: product?.packageTypeId || '',
     },
     validationSchema: validationSchema,
     onSubmit: async (values, { setSubmitting }) => {
@@ -199,6 +227,7 @@ const ProductForm = ({ product }) => {
       baseUom: true,
       uomData: true,
       transportableVehicleCategory: true,
+      packageTypeId: true,
       isPerishable: true,
       expiryDate: true,
       erpReference: true,
@@ -246,7 +275,11 @@ const ProductForm = ({ product }) => {
         setTabIndex(1); // Product Dimension Information tab
       } else if (['baseUom', 'uomData'].includes(firstErrorKey)) {
         setTabIndex(2); // Unit of Measure tab
-      } else if (firstErrorKey === 'transportableVehicleCategory') {
+      } else if (
+        ['transportableVehicleCategory', 'packageTypeId'].includes(
+          firstErrorKey
+        )
+      ) {
         setTabIndex(3); // Transport Information tab
       }
 
@@ -379,19 +412,55 @@ const ProductForm = ({ product }) => {
             />
           </Box>
 
-          <Box display="flex" alignItems="center" gap={1} p={2}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={formik.values.isPerishable || false}
-                  onChange={(event) =>
-                    formik.setFieldValue('isPerishable', event.target.checked)
-                  }
-                  color="primary"
-                />
-              }
-              label={t('products.perishableProduct')}
-            />
+          <Box
+            display="grid"
+            gridTemplateColumns={{
+              xs: '1fr',
+              sm: 'repeat(2,1fr)',
+              md: 'repeat(3,1fr)',
+            }}
+            gap={2}
+            p={2}
+          >
+            <Box>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={formik.values.isPerishable || false}
+                    onChange={(event) =>
+                      formik.setFieldValue('isPerishable', event.target.checked)
+                    }
+                    color="primary"
+                  />
+                }
+                label={t('products.perishableProduct')}
+              />
+            </Box>
+            <Box
+              sx={{
+                gridColumn: {
+                  xs: '1 / -1',
+                  sm: '2 / 3',
+                  md: '2 / 3',
+                },
+              }}
+            >
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={formik.values.groupTogether || false}
+                    onChange={(event) =>
+                      formik.setFieldValue(
+                        'groupTogether',
+                        event.target.checked
+                      )
+                    }
+                    color="primary"
+                  />
+                }
+                label={t('Group Together')}
+              />
+            </Box>
           </Box>
 
           <Box
@@ -555,7 +624,7 @@ const ProductForm = ({ product }) => {
       {tabIndex === 3 && (
         <Box
           display={'grid'}
-          gridTemplateColumns={'0.3fr'}
+          gridTemplateColumns={'1fr 1fr'}
           gap={2}
           borderRadius={2}
           p={2}
@@ -580,6 +649,27 @@ const ProductForm = ({ product }) => {
             }
             required={true}
             placeholder={t('products.selectCategory')}
+          />
+          <AutocompleteField
+            label={t('products.defaultPackage')}
+            name="packageTypeId"
+            options={packageTypes}
+            value={formik.values.packageTypeId}
+            onChange={(event, value) =>
+              formik.setFieldValue('packageTypeId', value)
+            }
+            onBlur={formik.handleBlur}
+            error={
+              formik.touched.packageTypeId &&
+              Boolean(formik.errors.packageTypeId)
+            }
+            helperText={
+              formik.touched.packageTypeId && formik.errors.packageTypeId
+            }
+            required={true}
+            placeholder={t('products.selectDefaultPackage')}
+            labelKey="name"
+            valueKey="packageTypeId"
           />
         </Box>
       )}

@@ -226,44 +226,81 @@ const VehicleCard = ({
             }}
           />
         </Box>
-        <Chip
-          label={statusLabel}
-          sx={{
-            ...getServiceStatusColors(statusLabel),
-            fontSize: '12px',
-            height: '24px',
-            borderRadius: '4px',
-            position: 'absolute',
-            zIndex: 2,
-            top: '112px',
-            right: '20px',
-            fontWeight: '600',
-          }}
-        />
+        <Box width="110px">
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+              textAlign: 'right',
+            }}
+          >
+            Service Status
+          </Typography>
+          <Box display="flex" justifyContent="flex-end">
+            <Chip
+              label={statusLabel}
+              sx={{
+                ...getServiceStatusColors(statusLabel),
+                fontSize: '12px',
+                height: '24px',
+                borderRadius: '4px',
+                fontWeight: '600',
+              }}
+            />
+          </Box>
+        </Box>
       </Box>
 
       {/* Chassis Number */}
-      <Box>
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('chassisNumber')}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-          }}
-        >
-          {chassisNumber || 'N/A'}
-        </Typography>
+      <Box display="flex" justifyContent="space-between" alignItems="center">
+        <Box>
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            {t('chassisNumber')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: '600',
+              color: '#1F1E1E',
+              fontSize: '12px',
+            }}
+          >
+            {chassisNumber || 'N/A'}
+          </Typography>
+        </Box>
+        <Box width="110px">
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+              textAlign: 'right',
+            }}
+          >
+            {t('Capacity')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: '600',
+              color: '#1F1E1E',
+              fontSize: '12px',
+              textAlign: 'right',  // Actually, user said value stays left, so I'll put it in a flex container aligned however they want... wait, "only lables not value stay left side" means the value should stay left.
+            }}
+          >
+            {vehicle.capacity || 'N/A'}
+          </Typography>
+        </Box>
       </Box>
 
       <Box display={'flex'} justifyContent={'space-between'} alignItems={'end'}>

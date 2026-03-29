@@ -88,7 +88,7 @@ import {
 } from './routes-section/services';
 import { set } from 'date-fns';
 
-export default function RoutesSection({
+const RoutesSection = ({
   routes,
   onRemoveTransportOrder,
   onRouteCreated,
@@ -113,7 +113,11 @@ export default function RoutesSection({
   todaysAssignedTransportOrderIds = new Set(), // Add today's assigned transport order IDs to filter out assigned orders
   outletSelectedDate, // Add outlet section's selected date for template creation
   assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
-}) {
+  scheduleTime, // Add schedule time prop
+  setScheduleTime, // Add set schedule time prop
+  isSavingRoute,
+  savingOrderId,
+}) => {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -123,11 +127,6 @@ export default function RoutesSection({
     return hour < 12 ? 'MORNING' : 'EVENING';
   };
 
-  // ✅ Lazy initialization (best practice)
-  const [scheduleTime, setScheduleTime] = useState(() =>
-    getRouteTimeSchedule()
-  );
-  const [scheduleTimeLoading, setScheduleTimeLoading] = useState(false);
   // Use custom hooks for state management
   const {
     selectedScheduleIds,
@@ -162,8 +161,7 @@ export default function RoutesSection({
     selectedDate,
     formatDate,
     isToday,
-    scheduleTime,
-    setScheduleTimeLoading
+    scheduleTime
   );
 
   // Track initial routes data and modifications
@@ -238,8 +236,8 @@ export default function RoutesSection({
   }, [visibleRoutes, selectedDate]);
 
   const getSelectablePermanentRouteIdsFn = useCallback(() => {
-    return getSelectablePermanentRouteIds(routes, selectedDate);
-  }, [routes, selectedDate]);
+    return getSelectablePermanentRouteIds(visibleRoutes, selectedDate);
+  }, [visibleRoutes, selectedDate]);
 
   const getSelectableTempRouteIdsFn = useCallback(() => {
     return getSelectableTempRouteIds(tempRoutes);
@@ -254,8 +252,12 @@ export default function RoutesSection({
   }, [visibleRoutes, selectedScheduleIds, selectedDate]);
 
   const isAllPermanentSelectedFn = useCallback(() => {
-    return isAllPermanentSelected(routes, selectedScheduleIds, selectedDate);
-  }, [routes, selectedScheduleIds, selectedDate]);
+    return isAllPermanentSelected(
+      visibleRoutes,
+      selectedScheduleIds,
+      selectedDate
+    );
+  }, [visibleRoutes, selectedScheduleIds, selectedDate]);
 
   const isAllTempSelectedFn = useCallback(() => {
     return isAllTempSelected(tempRoutes, selectedTempRouteIds);
@@ -1302,6 +1304,8 @@ export default function RoutesSection({
                 isToday={isToday(selectedDate)}
                 isTomorrow={isTomorrow(selectedDate)}
                 isFutureDate={isFutureDate(selectedDate)}
+                isSavingRoute={isSavingRoute}
+                savingOrderId={savingOrderId}
               />
             ) : (
               <RoutesTable
@@ -1325,6 +1329,8 @@ export default function RoutesSection({
                 isToday={isToday(selectedDate)}
                 isTomorrow={isTomorrow(selectedDate)}
                 isFutureDate={isFutureDate(selectedDate)}
+                isSavingRoute={isSavingRoute}
+                savingOrderId={savingOrderId}
               />
             )}
           </Box>
@@ -1459,4 +1465,6 @@ export default function RoutesSection({
       />
     </>
   );
-}
+};
+
+export default React.memo(RoutesSection);

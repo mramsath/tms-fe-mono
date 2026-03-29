@@ -122,6 +122,14 @@ const VehicleDetailsDialog = ({ open, onClose, vehicle, onEdit }) => {
                 {vehicle.driver?.firstName || t('notAssignedYet')}
               </Typography>
             </Grid>
+            <Grid item xs={12} sm={6}>
+              <Typography variant="subtitle2" color="text.secondary">
+                {t('capacity')}
+              </Typography>
+              <Typography variant="body1" fontWeight={600}>
+                {vehicle.capacity || 'N/A'}
+              </Typography>
+            </Grid>
           </Grid>
 
           {/* Technical Info */}

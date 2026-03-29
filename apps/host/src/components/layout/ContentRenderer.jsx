@@ -10,6 +10,7 @@ import Dashboard from '../pages/Dashboard';
 import SettingsPage from '../pages/SettingsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SetupPage from '../pages/SetupPage';
+import ParameterPage from '../pages/ParameterPage';
 import AdminCreateUser from '../users/AdminCreateUser';
 import UsersPage from '../users/UsersPage';
 import TenantPage from '../tenants/TenantPage';
@@ -229,7 +230,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   const tenantId = userInfo?.tenantId;
   // Only check for 'standard' role if explicitly present, no fallback
   const foundRole = userInfo?.roles?.find((role) =>
-    ['admin', 'superadmin', 'standard', 'manager', 'branchmanager', 'user'].includes(role?.toLowerCase?.())
+    [
+      'admin',
+      'superadmin',
+      'standard',
+      'manager',
+      'branchmanager',
+      'user',
+    ].includes(role?.toLowerCase?.())
   );
   // Fallback to 'standard' if authenticated but no role found
   const userRole = foundRole?.toLowerCase() || 'standard';
@@ -300,16 +308,27 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
   // Simple tenant + role check
   // Only allow access if user has a valid role (admin, superadmin, or standard)
-  const isAllowed = tenantId && userRole && isRouteAllowed(tenantId, userRole, route);
+  const isAllowed =
+    tenantId && userRole && isRouteAllowed(tenantId, userRole, route);
 
   if (!isAllowed) {
-    console.warn(`[AUTH ERROR] Unauthorized access attempt: Route: ${route}, Tenant: ${tenantId}, Role: ${userRole}`);
+    console.warn(
+      `[AUTH ERROR] Unauthorized access attempt: Route: ${route}, Tenant: ${tenantId}, Role: ${userRole}`
+    );
     console.log('[AUTH ERROR] Full User Info:', userInfo);
 
     return (
       <div style={{ padding: '20px', textAlign: 'center', color: '#d32f2f' }}>
         <h2 style={{ marginBottom: '10px' }}>Unauthorized Access</h2>
-        <div style={{ fontSize: '14px', color: '#666', marginTop: '20px', borderTop: '1px solid #eee', paddingTop: '20px' }}>
+        <div
+          style={{
+            fontSize: '14px',
+            color: '#666',
+            marginTop: '20px',
+            borderTop: '1px solid #eee',
+            paddingTop: '20px',
+          }}
+        >
           <strong>Debug Info:</strong>
           <div style={{ marginTop: '10px' }}>Route: {route}</div>
           <div>Tenant: {tenantId}</div>
@@ -451,7 +470,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('transportJobPlanning') === 'v2' ||
-              getComponentType('transportJobs') === 'v2' ? (
+            getComponentType('transportJobs') === 'v2' ? (
               <RemoteTransportJobPageBt2
                 token={token}
                 keycloak={keycloak}
@@ -504,11 +523,41 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             )}
           </Suspense>
         );
+
+      case 'Transport Jobs':
+        return (
+          <Suspense fallback={loadingFallback}>
+            {getComponentType('transport-job') === 'v2' ? (
+              <RemoteTransportJobPageBt2
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+                onNavigateToJobStatus={() => {
+                  if (window.setActiveTab) {
+                    window.setActiveTab('Job Tracking');
+                  }
+                }}
+              />
+            ) : (
+              <RemoteTransportJobPageBt1
+                token={token}
+                keycloak={keycloak}
+                userEmail={userInfo.email}
+                onNavigateToJobStatus={() => {
+                  if (window.setActiveTab) {
+                    window.setActiveTab('Transport Job Status');
+                  }
+                }}
+              />
+            )}
+          </Suspense>
+        );
+
       case 'Transport Job Status':
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('transportJobStatus') === 'v2' ||
-              getComponentType('jobTracking') === 'v2' ? (
+            getComponentType('jobTracking') === 'v2' ? (
               <RemoteTransportJobStatusPageBt2
                 token={token}
                 keycloak={keycloak}
@@ -679,19 +728,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Setup':
         return (
           <Suspense fallback={loadingFallback}>
-            {userInfo.email === 'caravanadmin@gmail.com' ? (
-              <RemoteCategoryPageV2
-                token={token}
-                keycloak={keycloak}
-                userEmail={userInfo.email}
-              />
-            ) : (
-              <RemoteCategoryPage
-                token={token}
-                keycloak={keycloak}
-                userEmail={userInfo.email}
-              />
-            )}
+            <SetupPage userInfo={userInfo} />
           </Suspense>
         );
       // case 'setup':
@@ -700,6 +737,8 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       //       <SetupPage userInfo={userInfo} />
       //     </Suspense>
       //   );
+      case 'Parameters':
+        return <ParameterPage userInfo={userInfo} />;
       default:
         return <Dashboard userInfo={userInfo} />;
     }

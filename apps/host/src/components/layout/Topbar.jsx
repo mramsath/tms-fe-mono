@@ -252,7 +252,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             sx={{ fontSize: '24px', color: tenantColors.primary }}
           />
         );
-      case 'Transport Job':
+      case 'Transport Jobs':
         return (
           <EditCalendarOutlined
             sx={{ fontSize: '24px', color: tenantColors.primary }}
@@ -499,7 +499,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                   >
                     {user?.firstName && user?.lastName
                       ? `${user.firstName} ${user.lastName}`
-                      : user?.name || t('user')}
+                      : user?.name === 'Loading...' ? <CircularProgress size="small" /> : user?.name || t('user')}
                   </Typography>
                   {(user?.role?.name || user?.role) && (
                     <Typography

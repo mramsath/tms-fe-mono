@@ -1,11 +1,14 @@
 import React from 'react';
 import { Box, Typography, useMediaQuery } from '@mui/material';
 import { ThreeDotMenu } from '@tms/shared';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import { useTranslation } from 'react-i18next';
 
-const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
-  const { packageTypeId, name, description, createdAt } = packageType;
+const PackageTypeCard = ({ packageType, onDelete, onUpdate, onView }) => {
+  const { packageTypeId, name, description } = packageType;
+  const { t } = useTranslation('transportOrder');
 
   // Responsive width logic (reuse from CategoryCard)
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -22,13 +25,22 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
   };
 
   const menuOptions = [
+    ...(onView
+      ? [
+          {
+            label: t('packageTypes.view'),
+            action: () => onView(packageType),
+            icon: <VisibilityIcon fontSize="small" />,
+          },
+        ]
+      : []),
     {
-      label: 'Update',
+      label: t('actions.edit'),
       action: () => onUpdate(packageType),
       icon: <EditIcon fontSize="small" />,
     },
     {
-      label: 'Delete',
+      label: t('actions.delete'),
       action: () => onDelete(packageTypeId),
       icon: <DeleteIcon fontSize="small" />,
     },
@@ -57,7 +69,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
           variant="body2"
           sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
         >
-          Package Type ID
+          {t('packageTypes.packageTypeId')}
         </Typography>
         <Typography
           variant="body1"
@@ -72,7 +84,7 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
           variant="body2"
           sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
         >
-          Name
+          {t('packageTypes.name')}
         </Typography>
         <Typography
           variant="body1"
@@ -83,21 +95,38 @@ const PackageTypeCard = ({ packageType, onDelete, onUpdate }) => {
       </Box>
       {/* Description */}
       <Box>
-        <Typography
-          variant="body2"
-          sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
+        <Box
+          sx={{
+            width: '100%',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            gap: '8px',
+          }}
         >
-          Description
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{ fontWeight: 600, color: '#1F1E1E', fontSize: '12px' }}
-        >
-          {description}
-        </Typography>
-      </Box>
-      <Box display={'flex'} justifyContent={'flex-end'} alignItems={'end'}>
-        <ThreeDotMenu options={menuOptions} />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 400, color: '#4A4A4A', fontSize: '12px' }}
+            >
+              {t('packageTypes.description')}
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{
+                fontWeight: 600,
+                color: '#1F1E1E',
+                fontSize: '12px',
+                wordBreak: 'break-word',
+              }}
+            >
+              {description}
+            </Typography>
+          </Box>
+          <Box sx={{ flexShrink: 0 }}>
+            <ThreeDotMenu options={menuOptions} />
+          </Box>
+        </Box>
       </Box>
     </Box>
   );

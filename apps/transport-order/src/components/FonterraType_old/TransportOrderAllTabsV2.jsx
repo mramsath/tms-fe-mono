@@ -17,7 +17,7 @@ import {
 import {
   deleteTransportJob,
   getAllTransportJobs,
-} from '../../services/TransportJobService';
+} from '../../services/TransportJobServicesV2';
 import { Box, Button, useMediaQuery } from '@mui/material';
 import {
   ConfirmationDialog,

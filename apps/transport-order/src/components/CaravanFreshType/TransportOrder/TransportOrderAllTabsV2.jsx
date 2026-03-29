@@ -11,12 +11,13 @@ import {
   updateBulkTransportOrders,
   deleteBulkTransportOrders,
   createBulkTransportOrdersERP,
+  createBulkTransportOrdersERPV2,
 } from '../../../services/TransportOrderService';
 import { getAllRouteswithbranch } from '../../../services/CaravanFreshType/RouteService';
 import {
   deleteTransportJob,
   getAllTransportJobs,
-} from '../../../services/TransportJobService';
+} from '../../../services/TransportJobServicesV2';
 import { getCategoryProductMasterData } from '../../../services/CategoryService';
 import { getAllPackageTypes } from '../../../services/packageTypeService';
 import {
@@ -26,6 +27,7 @@ import {
   useTheme,
   ToggleButton,
   ToggleButtonGroup,
+  Typography,
 } from '@mui/material';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
@@ -76,6 +78,7 @@ import FieldSelectionDialog from './FieldSelectionDialog';
 import { getTenantColors } from '@tms/shared';
 import OrderExcelErpModal from './OrderExcelErpModal';
 import OrderExcelErpTable from './OrderExcelErpTable';
+import PackingPlanningScreen from './PackingPlanningScreen';
 const TransportOrderAllTabs = ({ userEmail }) => {
   // Transport order export configuration
   const orderExportHeaders = [
@@ -350,6 +353,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [previewData, setPreviewData] = useState(null); // Array of rows
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
+  const [erpStep, setErpStep] = useState('preview'); // 'preview' | 'packing'
 
   // 🔹 Function: download template
   // Accepts optional preset: 'default' | 'morning' | 'evening'
@@ -1598,6 +1602,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           throw new Error('No valid order rows found');
         }
 
+        explodedRows.sort((a, b) => a.branchName.localeCompare(b.branchName));
         // Count unique branches
         const uniqueBranches = new Set(explodedRows.map((r) => r.branchName));
         const branchCount = uniqueBranches.size;
@@ -2976,7 +2981,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           open: true,
           message: hasUpdates
             ? 'Transport orders updated successfully!'
-            : 'Transport orders created successfully!',
+            : 'Transport orders created successfully. Please navigate to the Transport Job screen',
           severity: 'success',
         });
         fetchTransportOrders();
@@ -2999,6 +3004,65 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       } else if (error.message) {
         message = error.message;
       }
+      setSnackbar({ open: true, message, severity: 'error' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Save planned orders from packing screen (payload already built by packing planner)
+  const handleSavePlannedOrders = async (ordersPayload) => {
+    if (!ordersPayload?.length) return;
+    setUploading(true);
+    const validationErrors = [];
+    ordersPayload.forEach((order, index) => {
+      if (!order.customerId || order.customerId <= 0) {
+        validationErrors.push(`Order ${index + 1}: Customer ID is required`);
+      }
+      if (!order.branchId || order.branchId <= 0) {
+        validationErrors.push(`Order ${index + 1}: Branch ID is required`);
+      }
+      if (!order.earliestDeliveryDate) {
+        validationErrors.push(`Order ${index + 1}: Delivery date is required`);
+      }
+      if (!order.packageDefinitionDTO?.length) {
+        validationErrors.push(
+          `Order ${index + 1}: At least one package is required`
+        );
+      }
+    });
+    if (validationErrors.length > 0) {
+      setUploading(false);
+      setSnackbar({
+        open: true,
+        message: validationErrors.join('; '),
+        severity: 'error',
+      });
+      return;
+    }
+    try {
+      const res = await createBulkTransportOrdersERP(ordersPayload);
+      if (res && !res.error) {
+        setSnackbar({
+          open: true,
+          message:
+            'Transport orders created successfully. Please navigate to the Transport Job screen',
+          severity: 'success',
+        });
+        fetchTransportOrders();
+        handleModalCloseERP();
+      } else {
+        setSnackbar({
+          open: true,
+          message: res?.message || 'Bulk transport order creation failed.',
+          severity: 'error',
+        });
+      }
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        error.message ||
+        'Bulk transport order creation failed.';
       setSnackbar({ open: true, message, severity: 'error' });
     } finally {
       setUploading(false);
@@ -3080,6 +3144,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   const handleModalCloseERP = () => {
     setModalOpenERP(false);
+    setErpStep('preview');
     setUploading(false);
     setUploadStatus(null);
     setUploadMessage('');
@@ -3559,6 +3624,49 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               />
             )}
           </Box>
+          <Typography
+            sx={{
+              backgroundColor: '#FFF4E5',
+              color: '#EF6C00',
+              padding: '8px 12px',
+              borderRadius: '6px',
+              fontWeight: 500,
+              fontSize: '14px',
+              overflow: 'hidden',
+
+              // Default (large screens)
+              display: 'inline-block',
+              whiteSpace: 'normal',
+
+              // iPad / medium screens
+              '@media (max-width:1024px)': {
+                width: '220px',
+                whiteSpace: 'nowrap',
+                display: 'block',
+                position: 'relative',
+
+                '& span': {
+                  display: 'inline-block',
+                  paddingLeft: '100%',
+                  animation: 'scrollText 8s linear infinite',
+                },
+              },
+
+              // Animation
+              '@keyframes scrollText': {
+                '0%': {
+                  transform: 'translateX(0%)',
+                },
+                '100%': {
+                  transform: 'translateX(-100%)',
+                },
+              },
+            }}
+          >
+            <span>
+              Please navigate to the Transport Job screen for job planning.
+            </span>
+          </Typography>
         </Box>
 
         {/* Right Section: Action Buttons */}
@@ -3879,48 +3987,70 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       <ModalView
         open={modalOpenERP}
         onClose={handleModalCloseERP}
-        maxWidth={tableData ? 'md' : 'sm'}
+        maxWidth={erpStep === 'packing' ? 'lg' : tableData ? 'md' : 'sm'}
         title="Import Orders ERP"
+        paperSx={
+          erpStep === 'packing'
+            ? { minHeight: '70vh', maxHeight: '90vh' }
+            : undefined
+        }
         btnSx={{
           backgroundColor: themeColors?.primary,
           color: '#fff',
         }}
       >
-        <OrderExcelErpModal
-          handleFileUpload={handleFileUploadERP}
-          uploadStatus={uploadStatus}
-          uploadMessage={uploadMessage}
-          uploading={uploading}
-          tableData={tableData}
-          onBack={() => {
-            setPreviewData(null);
-            setTableData(null);
-            setUploadStatus(null);
-            setUploadMessage('');
-            setEditRowIdx(null);
-            setEditRowData([]);
-          }}
-          btnSx={{
-            backgroundColor: themeColors?.primary,
-            color: '#fff',
-          }}
-        >
-          <OrderExcelErpTable
-            previewData={previewData}
-            editRowIdx={editRowIdx}
-            setEditRowData={setEditRowData}
-            editRowData={editRowData}
-            onCancelEdit={handleCancelEdit}
-            onDeleteRow={handleDeleteRowERP}
-            onEditRow={handleEditRow}
-            onSaveRow={handleSaveRowERP}
-            onSendToBackend={handleSendERPToBackend}
+        {erpStep === 'packing' ? (
+          <PackingPlanningScreen
+            tableData={tableData}
             masterData={masterData}
             branchData={branchData}
-            packageData={packageData}
+            defaultCustomerId={defaultCustomerId}
+            themeColors={themeColors}
+            shiftTimeMap={shiftTimeMap}
+            toLocalUtcIso={toLocalUtcIso}
+            onSave={handleSavePlannedOrders}
+            onBack={() => setErpStep('preview')}
             uploading={uploading}
           />
-        </OrderExcelErpModal>
+        ) : (
+          <OrderExcelErpModal
+            handleFileUpload={handleFileUploadERP}
+            uploadStatus={uploadStatus}
+            uploadMessage={uploadMessage}
+            uploading={uploading}
+            tableData={tableData}
+            onBack={() => {
+              setPreviewData(null);
+              setTableData(null);
+              setUploadStatus(null);
+              setUploadMessage('');
+              setEditRowIdx(null);
+              setEditRowData([]);
+            }}
+            btnSx={{
+              backgroundColor: themeColors?.primary,
+              color: '#fff',
+            }}
+          >
+            <OrderExcelErpTable
+              previewData={previewData}
+              editRowIdx={editRowIdx}
+              setEditRowData={setEditRowData}
+              editRowData={editRowData}
+              onCancelEdit={handleCancelEdit}
+              onDeleteRow={handleDeleteRowERP}
+              onEditRow={handleEditRow}
+              onSaveRow={handleSaveRowERP}
+              onSendToBackend={handleSendERPToBackend}
+              onNextToPacking={() => setErpStep('packing')}
+              showNextInsteadOfSave={true}
+              masterData={masterData}
+              branchData={branchData}
+              packageData={packageData}
+              uploading={uploading}
+            />
+          </OrderExcelErpModal>
+        )}
       </ModalView>
       {/* Calendar Popover */}
       <Popover

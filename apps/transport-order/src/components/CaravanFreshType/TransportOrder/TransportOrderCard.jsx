@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography, useMediaQuery, Checkbox } from '@mui/material';
+import { Box, Typography, useMediaQuery, Checkbox, Chip } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ThreeDotMenu } from '@tms/shared';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -10,8 +10,17 @@ import {
   STATUS_COLORS,
   ORDER_PRIORITY_DISPLAY_NAMES,
   ORDER_STATUS_DISPLAY_NAMES,
+  getScheduleLabel,
+  getScheduleColor,
 } from '../../../constants/transportOrderConstants';
-import { formatDateTime } from '../../../utils/transportOrderUtils';
+import {
+  formatDateTime,
+  getTransportOrderItemCount,
+  getTransportOrderCrateCount,
+  formatDateOnly,
+  getTransportOrderPackageQty,
+  formatBranchNameForDisplay,
+} from '../../../utils/transportOrderUtils';
 
 const TransportOrderCard = ({
   orderId,
@@ -34,37 +43,10 @@ const TransportOrderCard = ({
   const isLargeScreen = useMediaQuery('(max-width: 1320px)');
   const isExtraLargeScreen = useMediaQuery('(max-width: 1580px)');
 
-  // Calculate actual product count from the order data
-  const calculateProductCount = () => {
-    if (order && order.packageDTOS) {
-      return order.packageDTOS.reduce((total, pkg) => {
-        if (pkg.transportItemDTOS) {
-          return (
-            total +
-            pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-              return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
-            }, 0)
-          );
-        }
-        return total;
-      }, 0);
-    }
-    return productCount || 0;
-  };
+  const actualProductCount =
+    getTransportOrderItemCount(order) || productCount || 0;
 
-  const actualProductCount = calculateProductCount();
-
-  // Calculate total package quantity from the order data
-  const calculateTotalPackageQty = () => {
-    if (order && order.packageDTOS) {
-      return order.packageDTOS.reduce((total, pkg) => {
-        return total + (pkg.packageQty || 0);
-      }, 0);
-    }
-    return 0;
-  };
-
-  const totalPackageQty = calculateTotalPackageQty();
+  const totalPackageQty = getTransportOrderPackageQty(order);
 
   const getWidth = () => {
     if (isSmallScreen) return '100%';
@@ -172,7 +154,7 @@ const TransportOrderCard = ({
               fontSize: '12px',
             }}
           >
-            {branchName}
+            {formatBranchNameForDisplay(branchName)}
           </Typography>
         </Box>
 
@@ -196,7 +178,7 @@ const TransportOrderCard = ({
 
       {/* Middle Section: Two Columns */}
       <Box display={'flex'} gap={2} justifyContent={'space-between'}>
-        {/* Left Column: Target Delivery Date + Package Qty */}
+        {/* Left Column: Delivery Date + Package Qty */}
         <Box
           sx={{
             display: 'flex',
@@ -205,7 +187,7 @@ const TransportOrderCard = ({
             width: '50%',
           }}
         >
-          {/* Target Delivery Date */}
+          {/* Delivery Date */}
           <Box
             sx={{
               width: 'fit-content',
@@ -221,7 +203,7 @@ const TransportOrderCard = ({
                 marginBottom: '4px',
               }}
             >
-              Target Delivery Date
+              {t('orders.deliveryDate')}
             </Typography>
             <Typography
               variant="body1"
@@ -231,7 +213,7 @@ const TransportOrderCard = ({
                 fontSize: '12px',
               }}
             >
-              {formatDateTime(deliveryDateFrom)}
+              {formatDateOnly(deliveryDateFrom)}
             </Typography>
           </Box>
 
@@ -251,7 +233,7 @@ const TransportOrderCard = ({
                 marginBottom: '4px',
               }}
             >
-              Crate Qty
+              {t('orders.crates')}
             </Typography>
             <Box
               sx={{
@@ -432,13 +414,13 @@ const TransportOrderCard = ({
         </Box>
       </Box>
 
-      {/* Bottom Section: Order Date & Time (left) + Three Dots Menu (right) */}
+      {/* Bottom Section: Order Date (left) + Three Dots Menu (right) */}
       <Box
         display={'flex'}
         justifyContent={'space-between'}
         alignItems={'flex-end'}
       >
-        {/* Order Date & Time */}
+        {/* Order Date */}
         <Box
           sx={{
             width: 'fit-content',
@@ -454,7 +436,7 @@ const TransportOrderCard = ({
               marginBottom: '4px',
             }}
           >
-            {t('orders.orderDateTime') || 'Order Date & Time'}
+            {t('orders.shift')}
           </Typography>
           <Typography
             variant="body1"
@@ -464,7 +446,15 @@ const TransportOrderCard = ({
               fontSize: '12px',
             }}
           >
-            {formatDateTime(order?.orderDateTime)}
+            <Chip
+              label={getScheduleLabel(order.routeScheduleTime)}
+              size="small"
+              sx={{
+                backgroundColor: getScheduleColor(order.routeScheduleTime),
+                color: '#fff',
+                fontWeight: 500,
+              }}
+            />
           </Typography>
         </Box>
 

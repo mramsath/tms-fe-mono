@@ -22,61 +22,7 @@ import { useTranslation } from 'react-i18next';
 import RoutesActionButtons from './RoutesActionButtons';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
-
-const scheduleOptions = [
-  { label: 'Morning', value: 'MORNING' },
-  { label: 'Evening', value: 'EVENING' },
-  { label: 'On Demand', value: 'ON_DEMAND' },
-];
-
-export const SelectRouteScheduleTime = ({ scheduleTime, setScheduleTime,dropdownSx={},labelSx={} }) => {
-  return (
-    <FormControl
-      size="small"
-      sx={{
-        minWidth: 100,
-        borderRadius: 2,
-        px: { xs: 1, sm: 0.5, md: 0.75 },
-      }}
-    >
-      <Select
-        value={scheduleTime}
-        onChange={(e) => setScheduleTime(e.target.value)}
-        sx={{
-          color: 'primary.main',
-          py: { xs: 1, sm: 0.1, md: 0.1 },
-          fontSize: { xs: '0.65rem', sm: '0.75rem', md: '0.75rem' },
-          /* Border color */
-          '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'primary.main',
-          },
-          '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'primary.main',
-          },
-          /* Dropdown Arrow */
-          '& .MuiSelect-icon': {
-            color: 'primary.main',
-          },
-          ...dropdownSx,
-        }}
-      >
-        {scheduleOptions.map((option) => (
-          <MenuItem
-            key={option.value}
-            value={option.value}
-            sx={{
-              color: 'primary.main',
-              fontSize: { xs: '0.65rem', sm: '0.65rem', md: '0.75rem' },
-              ...labelSx
-            }}
-          >
-            {option.label}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
-  );
-};
+import { SelectRouteScheduleTime } from '../../../../Common-UI/SelectRouteScheduleTime';
 
 export default function RoutesHeader({
   showOutletsSection,

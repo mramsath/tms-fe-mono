@@ -17,6 +17,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TextField,
 } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import Avatar from '@mui/material/Avatar';
@@ -24,10 +25,17 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import InfoIcon from '@mui/icons-material/Info';
+import EditIcon from '@mui/icons-material/Edit';
+import SaveIcon from '@mui/icons-material/Save';
+import CloseIcon from '@mui/icons-material/Close';
+import AddIcon from '@mui/icons-material/Add';
+import RemoveIcon from '@mui/icons-material/Remove';
 import {
   getOrderDistancesTimes,
   getTransportOrder,
+  updateTransportOrderItemQuantities,
 } from '../../../services/TransportOrderService';
+import { getSetupParameter } from '@services/SetupParameterService';
 import { LoadingSpinner } from '@tms/shared';
 import {
   ORDER_STATUSES,
@@ -49,9 +57,29 @@ const InfoScreen = ({
   const [selectedOrderForAudit, setSelectedOrderForAudit] = useState(null);
   const [auditData, setAuditData] = useState(null);
   const [auditLoading, setAuditLoading] = useState(false);
+  const [editingOrderId, setEditingOrderId] = useState(null);
+  const [editQuantities, setEditQuantities] = useState({});
+  const [googleMapsEnabled, setGoogleMapsEnabled] = useState(false);
+
+  // Check if Google Maps is enabled for this tenant
+  useEffect(() => {
+    const checkGoogleMapsStatus = async () => {
+      try {
+        const tenantId = localStorage.getItem('tenantId');
+        if (tenantId) {
+          const param = await getSetupParameter(tenantId, 'GOOGLE_MAPS_API_KEY');
+          setGoogleMapsEnabled(param?.enabled === true);
+        }
+      } catch (error) {
+        console.error('Error checking Google Maps status:', error);
+      }
+    };
+    checkGoogleMapsStatus();
+  }, []);
 
   // Fetch order-level distance/time for all orders
   const fetchDistanceData = useCallback(async () => {
+    if (!googleMapsEnabled) return;
     if (!selectedJob?.transportOrders?.length) return;
     if (!selectedJob?.vehicleId) return;
 
@@ -126,6 +154,121 @@ const InfoScreen = ({
     setAuditModalOpen(false);
     setSelectedOrderForAudit(null);
     setAuditData(null);
+  };
+
+  const startEditQuantities = (orderId) => {
+    setEditingOrderId(orderId);
+  };
+
+  const cancelEditQuantities = () => {
+    setEditingOrderId(null);
+    setEditQuantities({});
+  };
+
+  const updateItemQuantity = (orderId, itemIndex, newQuantity) => {
+    const key = `${orderId}-${itemIndex}`;
+    // Allow empty string for clearing, convert to number only for valid inputs
+    if (newQuantity === '' || newQuantity === null) {
+      setEditQuantities((prev) => ({
+        ...prev,
+        [key]: '',
+      }));
+    } else {
+      const qty = Math.max(0, parseInt(newQuantity) || 0);
+      setEditQuantities((prev) => ({
+        ...prev,
+        [key]: qty,
+      }));
+    }
+  };
+
+  const incrementQuantity = (orderId, itemIndex, originalQty = 0) => {
+    const key = `${orderId}-${itemIndex}`;
+    const current = editQuantities[key] !== undefined ? editQuantities[key] : originalQty;
+    setEditQuantities((prev) => ({
+      ...prev,
+      [key]: current + 1,
+    }));
+  };
+
+  const decrementQuantity = (orderId, itemIndex, originalQty = 0) => {
+    const key = `${orderId}-${itemIndex}`;
+    const current = editQuantities[key] !== undefined ? editQuantities[key] : originalQty;
+    setEditQuantities((prev) => ({
+      ...prev,
+      [key]: Math.max(0, current - 1),
+    }));
+  };
+
+  const saveQuantityChanges = async () => {
+    // Convert editQuantities with empty strings to proper numbers
+    const finalChanges = Object.entries(editQuantities).reduce(
+      (acc, [key, value]) => {
+        acc[key] = value === '' ? 0 : Math.max(0, parseInt(value) || 0);
+        return acc;
+      },
+      {}
+    );
+
+    if (Object.keys(finalChanges).length === 0) {
+      setEditingOrderId(null);
+      return;
+    }
+
+    try {
+      const orderToEdit = selectedJob.transportOrders?.find(o => o.id === editingOrderId);
+      if (orderToEdit) {
+        const { flattenedItems } = getOrderItems(orderToEdit);
+        const payload = [];
+
+        Object.entries(finalChanges).forEach(([key, value]) => {
+          const [oIdStr, idxStr] = key.split('-');
+          if (parseInt(oIdStr) === editingOrderId) {
+            const itemIdx = parseInt(idxStr);
+            const transportItem = flattenedItems[itemIdx];
+            if (transportItem && transportItem.transportItemId) {
+              payload.push({
+                transportItemId: transportItem.transportItemId,
+                totalItemQty: value
+              });
+            }
+          }
+        });
+
+        if (payload.length > 0) {
+          await updateTransportOrderItemQuantities(editingOrderId, payload);
+          // Update the localized quantities in selectedJob if necessary,
+          // but relying on refetch mechanism or local state. Since it's UI state, 
+          // we modify the selectedJob locally so when saved, it renders the new quantity.
+          Object.entries(finalChanges).forEach(([key, value]) => {
+            const [oIdStr, idxStr] = key.split('-');
+            if (parseInt(oIdStr) === editingOrderId) {
+              const itemIdx = parseInt(idxStr);
+              const transportItem = flattenedItems[itemIdx];
+              if (transportItem) {
+                // Find the original item and mutate (simplistic optimistic update)
+                const packageList = orderToEdit.packageDTOS || [];
+                let currentIndex = 0;
+                for (const pkg of packageList) {
+                  const transportItems = pkg.transportItemDTOS || [];
+                  for (const it of transportItems) {
+                    if (currentIndex === itemIdx) {
+                      it.totalItemQty = value;
+                    }
+                    currentIndex++;
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error saving quantities:', error);
+    }
+
+    setEditingOrderId(null);
+    setEditQuantities({});
   };
 
   if (!selectedJob) return null;
@@ -207,6 +350,7 @@ const InfoScreen = ({
           packageQty,
           itemQty,
           unit,
+          transportItemId: it.id,
         };
       });
     });
@@ -591,6 +735,7 @@ const InfoScreen = ({
                       {name}
                     </Typography>
                     {!allOrdersDelivered &&
+                      googleMapsEnabled &&
                       (branchDistance.loading ||
                         branchDistance.info?.distance ||
                         branchDistance.info?.duration) && (
@@ -963,10 +1108,20 @@ const InfoScreen = ({
                             fontSize={'12px'}
                             color="#0E4E97"
                             fontWeight={600}
-                            sx={{ display: 'block' }}
+                            sx={{ display: 'flex', alignItems: 'center' }}
                           >
                             Order #{order?.id} - Status:{' '}
                             {statusStyle(order?.orderStatus).label}
+                            {editingOrderId !== order?.id && (
+                              <IconButton
+                                size="small"
+                                onClick={() => startEditQuantities(order?.id)}
+                                sx={{ color: '#0E4E97', padding: '2px', ml: 1, '&:hover': { backgroundColor: '#E3F2FD' } }}
+                                aria-label="Edit quantities"
+                              >
+                                <EditIcon sx={{ fontSize: '14px' }} />
+                              </IconButton>
+                            )}
                           </Typography>
                         </Box>
                         <Box
@@ -1018,7 +1173,7 @@ const InfoScreen = ({
                                     </Typography>
                                   </Box>
 
-                                  {/* Right side — packageQty → icon → itemQty */}
+                                  {/* Right side — packageQty → icon → itemQty or Edit Controls */}
                                   <Box
                                     sx={{
                                       display: 'flex',
@@ -1026,36 +1181,155 @@ const InfoScreen = ({
                                       gap: 0.5,
                                     }}
                                   >
-                                    <Typography
-                                      variant="caption"
-                                      fontSize="14px"
-                                      color="#0E4E97"
-                                      sx={{ fontWeight: 500 }}
-                                    >
-                                      {it.packageQty}
-                                    </Typography>
+                                    {editingOrderId === order?.id ? (
+                                      <>
+                                        {/* Edit Mode - Quantity Controls */}
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                          {/* Decrement Button */}
+                                          <IconButton
+                                            size="small"
+                                            onClick={() =>
+                                              decrementQuantity(order?.id, i, it.itemQty)
+                                            }
+                                            sx={{
+                                              color: '#0E4E97',
+                                              border: '1px solid #0E4E97',
+                                              borderRadius: '4px',
+                                              padding: '2px',
+                                              width: '28px',
+                                              height: '28px',
+                                              display: 'flex',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                              '&:hover': {
+                                                backgroundColor: '#F5F5F5',
+                                              },
+                                            }}
+                                          >
+                                            <RemoveIcon
+                                              sx={{ fontSize: '14px' }}
+                                            />
+                                          </IconButton>
 
-                                    <svg
-                                      width="16"
-                                      height="16"
-                                      viewBox="0 0 18 18"
-                                      fill="none"
-                                      xmlns="http://www.w3.org/2000/svg"
-                                    >
-                                      <path
-                                        d="M15.7275 4.65176L9.54 1.26622C9.37468 1.17487 9.18888 1.12695 9 1.12695C8.81112 1.12695 8.62532 1.17487 8.46 1.26622L2.2725 4.65317C2.0958 4.74985 1.94829 4.89221 1.84539 5.06536C1.74248 5.23852 1.68796 5.43612 1.6875 5.63755V12.3622C1.68796 12.5637 1.74248 12.7613 1.84539 12.9344C1.94829 13.1076 2.0958 13.2499 2.2725 13.3466L8.46 16.7336C8.62532 16.8249 8.81112 16.8728 9 16.8728C9.18888 16.8728 9.37468 16.8249 9.54 16.7336L15.7275 13.3466C15.9042 13.2499 16.0517 13.1076 16.1546 12.9344C16.2575 12.7613 16.312 12.5637 16.3125 12.3622V5.63825C16.3124 5.43647 16.2581 5.23842 16.1551 5.06486C16.0522 4.8913 15.9045 4.74862 15.7275 4.65176ZM9 2.25059L14.6489 5.34434L12.5557 6.49044L6.90609 3.39669L9 2.25059ZM9 8.43809L3.35109 5.34434L5.73469 4.03934L11.3836 7.13309L9 8.43809ZM2.8125 6.32872L8.4375 9.407V15.4391L2.8125 12.3629V6.32872ZM15.1875 12.3601L9.5625 15.4391V9.40981L11.8125 8.17864V10.6881C11.8125 10.8373 11.8718 10.9804 11.9773 11.0858C12.0827 11.1913 12.2258 11.2506 12.375 11.2506C12.5242 11.2506 12.6673 11.1913 12.7727 11.0858C12.8782 10.9804 12.9375 10.8373 12.9375 10.6881V7.5627L15.1875 6.32872V12.3594V12.3601Z"
-                                        fill="#0E4E97"
-                                      />
-                                    </svg>
+                                          {/* Quantity Input */}
+                                          <TextField
+                                            type="number"
+                                            value={
+                                              editQuantities[
+                                                `${order?.id}-${i}`
+                                              ] !== undefined
+                                                ? editQuantities[`${order?.id}-${i}`]
+                                                : it.itemQty
+                                            }
+                                            onChange={(e) =>
+                                              updateItemQuantity(
+                                                order?.id,
+                                                i,
+                                                e.target.value
+                                              )
+                                            }
+                                            onBlur={(e) => {
+                                              // If empty on blur, set to original value
+                                              if (e.target.value === '' || e.target.value === null) {
+                                                updateItemQuantity(
+                                                  order?.id,
+                                                  i,
+                                                  it.itemQty
+                                                );
+                                              }
+                                            }}
+                                            inputProps={{
+                                              style: {
+                                                textAlign: 'center',
+                                                fontSize: '14px',
+                                              },
+                                              min: '0',
+                                              sx: {
+                                                '&::-webkit-outer-spin-button, &::-webkit-inner-spin-button': {
+                                                  '-webkit-appearance': 'none',
+                                                  margin: 0,
+                                                },
+                                                '&[type=number]': {
+                                                  '-moz-appearance': 'textfield',
+                                                },
+                                              },
+                                            }}
+                                            sx={{
+                                              width: '45px',
+                                              '& input': {
+                                                padding: '4px 0',
+                                              },
+                                              '& .MuiOutlinedInput-root': {
+                                                padding: '0px',
+                                                borderColor: '#0E4E97',
+                                              },
+                                              '& .MuiOutlinedInput-input': {
+                                                padding: '4px 4px',
+                                              },
+                                            }}
+                                            size="small"
+                                          />
 
-                                    <Typography
-                                      variant="caption"
-                                      fontSize="14px"
-                                      color="#0E4E97"
-                                      sx={{ fontWeight: 500 }}
-                                    >
-                                      {it.itemQty}
-                                    </Typography>
+                                          {/* Increment Button */}
+                                          <IconButton
+                                            size="small"
+                                            onClick={() =>
+                                              incrementQuantity(order?.id, i, it.itemQty)
+                                            }
+                                            sx={{
+                                              color: '#0E4E97',
+                                              border: '1px solid #0E4E97',
+                                              borderRadius: '4px',
+                                              padding: '2px',
+                                              width: '28px',
+                                              height: '28px',
+                                              display: 'flex',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                              '&:hover': {
+                                                backgroundColor: '#F5F5F5',
+                                              },
+                                            }}
+                                          >
+                                            <AddIcon sx={{ fontSize: '14px' }} />
+                                          </IconButton>
+                                        </Box>
+                                      </>
+                                    ) : (
+                                      <>
+                                        {/* View Mode - Display Quantities */}
+                                        <Typography
+                                          variant="caption"
+                                          fontSize="14px"
+                                          color="#0E4E97"
+                                          sx={{ fontWeight: 500 }}
+                                        >
+                                          {it.packageQty}
+                                        </Typography>
+
+                                        <svg
+                                          width="16"
+                                          height="16"
+                                          viewBox="0 0 18 18"
+                                          fill="none"
+                                          xmlns="http://www.w3.org/2000/svg"
+                                        >
+                                          <path
+                                            d="M15.7275 4.65176L9.54 1.26622C9.37468 1.17487 9.18888 1.12695 9 1.12695C8.81112 1.12695 8.62532 1.17487 8.46 1.26622L2.2725 4.65317C2.0958 4.74985 1.94829 4.89221 1.84539 5.06536C1.74248 5.23852 1.68796 5.43612 1.6875 5.63755V12.3622C1.68796 12.5637 1.74248 12.7613 1.84539 12.9344C1.94829 13.1076 2.0958 13.2499 2.2725 13.3466L8.46 16.7336C8.62532 16.8249 8.81112 16.8728 9 16.8728C9.18888 16.8728 9.37468 16.8249 9.54 16.7336L15.7275 13.3466C15.9042 13.2499 16.0517 13.1076 16.1546 12.9344C16.2575 12.7613 16.312 12.5637 16.3125 12.3622V5.63825C16.3124 5.43647 16.2581 5.23842 16.1551 5.06486C16.0522 4.8913 15.9045 4.74862 15.7275 4.65176ZM9 2.25059L14.6489 5.34434L12.5557 6.49044L6.90609 3.39669L9 2.25059ZM9 8.43809L3.35109 5.34434L5.73469 4.03934L11.3836 7.13309L9 8.43809ZM2.8125 6.32872L8.4375 9.407V15.4391L2.8125 12.3629V6.32872ZM15.1875 12.3601L9.5625 15.4391V9.40981L11.8125 8.17864V10.6881C11.8125 10.8373 11.8718 10.9804 11.9773 11.0858C12.0827 11.1913 12.2258 11.2506 12.375 11.2506C12.5242 11.2506 12.6673 11.1913 12.7727 11.0858C12.8782 10.9804 12.9375 10.8373 12.9375 10.6881V7.5627L15.1875 6.32872V12.3594V12.3601Z"
+                                            fill="#0E4E97"
+                                          />
+                                        </svg>
+
+                                        <Typography
+                                          variant="caption"
+                                          fontSize="14px"
+                                          color="#0E4E97"
+                                          sx={{ fontWeight: 500 }}
+                                        >
+                                          {it.itemQty}
+                                        </Typography>
+                                      </>
+                                    )}
                                   </Box>
                                 </Box>
                               ))
@@ -1071,6 +1345,53 @@ const InfoScreen = ({
                             );
                           })()}
                         </Box>
+                        {/* Save and Cancel Buttons for Edit Mode */}
+                        {editingOrderId === order?.id && (
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              gap: 1,
+                              justifyContent: 'flex-end',
+                              mt: 2,
+                              pt: 2,
+                              borderTop: '1px solid #ADD8E6',
+                            }}
+                          >
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              onClick={cancelEditQuantities}
+                              startIcon={<CloseIcon sx={{ fontSize: '16px' }} />}
+                              sx={{
+                                color: '#666',
+                                borderColor: '#ddd',
+                                textTransform: 'none',
+                                fontSize: '13px',
+                                '&:hover': {
+                                  backgroundColor: '#f5f5f5',
+                                },
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              size="small"
+                              variant="contained"
+                              onClick={saveQuantityChanges}
+                              startIcon={<SaveIcon sx={{ fontSize: '16px' }} />}
+                              sx={{
+                                backgroundColor: '#0E4E97',
+                                textTransform: 'none',
+                                fontSize: '13px',
+                                '&:hover': {
+                                  backgroundColor: '#0A3A6F',
+                                },
+                              }}
+                            >
+                              Save
+                            </Button>
+                          </Box>
+                        )}
                       </Box>
                     );
                   })}

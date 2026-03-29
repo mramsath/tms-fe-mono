@@ -8,7 +8,12 @@ import {
   getAllPackageTypes,
   deletePackageType,
 } from '../../../services/packageTypeService';
-import { Alert, Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material';
+import {
+  Box,
+  Button,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import PackageTypeForm from './PackageForm';
 import {
   ConfirmationDialog,
@@ -23,16 +28,16 @@ import {
 } from '@tms/shared';
 import PackageExcelTable from './PackageExcelTable';
 import PackageTypeExcelModal from './PackageTypeExcelModal';
+import PackageViewModal from './PackageViewModal';
 import {
   generatePackageExcelTemplate,
   processExcelFile,
 } from '../../../utils/excelUtils';
 import {
   convertExcelDataToJson,
-  normalizePackageData,
 } from '../../../utils/packageUtils';
 import { bulkUploadValidationSchema } from '../../../validation/packageValidation';
-import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
+import { exportToCSV } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 import { getTenantColors } from '@tms/shared';
@@ -44,12 +49,6 @@ const PackageTypePageV2 = ({ userEmail }) => {
   // Package export configuration
   const packageExportHeaders = ['name', 'description', 'active'];
 
-  const packageFieldMapping = {
-    name: 'name',
-    description: 'description',
-    active: 'active',
-  };
-
   const [packageTypes, setPackageTypes] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -58,6 +57,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
   // const [dateRange, setDateRange] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [selectedPackageType, setSelectedPackageType] = useState(null);
+  const [viewPackageType, setViewPackageType] = useState(null);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -110,7 +111,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
             : item
         )
       );
-    } catch (error) {
+    } catch {
       setPackageTypes([]);
     } finally {
       setLoading(false);
@@ -149,8 +150,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
         message: 'Package type deleted successfully',
         severity: 'success',
       });
-      setRefreshTrigger(prev => prev + 1);
-    } catch (error) {
+      setRefreshTrigger((prev) => prev + 1);
+    } catch {
       setSnackbar({
         open: true,
         message: 'Error deleting package type',
@@ -164,6 +165,20 @@ const PackageTypePageV2 = ({ userEmail }) => {
   const handleUpdate = (packageType) => {
     setSelectedPackageType(packageType);
     setShowForm(true);
+  };
+  const handleOpenViewModal = (packageType) => {
+    if (!packageType) return;
+    setViewPackageType(packageType);
+    setViewModalOpen(true);
+  };
+  const handleCloseViewModal = () => {
+    setViewModalOpen(false);
+    setViewPackageType(null);
+  };
+  const handleViewEdit = () => {
+    if (!viewPackageType) return;
+    handleCloseViewModal();
+    handleUpdate(viewPackageType);
   };
   const handleSearch = (query) => setSearchQuery(query);
   const handleStatusClick = (status) => {
@@ -217,7 +232,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
       if (allPackagesForExport.length === 0) {
         setSnackbar({
           open: true,
-          message: 'No packages found to export',
+          message: t('packageTypes.noPackagesFoundToExport'),
           severity: 'warning',
         });
         return;
@@ -244,8 +259,9 @@ const PackageTypePageV2 = ({ userEmail }) => {
 
       setSnackbar({
         open: true,
-        message: `${allPackagesForExport.length
-          } packages exported successfully to ${format.toUpperCase()}!`,
+        message: `${
+          allPackagesForExport.length
+        } packages exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -312,7 +328,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
       const buffer = await workbook.xlsx.writeBuffer();
       saveAs(
         new Blob([buffer]),
-        `Package_Upload_Template_Filled_${new Date().toISOString().split('T')[0]
+        `Package_Upload_Template_Filled_${
+          new Date().toISOString().split('T')[0]
         }.xlsx`
       );
     } catch (error) {
@@ -437,8 +454,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
       // Always include the field in validation, even if empty
       rowObj[key] =
         idx !== -1 &&
-          editRowData[idx] !== undefined &&
-          editRowData[idx] !== null
+        editRowData[idx] !== undefined &&
+        editRowData[idx] !== null
           ? editRowData[idx]
           : '';
     });
@@ -592,7 +609,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
           setSelectedPackageType(null);
           setCurrentPage(1);
           setSearchQuery('');
-          setRefreshTrigger(prev => prev + 1);
+          setRefreshTrigger((prev) => prev + 1);
         }}
       />
     );
@@ -648,8 +665,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
                   selectedStatus === 'All'
                     ? 'All'
                     : packageTypeStatuses.find(
-                      (s) => s.status === selectedStatus
-                    )?.displayName || selectedStatus
+                        (s) => s.status === selectedStatus
+                      )?.displayName || selectedStatus
                 }
                 handleStatusClick={(displayName) => {
                   const statusObj = packageTypeStatuses.find(
@@ -688,7 +705,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
           /> */}
           <GenericSearch
             onSearch={handleSearch}
-            placeholder="Search Package Types"
+            placeholder={t('packageTypes.searchPackageTypes')}
             isMobile={isMobile}
             value={searchQuery}
           />
@@ -706,7 +723,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
                 padding: '0 16px',
               }}
             >
-              Clear Filters
+              {t('actions.clearFilters')}
             </Button>
           ) : null}
           <SplitButton
@@ -715,8 +732,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
             showDropdown={true}
             onExport={handleExportPackages}
             onImport={() => setModalOpen(true)}
-            exportLabel="Export Packages"
-            importLabel="Import Packages"
+            exportLabel={t('packageTypes.exportPackages')}
+            importLabel={t('packageTypes.importPackages')}
           />
 
           {/* View Mode Toggle Buttons */}
@@ -817,8 +834,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
                 }}
               >
                 {searchQuery || selectedStatus !== 'All'
-                  ? 'No package types found matching your criteria'
-                  : 'No package types found'}
+                  ? t('packageTypes.noPackageTypesFoundMatchingCriteria')
+                  : t('packageTypes.noPackageTypesFound')}
               </Box>
             ) : (
               packageTypes.map((packageType) => (
@@ -827,6 +844,7 @@ const PackageTypePageV2 = ({ userEmail }) => {
                   packageType={packageType}
                   onDelete={openConfirmation}
                   onUpdate={handleUpdate}
+                  onView={handleOpenViewModal}
                 />
               ))
             )}
@@ -834,11 +852,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
         ) : (
           <PackageTypeTable
             packageTypes={packageTypes}
-            onView={(id) => {
-              const packageType = packageTypes.find((p) => p.packageTypeId === id);
-              if (packageType) handleUpdate(packageType);
-            }}
-            onEdit={(packageType) => handleUpdate(packageType)}
+            onView={handleOpenViewModal}
+            onEdit={handleUpdate}
             onDelete={(id) => openConfirmation(id)}
           />
         )}
@@ -864,8 +879,8 @@ const PackageTypePageV2 = ({ userEmail }) => {
         visible={showConfirm}
         onAccept={() => handleDelete(selectedId)}
         onReject={() => setShowConfirm(false)}
-        message="Do you really want to delete this package type?"
-        header="Delete Confirmation"
+        message={t('packageTypes.deleteConfirm')}
+        header={t('packageTypes.deleteTitle')}
       />
       {/* Excel Upload Modal */}
       <ModalView
@@ -903,8 +918,14 @@ const PackageTypePageV2 = ({ userEmail }) => {
           />
         </PackageTypeExcelModal>
       </ModalView>
+      <PackageViewModal
+        open={viewModalOpen}
+        onClose={handleCloseViewModal}
+        packageType={viewPackageType}
+        t={t}
+        onEdit={handleViewEdit}
+      />
     </Box>
   );
 };
-
 export default PackageTypePageV2;

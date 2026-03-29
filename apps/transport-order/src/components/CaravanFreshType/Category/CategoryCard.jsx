@@ -13,7 +13,7 @@ const CategoryCard = ({
   onCheckboxToggle,
   showCheckboxes,
 }) => {
-  const { id, name, description, createdAt } = category;
+  const { id, name, description } = category;
 
   const { t } = useTranslation('transportOrder');
 
@@ -148,35 +148,42 @@ const CategoryCard = ({
       {/* Category Description */}
       <Box
         sx={{
-          width: 'fit-content',
+          width: '100%',
           height: '100%',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          gap: '8px',
         }}
       >
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: '400',
-            color: '#4A4A4A',
-            fontSize: '12px',
-          }}
-        >
-          {t('categories.description')}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: '600',
-            color: '#1F1E1E',
-            fontSize: '12px',
-          }}
-        >
-          {description}
-        </Typography>
-      </Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: '400',
+              color: '#4A4A4A',
+              fontSize: '12px',
+            }}
+          >
+            {t('categories.description')}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{
+              fontWeight: '600',
+              color: '#1F1E1E',
+              fontSize: '12px',
+              wordBreak: 'break-word',
+            }}
+          >
+            {description}
+          </Typography>
+        </Box>
 
-      <Box display={'flex'} justifyContent={'flex-end'} alignItems={'end'}>
         {/* Three Dots Menu */}
-        <ThreeDotMenu options={menuOptions} />
+        <Box sx={{ flexShrink: 0 }}>
+          <ThreeDotMenu options={menuOptions} />
+        </Box>
       </Box>
     </Box>
   );

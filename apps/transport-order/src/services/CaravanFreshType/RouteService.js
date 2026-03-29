@@ -367,6 +367,36 @@ export const getAllRouteSchedules = async (params = {}) => {
   }
 };
 
+export const getRouteSchedulesByDateLite = async (date, routeScheduleTime) => {
+  try {
+    // Format date as YYYY-MM-DD using timezone-safe formatting
+    const formattedDate = formatDateForAPI(date);
+
+    const scheduleTime = routeScheduleTime || getRouteTimeSchedule(date);
+
+    const response = await coreApiClient.get('/route-schedules/by-date/lite', {
+      params: { date: formattedDate, routeScheduleTime: scheduleTime },
+    });
+
+    // console.log('getRouteSchedulesByDateLite - Raw API response:', response);
+    // console.log('getRouteSchedulesByDateLite - Response data:', response.data);
+
+    // Check if response.data is already an array (not paginated)
+    if (Array.isArray(response.data)) {
+      // console.log('getRouteSchedulesByDateLite - Response is array, returning directly:', response.data);
+      return response.data;
+    }
+
+    // Otherwise use pagination handling or return content if available
+    const result = response.data.content || response.data;
+    // console.log('getRouteSchedulesByDateLite - Final result:', result);
+    return result;
+  } catch (error) {
+    console.error('Error fetching route schedules by date lite:', error);
+    throw error;
+  }
+};
+
 export const getRouteSchedulesByDate = async (date) => {
   try {
     // Format date as YYYY-MM-DD using timezone-safe formatting

@@ -9,15 +9,11 @@ import {
 } from '../../../services/ProductService';
 import { getAllCategories } from '../../../services/CategoryService';
 import {
-  Alert,
   Box,
   Button,
   IconButton,
-  Typography,
   useMediaQuery,
   useTheme,
-  Select,
-  MenuItem,
 } from '@mui/material';
 import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +30,7 @@ import {
 } from '@tms/shared';
 import ProductExcelTable from './ProductExcelTable';
 import ProductExcelModal from './ProductExcelModal';
+import ProductDetailsView from './ProductDetailsView';
 import {
   generateProductExcelTemplate,
   processExcelFile,
@@ -49,8 +46,11 @@ import ExcelJS from 'exceljs';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import GridViewIcon from '@mui/icons-material/GridView';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import CloseIcon from '@mui/icons-material/Close';
+import EditIcon from '@mui/icons-material/Edit';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ProductTable from './ProductTable';
+import { getAllPackageTypes } from '../../../services/packageTypeService';
 
 const ProductPageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
@@ -84,10 +84,12 @@ const ProductPageV2 = ({ userEmail }) => {
     // Remove the 'select' option from here
   ]);
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [dateRange, setDateRange] = useState(null);
   const [showProductForm, setShowProductForm] = useState(false);
+  const [viewProduct, setViewProduct] = useState(null);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState([]);
+  const [packageTypes, setPackageTypes] = useState([]);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -120,12 +122,6 @@ const ProductPageV2 = ({ userEmail }) => {
   useEffect(() => {
     setIsStatusDropdown(isMobile);
   }, [isMobile]);
-
-  // Helper function to format date
-  const formatDate = (date) => {
-    if (!date) return null;
-    return date.toISOString().split('T')[0]; // Format as YYYY-MM-DD
-  };
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -183,6 +179,20 @@ const ProductPageV2 = ({ userEmail }) => {
       }
     };
     fetchCategories();
+  }, []);
+
+  // Fetch package types (for resolving "Default Package" display)
+  useEffect(() => {
+    const fetchPackageTypes = async () => {
+      try {
+        const response = await getAllPackageTypes({ page: 0, size: 1000 });
+        setPackageTypes(response.content || []);
+      } catch (error) {
+        console.error('Error fetching package types:', error);
+        setPackageTypes([]);
+      }
+    };
+    fetchPackageTypes();
   }, []);
 
   // Fetch products when filters change
@@ -248,6 +258,43 @@ const ProductPageV2 = ({ userEmail }) => {
     setShowProductForm(true);
   };
 
+  const handleOpenViewModal = (product) => {
+    if (!product) return;
+    setViewProduct(product);
+    setViewModalOpen(true);
+  };
+
+  const handleViewById = (productId) => {
+    const productToView = products.find((item) => item.id === productId);
+    if (productToView) {
+      handleOpenViewModal(productToView);
+    }
+  };
+
+  const handleCloseViewModal = () => {
+    setViewModalOpen(false);
+    setViewProduct(null);
+  };
+
+  const handleViewEdit = () => {
+    if (!viewProduct) return;
+    handleCloseViewModal();
+    handleUpdate(viewProduct);
+  };
+
+  const packageTypeNameById = React.useMemo(() => {
+    const map = new Map();
+    (packageTypes || []).forEach((pt) => {
+      const id = pt?.packageTypeId ?? pt?.id;
+      const name = pt?.name;
+      if (id !== undefined && id !== null && id !== '' && name) {
+        map.set(String(id), name);
+        map.set(Number(id), name);
+      }
+    });
+    return map;
+  }, [packageTypes]);
+
   const handleSearch = (query) => {
     setSearchQuery((prev) => {
       if (prev === query) return prev; // 🔒 prevent page reset
@@ -256,13 +303,9 @@ const ProductPageV2 = ({ userEmail }) => {
     });
   };
 
-
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
     setCurrentPage(1);
-  };
-  const handleDateRangeChange = (e) => {
-    setDateRange(e.value);
   };
 
   const clearAllFilters = () => {
@@ -316,7 +359,7 @@ const ProductPageV2 = ({ userEmail }) => {
       if (allProductsForExport.length === 0) {
         setSnackbar({
           open: true,
-          message: 'No products found to export',
+          message: t('products.noProductsFoundToExport'),
           severity: 'warning',
         });
         return;
@@ -334,15 +377,15 @@ const ProductPageV2 = ({ userEmail }) => {
                 (c.id && c.id === p.categoryId) ||
                 (c.name &&
                   c.name.toLowerCase().trim() ===
-                  String(p.categoryName || '')
-                    .toLowerCase()
-                    .trim()) ||
+                    String(p.categoryName || '')
+                      .toLowerCase()
+                      .trim()) ||
                 (c.categoryId && c.categoryId === p.categoryId) ||
                 (c.categoryName &&
                   c.categoryName.toLowerCase().trim() ===
-                  String(p.categoryName || '')
-                    .toLowerCase()
-                    .trim())
+                    String(p.categoryName || '')
+                      .toLowerCase()
+                      .trim())
             );
             return found ? found.name || found.categoryName : '';
           })();
@@ -378,8 +421,9 @@ const ProductPageV2 = ({ userEmail }) => {
 
       setSnackbar({
         open: true,
-        message: `${allProductsForExport.length
-          } products exported successfully to ${format.toUpperCase()}!`,
+        message: `${
+          allProductsForExport.length
+        } products exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -600,15 +644,15 @@ const ProductPageV2 = ({ userEmail }) => {
               (c.id && c.id === p.categoryId) ||
               (c.name &&
                 c.name.toLowerCase().trim() ===
-                String(p.categoryName || '')
-                  .toLowerCase()
-                  .trim()) ||
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim()) ||
               (c.categoryId && c.categoryId === p.categoryId) ||
               (c.categoryName &&
                 c.categoryName.toLowerCase().trim() ===
-                String(p.categoryName || '')
-                  .toLowerCase()
-                  .trim())
+                  String(p.categoryName || '')
+                    .toLowerCase()
+                    .trim())
           );
           return found
             ? found.name || found.categoryName
@@ -775,8 +819,8 @@ const ProductPageV2 = ({ userEmail }) => {
       // Always include the field in validation, even if empty
       rowObj[key] =
         idx !== -1 &&
-          editRowData[idx] !== undefined &&
-          editRowData[idx] !== null
+        editRowData[idx] !== undefined &&
+        editRowData[idx] !== null
           ? editRowData[idx]
           : '';
     });
@@ -1099,7 +1143,7 @@ const ProductPageV2 = ({ userEmail }) => {
 
           <GenericSearch
             onSearch={handleSearch}
-            placeholder="Search Products"
+            placeholder={t('products.searchProducts')}
             isMobile={isMobile}
             value={searchQuery}
           />
@@ -1119,7 +1163,7 @@ const ProductPageV2 = ({ userEmail }) => {
                 padding: '0 16px',
               }}
             >
-              Clear Filters
+              {t('actions.clearFilters')}
             </Button>
           )}
 
@@ -1129,11 +1173,13 @@ const ProductPageV2 = ({ userEmail }) => {
             showDropdown={true}
             onExport={handleExportProducts}
             onImport={() => setModalOpen(true)}
-            exportLabel="Export Products"
-            importLabel="Import Products"
+            exportLabel={t('products.exportProducts')}
+            importLabel={t('products.importProducts')}
             onExecute={handleToggleSelectionMode}
             executeLabel={
-              isSelectionMode ? 'Cancel selection' : 'Select to delete'
+              isSelectionMode
+                ? t('products.cancelSelection')
+                : t('products.selectToDelete')
             }
             executeIcon={<DeleteForeverIcon />}
           />
@@ -1215,7 +1261,7 @@ const ProductPageV2 = ({ userEmail }) => {
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {loading ? (
           <PageLoader
-            message="Loading products..."
+            message={t('products.loading')}
             height="400px"
             backgroundColor="transparent"
             sx={{
@@ -1236,8 +1282,8 @@ const ProductPageV2 = ({ userEmail }) => {
             }}
           >
             {searchQuery
-              ? 'No products found matching your criteria'
-              : 'No products found'}
+              ? t('products.noProductsFoundMatchingCriteria')
+              : t('products.noProductsFound')}
           </Box>
         ) : displayMode === 'grid' ? (
           <Box display="flex" flexWrap="wrap" gap={2}>
@@ -1247,6 +1293,7 @@ const ProductPageV2 = ({ userEmail }) => {
                 product={product}
                 onDelete={openConfirmation}
                 onUpdate={handleUpdate}
+                onView={handleOpenViewModal}
                 isChecked={selectedProducts.some((p) => p.id === product.id)}
                 onCheckboxToggle={handleCheckboxToggle}
                 showCheckboxes={showCheckboxes} // Pass to conditionally show checkboxes
@@ -1256,10 +1303,7 @@ const ProductPageV2 = ({ userEmail }) => {
         ) : (
           <ProductTable
             products={filteredProducts}
-            onView={(id) => {
-              const product = products.find((p) => p.id === id);
-              if (product) handleUpdate(product);
-            }}
+            onView={handleViewById}
             onEdit={(id) => {
               const product = products.find((p) => p.id === id);
               if (product) handleUpdate(product);
@@ -1307,8 +1351,8 @@ const ProductPageV2 = ({ userEmail }) => {
         visible={showConfirm}
         onAccept={() => handleDelete(selectedId)}
         onReject={() => setShowConfirm(false)}
-        message="Do you really want to delete this product?"
-        header="Delete Confirmation"
+        message={t('products.deleteConfirm')}
+        header={t('products.deleteTitle')}
       />
 
       {/* Excel Upload Modal */}
@@ -1346,6 +1390,45 @@ const ProductPageV2 = ({ userEmail }) => {
             uploading={uploading}
           />
         </ProductExcelModal>
+      </ModalView>
+      <ModalView
+        open={viewModalOpen}
+        onClose={handleCloseViewModal}
+        title={t('products.productDetails')}
+        maxWidth="md"
+        hideActions
+        contentSx={{ p: 2 }}
+        titleSx={{ py: 1.5 }}
+        headerActions={
+          viewProduct ? (
+            <>
+              <IconButton
+                size="small"
+                aria-label={t('actions.edit')}
+                onClick={handleViewEdit}
+              >
+                <EditIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                aria-label={t('actions.cancel')}
+                onClick={handleCloseViewModal}
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </>
+          ) : null
+        }
+      >
+        {viewProduct ? (
+          <ProductDetailsView
+            product={viewProduct}
+            t={t}
+            packageTypeNameById={packageTypeNameById}
+          />
+        ) : (
+          <Box sx={{ minHeight: 120 }}>Loading...</Box>
+        )}
       </ModalView>
     </Box>
   );

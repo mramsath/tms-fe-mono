@@ -72,6 +72,22 @@ export const getBranchIdByName = (branchName, branchData) => {
   return branch ? branch.id : null;
 };
 
+export const formatBranchNameForDisplay = (branchName) => {
+  if (branchName == null) return 'Unknown';
+
+  const normalized = String(branchName).trim();
+  if (!normalized) return 'Unknown';
+
+  return normalized
+    .toLowerCase()
+    .split(/(\s+|-)/)
+    .map((part) => {
+      if (/^(\s+|-)$/.test(part)) return part;
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    })
+    .join('');
+};
+
 // Data extraction utilities
 export const extractCategoriesFromMasterData = (masterData) => {
   if (!masterData || !Array.isArray(masterData)) return [];
@@ -166,6 +182,75 @@ export const extractBranchesFromCustomers = (customers) => {
   );
 };
 
+export const getTransportOrderItemCount = (order) => {
+  if (!order) return 0;
+
+  const productSet = new Set();
+
+  if (Array.isArray(order.packageDTOS)) {
+    order.packageDTOS.forEach((pkg) => {
+      (pkg.transportItemDTOS || []).forEach((item) => {
+        const productName = item.product?.name;
+        if (productName) {
+          productSet.add(productName);
+        }
+      });
+    });
+
+    return productSet.size;
+  }
+
+  if (Array.isArray(order.transportItemDTOS)) {
+    order.transportItemDTOS.forEach((item) => {
+      const productName = item.product?.name;
+      if (productName) {
+        productSet.add(productName);
+      }
+    });
+
+    return productSet.size;
+  }
+
+  return Number(order.productCount) || 0;
+};
+
+export const getTransportOrderCrateCount = (order) => {
+  if (!order || !Array.isArray(order.packageDTOS)) return 0;
+
+  const grouped = {};
+
+  order.packageDTOS.forEach((pkg) => {
+    (pkg.transportItemDTOS || []).forEach((item) => {
+      const name = item.product?.name || 'Unknown Product';
+
+      const factor =
+        item.product?.uomData?.find((u) => u.uomCode === 'CRATE')?.factor || 1;
+
+      if (!grouped[name]) {
+        grouped[name] = {
+          totalQty: 0,
+          factor,
+        };
+      }
+
+      grouped[name].totalQty += Number(item.totalItemQty || 0);
+    });
+  });
+
+  // ✅ calculate total crate count
+  return Object.values(grouped).reduce((total, data) => {
+    const packageCount = Math.ceil(data.totalQty / data.factor);
+    return total + packageCount;
+  }, 0);
+};
+
+export const getTransportOrderPackageQty = (order) => {
+  if (!order || !Array.isArray(order.packageDTOS)) return 0;
+
+  return order.packageDTOS.reduce((total, pkg) => {
+    return total + Number(pkg.packageQty || 0);
+  }, 0);
+};
 // Data organization utilities
 export const organizeBulkUploadData = (
   rawData,
@@ -468,8 +553,8 @@ export const buildSearchPayload = (
     selectedDate instanceof Date
       ? selectedDate
       : selectedDate
-        ? new Date(selectedDate)
-        : new Date(); // default → today
+      ? new Date(selectedDate)
+      : new Date(); // default → today
 
   const startOfDay = new Date(
     baseDate.getFullYear(),
@@ -706,6 +791,36 @@ export const getPackageQty = (order) => {
   return 0;
 };
 
+export const getBranchCrateCounts = (packageSummaryByBranch, branchId) => {
+  const branchData = packageSummaryByBranch?.[branchId];
+  if (!branchData?.packageTypeCounts) return [];
+
+  return branchData.packageTypeCounts.map((item) => ({
+    name: item.packageType.name,
+    count: item.count,
+  }));
+};
+
+export const getCrateColorStyle = (crateName) => {
+  if (!crateName) return {};
+
+  const name = crateName.toLowerCase();
+
+  if (name.includes('green'))
+    return { backgroundColor: '#22c55e', color: 'white' };
+
+  if (name.includes('red'))
+    return { backgroundColor: '#ef4444', color: 'white' };
+
+  if (name.includes('blue'))
+    return { backgroundColor: '#3b82f6', color: 'white' };
+
+  if (name.includes('yellow'))
+    return { backgroundColor: '#eab308', color: 'black' };
+
+  return { backgroundColor: '#e5e7eb', color: 'black' };
+};
+
 export const formatDateTime = (dateTime) => {
   if (!dateTime) return 'N/A';
 
@@ -721,22 +836,39 @@ export const formatDateTime = (dateTime) => {
     const day = String(date.getDate()).padStart(2, '0');
     const year = date.getFullYear();
 
-    let hours = date.getHours();
+    const hours24 = date.getHours();
+    const hours12 = hours24 % 12 || 12;
+    const period = hours24 >= 12 ? 'PM' : 'AM';
+    const hours = String(hours12).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12 || 12; // Convert to 12-hour format
-    const formattedTime = `${String(hours).padStart(
-      2,
-      '0'
-    )}:${minutes} ${ampm}`;
 
-    return `${month}/${day}/${year} | ${formattedTime}`;
+    return `${year}-${month}-${day} ${hours}:${minutes} ${period}`;
   } catch (error) {
     console.error('Error formatting date:', error, 'Input:', dateTime);
     return 'Invalid Date';
   }
 };
 
+export const formatDateOnly = (dateTime) => {
+  if (!dateTime) return 'N/A';
+
+  try {
+    const date = new Date(dateTime);
+
+    if (isNaN(date.getTime())) {
+      return 'Invalid Date';
+    }
+
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const year = date.getFullYear();
+
+    return `${year}-${month}-${day}`;
+  } catch (error) {
+    console.error('Error formatting date:', error, 'Input:', dateTime);
+    return 'Invalid Date';
+  }
+};
 /**
  * Calculates total items in a single order by summing totalItemQty across all packages and items.
  * @param {Object} order - The order object
@@ -751,7 +883,10 @@ export const getOrderItemQty = (order) => {
         return (
           total +
           pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-            return pkgTotal + (Number(item.totalItemQty) || Number(item.qtyPerPack) || 0);
+            return (
+              pkgTotal +
+              (Number(item.totalItemQty) || Number(item.qtyPerPack) || 0)
+            );
           }, 0)
         );
       }

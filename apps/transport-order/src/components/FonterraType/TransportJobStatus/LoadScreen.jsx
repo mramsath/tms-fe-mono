@@ -17,7 +17,7 @@ import DirectionsIcon from '@mui/icons-material/Directions';
 import {
   getTransportJob,
   confirmTransportJob,
-} from '../../../services/TransportJobService';
+} from '../../../services/TransportJobServicesV2';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { PageLoader } from '@tms/shared';
 import {

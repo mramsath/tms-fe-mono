@@ -24,6 +24,7 @@ const ALL_ROUTES = [
   'transport-jobs-planning',
   'transport-job-status',
   'transport job',
+  'transport jobs',
   'transport orders',
   'delivery update',
   'factory exit update',
@@ -34,6 +35,7 @@ const ALL_ROUTES = [
   'items',
   'packages',
   'routes',
+  'parameters',
   'warehouses',
   'delivery-update',
   'branch manager update',
@@ -156,13 +158,13 @@ export const getAllowedRoutes = (tenantId, role) => {
       roleKey === 'admin'
         ? ['tenant', 'business-types', 'ui-types', 'ui-components']
         : [
-          'users',
-          'create-user',
-          'tenant',
-          'business-types',
-          'ui-types',
-          'ui-components',
-        ];
+            'users',
+            'create-user',
+            'tenant',
+            'business-types',
+            'ui-types',
+            'ui-components',
+          ];
 
     return ALL_ROUTES.filter((route) => !defaultExcludes.includes(route));
   }
@@ -208,7 +210,9 @@ export const isRouteAllowed = (tenantId, role, route) => {
   const isAllowed = allowedRoutes.includes(baseRoute);
 
   if (baseRoute.includes('manager')) {
-    console.log(`[AUTH DEBUG] Checking route: ${baseRoute}, Tenant: ${tenantId}, Role: ${role}, Allowed: ${isAllowed}`);
+    console.log(
+      `[AUTH DEBUG] Checking route: ${baseRoute}, Tenant: ${tenantId}, Role: ${role}, Allowed: ${isAllowed}`
+    );
     console.log('[AUTH DEBUG] Allowed Routes for this user:', allowedRoutes);
   }
 

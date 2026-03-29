@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { getTenantColors } from '@tms/shared';
-import TransportOrderCard from './TransportOrderCard';
 import TransportOrderTable from './TransportOrderTable';
 import { Box } from '@mui/material';
 import { PageLoader, BulkSelectionBar } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
 import TransportOrderViewDialog from './TransportOrderViewDialog';
 import TransportOrderGridView from './TransportOrderGridView';
+import { getTransportOrderItemCount } from '../../../utils/transportOrderUtils';
 
 const TransportOrderPage = ({
   onSelectedOrdersChange,
@@ -73,23 +73,6 @@ const TransportOrderPage = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSelectionMode]);
-
-  const getTotalItems = (order) => {
-    if (order?.packageDTOS) {
-      return order.packageDTOS.reduce((total, pkg) => {
-        if (pkg.transportItemDTOS) {
-          return (
-            total +
-            pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-              return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
-            }, 0)
-          );
-        }
-        return total;
-      }, 0);
-    }
-    return order?.productCount || 0;
-  };
 
   const handleView = (order) => {
     setOrderToView(order);
@@ -169,7 +152,7 @@ const TransportOrderPage = ({
               handleDelete={handleDelete}
               handleUpdate={handleUpdate}
               handleView={handleView}
-              getTotalItems={getTotalItems}
+              getTotalItems={getTransportOrderItemCount}
             />
           ) : (
             <TransportOrderTable

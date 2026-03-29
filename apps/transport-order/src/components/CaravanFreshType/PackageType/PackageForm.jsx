@@ -23,7 +23,9 @@ import {
   SnackbarComponentMUI,
   CustomTabs,
   AutocompleteField,
+  ConfirmationDialog,
 } from '@tms/shared';
+import { useTranslation } from 'react-i18next';
 
 const attributeTypeOptions = [
   { label: 'Length', value: 'Length' },
@@ -38,6 +40,7 @@ const colorOptions = [
   { label: 'Green', value: 'Green' },
   { label: 'Blue', value: 'Blue' },
   { label: 'Red', value: 'Red' },
+  { label: 'Yellow', value: 'Yellow' },
 ];
 
 const unitOptions = [
@@ -54,6 +57,88 @@ const validationSchema = Yup.object({
   attributes: Yup.array(),
 });
 
+const attributeNameMap = {
+  Length: 'length',
+  Width: 'width',
+  Height: 'height',
+  'Maximum Width': 'maximumWidth',
+  Quantity: 'quantity',
+  Color: 'color',
+};
+
+const unitValueMap = {
+  CM: 'cm',
+  M: 'm',
+  FT: 'ft',
+  INCH: 'inch',
+  MM: 'mm',
+};
+
+const attributeTypeMap = Object.fromEntries(
+  Object.entries(attributeNameMap).map(([type, name]) => [name, type])
+);
+
+const unitLabelMap = Object.fromEntries(
+  Object.entries(unitValueMap).map(([label, value]) => [value, label])
+);
+
+const normalizeAttributesFromApi = (attributes = []) =>
+  attributes
+    .map((attr) => {
+      if (!attr) return null;
+
+      // Supports both shapes:
+      // - UI/internal: { type, value, unit }
+      // - API: { name, value | numberValue, unit }
+      if (attr.type) {
+        return {
+          type: attr.type,
+          value: attr.value ?? '',
+          unit: attr.unit ?? '',
+        };
+      }
+
+      const type = attributeTypeMap[attr.name] || attr.name;
+      const isColor = type === 'Color' || attr.name === 'color';
+
+      return {
+        type,
+        value: isColor
+          ? attr.value ?? ''
+          : attr.numberValue ?? attr.value ?? '',
+        unit: attr.unit
+          ? unitLabelMap[attr.unit] || attr.unit.toString().toUpperCase()
+          : '',
+      };
+    })
+    .filter(Boolean);
+
+const formatAttributesForApi = (attributes = []) =>
+  attributes.map((attr) => {
+    const name =
+      attributeNameMap[attr.type] || attr.type?.toString().toLowerCase();
+
+    if (attr.type === 'Color') {
+      return {
+        name,
+        value: attr.value,
+      };
+    }
+
+    const hasUnit = attr.type !== 'Quantity';
+
+    return {
+      name,
+      numberValue:
+        typeof attr.value === 'number' ? attr.value : Number(attr.value),
+      ...(hasUnit && attr.unit
+        ? {
+            unit: unitValueMap[attr.unit] || attr.unit.toString().toLowerCase(),
+          }
+        : {}),
+    };
+  });
+
 const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   const [tabIndex, setTabIndex] = useState(0);
   const [snackbar, setSnackbar] = useState({
@@ -64,24 +149,31 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   const [selectedAttributeType, setSelectedAttributeType] = useState('');
   const [attributeValue, setAttributeValue] = useState('');
   const [attributeUnit, setAttributeUnit] = useState('');
+  const { t } = useTranslation('transportOrder');
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const formik = useFormik({
+    enableReinitialize: true,
     initialValues: {
       name: packageType?.name || '',
       description: packageType?.description || '',
-      attributes: packageType?.attributes || [],
+      attributes: normalizeAttributesFromApi(packageType?.attributes || []),
     },
     validationSchema: validationSchema,
     onSubmit: async (values, { setSubmitting }) => {
       console.log('Submitting values:', values);
+      const apiValues = {
+        name: values.name,
+        description: values.description,
+        attributes: formatAttributesForApi(values.attributes),
+      };
       try {
         setSubmitting(true);
         if (packageType) {
           console.log('Updating package type');
-          await updatePackageType(packageType.packageTypeId, values);
+          await updatePackageType(packageType.packageTypeId, apiValues);
           setSnackbar({
             open: true,
             message: 'Package type updated successfully!',
@@ -89,7 +181,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
           });
         } else {
           console.log('Creating package type');
-          await createPackageType(values);
+          await createPackageType(apiValues);
           setSnackbar({
             open: true,
             message: 'Package type created successfully!',
@@ -137,7 +229,10 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     formik.handleSubmit();
   };
 
-  const tabs = [{ label: 'Package Information' }, { label: 'Attributes' }];
+  const tabs = [
+    { label: t('packageTypes.packageInformation') },
+    { label: t('packageTypes.attributes') },
+  ];
 
   const handleTabChange = (event, newValue) => {
     setTabIndex(newValue);
@@ -151,8 +246,17 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
 
   const isLastTab = tabIndex === tabs.length - 1;
 
+  const selectedAttributeTypeSet = new Set(
+    (formik.values.attributes || []).map((attr) => attr?.type).filter(Boolean)
+  );
+
+  const availableAttributeTypeOptions = attributeTypeOptions.filter(
+    (option) => !selectedAttributeTypeSet.has(option.value)
+  );
+
   const handleAddAttribute = () => {
     if (!selectedAttributeType) return;
+    if (selectedAttributeTypeSet.has(selectedAttributeType)) return;
     const newAttribute = { type: selectedAttributeType };
     if (selectedAttributeType === 'Color') {
       newAttribute.value = attributeValue;
@@ -171,11 +275,25 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     setAttributeUnit('');
   };
 
-  const handleRemoveAttribute = (index) => {
-    const newAttributes = formik.values.attributes.filter(
-      (_, i) => i !== index
-    );
+  const [removeAttributeConfirm, setRemoveAttributeConfirm] = useState({
+    visible: false,
+    index: null,
+  });
+
+  const requestRemoveAttribute = (index) => {
+    setRemoveAttributeConfirm({ visible: true, index });
+  };
+
+  const handleConfirmRemoveAttribute = () => {
+    const { index } = removeAttributeConfirm;
+    if (index === null || index === undefined) return;
+    const newAttributes = formik.values.attributes.filter((_, i) => i !== index);
     formik.setFieldValue('attributes', newAttributes);
+    setRemoveAttributeConfirm({ visible: false, index: null });
+  };
+
+  const handleCancelRemoveAttribute = () => {
+    setRemoveAttributeConfirm({ visible: false, index: null });
   };
 
   useEffect(() => {
@@ -259,7 +377,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             alignItems="center"
             justifyContent="space-between"
           >
-            <Typography variant="subtitle1">Add Attributes</Typography>
+            <Typography variant="subtitle1">{t('packageTypes.addAttributes')}</Typography>
 
             <Button
               variant="contained"
@@ -285,7 +403,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
           >
             <AutocompleteField
               label="Attribute Type"
-              options={attributeTypeOptions}
+              options={availableAttributeTypeOptions}
               value={selectedAttributeType}
               onChange={(event, value) => setSelectedAttributeType(value)}
               placeholder="Select Attribute Type"
@@ -320,7 +438,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             ) : null}
           </Box>
           <Box mt={2}>
-            <Typography variant="subtitle1">Selected Attributes</Typography>
+            <Typography variant="subtitle1">{t('packageTypes.selectedAttributes')}</Typography>
             {formik.values.attributes.map((attr, index) => (
               <Box
                 key={index}
@@ -338,7 +456,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
                     ? attr.value
                     : `${attr.value} ${attr.unit || ''}`}
                 </Typography>
-                <IconButton onClick={() => handleRemoveAttribute(index)}>
+                <IconButton onClick={() => requestRemoveAttribute(index)}>
                   <DeleteIcon />
                 </IconButton>
               </Box>
@@ -361,6 +479,22 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
         message={snackbar.message}
         severity={snackbar.severity}
+      />
+
+      <ConfirmationDialog
+        visible={removeAttributeConfirm.visible}
+        onAccept={handleConfirmRemoveAttribute}
+        onReject={handleCancelRemoveAttribute}
+        message={
+          removeAttributeConfirm.index !== null &&
+          removeAttributeConfirm.index !== undefined
+            ? `Are you sure you want to remove the "${
+                formik.values.attributes?.[removeAttributeConfirm.index]?.type ||
+                'attribute'
+              }" attribute?`
+            : 'Are you sure you want to remove this attribute?'
+        }
+        header="Remove Attribute"
       />
     </Box>
   );

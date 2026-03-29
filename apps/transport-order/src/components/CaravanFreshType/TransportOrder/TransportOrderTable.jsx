@@ -22,42 +22,22 @@ import {
   ORDER_STATUS_DISPLAY_NAMES,
   PRIORITY_COLORS,
   ORDER_PRIORITY_DISPLAY_NAMES,
+  getScheduleLabel,
+  getScheduleColor,
 } from '../../../constants/transportOrderConstants';
-import { formatDateTime } from '../../../utils/transportOrderUtils';
-
-/**
- * Helper function to calculate total items in an order
- */
-const getTotalItems = (order) => {
-  if (order?.packageDTOS) {
-    return order.packageDTOS.reduce((total, pkg) => {
-      if (pkg.transportItemDTOS) {
-        return (
-          total +
-          pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-            return pkgTotal + (item.totalItemQty || item.qtyPerPack || 0);
-          }, 0)
-        );
-      }
-      return total;
-    }, 0);
-  }
-  return order?.productCount || 0;
-};
+import {
+  formatDateTime,
+  getTransportOrderItemCount,
+  getTransportOrderCrateCount,
+  formatDateOnly,
+  getTransportOrderPackageQty,
+  formatBranchNameForDisplay,
+} from '../../../utils/transportOrderUtils';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Helper function to calculate total packages in an order
  */
-const getTotalPackages = (order) => {
-  if (order?.packageDTOS) {
-    return order.packageDTOS.reduce(
-      (total, pkg) => total + (pkg.packageQty || 0),
-      0
-    );
-  }
-  return 0;
-};
-
 /**
  * Helper function to format status label
  */
@@ -134,6 +114,7 @@ const TransportOrderTable = ({
   handleUpdate,
   handleDelete,
 }) => {
+  const { t } = useTranslation('transportOrder');
   return (
     <Box
       sx={{
@@ -200,28 +181,41 @@ const TransportOrderTable = ({
                   />
                 </TableCell>
               )}
-              <TableCell sx={{ fontWeight: 600 }}>Order No</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Customer</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Route</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Branch</TableCell>
-              <TableCell align="center" sx={{ fontWeight: 600 }}>
-                Items
-              </TableCell>
-              <TableCell align="center" sx={{ fontWeight: 600 }}>
-                Crates
+              <TableCell sx={{ fontWeight: 600 }}>
+                {' '}
+                {t('orders.orderNo')}
               </TableCell>
               <TableCell sx={{ fontWeight: 600 }}>
-                Target Delivery Date
+                {t('orders.client')}
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>
+                {t('orders.route')}
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>
+                {t('orders.branch')}
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
-                Status
+                {t('orders.productQuantity')}
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
-                Priority
+                {t('orders.crates')}
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>
+                {' '}
+                {t('orders.deliveryDate')}
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
-                Order Date & Time
+                {t('orders.shift')}
               </TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>
+                {t('orders.statusLabel')}
+              </TableCell>
+              <TableCell align="center" sx={{ fontWeight: 600 }}>
+                {t('orders.priorityLabel')}
+              </TableCell>
+              {/* <TableCell align="center" sx={{ fontWeight: 600 }}>
+                Order Date
+              </TableCell> */}
               <TableCell
                 align="center"
                 sx={{
@@ -269,7 +263,9 @@ const TransportOrderTable = ({
                       ? order.routeNames.join(', ')
                       : order.routeName || '-'}
                   </TableCell>
-                  <TableCell>{order.branchName || 'Unknown'}</TableCell>
+                  <TableCell>
+                    {formatBranchNameForDisplay(order.branchName)}
+                  </TableCell>
 
                   <TableCell align="center">
                     <Box
@@ -286,7 +282,7 @@ const TransportOrderTable = ({
                         fontSize: '12px',
                       }}
                     >
-                      {getTotalItems(order)}
+                      {getTransportOrderItemCount(order)}
                     </Box>
                   </TableCell>
                   <TableCell align="center">
@@ -304,13 +300,26 @@ const TransportOrderTable = ({
                         fontSize: '12px',
                       }}
                     >
-                      {getTotalPackages(order)}
+                      {getTransportOrderPackageQty(order)}
                     </Box>
                   </TableCell>
                   <TableCell>
-                    {formatDateTime(order.earliestDeliveryDate)}
+                    {formatDateOnly(order.earliestDeliveryDate)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell align="center">
+                    <Chip
+                      label={getScheduleLabel(order.routeScheduleTime)}
+                      size="small"
+                      sx={{
+                        backgroundColor: getScheduleColor(
+                          order.routeScheduleTime
+                        ),
+                        color: '#fff',
+                        fontWeight: 500,
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell align="center">
                     <Chip
                       label={formatStatusLabel(order.orderStatus)}
                       size="small"
@@ -322,7 +331,7 @@ const TransportOrderTable = ({
                       }}
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell align="center">
                     <Chip
                       label={formatPriorityLabel(order.priority)}
                       size="small"
@@ -334,7 +343,7 @@ const TransportOrderTable = ({
                       }}
                     />
                   </TableCell>
-                  <TableCell>{formatDateTime(order?.orderDateTime)}</TableCell>
+                  {/* <TableCell>{formatDateTime(order?.orderDateTime)}</TableCell> */}
                   <TableCell
                     align="right"
                     sx={{

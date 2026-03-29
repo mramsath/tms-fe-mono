@@ -18,6 +18,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
 import { LoadingButton } from '@tms/shared';
+import { useTranslation } from 'react-i18next';
 
 const ProductExcelTable = ({
   previewData,
@@ -31,6 +32,7 @@ const ProductExcelTable = ({
   onSendToBackend,
   uploading = false,
 }) => {
+  const { t } = useTranslation('transportOrder');
   if (!previewData || previewData.length < 2) return null;
   const headers = previewData[0];
   const rows = previewData.slice(1);
@@ -48,7 +50,7 @@ const ProductExcelTable = ({
               {headers.map((key, idx) => (
                 <TableCell key={idx}>{key}</TableCell>
               ))}
-              <TableCell>Actions</TableCell>
+              <TableCell>{t('actions.actions')}</TableCell>
               <TableCell>Errors</TableCell>
             </TableRow>
           </TableHead>

@@ -13,9 +13,11 @@ import {
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import { useTranslation } from 'react-i18next';
 
 const PackageTypeTable = ({ packageTypes, onView, onEdit, onDelete }) => {
-    return (
+  const { t } = useTranslation('transportOrder');
+  return (
         <Box
             sx={{
                 width: '100%',
@@ -78,25 +80,25 @@ const PackageTypeTable = ({ packageTypes, onView, onEdit, onDelete }) => {
                                     fontWeight: 600,
                                 }}
                             >
-                                Actions
+                                {t('actions.actions')}
                             </TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
                         {packageTypes.map((packageType) => (
-                            <TableRow
-                                key={packageType.packageTypeId}
-                                hover
-                                onClick={() => onView(packageType.packageTypeId)}
-                                sx={{ cursor: 'pointer' }}
-                            >
+                        <TableRow
+                            key={packageType.packageTypeId}
+                            hover
+                            onClick={() => onView(packageType)}
+                            sx={{ cursor: 'pointer' }}
+                        >
                                 <TableCell>{packageType.name}</TableCell>
                                 <TableCell>{packageType.description}</TableCell>
                                 <TableCell align="center">
                                     <IconButton
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            onView(packageType.packageTypeId);
+                                        onView(packageType);
                                         }}
                                         size="small"
                                     >

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Box,
   Table,
@@ -26,6 +26,8 @@ import {
   Drawer,
   Tooltip,
   Popover,
+  createTheme,
+  ThemeProvider,
 } from '@mui/material';
 import { Calendar } from 'primereact/calendar';
 import {
@@ -54,7 +56,7 @@ import {
   getAllVehicles,
   getAllCustomers,
 } from '../../../services/TransportOrderService';
-import { getAllTransportJobsByFilter } from '../../../services/TransportJobService';
+import { getAllTransportJobsByFilter } from '../../../services/TransportJobServicesV2';
 import {
   DEFAULT_JOB_STATUS,
   JOB_STATUS_COLORS,
@@ -68,7 +70,41 @@ import JobStatusTable from './JobStatusTable';
 import JobStatusCard from './JobStatusCard';
 import JobStatusCardDetails from './JobStatusCardDetails';
 import { useTranslation } from 'react-i18next';
-import { SelectRouteScheduleTime } from '../TransportJob/components/routes-section/components/RoutesHeader';
+import { SelectRouteScheduleTime } from '../Common-UI/SelectRouteScheduleTime';
+
+const theme = (tenantColors) =>
+  createTheme({
+    palette: {
+      primary: {
+        main: tenantColors?.primary || '#1976d2',
+      },
+      secondary: {
+        main: tenantColors?.secondary || '#dc004e',
+      },
+      background: {
+        default: tenantColors?.backgroundSecondary || '#f4f7fa',
+        paper: tenantColors?.cardBackground || '#ffffff',
+      },
+      // Let text colors be default
+    },
+    components: {
+      MuiCssBaseline: {
+        styleOverrides: {
+          '@keyframes pulse': {
+            '0%': {
+              opacity: 1,
+            },
+            '50%': {
+              opacity: 0.5,
+            },
+            '100%': {
+              opacity: 1,
+            },
+          },
+        },
+      },
+    },
+  });
 
 const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const { t } = useTranslation('transportOrder');
@@ -101,7 +137,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [refreshing, setRefreshing] = useState(false);
   // Get tenant theme colors
   const themeColors = getTenantColors(userEmail);
-
+  const currentTheme = useMemo(() => theme(themeColors), [themeColors]);
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
@@ -490,8 +526,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
   const getRouteTypeColor = (routeType) =>
     ROUTE_TYPE_COLORS[routeType] || ROUTE_TYPE_COLORS.DEFAULT;
-  console.log({ transportJobs });
-
   const filteredJobs = transportJobs.filter((job) => {
     // General search query match
     const matchesSearch =
@@ -552,46 +586,47 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   }
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '90vh',
-        overflow: 'hidden',
-        backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
-      }}
-    >
-      <Box sx={{ p: 2, pl: 1 }}>
-        {/* Header with Controls on same line */}
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            mb: 1,
-            flexWrap: 'wrap',
-            gap: 2,
-          }}
-        >
-          {/* Header Left Side */}
-          <Box>
-            <Typography
-              variant="h5"
-              sx={{
-                fontWeight: 600,
-                color: 'text.primary',
-              }}
-            >
-              {t('jobTrack.transportJobStatus')}
-            </Typography>
-            <Typography variant="subtitle1" color="text.secondary">
-              {formatSelectedDate(globalFilters.date)}
-            </Typography>
-          </Box>
+    <ThemeProvider theme={currentTheme}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: '90vh',
+          overflow: 'hidden',
+          backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
+        }}
+      >
+        <Box sx={{ p: 2, pl: 1 }}>
+          {/* Header with Controls on same line */}
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              mb: 1,
+              flexWrap: 'wrap',
+              gap: 2,
+            }}
+          >
+            {/* Header Left Side */}
+            <Box>
+              <Typography
+                variant="h5"
+                sx={{
+                  fontWeight: 600,
+                  color: 'text.primary',
+                }}
+              >
+                {t('jobTrack.transportJobStatus')}
+              </Typography>
+              <Typography variant="subtitle1" color="text.secondary">
+                {formatSelectedDate(globalFilters.date)}
+              </Typography>
+            </Box>
 
-          {/* Search Bar with Refresh, View Toggle and Export - Right Side */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            {/* <Box
+            {/* Search Bar with Refresh, View Toggle and Export - Right Side */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              {/* <Box
               sx={{
                 width: { xs: 160, sm: 180, md: 200 },
                 '& > div': {
@@ -634,474 +669,446 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               />
             </Box> */}
 
-            {/* Refresh Button */}
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={
-                refreshing ? (
-                  <LoadingSpinner
-                    variant="dotted-circle"
-                    size={16}
-                    color={themeColors.primary}
-                    showMessage={false}
-                  />
-                ) : (
-                  <RefreshIcon />
-                )
-              }
-              onClick={handleRefresh}
-              disabled={refreshing}
-              sx={{
-                minWidth: '100px',
-                height: '38px',
-                textTransform: 'none',
-                borderColor: themeColors.primary,
-                color: themeColors.primary,
-                '&:hover': {
+              {/* Refresh Button */}
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={
+                  refreshing ? (
+                    <LoadingSpinner
+                      variant="dotted-circle"
+                      size={16}
+                      color={themeColors.primary}
+                      showMessage={false}
+                    />
+                  ) : (
+                    <RefreshIcon />
+                  )
+                }
+                onClick={handleRefresh}
+                disabled={refreshing}
+                sx={{
+                  minWidth: '100px',
+                  height: '38px',
+                  textTransform: 'none',
                   borderColor: themeColors.primary,
-                  backgroundColor: `${themeColors.primary}0a`, // very light version of primary for hover
-                },
-              }}
-            >
-              {refreshing ? t('jobTrack.refreshing') : t('jobTrack.refresh')}
-            </Button>
-
-            {/* Export Button */}
-            <Button
-              variant="contained"
-              startIcon={<UploadIcon />}
-              onClick={handleExport}
-              sx={{
-                backgroundColor: themeColors.primary,
-                '&:hover': {
-                  backgroundColor:
-                    themeColors.primaryDark || themeColors.primary,
-                },
-                textTransform: 'none',
-                height: '38px',
-              }}
-            >
-              {t('jobTrack.export')}
-            </Button>
-            {/* New Load Screen Button */}
-            <Button
-              variant="outlined"
-              startIcon={<LocalShippingIcon />}
-              onClick={openNewLoadScreen}
-              sx={{
-                borderColor: themeColors.primary,
-                color: themeColors.primary,
-                height: '38px',
-                '&:hover': {
-                  borderColor: themeColors.primary,
-                  backgroundColor: `${themeColors.primary}0a`,
-                },
-                textTransform: 'none',
-              }}
-            >
-              {t('jobTrack.load')}
-            </Button>
-            {/* View Toggle Buttons */}
-            <ToggleButtonGroup
-              value={viewMode}
-              exclusive
-              onChange={handleViewModeChange}
-              size="small"
-              sx={{
-                '& .MuiToggleButton-root': {
-                  border: '1px solid rgba(0, 0, 0, 0.12)',
-                  px: {
-                    xs: 1,
-                    '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
-                    sm: 1.5,
-                  },
-                  minWidth: {
-                    xs: 40,
-                    '@media (min-width: 820px) and (max-width: 1180px)': 42,
-                    sm: 44,
-                  },
-                  height: {
-                    xs: 36,
-                    '@media (min-width: 820px) and (max-width: 1180px)': 37,
-                    sm: 38,
-                  },
-                  '&.Mui-selected': {
-                    backgroundColor:
-                      themeColors.backgroundTertiary ||
-                      'rgba(46, 125, 50, 0.12)',
+                  color: themeColors.primary,
+                  '&:hover': {
                     borderColor: themeColors.primary,
-                    '&:hover': {
+                    backgroundColor: `${themeColors.primary}0a`, // very light version of primary for hover
+                  },
+                }}
+              >
+                {refreshing ? t('jobTrack.refreshing') : t('jobTrack.refresh')}
+              </Button>
+
+              {/* Export Button */}
+              <Button
+                variant="contained"
+                startIcon={<UploadIcon />}
+                onClick={handleExport}
+                sx={{
+                  backgroundColor: themeColors.primary,
+                  '&:hover': {
+                    backgroundColor:
+                      themeColors.primaryDark || themeColors.primary,
+                  },
+                  textTransform: 'none',
+                  height: '38px',
+                }}
+              >
+                {t('jobTrack.export')}
+              </Button>
+              {/* New Load Screen Button */}
+              <Button
+                variant="outlined"
+                startIcon={<LocalShippingIcon />}
+                onClick={openNewLoadScreen}
+                sx={{
+                  borderColor: themeColors.primary,
+                  color: themeColors.primary,
+                  height: '38px',
+                  '&:hover': {
+                    borderColor: themeColors.primary,
+                    backgroundColor: `${themeColors.primary}0a`,
+                  },
+                  textTransform: 'none',
+                }}
+              >
+                {t('jobTrack.load')}
+              </Button>
+              {/* View Toggle Buttons */}
+              <ToggleButtonGroup
+                value={viewMode}
+                exclusive
+                onChange={handleViewModeChange}
+                size="small"
+                sx={{
+                  '& .MuiToggleButton-root': {
+                    border: '1px solid rgba(0, 0, 0, 0.12)',
+                    px: {
+                      xs: 1,
+                      '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                      sm: 1.5,
+                    },
+                    minWidth: {
+                      xs: 40,
+                      '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                      sm: 44,
+                    },
+                    height: {
+                      xs: 36,
+                      '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                      sm: 38,
+                    },
+                    '&.Mui-selected': {
                       backgroundColor:
                         themeColors.backgroundTertiary ||
                         'rgba(46, 125, 50, 0.12)',
                       borderColor: themeColors.primary,
+                      '&:hover': {
+                        backgroundColor:
+                          themeColors.backgroundTertiary ||
+                          'rgba(46, 125, 50, 0.12)',
+                        borderColor: themeColors.primary,
+                      },
+                    },
+                    '&:hover': {
+                      backgroundColor: 'action.hover',
+                      borderColor: 'black',
                     },
                   },
-                  '&:hover': {
-                    backgroundColor: 'action.hover',
-                    borderColor: 'black',
-                  },
-                },
-              }}
-            >
-              <ToggleButton value="list" aria-label="list view">
-                <ViewListIcon
-                  fontSize="small"
-                  sx={{
-                    fontSize: {
-                      xs: '1.1rem',
-                      '@media (min-width: 820px) and (max-width: 1180px)':
-                        '1.15rem',
-                      sm: '1.2rem',
-                    },
-                  }}
-                />
-              </ToggleButton>
-              <ToggleButton value="grid" aria-label="grid view">
-                <ViewModuleIcon
-                  fontSize="small"
-                  sx={{
-                    fontSize: {
-                      xs: '1.1rem',
-                      '@media (min-width: 820px) and (max-width: 1180px)':
-                        '1.15rem',
-                      sm: '1.2rem',
-                    },
-                  }}
-                />
-              </ToggleButton>
-            </ToggleButtonGroup>
-          </Box>
-        </Box>
-
-        {/* Status Legend and Global Filters on same line */}
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            mb: 1,
-            flexWrap: 'wrap',
-            // gap: 4,
-          }}
-        >
-          {/* Status Legend and Instructions - Left side */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Stack
-              direction="row"
-              spacing={1}
-              sx={{ flexWrap: 'wrap', gap: 1 }}
-            >
-              {STATUS_LEGEND.map((item) => (
-                <Box
-                  key={item.label}
-                  sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
-                >
-                  <Box
+                }}
+              >
+                <ToggleButton value="list" aria-label="list view">
+                  <ViewListIcon
+                    fontSize="small"
                     sx={{
-                      width: 12,
-                      height: 12,
-                      borderRadius: '50%',
-                      backgroundColor: item.color,
+                      fontSize: {
+                        xs: '1.1rem',
+                        '@media (min-width: 820px) and (max-width: 1180px)':
+                          '1.15rem',
+                        sm: '1.2rem',
+                      },
                     }}
                   />
-                  <Typography variant="body2" color="text.secondary">
-                    {item.label}
-                  </Typography>
-                </Box>
-              ))}
-            </Stack>
-            <Typography
-              variant="body2"
-              sx={{ color: '#2e7d32', mt: 0.5, mb: { xs: 1, md: 0 } }}
-            >
-              {t('jobTrack.clickLoadToView')}
+                </ToggleButton>
+                <ToggleButton value="grid" aria-label="grid view">
+                  <ViewModuleIcon
+                    fontSize="small"
+                    sx={{
+                      fontSize: {
+                        xs: '1.1rem',
+                        '@media (min-width: 820px) and (max-width: 1180px)':
+                          '1.15rem',
+                        sm: '1.2rem',
+                      },
+                    }}
+                  />
+                </ToggleButton>
+              </ToggleButtonGroup>
+            </Box>
+          </Box>
+
+          {/* Status Legend and Global Filters on same line */}
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              mb: 1,
+              flexWrap: 'wrap',
+              // gap: 4,
+            }}
+          >
+            {/* Status Legend and Instructions - Left side */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ flexWrap: 'wrap', gap: 1 }}
+              >
+                {STATUS_LEGEND.map((item) => (
+                  <Box
+                    key={item.label}
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+                  >
+                    <Box
+                      sx={{
+                        width: 12,
+                        height: 12,
+                        borderRadius: '50%',
+                        backgroundColor: item.color,
+                      }}
+                    />
+                    <Typography variant="body2" color="text.secondary">
+                      {item.label}
+                    </Typography>
+                  </Box>
+                ))}
+              </Stack>
+              <Typography
+                variant="body2"
+                sx={{ color: '#2e7d32', mt: 0.5, mb: { xs: 1, md: 0 } }}
+              >
+                {t('jobTrack.clickLoadToView')}
+              </Typography>
+            </Box>
+
+            {/* Global Filters - Right side */}
+            <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
+              <Stack
+                direction="row"
+                spacing={0.5}
+                sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}
+              >
+                <SelectRouteScheduleTime
+                  scheduleTime={scheduleTime}
+                  setScheduleTime={setScheduleTime}
+                />
+                {/* Date Navigation with Left/Right Arrows */}
+                <DateNavigation
+                  label={formatDateDisplay(globalFilters.date)}
+                  onPrev={() => navigateDate('left')}
+                  onNext={() => navigateDate('right')}
+                  onLabelClick={handleCalendarClick}
+                  sx={{ borderRadius: { xs: 1, sm: 2, md: 2 } }}
+                  labelSx={{ color: themeColors.primary }}
+                />
+
+                <FormControl
+                  size="small"
+                  sx={{
+                    minWidth: 160,
+                    width: 160,
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                      height: '40px',
+                      '& fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&:hover fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&.Mui-focused fieldset': {
+                        border: `1px solid ${themeColors.primary}`,
+                      },
+                    },
+                    '& .MuiInputBase-input': {
+                      padding: '8px 12px',
+                      fontSize: '0.875rem',
+                    },
+                  }}
+                >
+                  <Select
+                    value={selectedBranchId}
+                    onChange={(e) => setSelectedBranchId(e.target.value)}
+                    displayEmpty
+                    sx={{ backgroundColor: 'white' }}
+                  >
+                    <SelectMenuItem value="ALL">
+                      {t('jobTrack.allBranches')}
+                    </SelectMenuItem>
+                    {branches.map((b) => (
+                      <SelectMenuItem key={b.id} value={b.id}>
+                        {b.branchName}
+                      </SelectMenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <FormControl
+                  size="small"
+                  sx={{
+                    minWidth: 100,
+                    width: 120,
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                      height: '40px',
+                      '& fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&:hover fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&.Mui-focused fieldset': {
+                        border: `1px solid ${themeColors.primary}`,
+                      },
+                    },
+                    '& .MuiInputBase-input': {
+                      padding: '8px 12px',
+                      fontSize: '0.875rem',
+                    },
+                  }}
+                >
+                  <Select
+                    value={selectedVehicleId}
+                    onChange={(e) => setSelectedVehicleId(e.target.value)}
+                    displayEmpty
+                    sx={{ backgroundColor: 'white' }}
+                  >
+                    <SelectMenuItem value="ALL">
+                      {t('jobTrack.allVehicles')}
+                    </SelectMenuItem>
+                    {vehicles.map((v) => (
+                      <SelectMenuItem key={v.id} value={v.id}>
+                        {v.registrationNumber ||
+                          v.vehicleRegistration ||
+                          v.name ||
+                          v.id}
+                      </SelectMenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <FormControl
+                  size="small"
+                  sx={{
+                    minWidth: 100,
+                    width: 120,
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                      height: '40px',
+                      '& fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&:hover fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&.Mui-focused fieldset': {
+                        border: `1px solid ${themeColors.primary}`,
+                      },
+                    },
+                    '& .MuiInputBase-input': {
+                      padding: '8px 12px',
+                      fontSize: '0.875rem',
+                    },
+                  }}
+                >
+                  <Select
+                    value={selectedJobStatus}
+                    onChange={(e) => setSelectedJobStatus(e.target.value)}
+                    displayEmpty
+                    sx={{ backgroundColor: 'white' }}
+                  >
+                    <SelectMenuItem value="ALL">All Status</SelectMenuItem>
+                    {JOB_STATUS_OPTIONS.map((statusOption) => (
+                      <SelectMenuItem
+                        key={statusOption.value}
+                        value={statusOption.value}
+                      >
+                        {statusOption.label}
+                      </SelectMenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Stack>
+            </Box>
+          </Box>
+        </Box>
+
+        {/* Jobs Display - Table or Grid - Scrollable */}
+        <Box sx={{ px: 2, pl: 1, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
+          {loading ? (
+            <PageLoader
+              message="Loading transport job status..."
+              height="100%"
+              sx={{
+                borderRadius: 2,
+                backgroundColor: '#fff',
+                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+              }}
+            />
+          ) : viewMode === 'list' ? (
+            <JobStatusTable
+              filteredJobs={filteredJobs}
+              getRouteTypeColor={getRouteTypeColor}
+              formatStatus={formatStatus}
+              getStatusColor={getStatusColor}
+              openDetails={openDetails}
+            />
+          ) : (
+            <JobStatusCardDetails
+              filteredJobs={filteredJobs}
+              getRouteTypeColor={getRouteTypeColor}
+              formatStatus={formatStatus}
+              getStatusColor={getStatusColor}
+              openDetails={openDetails}
+            />
+          )}
+        </Box>
+
+        {/* Right-side Details Drawer */}
+        <Drawer
+          anchor="right"
+          open={detailsOpen}
+          onClose={closeDetails}
+          PaperProps={{ sx: { width: 580 } }}
+        >
+          {/* Drawer Header */}
+          <Box
+            sx={{
+              p: 2,
+              borderBottom: '1px solid #E6EEF6',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <IconButton onClick={closeDetails} size="small">
+                <ArrowBackIcon />
+              </IconButton>
+              <Typography variant="body1" color="text.secondary">
+                Details
+              </Typography>
+            </Box>
+            <Typography variant="body2" color="text.secondary">
+              {formatDrawerDate(globalFilters.date)}
             </Typography>
           </Box>
 
-          {/* Global Filters - Right side */}
-          <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
-            <Stack
-              direction="row"
-              spacing={0.5}
-              sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}
-            >
-              <SelectRouteScheduleTime
-                scheduleTime={scheduleTime}
-                setScheduleTime={setScheduleTime}
-                dropdownSx={{
-                  /* This targets the Select root */
-                  color: themeColors.primary,
-                  /* Target the actual outline border */
-                  '& .MuiOutlinedInput-notchedOutline': {
-                    borderColor: themeColors.primary,
-                  },
-                  /* On hover */
-                  '&:hover .MuiOutlinedInput-notchedOutline': {
-                    borderColor: themeColors.primary,
-                  },
-                  /* Focused state */
-                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                    borderColor: themeColors.primary,
-                  },
-                  /* Dropdown icon */
-                  '& .MuiSelect-icon': {
-                    color: themeColors.primary,
-                  },
-                }}
-                labelSx={{
-                  color: themeColors.primary,
-                  '&.Mui-selected': {
-                    backgroundColor: `${themeColors.primary}1a`, // selected item
-                  },
-                  '&:hover': {
-                    backgroundColor: `${themeColors.primary}0a`, // hover item
-                  },
-                }}
-              />
-              {/* Date Navigation with Left/Right Arrows */}
-              <DateNavigation
-                label={formatDateDisplay(globalFilters.date)}
-                onPrev={() => navigateDate('left')}
-                onNext={() => navigateDate('right')}
-                onLabelClick={handleCalendarClick}
-                sx={{ borderRadius: { xs: 1, sm: 2, md: 2 } }}
-                labelSx={{ color: themeColors.primary }}
-              />
-
-              <FormControl
-                size="small"
-                sx={{
-                  minWidth: 160,
-                  width: 160,
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                    height: '40px',
-                    '& fieldset': {
-                      border: '1px solid #E0E0E0',
-                    },
-                    '&:hover fieldset': {
-                      border: '1px solid #E0E0E0',
-                    },
-                    '&.Mui-focused fieldset': {
-                      border: `1px solid ${themeColors.primary}`,
-                    },
-                  },
-                  '& .MuiInputBase-input': {
-                    padding: '8px 12px',
-                    fontSize: '0.875rem',
-                  },
-                }}
-              >
-                <Select
-                  value={selectedBranchId}
-                  onChange={(e) => setSelectedBranchId(e.target.value)}
-                  displayEmpty
-                  sx={{ backgroundColor: 'white' }}
-                >
-                  <SelectMenuItem value="ALL">
-                    {t('jobTrack.allBranches')}
-                  </SelectMenuItem>
-                  {branches.map((b) => (
-                    <SelectMenuItem key={b.id} value={b.id}>
-                      {b.branchName}
-                    </SelectMenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              <FormControl
-                size="small"
-                sx={{
-                  minWidth: 100,
-                  width: 120,
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                    height: '40px',
-                    '& fieldset': {
-                      border: '1px solid #E0E0E0',
-                    },
-                    '&:hover fieldset': {
-                      border: '1px solid #E0E0E0',
-                    },
-                    '&.Mui-focused fieldset': {
-                      border: `1px solid ${themeColors.primary}`,
-                    },
-                  },
-                  '& .MuiInputBase-input': {
-                    padding: '8px 12px',
-                    fontSize: '0.875rem',
-                  },
-                }}
-              >
-                <Select
-                  value={selectedVehicleId}
-                  onChange={(e) => setSelectedVehicleId(e.target.value)}
-                  displayEmpty
-                  sx={{ backgroundColor: 'white' }}
-                >
-                  <SelectMenuItem value="ALL">
-                    {t('jobTrack.allVehicles')}
-                  </SelectMenuItem>
-                  {vehicles.map((v) => (
-                    <SelectMenuItem key={v.id} value={v.id}>
-                      {v.registrationNumber ||
-                        v.vehicleRegistration ||
-                        v.name ||
-                        v.id}
-                    </SelectMenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              <FormControl
-                size="small"
-                sx={{
-                  minWidth: 100,
-                  width: 120,
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                    height: '40px',
-                    '& fieldset': {
-                      border: '1px solid #E0E0E0',
-                    },
-                    '&:hover fieldset': {
-                      border: '1px solid #E0E0E0',
-                    },
-                    '&.Mui-focused fieldset': {
-                      border: `1px solid ${themeColors.primary}`,
-                    },
-                  },
-                  '& .MuiInputBase-input': {
-                    padding: '8px 12px',
-                    fontSize: '0.875rem',
-                  },
-                }}
-              >
-                <Select
-                  value={selectedJobStatus}
-                  onChange={(e) => setSelectedJobStatus(e.target.value)}
-                  displayEmpty
-                  sx={{ backgroundColor: 'white' }}
-                >
-                  <SelectMenuItem value="ALL">All Status</SelectMenuItem>
-                  {JOB_STATUS_OPTIONS.map((statusOption) => (
-                    <SelectMenuItem
-                      key={statusOption.value}
-                      value={statusOption.value}
-                    >
-                      {statusOption.label}
-                    </SelectMenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Stack>
-          </Box>
-        </Box>
-      </Box>
-
-      {/* Jobs Display - Table or Grid - Scrollable */}
-      <Box sx={{ px: 2, pl: 1, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
-        {loading ? (
-          <PageLoader
-            message="Loading transport job status..."
-            height="100%"
-            sx={{
-              borderRadius: 2,
-              backgroundColor: '#fff',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-            }}
+          <InfoScreen
+            selectedJob={selectedJob}
+            globalFilters={globalFilters}
+            closeDetails={closeDetails}
+            formatDrawerDate={formatDrawerDate}
           />
-        ) : viewMode === 'list' ? (
-          <JobStatusTable
-            filteredJobs={filteredJobs}
-            getRouteTypeColor={getRouteTypeColor}
-            formatStatus={formatStatus}
-            getStatusColor={getStatusColor}
-            openDetails={openDetails}
-          />
-        ) : (
-          <JobStatusCardDetails
-            filteredJobs={filteredJobs}
-            getRouteTypeColor={getRouteTypeColor}
-            formatStatus={formatStatus}
-            getStatusColor={getStatusColor}
-            openDetails={openDetails}
-          />
-        )}
-      </Box>
+        </Drawer>
 
-      {/* Right-side Details Drawer */}
-      <Drawer
-        anchor="right"
-        open={detailsOpen}
-        onClose={closeDetails}
-        PaperProps={{ sx: { width: 520 } }}
-      >
-        {/* Drawer Header */}
-        <Box
-          sx={{
-            p: 2,
-            borderBottom: '1px solid #E6EEF6',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+        {/* Date Calendar Popover */}
+        <Popover
+          open={openCalendar}
+          anchorEl={anchorEl}
+          onClose={handleCalendarClose}
+          anchorOrigin={{
+            vertical: 'bottom',
+            horizontal: 'center',
+          }}
+          transformOrigin={{
+            vertical: 'top',
+            horizontal: 'center',
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton onClick={closeDetails} size="small">
-              <ArrowBackIcon />
-            </IconButton>
-            <Typography variant="body1" color="text.secondary">
-              Details
-            </Typography>
+          <Box sx={{ p: 2 }}>
+            <Calendar
+              value={globalFilters.date}
+              onChange={(e) => handleDateSelect(e.value)}
+              inline
+              showButtonBar
+            />
           </Box>
-          <Typography variant="body2" color="text.secondary">
-            {formatDrawerDate(globalFilters.date)}
-          </Typography>
-        </Box>
+        </Popover>
 
-        <InfoScreen
-          selectedJob={selectedJob}
-          globalFilters={globalFilters}
-          closeDetails={closeDetails}
-          formatDrawerDate={formatDrawerDate}
+        {/* Snackbar */}
+        <SnackbarComponentMUI
+          open={snackbar.open}
+          handleClose={() => setSnackbar({ ...snackbar, open: false })}
+          message={snackbar.message}
+          severity={snackbar.severity}
         />
-      </Drawer>
-
-      {/* Date Calendar Popover */}
-      <Popover
-        open={openCalendar}
-        anchorEl={anchorEl}
-        onClose={handleCalendarClose}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'center',
-        }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'center',
-        }}
-      >
-        <Box sx={{ p: 2 }}>
-          <Calendar
-            value={globalFilters.date}
-            onChange={(e) => handleDateSelect(e.value)}
-            inline
-            showButtonBar
-          />
-        </Box>
-      </Popover>
-
-      {/* Snackbar */}
-      <SnackbarComponentMUI
-        open={snackbar.open}
-        handleClose={() => setSnackbar({ ...snackbar, open: false })}
-        message={snackbar.message}
-        severity={snackbar.severity}
-      />
-    </Box>
+      </Box>
+    </ThemeProvider>
   );
 };
 
