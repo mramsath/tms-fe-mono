@@ -28,6 +28,7 @@ const ExcelUpload = ({
   uploading,
   showPresetOptions = false,
   btnSx = {},
+  multiple = false,
 }) => {
   const fileInputRef = useRef(null);
   const todayStr = (() => {
@@ -177,7 +178,7 @@ const ExcelUpload = ({
             ...btnSx,
           }}
         >
-          Upload Excel/CSV
+          {multiple ? 'Upload Excel/CSV Files' : 'Upload Excel/CSV'}
         </Button>
         <input
           ref={fileInputRef}
@@ -185,6 +186,7 @@ const ExcelUpload = ({
           accept=".xlsx, .xls, .csv"
           onChange={handleFileUpload}
           style={{ display: 'none' }}
+          multiple={multiple}
         />
       </Box>
       {uploading && (

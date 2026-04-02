@@ -45,6 +45,7 @@ const OrderExcelErpModal = ({
           uploadMessage={uploadMessage}
           uploading={uploading}
           btnSx={btnSx}
+          multiple={true}
         />
       )}
 
