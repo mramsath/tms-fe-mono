@@ -1355,9 +1355,7 @@ const RoutesSection = ({
                 size={60}
                 color="#053E7F"
                 message={
-                  routesLoading || scheduleTimeLoading
-                    ? 'Loading routes...'
-                    : 'Executing routes...'
+                  routesLoading ? 'Loading routes...' : 'Executing routes...'
                 }
               />
             </Backdrop>
