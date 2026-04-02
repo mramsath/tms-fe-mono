@@ -235,44 +235,41 @@ export const planPackingFromImportedRows = (
       orderDisplay.byTypeKey[typeKey] = {
         packageTypeId: pkgDef?.packageTypeId ?? pkgDef?.id,
         type: packageType,
-        colorCode: colorNameToHex(color), // ✅ REAL COLOR
-        color, // ✅ NEW
+        colorCode: colorNameToHex(color),
+        color,
         displayName: `${pkgDef?.name ?? packageType} (${color})`,
-        containers: [],
-        totalContainers: 0, // ✅ NEW
+        containers: [[]], // Initialize with one empty container for all items
+        totalContainers: 0,
       };
     }
 
-    for (let i = 0; i < fullContainers; i++) {
-      const transportItem = {
-        productId,
-        totalItemQty: qtyPerPackage,
-        uomId,
+    const group = orderDisplay.byTypeKey[typeKey];
+    const containerItems = group.containers[0];
+    
+    // Find or create item entry in consolidated container
+    let itemEntry = containerItems.find(
+      (i) => i.productName === row.productName
+    );
+    if (!itemEntry) {
+      itemEntry = { 
+        productName: row.productName, 
+        quantity: 0,
+        qtyPerPackage: qtyPerPackage // Store factor for recalculation
       };
-      // orderGroups[orderKey].packageCreateDTOS.push({
-      //   type: packageType,
-      //   transportItemCreateDTOS: [transportItem],
-      // });
-      orderDisplay.byTypeKey[typeKey].containers.push([
-        { productName: row.productName, quantity: qtyPerPackage },
-      ]);
+      containerItems.push(itemEntry);
+    }
+    itemEntry.quantity += totalQty;
+  });
 
-      orderDisplay.byTypeKey[typeKey].totalContainers += 1; // ✅ IMPORTANT
-    }
-    if (remainder > 0) {
-      const transportItem = {
-        productId,
-        totalItemQty: remainder,
-        uomId,
-      };
-      // orderGroups[orderKey].packageCreateDTOS.push({
-      //   type: packageType,
-      //   transportItemCreateDTOS: [transportItem],
-      // });
-      orderDisplay.byTypeKey[typeKey].containers.push([
-        { productName: row.productName, quantity: remainder },
-      ]);
-    }
+  // Second pass: Calculate totalContainers for each group after aggregation
+  Object.values(displayByOrder).forEach((orderDisplay) => {
+    Object.values(orderDisplay.byTypeKey).forEach((group) => {
+      let total = 0;
+      group.containers[0].forEach((item) => {
+        total += Math.ceil(item.quantity / (item.qtyPerPackage || 1));
+      });
+      group.totalContainers = total;
+    });
   });
 
   const ordersPayload = Object.values(orderGroups);
@@ -309,24 +306,39 @@ export const buildOrdersPayloadFromEditablePlan = (
 
     const packageDefinitionDTO = [];
     branchPlan.byPackageType.forEach((group) => {
-      const transportItemCreateDTOS = [];
+      const groupedItems = {};
       (group.containers || []).forEach((containerItems) => {
         (containerItems || []).forEach((item) => {
           const productId = getProductIdByName(item.productName, masterData);
-          const uomId = getFirstUomIdForProduct(item.productName, masterData);
-          if (productId && uomId && item.quantity > 0) {
-            transportItemCreateDTOS.push({
-              productId,
-              qty: Number(item.quantity) || 0,
-            });
+          if (productId && item.quantity > 0) {
+            if (!groupedItems[productId]) {
+              groupedItems[productId] = {
+                productId,
+                qty: 0,
+                qtyPerPackage: item.qtyPerPackage || 1, // Store for recalculation
+              };
+            }
+            groupedItems[productId].qty += Number(item.quantity) || 0;
           }
         });
       });
+
+      const transportItemCreateDTOS = Object.values(groupedItems).map(it => ({
+        productId: it.productId,
+        qty: it.qty
+      }));
+      
       if (transportItemCreateDTOS.length) {
+        // Recalculate packageQty based on grouped items
+        let packageQty = 0;
+        Object.values(groupedItems).forEach(item => {
+          packageQty += Math.ceil(item.qty / (item.qtyPerPackage || 1));
+        });
+
         packageDefinitionDTO.push({
           packageTypeId: group.packageTypeId,
           type: group.type || 'Crate',
-          packageQty: group.containers?.length || 0,
+          packageQty: group.totalContainers || packageQty || 1,
           transportItemCreateDTOS,
         });
       }

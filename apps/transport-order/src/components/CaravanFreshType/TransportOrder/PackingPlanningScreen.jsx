@@ -415,6 +415,20 @@ const PackingPlanningScreen = ({
           } else {
             toGroup.containers.push([item]);
           }
+
+          // ✅ Recalculate totalContainers for both groups
+          [fromGroup, toGroup].forEach((g) => {
+            let total = 0;
+            (g.containers || []).forEach((c) => {
+              (c || []).forEach((it) => {
+                total += Math.ceil(
+                  (it.quantity || 0) / (it.qtyPerPackage || 1)
+                );
+              });
+            });
+            g.totalContainers = total;
+          });
+
           return branchCopy;
         });
         return next;
@@ -569,7 +583,7 @@ const PackingPlanningScreen = ({
               {(selectedBranchPlan.byPackageType || []).map((group) => {
                 const typeKey = String(group.packageTypeId ?? group.type);
                 const isExpanded = expandedType === typeKey;
-                const packageCount = group.containers?.length ?? 0;
+                const packageCount = group.totalContainers || group.containers?.length || 0;
                 const otherPackageTypes = (
                   selectedBranchPlan.byPackageType || []
                 ).filter((g) => String(g.packageTypeId ?? g.type) !== typeKey);
@@ -697,7 +711,7 @@ const PackingPlanningScreen = ({
           <Grid container spacing={2}>
             {byBranch.map((branch) => {
               const totalPackages = (branch.byPackageType || []).reduce(
-                (sum, g) => sum + (g.containers?.length ?? 0),
+                (sum, g) => sum + (g.totalContainers || g.containers?.length || 0),
                 0
               );
 
@@ -790,10 +804,10 @@ const PackingPlanningScreen = ({
                                   fontWeight: 700,
                                 }}
                                 title={`${g.displayName || g.type}: ${
-                                  g.containers?.length ?? 0
+                                  g.totalContainers || g.containers?.length || 0
                                 }`}
                               >
-                                {g.containers?.length ?? 0}
+                                {g.totalContainers || g.containers?.length || 0}
                               </Box>
                             ))}
                           </Box>
