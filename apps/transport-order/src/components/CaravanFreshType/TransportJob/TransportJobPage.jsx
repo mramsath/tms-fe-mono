@@ -348,7 +348,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   );
 
   const handleFetchRoutesByDate = useCallback(
-    async (date, scheduleTime) => {
+    async (date, scheduleTime = selectedScheduleTime) => {
       await fetchRoutes({
         date,
         scheduleTime,
@@ -374,7 +374,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           }),
       });
     },
-    [t, handleShowSnackbar, fetchRoutes]
+    [t, handleShowSnackbar, fetchRoutes, selectedScheduleTime]
   );
 
   // Date filter navigation functions (for main date filter)
@@ -1244,7 +1244,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             setRoutes(previousRoutesSnapshot);
           }
 
-          let errorMessage =
+          const errorMessage =
             error.response?.data?.message ||
             error.message ||
             'Failed to save route changes.';
