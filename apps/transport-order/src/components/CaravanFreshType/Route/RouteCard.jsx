@@ -117,7 +117,7 @@ const RouteCard = ({ route, onDelete, onUpdate, onView, userEmail, isChecked, on
             mb: 0.5,
           }}
         >
-          Route Name
+          Route
         </Typography>
         <Typography
           variant="h6"

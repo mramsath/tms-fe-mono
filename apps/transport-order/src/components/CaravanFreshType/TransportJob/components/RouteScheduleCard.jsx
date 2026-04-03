@@ -18,6 +18,8 @@ import {
   LocationOn,
   Delete,
   LocalShipping,
+  Fullscreen,
+  FullscreenExit,
 } from '@mui/icons-material';
 import TransportOrderItem from './TransportOrderItem';
 import { useTranslation } from 'react-i18next';
@@ -59,6 +61,8 @@ const RouteScheduleCard = ({
   assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
   isSavingRoute = false, // Whether the route is currently being saved (to disable interactions)
   savingOrderId,
+  inlineExpanded = false,
+  onInlineExpandToggle,
 }) => {
   const { t } = useTranslation('transportOrder');
   const navigate = useNavigate();
@@ -786,7 +790,8 @@ const RouteScheduleCard = ({
       event.target.closest('.MuiCheckbox-root') ||
       event.target.closest('.vehicle-link') ||
       event.target.closest('.driver-link') ||
-      event.target.closest('.route-link')
+      event.target.closest('.route-link') ||
+      event.target.closest('[data-route-expand]')
     ) {
       return;
     }
@@ -848,7 +853,7 @@ const RouteScheduleCard = ({
     >
       <Paper
         ref={setNodeRef}
-        elevation={isOver ? 8 : 3}
+        elevation={inlineExpanded ? 8 : isOver ? 8 : 3}
         onClick={handleCardClick}
         sx={{
           border: 2,
@@ -860,11 +865,20 @@ const RouteScheduleCard = ({
           bgcolor: isSelected ? 'primary.50' : getBackgroundColor(),
           p: { xs: 1, sm: 1.25, md: 1.5 },
           width: width,
-          height: { xs: 280, sm: 300, md: 320 }, // Responsive height
+          ...(inlineExpanded
+            ? {
+                height: 'auto',
+                minHeight: { xs: 300, sm: 320, md: 340 },
+                maxHeight: 'min(72vh, 640px)',
+              }
+            : {
+                height: { xs: 280, sm: 300, md: 320 },
+              }),
           maxWidth: '100%',
           borderRadius: 3,
           position: 'relative',
-          transition: 'all 0.2s ease',
+          transition:
+            'min-height 0.42s cubic-bezier(0.4, 0, 0.2, 1), max-height 0.42s cubic-bezier(0.4, 0, 0.2, 1), height 0.42s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.28s ease',
           display: 'flex',
           flexDirection: 'column',
           // Prevent text selection
@@ -887,25 +901,47 @@ const RouteScheduleCard = ({
             : undefined,
         }}
       >
-        {/* Route Name Section - Top */}
+        {/* Route header — short label + name */}
         <Box
           sx={{
             mb: 1,
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             justifyContent: 'space-between',
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: 0.35,
+              flex: 1,
+              minWidth: 0,
+            }}
+          >
             <Typography
-              variant="subtitle2"
-              fontWeight="bold"
+              variant="caption"
               sx={{
-                fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' },
-                lineHeight: 1.2,
+                fontSize: { xs: '0.6rem', sm: '0.62rem', md: '0.65rem' },
+                fontWeight: 700,
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                color: 'text.secondary',
+                lineHeight: 1,
               }}
             >
-              Route name :{' '}
+              {t('jobPlanner.route') || 'Route'}
+            </Typography>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                flexWrap: 'wrap',
+                width: '100%',
+              }}
+            >
               {getRouteName() && getRouteName().trim() !== '' ? (
                 <Tooltip
                   title={
@@ -922,9 +958,11 @@ const RouteScheduleCard = ({
                     className="route-link"
                     onClick={handleRouteClick}
                     sx={{
-                      fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' },
+                      fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
+                      lineHeight: 1.25,
                       cursor: 'pointer',
                       textDecoration: 'underline',
+                      textUnderlineOffset: 2,
                       '&:hover': {
                         color: 'primary.dark',
                       },
@@ -934,45 +972,53 @@ const RouteScheduleCard = ({
                   </Typography>
                 </Tooltip>
               ) : (
-                <span>{getRouteName()}</span>
+                <Typography
+                  variant="subtitle2"
+                  fontWeight="bold"
+                  color="text.secondary"
+                  sx={{
+                    fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
+                  }}
+                >
+                  {getRouteName()}
+                </Typography>
               )}
-            </Typography>
-            {/* Show EXECUTED badge for executed routes */}
-            {isExecuted && (
-              <Typography
-                variant="caption"
-                sx={{
-                  fontSize: '0.6rem',
-                  fontWeight: 'bold',
-                  color: 'white',
-                  backgroundColor: 'error.main',
-                  px: 0.5,
-                  py: 0.25,
-                  borderRadius: 0.5,
-                  marginLeft: 0.5,
-                }}
-              >
-                EXECUTED
-              </Typography>
-            )}
-            {/* Show TEMP badge for temporary routes */}
-            {route.isTemporary && (
-              <Typography
-                variant="caption"
-                sx={{
-                  fontSize: '0.6rem',
-                  fontWeight: 'bold',
-                  color: 'white',
-                  backgroundColor: 'orange',
-                  px: 0.5,
-                  py: 0.2,
-                  borderRadius: 0.5,
-                  lineHeight: 1,
-                }}
-              >
-                TEMP
-              </Typography>
-            )}
+              {isExecuted && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontSize: '0.6rem',
+                    fontWeight: 'bold',
+                    color: 'white',
+                    backgroundColor: 'error.main',
+                    px: 0.5,
+                    py: 0.25,
+                    borderRadius: 0.5,
+                    flexShrink: 0,
+                  }}
+                >
+                  EXECUTED
+                </Typography>
+              )}
+              {route.isTemporary && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontSize: '0.6rem',
+                    fontWeight: 'bold',
+                    color: 'white',
+                    backgroundColor: 'orange',
+                    px: 0.5,
+                    py: 0.2,
+                    borderRadius: 0.5,
+                    lineHeight: 1,
+                    flexShrink: 0,
+                  }}
+                >
+                  TEMP
+                </Typography>
+              )}
+            </Box>
           </Box>
           {/* Time Schedule Tag and Selection indicator */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -1053,6 +1099,7 @@ const RouteScheduleCard = ({
             flexDirection: 'column',
             minHeight: 0,
             mb: 1,
+            ...(inlineExpanded && { minHeight: 140 }),
           }}
         >
           <Typography
@@ -1084,13 +1131,24 @@ const RouteScheduleCard = ({
               sx={{
                 flex: 1,
                 overflow: 'hidden',
-                maxHeight: { xs: 100, sm: 110, md: 120 }, // Responsive height
-                minHeight: { xs: 100, sm: 110, md: 120 }, // Ensure consistent height
+                position: 'relative',
+                ...(inlineExpanded
+                  ? {
+                      minHeight: { xs: 160, sm: 180, md: 200 },
+                      maxHeight: 'min(48vh, 420px)',
+                    }
+                  : {
+                      maxHeight: { xs: 100, sm: 110, md: 120 },
+                      minHeight: { xs: 100, sm: 110, md: 120 },
+                    }),
               }}
             >
               <Box
                 sx={{
-                  overflowY: transportOrders.length > 3 ? 'auto' : 'visible',
+                  overflowY:
+                    inlineExpanded || transportOrders.length > 3
+                      ? 'auto'
+                      : 'visible',
                   maxHeight: '100%',
                   height: '100%',
                   '&::-webkit-scrollbar': {
@@ -1114,12 +1172,14 @@ const RouteScheduleCard = ({
                     key={transportOrder.id}
                     sx={{
                       display: 'flex',
-                      alignItems: 'center',
+                      alignItems: inlineExpanded ? 'flex-start' : 'center',
                       gap: 0.5,
                       position: 'relative',
                       mb: 0.25,
-                      minHeight: { xs: 32, sm: 36, md: 40 }, // Responsive height for each item
-                      maxHeight: { xs: 32, sm: 36, md: 40 }, // Ensure consistent height
+                      minHeight: { xs: 32, sm: 36, md: 40 },
+                      ...(!inlineExpanded && {
+                        maxHeight: { xs: 32, sm: 36, md: 40 },
+                      }),
                     }}
                   >
                     {/* Sequence Number */}
@@ -1176,8 +1236,8 @@ const RouteScheduleCard = ({
                   </Box>
                 ))}
               </Box>
-              {/* Scroll indicator for more than 3 items */}
-              {transportOrders.length > 3 && (
+              {/* Scroll hint when compact list is clipped */}
+              {!inlineExpanded && transportOrders.length > 3 && (
                 <Box
                   sx={{
                     position: 'absolute',
@@ -1408,10 +1468,11 @@ const RouteScheduleCard = ({
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 0.5,
+            flexWrap: 'wrap',
           }}
         >
           {/* Action Icons */}
-          <Box sx={{ display: 'flex', gap: 0.5 }}>
+          <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
             <IconButton
               size="small"
               onClick={handleInfoClick}
@@ -1484,30 +1545,93 @@ const RouteScheduleCard = ({
             </Box>
           </Box>
 
-          {/* Update Plan Button - Show for routes with available orders but no assigned orders */}
-          {isRouteEditable() &&
-            totalAvailableOrdersForRoute > 0 &&
-            transportOrders.length === 0 && (
-              <Button
-                variant="contained"
-                onClick={handleUpdatePlan}
-                sx={{
-                  bgcolor: '#4CAF50',
-                  color: 'white',
-                  textTransform: 'none',
-                  fontWeight: 600,
-                  fontSize: '0.75rem',
-                  minWidth: 'auto',
-                  padding: '2px 8px',
-                  mr: 0.5,
-                  '&:hover': {
-                    bgcolor: '#45a049',
-                  },
-                }}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: 0.5,
+              ml: 'auto',
+              flexShrink: 0,
+            }}
+          >
+            {/* Update Plan Button - Show for routes with available orders but no assigned orders */}
+            {isRouteEditable() &&
+              totalAvailableOrdersForRoute > 0 &&
+              transportOrders.length === 0 && (
+                <Button
+                  variant="contained"
+                  onClick={handleUpdatePlan}
+                  sx={{
+                    bgcolor: '#4CAF50',
+                    color: 'white',
+                    textTransform: 'none',
+                    fontWeight: 600,
+                    fontSize: '0.75rem',
+                    minWidth: 'auto',
+                    padding: '2px 8px',
+                    '&:hover': {
+                      bgcolor: '#45a049',
+                    },
+                  }}
+                >
+                  {t('jobPlanner.updatePlan') || 'Update Plan'}
+                </Button>
+              )}
+
+            {onInlineExpandToggle && (
+              <Tooltip
+                title={
+                  inlineExpanded
+                    ? t('jobPlanner.collapseRouteReview') || 'Collapse route card'
+                    : t('jobPlanner.expandRouteReview') ||
+                      'Expand to view all branches'
+                }
+                arrow
               >
-                {t('jobPlanner.updatePlan') || 'Update Plan'}
-              </Button>
+                <IconButton
+                  data-route-expand
+                  type="button"
+                  size="small"
+                  aria-label={
+                    inlineExpanded
+                      ? t('jobPlanner.collapseRouteReview') ||
+                        'Collapse route card'
+                      : t('jobPlanner.expandRouteReview') ||
+                        'Expand to view all branches'
+                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onInlineExpandToggle();
+                  }}
+                  sx={{
+                    pointerEvents: 'auto',
+                    width: { xs: 28, sm: 30, md: 32 },
+                    height: { xs: 28, sm: 30, md: 32 },
+                    color: 'primary.main',
+                    border: 1,
+                    borderColor: inlineExpanded ? 'primary.main' : 'primary.light',
+                    bgcolor: inlineExpanded ? 'primary.100' : 'primary.50',
+                    borderRadius: 1.5,
+                    transition:
+                      'background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease',
+                    '&:hover': {
+                      bgcolor: 'primary.100',
+                      borderColor: 'primary.main',
+                    },
+                  }}
+                >
+                  {inlineExpanded ? (
+                    <FullscreenExit
+                      sx={{ fontSize: { xs: 16, sm: 17, md: 18 } }}
+                    />
+                  ) : (
+                    <Fullscreen sx={{ fontSize: { xs: 16, sm: 17, md: 18 } }} />
+                  )}
+                </IconButton>
+              </Tooltip>
             )}
+          </Box>
 
           {/* Save Route Button */}
           {/* <Button

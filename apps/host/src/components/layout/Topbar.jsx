@@ -252,7 +252,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
             sx={{ fontSize: '24px', color: tenantColors.primary }}
           />
         );
-      case 'Transport Job':
+      case 'Transport Jobs':
         return (
           <EditCalendarOutlined
             sx={{ fontSize: '24px', color: tenantColors.primary }}

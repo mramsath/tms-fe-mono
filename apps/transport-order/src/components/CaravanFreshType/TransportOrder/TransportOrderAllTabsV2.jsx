@@ -27,6 +27,7 @@ import {
   useTheme,
   ToggleButton,
   ToggleButtonGroup,
+  Typography,
 } from '@mui/material';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
@@ -3623,6 +3624,49 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               />
             )}
           </Box>
+          <Typography
+            sx={{
+              backgroundColor: '#FFF4E5',
+              color: '#EF6C00',
+              padding: '8px 12px',
+              borderRadius: '6px',
+              fontWeight: 500,
+              fontSize: '14px',
+              overflow: 'hidden',
+
+              // Default (large screens)
+              display: 'inline-block',
+              whiteSpace: 'normal',
+
+              // iPad / medium screens
+              '@media (max-width:1024px)': {
+                width: '220px',
+                whiteSpace: 'nowrap',
+                display: 'block',
+                position: 'relative',
+
+                '& span': {
+                  display: 'inline-block',
+                  paddingLeft: '100%',
+                  animation: 'scrollText 8s linear infinite',
+                },
+              },
+
+              // Animation
+              '@keyframes scrollText': {
+                '0%': {
+                  transform: 'translateX(0%)',
+                },
+                '100%': {
+                  transform: 'translateX(-100%)',
+                },
+              },
+            }}
+          >
+            <span>
+              Please navigate to the Transport Job screen for job planning.
+            </span>
+          </Typography>
         </Box>
 
         {/* Right Section: Action Buttons */}

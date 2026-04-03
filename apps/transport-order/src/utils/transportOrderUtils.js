@@ -72,6 +72,22 @@ export const getBranchIdByName = (branchName, branchData) => {
   return branch ? branch.id : null;
 };
 
+export const formatBranchNameForDisplay = (branchName) => {
+  if (branchName == null) return 'Unknown';
+
+  const normalized = String(branchName).trim();
+  if (!normalized) return 'Unknown';
+
+  return normalized
+    .toLowerCase()
+    .split(/(\s+|-)/)
+    .map((part) => {
+      if (/^(\s+|-)$/.test(part)) return part;
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    })
+    .join('');
+};
+
 // Data extraction utilities
 export const extractCategoriesFromMasterData = (masterData) => {
   if (!masterData || !Array.isArray(masterData)) return [];
