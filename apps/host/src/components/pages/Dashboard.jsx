@@ -472,60 +472,9 @@ const Dashboard = ({ userInfo }) => {
         </Box>
       </Box>
 
-      {(orderStatusChartData || priorityChartData || timeBasedStatsData) && (
-        <Box sx={{ 
-          width: '100%',
-          maxWidth: '100%',
-          boxSizing: 'border-box',
-          mt: 0.75,
-          px: { xs: 0.75, sm: 1, md: 1 },
-          position: 'relative',
-          zIndex: 1
-        }}>
-          <Box sx={{ 
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: { xs: 0.75, sm: 1 },
-            width: '100%',
-            boxSizing: 'border-box'
-          }}>
-            {orderStatusChartData && (
-              <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
-                <Chart 
-                  title="Order Status Breakdown" 
-                  data={orderStatusChartData} 
-                  type="pie"
-                  userEmail={userInfo?.email}
-                />
-              </Box>
-            )}
-            {priorityChartData && (
-              <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
-                <Chart 
-                  title="Priority Distribution" 
-                  data={priorityChartData} 
-                  type="doughnut"
-                  userEmail={userInfo?.email}
-                />
-              </Box>
-            )}
-            {timeBasedStatsData && (
-              <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
-                <Chart 
-                  title="Orders Created Over Time" 
-                  data={timeBasedStatsData} 
-                  type="bar"
-                  userEmail={userInfo?.email}
-                />
-              </Box>
-            )}
-          </Box>
-        </Box>
-      )}
-
       {/* Delivery Metrics and Transport Job Metrics - Same Row */}
       <Box sx={{ 
-        width: '100%',
+        width: '100%', 
         maxWidth: '100%',
         boxSizing: 'border-box',
         mt: 0.75,
@@ -713,6 +662,57 @@ const Dashboard = ({ userInfo }) => {
           title={t("recentOrders")}
         />
       </Box>
+
+      {(orderStatusChartData || priorityChartData || timeBasedStatsData) && (
+        <Box sx={{ 
+          width: '100%',
+          maxWidth: '100%',
+          boxSizing: 'border-box',
+          mt: 0.75,
+          px: { xs: 0.75, sm: 1, md: 1 },
+          position: 'relative',
+          zIndex: 1
+        }}>
+          <Box sx={{ 
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: { xs: 0.75, sm: 1 },
+            width: '100%',
+            boxSizing: 'border-box'
+          }}>
+            {orderStatusChartData && (
+              <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
+                <Chart 
+                  title="Order Status Breakdown" 
+                  data={orderStatusChartData} 
+                  type="pie"
+                  userEmail={userInfo?.email}
+                />
+              </Box>
+            )}
+            {priorityChartData && (
+              <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
+                <Chart 
+                  title="Priority Distribution" 
+                  data={priorityChartData} 
+                  type="doughnut"
+                  userEmail={userInfo?.email}
+                />
+              </Box>
+            )}
+            {timeBasedStatsData && (
+              <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
+                <Chart 
+                  title="Orders Created Over Time" 
+                  data={timeBasedStatsData} 
+                  type="bar"
+                  userEmail={userInfo?.email}
+                />
+              </Box>
+            )}
+          </Box>
+        </Box>
+      )}
 
       {/* Performance Charts - 3 Column Layout */}
       {/* <Box sx={{ 
