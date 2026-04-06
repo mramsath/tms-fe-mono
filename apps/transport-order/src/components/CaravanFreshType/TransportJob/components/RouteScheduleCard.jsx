@@ -33,6 +33,11 @@ import ChangeVehicleModal from './ChangeVehicleModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
+import ChangeVehicleDriverModal from './ChangeVehicleDriverModal';
+import {
+  filterDrivers,
+  getAllDrivers,
+} from '../../../../services/TransportOrderService';
 
 const RouteScheduleCard = ({
   route,
@@ -58,6 +63,7 @@ const RouteScheduleCard = ({
   savingOrderId,
   inlineExpanded = false,
   onInlineExpandToggle,
+  handleFetchRoutesByDateForDriverAssignment,
 }) => {
   const { t } = useTranslation('transportOrder');
   const navigate = useNavigate();
@@ -151,9 +157,12 @@ const RouteScheduleCard = ({
   const [lastSavedState, setLastSavedState] = useState(null);
   const [isChangeVehicleModalOpen, setIsChangeVehicleModalOpen] =
     useState(false);
+  const [isChangeVehicleDriverModalOpen, setIsChangeVehicleDriverModalOpen] =
+    useState(false);
   const [isUpdatingVehicle, setIsUpdatingVehicle] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true); // Start with true to show save button initially
-
+  const [driverLoading, setDriverLoading] = useState(false);
+  const [drivers, setDrivers] = useState([]);
   // Helper functions to handle transport orders and new route schedule data structure
   const getVehicleNo = () => {
     // From getAllRouteSchedules API response: transportJobDTO.vehicleRegistration
@@ -535,6 +544,15 @@ const RouteScheduleCard = ({
     setIsChangeVehicleModalOpen(false);
   };
 
+  // Handle change vehicle driver modal
+  const handleOpenChangeVehicleDriverModal = () => {
+    setIsChangeVehicleDriverModalOpen(true);
+  };
+
+  const handleCloseChangeVehicleDriverModal = () => {
+    setIsChangeVehicleDriverModalOpen(false);
+  };
+
   // Handle vehicle change
   const handleVehicleChange = async (vehicleId, selectedVehicle) => {
     try {
@@ -828,6 +846,46 @@ const RouteScheduleCard = ({
     }
   };
 
+  // Fetch vehicles on component mount only (for vehicle capacity lookup)
+  useEffect(() => {
+    const fetchInitialDrivers = async () => {
+      try {
+        setDriverLoading(true);
+
+        const response = await filterDrivers(
+          { page: 0, size: 1000 },
+          {
+            value: '',
+            allTrue: true,
+            deleted: false,
+          }
+        ); // Load all drivers
+        console.log('Drivers API response (initial load):', response);
+
+        if (response && Array.isArray(response.content)) {
+          setDrivers(response.content);
+          // console.log('Drivers loaded successfully (initial load):', response.content.length, 'drivers');
+        } else if (Array.isArray(response)) {
+          setDrivers(response);
+          // console.log('Drivers loaded successfully (initial load):', response.length, 'drivers');
+        } else {
+          console.warn(
+            'Unexpected drivers response format (initial load):',
+            response
+          );
+          setDrivers([]);
+        }
+      } catch (error) {
+        console.error('Error fetching drivers (initial load):', error);
+        // Don't show error for drivers as it's not critical for basic functionality
+        setDrivers([]);
+      } finally {
+        setDriverLoading(false);
+      }
+    };
+
+    fetchInitialDrivers();
+  }, []);
   return (
     <Tooltip
     // title={isExecuted ? "This route has been executed and cannot be selected for deletion" : ""}
@@ -1492,6 +1550,22 @@ const RouteScheduleCard = ({
             >
               <LocationOn sx={{ fontSize: 14 }} />
             </IconButton>
+            <IconButton
+              size="small"
+              onClick={handleOpenChangeVehicleDriverModal}
+              disabled={!isRouteEditable()}
+              sx={{
+                width: 24,
+                height: 24,
+                bgcolor: isRouteEditable() ? '#3eae06' : 'grey.400',
+                color: 'white',
+                '&:hover': {
+                  bgcolor: isRouteEditable() ? '#2b9d17' : 'grey.400',
+                },
+              }}
+            >
+              <LocalShipping sx={{ fontSize: 14 }} />
+            </IconButton>
 
             {/* Replace the custom menu with ThreeDotMenu */}
             <Box
@@ -1553,7 +1627,8 @@ const RouteScheduleCard = ({
               <Tooltip
                 title={
                   inlineExpanded
-                    ? t('jobPlanner.collapseRouteReview') || 'Collapse route card'
+                    ? t('jobPlanner.collapseRouteReview') ||
+                      'Collapse route card'
                     : t('jobPlanner.expandRouteReview') ||
                       'Expand to view all branches'
                 }
@@ -1580,7 +1655,9 @@ const RouteScheduleCard = ({
                     height: { xs: 28, sm: 30, md: 32 },
                     color: 'primary.main',
                     border: 1,
-                    borderColor: inlineExpanded ? 'primary.main' : 'primary.light',
+                    borderColor: inlineExpanded
+                      ? 'primary.main'
+                      : 'primary.light',
                     bgcolor: inlineExpanded ? 'primary.100' : 'primary.50',
                     borderRadius: 1.5,
                     transition:
@@ -1648,6 +1725,22 @@ const RouteScheduleCard = ({
           onVehicleChange={handleVehicleChange}
           loading={isUpdatingVehicle}
           assignedVehicleIds={assignedVehicleIds}
+        />
+
+        {/* Change Vehicle Driver Modal */}
+        <ChangeVehicleDriverModal
+          open={isChangeVehicleDriverModalOpen}
+          onClose={handleCloseChangeVehicleDriverModal}
+          route={route}
+          vehicles={vehicles}
+          onVehicleChange={handleVehicleChange}
+          loading={isUpdatingVehicle}
+          assignedVehicleIds={assignedVehicleIds}
+          drivers={drivers}
+          handleFetchRoutesByDateForDriverAssignment={
+            handleFetchRoutesByDateForDriverAssignment
+          }
+          selectedDate={selectedDate}
         />
       </Paper>
 
