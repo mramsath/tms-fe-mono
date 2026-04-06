@@ -180,9 +180,130 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
   const [modalOpenERP, setModalOpenERP] = useState(false);
+  const [erpMeta, setErpMeta] = useState({
+    orderDate: '',
+    deliveryDate: '',
+    restaurantName: '',
+    departmentName: '',
+    shiftName: '',
+  });
+  const [erpMetaErrors, setErpMetaErrors] = useState({});
   const [customers, setCustomers] = useState([]);
   const [defaultCustomerId, setDefaultCustomerId] = useState(null);
   const [masterData, setMasterData] = useState([]); // Store the master data from API
+
+  const ERP_META_FIELDS = [
+    'orderDate',
+    'deliveryDate',
+    'restaurantName',
+    'departmentName',
+    'shiftName',
+  ];
+
+  const applyErpMetaToRows = (rows, headers, meta) => {
+    if (!headers || !rows?.length) return rows;
+    return rows.map((row) => {
+      const updatedRow = [...row];
+      ERP_META_FIELDS.forEach((field) => {
+        const idx = headers.findIndex((h) => h === field);
+        if (idx !== -1) {
+          updatedRow[idx] = meta[field] ?? '';
+        }
+      });
+      return updatedRow;
+    });
+  };
+
+  const getValidationCounts = (preview, metaErrors) => {
+    const rowErrorCount = preview?.slice(1).reduce((count, row) => {
+      const errors = row?.[row.length - 2];
+      return count +
+        (errors && typeof errors === 'object' && Object.keys(errors).length > 0
+          ? 1
+          : 0);
+    }, 0);
+
+    return {
+      rowErrorCount,
+      hasMetaErrors: Boolean(metaErrors && Object.keys(metaErrors).length > 0),
+    };
+  };
+
+  const refreshUploadStatus = (preview = previewData, metaErrors = erpMetaErrors) => {
+    const { rowErrorCount, hasMetaErrors } = getValidationCounts(
+      preview,
+      metaErrors
+    );
+
+    if (rowErrorCount === 0 && !hasMetaErrors) {
+      setUploadStatus('success');
+      setUploadMessage('ERP upload successful. All rows are valid.');
+      return;
+    }
+
+    if (rowErrorCount === 0 && hasMetaErrors) {
+      setUploadStatus('error');
+      setUploadMessage(
+        'Validation errors found. No data rows have issues. Please review metadata.'
+      );
+      return;
+    }
+
+    const rowIssueMessage = `${rowErrorCount} data row(s) have issues.`;
+    const reviewMessage = hasMetaErrors
+      ? 'Please review metadata and row details.'
+      : 'Please review row details.';
+
+    setUploadStatus('error');
+    setUploadMessage(`Validation errors found. ${rowIssueMessage} ${reviewMessage}`);
+  };
+
+  const handleErpMetaChange = (field, value) => {
+    const updatedErpMetaErrors = { ...erpMetaErrors };
+    delete updatedErpMetaErrors[field];
+    setErpMetaErrors(updatedErpMetaErrors);
+
+    setErpMeta((prev) => {
+      const next = { ...prev, [field]: value };
+
+      if (previewData && previewData.length > 1) {
+        const headers = previewData[0];
+        const updatedPreview = [
+          headers,
+          ...previewData.slice(1).map((row) => {
+            const updatedRow = [...row];
+            const idx = headers.findIndex((h) => h === field);
+            if (idx !== -1) {
+              updatedRow[idx] = value;
+            }
+            return updatedRow;
+          }),
+        ];
+        setPreviewData(updatedPreview);
+        refreshUploadStatus(updatedPreview, updatedErpMetaErrors);
+      } else {
+        refreshUploadStatus(previewData, updatedErpMetaErrors);
+      }
+
+      if (tableData && tableData.length > 1) {
+        const headers = tableData[0];
+        const updatedTable = [
+          headers,
+          ...tableData.slice(1).map((row) => {
+            const updatedRow = [...row];
+            const idx = headers.findIndex((h) => h === field);
+            if (idx !== -1) {
+              updatedRow[idx] = value;
+            }
+            return updatedRow;
+          }),
+        ];
+        setTableData(updatedTable);
+      }
+
+      return next;
+    });
+  };
   const [branchData, setBranchData] = useState([]); // Store branch data from customers
   const [packageData, setPackageData] = useState([]); // Store package data from API
   const [routeMap, setRouteMap] = useState({}); // Map branchId -> routeName
@@ -1444,6 +1565,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         );
 
         const previewWithErrors = [headers, ...validatedRows];
+        const hasMetaErrors = Object.keys(metaValidationErrors).length > 0;
 
         if (failedRows.length > 0) {
           console.error('Validation failed for rows:', failedRows);
@@ -1454,10 +1576,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         setTableData([headers, ...effectiveRows]);
         setUploading(false);
 
-        if (hasError) {
+        if (hasError || hasMetaErrors) {
           setUploadStatus('error');
+          const rowIssueMessage =
+            failedRows.length > 0
+              ? `${failedRows.length} data row(s) have issues.`
+              : 'No data rows have issues.';
+          const reviewMessage =
+            failedRows.length > 0
+              ? hasMetaErrors
+                ? 'Please review metadata and row details.'
+                : 'Please review row details.'
+              : 'Please review metadata.';
           setUploadMessage(
-            `Validation errors found in ${failedRows.length} data row(s). Please review the highlighted errors below.`
+            `Validation errors found. ${rowIssueMessage} ${reviewMessage}`
           );
         } else {
           setUploadStatus('success');
@@ -1505,6 +1637,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setUploadMessage('');
     setPreviewData(null);
     setTableData(null);
+    setErpMetaErrors({});
+    setErpMeta({
+      orderDate: '',
+      deliveryDate: '',
+      restaurantName: '',
+      departmentName: '',
+      shiftName: '',
+    });
 
     try {
       let allRows = [];
@@ -1666,6 +1806,36 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         headers.map((h) => r[h] ?? '')
       );
 
+      if (erpMeta) {
+        setErpMeta(erpMeta);
+      }
+
+      const metaValidationErrors = {};
+      if (!erpMeta.orderDate) {
+        metaValidationErrors.orderDate = 'Request date is required';
+      }
+      if (!erpMeta.deliveryDate) {
+        metaValidationErrors.deliveryDate = 'Production date is required';
+      }
+      if (!erpMeta.restaurantName) {
+        metaValidationErrors.restaurantName = 'Restaurant name is required';
+      }
+      if (!erpMeta.departmentName) {
+        metaValidationErrors.departmentName = 'Department name is required';
+      }
+      if (!erpMeta.shiftName) {
+        metaValidationErrors.shiftName = 'Shift name is required';
+      } else {
+        const normalizedShift = erpMeta.shiftName
+          .toString()
+          .trim()
+          .toUpperCase();
+        if (!['MORNING', 'EVENING'].includes(normalizedShift)) {
+          metaValidationErrors.shiftName =
+            'Shift name must be MORNING or EVENING';
+        }
+      }
+
       /* ================================
        STEP 6: VALIDATION (UNCHANGED)
     ================================ */
@@ -1692,9 +1862,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               abortEarly: false,
             });
           } catch (err) {
-            hasError = true;
             err.inner?.forEach((e) => {
-              errors[e.path] = e.message;
+              if (ERP_META_FIELDS.includes(e.path)) {
+                if (!metaValidationErrors[e.path]) {
+                  metaValidationErrors[e.path] = e.message;
+                }
+              } else {
+                errors[e.path] = e.message;
+              }
             });
           }
 
@@ -1740,11 +1915,25 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     ================================ */
       setPreviewData([headers, ...validatedRows]);
       setTableData([headers, ...effectiveRows]);
+      const hasMetaErrors = Object.keys(metaValidationErrors).length > 0;
+      if (hasMetaErrors) {
+        setErpMetaErrors(metaValidationErrors);
+      }
 
-      if (hasError) {
+      if (hasError || hasMetaErrors) {
         setUploadStatus('error');
+        const rowIssueMessage =
+          failedRows.length > 0
+            ? `${failedRows.length} row(s) have issues.`
+            : 'No data rows have issues.';
+        const reviewMessage =
+          failedRows.length > 0
+            ? hasMetaErrors
+              ? 'Please review metadata and row details.'
+              : 'Please review row details.'
+            : 'Please review metadata.';
         setUploadMessage(
-          `Validation errors found in ${failedRows.length} row(s).`
+          `Validation errors found. ${rowIssueMessage} ${reviewMessage}`
         );
       } else {
         setUploadStatus('success');
@@ -2471,26 +2660,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     );
     setTableData(updatedTableData);
 
-    /** ---------------- STATUS UPDATE ---------------- */
-    const failedRows = updatedPreviewData.slice(1).reduce((acc, row, index) => {
-      const rowErrors = row[row.length - 2];
-      if (rowErrors && Object.keys(rowErrors).length > 0) {
-        acc.push(index + 2);
-      }
-      return acc;
-    }, []);
-
-    if (failedRows.length > 0) {
-      setUploadStatus('error');
-      setUploadMessage(
-        `Validation errors found in ${
-          failedRows.length
-        } row(s). (Rows: ${failedRows.join(', ')})`
-      );
-    } else {
-      setUploadStatus('success');
-      setUploadMessage('ERP upload successful. All rows are valid.');
-    }
+    refreshUploadStatus(updatedPreviewData, erpMetaErrors);
 
     setEditRowIdx(null);
     setEditRowData([]);
@@ -2498,15 +2668,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   const revalidateRemainingDataERP = async (dataToValidate) => {
     if (!dataToValidate || dataToValidate.length < 2) {
-      setUploadStatus('success');
-      setUploadMessage('All data is valid.');
+      refreshUploadStatus(dataToValidate, erpMetaErrors);
       return;
     }
 
     const headers = dataToValidate[0];
     const rows = dataToValidate.slice(1);
-
-    let hasError = false;
 
     const validatedRows = rows.map((row, index) => {
       const rowObj = {};
@@ -2533,22 +2700,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       return [...row, errors, warnings];
     });
 
-    setPreviewData([headers, ...validatedRows]);
-
-    if (hasError) {
-      setUploadStatus('error');
-      setUploadMessage(
-        `Validation errors found in ${
-          validatedRows.filter((r) => Object.keys(r[r.length - 2]).length > 0)
-            .length
-        } row(s).`
-      );
-    } else {
-      setUploadStatus('success');
-      setUploadMessage(
-        `ERP upload successful! ${validatedRows.length} row(s) validated.`
-      );
-    }
+    const newPreviewData = [headers, ...validatedRows];
+    setPreviewData(newPreviewData);
+    refreshUploadStatus(newPreviewData, erpMetaErrors);
   };
 
   // Delete row
@@ -3184,6 +3338,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setUploadMessage('');
     setPreviewData(null);
     setTableData(null);
+    setErpMetaErrors({});
+    setErpMeta({
+      orderDate: '',
+      deliveryDate: '',
+      restaurantName: '',
+      departmentName: '',
+      shiftName: '',
+    });
   };
 
   const handleSearch = (query) => {
@@ -4053,6 +4215,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             uploadMessage={uploadMessage}
             uploading={uploading}
             tableData={tableData}
+            erpMeta={erpMeta}
+            erpMetaErrors={erpMetaErrors}
+            onErpMetaChange={handleErpMetaChange}
             onBack={() => {
               setPreviewData(null);
               setTableData(null);
@@ -4060,6 +4225,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               setUploadMessage('');
               setEditRowIdx(null);
               setEditRowData([]);
+              setErpMetaErrors({});
+              setErpMeta({
+                orderDate: '',
+                deliveryDate: '',
+                restaurantName: '',
+                departmentName: '',
+                shiftName: '',
+              });
             }}
             btnSx={{
               backgroundColor: themeColors?.primary,
@@ -4081,6 +4254,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               masterData={masterData}
               branchData={branchData}
               packageData={packageData}
+              erpMetaErrors={erpMetaErrors}
               uploading={uploading}
             />
           </OrderExcelErpModal>
