@@ -251,6 +251,49 @@ const RouteScheduleCard = ({
     return branchIds.size;
   }, [transportOrders]);
 
+  // Compute packageSummaryByBranch from transport orders' packageDTOS
+  const packageSummaryByBranch = useMemo(() => {
+    // If the route already provides this data from the API, use it
+    if (route.packageSummaryByBranch) return route.packageSummaryByBranch;
+
+    const summary = {};
+    transportOrders.forEach((order) => {
+      const branchId = order.branchId || order.deliveryLocationId;
+      if (!branchId) return;
+
+      if (!summary[branchId]) {
+        summary[branchId] = { packageTypeCounts: [] };
+      }
+
+      const typeCountMap = {};
+      // Build a temporary map from existing counts for this branch
+      summary[branchId].packageTypeCounts.forEach((entry) => {
+        typeCountMap[entry.packageType.name] = entry;
+      });
+
+      (order.packageDTOS || []).forEach((pkg) => {
+        const packageTypeName = pkg.type || pkg.description || 'Unknown';
+        const qty =
+          typeof pkg.packageQty === 'number'
+            ? pkg.packageQty
+            : pkg.packageQty?.parsedValue || 0;
+
+        if (typeCountMap[packageTypeName]) {
+          typeCountMap[packageTypeName].count += qty;
+        } else {
+          const entry = {
+            packageType: { name: packageTypeName },
+            count: qty,
+          };
+          typeCountMap[packageTypeName] = entry;
+          summary[branchId].packageTypeCounts.push(entry);
+        }
+      });
+    });
+
+    return summary;
+  }, [transportOrders, route.packageSummaryByBranch]);
+
   const capacity = getCapacity();
   const filledPercentage = (totalItems / capacity) * 100;
   const availableSpace = capacity - totalItems;
@@ -1150,7 +1193,7 @@ const RouteScheduleCard = ({
                         transportOrder={transportOrder}
                         selectedDate={selectedDate}
                         isSavingRoute={savingOrderId == transportOrder.id}
-                        packageSummaryByBranch={route.packageSummaryByBranch}
+                        packageSummaryByBranch={packageSummaryByBranch}
                       />
                     </Box>
                     {/* Only show remove button for editable routes */}
