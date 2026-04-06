@@ -27,6 +27,8 @@ export default function ChangeVehicleDriverModal({
   loading = false,
   assignedVehicleIds = new Set(), // Add assigned vehicle IDs to filter out assigned vehicles
   drivers = [], // List of all drivers to choose from
+  handleFetchRoutesByDateForDriverAssignment,
+  selectedDate,
 }) {
   const assignedVehicleSet = new Set(assignedVehicleIds);
 
@@ -58,6 +60,7 @@ export default function ChangeVehicleDriverModal({
 
   // Handle cancel
   const handleCancel = () => {
+    handleFetchRoutesByDateForDriverAssignment(selectedDate); // Refresh routes to reset any temporary changes
     setSelectedVehicleId('');
     setSelectedVehicle(null);
     onClose();
@@ -161,6 +164,7 @@ export default function ChangeVehicleDriverModal({
           ? drivers.find((d) => d.id === selectedDriverId)
           : null,
       }));
+      // handleFetchRoutesByDateForDriverAssignment(selectedDate);
     } catch (err) {
       console.error(err);
 
@@ -442,7 +446,7 @@ export default function ChangeVehicleDriverModal({
         {driverUpdateStatus && (
           <Alert
             severity={driverUpdateStatus.type}
-            sx={{ mt: 1 }}
+            sx={{ mb: 1 }}
             onClose={() => setDriverUpdateStatus(null)}
           >
             {driverUpdateStatus.message}

@@ -306,6 +306,39 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     return [];
   };
 
+  const fetchInitialVehicles = async () => {
+    try {
+      setVehiclesLoading(true);
+
+      const response = await getAllVehicles({ size: 1000 }); // Load all vehicles
+      // console.log('Vehicles API response (initial load):', response);
+
+      if (response && Array.isArray(response.content)) {
+        setVehicles(response.content);
+        // console.log('Vehicles loaded successfully (initial load):', response.content.length, 'vehicles');
+      } else if (Array.isArray(response)) {
+        setVehicles(response);
+        // console.log('Vehicles loaded successfully (initial load):', response.length, 'vehicles');
+      } else {
+        console.warn(
+          'Unexpected vehicles response format (initial load):',
+          response
+        );
+        setVehicles([]);
+      }
+    } catch (error) {
+      console.error('Error fetching vehicles (initial load):', error);
+      // Don't show error for vehicles as it's not critical for basic functionality
+      setVehicles([]);
+    } finally {
+      setVehiclesLoading(false);
+    }
+  };
+  // Fetch vehicles on component mount only (for vehicle capacity lookup)
+  useEffect(() => {
+    fetchInitialVehicles();
+  }, []);
+
   const fetchRoutes = useCallback(
     async ({
       date,
@@ -316,7 +349,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       onError,
     }) => {
       try {
-        setLoading(true);
+        setLoading?.(true);
 
         if (clearBeforeFetch) {
           setRoutes([]);
@@ -341,7 +374,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
         onError?.(error);
       } finally {
-        setLoading(false);
+        setLoading?.(false);
       }
     },
     []
@@ -375,6 +408,14 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       });
     },
     [t, handleShowSnackbar, fetchRoutes]
+  );
+
+  const handleFetchRoutesByDateForDriverAssignment = useCallback(
+    async (date, scheduleTime = selectedScheduleTime) => {
+      await handleFetchRoutesByDate(date, scheduleTime);
+      await fetchInitialVehicles();
+    },
+    [handleFetchRoutesByDate, fetchInitialVehicles]
   );
 
   // Date filter navigation functions (for main date filter)
@@ -1787,40 +1828,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     });
   }, [t, fetchRoutes]);
 
-  // Fetch vehicles on component mount only (for vehicle capacity lookup)
-  useEffect(() => {
-    const fetchInitialVehicles = async () => {
-      try {
-        setVehiclesLoading(true);
-
-        const response = await getAllVehicles({ size: 1000 }); // Load all vehicles
-        // console.log('Vehicles API response (initial load):', response);
-
-        if (response && Array.isArray(response.content)) {
-          setVehicles(response.content);
-          // console.log('Vehicles loaded successfully (initial load):', response.content.length, 'vehicles');
-        } else if (Array.isArray(response)) {
-          setVehicles(response);
-          // console.log('Vehicles loaded successfully (initial load):', response.length, 'vehicles');
-        } else {
-          console.warn(
-            'Unexpected vehicles response format (initial load):',
-            response
-          );
-          setVehicles([]);
-        }
-      } catch (error) {
-        console.error('Error fetching vehicles (initial load):', error);
-        // Don't show error for vehicles as it's not critical for basic functionality
-        setVehicles([]);
-      } finally {
-        setVehiclesLoading(false);
-      }
-    };
-
-    fetchInitialVehicles();
-  }, []);
-
   // Get tenant colors
   const tenantColors = getTenantColors(userEmail);
   const currentTheme = useMemo(() => theme(tenantColors), [tenantColors]);
@@ -2256,6 +2263,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 setScheduleTime={setSelectedScheduleTime}
                 isSavingRoute={isSavingRoute}
                 savingOrderId={savingOrderId}
+                handleFetchRoutesByDateForDriverAssignment={
+                  handleFetchRoutesByDateForDriverAssignment
+                }
               />
             </Box>
           </Box>

@@ -63,6 +63,7 @@ const RouteScheduleCard = ({
   savingOrderId,
   inlineExpanded = false,
   onInlineExpandToggle,
+  handleFetchRoutesByDateForDriverAssignment,
 }) => {
   const { t } = useTranslation('transportOrder');
   const navigate = useNavigate();
@@ -1513,10 +1514,10 @@ const RouteScheduleCard = ({
               sx={{
                 width: 24,
                 height: 24,
-                bgcolor: isRouteEditable() ? '#5fe71b' : 'grey.400',
+                bgcolor: isRouteEditable() ? '#3eae06' : 'grey.400',
                 color: 'white',
                 '&:hover': {
-                  bgcolor: isRouteEditable() ? '#3ae41c' : 'grey.400',
+                  bgcolor: isRouteEditable() ? '#2b9d17' : 'grey.400',
                 },
               }}
             >
@@ -1583,7 +1584,8 @@ const RouteScheduleCard = ({
               <Tooltip
                 title={
                   inlineExpanded
-                    ? t('jobPlanner.collapseRouteReview') || 'Collapse route card'
+                    ? t('jobPlanner.collapseRouteReview') ||
+                      'Collapse route card'
                     : t('jobPlanner.expandRouteReview') ||
                       'Expand to view all branches'
                 }
@@ -1610,7 +1612,9 @@ const RouteScheduleCard = ({
                     height: { xs: 28, sm: 30, md: 32 },
                     color: 'primary.main',
                     border: 1,
-                    borderColor: inlineExpanded ? 'primary.main' : 'primary.light',
+                    borderColor: inlineExpanded
+                      ? 'primary.main'
+                      : 'primary.light',
                     bgcolor: inlineExpanded ? 'primary.100' : 'primary.50',
                     borderRadius: 1.5,
                     transition:
@@ -1690,6 +1694,10 @@ const RouteScheduleCard = ({
           loading={isUpdatingVehicle}
           assignedVehicleIds={assignedVehicleIds}
           drivers={drivers}
+          handleFetchRoutesByDateForDriverAssignment={
+            handleFetchRoutesByDateForDriverAssignment
+          }
+          selectedDate={selectedDate}
         />
       </Paper>
 
