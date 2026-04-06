@@ -217,10 +217,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const getValidationCounts = (preview, metaErrors) => {
     const rowErrorCount = preview?.slice(1).reduce((count, row) => {
       const errors = row?.[row.length - 2];
-      return count +
+      return (
+        count +
         (errors && typeof errors === 'object' && Object.keys(errors).length > 0
           ? 1
-          : 0);
+          : 0)
+      );
     }, 0);
 
     return {
@@ -229,7 +231,10 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     };
   };
 
-  const refreshUploadStatus = (preview = previewData, metaErrors = erpMetaErrors) => {
+  const refreshUploadStatus = (
+    preview = previewData,
+    metaErrors = erpMetaErrors
+  ) => {
     const { rowErrorCount, hasMetaErrors } = getValidationCounts(
       preview,
       metaErrors
@@ -255,7 +260,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       : 'Please review row details.';
 
     setUploadStatus('error');
-    setUploadMessage(`Validation errors found. ${rowIssueMessage} ${reviewMessage}`);
+    setUploadMessage(
+      `Validation errors found. ${rowIssueMessage} ${reviewMessage}`
+    );
   };
 
   const handleErpMetaChange = (field, value) => {
