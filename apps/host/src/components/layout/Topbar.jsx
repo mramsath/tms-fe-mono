@@ -56,7 +56,7 @@ import AirlineSeatReclineExtraOutlinedIcon from '@mui/icons-material/AirlineSeat
 import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomize';
 import NotificationBell from '../websocket/NotificationBell';
 
-const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
+const Topbar = ({ activeTab, user, logoutItem, isMobile, userInfo }) => {
   const theme = useTheme();
 
   const tenantColors = getTenantColors(user?.tenantId);
@@ -433,7 +433,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                 </Badge>
               </IconButton>
             </Tooltip> */}
-            <NotificationBell />
+            <NotificationBell userInfo={userInfo} />
           </Box>
 
           {/* User Menu Trigger Button */}
@@ -497,9 +497,13 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile }) => {
                       lineHeight: 1.2,
                     }}
                   >
-                    {user?.firstName && user?.lastName
-                      ? `${user.firstName} ${user.lastName}`
-                      : user?.name === 'Loading...' ? <CircularProgress size="small" /> : user?.name || t('user')}
+                    {user?.firstName && user?.lastName ? (
+                      `${user.firstName} ${user.lastName}`
+                    ) : user?.name === 'Loading...' ? (
+                      <CircularProgress size="small" />
+                    ) : (
+                      user?.name || t('user')
+                    )}
                   </Typography>
                   {(user?.role?.name || user?.role) && (
                     <Typography

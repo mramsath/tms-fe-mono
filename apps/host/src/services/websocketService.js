@@ -8,8 +8,14 @@ class WebSocketService {
   }
 
   connect(url, onConnect) {
-    // Prevent duplicate connections
-    if (this.client && this.client.connected) return;
+    // ✅ If already connected → still run callback
+    if (this.client && this.client.connected) {
+      console.log('♻️ Reusing existing WS connection');
+      onConnect && onConnect(); // 👈 THIS FIXES YOUR ISSUE
+      return;
+    }
+
+    console.log('Opening Web Socket...');
 
     const socket = new SockJS(url);
     this.client = Stomp.over(socket);
@@ -18,7 +24,7 @@ class WebSocketService {
       {},
       () => {
         console.log('✅ WS Connected');
-        if (onConnect) onConnect();
+        onConnect && onConnect();
       },
       (error) => {
         console.error('❌ WS Connection error:', error);

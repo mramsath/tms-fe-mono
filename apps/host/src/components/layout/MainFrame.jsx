@@ -21,14 +21,15 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   // Determine default menu item based on user profile
   const getInitialMenuItem = () => {
     // Determine user type based on explicit roles
-    const isAdmin = userInfo?.roles?.some(role =>
+    const isAdmin = userInfo?.roles?.some((role) =>
       ['admin', 'superadmin'].includes(role?.toLowerCase())
     );
     // Dev Admins, Super Admins, and standard Admins will have isAdmin = true
 
     // Check if the user is a Caravan tenant user or specifically has a caravan email
     const email = userInfo?.email?.toLowerCase() || '';
-    const isCaravanUser = (userInfo?.tenantId === 24) || email.includes('caravan');
+    const isCaravanUser =
+      userInfo?.tenantId === 24 || email.includes('caravan');
 
     // 1. Branch Manager logic: If they are a Caravan User but NOT an Admin,
     // they MUST always go to the Branch Manager Update page, ignoring URL params.
@@ -94,13 +95,16 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   }, [isTabletLandscape]);
 
   // Enhanced setActiveMenuItem that triggers refresh if same item is clicked
-  const handleSetActiveMenuItem = useCallback((menuItem) => {
-    if (activeMenuItem === menuItem) {
-      // Same menu item clicked - trigger refresh
-      setRefreshKey((prev) => prev + 1);
-    }
-    setActiveMenuItem(menuItem);
-  }, [activeMenuItem]);
+  const handleSetActiveMenuItem = useCallback(
+    (menuItem) => {
+      if (activeMenuItem === menuItem) {
+        // Same menu item clicked - trigger refresh
+        setRefreshKey((prev) => prev + 1);
+      }
+      setActiveMenuItem(menuItem);
+    },
+    [activeMenuItem]
+  );
 
   useEffect(() => {
     navigate(`?tab=${activeMenuItem}`, { replace: true });
@@ -161,6 +165,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
           }}
           isMobile={isMobile}
           user={user}
+          userInfo={userInfo}
         />
       )}
 
@@ -215,12 +220,14 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             marginLeft: isTransportJobStandaloneView
               ? 0
               : isMobile
-                ? 0
-                : sidebarCollapsed
-                  ? '75px'
-                  : '179px',
+              ? 0
+              : sidebarCollapsed
+              ? '75px'
+              : '179px',
             marginTop: isTransportJobStandaloneView ? 0 : '70px',
-            height: isTransportJobStandaloneView ? '100vh' : 'calc(100vh - 70px)', // Use calculated height
+            height: isTransportJobStandaloneView
+              ? '100vh'
+              : 'calc(100vh - 70px)', // Use calculated height
             marginBottom: '0px',
             display: 'flex',
             flexDirection: 'column',
@@ -236,7 +243,15 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
               userInfo={userInfo}
             />
           ) : (
-            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: tenantColors.primary }}>
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                height: '100%',
+                color: tenantColors.primary,
+              }}
+            >
               Loading Profile...
             </Box>
           )}
