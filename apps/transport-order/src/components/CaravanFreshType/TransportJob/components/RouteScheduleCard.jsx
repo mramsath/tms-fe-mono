@@ -899,9 +899,9 @@ const RouteScheduleCard = ({
           <Box
             sx={{
               display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: 0.35,
+              alignItems: 'center',
+              gap: 0.75,
+              flexWrap: 'wrap',
               flex: 1,
               minWidth: 0,
             }}
@@ -914,97 +914,92 @@ const RouteScheduleCard = ({
                 letterSpacing: '0.06em',
                 textTransform: 'uppercase',
                 color: 'text.secondary',
-                lineHeight: 1,
+                lineHeight: 1.2,
+                whiteSpace: 'nowrap',
               }}
             >
-              {t('jobPlanner.route') || 'Route'}
+              {(t('jobPlanner.route') || 'Route')} :
             </Typography>
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                flexWrap: 'wrap',
-                width: '100%',
-              }}
-            >
-              {getRouteName() && getRouteName().trim() !== '' ? (
-                <Tooltip
-                  title={
-                    t('jobPlanner.clickToViewRoute') ||
-                    'Click to view route details'
-                  }
-                  arrow
-                >
-                  <Typography
-                    component="span"
-                    variant="subtitle2"
-                    fontWeight="bold"
-                    color="primary"
-                    className="route-link"
-                    onClick={handleRouteClick}
-                    sx={{
-                      fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
-                      lineHeight: 1.25,
-                      cursor: 'pointer',
-                      textDecoration: 'underline',
-                      textUnderlineOffset: 2,
-                      '&:hover': {
-                        color: 'primary.dark',
-                      },
-                    }}
-                  >
-                    {getRouteName()}
-                  </Typography>
-                </Tooltip>
-              ) : (
+
+            {getRouteName() && getRouteName().trim() !== '' ? (
+              <Tooltip
+                title={
+                  t('jobPlanner.clickToViewRoute') ||
+                  'Click to view route details'
+                }
+                arrow
+              >
                 <Typography
+                  component="span"
                   variant="subtitle2"
                   fontWeight="bold"
-                  color="text.secondary"
+                  color="primary"
+                  className="route-link"
+                  onClick={handleRouteClick}
                   sx={{
                     fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
+                    lineHeight: 1.25,
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    textUnderlineOffset: 2,
+                    '&:hover': {
+                      color: 'primary.dark',
+                    },
                   }}
                 >
                   {getRouteName()}
                 </Typography>
-              )}
-              {isExecuted && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontSize: '0.6rem',
-                    fontWeight: 'bold',
-                    color: 'white',
-                    backgroundColor: 'error.main',
-                    px: 0.5,
-                    py: 0.25,
-                    borderRadius: 0.5,
-                    flexShrink: 0,
-                  }}
-                >
-                  EXECUTED
-                </Typography>
-              )}
-              {route.isTemporary && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontSize: '0.6rem',
-                    fontWeight: 'bold',
-                    color: 'white',
-                    backgroundColor: 'orange',
-                    px: 0.5,
-                    py: 0.2,
-                    borderRadius: 0.5,
-                    lineHeight: 1,
-                    flexShrink: 0,
-                  }}
-                >
-                  TEMP
-                </Typography>
-              )}
-            </Box>
+              </Tooltip>
+            ) : (
+              <Typography
+                variant="subtitle2"
+                fontWeight="bold"
+                color="text.secondary"
+                sx={{
+                  fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
+                }}
+              >
+                {getRouteName()}
+              </Typography>
+            )}
+            
+            {isExecuted && (
+              <Typography
+                variant="caption"
+                sx={{
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: 'error.main',
+                  px: 0.5,
+                  py: 0.25,
+                  borderRadius: 0.5,
+                  flexShrink: 0,
+                  lineHeight: 1,
+                }}
+              >
+                EXECUTED
+              </Typography>
+            )}
+            
+            {route.isTemporary && (
+              <Typography
+                variant="caption"
+                sx={{
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: 'orange',
+                  px: 0.5,
+                  py: 0.2,
+                  borderRadius: 0.5,
+                  lineHeight: 1,
+                  flexShrink: 0,
+                }}
+              >
+                TEMP
+              </Typography>
+            )}
           </Box>
           {/* Time Schedule Tag and Selection indicator */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>

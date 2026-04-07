@@ -64,7 +64,6 @@
     },
     "noBranchesAvailable": "No branches for this customer, Please  create a branch first"
   },
-
   "jobs": {
     "transportJobs": "Transport Jobs",
     "newTransportJob": "Transport Job",
@@ -76,7 +75,6 @@
     "delete": "Delete",
     "update": "Update"
   },
-
   "products": {
     "product": "Product",
     "products": "Products",
@@ -132,7 +130,6 @@
     "unknown": "Unknown",
     "notAvailable": "N/A"
   },
-
   "categories": {
     "category": "Category",
     "categories": "Categories",
@@ -150,7 +147,6 @@
     "delete": "Delete",
     "update": "Update"
   },
-
   "routes": {
     "routes": "Routes",
     "route": "Route",
@@ -165,7 +161,6 @@
     "delete": "Delete",
     "update": "Update"
   },
-
   "actions": {
     "add": "Add",
     "edit": "Edit",
@@ -177,7 +172,6 @@
     "creatingOrder": "Creating Order...",
     "updatingOrder": "Updating Order..."
   },
-
   "messages": {
     "deleteConfirm": "Do you really want to delete this order?",
     "deleteSuccess": "Order deleted successfully",
@@ -188,7 +182,6 @@
     "min": "{{field}} must be at least {{count}} characters",
     "max": "{{field}} must be at most {{count}} characters"
   },
-
   "jobPlanner": {
     "planYourRoute": "Plan Your Route",
     "selectDateRange": "Select Date Range",
@@ -415,7 +408,7 @@
   },
   "jobTrack": {
     "jobTracking": "Job Tracking",
-    "transportJobStatus": "Transport Job Status",
+    "transportJobStatus": "Transport Jobs Status",
     "selectDate": "Select Date",
     "export": "Export",
     "load": "Load",
