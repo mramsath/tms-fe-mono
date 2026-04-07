@@ -418,6 +418,9 @@ const Dashboard = ({ userInfo }) => {
             trend={summary.activeOrders > 20 ? 'up' : 'down'}
             trendValue={`${Math.abs(summary.activeOrders - 20)}%`}
             userEmail={userInfo?.email}
+            onClick={() => {
+              window.setActiveTab?.('Transport Order');
+            }}
           />
           
           {/* Vehicle Card */}
@@ -428,6 +431,9 @@ const Dashboard = ({ userInfo }) => {
             trend={vehicles.activeVehicles > vehicles.totalVehicles * 0.6 ? 'up' : 'down'}
             trendValue={`${Math.round(vehicles.utilizationRate)}%`}
             userEmail={userInfo?.email}
+            onClick={() => {
+              window.setActiveTab?.('Vehicles');
+            }}
           />
           
           {/* Drivers Card */}
@@ -438,6 +444,9 @@ const Dashboard = ({ userInfo }) => {
             trend={drivers.activeDrivers > drivers.totalDrivers * 0.6 ? 'up' : 'down'}
             trendValue={`${Math.round(drivers.utilizationRate)}%`}
             userEmail={userInfo?.email}
+            onClick={() => {
+              window.setActiveTab?.('Driver');
+            }}
           />
           
           {/* Alert Indicators - Overdue Orders */}

@@ -17,6 +17,20 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const navigate = useNavigate();
   const queryParams = new URLSearchParams(location.search);
 
+  const normalizeMenuItem = useCallback((menuItem) => {
+    const value = (menuItem || '').trim();
+    const lowerValue = value.toLowerCase();
+
+    if (lowerValue === 'branch manager update') return 'Branch Manager Update';
+    if (lowerValue === 'transport order' || lowerValue === 'transport orders')
+      return 'Transport Orders';
+    if (lowerValue === 'vehicle' || lowerValue === 'vehicles')
+      return 'Vehicles';
+    if (lowerValue === 'driver' || lowerValue === 'drivers') return 'Drivers';
+
+    return value;
+  }, []);
+
   // Determine default menu item based on user profile
   // Determine default menu item based on user profile
   const getInitialMenuItem = () => {
@@ -49,11 +63,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
 
     // 3. For all other valid URL tab parameters, we respect them
     if (tabParam) {
-      // Normalize casing for Branch Manager Update
-      if (lowerTab === 'branch manager update') {
-        return 'Branch Manager Update';
-      }
-      return tabParam;
+      return normalizeMenuItem(tabParam);
     }
 
     // 4. Default fallback for Admins and any other users without a tab param
@@ -97,13 +107,15 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   // Enhanced setActiveMenuItem that triggers refresh if same item is clicked
   const handleSetActiveMenuItem = useCallback(
     (menuItem) => {
-      if (activeMenuItem === menuItem) {
+      const normalizedMenuItem = normalizeMenuItem(menuItem);
+
+      if (activeMenuItem === normalizedMenuItem) {
         // Same menu item clicked - trigger refresh
         setRefreshKey((prev) => prev + 1);
       }
-      setActiveMenuItem(menuItem);
+      setActiveMenuItem(normalizedMenuItem);
     },
-    [activeMenuItem]
+    [activeMenuItem, normalizeMenuItem]
   );
 
   useEffect(() => {

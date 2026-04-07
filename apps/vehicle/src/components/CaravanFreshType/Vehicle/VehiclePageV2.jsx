@@ -507,39 +507,12 @@ const VehiclePageV2 = ({ userEmail }) => {
     // Skip initial sync if we just applied a navigation filter
     if (initialFilterAppliedRef.current) return;
 
-    let isMounted = true;
-
-    const runInitialSync = async () => {
-      try {
-        if (handleSyncToggleRef.current) {
-          await handleSyncToggleRef.current();
-        }
-      } finally {
-        if (isMounted) {
-          hasActivatedSearchClearRef.current = false;
-          hasActivatedPaginationRef.current = false;
-          // setInitialLoadComplete(true);
-        }
-      }
-    };
-
-    runInitialSync();
-
-    return () => {
-      isMounted = false;
-    };
+    hasActivatedSearchClearRef.current = false;
+    hasActivatedPaginationRef.current = false;
   }, []);
 
-  // Main effect for pagination and status changes (without search)
   useEffect(() => {
     if (!initialLoadComplete) return;
-
-    if ((searchQuery || '').trim()) return;
-
-    if (!hasActivatedPaginationRef.current) {
-      hasActivatedPaginationRef.current = true;
-      return;
-    }
 
     fetchVehicles();
   }, [
@@ -551,19 +524,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   ]);
 
   // Auto-refresh Wialon sync
-  useEffect(() => {
-    if (!initialLoadComplete) return;
-    if (isSyncing) return;
-    if (!AUTO_REFRESH_INTERVAL || AUTO_REFRESH_INTERVAL < 1000) return;
 
-    const autoRefreshInterval = setInterval(() => {
-      if (!isSyncing && handleSyncToggleRef.current) {
-        handleSyncToggleRef.current();
-      }
-    }, AUTO_REFRESH_INTERVAL);
-
-    return () => clearInterval(autoRefreshInterval);
-  }, [initialLoadComplete, isSyncing, AUTO_REFRESH_INTERVAL]);
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
