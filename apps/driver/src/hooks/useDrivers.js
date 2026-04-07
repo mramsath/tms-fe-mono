@@ -146,22 +146,9 @@ export const useDrivers = ({ onSnack } = {}) => {
   }, [handleSyncToggle]);
 
   useEffect(() => {
-    let isMounted = true;
-    const runInitialSync = async () => {
-      try {
-        if (handleSyncToggleRef.current) await handleSyncToggleRef.current();
-      } finally {
-        if (isMounted) {
-          hasActivatedSearchClearRef.current = false;
-          hasActivatedPaginationRef.current = false;
-          setInitialLoadComplete(true);
-        }
-      }
-    };
-    runInitialSync();
-    return () => {
-      isMounted = false;
-    };
+    hasActivatedSearchClearRef.current = false;
+    hasActivatedPaginationRef.current = false;
+    setInitialLoadComplete(true);
   }, []);
 
   useEffect(() => {
@@ -194,13 +181,7 @@ export const useDrivers = ({ onSnack } = {}) => {
 
   useEffect(() => {
     if (!initialLoadComplete) return;
-  
-    // ⛔ Skip first run after initial sync
-    if (!hasActivatedPaginationRef.current) {
-      hasActivatedPaginationRef.current = true;
-      return;
-    }
-  
+
     fetchDrivers(Boolean(searchQuery.trim()));
   }, [
     currentPage,
@@ -209,32 +190,14 @@ export const useDrivers = ({ onSnack } = {}) => {
     initialLoadComplete,
     searchQuery,
   ]);
-  
-  
 
   useEffect(() => {
     if (!initialLoadComplete) return;
-    if (!hasActivatedSearchClearRef.current) {
-      hasActivatedSearchClearRef.current = true;
-      return;
-    }
+
     if (!searchQuery.trim()) fetchDrivers();
   }, [searchQuery, fetchDrivers, initialLoadComplete]);
 
-  useEffect(() => {
-    if (!initialLoadComplete) return;
-    if (isSyncing) return;
-    if (
-      !DEFAULTS.AUTO_REFRESH_INTERVAL ||
-      DEFAULTS.AUTO_REFRESH_INTERVAL < 1000
-    )
-      return;
-    const autoRefreshInterval = setInterval(() => {
-      if (!isSyncing && handleSyncToggleRef.current)
-        handleSyncToggleRef.current();
-    }, DEFAULTS.AUTO_REFRESH_INTERVAL);
-    return () => clearInterval(autoRefreshInterval);
-  }, [initialLoadComplete, isSyncing]);
+
 
   const openConfirmation = () => {};
 

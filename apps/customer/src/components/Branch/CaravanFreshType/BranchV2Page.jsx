@@ -651,28 +651,13 @@ const Branches = ({
 
     hasActivatedSearchClearRef.current = false;
     hasActivatedPaginationRef.current = false;
-    setInitialLoadComplete(false);
-
-    let isMounted = true;
-
-    const runInitialSync = async () => {
-      try {
-        if (handleSyncToggleRef.current) {
-          await handleSyncToggleRef.current();
-        }
-      } finally {
-        if (isMounted) {
-          setInitialLoadComplete(true);
-        }
-      }
-    };
-
-    runInitialSync();
-
-    return () => {
-      isMounted = false;
-    };
+    setInitialLoadComplete(true);
   }, [selectedCustomerId]);
+
+  useEffect(() => {
+    if (!selectedCustomerId || !initialLoadComplete) return;
+    setCurrentPage(1);
+  }, [selectedStatus, selectedCustomerId, initialLoadComplete]);
 
   useEffect(() => {
     if (!selectedCustomerId || !initialLoadComplete) return;
@@ -700,12 +685,6 @@ const Branches = ({
   useEffect(() => {
     if (!selectedCustomerId || !initialLoadComplete) return;
 
-    // Don't fetch on initial load - that's handled by the initial load useEffect
-    if (!hasActivatedPaginationRef.current) {
-      hasActivatedPaginationRef.current = true;
-      return;
-    }
-
     fetchBranches(selectedCustomerId);
   }, [
     selectedCustomerId,
@@ -719,34 +698,12 @@ const Branches = ({
   useEffect(() => {
     if (!selectedCustomerId || !initialLoadComplete) return;
 
-    if (!hasActivatedSearchClearRef.current) {
-      hasActivatedSearchClearRef.current = true;
-      return;
-    }
-
     if (!searchQuery.trim()) {
       fetchBranches(selectedCustomerId);
     }
   }, [searchQuery, selectedCustomerId, fetchBranches, initialLoadComplete]);
 
-  useEffect(() => {
-    if (!selectedCustomerId || !initialLoadComplete) return;
-    if (isSyncing) return;
-    if (!AUTO_REFRESH_INTERVAL || AUTO_REFRESH_INTERVAL < 1000) return;
 
-    const autoRefreshInterval = setInterval(() => {
-      if (!isSyncing && handleSyncToggleRef.current) {
-        handleSyncToggleRef.current();
-      }
-    }, AUTO_REFRESH_INTERVAL);
-
-    return () => clearInterval(autoRefreshInterval);
-  }, [
-    selectedCustomerId,
-    initialLoadComplete,
-    isSyncing,
-    AUTO_REFRESH_INTERVAL,
-  ]);
 
   // Pagination handlers
   const handlePageChange = (newPage) => {
