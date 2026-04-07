@@ -14,6 +14,7 @@ import { getTenantColors } from '@tms/shared';
 
 const BranchDistributionTable = ({ data = [], userEmail }) => {
   const tenantColors = getTenantColors(userEmail);
+  const labelColor = tenantColors.primaryDark || tenantColors.primary || tenantColors.textPrimary;
 
   if (!data || data.length === 0) {
     return (
@@ -54,7 +55,7 @@ const BranchDistributionTable = ({ data = [], userEmail }) => {
           variant="subtitle2"
           sx={{
             fontWeight: 600,
-            color: tenantColors.textPrimary,
+            color: labelColor,
             fontSize: '0.75rem'
           }}
         >
@@ -68,8 +69,8 @@ const BranchDistributionTable = ({ data = [], userEmail }) => {
               <TableCell
                 sx={{
                   backgroundColor: tenantColors.cardBackground,
-                  color: tenantColors.textPrimary,
-                  fontWeight: 600,
+                  color: labelColor,
+                  fontWeight: 700,
                   borderBottom: `1px solid ${tenantColors.borderLight}`,
                   fontSize: '0.7rem',
                   py: 0.5,
@@ -84,8 +85,8 @@ const BranchDistributionTable = ({ data = [], userEmail }) => {
                 align="right"
                 sx={{
                   backgroundColor: tenantColors.cardBackground,
-                  color: tenantColors.textPrimary,
-                  fontWeight: 600,
+                  color: labelColor,
+                  fontWeight: 700,
                   borderBottom: `1px solid ${tenantColors.borderLight}`,
                   fontSize: '0.7rem',
                   py: 0.5,
@@ -100,8 +101,8 @@ const BranchDistributionTable = ({ data = [], userEmail }) => {
                 align="right"
                 sx={{
                   backgroundColor: tenantColors.cardBackground,
-                  color: tenantColors.textPrimary,
-                  fontWeight: 600,
+                  color: labelColor,
+                  fontWeight: 700,
                   borderBottom: `1px solid ${tenantColors.borderLight}`,
                   fontSize: '0.7rem',
                   py: 0.5,

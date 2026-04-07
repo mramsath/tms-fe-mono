@@ -5,6 +5,7 @@ import { getTenantColors } from '@tms/shared';
 
 const PerformanceMetricsCard = ({ metrics, userEmail }) => {
   const tenantColors = getTenantColors(userEmail);
+  const labelColor = tenantColors.primaryDark || tenantColors.primary || tenantColors.textPrimary;
   const { ordersCompletedToday = 0, totalOrders = 0, completionRate = 0 } = metrics || {};
 
   return (
@@ -46,7 +47,7 @@ const PerformanceMetricsCard = ({ metrics, userEmail }) => {
           variant="subtitle2"
           sx={{
             fontWeight: 600,
-            color: tenantColors.textPrimary,
+            color: labelColor,
             fontSize: '0.75rem'
           }}
         >
@@ -58,7 +59,7 @@ const PerformanceMetricsCard = ({ metrics, userEmail }) => {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
           <Typography
             variant="caption"
-            sx={{ color: tenantColors.textMuted, fontSize: '0.65rem' }}
+            sx={{ color: labelColor, fontSize: '0.65rem', fontWeight: 700 }}
           >
             Completion Rate
           </Typography>
@@ -98,7 +99,7 @@ const PerformanceMetricsCard = ({ metrics, userEmail }) => {
         <Box>
           <Typography
             variant="caption"
-            sx={{ color: tenantColors.textMuted, mb: 0.25, fontSize: '0.65rem' }}
+            sx={{ color: labelColor, mb: 0.25, fontSize: '0.65rem', fontWeight: 700 }}
           >
             Completed Today
           </Typography>
@@ -116,7 +117,7 @@ const PerformanceMetricsCard = ({ metrics, userEmail }) => {
         <Box>
           <Typography
             variant="caption"
-            sx={{ color: tenantColors.textMuted, mb: 0.25, fontSize: '0.65rem' }}
+            sx={{ color: labelColor, mb: 0.25, fontSize: '0.65rem', fontWeight: 700 }}
           >
             Total Orders
           </Typography>
