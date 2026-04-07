@@ -240,6 +240,38 @@ export const getAllVehicles = async (params = {}) => {
   }
 };
 
+export const filterDrivers = async (params = {}, payload = {}) => {
+  try {
+    const queryParams = createPaginationParams(params);
+
+    // Add status filter if provided
+    if (params.status && params.status !== 'All') {
+      queryParams.status = params.status;
+    }
+
+    const response = await adminApiClient.post('/drivers/filter', payload, {
+      params: queryParams,
+    });
+    return response.data.driverDTOS;
+  } catch (error) {
+    console.error('Error filtering drivers:', error);
+    throw error;
+  }
+};
+
+export const updateAssignDriver = async (payload = {}) => {
+  try {
+    const response = await adminApiClient.put(
+      '/vehicles/vehicle-driver-assignment',
+      payload
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error filtering drivers:', error);
+    throw error;
+  }
+};
+
 export const getOrderStatusCount = async (params = {}) => {
   try {
     const queryParams = createPaginationParams(params);
