@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography, Chip, Paper } from '@mui/material';
+import { Box, Typography, Paper } from '@mui/material';
 import WarningIcon from '@mui/icons-material/Warning';
 import ErrorIcon from '@mui/icons-material/Error';
 import InfoIcon from '@mui/icons-material/Info';
@@ -7,6 +7,7 @@ import { getTenantColors } from '@tms/shared';
 
 const AlertBadge = ({ label, count, severity = 'info', userEmail }) => {
   const tenantColors = getTenantColors(userEmail);
+  const labelColor = tenantColors.primaryDark || tenantColors.primary || tenantColors.textPrimary;
   
   const getSeverityConfig = () => {
     switch (severity) {
@@ -72,7 +73,8 @@ const AlertBadge = ({ label, count, severity = 'info', userEmail }) => {
           <Typography
             variant="caption"
             sx={{
-              color: tenantColors.textMuted,
+              color: labelColor,
+              fontWeight: 700,
               fontSize: '0.65rem',
               mb: 0.25,
             }}

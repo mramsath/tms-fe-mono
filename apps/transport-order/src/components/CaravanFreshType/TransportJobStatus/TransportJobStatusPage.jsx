@@ -710,7 +710,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               </Button>
 
               {/* Export Button */}
-              <Button
+              {/* <Button
                 variant="contained"
                 startIcon={<UploadIcon />}
                 onClick={handleExport}
@@ -725,7 +725,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 }}
               >
                 {t('jobTrack.export')}
-              </Button>
+              </Button> */}
               {/* New Load Screen Button */}
               <Button
                 variant="outlined"

@@ -4,16 +4,30 @@ import {
   CardContent,
   Typography,
   Box,
-  Divider,
 } from '@mui/material';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import { getTenantColors } from '@tms/shared';
 
-const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
+const Card = ({ title, content, icon, trend, trendValue, userEmail, onClick }) => {
   const tenantColors = getTenantColors(userEmail);
+  const labelColor = tenantColors.primaryDark || tenantColors.primary || tenantColors.textPrimary;
+  const isClickable = typeof onClick === 'function';
   return (
     <MuiCard
+      onClick={onClick}
+      role={isClickable ? 'button' : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      onKeyDown={
+        isClickable
+          ? (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onClick(event);
+              }
+            }
+          : undefined
+      }
       sx={{
         minWidth: 0,
         width: '100%',
@@ -26,12 +40,17 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
         borderRadius: '6px',
         border: `1px solid ${tenantColors.borderLight}`,
         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        cursor: isClickable ? 'pointer' : 'default',
         overflow: 'hidden',
         '&:hover': {
           transform: 'translateY(-2px)',
           boxShadow: `0 2px 8px ${tenantColors.shadow}`,
           borderColor: tenantColors.primary,
-          cursor: 'pointer',
+          cursor: isClickable ? 'pointer' : 'default',
+        },
+        '&:focus-visible': {
+          outline: `2px solid ${tenantColors.primary}`,
+          outlineOffset: 2,
         },
       }}
     >
@@ -51,8 +70,8 @@ const Card = ({ title, content, icon, trend, trendValue, userEmail }) => {
           <Typography
             variant="caption"
             sx={{ 
-              fontWeight: 500,
-              color: tenantColors.textMuted,
+              fontWeight: 700,
+              color: labelColor,
               transition: 'color 0.3s ease',
               fontSize: '0.65rem'
             }}
