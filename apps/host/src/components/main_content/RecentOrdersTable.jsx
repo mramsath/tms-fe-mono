@@ -11,31 +11,26 @@ import {
   Paper,
   Chip,
   CircularProgress,
-  Alert,
-  useMediaQuery,
   IconButton,
   Tooltip
 } from '@mui/material';
 import {
   Refresh as RefreshIcon
 } from '@mui/icons-material';
-import { useTranslation } from 'react-i18next';
 import { getTenantColors } from '@tms/shared';
 import { getRecentTransportOrders } from '../../services/TransportOrderService';
 
 const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
   const tenantColors = getTenantColors(userEmail);
-  const { t } = useTranslation();
+  const labelColor = tenantColors.primaryDark || tenantColors.primary || tenantColors.textPrimary;
   
   // Responsive breakpoints
-  const isMobile = useMediaQuery('(max-width: 850px)');
-  const isTabletLandscape = useMediaQuery('(min-width: 851px) and (max-width: 1199px) and (orientation: landscape)');
   
   // State management
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState(null);
+  const [, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [currentPage, setCurrentPage] = useState(0);
@@ -157,7 +152,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
           year: 'numeric'
         });
       }
-    } catch (error) {
+    } catch {
       return dateString;
     }
   };
@@ -340,7 +335,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
           variant="subtitle2"
           sx={{ 
             fontWeight: 600,
-            color: tenantColors.textPrimary,
+            color: labelColor,
             transition: 'color 0.3s ease'
           }}
         >
@@ -414,8 +409,8 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
                 <TableCell
                   key={column.field}
                   sx={{
-                    fontWeight: 600,
-                    color: tenantColors.textMuted,
+                    fontWeight: 700,
+                    color: labelColor,
                     fontSize: '0.7rem',
                     borderBottom: `2px solid ${tenantColors.borderLight}`,
                     transition: 'color 0.3s ease',

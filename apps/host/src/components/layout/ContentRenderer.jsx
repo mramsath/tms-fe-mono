@@ -259,6 +259,18 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     normalizedActive = 'Branch Manager Update';
   }
 
+  if (lowerActive === 'transport order' || lowerActive === 'transport orders') {
+    normalizedActive = 'Transport Orders';
+  }
+
+  if (lowerActive === 'vehicle' || lowerActive === 'vehicles') {
+    normalizedActive = 'Vehicles';
+  }
+
+  if (lowerActive === 'driver' || lowerActive === 'drivers') {
+    normalizedActive = 'Drivers';
+  }
+
   if (lowerActive.startsWith('job tracking/load')) {
     normalizedActive = 'Job Tracking/load';
   }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Typography, Paper } from '@mui/material';
 import { Line, Bar, Pie, Doughnut } from 'react-chartjs-2';
+import { getTenantColors } from '@tms/shared';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -30,6 +31,8 @@ ChartJS.register(
 );
 
 const Chart = ({ title, data, type = 'line', userEmail }) => {
+  const tenantColors = getTenantColors(userEmail);
+  const labelColor = tenantColors.primaryDark || tenantColors.primary || tenantColors.textPrimary;
   // Default options for charts
   const getOptions = () => {
     const baseOptions = {
@@ -86,11 +89,19 @@ const Chart = ({ title, data, type = 'line', userEmail }) => {
         maxWidth: '100%',
         boxSizing: 'border-box',
         borderRadius: '6px',
-        boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
-        overflow: 'hidden'
-      }}
+      boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
+      overflow: 'hidden'
+    }}
     >
-      <Typography variant="subtitle2" sx={{ mb: 0.75, fontWeight: 500, fontSize: '0.75rem' }}>
+      <Typography
+        variant="subtitle2"
+        sx={{
+          mb: 0.75,
+          fontWeight: 700,
+          fontSize: '0.75rem',
+          color: labelColor,
+        }}
+      >
         {title}
       </Typography>
       <Box sx={{ height: { xs: 150, sm: 180 }, width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
