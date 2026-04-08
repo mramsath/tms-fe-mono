@@ -41,6 +41,7 @@ const colorOptions = [
   { label: 'Blue', value: 'Blue' },
   { label: 'Red', value: 'Red' },
   { label: 'Yellow', value: 'Yellow' },
+  { label: 'Light Yellow', value: 'Light Yellow' },
 ];
 
 const unitOptions = [
