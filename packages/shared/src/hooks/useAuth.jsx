@@ -90,6 +90,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
           setToken(kc.token);
 
           localStorage.setItem('authToken', kc.token);
+          localStorage.setItem('refreshToken', kc.refreshToken);
           localStorage.setItem('tenantId', kc.idTokenParsed.tenant_id);
           localStorage.setItem('userId', kc.idTokenParsed.sub);
           // Decode token to extract user info
@@ -126,9 +127,10 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
               .then(async (refreshed) => {
                 if (refreshed) {
                   console.log('Token refreshed:', kc.token);
-                  setToken(kc.token);
-                  localStorage.setItem('authToken', kc.token);
-                  localStorage.setItem('tenantId', kc.idTokenParsed.tenant_id);
+                   setToken(kc.token);
+                   localStorage.setItem('authToken', kc.token);
+                   localStorage.setItem('refreshToken', kc.refreshToken);
+                   localStorage.setItem('tenantId', kc.idTokenParsed.tenant_id);
                   localStorage.setItem('userId', kc.idTokenParsed.sub);
                   const decoded = jwtDecode(kc.token);
 
