@@ -184,6 +184,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             .split('T')[0]; // YYYY-MM-DD
           body.filterFields.push({ key: 'jobDate', keyValue: jobDate });
         }
+        if (scheduleTime) {
+          body.filterFields.push({
+            key: 'routeScheduleTime',
+            keyValue: scheduleTime,
+          });
+        }
         if (selectedVehicleId && selectedVehicleId !== 'ALL') {
           body.filterFields.push({
             key: 'vehicleId',
@@ -285,6 +291,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     [
       debouncedSearch,
       globalFilters.date,
+      scheduleTime,
       selectedVehicleId,
       selectedBranchId,
       selectedJobStatus,
@@ -703,7 +710,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               </Button>
 
               {/* Export Button */}
-              <Button
+              {/* <Button
                 variant="contained"
                 startIcon={<UploadIcon />}
                 onClick={handleExport}
@@ -718,7 +725,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                 }}
               >
                 {t('jobTrack.export')}
-              </Button>
+              </Button> */}
               {/* New Load Screen Button */}
               <Button
                 variant="outlined"

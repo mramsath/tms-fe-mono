@@ -28,6 +28,7 @@ const RoutesGrid = ({
   isFutureDate,
   isSavingRoute,
   savingOrderId,
+  handleFetchRoutesByDateForDriverAssignment,
 }) => {
   const [expandedRouteKey, setExpandedRouteKey] = useState(null);
 
@@ -148,6 +149,9 @@ const RoutesGrid = ({
               savingOrderId={savingOrderId}
               inlineExpanded={isExpanded}
               onInlineExpandToggle={() => handleToggleExpandKey(routeKey)}
+              handleFetchRoutesByDateForDriverAssignment={
+                handleFetchRoutesByDateForDriverAssignment
+              }
             />
           </Box>
         );

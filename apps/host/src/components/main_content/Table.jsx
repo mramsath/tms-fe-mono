@@ -16,10 +16,10 @@ import { getTenantColors } from '@tms/shared';
 
 const Table = ({ columns, rows, title, userEmail }) => {
   const tenantColors = getTenantColors(userEmail);
+  const labelColor = tenantColors.primaryDark || tenantColors.primary || tenantColors.textPrimary;
   
   // Responsive breakpoints
   const isTabletLandscape = useMediaQuery('(min-width: 851px) and (max-width: 1199px) and (orientation: landscape)');
-  const isMobile = useMediaQuery('(max-width: 850px)');
 
   // Function to format date for better display
   const formatDate = (dateString) => {
@@ -50,7 +50,7 @@ const Table = ({ columns, rows, title, userEmail }) => {
           year: 'numeric'
         });
       }
-    } catch (error) {
+    } catch {
       return dateString; // Return original if formatting fails
     }
   };
@@ -134,7 +134,8 @@ const Table = ({ columns, rows, title, userEmail }) => {
           sx={{ 
             p: 2, 
             borderBottom: `1px solid ${tenantColors.borderLight}`,
-            color: tenantColors.textPrimary,
+            color: labelColor,
+            fontWeight: 700,
             transition: 'color 0.3s ease'
           }}
         >
@@ -155,8 +156,8 @@ const Table = ({ columns, rows, title, userEmail }) => {
                   key={column.field}
                   align={column.align || 'left'}
                   sx={{
-                    fontWeight: 600,
-                    color: tenantColors.textMuted,
+                    fontWeight: 700,
+                    color: labelColor,
                     borderBottom: 'none',
                     transition: 'color 0.3s ease',
                     backgroundColor: tenantColors.backgroundTertiary,

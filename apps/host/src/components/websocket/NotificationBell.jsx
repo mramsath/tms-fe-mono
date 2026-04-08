@@ -14,36 +14,51 @@ import {
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import { websocketService } from '../../services/websocketService';
 
-const NotificationBell = () => {
+const slugify = (text) => text?.toLowerCase().trim().replace(/\s+/g, '-');
+
+const toProperCase = (text) =>
+  text
+    ?.toLowerCase()
+    .split(' ')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
+const NotificationBell = ({ userInfo }) => {
   const [notifications, setNotifications] = useState([]);
   const [notificationCount, setNotificationCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [anchorEl, setAnchorEl] = useState(null);
   const wsUrl = 'https://api.core.dev.tms.kainglobe.com/ws';
+
   useEffect(() => {
+    if (!userInfo.email) return;
+
+    let topics = [];
+
     try {
       websocketService.connect(wsUrl, () => {
         setLoading(false);
 
-        websocketService.subscribe(
-          '/topic/admin/factory-entered',
-          (notification) => {
-            setNotifications((prev) => [
-              {
-                id: `${notification.jobId}_${notification.orderId}`,
-                title: `Job ${notification.jobId}, Order ${notification.orderId}`,
-                message: notification.message,
-                distance: notification.distanceInKm,
-                createdAt: new Date(),
-                isRead: false,
-              },
-              ...prev,
-            ]);
+        const branchNameRaw = userInfo?.branchName;
 
-            setNotificationCount((prev) => prev + 1);
-          }
-        );
+        if (branchNameRaw) {
+          const arrivalBranchName = toProperCase(branchNameRaw); // 👈 Nugegoda
+          const slug = slugify(branchNameRaw); // 👈 nugegoda
+
+          topics = [
+            `/topic/arrival/${arrivalBranchName}`,
+            `/topic/${slug}/factory-entered`,
+          ];
+        } else {
+          topics = ['/topic/admin/factory-entered'];
+        }
+
+        console.log('Subscribing to:', topics);
+
+        topics.forEach((topic) => {
+          websocketService.subscribe(topic, handleIncomingNotification);
+        });
       });
     } catch (e) {
       console.error(e);
@@ -52,12 +67,51 @@ const NotificationBell = () => {
     }
 
     return () => {
-      websocketService.unsubscribe('/topic/admin/factory-entered');
-      // Do NOT disconnect globally unless this is the only WS user
-      // websocketService.disconnect();
+      topics.forEach((topic) => websocketService.unsubscribe(topic));
     };
-  }, [wsUrl]);
+  }, [wsUrl, userInfo?.branchName, userInfo?.email]);
 
+  const handleIncomingNotification = (notification) => {
+    let title = '';
+    let message = '';
+    let distance = '';
+
+    if (notification.eventType === 'PRE_ARRIVAL') {
+      if (notification.status === 'IN_PROGRESS') {
+        title = `Job ${notification.jobId}`;
+        message =
+          notification.message ||
+          `Arriving in ${notification.etaMinutes} minutes`;
+        distance = notification.etaMinutes
+          ? `${notification.etaMinutes} min`
+          : '';
+      } else if (notification.status === 'COMPLETED') {
+        title = `Job ${notification.jobId}`;
+        message = 'Vehicle has arrived at branch';
+      }
+    } else {
+      // fallback (your old structure)
+      title = `Job ${notification.jobId}, Order ${notification.orderId}`;
+      message = notification.message;
+      distance = notification.distanceInKm
+        ? `${notification.distanceInKm} km`
+        : '';
+    }
+
+    setNotifications((prev) => [
+      {
+        id: `${notification.jobId}_${Date.now()}`,
+        title,
+        message,
+        distance,
+        createdAt: new Date(),
+        isRead: false,
+      },
+      ...prev,
+    ]);
+
+    setNotificationCount((prev) => prev + 1);
+  };
   const handleOpen = (event) => {
     setAnchorEl(event.currentTarget);
 
@@ -125,7 +179,7 @@ const NotificationBell = () => {
                 }}
               >
                 <ListItemText
-                  primary={`${n.title} — ${n.distance} km away`}
+                  primary={`${n.title}${n.distance ? ` — ${n.distance}` : ''}`}
                   secondary={n.message}
                   primaryTypographyProps={{
                     fontWeight: n.isRead ? 'normal' : 'bold',

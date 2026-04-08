@@ -17,18 +17,33 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const navigate = useNavigate();
   const queryParams = new URLSearchParams(location.search);
 
+  const normalizeMenuItem = useCallback((menuItem) => {
+    const value = (menuItem || '').trim();
+    const lowerValue = value.toLowerCase();
+
+    if (lowerValue === 'branch manager update') return 'Branch Manager Update';
+    if (lowerValue === 'transport order' || lowerValue === 'transport orders')
+      return 'Transport Orders';
+    if (lowerValue === 'vehicle' || lowerValue === 'vehicles')
+      return 'Vehicles';
+    if (lowerValue === 'driver' || lowerValue === 'drivers') return 'Drivers';
+
+    return value;
+  }, []);
+
   // Determine default menu item based on user profile
   // Determine default menu item based on user profile
   const getInitialMenuItem = () => {
     // Determine user type based on explicit roles
-    const isAdmin = userInfo?.roles?.some(role =>
+    const isAdmin = userInfo?.roles?.some((role) =>
       ['admin', 'superadmin'].includes(role?.toLowerCase())
     );
     // Dev Admins, Super Admins, and standard Admins will have isAdmin = true
 
     // Check if the user is a Caravan tenant user or specifically has a caravan email
     const email = userInfo?.email?.toLowerCase() || '';
-    const isCaravanUser = (userInfo?.tenantId === 24) || email.includes('caravan');
+    const isCaravanUser =
+      userInfo?.tenantId === 24 || email.includes('caravan');
 
     // 1. Branch Manager logic: If they are a Caravan User but NOT an Admin,
     // they MUST always go to the Branch Manager Update page, ignoring URL params.
@@ -48,11 +63,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
 
     // 3. For all other valid URL tab parameters, we respect them
     if (tabParam) {
-      // Normalize casing for Branch Manager Update
-      if (lowerTab === 'branch manager update') {
-        return 'Branch Manager Update';
-      }
-      return tabParam;
+      return normalizeMenuItem(tabParam);
     }
 
     // 4. Default fallback for Admins and any other users without a tab param
@@ -94,13 +105,18 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   }, [isTabletLandscape]);
 
   // Enhanced setActiveMenuItem that triggers refresh if same item is clicked
-  const handleSetActiveMenuItem = useCallback((menuItem) => {
-    if (activeMenuItem === menuItem) {
-      // Same menu item clicked - trigger refresh
-      setRefreshKey((prev) => prev + 1);
-    }
-    setActiveMenuItem(menuItem);
-  }, [activeMenuItem]);
+  const handleSetActiveMenuItem = useCallback(
+    (menuItem) => {
+      const normalizedMenuItem = normalizeMenuItem(menuItem);
+
+      if (activeMenuItem === normalizedMenuItem) {
+        // Same menu item clicked - trigger refresh
+        setRefreshKey((prev) => prev + 1);
+      }
+      setActiveMenuItem(normalizedMenuItem);
+    },
+    [activeMenuItem, normalizeMenuItem]
+  );
 
   useEffect(() => {
     navigate(`?tab=${activeMenuItem}`, { replace: true });
@@ -161,6 +177,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
           }}
           isMobile={isMobile}
           user={user}
+          userInfo={userInfo}
         />
       )}
 
@@ -215,12 +232,14 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             marginLeft: isTransportJobStandaloneView
               ? 0
               : isMobile
-                ? 0
-                : sidebarCollapsed
-                  ? '75px'
-                  : '179px',
+              ? 0
+              : sidebarCollapsed
+              ? '75px'
+              : '179px',
             marginTop: isTransportJobStandaloneView ? 0 : '70px',
-            height: isTransportJobStandaloneView ? '100vh' : 'calc(100vh - 70px)', // Use calculated height
+            height: isTransportJobStandaloneView
+              ? '100vh'
+              : 'calc(100vh - 70px)', // Use calculated height
             marginBottom: '0px',
             display: 'flex',
             flexDirection: 'column',
@@ -236,7 +255,15 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
               userInfo={userInfo}
             />
           ) : (
-            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: tenantColors.primary }}>
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                height: '100%',
+                color: tenantColors.primary,
+              }}
+            >
               Loading Profile...
             </Box>
           )}

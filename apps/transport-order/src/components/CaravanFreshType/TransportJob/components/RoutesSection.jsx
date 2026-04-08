@@ -117,6 +117,7 @@ const RoutesSection = ({
   setScheduleTime, // Add set schedule time prop
   isSavingRoute,
   savingOrderId,
+  handleFetchRoutesByDateForDriverAssignment,
 }) => {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -1306,6 +1307,9 @@ const RoutesSection = ({
                 isFutureDate={isFutureDate(selectedDate)}
                 isSavingRoute={isSavingRoute}
                 savingOrderId={savingOrderId}
+                handleFetchRoutesByDateForDriverAssignment={
+                  handleFetchRoutesByDateForDriverAssignment
+                }
               />
             ) : (
               <RoutesTable
@@ -1355,9 +1359,7 @@ const RoutesSection = ({
                 size={60}
                 color="#053E7F"
                 message={
-                  routesLoading || scheduleTimeLoading
-                    ? 'Loading routes...'
-                    : 'Executing routes...'
+                  routesLoading ? 'Loading routes...' : 'Executing routes...'
                 }
               />
             </Backdrop>

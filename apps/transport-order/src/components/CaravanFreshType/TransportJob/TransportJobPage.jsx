@@ -124,7 +124,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
   // Main date filter state (shared with routes section)
   const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
-  const [selectedScheduleTime, setSelectedScheduleTime] = useState('MORNING'); // Current schedule time
+  const [selectedScheduleTime, setSelectedScheduleTime] = useState(() => {
+    const hour = new Date().getHours();
+    return hour < 12 ? 'MORNING' : 'EVENING';
+  }); // Current schedule time
   const [manuallyRemovedOrderIds, setManuallyRemovedOrderIds] = useState(
     () => new Set()
   );
@@ -303,6 +306,39 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     return [];
   };
 
+  const fetchInitialVehicles = async () => {
+    try {
+      setVehiclesLoading(true);
+
+      const response = await getAllVehicles({ size: 1000 }); // Load all vehicles
+      // console.log('Vehicles API response (initial load):', response);
+
+      if (response && Array.isArray(response.content)) {
+        setVehicles(response.content);
+        // console.log('Vehicles loaded successfully (initial load):', response.content.length, 'vehicles');
+      } else if (Array.isArray(response)) {
+        setVehicles(response);
+        // console.log('Vehicles loaded successfully (initial load):', response.length, 'vehicles');
+      } else {
+        console.warn(
+          'Unexpected vehicles response format (initial load):',
+          response
+        );
+        setVehicles([]);
+      }
+    } catch (error) {
+      console.error('Error fetching vehicles (initial load):', error);
+      // Don't show error for vehicles as it's not critical for basic functionality
+      setVehicles([]);
+    } finally {
+      setVehiclesLoading(false);
+    }
+  };
+  // Fetch vehicles on component mount only (for vehicle capacity lookup)
+  useEffect(() => {
+    fetchInitialVehicles();
+  }, []);
+
   const fetchRoutes = useCallback(
     async ({
       date,
@@ -313,7 +349,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       onError,
     }) => {
       try {
-        setLoading(true);
+        setLoading?.(true);
 
         if (clearBeforeFetch) {
           setRoutes([]);
@@ -338,14 +374,14 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
         onError?.(error);
       } finally {
-        setLoading(false);
+        setLoading?.(false);
       }
     },
     []
   );
 
   const handleFetchRoutesByDate = useCallback(
-    async (date, scheduleTime) => {
+    async (date, scheduleTime = selectedScheduleTime) => {
       await fetchRoutes({
         date,
         scheduleTime,
@@ -371,7 +407,15 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           }),
       });
     },
-    [t, handleShowSnackbar, fetchRoutes]
+    [t, handleShowSnackbar, fetchRoutes, selectedScheduleTime]
+  );
+
+  const handleFetchRoutesByDateForDriverAssignment = useCallback(
+    async (date, scheduleTime = selectedScheduleTime) => {
+      await handleFetchRoutesByDate(date, scheduleTime);
+      await fetchInitialVehicles();
+    },
+    [handleFetchRoutesByDate, fetchInitialVehicles]
   );
 
   // Date filter navigation functions (for main date filter)
@@ -1241,7 +1285,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
             setRoutes(previousRoutesSnapshot);
           }
 
-          let errorMessage =
+          const errorMessage =
             error.response?.data?.message ||
             error.message ||
             'Failed to save route changes.';
@@ -1784,40 +1828,6 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     });
   }, [t, fetchRoutes]);
 
-  // Fetch vehicles on component mount only (for vehicle capacity lookup)
-  useEffect(() => {
-    const fetchInitialVehicles = async () => {
-      try {
-        setVehiclesLoading(true);
-
-        const response = await getAllVehicles({ size: 1000 }); // Load all vehicles
-        // console.log('Vehicles API response (initial load):', response);
-
-        if (response && Array.isArray(response.content)) {
-          setVehicles(response.content);
-          // console.log('Vehicles loaded successfully (initial load):', response.content.length, 'vehicles');
-        } else if (Array.isArray(response)) {
-          setVehicles(response);
-          // console.log('Vehicles loaded successfully (initial load):', response.length, 'vehicles');
-        } else {
-          console.warn(
-            'Unexpected vehicles response format (initial load):',
-            response
-          );
-          setVehicles([]);
-        }
-      } catch (error) {
-        console.error('Error fetching vehicles (initial load):', error);
-        // Don't show error for vehicles as it's not critical for basic functionality
-        setVehicles([]);
-      } finally {
-        setVehiclesLoading(false);
-      }
-    };
-
-    fetchInitialVehicles();
-  }, []);
-
   // Get tenant colors
   const tenantColors = getTenantColors(userEmail);
   const currentTheme = useMemo(() => theme(tenantColors), [tenantColors]);
@@ -2253,6 +2263,9 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 setScheduleTime={setSelectedScheduleTime}
                 isSavingRoute={isSavingRoute}
                 savingOrderId={savingOrderId}
+                handleFetchRoutesByDateForDriverAssignment={
+                  handleFetchRoutesByDateForDriverAssignment
+                }
               />
             </Box>
           </Box>

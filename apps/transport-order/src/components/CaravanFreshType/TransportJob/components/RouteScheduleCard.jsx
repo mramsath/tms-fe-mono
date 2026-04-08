@@ -33,6 +33,11 @@ import ChangeVehicleModal from './ChangeVehicleModal';
 import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
+import ChangeVehicleDriverModal from './ChangeVehicleDriverModal';
+import {
+  filterDrivers,
+  getAllDrivers,
+} from '../../../../services/TransportOrderService';
 
 const RouteScheduleCard = ({
   route,
@@ -58,6 +63,7 @@ const RouteScheduleCard = ({
   savingOrderId,
   inlineExpanded = false,
   onInlineExpandToggle,
+  handleFetchRoutesByDateForDriverAssignment,
 }) => {
   const { t } = useTranslation('transportOrder');
   const navigate = useNavigate();
@@ -151,9 +157,12 @@ const RouteScheduleCard = ({
   const [lastSavedState, setLastSavedState] = useState(null);
   const [isChangeVehicleModalOpen, setIsChangeVehicleModalOpen] =
     useState(false);
+  const [isChangeVehicleDriverModalOpen, setIsChangeVehicleDriverModalOpen] =
+    useState(false);
   const [isUpdatingVehicle, setIsUpdatingVehicle] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true); // Start with true to show save button initially
-
+  const [driverLoading, setDriverLoading] = useState(false);
+  const [drivers, setDrivers] = useState([]);
   // Helper functions to handle transport orders and new route schedule data structure
   const getVehicleNo = () => {
     // From getAllRouteSchedules API response: transportJobDTO.vehicleRegistration
@@ -250,6 +259,49 @@ const RouteScheduleCard = ({
     );
     return branchIds.size;
   }, [transportOrders]);
+
+  // Compute packageSummaryByBranch from transport orders' packageDTOS
+  const packageSummaryByBranch = useMemo(() => {
+    // If the route already provides this data from the API, use it
+    if (route.packageSummaryByBranch) return route.packageSummaryByBranch;
+
+    const summary = {};
+    transportOrders.forEach((order) => {
+      const branchId = order.branchId || order.deliveryLocationId;
+      if (!branchId) return;
+
+      if (!summary[branchId]) {
+        summary[branchId] = { packageTypeCounts: [] };
+      }
+
+      const typeCountMap = {};
+      // Build a temporary map from existing counts for this branch
+      summary[branchId].packageTypeCounts.forEach((entry) => {
+        typeCountMap[entry.packageType.name] = entry;
+      });
+
+      (order.packageDTOS || []).forEach((pkg) => {
+        const packageTypeName = pkg.type || pkg.description || 'Unknown';
+        const qty =
+          typeof pkg.packageQty === 'number'
+            ? pkg.packageQty
+            : pkg.packageQty?.parsedValue || 0;
+
+        if (typeCountMap[packageTypeName]) {
+          typeCountMap[packageTypeName].count += qty;
+        } else {
+          const entry = {
+            packageType: { name: packageTypeName },
+            count: qty,
+          };
+          typeCountMap[packageTypeName] = entry;
+          summary[branchId].packageTypeCounts.push(entry);
+        }
+      });
+    });
+
+    return summary;
+  }, [transportOrders, route.packageSummaryByBranch]);
 
   const capacity = getCapacity();
   const filledPercentage = (totalItems / capacity) * 100;
@@ -490,6 +542,15 @@ const RouteScheduleCard = ({
 
   const handleCloseChangeVehicleModal = () => {
     setIsChangeVehicleModalOpen(false);
+  };
+
+  // Handle change vehicle driver modal
+  const handleOpenChangeVehicleDriverModal = () => {
+    setIsChangeVehicleDriverModalOpen(true);
+  };
+
+  const handleCloseChangeVehicleDriverModal = () => {
+    setIsChangeVehicleDriverModalOpen(false);
   };
 
   // Handle vehicle change
@@ -785,6 +846,46 @@ const RouteScheduleCard = ({
     }
   };
 
+  // Fetch vehicles on component mount only (for vehicle capacity lookup)
+  useEffect(() => {
+    const fetchInitialDrivers = async () => {
+      try {
+        setDriverLoading(true);
+
+        const response = await filterDrivers(
+          { page: 0, size: 1000 },
+          {
+            value: '',
+            allTrue: true,
+            deleted: false,
+          }
+        ); // Load all drivers
+        console.log('Drivers API response (initial load):', response);
+
+        if (response && Array.isArray(response.content)) {
+          setDrivers(response.content);
+          // console.log('Drivers loaded successfully (initial load):', response.content.length, 'drivers');
+        } else if (Array.isArray(response)) {
+          setDrivers(response);
+          // console.log('Drivers loaded successfully (initial load):', response.length, 'drivers');
+        } else {
+          console.warn(
+            'Unexpected drivers response format (initial load):',
+            response
+          );
+          setDrivers([]);
+        }
+      } catch (error) {
+        console.error('Error fetching drivers (initial load):', error);
+        // Don't show error for drivers as it's not critical for basic functionality
+        setDrivers([]);
+      } finally {
+        setDriverLoading(false);
+      }
+    };
+
+    fetchInitialDrivers();
+  }, []);
   return (
     <Tooltip
     // title={isExecuted ? "This route has been executed and cannot be selected for deletion" : ""}
@@ -856,9 +957,9 @@ const RouteScheduleCard = ({
           <Box
             sx={{
               display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: 0.35,
+              alignItems: 'center',
+              gap: 0.75,
+              flexWrap: 'wrap',
               flex: 1,
               minWidth: 0,
             }}
@@ -871,97 +972,92 @@ const RouteScheduleCard = ({
                 letterSpacing: '0.06em',
                 textTransform: 'uppercase',
                 color: 'text.secondary',
-                lineHeight: 1,
+                lineHeight: 1.2,
+                whiteSpace: 'nowrap',
               }}
             >
-              {t('jobPlanner.route') || 'Route'}
+              {(t('jobPlanner.route') || 'Route')} :
             </Typography>
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                flexWrap: 'wrap',
-                width: '100%',
-              }}
-            >
-              {getRouteName() && getRouteName().trim() !== '' ? (
-                <Tooltip
-                  title={
-                    t('jobPlanner.clickToViewRoute') ||
-                    'Click to view route details'
-                  }
-                  arrow
-                >
-                  <Typography
-                    component="span"
-                    variant="subtitle2"
-                    fontWeight="bold"
-                    color="primary"
-                    className="route-link"
-                    onClick={handleRouteClick}
-                    sx={{
-                      fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
-                      lineHeight: 1.25,
-                      cursor: 'pointer',
-                      textDecoration: 'underline',
-                      textUnderlineOffset: 2,
-                      '&:hover': {
-                        color: 'primary.dark',
-                      },
-                    }}
-                  >
-                    {getRouteName()}
-                  </Typography>
-                </Tooltip>
-              ) : (
+
+            {getRouteName() && getRouteName().trim() !== '' ? (
+              <Tooltip
+                title={
+                  t('jobPlanner.clickToViewRoute') ||
+                  'Click to view route details'
+                }
+                arrow
+              >
                 <Typography
+                  component="span"
                   variant="subtitle2"
                   fontWeight="bold"
-                  color="text.secondary"
+                  color="primary"
+                  className="route-link"
+                  onClick={handleRouteClick}
                   sx={{
                     fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
+                    lineHeight: 1.25,
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    textUnderlineOffset: 2,
+                    '&:hover': {
+                      color: 'primary.dark',
+                    },
                   }}
                 >
                   {getRouteName()}
                 </Typography>
-              )}
-              {isExecuted && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontSize: '0.6rem',
-                    fontWeight: 'bold',
-                    color: 'white',
-                    backgroundColor: 'error.main',
-                    px: 0.5,
-                    py: 0.25,
-                    borderRadius: 0.5,
-                    flexShrink: 0,
-                  }}
-                >
-                  EXECUTED
-                </Typography>
-              )}
-              {route.isTemporary && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontSize: '0.6rem',
-                    fontWeight: 'bold',
-                    color: 'white',
-                    backgroundColor: 'orange',
-                    px: 0.5,
-                    py: 0.2,
-                    borderRadius: 0.5,
-                    lineHeight: 1,
-                    flexShrink: 0,
-                  }}
-                >
-                  TEMP
-                </Typography>
-              )}
-            </Box>
+              </Tooltip>
+            ) : (
+              <Typography
+                variant="subtitle2"
+                fontWeight="bold"
+                color="text.secondary"
+                sx={{
+                  fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
+                }}
+              >
+                {getRouteName()}
+              </Typography>
+            )}
+            
+            {isExecuted && (
+              <Typography
+                variant="caption"
+                sx={{
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: 'error.main',
+                  px: 0.5,
+                  py: 0.25,
+                  borderRadius: 0.5,
+                  flexShrink: 0,
+                  lineHeight: 1,
+                }}
+              >
+                EXECUTED
+              </Typography>
+            )}
+            
+            {route.isTemporary && (
+              <Typography
+                variant="caption"
+                sx={{
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'white',
+                  backgroundColor: 'orange',
+                  px: 0.5,
+                  py: 0.2,
+                  borderRadius: 0.5,
+                  lineHeight: 1,
+                  flexShrink: 0,
+                }}
+              >
+                TEMP
+              </Typography>
+            )}
           </Box>
           {/* Time Schedule Tag and Selection indicator */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -1150,7 +1246,7 @@ const RouteScheduleCard = ({
                         transportOrder={transportOrder}
                         selectedDate={selectedDate}
                         isSavingRoute={savingOrderId == transportOrder.id}
-                        packageSummaryByBranch={route.packageSummaryByBranch}
+                        packageSummaryByBranch={packageSummaryByBranch}
                       />
                     </Box>
                     {/* Only show remove button for editable routes */}
@@ -1449,6 +1545,22 @@ const RouteScheduleCard = ({
             >
               <LocationOn sx={{ fontSize: 14 }} />
             </IconButton>
+            <IconButton
+              size="small"
+              onClick={handleOpenChangeVehicleDriverModal}
+              disabled={!isRouteEditable()}
+              sx={{
+                width: 24,
+                height: 24,
+                bgcolor: isRouteEditable() ? '#3eae06' : 'grey.400',
+                color: 'white',
+                '&:hover': {
+                  bgcolor: isRouteEditable() ? '#2b9d17' : 'grey.400',
+                },
+              }}
+            >
+              <LocalShipping sx={{ fontSize: 14 }} />
+            </IconButton>
 
             {/* Replace the custom menu with ThreeDotMenu */}
             <Box
@@ -1510,7 +1622,8 @@ const RouteScheduleCard = ({
               <Tooltip
                 title={
                   inlineExpanded
-                    ? t('jobPlanner.collapseRouteReview') || 'Collapse route card'
+                    ? t('jobPlanner.collapseRouteReview') ||
+                      'Collapse route card'
                     : t('jobPlanner.expandRouteReview') ||
                       'Expand to view all branches'
                 }
@@ -1537,7 +1650,9 @@ const RouteScheduleCard = ({
                     height: { xs: 28, sm: 30, md: 32 },
                     color: 'primary.main',
                     border: 1,
-                    borderColor: inlineExpanded ? 'primary.main' : 'primary.light',
+                    borderColor: inlineExpanded
+                      ? 'primary.main'
+                      : 'primary.light',
                     bgcolor: inlineExpanded ? 'primary.100' : 'primary.50',
                     borderRadius: 1.5,
                     transition:
@@ -1605,6 +1720,22 @@ const RouteScheduleCard = ({
           onVehicleChange={handleVehicleChange}
           loading={isUpdatingVehicle}
           assignedVehicleIds={assignedVehicleIds}
+        />
+
+        {/* Change Vehicle Driver Modal */}
+        <ChangeVehicleDriverModal
+          open={isChangeVehicleDriverModalOpen}
+          onClose={handleCloseChangeVehicleDriverModal}
+          route={route}
+          vehicles={vehicles}
+          onVehicleChange={handleVehicleChange}
+          loading={isUpdatingVehicle}
+          assignedVehicleIds={assignedVehicleIds}
+          drivers={drivers}
+          handleFetchRoutesByDateForDriverAssignment={
+            handleFetchRoutesByDateForDriverAssignment
+          }
+          selectedDate={selectedDate}
         />
       </Paper>
 

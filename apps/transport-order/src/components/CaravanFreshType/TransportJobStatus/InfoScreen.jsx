@@ -225,42 +225,33 @@ const InfoScreen = ({
           const [oIdStr, idxStr] = key.split('-');
           if (parseInt(oIdStr) === editingOrderId) {
             const itemIdx = parseInt(idxStr);
-            const transportItem = flattenedItems[itemIdx];
-            if (transportItem && transportItem.transportItemId) {
-              payload.push({
-                transportItemId: transportItem.transportItemId,
-                totalItemQty: value
-              });
+            const groupedItem = flattenedItems[itemIdx];
+            if (groupedItem && groupedItem.items?.length > 0) {
+              const newTotal = value;
+              const oldTotal = groupedItem.itemQty;
+              const diff = newTotal - oldTotal;
+
+              // Adjust the first item in the group
+              const firstItem = groupedItem.items[0];
+              const newItemQty = Math.max(0, firstItem.itemQty + diff);
+
+              if (firstItem.transportItemId) {
+                payload.push({
+                  transportItemId: firstItem.transportItemId,
+                  totalItemQty: newItemQty,
+                });
+
+                // Optimistic local update
+                if (firstItem.originalItem) {
+                  firstItem.originalItem.totalItemQty = newItemQty;
+                }
+              }
             }
           }
         });
 
         if (payload.length > 0) {
           await updateTransportOrderItemQuantities(editingOrderId, payload);
-          // Update the localized quantities in selectedJob if necessary,
-          // but relying on refetch mechanism or local state. Since it's UI state, 
-          // we modify the selectedJob locally so when saved, it renders the new quantity.
-          Object.entries(finalChanges).forEach(([key, value]) => {
-            const [oIdStr, idxStr] = key.split('-');
-            if (parseInt(oIdStr) === editingOrderId) {
-              const itemIdx = parseInt(idxStr);
-              const transportItem = flattenedItems[itemIdx];
-              if (transportItem) {
-                // Find the original item and mutate (simplistic optimistic update)
-                const packageList = orderToEdit.packageDTOS || [];
-                let currentIndex = 0;
-                for (const pkg of packageList) {
-                  const transportItems = pkg.transportItemDTOS || [];
-                  for (const it of transportItems) {
-                    if (currentIndex === itemIdx) {
-                      it.totalItemQty = value;
-                    }
-                    currentIndex++;
-                  }
-                }
-              }
-            }
-          });
         }
       }
     } catch (error) {
@@ -331,14 +322,14 @@ const InfoScreen = ({
   const getOrderItems = (order) => {
     const packageList = order.packageDTOS || [];
 
-    const flattenedItems = packageList.flatMap((pkg) => {
-      const packageQty = Number(pkg.packageQty) || 0;
+    const items = packageList.flatMap((pkg) => {
       const transportItems = pkg.transportItemDTOS || [];
 
       return transportItems.map((it) => {
         const name =
           it.product?.name || it.product?.itemCode || 'Unnamed Product';
         const itemQty = Number(it.totalItemQty) || 0;
+        const crateCount = Number(it.crateCount) || 1;
         const unitRaw = it.product?.baseUom || it.product?.uom || '';
         const unit =
           typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece'
@@ -347,13 +338,37 @@ const InfoScreen = ({
 
         return {
           name,
-          packageQty,
           itemQty,
+          crateCount,
           unit,
           transportItemId: it.id,
+          originalItem: it,
         };
       });
     });
+
+    // Group items by product name and unit
+    const groupedMap = new Map();
+    items.forEach((item) => {
+      const key = `${item.name}-${item.unit}`;
+      if (!groupedMap.has(key)) {
+        groupedMap.set(key, {
+          name: item.name,
+          unit: item.unit,
+          packageQty: item.crateCount,
+          itemQty: item.itemQty,
+          transportItemId: item.transportItemId,
+          items: [item],
+        });
+      } else {
+        const group = groupedMap.get(key);
+        group.packageQty += item.crateCount;
+        group.itemQty += item.itemQty;
+        group.items.push(item);
+      }
+    });
+
+    const flattenedItems = Array.from(groupedMap.values());
 
     // Optional: totals
     const itemsCount = flattenedItems.length;

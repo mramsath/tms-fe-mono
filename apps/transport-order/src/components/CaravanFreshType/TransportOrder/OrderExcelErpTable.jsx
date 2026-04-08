@@ -24,14 +24,21 @@ import Tooltip from '@mui/material/Tooltip';
 import { LoadingButton } from '@tms/shared';
 
 const getAllProducts = (masterData = []) => {
-    return masterData.flatMap((cat) =>
-      cat.productLiteDTOS.map((prod) => ({
-        label: prod.name,
-        value: prod.name,
-      }))
-    );
-  };
+  return masterData.flatMap((cat) =>
+    cat.productLiteDTOS.map((prod) => ({
+      label: prod.name,
+      value: prod.name,
+    }))
+  );
+};
 
+const ERP_META_FIELDS = [
+  'orderDate',
+  'deliveryDate',
+  'restaurantName',
+  'departmentName',
+  'shiftName',
+];
 
 // Field configuration for different input types
 const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
@@ -55,7 +62,7 @@ const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
     type: 'dropdown',
     options: getAllProducts(masterData),
     label: 'Product Name',
-  },  
+  },
   uomName: { type: 'dropdown', options: [], label: 'UOM Name' },
   packageType: {
     type: 'dropdown',
@@ -132,8 +139,6 @@ const getUOMsForProduct = (productName, masterData) => {
   return [];
 };
 
-
-  
 // Helper function to get display value for dropdown fields
 const getDisplayValue = (value, options) => {
   if (!value && value !== false) return '';
@@ -179,7 +184,6 @@ const DynamicInputField = ({
       if (fieldName === 'productName') {
         options = getAllProducts(masterData);
       }
-      
 
       // For UOM dropdown, filter based on selected product
       if (fieldName === 'uomName') {
@@ -284,6 +288,7 @@ const OrderExcelErpTable = ({
   masterData,
   branchData = [],
   packageData = [],
+  erpMetaErrors = {},
   uploading = false,
 }) => {
   // Handle cascading dropdown clearing when dependencies change
@@ -299,11 +304,9 @@ const OrderExcelErpTable = ({
       const newEditRowData = [...editRowData];
 
       // Check if category changed and clear product if needed
-    
+
       const productIndex = headers.findIndex((h) => h === 'productName');
       const uomIndex = headers.findIndex((h) => h === 'uomName');
-
-     
 
       // Check if product changed and clear UOM if needed
       if (productIndex !== -1 && uomIndex !== -1) {
@@ -329,6 +332,9 @@ const OrderExcelErpTable = ({
 
   if (!previewData || previewData.length < 2) return null;
   const headers = previewData[0];
+  const visibleHeaders = headers.filter(
+    (header) => !ERP_META_FIELDS.includes(header)
+  );
   const rows = previewData.slice(1);
 
   // Check if any row has validation errors
@@ -339,14 +345,16 @@ const OrderExcelErpTable = ({
       errors && typeof errors === 'object' && Object.keys(errors).length > 0
     );
   });
+  const hasMetaErrors = erpMetaErrors && Object.keys(erpMetaErrors).length > 0;
+  const hasValidationErrors = hasAnyErrors || hasMetaErrors;
 
   return (
-    <Box >
+    <Box>
       <TableContainer component={Paper} sx={{ maxHeight: 350 }}>
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
-              {headers.map((key, idx) => (
+              {visibleHeaders.map((key, idx) => (
                 <TableCell key={idx}>
                   {
                     getFieldConfigForField(
@@ -405,21 +413,22 @@ const OrderExcelErpTable = ({
                   }}
                 >
                   {editRowIdx === rIdx
-                    ? headers.map((key, cIdx) => {
+                    ? visibleHeaders.map((key, cIdx) => {
                         // Create row data object for cascading dropdowns from editRowData
                         const editRowDataObj = {};
                         headers.forEach((header, idx) => {
                           editRowDataObj[header] = editRowData[idx] || '';
                         });
+                        const headerIndex = headers.findIndex((h) => h === key);
 
                         return (
                           <TableCell key={cIdx}>
                             <DynamicInputField
                               fieldName={key}
-                              value={editRowData[cIdx] ?? ''}
+                              value={editRowData[headerIndex] ?? ''}
                               onChange={(newValue) => {
                                 const updated = [...editRowData];
-                                updated[cIdx] = newValue;
+                                updated[headerIndex] = newValue;
                                 setEditRowData(updated);
                               }}
                               rowData={editRowDataObj}
@@ -430,10 +439,11 @@ const OrderExcelErpTable = ({
                           </TableCell>
                         );
                       })
-                    : headers.map((key, cIdx) => {
+                    : visibleHeaders.map((key, cIdx) => {
                         const hasError = errors && errors[key];
                         const hasWarning = warnings && warnings[key];
-                        const cellValue = rowValues[cIdx] ?? '';
+                        const headerIndex = headers.findIndex((h) => h === key);
+                        const cellValue = rowValues[headerIndex] ?? '';
 
                         // Ensure cellValue is a string to prevent React child errors
                         const safeCellValue =
@@ -655,22 +665,27 @@ const OrderExcelErpTable = ({
         justifyContent="space-between"
         alignItems="center"
       >
-        {hasAnyErrors && (
+        {hasValidationErrors && (
           <Typography
             variant="body2"
             color="error"
             sx={{ fontStyle: 'italic' }}
           >
-            Please fix all validation errors before saving. Warnings can be
-            ignored.
+            {hasAnyErrors
+              ? 'Please fix all validation errors before saving. Warnings can be ignored.'
+              : 'Please fix metadata validation errors before saving.'}
           </Typography>
         )}
         <LoadingButton
           variant="contained"
-          color={hasAnyErrors ? 'error' : 'success'}
-          onClick={showNextInsteadOfSave && onNextToPacking ? onNextToPacking : onSendToBackend}
+          color={hasValidationErrors ? 'error' : 'success'}
+          onClick={
+            showNextInsteadOfSave && onNextToPacking
+              ? onNextToPacking
+              : onSendToBackend
+          }
           disabled={
-            previewData.length < 2 || hasAnyErrors || editRowIdx !== null
+            previewData.length < 2 || hasValidationErrors || editRowIdx !== null
           }
           loading={uploading}
           loadingText={showNextInsteadOfSave ? 'Loading...' : 'Saving...'}
@@ -678,7 +693,7 @@ const OrderExcelErpTable = ({
         >
           {editRowIdx !== null
             ? 'Save Row First'
-            : hasAnyErrors
+            : hasValidationErrors
             ? 'Fix Errors First'
             : showNextInsteadOfSave && onNextToPacking
             ? 'Next'
