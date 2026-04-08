@@ -818,6 +818,9 @@ export const getCrateColorStyle = (crateName) => {
   if (name.includes('yellow'))
     return { backgroundColor: '#eab308', color: 'black' };
 
+  if (name.includes('light yellow'))
+    return { backgroundColor: '#f8cd4e', color: 'black' };
+  
   return { backgroundColor: '#e5e7eb', color: 'black' };
 };
 
