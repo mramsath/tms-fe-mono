@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   Badge,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   IconButton,
   Menu,
   List,
@@ -29,6 +34,13 @@ const NotificationBell = ({ userInfo }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [anchorEl, setAnchorEl] = useState(null);
+  const [etaDialogOpen, setEtaDialogOpen] = useState(false);
+  const [etaInfo, setEtaInfo] = useState({
+    jobId: '',
+    routeName: '',
+    etaMinutes: null,
+    message: '',
+  });
   const wsUrl = 'https://api.core.dev.tms.kainglobe.com/ws';
 
   useEffect(() => {
@@ -85,6 +97,16 @@ const NotificationBell = ({ userInfo }) => {
         distance = notification.etaMinutes
           ? `${notification.etaMinutes} min`
           : '';
+
+        if (typeof notification.etaMinutes === 'number') {
+          setEtaInfo({
+            jobId: notification.jobId,
+            routeName: notification.routeName || '',
+            etaMinutes: notification.etaMinutes,
+            message: message,
+          });
+          setEtaDialogOpen(true);
+        }
       } else if (notification.status === 'COMPLETED') {
         title = `Job ${notification.jobId}`;
         message = 'Vehicle has arrived at branch';
@@ -196,6 +218,32 @@ const NotificationBell = ({ userInfo }) => {
           )}
         </List>
       </Menu>
+
+      <Dialog
+        open={etaDialogOpen}
+        onClose={() => setEtaDialogOpen(false)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>Vehicle arrival update</DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" gutterBottom>
+            {etaInfo.routeName
+              ? `${etaInfo.routeName} route vehicle is arriving in ${etaInfo.etaMinutes} minutes.`
+              : `Vehicle is arriving in ${etaInfo.etaMinutes} minutes.`}
+          </Typography>
+          {etaInfo.message ? (
+            <Typography variant="body2" color="text.secondary">
+              {etaInfo.message}
+            </Typography>
+          ) : null}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEtaDialogOpen(false)} variant="contained">
+            OK
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };
