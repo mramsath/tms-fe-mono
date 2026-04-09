@@ -2673,6 +2673,46 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setEditRowData([]);
   };
 
+  const validateRowERP = async (rowObj, headers) => {
+    const errors = {};
+    const warnings = {};
+
+    const cleanRowObj = {};
+    Object.keys(rowObj).forEach((k) => {
+      cleanRowObj[k] =
+        rowObj[k] === '' || rowObj[k] == null ? undefined : rowObj[k];
+    });
+
+    /* Yup validation */
+    try {
+      await erpExcelValidationSchema.validate(cleanRowObj, {
+        abortEarly: false,
+      });
+    } catch (err) {
+      err.inner?.forEach((e) => {
+        errors[e.path] = e.message;
+      });
+    }
+
+    /* Branch */
+    if (cleanRowObj.branchName) {
+      const branchId = getBranchIdByNameERP(cleanRowObj.branchName, branchData);
+      if (!branchId) {
+        errors.branchName = `Invalid branch "${cleanRowObj.branchName}"`;
+      }
+    }
+
+    /* Product */
+    if (cleanRowObj.productName) {
+      const productId = getProductIdByName(cleanRowObj.productName, masterData);
+      if (!productId) {
+        errors.productName = `Invalid product "${cleanRowObj.productName}"`;
+      }
+    }
+
+    return { errors, warnings };
+  };
+
   const revalidateRemainingDataERP = async (dataToValidate) => {
     if (!dataToValidate || dataToValidate.length < 2) {
       refreshUploadStatus(dataToValidate, erpMetaErrors);
@@ -2682,53 +2722,64 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     const headers = dataToValidate[0];
     const rows = dataToValidate.slice(1);
 
-    const validatedRows = rows.map((row, index) => {
-      const rowObj = {};
-      headers.forEach((h, i) => (rowObj[h] = row[i]));
+    let hasError = false;
+    const failedRows = [];
 
-      const errors = {};
-      const warnings = {};
+    const validatedRows = await Promise.all(
+      rows.map(async (row, index) => {
+        const cleanRow = row.slice(0, headers.length);
 
-      if (!rowObj.branchName) errors.branchName = 'Branch is required';
-      if (!rowObj.productName) errors.productName = 'Product is required';
-      if (!rowObj.totalItemQty || Number(rowObj.totalItemQty) <= 0)
-        errors.totalItemQty = 'Quantity must be greater than 0';
-      if (!rowObj.orderDate) errors.orderDate = 'Request date required';
-      if (!rowObj.deliveryDate)
-        errors.deliveryDate = 'Production date required';
+        const rowObj = {};
+        headers.forEach((h, i) => (rowObj[h] = cleanRow[i]));
 
-      if (rowObj.branchName) {
-        const branchId = getBranchIdByNameERP(rowObj.branchName, branchData);
-        if (!branchId) errors.branchName = 'Invalid branch';
-      }
+        const { errors, warnings } = await validateRowERP(rowObj, headers);
 
-      if (Object.keys(errors).length > 0) hasError = true;
+        if (Object.keys(errors).length > 0) {
+          hasError = true;
+          failedRows.push({
+            rowNumber: index + 2,
+            data: rowObj,
+            errors,
+          });
+        }
 
-      return [...row, errors, warnings];
-    });
+        return [...cleanRow, errors, warnings];
+      })
+    );
 
     const newPreviewData = [headers, ...validatedRows];
+
     setPreviewData(newPreviewData);
-    refreshUploadStatus(newPreviewData, erpMetaErrors);
+
+    // ✅ IMPORTANT: update status properly
+    if (hasError || Object.keys(erpMetaErrors || {}).length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${failedRows.length} row(s).`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage('All rows are valid.');
+    }
   };
 
   // Delete row
   const handleDeleteRowERP = (rowIdx) => {
-    const updatedPreviewData = previewData.filter(
-      (_, idx) => idx !== rowIdx + 1
-    );
-    setPreviewData(updatedPreviewData);
+    const updatedPreviewData = [
+      previewData[0], // keep header
+      ...previewData.slice(1).filter((_, idx) => idx !== rowIdx),
+    ];
 
-    // Update tableData to remove the corresponding row
-    const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
+    const updatedTableData = [
+      tableData[0],
+      ...tableData.slice(1).filter((_, idx) => idx !== rowIdx),
+    ];
+
+    setPreviewData(updatedPreviewData);
     setTableData(updatedTableData);
 
-    // Revalidate remaining data after row deletion
-    setTimeout(() => {
-      revalidateRemainingDataERP(updatedPreviewData);
-    }, 100);
+    revalidateRemainingDataERP(updatedPreviewData); // no timeout needed
   };
-
   // Convert local date + time into real UTC ISO (same as processTransportOrderPayload)
   const toLocalUtcIso = (dateStr, timeStr = '00:00') => {
     if (!dateStr) return null;
