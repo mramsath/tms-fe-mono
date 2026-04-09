@@ -42,7 +42,6 @@ function App() {
         if (refreshed) {
           console.log('✅ Session extended successfully');
           localStorage.setItem('authToken', keycloak.token);
-          localStorage.setItem('refreshToken', keycloak.refreshToken);
           // The useAuth hook interval will also eventually pick this up
         } else {
           console.warn('⚠️ Token could not be refreshed, logging out...');

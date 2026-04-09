@@ -1,11 +1,12 @@
-import axios from 'axios';
+/**
+ * Authentication utility functions for handling session management
+ */
 
 /**
  * Clears all authentication data from localStorage
  */
 export const clearAuthData = () => {
   localStorage.removeItem('authToken');
-  localStorage.removeItem('refreshToken');
   localStorage.removeItem('tenantId');
   localStorage.removeItem('userId');
   localStorage.removeItem('userRoles');
@@ -18,6 +19,11 @@ export const clearAuthData = () => {
  */
 export const handleSessionTimeout = (keycloak) => {
   console.log('🚨 Session timeout detected, notifying UI...');
+  
+  // Clear local authentication data - keep it for now so we can potentially "Extend"
+  // If we clear it immediately, "Extend" might be harder if it needs old info
+  // But standard practice is to clear it when session is dead.
+  // clearAuthData();
   
   // Dispatch custom event for the UI to show a popup
   const event = new CustomEvent('tms-session-expired', { 
@@ -56,18 +62,20 @@ export const createAuthErrorInterceptor = (keycloak) => {
           
           if (refreshed) {
             console.log('✅ Token refreshed successfully, retrying request...');
-            // Update localStorage with new tokens
+            // Update localStorage with new token
             localStorage.setItem('authToken', keycloak.token);
-            localStorage.setItem('refreshToken', keycloak.refreshToken);
             
             // Retry the original request with new token
             const config = error.config;
             config.headers.Authorization = `Bearer ${keycloak.token}`;
             
+            // Use a fresh axios instance to avoid interceptor loop
+            const axios = (await import('axios')).default;
             return axios.request(config);
           } else {
             console.log('ℹ️ Token is still valid, but request failed with 401');
             // Token is valid but still got 401 - this might be a permissions issue
+            // Don't logout, just reject the error
             return Promise.reject(error);
           }
         } catch (refreshError) {
