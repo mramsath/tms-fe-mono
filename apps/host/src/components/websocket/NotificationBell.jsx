@@ -18,6 +18,7 @@ import {
 } from '@mui/material';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import { websocketService } from '../../services/websocketService';
+import { getAllNotifications } from '../../services/NotificationService';
 
 const slugify = (text) => text?.toLowerCase().trim().replace(/\s+/g, '-');
 
@@ -42,6 +43,43 @@ const NotificationBell = ({ userInfo }) => {
     message: '',
   });
   const wsUrl = 'https://api.core.dev.tms.kainglobe.com/ws';
+
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        setLoading(true);
+        const response = await getAllNotifications({
+          page: 0,
+          size: 10,
+          sort: 'createdAt,desc',
+        });
+
+        const formatted = (response || []).map((n) => ({
+          id: n.id,
+          title: n.title || `Job ${n.jobId}`,
+          message: n.message,
+          distance: n.distanceInKm ? `${n.distanceInKm} km` : '',
+          createdAt: new Date(n.createdAt),
+          isRead: n.isRead ?? true, // DB usually already read
+        }));
+
+        setNotifications(formatted);
+
+        // Count unread
+        const unreadCount = formatted.filter((n) => !n.isRead).length;
+        setNotificationCount(unreadCount);
+      } catch (err) {
+        console.error(err);
+        setError('Failed to load notifications');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (userInfo?.email) {
+      fetchNotifications();
+    }
+  }, [userInfo?.email]);
 
   useEffect(() => {
     if (!userInfo.email) return;
