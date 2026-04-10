@@ -1,4 +1,4 @@
-import { coreApiClient } from '@tms/shared';
+import { adminApiClient } from '@tms/shared';
 
 // ===== CATEGORY (Module) APIs =====
 
@@ -7,7 +7,7 @@ import { coreApiClient } from '@tms/shared';
  */
 export const getCategories = async () => {
   try {
-    const response = await coreApiClient.get('/config-parameter-categories', {
+    const response = await adminApiClient.get('/config-parameter-categories', {
       params: { size: 1000, sort: 'categoryName,asc' },
     });
     return (response.data.content || []).map((cat) => ({
@@ -26,7 +26,7 @@ export const getCategories = async () => {
  */
 export const createCategory = async (data) => {
   try {
-    const response = await coreApiClient.post('/config-parameter-categories', {
+    const response = await adminApiClient.post('/config-parameter-categories', {
       categoryName: data.categoryName,
       description: data.description || '',
     });
@@ -42,7 +42,7 @@ export const createCategory = async (data) => {
  */
 export const updateCategory = async (id, data) => {
   try {
-    const response = await coreApiClient.put(`/config-parameter-categories/${id}`, {
+    const response = await adminApiClient.put(`/config-parameter-categories/${id}`, {
       categoryName: data.categoryName,
       description: data.description || '',
     });
@@ -58,7 +58,7 @@ export const updateCategory = async (id, data) => {
  */
 export const deleteCategory = async (id) => {
   try {
-    await coreApiClient.delete(`/config-parameter-categories/${id}`);
+    await adminApiClient.delete(`/config-parameter-categories/${id}`);
   } catch (error) {
     console.error('Error deleting category:', error);
     throw error;
@@ -72,7 +72,7 @@ export const deleteCategory = async (id) => {
  */
 export const getSetupParameters = async (tenantId) => {
   try {
-    const response = await coreApiClient.get('/config-parameter-attributes', {
+    const response = await adminApiClient.get('/config-parameter-attributes', {
       params: { size: 1000 },
     });
     return (response.data.content || []).map((param) => ({
@@ -118,13 +118,13 @@ export const upsertSetupParameter = async (tenantId, data) => {
     };
 
     if (data.id) {
-      const response = await coreApiClient.put(
+      const response = await adminApiClient.put(
         `/config-parameter-attributes/${data.id}`,
         dto
       );
       return response.data;
     } else {
-      const response = await coreApiClient.post(
+      const response = await adminApiClient.post(
         '/config-parameter-attributes',
         dto
       );
@@ -141,7 +141,7 @@ export const upsertSetupParameter = async (tenantId, data) => {
  */
 export const deleteAttribute = async (id) => {
   try {
-    await coreApiClient.delete(`/config-parameter-attributes/${id}`);
+    await adminApiClient.delete(`/config-parameter-attributes/${id}`);
   } catch (error) {
     console.error('Error deleting attribute:', error);
     throw error;
