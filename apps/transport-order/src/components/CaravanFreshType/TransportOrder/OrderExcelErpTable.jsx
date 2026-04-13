@@ -15,6 +15,7 @@ import {
   MenuItem,
   FormControl,
   InputLabel,
+  Autocomplete,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -22,14 +23,16 @@ import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
 import { LoadingButton } from '@tms/shared';
+import { Calendar } from 'primereact/calendar';
 
 const getAllProducts = (masterData = []) => {
-  return masterData.flatMap((cat) =>
+  const products = masterData.flatMap((cat) =>
     cat.productLiteDTOS.map((prod) => ({
       label: prod.name,
       value: prod.name,
     }))
   );
+  return products.sort((a, b) => a.label.localeCompare(b.label));
 };
 
 const ERP_META_FIELDS = [
@@ -43,11 +46,13 @@ const ERP_META_FIELDS = [
 // Field configuration for different input types
 const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
   branchName: {
-    type: 'dropdown',
-    options: branchData.map((branch) => ({
-      label: branch.branchName,
-      value: branch.branchName,
-    })),
+    type: 'searchable-dropdown',
+    options: branchData
+      .map((branch) => ({
+        label: branch.branchName,
+        value: branch.branchName,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
     label: 'Branch Name',
   },
   categoryName: {
@@ -59,7 +64,7 @@ const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
     label: 'Category Name',
   },
   productName: {
-    type: 'dropdown',
+    type: 'searchable-dropdown',
     options: getAllProducts(masterData),
     label: 'Product Name',
   },
@@ -90,8 +95,9 @@ const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
           ],
     label: 'Package Type',
   },
-  packageQty: { type: 'number', label: 'Package Quantity' },
-  totalItemQty: { type: 'number', label: 'Total Item Quantity' },
+  quantity: { type: 'stepper', label: 'Quantity' },
+  packageQty: { type: 'stepper', label: 'Package Quantity' },
+  totalItemQty: { type: 'stepper', label: 'Total Item Quantity' },
   deliveryDate: { type: 'date', label: 'Delivery Date' },
   deliveryTime: { type: 'time', label: 'Delivery Time' },
   // For legacy header support, show the same label
@@ -177,13 +183,46 @@ const DynamicInputField = ({
   );
 
   switch (config.type) {
-    case 'dropdown': {
+    case 'searchable-dropdown': {
       let options = config.options;
 
-      // For product dropdown, filter based on selected category
+      // For product dropdown, always show all sorted products
       if (fieldName === 'productName') {
         options = getAllProducts(masterData);
       }
+
+      const selectedOption =
+        options.find(
+          (opt) =>
+            String(opt.value).toLowerCase() === String(value || '').toLowerCase()
+        ) || null;
+
+      return (
+        <Autocomplete
+          size={size}
+          fullWidth
+          options={options}
+          getOptionLabel={(option) => option.label || ''}
+          value={selectedOption}
+          onChange={(_, newValue) => onChange(newValue ? newValue.value : '')}
+          isOptionEqualToValue={(option, val) =>
+            option.value === (val?.value ?? val)
+          }
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              placeholder={`Search ${config.label}`}
+              size={size}
+            />
+          )}
+          ListboxProps={{ style: { maxHeight: 220 } }}
+          noOptionsText={`No ${config.label} found`}
+        />
+      );
+    }
+
+    case 'dropdown': {
+      let options = config.options;
 
       // For UOM dropdown, filter based on selected product
       if (fieldName === 'uomName') {
@@ -220,17 +259,30 @@ const DynamicInputField = ({
 
     case 'date':
       return (
-        <TextField
-          type="date"
-          value={value || ''}
-          onChange={(e) => onChange(e.target.value)}
-          size={size}
-          fullWidth
-          InputLabelProps={{ shrink: true }}
-          inputProps={{
-            min: new Date().toISOString().split('T')[0], // Disable past dates
+        <Calendar
+          value={value ? new Date(value) : null}
+          onChange={(e) => {
+            const date = e.value;
+            if (!date) {
+              onChange('');
+              return;
+            }
+            const yyyy = date.getFullYear();
+            const mm = String(date.getMonth() + 1).padStart(2, '0');
+            const dd = String(date.getDate()).padStart(2, '0');
+            onChange(`${yyyy}-${mm}-${dd}`);
           }}
-          placeholder="Select date"
+          dateFormat="yy-mm-dd"
+          placeholder="YYYY-MM-DD"
+          showIcon
+          style={{ width: '100%' }}
+          inputStyle={{
+            height: size === 'small' ? '32px' : '40px',
+            fontSize: '0.875rem'
+          }}
+          minDate={new Date()}
+          appendTo={document.body}
+          panelStyle={{ zIndex: 9999 }}
         />
       );
 
@@ -247,6 +299,48 @@ const DynamicInputField = ({
           placeholder="Select time"
         />
       );
+
+    case 'stepper': {
+      const numVal = Number(value) || 0;
+      return (
+        <Box display="flex" alignItems="center" gap={0.5}>
+          <IconButton
+            size="small"
+            onClick={() => onChange(String(Math.max(0, numVal - 1)))}
+            sx={{
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: '4px',
+              p: '2px',
+            }}
+          >
+            <span style={{ fontSize: 16, lineHeight: 1 }}>−</span>
+          </IconButton>
+          <TextField
+            type="number"
+            value={numVal}
+            onChange={(e) =>
+              onChange(String(Math.max(0, Number(e.target.value) || 0)))
+            }
+            size="small"
+            sx={{ width: 70 }}
+            inputProps={{ min: 0, style: { textAlign: 'center' } }}
+          />
+          <IconButton
+            size="small"
+            onClick={() => onChange(String(numVal + 1))}
+            sx={{
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: '4px',
+              p: '2px',
+            }}
+          >
+            <span style={{ fontSize: 16, lineHeight: 1 }}>+</span>
+          </IconButton>
+        </Box>
+      );
+    }
 
     case 'number':
       return (
@@ -465,7 +559,6 @@ const OrderExcelErpTable = ({
                           // For product dropdown, show all products
                           if (key === 'productName') {
                             options = getAllProducts(masterData);
-                            console.log('options', options);
                           }
 
                           // For UOM dropdown, filter based on selected product
