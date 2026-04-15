@@ -97,28 +97,48 @@ const OrderExcelErpModal = ({
                 gridTemplateColumns="repeat(2, minmax(0, 1fr))"
                 gap={2}
               >
-                <TextField
-                  label="Request Date"
-                  value={erpMeta.orderDate || ''}
-                  onChange={(e) =>
-                    onErpMetaChange?.('orderDate', e.target.value)
-                  }
-                  size="small"
-                  fullWidth
-                  error={Boolean(erpMetaErrors.orderDate)}
-                  helperText={erpMetaErrors.orderDate || ''}
-                />
-                <TextField
-                  label="Production Date"
-                  value={erpMeta.deliveryDate || ''}
-                  onChange={(e) =>
-                    onErpMetaChange?.('deliveryDate', e.target.value)
-                  }
-                  size="small"
-                  fullWidth
-                  error={Boolean(erpMetaErrors.deliveryDate)}
-                  helperText={erpMetaErrors.deliveryDate || ''}
-                />
+                <Box display="flex" flexDirection="column">
+                  <Typography variant="body2" sx={{ mb: 0.5, color: erpMetaErrors.orderDate ? 'error.main' : 'text.secondary' }}>
+                    Request Date
+                  </Typography>
+                  <TextField
+                    type="date"
+                    value={erpMeta.orderDate || ''}
+                    onChange={(e) => onErpMetaChange?.('orderDate', e.target.value)}
+                    size="small"
+                    fullWidth
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{
+                      placeholder: 'YYYY-MM-DD',
+                    }}
+                  />
+                  {erpMetaErrors.orderDate && (
+                    <Typography color="error" variant="caption" sx={{ mt: 0.5 }}>
+                      {erpMetaErrors.orderDate}
+                    </Typography>
+                  )}
+                </Box>
+                <Box display="flex" flexDirection="column">
+                  <Typography variant="body2" sx={{ mb: 0.5, color: erpMetaErrors.deliveryDate ? 'error.main' : 'text.secondary' }}>
+                    Production Date
+                  </Typography>
+                  <TextField
+                    type="date"
+                    value={erpMeta.deliveryDate || ''}
+                    onChange={(e) => onErpMetaChange?.('deliveryDate', e.target.value)}
+                    size="small"
+                    fullWidth
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{
+                      placeholder: 'YYYY-MM-DD',
+                    }}
+                  />
+                  {erpMetaErrors.deliveryDate && (
+                    <Typography color="error" variant="caption" sx={{ mt: 0.5 }}>
+                      {erpMetaErrors.deliveryDate}
+                    </Typography>
+                  )}
+                </Box>
                 <TextField
                   label="Restaurant Name"
                   value={erpMeta.restaurantName || ''}
